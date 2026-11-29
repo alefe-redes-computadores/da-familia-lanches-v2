@@ -9,6 +9,10 @@ const env={DFL_MESSAGING_R11_SITE_ENABLED:'true',DFL_MESSAGING_R11_KILL_SWITCH:'
 const order={tipoEntrega:'pickup',status:'Pronto',whatsappNotificationsConsent:true,whatsappNotificationsConsentAt:new Date().toISOString()};
 const base={sourceEventType:'delivery.pickup_ready',eventType:'order.ready',phone:'5534999990000',order,env};
 assert.equal(gate(base),null,'ready from authoritative persisted pickup');
+assert.equal(gate({...base,order:{...order,customerSnapshot:{phoneE164:'+5534999990000'}}}),null,'mesmo destinatário confirmado');
+assert.equal(gate({...base,order:{...order,customerSnapshot:{phone:'(34) 99999-0000'}}}),null,'formato nacional equivale');
+assert.equal(gate({...base,order:{...order,customerSnapshot:{phoneE164:'+5534999990001'}}}),'recipient_changed_review_required','intent antigo nunca é redirecionado');
+assert.equal(gate({...base,order:{...order,customerSnapshot:{}}}),'recipient_changed_review_required','snapshot sem contato não usa intent antigo');
 assert.equal(state('order.ready',order,'delivery.pickup_ready'),null);
 assert.notEqual(gate({...base,order:{...order,whatsappNotificationsConsent:false}}),null);
 assert.notEqual(gate({...base,order:{...order,status:'Finalizado'}}),null);
