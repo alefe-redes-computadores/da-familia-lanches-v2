@@ -6,7 +6,7 @@ assert(!(compiled.diagnostics||[]).some(d=>d.category===ts.DiagnosticCategory.Er
 const now=new Date(),at=now.toISOString(),stale=new Date(now.getTime()-6*60000).toISOString();
 const base={id:'fixture-row',source:'site',source_event_id:'fixture-event',event_type:'order.ready',order_id:'SITE_SYNTHETIC_01',customer_phone:'5534999999275',customer_name:'Fixture',payload:{fulfillment:'delivery',source_event_type:'order.updated',source_event_occurred_at:at},attempts:0,status:'pending',next_attempt_at:new Date(now.getTime()-1000).toISOString(),created_at:at};
 async function run(opts={}){
- let handler,providerCalls=0,authorityCalls=0;const rows=[{...structuredClone(base),...opts.row}];
+ let handler,providerCalls=0,authorityCalls=0,providerText='';const rows=[{...structuredClone(base),...opts.row}];
  const env={DFL_MESSAGING_ACTIVE:'true',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',
     DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-api-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'finance-fixture',...opts.env};
  let settleFailed=false;
@@ -36,7 +36,7 @@ async function run(opts={}){
   }
   assert.equal(u.hostname,'provider.invalid','Finance credential fallback forbidden');
   assert.equal(u.pathname,'/message/sendText/dfl-fixture');providerCalls++;
-  const body=JSON.parse(init.body);assert.equal(body.linkPreview,false);assert.equal(init.redirect,'error');assert(init.signal);
+  const body=JSON.parse(init.body);providerText=body.text;assert.equal(body.linkPreview,false);assert.equal(init.redirect,'error');assert(init.signal);
   if(opts.timeout)throw Error('timeout');
   if(opts.http400)return Response.json({error:'invalid number'},{status:400});
   return Response.json(opts.noReceipt?{}:{key:{id:'receipt-fixture'}});
@@ -47,7 +47,7 @@ async function run(opts={}){
  assert.equal(typeof handler,'function');
  const request=new Request('https://fixture.invalid',{method:'POST',headers:{'x-dfl-messaging-worker-token':env.DFL_MESSAGING_WORKER_TOKEN}});
  const response=await handler(request);
- return {row:rows[0],providerCalls,authorityCalls,response:await response.json(),status:response.status,handler,request};
+ return {row:rows[0],providerCalls,authorityCalls,providerText,response:await response.json(),status:response.status,handler,request};
 }
 (async()=>{
  let r=await run();assert.equal(r.row.status,'sent');assert.equal(r.row.provider_message_id,'receipt-fixture');assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,1);assert.equal(r.response.sent,1);
@@ -61,5 +61,15 @@ async function run(opts={}){
  r=await run({row:{status:'processing',locked_at:stale,locked_by:'old-lock'}});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,0);
  r=await run({env:{DFL_EVOLUTION_API_URL:'',DFL_EVOLUTION_API_KEY:'',DFL_EVOLUTION_INSTANCE:''}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
  r=await run({env:{DFL_MESSAGING_ACTIVE:'false'}});assert.equal(r.providerCalls,0);assert.equal(r.authorityCalls,0);
- console.log('R85 WORKER: Deno handler real transpilado, 10 cenários de fila/autoridade/receipt/timeout/rollback sem rede.');
+ const pickupId='dfl-12345678-1234-1234-1234-123456789abc',key='a'.repeat(64),pickupEnv={DFL_MANUAL_PICKUP_WORKER_ENABLED:'true',DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH:'false'};
+ const created=new Date(now.getTime()-5000).toISOString(),prep=new Date(now.getTime()-4000).toISOString(),ready=new Date(now.getTime()-3000).toISOString();
+ const p={delivery_id:pickupId,fulfillment_mode:'pickup',manual_pickup_v1:true,manual_messaging_opt_in_v1:true,notify_whatsapp:true,created_at:created,transition_key:key};
+ for(const [event,payload] of [['order.created',{...p,completed:false}],['order.production',{...p,preparation_started_at:prep,completed:false}],['order.ready',{...p,pickup_ready_at:ready,completed:false}],['order.pickup_completed',{...p,preparation_started_at:prep,pickup_ready_at:ready,completed_at:at,completed:true}]]){
+   const row={source:'manual',order_id:'entregas:'+pickupId,source_event_id:'manual-msg-v2__'+event+'__'+pickupId+'__'+key,event_type:event,payload};
+   r=await run({row,env:pickupEnv});assert.equal(r.row.status,'sent',event+': '+r.row.last_error);assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,0);assert(r.providerText);
+   if(event==='order.pickup_completed')assert.match(r.providerText,/retirad/i);
+   r=await run({row,env:{...pickupEnv,DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH:'true'}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
+   r=await run({row:{...row,payload:{...payload,notify_whatsapp:false}},env:pickupEnv});assert.equal(r.providerCalls,0);
+ }
+ console.log('R85 WORKER: Deno handler real transpilado, fila/autoridade/receipt/timeout/rollback e 12 cenários de retirada sem rede.');
 })().catch(e=>{console.error(e);process.exitCode=1});
