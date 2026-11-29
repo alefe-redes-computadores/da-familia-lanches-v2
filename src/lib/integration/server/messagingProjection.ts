@@ -400,6 +400,8 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     customer_phone:phone,
     customer_name:name,
     payload:{
+      source_event_type:text(data.source_event_type)||null,
+      source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,
       cancel_public_message:text(order.cancelPublicMessage)||null,
