@@ -87,7 +87,7 @@ function projectionDecision(
   // R82: preparo e pronto do Entregas sao provas EXPLICITAS de cozinha,
   // jamais inferidas pela alocacao/inicio da rota. Status sempre avanca.
   if (isKitchenStage) {
-    if (pickup) return {apply:false,deferred:false,reason:"kitchen_pickup_uses_existing_ready_flow" as const};
+    if (pickup && target !== "Em Produção") return {apply:false,deferred:false,reason:"kitchen_pickup_uses_existing_ready_flow" as const};
     if (target === "Em Produção" && (before === "Pendente" || before === "Agendado"))
       return {apply:true,deferred:false,reason:"kitchen_preparing" as const};
     if (target === "Pronto" && (before === "Em Produção" ||
@@ -348,7 +348,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
             // de preparo anterior, recuperar apenas historico SILENCIOSO.
             ...(isKitchenStage && targetStatus === "Pronto" && prepProof &&
               (beforeStatus === "Pendente" || beforeStatus === "Agendado")
-              ? [{status:"Em Produção",at:Timestamp.fromMillis(Math.max(0,incoming.time-1)),
+              ? [{status:"Em Produção",at:Timestamp.fromMillis(Date.parse(String(p.preparationStartedAt))),
                   source:"dfl_entregas",sourceEventId:event.event_id,silentCatchUp:true}] : []),
             ...(targetStatus === "Finalizado" && !pickup
               ? (() => {
@@ -425,13 +425,13 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       // Transicoes antigas ainda atualizam status, mas nao disparam mensagens
       // retroativas. O worker continua verificando opt-in e status atual.
       if (intentType && event.payload.recoveryReplay !== true &&
-          (!isKitchenStage || (Date.now() - incoming.time <= 10*60_000 && incoming.time <= Date.now()+30_000))) {
+          (!(isKitchenStage || intentType === "pickup_ready") || (Date.now() - incoming.time <= 10*60_000 && incoming.time <= Date.now()+30_000))) {
         const intentId = encodeURIComponent(`intent-v1__${event.event_id}`);
         messagingIntentDocId=intentId;
         tx.set(adminDb.collection("integration_notification_intents").doc(intentId), {
           intent_id: `intent-v1__${event.event_id}`,
           intent_type: intentType,
-          ...(intentType === "pickup_ready" ? { messaging_event_type: "order.ready" } : {}),
+          ...(intentType === "pickup_ready" ? { messaging_event_type: "order.ready", messaging_source: "site" } : {}),
           ...(intentType === "commercial_message" ? {
             messaging_event_type: event.event_type === "delivery.kitchen_preparing" ? "order.production" : "order.ready",
             messaging_source: "site",
