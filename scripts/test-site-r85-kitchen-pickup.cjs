@@ -32,4 +32,18 @@ assert.equal(decide('Cancelado','Pronto',true,false,false).apply,false);
 assert.equal(decide('Pronto','Saiu para Entrega',true,false,false).apply,false);
 assert.match(src,/messaging_event_type: "order.ready", messaging_source: "site"/);
 assert.match(src,/Date.parse\(String\(p.preparationStartedAt\)\)/);
-console.log('R85 Site reverse kitchen/ready/consent tests OK, no external services.');
+assert.match(src,/tx.create\(adminDb.collection\("integration_outbox"\)/,'mirror written in authoritative transaction');
+assert.match(src,/causation_id:event.event_id/,'explicit causation for dedup');
+assert.match(src,/drainIntegrationOutboxEvent\(result.mirror_event_id\)/,'directed mirror, no global drain');
+const projection=read('src/lib/integration/server/messagingProjection.ts');
+const head=projection.slice(projection.indexOf('export async function ensureCommercialMessagingIntent('),projection.indexOf('  const eventType = commercialType(event);'));
+assert.ok(head.includes('reverse_kitchen_mirror'));
+const {ensureCommercialMessagingIntent:mirrorGate}=load(head+'return {created:true,reason:"ordinary_event"};}');
+(async()=>{
+ const mirror={source_system:'dfl_site',event_type:'order.updated',event_id:'evt-v1__order.updated__test__reverse-kitchen-'+'a'.repeat(64),causation_id:'evt-v1__delivery.pickup_ready__test__snapshot-a'};
+ assert.equal((await mirrorGate(mirror)).reason,'reverse_kitchen_mirror');
+ assert.equal((await mirrorGate({...mirror,causation_id:'ordinary'})).reason,'ordinary_event');
+ assert.equal((await mirrorGate({...mirror,event_id:'evt-v1__order.updated__test__status-123'})).reason,'ordinary_event');
+ console.log('R85 Site reverse kitchen/ready/consent and causal mirror tests OK, no external services.');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
