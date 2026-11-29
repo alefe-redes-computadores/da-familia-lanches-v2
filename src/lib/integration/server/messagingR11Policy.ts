@@ -26,6 +26,13 @@ export function r85RecipientMismatch(phone:string,order:Record<string,unknown>):
   return !a || !b || a!==b;
 }
 const terminal = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** Correções não reativam intenção criada para um contato/consentimento anterior. */
+export function r85ContactIntentIsStale(data:Record<string,unknown>,order:Record<string,unknown>):boolean{
+  if(typeof order.contactCorrectedAt!=='string')return false;
+  const corrected=Date.parse(order.contactCorrectedAt);
+  const occurred=Date.parse(String(data.source_event_occurred_at||data.created_at||''));
+  return !Number.isFinite(corrected)||!Number.isFinite(occurred)||occurred<=corrected;
+}
 export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R11Input): string | null {
   // Site remains the sole sender. A persisted reverse pickup-ready transition
   // may authorize its commercial template, never a logistics notification.
@@ -39,6 +46,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   if (env.DFL_MESSAGING_R11_SITE_ENABLED !== 'true') return 'r11_site_gate_off';
   if (env.DFL_MESSAGING_R11_KILL_SWITCH !== 'false') return 'r11_kill_switch';
   if (order.whatsappNotificationsConsent !== true || typeof order.whatsappNotificationsConsentAt !== 'string' || !Number.isFinite(Date.parse(order.whatsappNotificationsConsentAt))) return 'explicit_consent_missing';
+  if (order.whatsappNotificationsOptOut === true || order.whatsappOptOut === true || order.messagingOptOut === true || Boolean(order.whatsappNotificationsConsentRevokedAt)) return 'explicit_consent_missing';
   if (!validPhone(phone)) return 'invalid_phone';
   if (r85RecipientMismatch(phone,order)) return 'recipient_changed_review_required';
   const phones=(env.DFL_MESSAGING_R11_APPROVED_PHONES_E164||'').split(',').map(v=>v.trim()).filter(Boolean);
