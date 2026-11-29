@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { IntegrationEventEnvelope } from "../contracts";
 import { adminDb } from "./admin";
-import { r11SiteMessageGate } from "./messagingR11Policy";
+import { r11SiteMessageGate, r85ContactIntentIsStale } from "./messagingR11Policy";
 import { r24MessageStateGuard } from "./r24MessageStateGuard";
 
 export type DflMessagingEventType =
@@ -170,6 +170,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
           intent_type:"commercial_message",
           source_event_id:event.event_id,
           source_event_type:event.event_type,
+        source_event_occurred_at:event.occurred_at,
           messaging_event_type:eventType,
           messaging_source:"site",
           messaging_eligible:false,
@@ -222,6 +223,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         intent_type:"commercial_message",
         source_event_id:event.event_id,
         source_event_type:event.event_type,
+        source_event_occurred_at:event.occurred_at,
         messaging_event_type:eventType,
         messaging_source:"site",
         messaging_eligible:true,
@@ -282,6 +284,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         intent_type:"commercial_message",
         source_event_id:event.event_id,
         source_event_type:event.event_type,
+        source_event_occurred_at:event.occurred_at,
         messaging_event_type:eventType,
         messaging_source:"site",
         messaging_eligible:false,
@@ -320,6 +323,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
       intent_type:"commercial_message",
       source_event_id:event.event_id,
       source_event_type:event.event_type,
+        source_event_occurred_at:event.occurred_at,
       messaging_event_type:eventType,
       messaging_source:"site",
       messaging_eligible:true,
@@ -380,7 +384,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
   if (!phone) return null;
   // Revalidar a autoridade após o claim: uma correção de contato ocorrida
   // entre as leituras não pode redirecionar ou liberar intent antigo.
-  if (r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
+  if (r85ContactIntentIsStale(data,order) || r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
       r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env})) return null;
 
   const delivery = obj(order.deliverySnapshot);
@@ -498,7 +502,7 @@ async function claimRawCandidate(docId:string, workerId:string):Promise<ClaimedR
     const r24Reason = orderSnapshot?.exists
       ? r24MessageStateGuard(eventType, order, text(data.source_event_type))
       : null;
-    const reason = r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env});
+    const reason = (r85ContactIntentIsStale(data,order)?'recipient_changed_review_required':null) || r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env});
     if (reason === 'r11_site_gate_off' || reason === 'r11_kill_switch') return null;
     if (reason) {
       tx.update(ref,{status:"suppressed",messaging_eligible:false,suppressed_reason:reason,
