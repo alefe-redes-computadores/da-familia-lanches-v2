@@ -16,6 +16,8 @@ const cases = [
   ['(34) 99999-9275', '34999999275', 'nacional 11 digitos'],
   ['34 99999 9275', '34999999275', 'nacional simples'],
   ['+55 (34) 99999-9275', '34999999275', 'DDI +55 mais 11 digitos'],
+  ['+55 34', '34', 'prefixo internacional parcial nao vira DDD 55'],
+  ['+55', '', 'apenas o DDI nao conta como telefone'],
   ['5534999999275', '34999999275', 'DDI 55 nao prefixado'],
   ['+55 34 3499-9275', '3434999275', 'DDD e telefone com 8 digitos'],
   ['55 99999-0000', '55999990000', 'DDD legitimo 55 nao truncado'],
@@ -31,6 +33,7 @@ const profile = fs.readFileSync('src/lib/userProfile.ts', 'utf8');
 const checkout = fs.readFileSync('src/components/ui/CheckoutModal.tsx', 'utf8');
 const readiness = fs.readFileSync('src/lib/checkoutReadiness.ts', 'utf8');
 assert.match(profile, /return phoneLocalDigitsBR\(value\)/, 'perfil delega normalizacao');
+assert.match(profile, /explicitInternational \?/, 'mascara preserva indicacao de DDI');
 assert.match(checkout, /const phoneDigits = phoneDigitsBR\(userPhone\)/, 'checkout usa DDD local');
 assert.match(checkout, /phoneE164: `\+55\$\{phoneDigits\}`/, 'checkout adiciona DDI exatamente uma vez');
 assert.match(readiness, /const phoneDigits = phoneLocalDigitsBR\(input\.phone\)/, 'prontidao usa o mesmo padrao');
