@@ -46,4 +46,3 @@ const {ensureCommercialMessagingIntent:mirrorGate}=load(head+'return {created:tr
  assert.equal((await mirrorGate({...mirror,event_id:'evt-v1__order.updated__test__status-123'})).reason,'ordinary_event');
  console.log('R85 Site reverse kitchen/ready/consent and causal mirror tests OK, no external services.');
 })().catch(e=>{console.error(e);process.exitCode=1});
-
