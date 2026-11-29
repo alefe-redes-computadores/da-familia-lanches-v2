@@ -16,6 +16,13 @@ const createdEvent={source:'manual',event_type:'order.created',order_id:'entrega
 ok(exp.r33ValidManualPickup(createdEvent,now),'new pickup registered and opted in');
 const readyAt=new Date(now-8_000).toISOString(),readyEvent={...createdEvent,event_type:'order.ready',event_id:`manual-msg-v2__order.ready__${id}__${key}`,occurred_at:readyAt,payload:{...createdEvent.payload,pickup_ready_at:readyAt}};
 ok(exp.r33ValidManualPickup(readyEvent,now),'pickup ready after persistence');
+const prepAt=new Date(now-10_000).toISOString(),doneAt=new Date(now-1000).toISOString();
+const prepEvent={...createdEvent,event_type:'order.production',event_id:createdEvent.event_id.replace('order.created','order.production'),occurred_at:prepAt,payload:{...createdEvent.payload,preparation_started_at:prepAt}};
+const doneEvent={...readyEvent,event_type:'order.pickup_completed',event_id:readyEvent.event_id.replace('order.ready','order.pickup_completed'),occurred_at:doneAt,payload:{...readyEvent.payload,preparation_started_at:prepAt,completed:true,completed_at:doneAt}};
+ok(exp.r33ValidManualPickup(prepEvent,now),'persisted preparation');
+ok(exp.r33ValidManualPickup(doneEvent,now),'completed pickup with actual ready evidence');
+for(const patch of [{completed:false},{pickup_ready_at:undefined},{completed_at:created},{delivery_stage_v1:true},{preparation_started_at:doneAt}])ok(!exp.r33ValidManualPickup({...doneEvent,payload:{...doneEvent.payload,...patch}},now),'reject invalid completion '+JSON.stringify(patch));
+ok(!exp.r33ValidManualPickup({...prepEvent,payload:{...prepEvent.payload,pickup_ready_at:readyAt}},now),'reject obsolete preparing');
 const reject=[
  ['wrong source',{...createdEvent,source:'site'}],
  ['bad ID',{...createdEvent,order_id:'entregas:evil'}],
