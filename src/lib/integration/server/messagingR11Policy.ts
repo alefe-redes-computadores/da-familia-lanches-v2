@@ -10,9 +10,11 @@ const normalizeR11Phone = (p: string) => p.trim().replace(/\D/g, "");
 const validPhone = (p: string) => /^55[1-9]\d{9,10}$/.test(normalizeR11Phone(p));
 const terminal = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R11Input): string | null {
-  // Site exclusively owns pickup-ready messaging; reverse logistics owns tracking only.
-  if (sourceEventType === 'delivery.pickup_ready') return 'pickup_ready_site_authority';
+  // Site remains the sole sender. A persisted reverse pickup-ready transition
+  // may authorize its commercial template, never a logistics notification.
   const mode = order.tipoEntrega === 'pickup' ? 'pickup' : 'delivery';
+  if (sourceEventType === 'delivery.pickup_ready' &&
+      (mode !== 'pickup' || eventType !== 'order.ready' || terminal(order.status) !== 'pronto')) return 'pickup_ready_site_authority';
   if (mode === 'pickup' && eventType.startsWith('delivery.')) return 'pickup_logistics_suppressed';
   if (mode === 'delivery' && eventType === 'delivery.completed' && sourceEventType === 'order.updated') return 'site_delivery_completion_suppressed';
   const st = terminal(order.status);
