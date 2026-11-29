@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -23,7 +23,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Telefone BR e checkout (dados sinteticos)
         run: node scripts/test-site-r85-phone-br.cjs
+      - name: Mensageria, preparo e retirada
+        run: |
+          node scripts/test-site-r85-kitchen-pickup.cjs
+          node scripts/test-site-r24-p0-messaging.cjs
+          node scripts/test-site-r76-kitchen.cjs
+          node scripts/test-site-r33-manual-pickup.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace
-        run: git diff --check HEAD~1 HEAD
+        run: git diff --check origin/main...HEAD
