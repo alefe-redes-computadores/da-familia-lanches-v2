@@ -1,4 +1,4 @@
-import { phoneLocalDigitsBR } from "@/lib/phoneBR";
+import { phoneLocalDigitsBR, phoneCanonicalE164BR } from "@/lib/phoneBR";
 /** R34: orientacao 100% local; nao gera pedidos nem decide taxas comerciais. */
 export type CheckoutReadinessInput = {
   pickup: boolean;
@@ -27,7 +27,7 @@ export function inspectCheckoutReadiness(input: CheckoutReadinessInput): Checkou
   const cepDigits = String(input.cep ?? "").replace(/\D/g, "");
   const items: ReadinessItem[] = [
     { id: "name", title: "Nome", done: String(input.name ?? "").trim().length >= 2, hint: "Informe o nome para identificar o pedido." },
-    { id: "phone", title: "WhatsApp", done: [10, 11].includes(phoneDigits.length), hint: "Informe um WhatsApp com DDD para receber atualizações." },
+    { id: "phone", title: "WhatsApp", done: [10, 11].includes(phoneDigits.length) && Boolean(phoneCanonicalE164BR(input.phone)), hint: "Informe um WhatsApp com DDD para receber atualizações." },
   ];
   if (!input.pickup) {
     items.push(
