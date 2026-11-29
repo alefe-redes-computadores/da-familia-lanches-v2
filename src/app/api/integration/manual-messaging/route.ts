@@ -82,8 +82,9 @@ export async function POST(req:NextRequest){
     if(!r32ManualNextStopCanary(process.env,phone))return response({ok:false,error:'manual_next_stop_off'},403);
   }
   if(pickupEnvelope){
-    const {r33ManualPickupCanary,r33ValidManualPickup,r38ManualPickupRecipientAllowed}=await import('@/lib/messaging/r33ManualPickupPolicy');
+    const {r33ManualPickupCanary,r33ValidManualPickup,r38ManualPickupRecipientAllowed,r85MarketplacePickupAllowed}=await import('@/lib/messaging/r33ManualPickupPolicy');
     if(!r33ValidManualPickup(data))return response({ok:false,error:'invalid_manual_pickup_v2'},422);
+    if(!r85MarketplacePickupAllowed(process.env,obj))return response({ok:false,error:'marketplace_pickup_off'},403);
     if(!r33ManualPickupCanary(process.env,phone)&&!r38ManualPickupRecipientAllowed(process.env,phone,obj))return response({ok:false,error:'manual_pickup_off'},403);
   }
   if(kitchenEnvelope){
