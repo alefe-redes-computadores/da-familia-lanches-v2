@@ -95,6 +95,13 @@ function commercialType(event: IntegrationEventEnvelope): DflMessagingEventType 
 }
 
 export async function ensureCommercialMessagingIntent(event: IntegrationEventEnvelope) {
+  // R85: a Site mirror generated from a reverse kitchen stage only transports
+  // the authoritative status; reversePersistence already owns the notification.
+  if (event.source_system === "dfl_site" && event.event_type === "order.updated" &&
+      /__reverse-kitchen-[a-f0-9]{64}$/.test(event.event_id) &&
+      /^evt-v1__delivery\.(?:kitchen_preparing|kitchen_ready|pickup_ready)__/.test(event.causation_id || "")) {
+    return {created:false, reason:"reverse_kitchen_mirror" as const};
+  }
   const eventType = commercialType(event);
 
   if (!eventType) {
