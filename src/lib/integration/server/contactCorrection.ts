@@ -46,6 +46,7 @@ export async function consumeContactCorrection(event:IntegrationEventEnvelope){
        comparable(customer.phoneE164||customer.phone||order.userPhone)!==comparable(p.expectedPhone))
       throw Error("Contato alterado em outra sessão; atualize o pedido.");
     const now=new Date().toISOString(),phone=p.phone.slice(3);
+    if(p.consent&&(order.whatsappNotificationsOptOut===true||order.whatsappOptOut===true||order.messagingOptOut===true||Boolean(order.whatsappNotificationsConsentRevokedAt)))throw Error('Pedido com revogação de avisos; corrija sem reativar o consentimento.');
     // Não herdar consentimento do telefone anterior. Nenhuma mensagem é criada por esta ação.
     tx.update(orderRef,{customerSnapshot:{...customer,phone,phoneE164:p.phone},userPhone:phone,
       contactCorrectionEventId:p.revision,contactCorrectedAt:now,contactCorrectedBy:p.actorUid,
