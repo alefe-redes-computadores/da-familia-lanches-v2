@@ -6,6 +6,7 @@ import { buildOrderUpdatedEvent } from "../orderEvents";
 import { createHash } from "node:crypto";
 import { projectOrderById } from "@/lib/analytics/server/projector";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
+import { drainIntegrationOutboxEvent } from "./relay";
 
 type ReverseEventType =
   | "delivery.assigned"
@@ -410,12 +411,14 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
 
     // Return the authoritative commercial snapshot through the existing outbox.
     // The causal ID marks a transport-only mirror, not a second message intent.
+    let mirrorEventId: string | null = null;
     if (statusChanged && targetStatus && (isKitchenStage || event.event_type === "delivery.pickup_ready")) {
       const occurrenceId = "reverse-kitchen-" + createHash("sha256").update(event.event_id).digest("hex");
       const mirror = buildOrderUpdatedEvent({
         orderId: event.payload.externalOrderId, order, status: targetStatus,
         occurredAt: incoming.iso, occurrenceId,
       });
+      mirrorEventId=mirror.event_id;
       tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirror.event_id)),
         buildOutboxRecord({...mirror, causation_id:event.event_id},now));
     }
@@ -505,8 +508,15 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       commercial_projection_decision: projection.reason,
       reward_awarded: Boolean(rewardWrite),
       messaging_intent_doc_id: messagingIntentDocId,
+      mirror_event_id: mirrorEventId,
     };
   });
+  // Directed mirror relay in parallel with the existing effects; its durable
+  // outbox remains pending on failure and never changes the committed stage.
+  const mirrorLane = !result.already_processed && result.mirror_event_id
+    ? drainIntegrationOutboxEvent(result.mirror_event_id).catch(() => undefined)
+    : Promise.resolve();
+  try {
   if (!result.already_processed && result.applied) {
     await projectOrderById(event.payload.externalOrderId, event.event_id);
   }
@@ -514,5 +524,6 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     const fastLane=await drainMessagingIntentFastLane(result.messaging_intent_doc_id);
     if(fastLane.attempted&&!fastLane.queued) console.warn("[integration/reverse] fast-lane falhou; fallback preservado",{eventId:event.event_id,reason:fastLane.reason});
   }
+  } finally { await mirrorLane; }
   return result;
 }
