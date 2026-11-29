@@ -54,7 +54,9 @@ export function phoneToE164BR(value: string) {
 
 export function formatPhoneBR(value: string) {
   const explicitInternational = /^\s*\+\s*55/.test(value);
-  if (value.trim().startsWith("+") && !explicitInternational) return value;
+  if ((value.trim().startsWith("+") && !explicitInternational) || !/^(?:\+\s*55\s*)?[\d\s().-]*$/.test(value.trim())) return value;
+  // Nao converter excedente nacional em DDI nem ocultar um erro de entrada.
+  if (phoneDigitsBR(value).length > 11) return value;
   let digits = phoneDigitsBR(value);
   digits = digits.replace(/^(\d{2})(\d)/, "($1) $2");
   digits = digits.replace(/(\d)(\d{4})$/, "$1-$2");
