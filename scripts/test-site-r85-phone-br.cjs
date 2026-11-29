@@ -23,6 +23,7 @@ const cases = [
   ['55 99999-0000', '55999990000', 'DDD legitimo 55 nao truncado'],
   ['+55 55 99999-0000', '55999990000', 'DDD legitimo 55 com DDI'],
   ['(34) 9999-9275', '3499999275', 'numero legado com 8 digitos'],
+  ['(55) 99999-00001', '559999900001', 'DDD 55 nacional com excedente nao vira DDI'],
   ['', '', 'vazio permanece vazio'],
 ];
 for (const [input, expected, name] of cases) {
@@ -33,7 +34,7 @@ for(const [raw,expected] of [
  ['+55 (34) 99999-9275','+5534999999275'],['55 99999-0000','+5555999990000'],
  ['5534999999275','+5534999999275'],['+1 555 999 0000',null],
  ['+55 34 99999 92756',null],['34 99999 92756',null],
- ['34 99999-9275 ramal 1',null],['00 99999-9275',null]
+ ['34 99999-9275 ramal 1',null],['(55) 99999-00001',null],['(55) 34999-92756',null],['00 99999-9275',null]
 ]) assert.equal(phoneCanonicalE164BR(raw),expected,raw);
 assert.equal(phoneLocalDigitsBR('34 99999 92756').length,12,'não trunca telefone inválido');
 const profile = fs.readFileSync('src/lib/userProfile.ts', 'utf8');
