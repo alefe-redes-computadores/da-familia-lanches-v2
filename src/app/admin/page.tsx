@@ -874,16 +874,16 @@ function AdminPageContent() {
           </div>
 
           <div className={styles.operationHeroStats} aria-label="Distribuição da operação">
-            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
+            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("pendentes"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
               <b>{counts.pendentes}</b><span>Novos</span>
             </button>
-            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
+            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("producao"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
               <b>{counts.producao}</b><span>Preparo</span>
             </button>
-            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
+            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("prontos"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
               <b>{counts.prontos}</b><span>Prontos</span>
             </button>
-            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
+            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("rota"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
               <b>{counts.rota}</b><span>Em rota</span>
             </button>
           </div>
@@ -1096,7 +1096,7 @@ function AdminPageContent() {
           </AdminSectionBoundary></section>
         ) : isOrderTab ? (
           <>
-            <div className={styles.queueHead}>
+            <div id="dfl-admin-order-queue" className={styles.queueHead}>
               <div>
                 <span>{queueContext.eyebrow}</span>
                 <h2>{queueContext.title}</h2>
