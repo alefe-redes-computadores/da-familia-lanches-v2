@@ -16,6 +16,8 @@ export function acceptanceStatus(raw: unknown): 'Pendente' | 'Agendado' | null {
 export function acceptedOrderCanNotify(order: AutoAcceptanceOrder, acceptedAt: string): boolean {
   const stamp = Date.parse(acceptedAt);
   if (!Number.isFinite(stamp)) return false;
+  // Um recibo de aceite anterior a uma correção não autoriza link ao novo número.
+  if (txt(order.contactCorrectedAt) && Date.parse(txt(order.contactCorrectedAt)) >= stamp) return false;
   if (normal(order.sourceSystem) !== 'dfl_site' || normal(order.checkoutChannel) !== 'site') return false;
   if (order.whatsappNotificationsConsent !== true || txt(order.whatsappNotificationsConsentSource) !== 'checkout_r12_explicit') return false;
   if (order.whatsappNotificationsOptOut === true || order.whatsappOptOut === true ||
