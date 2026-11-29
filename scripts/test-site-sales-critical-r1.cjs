@@ -143,7 +143,7 @@ function input(override={}){
  const fee=mode==='delivery'?6:0;
  const discount=override.discountAmount||0;
  const order={clientRequestId:id,itens:[{id:'sale-test',quantity:q,selectedAddons:addons.map(id=>({id})),observation:''}],
-   userName:'Cliente Teste',userPhone:'(34) 99999-9999',subtotal:cost,taxaEntrega:fee,desconto:discount,total:cost+fee-discount,
+   userName:'Cliente Teste',userPhone:'(34) 99999-9275',subtotal:cost,taxaEntrega:fee,desconto:discount,total:cost+fee-discount,
    endereco:mode==='pickup'?'RETIRADA NO LOCAL':'Rua de Teste, 15 - Centro',tipoEntrega:mode,metodoPagamento:'pix',
    isAgendamento:override.scheduled||false,scheduledFor:override.scheduled?'2026-11-01T19:00:00-03:00':null,
    customerSnapshot:{name:'Cliente Teste'},deliverySnapshot:mode==='pickup'?null:{cep:'38700-000',street:override.street??'Rua de Teste',number:'15',district:override.district||'Centro',complement:'',reference:''}};
