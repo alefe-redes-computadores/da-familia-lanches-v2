@@ -39,6 +39,13 @@ export function r38ManualPickupRecipientAllowed(
   return false;
 }
 
+/** Additional rollout for marketplace pickup; never bypass the existing recipient gate. */
+export function r85MarketplacePickupAllowed(env:Record<string,string|undefined>,payload:Record<string,unknown>):boolean {
+  const platform=['ifood','food99','keeta'].includes(txt(payload.origin));
+  if(payload.marketplace_pickup_v1===true||platform)
+    return env.DFL_MANUAL_MARKETPLACE_PICKUP_ENABLED==='true'&&platform&&payload.marketplace_pickup_v1===true&&payload.logistics_provider==='customer';
+  return payload.marketplace_pickup_v1===undefined&&(payload.origin===undefined||payload.origin==='loja');
+}
 export function r33ValidManualPickup(value:unknown,now=Date.now()):boolean {
   if(!isObject(value)||value.source!=='manual')return false;
   const type=value.event_type;
@@ -49,6 +56,7 @@ export function r33ValidManualPickup(value:unknown,now=Date.now()):boolean {
   if(!isObject(p)||p.delivery_id!==deliveryId||p.fulfillment_mode!=='pickup'||
     p.manual_pickup_v1!==true||p.manual_messaging_opt_in_v1!==true||
     p.notify_whatsapp!==true||p.delivery_stage_v1===true||(type==='order.pickup_completed'?p.completed!==true:p.completed===true))return false;
+  if(!r85MarketplacePickupAllowed({DFL_MANUAL_MARKETPLACE_PICKUP_ENABLED:'true'},p))return false;
   const key=txt(p.transition_key);
   if(!/^[a-f0-9]{64}$/.test(key)||value.event_id!==`manual-msg-v2__${type}__${deliveryId}__${key}`)return false;
   const at=txt(value.occurred_at),authority=txt(type==='order.created'?p.created_at:type==='order.production'?p.preparation_started_at:type==='order.ready'?p.pickup_ready_at:p.completed_at);
