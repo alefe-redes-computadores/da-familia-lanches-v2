@@ -26,6 +26,7 @@ jobs:
       - name: Mensageria, preparo e retirada
         run: |
           node scripts/test-site-r85-kitchen-pickup.cjs
+          node scripts/test-site-r85-contact-correction.cjs
           node scripts/test-site-r24-p0-messaging.cjs
           node scripts/test-site-r76-kitchen.cjs
           node scripts/test-site-r33-manual-pickup.cjs
