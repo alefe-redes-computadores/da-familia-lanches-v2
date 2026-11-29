@@ -1,7 +1,9 @@
 import "server-only";
 import { Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
-import type { IntegrationEventEnvelope } from "../contracts";
+import { buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
+import { buildOrderUpdatedEvent } from "../orderEvents";
+import { createHash } from "node:crypto";
 import { projectOrderById } from "@/lib/analytics/server/projector";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
 
@@ -404,6 +406,18 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       });
       if(rewardWrite) tx.set(rewardWrite.ref, rewardWrite.data);
       if(loyaltyWrite) tx.set(loyaltyWrite.ref,loyaltyWrite.data,{merge:true});
+    }
+
+    // Return the authoritative commercial snapshot through the existing outbox.
+    // The causal ID marks a transport-only mirror, not a second message intent.
+    if (statusChanged && targetStatus && (isKitchenStage || event.event_type === "delivery.pickup_ready")) {
+      const occurrenceId = "reverse-kitchen-" + createHash("sha256").update(event.event_id).digest("hex");
+      const mirror = buildOrderUpdatedEvent({
+        orderId: event.payload.externalOrderId, order, status: targetStatus,
+        occurredAt: incoming.iso, occurrenceId,
+      });
+      tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirror.event_id)),
+        buildOutboxRecord({...mirror, causation_id:event.event_id},now));
     }
 
     let messagingIntentDocId:string|null=null;
