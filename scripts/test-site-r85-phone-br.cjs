@@ -11,7 +11,7 @@ const transformed = ts.transpileModule(helper, {
 });
 const moduleLocal = { exports: {} };
 new Function('module', 'exports', transformed.outputText)(moduleLocal, moduleLocal.exports);
-const { phoneLocalDigitsBR } = moduleLocal.exports;
+const { phoneLocalDigitsBR, phoneCanonicalE164BR } = moduleLocal.exports;
 const cases = [
   ['(34) 99999-9275', '34999999275', 'nacional 11 digitos'],
   ['34 99999 9275', '34999999275', 'nacional simples'],
@@ -29,6 +29,13 @@ for (const [input, expected, name] of cases) {
   assert.equal(phoneLocalDigitsBR(input), expected, name);
 }
 
+for(const [raw,expected] of [
+ ['+55 (34) 99999-9275','+5534999999275'],['55 99999-0000','+5555999990000'],
+ ['5534999999275','+5534999999275'],['+1 555 999 0000',null],
+ ['+55 34 99999 92756',null],['34 99999 92756',null],
+ ['34 99999-9275 ramal 1',null],['00 99999-9275',null]
+]) assert.equal(phoneCanonicalE164BR(raw),expected,raw);
+assert.equal(phoneLocalDigitsBR('34 99999 92756').length,12,'não trunca telefone inválido');
 const profile = fs.readFileSync('src/lib/userProfile.ts', 'utf8');
 const checkout = fs.readFileSync('src/components/ui/CheckoutModal.tsx', 'utf8');
 const readiness = fs.readFileSync('src/lib/checkoutReadiness.ts', 'utf8');
