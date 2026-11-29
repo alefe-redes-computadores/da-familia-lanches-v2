@@ -1,6 +1,7 @@
 import type { User } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { phoneLocalDigitsBR } from "@/lib/phoneBR";
 
 export type SavedAddress = {
   id: string;
@@ -44,7 +45,7 @@ export const MAX_SAVED_ADDRESSES = 3;
 const clean = (value: unknown) => String(value ?? "").trim();
 
 export function phoneDigitsBR(value: string) {
-  return value.replace(/\D/g, "").slice(0, 11);
+  return phoneLocalDigitsBR(value);
 }
 
 export function phoneToE164BR(value: string) {
