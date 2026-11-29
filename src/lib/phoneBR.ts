@@ -8,5 +8,16 @@ export function phoneLocalDigitsBR(value: string | null | undefined): string {
     (explicitlyInternational || digits.length === 12 || digits.length === 13)
     ? digits.slice(2)
     : digits;
-  return local.slice(0, 11);
+  return local;
+}
+
+/** Validação de fronteira: rejeita país diferente, dígitos a mais e dados ambíguos. */
+export function phoneCanonicalE164BR(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const raw=value.trim();
+  if (!/^(?:\+\s*55\s*)?[\d\s().-]+$/.test(raw)) return null;
+  const digits=phoneLocalDigitsBR(raw);
+  if (!/^[1-9][0-9][2-9][0-9]{7,8}$/.test(digits)) return null;
+  if (/^(\d)\1{7,}$/.test(digits.slice(2))) return null;
+  return '+55'+digits;
 }
