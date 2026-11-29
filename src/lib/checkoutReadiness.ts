@@ -1,3 +1,4 @@
+import { phoneLocalDigitsBR } from "@/lib/phoneBR";
 /** R34: orientacao 100% local; nao gera pedidos nem decide taxas comerciais. */
 export type CheckoutReadinessInput = {
   pickup: boolean;
@@ -22,7 +23,7 @@ export type CheckoutReadiness = {
 };
 
 export function inspectCheckoutReadiness(input: CheckoutReadinessInput): CheckoutReadiness {
-  const phoneDigits = String(input.phone ?? "").replace(/\D/g, "");
+  const phoneDigits = phoneLocalDigitsBR(input.phone);
   const cepDigits = String(input.cep ?? "").replace(/\D/g, "");
   const items: ReadinessItem[] = [
     { id: "name", title: "Nome", done: String(input.name ?? "").trim().length >= 2, hint: "Informe o nome para identificar o pedido." },
