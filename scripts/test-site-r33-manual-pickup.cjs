@@ -14,6 +14,16 @@ const exp={};vm.runInNewContext(ts.transpileModule(policy,{fileName:path,compile
 const now=Date.now(),created=new Date(now-12_000).toISOString(),id='dfl-12345678-1234-1234-1234-123456789abc',key='a'.repeat(64);
 const createdEvent={source:'manual',event_type:'order.created',order_id:'entregas:'+id,event_id:`manual-msg-v2__order.created__${id}__${key}`,occurred_at:created,payload:{delivery_id:id,fulfillment_mode:'pickup',manual_pickup_v1:true,manual_messaging_opt_in_v1:true,notify_whatsapp:true,completed:false,created_at:created,transition_key:key}};
 ok(exp.r33ValidManualPickup(createdEvent,now),'new pickup registered and opted in');
+for(const origin of ['ifood','food99','keeta']){
+ const p={...createdEvent.payload,origin,marketplace_pickup_v1:true,logistics_provider:'customer'};
+ ok(exp.r33ValidManualPickup({...createdEvent,payload:p},now),'marketplace '+origin+' uses same valid stage envelope');
+ ok(!exp.r85MarketplacePickupAllowed({},p),'marketplace '+origin+' OFF by default');
+ ok(exp.r85MarketplacePickupAllowed({DFL_MANUAL_MARKETPLACE_PICKUP_ENABLED:'true'},p),'marketplace '+origin+' separate activation');
+ for(const bad of [{origin:'loja'},{marketplace_pickup_v1:undefined},{logistics_provider:'dfl'},{origin:'unknown'}])ok(!exp.r33ValidManualPickup({...createdEvent,payload:{...p,...bad}},now),'reject malformed platform authority '+JSON.stringify(bad));
+}
+ok(exp.r85MarketplacePickupAllowed({},createdEvent.payload),'legacy shop pickup unchanged');
+ok(api.indexOf('r85MarketplacePickupAllowed(process.env,obj)')<api.indexOf('const ingest=')&&api.includes("error:'marketplace_pickup_off'"),'separate server gate before ingest');
+
 const readyAt=new Date(now-8_000).toISOString(),readyEvent={...createdEvent,event_type:'order.ready',event_id:`manual-msg-v2__order.ready__${id}__${key}`,occurred_at:readyAt,payload:{...createdEvent.payload,pickup_ready_at:readyAt}};
 ok(exp.r33ValidManualPickup(readyEvent,now),'pickup ready after persistence');
 const prepAt=new Date(now-10_000).toISOString(),doneAt=new Date(now-1000).toISOString();
