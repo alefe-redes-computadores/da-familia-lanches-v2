@@ -502,7 +502,7 @@ async function claimRawCandidate(docId:string, workerId:string):Promise<ClaimedR
     const r24Reason = orderSnapshot?.exists
       ? r24MessageStateGuard(eventType, order, text(data.source_event_type))
       : null;
-    const reason = (r85ContactIntentIsStale(data,order)?'recipient_changed_review_required':null) || r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env});
+    const reason = r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env}) || (r85ContactIntentIsStale(data,order)?'recipient_changed_review_required':null);
     if (reason === 'r11_site_gate_off' || reason === 'r11_kill_switch') return null;
     if (reason) {
       tx.update(ref,{status:"suppressed",messaging_eligible:false,suppressed_reason:reason,
