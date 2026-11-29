@@ -54,10 +54,12 @@ export function phoneToE164BR(value: string) {
 }
 
 export function formatPhoneBR(value: string) {
+  const explicitInternational = /^\s*\+\s*55/.test(value);
   let digits = phoneDigitsBR(value);
   digits = digits.replace(/^(\d{2})(\d)/, "($1) $2");
   digits = digits.replace(/(\d)(\d{4})$/, "$1-$2");
-  return digits;
+  // Enquanto digita +55, não mascarar o país como DDD 55.
+  return explicitInternational ? `+55 ${digits}`.trimEnd() : digits;
 }
 
 export function formatCEPBR(value: string) {
