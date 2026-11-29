@@ -1,0 +1,26 @@
+name: DFL R85 Site hermetic lab
+on:
+  push:
+    branches: [lab/r85-site-identity-20261129]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phone-and-types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Telefone BR e checkout (dados sinteticos)
+        run: node scripts/test-site-r85-phone-br.cjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Diff whitespace
+        run: git diff --check HEAD~1 HEAD
