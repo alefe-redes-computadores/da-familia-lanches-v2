@@ -455,6 +455,8 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
           } : {}),
           source_event_id: event.event_id,
           source_event_type: event.event_type,
+          source_event_occurred_at: event.occurred_at,
+          customer_phone: String((order.customerSnapshot as Record<string,unknown>|undefined)?.phoneE164 || (order.customerSnapshot as Record<string,unknown>|undefined)?.phone || order.userPhone || '').trim() || null,
           order_id: event.payload.externalOrderId,
           delivery_id: event.payload.deliveryId,
           stops_ahead: event.payload.stopsAhead ?? null,
