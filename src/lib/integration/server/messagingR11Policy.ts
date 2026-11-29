@@ -8,6 +8,23 @@ export type R11Input = {
 };
 const normalizeR11Phone = (p: string) => p.trim().replace(/\D/g, "");
 const validPhone = (p: string) => /^55[1-9]\d{9,10}$/.test(normalizeR11Phone(p));
+// Intent legado pode usar nacional ou E.164. Comparar apenas DDD + número
+// equivalentes; jamais reendereçar um evento antigo a outro destinatário.
+const comparableRecipient = (v: unknown): string => {
+  const d=String(v ?? '').replace(/\D/g,'');
+  if (/^55[1-9]\d{9,10}$/.test(d)) return d;
+  return /^[1-9]\d{9,10}$/.test(d) ? '55'+d : '';
+};
+export function r85RecipientMismatch(phone:string,order:Record<string,unknown>): boolean {
+  const snapshot=order.customerSnapshot;
+  const c=snapshot && typeof snapshot==='object'&&!Array.isArray(snapshot) ? snapshot as Record<string,unknown> : {};
+  const current=String(c.phoneE164 || c.phone || order.userPhone || '').trim();
+  // Histórico sem snapshot/contato continua sujeito aos gates existentes.
+  // Snapshot explícito sem destinatário válido nunca autoriza mensagem antiga.
+  if(!current) return Boolean(snapshot);
+  const a=comparableRecipient(phone),b=comparableRecipient(current);
+  return !a || !b || a!==b;
+}
 const terminal = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R11Input): string | null {
   // Site remains the sole sender. A persisted reverse pickup-ready transition
@@ -23,6 +40,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   if (env.DFL_MESSAGING_R11_KILL_SWITCH !== 'false') return 'r11_kill_switch';
   if (order.whatsappNotificationsConsent !== true || typeof order.whatsappNotificationsConsentAt !== 'string' || !Number.isFinite(Date.parse(order.whatsappNotificationsConsentAt))) return 'explicit_consent_missing';
   if (!validPhone(phone)) return 'invalid_phone';
+  if (r85RecipientMismatch(phone,order)) return 'recipient_changed_review_required';
   const phones=(env.DFL_MESSAGING_R11_APPROVED_PHONES_E164||'').split(',').map(v=>v.trim()).filter(Boolean);
   const scope=env.DFL_MESSAGING_R11_SCOPE || 'canary';
   if (scope === 'consented_customers') {
