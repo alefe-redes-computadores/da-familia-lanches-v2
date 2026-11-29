@@ -349,6 +349,7 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
     case "delivery.position_changed":
       return ""
 
+    case "order.pickup_completed":
     case "delivery.completed": {
       const items = itemLines(payload)
       const heading = mode === "pickup" ? "_Pedido retirado e concluído!_ ✅" : "_Entrega concluída!_ ✅"
@@ -434,7 +435,7 @@ async function recoverStaleLocks() {
     .update({status:"dead_letter",locked_at:null,locked_by:null,
       last_error:"R33_STALE_MANUAL_PICKUP_REVIEW",updated_at:new Date().toISOString()})
     .eq("status","processing").eq("source","manual")
-    .in("event_type",["order.created","order.ready"]).contains("payload",{manual_pickup_v1:true})
+    .in("event_type",["order.created","order.production","order.ready","order.pickup_completed"]).contains("payload",{manual_pickup_v1:true})
     .lt("locked_at",cutoff)
   if (pickupStaleError) throw pickupStaleError
   // R76: nao reencaminhar mensagens de cozinha apos lock expirado.
@@ -469,15 +470,44 @@ async function recoverStaleLocks() {
 const r33IsManualNext = (row: Record<string,unknown>) =>
   row.source === "manual" && row.event_type === "delivery.next_stop"
 const r33IsManualPickup = (row: Record<string,unknown>) =>
-  row.source === "manual" && ["order.created","order.ready"].includes(String(row.event_type)) &&
+  row.source === "manual" && ["order.created","order.production","order.ready","order.pickup_completed"].includes(String(row.event_type)) &&
   record(row.payload).manual_pickup_v1 === true
 // R76: somente cozinha manual; nunca mensagens do Site ou retirada R33.
 const r76IsManualKitchen = (row: Record<string,unknown>) => {
   const p=record(row.payload);
   return row.source==="manual" &&
-    (row.event_type==="order.production" ||
-      (row.event_type==="order.ready" && p.manual_pickup_v1!==true));
+    p.manual_pickup_v1!==true && (row.event_type==="order.production" || row.event_type==="order.ready");
 }
+const pickupObject=(x:unknown):x is Record<string,unknown>=>Boolean(x&&typeof x==='object'&&!Array.isArray(x));
+const pickupTxt=(x:unknown)=>typeof x==='string'?x.trim():'';
+const pickupIso=(x:string)=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(x)&&Number.isFinite(Date.parse(x));
+function r33ValidManualPickup(value:unknown,now=Date.now()):boolean {
+  if(!pickupObject(value)||value.source!=='manual')return false;
+  const type=value.event_type;
+  if(type!=='order.created'&&type!=='order.production'&&type!=='order.ready'&&type!=='order.pickup_completed')return false;
+  const orderId=pickupTxt(value.order_id),deliveryId=orderId.replace(/^entregas:/,'');
+  if(!/^dfl-[A-Za-z0-9-]{12,120}$/.test(deliveryId)||orderId!==`entregas:${deliveryId}`)return false;
+  const p=value.payload;
+  if(!pickupObject(p)||p.delivery_id!==deliveryId||p.fulfillment_mode!=='pickup'||
+    p.manual_pickup_v1!==true||p.manual_messaging_opt_in_v1!==true||
+    p.notify_whatsapp!==true||p.delivery_stage_v1===true||(type==='order.pickup_completed'?p.completed!==true:p.completed===true))return false;
+  const key=pickupTxt(p.transition_key);
+  if(!/^[a-f0-9]{64}$/.test(key)||value.event_id!==`manual-msg-v2__${type}__${deliveryId}__${key}`)return false;
+  const at=pickupTxt(value.occurred_at),authority=pickupTxt(type==='order.created'?p.created_at:type==='order.production'?p.preparation_started_at:type==='order.ready'?p.pickup_ready_at:p.completed_at);
+  if(!pickupIso(at)||at!==authority)return false;
+  const ms=Date.parse(at),maxAge=type==='order.created'?15*60_000:7*60_000;
+  if(ms>now+30_000||now-ms>maxAge)return false;
+  if((type==='order.created'||type==='order.production')&&pickupTxt(p.pickup_ready_at))return false;
+  if(type==='order.created'&&pickupTxt(p.preparation_started_at))return false;
+  const created=pickupTxt(p.created_at),preparing=pickupTxt(p.preparation_started_at),ready=pickupTxt(p.pickup_ready_at);
+  if((type==='order.production'||type==='order.pickup_completed')&&(!pickupIso(created)||Date.parse(created)>ms+30_000))return false;
+  if(type==='order.ready'&&((created&&(!pickupIso(created)||Date.parse(created)>ms+30_000))||(preparing&&(!pickupIso(preparing)||Date.parse(preparing)>ms))))return false;
+  if(type==='order.pickup_completed'&&(!pickupIso(ready)||Date.parse(ready)>ms||Date.parse(ready)<Date.parse(created)-30_000||
+     (preparing&&(!pickupIso(preparing)||Date.parse(preparing)>Date.parse(ready)))))return false;
+  if(type==='order.ready'&&p.previous_stop_completed===true)return false;
+  return true;
+}
+
 function r33ReviewReason(row: Record<string,unknown>): string | null {
   const p=record(row.payload),id=rawText(row.source_event_id),now=Date.now()
   if(r33IsManualNext(row)){
@@ -492,12 +522,11 @@ function r33ReviewReason(row: Record<string,unknown>): string | null {
       p.manual_messaging_opt_in_v1!==true || p.notify_whatsapp!==true ||
       !Number.isFinite(at)||at>now+30_000||now-at>7*60_000) return "R33_NEXT_STOP_STALE_OR_INVALID"
   }
+  if((row.event_type==="order.pickup_completed"||p.manual_pickup_v1===true)&&!r33IsManualPickup(row))return "R33_PICKUP_INVALID"
   if(r33IsManualPickup(row)){
-    if(Deno.env.get("DFL_MANUAL_PICKUP_WORKER_ENABLED")!=="true" ||
-      Deno.env.get("DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH")!=="false")return "R33_MANUAL_PICKUP_WORKER_OFF"
-    if(p.fulfillment_mode!=="pickup"||p.manual_messaging_opt_in_v1!==true||p.notify_whatsapp!==true)return "R33_PICKUP_BAD_CONSENT_OR_MODE"
-    const at=Date.parse(rawText(row.event_type==="order.created"?p.created_at:p.pickup_ready_at))
-    if(!Number.isFinite(at)||at>now+30_000||now-at>(row.event_type==="order.ready"?7:15)*60_000)return "R33_PICKUP_STALE"
+    if(Deno.env.get("DFL_MANUAL_PICKUP_WORKER_ENABLED")!=="true"||Deno.env.get("DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH")!=="false")return "R33_PICKUP_GATE_CLOSED"
+    const type=row.event_type,at=type==="order.created"?p.created_at:type==="order.production"?p.preparation_started_at:type==="order.ready"?p.pickup_ready_at:p.completed_at
+    if(!r33ValidManualPickup({source:row.source,event_type:type,order_id:row.order_id,event_id:row.source_event_id,occurred_at:at,payload:p},now))return "R33_PICKUP_INVALID_OR_STALE"
   }
   if(r76IsManualKitchen(row)){
     if(Deno.env.get("DFL_R76_KITCHEN_WORKER_ENABLED")!=="true" ||
@@ -606,7 +635,7 @@ Deno.serve(async (req) => {
       try {
         const reason=r33ReviewReason(row)
         if(reason){await r33Review(row.id,lock,reason);failed++;continue}
-        const sensitive = new Set(["order.created", "order.production", "order.ready", "delivery.started", "delivery.next_stop", "delivery.completed", "delivery.failed"])
+        const sensitive = new Set(["order.created", "order.production", "order.ready", "delivery.started", "delivery.next_stop", "delivery.completed", "order.pickup_completed", "delivery.failed"])
         if (row.order_id && sensitive.has(String(row.event_type))) {
           const { data: cancellations, error: checkError } = await supabase.from("dfl_messaging_outbox")
             .select("id").eq("order_id", row.order_id).eq("event_type", "order.cancelled").limit(1)
@@ -635,7 +664,7 @@ Deno.serve(async (req) => {
             .from("dfl_messaging_outbox")
             .select("id")
             .eq("order_id", row.order_id)
-            .eq("event_type", "delivery.completed")
+            .in("event_type", ["delivery.completed","order.pickup_completed"])
             .limit(1)
           if (terminalError) throw new Error("DELIVERY_TERMINAL_CHECK_FAILED")
           if (completed?.length) {
