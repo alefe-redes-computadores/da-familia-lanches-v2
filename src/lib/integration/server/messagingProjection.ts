@@ -369,6 +369,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
   // O pedido continua sendo a autoridade comercial. Hidratamos o snapshot
   // completo para a mensagem inicial usar os mesmos dados do checkout.
   const orderSnap = await adminDb.collection("Pedidos").doc(orderId).get();
+  if (!orderSnap.exists) return null;
   if (orderSnap.exists) {
     order = orderSnap.data() as Record<string,unknown>;
     const customer = obj(order.customerSnapshot);
@@ -377,6 +378,10 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     total = total || Number(order.total) || 0;
   }
   if (!phone) return null;
+  // Revalidar a autoridade após o claim: uma correção de contato ocorrida
+  // entre as leituras não pode redirecionar ou liberar intent antigo.
+  if (r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
+      r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env})) return null;
 
   const delivery = obj(order.deliverySnapshot);
   const items = Array.isArray(order.itens) ? order.itens : [];
