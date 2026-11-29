@@ -68,10 +68,10 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const fulfillmentLabel = pickup ? "RETIRADA" : "ENTREGA";
   const itemCount = itens.reduce((sum, item) => sum + item.quantity, 0);
   const queuePreviewItems = itens.slice(0, density === "rush" ? 1 : 2);
-  const queueObservation =
-    itens
-      .map((item) => String(item.observation || "").trim())
-      .find(Boolean) || "";
+  const queueObservation = [...new Set([
+    typeof pedido.observacao === "string" ? pedido.observacao.trim() : "",
+    ...itens.map((item) => String(item.observation || "").trim()),
+  ].filter(Boolean))].join(" · ");
   // R36: deliveryStopsAhead e deliveryIsNextStop são dados brutos; não
   // exibir posição ou próxima parada sem início e contagem confiável.
   const logisticsPosition = adminDeliveryPosition(pedido);
