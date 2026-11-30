@@ -27,5 +27,14 @@ const post=(body,token='fixture')=>handler(new Request('https://fixture.invalid'
   if(event==='order.pickup_completed'){assert.equal((await post({...body,source:'site'})).status,422);assert.equal((await post({...body,payload:{...payload,pickup_ready_at:undefined}})).status,422);}
  }
  assert.equal(rows.size,4);
+ // BOT-01: national DDD 55 is not a country prefix.
+ const phoneCases=[['(55) 98765-4321','5555987654321'],['55987654321','5555987654321'],['+55 (55) 98765-4321','5555987654321'],['+55 (34) 98765-4321','5534987654321'],['(34) 3456-7890','553434567890'],['+1 5551234567',null],['+55 349876543',null],['(55) 34987654321',null],['+55 (34) 99999-9999',null]];
+ for(const [index,[input,expected]] of phoneCases.entries()){
+   const id='SYNTHETIC_PHONE_'+index;
+   const res=await post({source:'site',event_type:'order.created',order_id:id,event_id:id,customer_phone:input,payload:{fulfillment_mode:'delivery'}});
+   assert.equal(res.status,expected?202:400,'BOT-01 phone case '+index);
+   if(expected)assert.equal(rows.get('site|msg-v2__order.created__'+id).customer_phone,expected);
+ }
+ console.log('BOT-01: DDD 55, colagem internacional, fixo, rejeição de país/truncamento/repetição no handler real.');
  console.log('R85 INGEST: four actual Deno phases, idempotence, evidence, opt-in, token and kill switch, synthetic only.');
 })().catch(e=>{console.error(e);process.exitCode=1});
