@@ -1,0 +1,51 @@
+name: DFL BOT SYNC 360 isolated lab
+on:
+  push:
+    branches: [lab/bot-sync-360-20261130]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  handler-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: |
+          node scripts/test-site-r85-phone-br.cjs
+          node scripts/test-site-r85-contact-correction.cjs
+          node scripts/test-site-r85-pickup-ingest.cjs
+          node scripts/test-site-r85-worker-receipt.cjs
+          node scripts/test-site-bot-sync-worker.cjs
+          node scripts/test-site-r85-kitchen-pickup.cjs
+          node scripts/test-site-r24-p0-messaging.cjs
+          node scripts/test-site-r76-kitchen.cjs
+          node scripts/test-site-r33-manual-pickup.cjs
+          npx tsc --noEmit
+          git diff --check origin/main...HEAD
+  postgres-fence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: bot_sync_lab
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bot_sync_lab"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: bash scripts/test-bot-sync-fence-postgres.sh
