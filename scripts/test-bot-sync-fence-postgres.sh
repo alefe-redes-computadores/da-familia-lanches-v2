@@ -8,7 +8,7 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 create table public.dfl_messaging_outbox (
  id uuid primary key, order_id text, event_type text not null,
- status text not null, locked_by text, provider_message_id text,last_error text, attempts integer not null default 0
+ status text not null, locked_by text, locked_at timestamptz, sent_at timestamptz, updated_at timestamptz, provider_message_id text,last_error text, attempts integer not null default 0
 );
 grant select,update on public.dfl_messaging_outbox to service_role;
 create table public.dfl_tracking_provider_attempts_v1(order_key_hmac text primary key,state text not null,requested_at timestamptz not null,updated_at timestamptz);
@@ -61,6 +61,7 @@ begin
  if not public.dfl_bot_begin_send_v1(winner,lock_id) then raise exception 'begin failed'; end if;
  if public.dfl_bot_begin_send_v1(winner,lock_id) then raise exception 'second begin'; end if;
  if not public.dfl_bot_settle_send_v1(winner,'accepted_by_provider','fixture-receipt') then raise exception 'settle failed'; end if;
+ if (select status from public.dfl_messaging_outbox where id=winner)<>'sent' or (select provider_message_id from public.dfl_messaging_outbox where id=winner)<>'fixture-receipt' then raise exception 'atomic receipt mismatch'; end if;
  if public.dfl_bot_settle_send_v1(winner,'delivery_uncertain',null) then raise exception 'receipt overwritten'; end if;
  insert into public.dfl_tracking_provider_attempts_v1(order_key_hmac,state,requested_at) values(repeat('a',64),'delivery_uncertain',clock_timestamp());
  if public.dfl_bot_reserve_send_v1('site:LEGACY_TRACK',repeat('a',64)) <> 'LEGACY_RECEIPT_OR_UNCERTAINTY' then raise exception 'legacy tracking replay'; end if;
