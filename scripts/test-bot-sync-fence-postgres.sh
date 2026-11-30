@@ -11,6 +11,8 @@ create table public.dfl_messaging_outbox (
  status text not null, locked_by text, provider_message_id text, attempts integer not null default 0
 );
 grant select,update on public.dfl_messaging_outbox to service_role;
+create table public.dfl_tracking_provider_attempts_v1(order_key_hmac text primary key,state text not null,requested_at timestamptz not null,updated_at timestamptz);
+grant select,insert,update on public.dfl_tracking_provider_attempts_v1 to service_role;
 SQL
 psql -X -v ON_ERROR_STOP=1 -f docs/integration/bot-sync-360/semantic-reservation.PROPOSAL.sql
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
@@ -25,7 +27,7 @@ insert into public.dfl_messaging_outbox(id,order_id,event_type,status,locked_by,
  ('00000000-0000-4000-8000-000000000008',null,'order.created','processing','f',1,null),
  ('00000000-0000-4000-8000-000000000009','ORDER_NOOP','delivery.position_changed','processing','g',1,null);
 SQL
-query(){ psql -X -v ON_ERROR_STOP=1 -Atq -c "set role service_role; select public.dfl_bot_reserve_send_v1('$1','$2');"; }
+query(){ psql -X -v ON_ERROR_STOP=1 -Atq -c "set role service_role; select public.dfl_bot_reserve_send_v1('$1'::uuid,'$2');"; }
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 query 00000000-0000-4000-8000-000000000001 a >"$tmp/a" &
@@ -42,8 +44,29 @@ test "$(query 00000000-0000-4000-8000-000000000008 f)" = ORDER_ID_MISSING
 test "$(query 00000000-0000-4000-8000-000000000009 g)" = STAGE_NOT_SENDABLE
 test "$(query 00000000-0000-4000-8000-000000000001 a)" = ALREADY_RESERVED
 test "$(query 00000000-0000-4000-8000-000000000002 b)" = ALREADY_RESERVED
-if psql -X -v ON_ERROR_STOP=1 -Atq -c "set role anon; select public.dfl_bot_reserve_send_v1('00000000-0000-4000-8000-000000000007','e');" >"$tmp/anon" 2>&1; then
+if psql -X -v ON_ERROR_STOP=1 -Atq -c "set role anon; select public.dfl_bot_reserve_send_v1('00000000-0000-4000-8000-000000000007'::uuid,'e');" >"$tmp/anon" 2>&1; then
   echo 'ERROR: anon obtained reservation' >&2; exit 1
 fi
 test "$(psql -X -Atq -c 'select count(*) from public.dfl_messaging_semantic_fence_v1')" = 1
 echo 'BOT-06 POSTGRES PASS: concurrent reservation, legacy receipt, ambiguous state, lock ownership, completion alias and anon denial.'
+
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+declare winner uuid; lock_id text;
+begin
+ select outbox_id into winner from public.dfl_messaging_semantic_fence_v1 where order_id='site:ORDER_RACE';
+ select locked_by into lock_id from public.dfl_messaging_outbox where id=winner;
+ if public.dfl_bot_begin_send_v1(winner,'wrong') then raise exception 'bad lock'; end if;
+ if not public.dfl_bot_begin_send_v1(winner,lock_id) then raise exception 'begin failed'; end if;
+ if public.dfl_bot_begin_send_v1(winner,lock_id) then raise exception 'second begin'; end if;
+ if not public.dfl_bot_settle_send_v1(winner,'accepted_by_provider','fixture-receipt') then raise exception 'settle failed'; end if;
+ if public.dfl_bot_settle_send_v1(winner,'delivery_uncertain',null) then raise exception 'receipt overwritten'; end if;
+ insert into public.dfl_tracking_provider_attempts_v1(order_key_hmac,state,requested_at) values(repeat('a',64),'delivery_uncertain',clock_timestamp());
+ if public.dfl_bot_reserve_send_v1('site:LEGACY_TRACK',repeat('a',64)) <> 'LEGACY_RECEIPT_OR_UNCERTAINTY' then raise exception 'legacy tracking replay'; end if;
+ if public.dfl_bot_reserve_send_v1('site:TRACK_ORDER',repeat('b',64)) <> 'RESERVED' then raise exception 'tracking reserve'; end if;
+ if public.dfl_bot_reserve_send_v1('site:TRACK_ORDER',repeat('c',64)) <> 'ALREADY_RESERVED' then raise exception 'tracking duplicate'; end if;
+ if not public.dfl_bot_settle_tracking_v1(repeat('b',64),'accepted_by_provider','fixture-tracking-receipt') then raise exception 'tracking settle'; end if;
+ if (select state from public.dfl_tracking_provider_attempts_v1 where order_key_hmac=repeat('b',64)) <> 'accepted_by_provider' then raise exception 'legacy mirror'; end if;
+end $$;
+SQL
+echo 'BOT-06 STATE PASS: durable begin, accepted receipt, same-order tracking fence, legacy HMAC and atomic mirror.'
