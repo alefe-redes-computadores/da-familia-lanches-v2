@@ -593,12 +593,12 @@ async function r85AuthorityCheck(row:Record<string,unknown>,payload:Record<strin
     const p=record(row.payload)
     const res=await fetch(url.href,{method:"POST",headers:{"content-type":"application/json","x-dfl-messaging-worker-token":token},
       body:JSON.stringify({orderId:row.order_id,source:"manual",eventType:row.event_type,phone:row.customer_phone,
-        previousStopCompletedAt:p.previous_stop_completed_at||""}),
+        previousStopCompletedAt:p.previous_stop_completed_at||"",contactRevision:p.manual_contact_revision||""}),
       redirect:"error",signal:AbortSignal.timeout(5000)})
     const ack=await res.json().catch(()=>null)
     if(!res.ok||ack?.ok!==true||typeof ack?.allowed!=="boolean")throw Error("BOT_MANUAL_AUTHORITY_UNAVAILABLE")
     if(ack.allowed)applyConfirmedPayment(payload,ack)
-    return ack.allowed?null:ack.reason==="CONTACT_CHANGED"?"BOT_CONTACT_CHANGED":"BOT_MANUAL_AUTHORITY_BLOCKED"
+    return ack.allowed?null:["CONTACT_CHANGED","CONTACT_REVISION_CHANGED"].includes(ack.reason)?"BOT_CONTACT_CHANGED":"BOT_MANUAL_AUTHORITY_BLOCKED"
   }
   if(row.source!=="site"&&row.source!=="entregas")return "BOT_SOURCE_NOT_AUTHORIZED"
   const token=Deno.env.get("DFL_MESSAGING_WORKER_TOKEN")||""
