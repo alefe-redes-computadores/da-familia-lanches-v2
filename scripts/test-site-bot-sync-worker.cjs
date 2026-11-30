@@ -18,7 +18,11 @@ async function run(opts={}){
   }
   if(name==='dfl_bot_settle_send_v1'){
     if(sendStates.get(args.p_id)!=='attempt_started')return {data:false,error:null};
-    if(args.p_state==='accepted_by_provider')assert.equal(args.p_receipt,'receipt-fixture');
+    if(args.p_state==='accepted_by_provider'){
+      assert.equal(args.p_receipt,'receipt-fixture');
+      if(opts.settleFailure)return {data:false,error:{code:'fixture'}};
+      const target=rows.find(row=>row.id===args.p_id);Object.assign(target,{status:'sent',provider_message_id:args.p_receipt,last_error:null,locked_by:null,locked_at:null});
+    }
     sendStates.set(args.p_id,args.p_state);return {data:true,error:null};
   }
   assert.equal(name,'dfl_bot_reserve_send_v1');fenceCalls++;
@@ -83,7 +87,7 @@ async function run(opts={}){
  r=await run({noReceipt:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.row.provider_message_id,null);
  await r.handler(r.request);assert.equal(r.row.status,'dead_letter');
  r=await run({timeout:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.sendStates.get(base.id),'delivery_uncertain');
- r=await run({settleFailure:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.response.sent,0);assert.equal(r.sendStates.get(base.id),'accepted_by_provider');
+ r=await run({settleFailure:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.response.sent,0);assert.equal(r.sendStates.get(base.id),'delivery_uncertain');
  r=await run({http400:true});assert.equal(r.row.last_error,'EVOLUTION_HTTP_400_RECIPIENT_REJECTED');assert.equal(r.row.status,'dead_letter');
  r=await run({row:{status:'processing',locked_at:stale,locked_by:'old-lock'}});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,0);
  r=await run({env:{DFL_EVOLUTION_API_URL:'',DFL_EVOLUTION_API_KEY:'',DFL_EVOLUTION_INSTANCE:''}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
