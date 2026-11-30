@@ -6,7 +6,7 @@ import { r24MessageStateGuard } from "@/lib/integration/server/r24MessageStateGu
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"cache-control":"private, no-store"}});
-const events=new Set(["order.created","order.production","order.ready","order.cancelled","delivery.started","delivery.next_stop","delivery.position_changed","delivery.completed","delivery.failed"]);
+const events=new Set(["order.created","order.production","order.ready","order.cancelled","order.pickup_completed","delivery.started","delivery.next_stop","delivery.position_changed","delivery.completed","delivery.failed"]);
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 export async function POST(req:NextRequest){
   const secret=process.env.DFL_MESSAGING_WORKER_TOKEN?.trim();
