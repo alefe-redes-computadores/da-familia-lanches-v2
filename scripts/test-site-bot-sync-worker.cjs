@@ -99,6 +99,14 @@ async function run(opts={}){
    r=await run({row,env:{...pickupEnv,DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH:'true'}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
    r=await run({row:{...row,payload:{...payload,notify_whatsapp:false}},env:pickupEnv});assert.equal(r.providerCalls,0);
  }
+ const recoveryKey='b'.repeat(64);
+ const recoveryPayload={bot_recovery_v1:true,recovery_key:recoveryKey,manual_contact_revision:'bot-v1-aaaaaaaaaaaaaaaa',delivery_id:pickupId,origin:'keeta',fulfillment_mode:'external_delivery',stage_occurred_at:prep,recovery_requested_at:at,manual_messaging_opt_in_v1:true,notify_whatsapp:true,completed:false};
+ const recoveryRow={source:'manual',order_id:'entregas:'+pickupId,source_event_id:'bot-recovery-v1__order.production__'+pickupId+'__'+recoveryKey,event_type:'order.production',payload:recoveryPayload};
+ const recoveryEnv={DFL_BOT_RECOVERY_ENABLED:'true',DFL_BOT_MARKETPLACE_KITCHEN_ENABLED:'true',DFL_MANUAL_MESSAGING_KILL_SWITCH:'false',DFL_R76_KITCHEN_WORKER_ENABLED:'true',DFL_R76_KITCHEN_WORKER_KILL_SWITCH:'false'};
+ r=await run({row:recoveryRow});assert.equal(r.providerCalls,0);
+ r=await run({row:recoveryRow,env:recoveryEnv});assert.equal(r.row.status,'sent',r.row.last_error);assert.match(r.providerText,/preparado/);assert.doesNotMatch(r.providerText,/sair para entrega/);
+ r=await run({row:{...recoveryRow,event_type:'delivery.started',source_event_id:recoveryRow.source_event_id.replace('order.production','delivery.started')},env:recoveryEnv});assert.equal(r.providerCalls,0);
+ r=await run({row:{event_type:'order.pickup_completed',payload:{fulfillment_mode:'pickup',site_pickup_completed_v1:true}},env:{DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED:'true'}});assert.equal(r.row.status,'sent',r.row.last_error);assert.match(r.providerText,/retirad/i);
  r=await run({beginBlocked:true});assert.equal(r.providerCalls,0);assert.equal(r.sendStates.get(base.id),'reserved');assert.equal(r.row.last_error,'BOT_ATTEMPT_BEGIN_BLOCKED');
  r=await run({fenceError:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'BOT_FENCE_UNAVAILABLE');assert.equal(r.providerCalls,0);
  r=await run({reserved:[[base.order_id+'|'+base.event_type,'other-row']]});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'BOT_FENCE_BLOCKED');assert.equal(r.providerCalls,0);
