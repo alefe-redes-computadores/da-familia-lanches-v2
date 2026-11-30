@@ -98,7 +98,17 @@ begin
      (p_state='accepted_by_provider' and (p_receipt is null or length(btrim(p_receipt))=0)) then return false; end if;
   update public.dfl_messaging_semantic_fence_v1 set send_state=p_state,provider_message_id=case when p_state='accepted_by_provider' then p_receipt else null end
     where outbox_id=p_id and send_state='attempt_started';
-  return found;
+  if not found then return false; end if;
+  -- Same transaction: the receipt and outbox success cannot disagree. An
+  -- expired lock may have marked the row for review, but the one-shot fence
+  -- identifies the only attempt, so a real late receipt can settle it.
+  if p_state='accepted_by_provider' then
+    update public.dfl_messaging_outbox set status='sent',sent_at=clock_timestamp(),
+      provider_message_id=p_receipt,last_error=null,locked_at=null,locked_by=null,updated_at=clock_timestamp()
+      where id=p_id;
+    if not found then raise exception 'OUTBOX_RECEIPT_TARGET_MISSING'; end if;
+  end if;
+  return true;
 end;
 $$;
 revoke all on function public.dfl_bot_settle_send_v1(uuid,text,text) from public,anon,authenticated;
