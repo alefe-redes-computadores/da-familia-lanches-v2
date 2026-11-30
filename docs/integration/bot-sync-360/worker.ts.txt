@@ -570,7 +570,24 @@ async function r33Review(rowId:string,lock:string,reason:string){
 
 /** Checagem no Site antes do POST: protege a fila já existente contra telefone/consentimento alterado. */
 async function r85AuthorityCheck(row:Record<string,unknown>):Promise<string|null>{
-  if(row.source!=="site"&&row.source!=="entregas")return null
+  if(row.source==="manual"){
+    const token=Deno.env.get("DFL_MESSAGING_WORKER_TOKEN")||""
+    const configured=Deno.env.get("DFL_ENTREGAS_MESSAGING_AUTHORITY_URL")||""
+    if(!token||!configured)throw Error("BOT_MANUAL_AUTHORITY_NOT_CONFIGURED")
+    const url=new URL(configured)
+    if(url.protocol!=="https:"||url.hostname!=="dfl-entregas.vercel.app"||
+       url.pathname!=="/api/integration/bot-recipient-check"||url.search||url.hash||url.username||url.password)
+      throw Error("BOT_MANUAL_AUTHORITY_NOT_CONFIGURED")
+    const p=record(row.payload)
+    const res=await fetch(url.href,{method:"POST",headers:{"content-type":"application/json","x-dfl-messaging-worker-token":token},
+      body:JSON.stringify({orderId:row.order_id,source:"manual",eventType:row.event_type,phone:row.customer_phone,
+        previousStopCompletedAt:p.previous_stop_completed_at||""}),
+      redirect:"error",signal:AbortSignal.timeout(5000)})
+    const ack=await res.json().catch(()=>null)
+    if(!res.ok||ack?.ok!==true||typeof ack?.allowed!=="boolean")throw Error("BOT_MANUAL_AUTHORITY_UNAVAILABLE")
+    return ack.allowed?null:ack.reason==="CONTACT_CHANGED"?"BOT_CONTACT_CHANGED":"BOT_MANUAL_AUTHORITY_BLOCKED"
+  }
+  if(row.source!=="site"&&row.source!=="entregas")return "BOT_SOURCE_NOT_AUTHORIZED"
   const token=Deno.env.get("DFL_MESSAGING_WORKER_TOKEN")||""
   if(!token)throw new Error("R85_AUTHORITY_NOT_CONFIGURED")
   const endpoint=new URL(Deno.env.get("DFL_SITE_MESSAGING_AUTHORITY_URL")||"https://dafamilialanches.com.br/api/integration/messaging-recipient-check")
