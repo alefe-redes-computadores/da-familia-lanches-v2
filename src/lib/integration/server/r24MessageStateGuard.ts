@@ -26,6 +26,7 @@ export function r24MessageStateGuard(
 
   // Retirada no balcão nunca equivale a transporte concluído por motoboy.
   if (pickup && eventType.startsWith('delivery.')) return 'r24_pickup_has_no_delivery_notification';
+  if(eventType==='order.pickup_completed')return pickup&&!cancelled&&status==='finalizado'&&['order.updated','delivery.completed'].includes(sourceEventType)?null:'r24_pickup_completion_not_authoritative';
   // Mensagem de pedido cancelado só é coerente quando o estado canônico ainda é cancelado.
   if (eventType === 'order.cancelled') return cancelled ? null : 'r24_cancel_event_no_longer_current';
   // Mensagem de entrega concluída requer evento operacional, não inferência do status Site.

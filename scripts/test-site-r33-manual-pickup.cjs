@@ -60,7 +60,7 @@ for(const field of ['DFL_MANUAL_PICKUP_ENABLED','DFL_MANUAL_PICKUP_KILL_SWITCH',
  ok(!exp.r33ManualPickupCanary({...env,[field]:undefined},'5534999999999'),'missing '+field+' fails closed');
 }
 ok(api.includes("const EVENTS=new Set(['order.created','delivery.started','delivery.completed'])"),'v1 events unchanged');
-ok(api.includes('const r32NextStop=eventType===\'delivery.next_stop\''),'R32 next-stop untouched');
+ok(api.includes('const r32NextStop=!recoveryEnvelope&&eventType===\'delivery.next_stop\''),'R32 next-stop untouched');
 ok(api.includes('const pickupEnvelope='),'R33 v2-only identity');
 ok(api.includes("r33ValidManualPickup(data)"),'R33 payload and time contract');
 ok(api.includes('r33ManualPickupCanary(process.env,phone)'),'R33 independent switch');

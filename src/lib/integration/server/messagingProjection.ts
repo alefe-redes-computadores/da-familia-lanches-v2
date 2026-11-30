@@ -6,7 +6,7 @@ import { r11SiteMessageGate, r85ContactIntentIsStale } from "./messagingR11Polic
 import { r24MessageStateGuard } from "./r24MessageStateGuard";
 
 export type DflMessagingEventType =
-  | "order.created" | "order.production" | "order.ready" | "order.cancelled"
+  | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed"
   | "delivery.started" | "delivery.next_stop" | "delivery.position_changed"
   | "delivery.completed" | "delivery.failed";
 
@@ -87,7 +87,7 @@ function commercialType(event: IntegrationEventEnvelope): DflMessagingEventType 
   // Um eventual aviso de "retirado" exige template próprio homologado.
   if (n === "finalizado" && text(payload.tipoEntrega) === "pickup") {
     // R24: retirada finalizada nao e conclusao de entrega; sem mensagem logistico-falsa.
-    return null;
+    return process.env.DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED==="true"?"order.pickup_completed":null;
   }
 
   if (n.includes("cancel")) return "order.cancelled";
@@ -400,12 +400,14 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     customer_phone:phone,
     customer_name:name,
     payload:{
+      ...(data.site_recovery_v1===true?{site_recovery_v1:true,site_consent_revision:text(data.site_consent_revision),recovery_stage_at:text(data.recovery_stage_at)}:{}),
       source_event_type:text(data.source_event_type)||null,
       source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,
       cancel_public_message:text(order.cancelPublicMessage)||null,
       order_status:text(order.status)||null,
+      ...(eventType==="order.pickup_completed"?{site_pickup_completed_v1:true}:{}),
       order_number:orderId.slice(-8).toUpperCase(),
       total,
       items,
@@ -461,6 +463,8 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
         ),
 
       fulfillment,
+      fulfillment_mode:fulfillment,
+      observation:text(order.observacao||order.observation)||null,
       address:fulfillment === "delivery" ? {
         street:text(delivery.street),
         number:text(delivery.number),

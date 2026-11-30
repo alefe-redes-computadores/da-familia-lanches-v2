@@ -28,6 +28,12 @@ export function r85RecipientMismatch(phone:string,order:Record<string,unknown>):
 const terminal = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 /** Correções não reativam intenção criada para um contato/consentimento anterior. */
 export function r85ContactIntentIsStale(data:Record<string,unknown>,order:Record<string,unknown>):boolean{
+  if(data.site_recovery_v1===true && (!order.siteConsentRevision||order.siteConsentRevision!==data.site_consent_revision))return true;
+  // A new authorization cannot revive intents emitted before that consent.
+  if(typeof order.siteConsentRevision==='string' && typeof order.whatsappNotificationsConsentAt==='string'){
+    const consent=Date.parse(order.whatsappNotificationsConsentAt),event=Date.parse(String(data.source_event_occurred_at||data.created_at||''));
+    if(!Number.isFinite(consent)||!Number.isFinite(event)||event<consent)return true;
+  }
   if(typeof order.contactCorrectedAt!=='string')return false;
   const corrected=Date.parse(order.contactCorrectedAt);
   const occurred=Date.parse(String(data.source_event_occurred_at||data.created_at||''));
@@ -39,6 +45,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   const mode = order.tipoEntrega === 'pickup' ? 'pickup' : 'delivery';
   if (sourceEventType === 'delivery.pickup_ready' &&
       (mode !== 'pickup' || eventType !== 'order.ready' || terminal(order.status) !== 'pronto')) return 'pickup_ready_site_authority';
+  if(eventType==='order.pickup_completed'&&(env.DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED!=='true'||mode!=='pickup'||terminal(order.status)!=='finalizado'))return 'pickup_completion_off_or_invalid';
   if (mode === 'pickup' && eventType.startsWith('delivery.')) return 'pickup_logistics_suppressed';
   if (mode === 'delivery' && eventType === 'delivery.completed' && sourceEventType === 'order.updated') return 'site_delivery_completion_suppressed';
   const st = terminal(order.status);

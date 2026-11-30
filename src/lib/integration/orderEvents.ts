@@ -62,6 +62,10 @@ export type DflSiteOrderEventPayloadV1 = {
   scheduledLabel: string | null;
   scheduleWindowMinutes: number | null;
   statusUpdatedAt: string | null;
+  /** Separate commercial acceptance proof; never implies consent. */
+  commercialAcceptedAt?: string;
+  acceptanceOnly?: true;
+  paymentConfirmed?: true;
 };
 
 const objectValue = (
@@ -271,6 +275,7 @@ export function buildDflSiteOrderPayloadV1(
     originalTotal: money(rawOrder.total),
     metodoPagamento:
       text(rawOrder.metodoPagamento),
+    ...((rawOrder.isPaid===true||rawOrder.pago===true||['paid','pago','approved','aprovado','confirmed','confirmado'].includes(text(rawOrder.paymentStatus||rawOrder.statusPagamento).toLowerCase()))&&/pix/i.test(text(rawOrder.metodoPagamento))?{paymentConfirmed:true as const}:{}),
     trocoPara:
       nullableText(rawOrder.trocoPara),
     observacao:
@@ -353,4 +358,16 @@ export function buildOrderUpdatedEvent(
         },
       ),
   });
+}
+
+/** BOT SYNC: acceptance is an operational event even when WhatsApp is off.
+ * The old tracking-acceptance handoff remains independent of this outbox.
+ */
+export function buildOrderAcceptedSyncEvent(input:{
+  orderId:string;order:Record<string,unknown>;status:'Pendente'|'Agendado';acceptedAt:string;
+}):IntegrationEventEnvelope<DflSiteOrderEventPayloadV1>{
+  if(!Number.isFinite(Date.parse(input.acceptedAt)))throw Error('INVALID_ACCEPTANCE_CLOCK');
+  const event=buildOrderUpdatedEvent({orderId:input.orderId,order:input.order,status:input.status,
+    occurredAt:input.acceptedAt,occurrenceId:'commercial-acceptance-v1'});
+  return {...event,payload:{...event.payload,commercialAcceptedAt:input.acceptedAt,acceptanceOnly:true}};
 }
