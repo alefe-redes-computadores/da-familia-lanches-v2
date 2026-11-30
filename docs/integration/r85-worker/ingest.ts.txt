@@ -125,6 +125,15 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json()
+    // Read-only stage eligibility via the DFL-only RPC; no phone or receipt leaves the database.
+    if(body?.action==="available_stages"){
+      if(Deno.env.get("DFL_BOT_RECOVERY_ENABLED")!=="true")return json({ok:false,error:"RECOVERY_OFF"},403)
+      const key=txt(body.order_key),events=body.events
+      if(!/^(site:[A-Za-z0-9_-]{8,160}|entregas:dfl-[A-Za-z0-9-]{12,120})$/.test(key)||!Array.isArray(events)||events.length>7||new Set(events).size!==events.length||events.some(x=>typeof x!=="string"||!ALLOWED_EVENTS.has(x)))return json({ok:false,error:"INVALID_QUERY"},422)
+      const {data,error}=await supabase.rpc("dfl_bot_available_stages_v1",{p_order_key:key,p_events:events})
+      if(error||!Array.isArray(data)||data.some(x=>!events.includes(x)))return json({ok:false,error:"ELIGIBILITY_UNAVAILABLE"},503)
+      return json({ok:true,available:data})
+    }
     const rawSourceEventId = String(body?.source_event_id || body?.sourceEventId || body?.event_id || body?.eventId || "").trim()
     const source = String(body?.source || "").trim()
     const eventType = String(body?.event_type || body?.eventType || body?.template || "").trim()
@@ -138,6 +147,11 @@ Deno.serve(async (req) => {
     ])
     // R33: manual next-stop carries a physical-transition identity.
     // Existing per-order dedupe remains unchanged for EVERY other source/event.
+    const siteRecovery=body?.payload?.site_recovery_v1===true
+    if(siteRecovery&&(Deno.env.get("DFL_BOT_RECOVERY_ENABLED")!=="true"||source!=="site"||
+      !/^[A-Za-z0-9_-]{8,160}$/.test(orderId)||!/^site-recovery-v1-[a-f0-9]{64}$/.test(rawSourceEventId)||
+      !/^site-consent-v1-[a-f0-9]{64}$/.test(txt(body.payload.site_consent_revision))||
+      !isIso(txt(body.payload.source_event_occurred_at))))return json({ok:false,error:"INVALID_SITE_RECOVERY"},403)
     const recovery=body?.payload?.bot_recovery_v1===true
     if(recovery&&(!botRecoveryValid({...body,event_id:rawSourceEventId})||!botRecoveryGate(body.payload,eventType,key=>Deno.env.get(key),"ingest")))return json({ok:false,error:"BOT_RECOVERY_INVALID_OR_OFF"},403)
     const manualNextV2 = !recovery && source === "manual" && eventType === "delivery.next_stop"
@@ -176,7 +190,7 @@ Deno.serve(async (req) => {
         return json({ok:false,error:"MANUAL_PICKUP_INGEST_OFF"},403)
       }
     }
-    const sourceEventId = (recovery || manualNextV2 || manualPickupV2) ? rawSourceEventId :
+    const sourceEventId = (siteRecovery || recovery || manualNextV2 || manualPickupV2) ? rawSourceEventId :
       orderId && semanticEvents.has(eventType) ? `msg-v2__${eventType}__${orderId}` : rawSourceEventId
     const customerPhone = normalizePhone(body?.customer_phone || body?.customerPhone || body?.recipient || body?.phone)
     const customerName = String(body?.customer_name || body?.customerName || body?.name || "").trim() || null
