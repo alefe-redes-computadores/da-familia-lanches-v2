@@ -664,6 +664,7 @@ Deno.serve(async (req) => {
       if (claimError || !claimed) continue
 
       let providerAttempted=false
+      let providerAccepted=false
       try {
         const reason=r33ReviewReason(row)
         if(reason){await r33Review(row.id,lock,reason);failed++;continue}
@@ -735,10 +736,24 @@ Deno.serve(async (req) => {
         if(reserveError || reservation!=="RESERVED"){
           await r33Review(row.id,lock,reserveError?"BOT_FENCE_UNAVAILABLE":"BOT_FENCE_BLOCKED");failed++;continue
         }
+        // Persist the newly confirmed payment before attempting delivery, while
+        // retaining the same order identity and all commercial fields.
+        if(JSON.stringify(currentPayload)!==JSON.stringify(record(row.payload))){
+          const {data:refreshed,error:refreshError}=await supabase.from("dfl_messaging_outbox")
+            .update({payload:currentPayload,updated_at:new Date().toISOString()})
+            .eq("id",row.id).eq("status","processing").eq("locked_by",lock).select("id").maybeSingle()
+          if(refreshError||!refreshed){await r33Review(row.id,lock,"BOT_PAYLOAD_REFRESH_UNCERTAIN");failed++;continue}
+        }
+        const {data:begun,error:beginError}=await supabase.rpc("dfl_bot_begin_send_v1",{p_id:row.id,p_lock:lock})
+        if(beginError||begun!==true){await r33Review(row.id,lock,"BOT_ATTEMPT_BEGIN_BLOCKED");failed++;continue}
         // Provider non-idempotent: a partir daqui nenhuma falha autoriza reenvio automático.
         providerAttempted=true
         const providerId = await sendWhatsApp(String(row.customer_phone), text, true, true)
         if(!providerId)throw new Error("R85_PROVIDER_RECEIPT_UNCERTAIN")
+        const {data:durableReceipt,error:receiptError}=await supabase.rpc("dfl_bot_settle_send_v1",{
+          p_id:row.id,p_state:"accepted_by_provider",p_receipt:providerId})
+        if(receiptError||durableReceipt!==true)throw new Error("R85_PROVIDER_SETTLEMENT_UNCERTAIN")
+        providerAccepted=true
         const {data:confirmed,error:settleError}=await supabase
           .from("dfl_messaging_outbox")
           .update({
@@ -764,6 +779,12 @@ Deno.serve(async (req) => {
           const reason=/^EVOLUTION_HTTP_\d{3}_[A-Z_]+$/.test(code)?code:
             providerAttempted?"R85_PROVIDER_OR_SETTLEMENT_UNCERTAIN_REVIEW":
             r76IsManualKitchen(row)?"R76_KITCHEN_PROVIDER_OR_STATE_UNCERTAIN_REVIEW":"R33_PROVIDER_OR_STATE_UNCERTAIN_REVIEW"
+          if(providerAttempted&&!providerAccepted){
+            // If the settlement itself is unavailable, attempt_started remains durable.
+            // Never convert lack of a receipt into permission to resend.
+            const state=/^EVOLUTION_HTTP_(400|401|403|404|422)_/.test(code)?"rejected_by_provider":"delivery_uncertain"
+            try{await supabase.rpc("dfl_bot_settle_send_v1",{p_id:row.id,p_state:state,p_receipt:null})}catch{/* fail closed */}
+          }
           await r33Review(row.id,lock,reason)
           failed++
           continue
