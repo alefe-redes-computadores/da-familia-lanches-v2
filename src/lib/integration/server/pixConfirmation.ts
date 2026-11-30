@@ -1,0 +1,35 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { adminDb } from "./admin";
+import { buildIntegrationEvent,buildOutboxRecord,type IntegrationEventEnvelope } from "../contracts";
+import { drainIntegrationOutboxEvent } from "./relay";
+const text=(v:unknown)=>typeof v==="string"?v.trim():"";
+const norm=(v:unknown)=>text(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+export function parsePixConfirmation(event:IntegrationEventEnvelope){
+ const p=event.payload as Record<string,unknown>,orderId=text(p?.orderId),deliveryId=text(p?.deliveryId),confirmedAt=text(p?.confirmedAt),amountCents=p?.amountCents;
+ const id="pix-entregas-v1-"+createHash("sha256").update(JSON.stringify([orderId,confirmedAt,amountCents])).digest("hex");
+ if(event.source_system!=="dfl_entregas"||event.event_type!=="delivery.payment_confirmed"||event.entity_type!=="delivery"||!/^[A-Za-z0-9_-]{1,160}$/.test(orderId)||
+ deliveryId!=="site-order-v1__"+encodeURIComponent(orderId)||event.entity_id!==deliveryId||p?.method!=="pix"||p?.paid!==true||
+ !Number.isSafeInteger(amountCents)||Number(amountCents)<=0||confirmedAt!==event.occurred_at||!Number.isFinite(Date.parse(confirmedAt))||Date.parse(confirmedAt)>Date.now()+30000||event.event_id!==id)throw Error("Confirmação Pix inválida.");
+ return {orderId,deliveryId,confirmedAt,amountCents:Number(amountCents)};
+}
+export async function consumePixConfirmation(event:IntegrationEventEnvelope){
+ if(process.env.DFL_BOT_PIX_SYNC_ENABLED!=="true")throw Error("Sincronização Pix desativada.");
+ const p=parsePixConfirmation(event),inbox=adminDb.collection("integration_inbox").doc(event.event_id),orderRef=adminDb.collection("Pedidos").doc(p.orderId);
+ const mirrorId="pix-site-v1-"+createHash("sha256").update(event.event_id).digest("hex");
+ const result=await adminDb.runTransaction(async tx=>{
+  const [seen,snap]=await Promise.all([tx.get(inbox),tx.get(orderRef)]),o=snap.data()||{};
+  if(!snap.exists||o.sourceSystem!=="dfl_site"||!norm(o.metodoPagamento).includes("pix")||/cancel|reembols|devolv/.test(norm(o.status))||Math.round(Number(o.total)*100)!==p.amountCents)throw Error("Pagamento diverge da autoridade comercial.");
+  if(seen.exists){if(seen.data()?.local_entity_id!==p.orderId)throw Error("Recibo Pix conflitante.");return {already_processed:true};}
+  const existing=text(o.dflPixConfirmationAt);
+  if(existing&&(!Number.isFinite(Date.parse(existing))||Date.parse(existing)>Date.parse(p.confirmedAt)))throw Error("Confirmação Pix superada.");
+  const now=new Date().toISOString();
+  tx.update(orderRef,{isPaid:true,paymentStatus:"paid",dflPixConfirmationAt:p.confirmedAt,dflPixConfirmationEventId:event.event_id,dflPixConfirmationSource:"dfl_entregas"});
+  const mirror=buildIntegrationEvent({event_id:mirrorId,event_type:"order.payment_confirmed",occurred_at:now,source_system:"dfl_site",entity_type:"order",entity_id:p.orderId,causation_id:event.event_id,correlation_id:p.orderId,payload:{...p,method:"pix",paid:true}});
+  tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirrorId)),buildOutboxRecord(mirror,now));
+  tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});
+  return {already_processed:false};
+ });
+ const ack=await drainIntegrationOutboxEvent(mirrorId).catch(()=>null);
+ return {...result,mirrored:ack?.sent===1};
+}
