@@ -8,12 +8,13 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 create table public.dfl_messaging_outbox (
  id uuid primary key, order_id text, event_type text not null,
- status text not null, locked_by text, provider_message_id text, attempts integer not null default 0
+ status text not null, locked_by text, provider_message_id text,last_error text, attempts integer not null default 0
 );
 grant select,update on public.dfl_messaging_outbox to service_role;
 create table public.dfl_tracking_provider_attempts_v1(order_key_hmac text primary key,state text not null,requested_at timestamptz not null,updated_at timestamptz);
 grant select,insert,update on public.dfl_tracking_provider_attempts_v1 to service_role;
 SQL
+psql -X -v ON_ERROR_STOP=1 -f docs/integration/bot-sync-360/semantic-reservation.PROPOSAL.sql
 psql -X -v ON_ERROR_STOP=1 -f docs/integration/bot-sync-360/semantic-reservation.PROPOSAL.sql
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
 insert into public.dfl_messaging_outbox(id,order_id,event_type,status,locked_by,attempts,provider_message_id) values
