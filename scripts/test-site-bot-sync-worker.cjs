@@ -6,11 +6,21 @@ assert(!(compiled.diagnostics||[]).some(d=>d.category===ts.DiagnosticCategory.Er
 const now=new Date(),at=now.toISOString(),stale=new Date(now.getTime()-6*60000).toISOString();
 const base={id:'fixture-row',source:'site',source_event_id:'fixture-event',event_type:'order.ready',order_id:'SITE_SYNTHETIC_01',customer_phone:'5534999999275',customer_name:'Fixture',payload:{fulfillment:'delivery',source_event_type:'order.updated',source_event_occurred_at:at},attempts:0,status:'pending',next_attempt_at:new Date(now.getTime()-1000).toISOString(),created_at:at};
 async function run(opts={}){
- let handler,providerCalls=0,authorityCalls=0,providerText='';const rows=[{...structuredClone(base),...opts.row},...(opts.extraRows||[])];const reserved=new Map(opts.reserved||[]);let fenceCalls=0;
+ let handler,providerCalls=0,authorityCalls=0,providerText='';const rows=[{...structuredClone(base),...opts.row},...(opts.extraRows||[])];const reserved=new Map(opts.reserved||[]);let fenceCalls=0;const sendStates=new Map();
  const env={DFL_MESSAGING_ACTIVE:'true',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',
     DFL_ENTREGAS_MESSAGING_AUTHORITY_URL:'https://dfl-entregas.vercel.app/api/integration/bot-recipient-check',DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-api-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'finance-fixture',...opts.env};
  let settleFailed=false;
  const db={rpc:async(name,args)=>{
+  if(name==='dfl_bot_begin_send_v1'){
+    const row=rows.find(r=>r.id===args.p_id&&r.locked_by===args.p_lock&&r.status==='processing');
+    if(!row||opts.beginBlocked||sendStates.get(row.id)!=='reserved')return {data:false,error:null};
+    sendStates.set(row.id,'attempt_started');return {data:true,error:null};
+  }
+  if(name==='dfl_bot_settle_send_v1'){
+    if(sendStates.get(args.p_id)!=='attempt_started')return {data:false,error:null};
+    if(args.p_state==='accepted_by_provider')assert.equal(args.p_receipt,'receipt-fixture');
+    sendStates.set(args.p_id,args.p_state);return {data:true,error:null};
+  }
   assert.equal(name,'dfl_bot_reserve_send_v1');fenceCalls++;
   if(opts.fenceError)return {data:null,error:{code:'fixture'}};
   const row=rows.find(r=>r.id===args.p_id&&r.locked_by===args.p_lock&&r.status==='processing');
@@ -18,7 +28,7 @@ async function run(opts={}){
   const stage=['delivery.completed','order.pickup_completed'].includes(row.event_type)?'completed':row.event_type;
   const key=row.order_id+'|'+stage;
   if(reserved.has(key))return {data:'ALREADY_RESERVED',error:null};
-  reserved.set(key,row.id);return {data:'RESERVED',error:null};
+  reserved.set(key,row.id);sendStates.set(row.id,'reserved');return {data:'RESERVED',error:null};
  },from:name=>{
   assert.equal(name,'dfl_messaging_outbox');
   let patch=null,filters=[],limit=Infinity,single=false,select=false;
@@ -61,19 +71,19 @@ async function run(opts={}){
  assert.equal(typeof handler,'function');
  const request=new Request('https://fixture.invalid',{method:'POST',headers:{'x-dfl-messaging-worker-token':env.DFL_MESSAGING_WORKER_TOKEN}});
  const response=await handler(request);
- return {row:rows[0],rows,providerCalls,authorityCalls,fenceCalls,reserved,providerText,response:await response.json(),status:response.status,handler,request};
+ return {row:rows[0],rows,providerCalls,authorityCalls,fenceCalls,reserved,sendStates,providerText,response:await response.json(),status:response.status,handler,request};
 }
 (async()=>{
- let r=await run();assert.equal(r.row.status,'sent');assert.equal(r.row.provider_message_id,'receipt-fixture');assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,1);assert.equal(r.response.sent,1);
+ let r=await run();assert.equal(r.row.status,'sent');assert.equal(r.row.provider_message_id,'receipt-fixture');assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,1);assert.equal(r.response.sent,1);assert.equal(r.sendStates.get(base.id),'accepted_by_provider');
  const oldPix={...base.payload,payment_method:'pix',is_paid:false,payment_state:'pending',total:50};
- r=await run({row:{event_type:'order.created',payload:oldPix},paid:true});assert.equal(r.row.status,'sent');assert.match(r.providerText,/Pix · pago/);assert.doesNotMatch(r.providerText,/maquininha|Pix na entrega/i);
+ r=await run({row:{event_type:'order.created',payload:oldPix},paid:true});assert.equal(r.row.status,'sent');assert.match(r.providerText,/Pix · pago/);assert.doesNotMatch(r.providerText,/maquininha|Pix na entrega/i);assert.equal(r.row.payload.payment_state,'paid');
  r=await run({row:{event_type:'order.created',payload:oldPix}});assert.equal(r.row.status,'sent');assert.match(r.providerText,/Pix na entrega/);
  r=await run({block:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'R85_CONTACT_REVISION_CHANGED');assert.equal(r.providerCalls,0);
  r=await run({authorityError:true});assert.equal(r.row.status,'pending');assert.equal(r.providerCalls,0);
  r=await run({noReceipt:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.row.provider_message_id,null);
  await r.handler(r.request);assert.equal(r.row.status,'dead_letter');
- r=await run({timeout:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);
- r=await run({settleFailure:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.response.sent,0);
+ r=await run({timeout:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.sendStates.get(base.id),'delivery_uncertain');
+ r=await run({settleFailure:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.response.sent,0);assert.equal(r.sendStates.get(base.id),'accepted_by_provider');
  r=await run({http400:true});assert.equal(r.row.last_error,'EVOLUTION_HTTP_400_RECIPIENT_REJECTED');assert.equal(r.row.status,'dead_letter');
  r=await run({row:{status:'processing',locked_at:stale,locked_by:'old-lock'}});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,0);
  r=await run({env:{DFL_EVOLUTION_API_URL:'',DFL_EVOLUTION_API_KEY:'',DFL_EVOLUTION_INSTANCE:''}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
@@ -89,6 +99,7 @@ async function run(opts={}){
    r=await run({row,env:{...pickupEnv,DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH:'true'}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
    r=await run({row:{...row,payload:{...payload,notify_whatsapp:false}},env:pickupEnv});assert.equal(r.providerCalls,0);
  }
+ r=await run({beginBlocked:true});assert.equal(r.providerCalls,0);assert.equal(r.sendStates.get(base.id),'reserved');assert.equal(r.row.last_error,'BOT_ATTEMPT_BEGIN_BLOCKED');
  r=await run({fenceError:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'BOT_FENCE_UNAVAILABLE');assert.equal(r.providerCalls,0);
  r=await run({reserved:[[base.order_id+'|'+base.event_type,'other-row']]});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'BOT_FENCE_BLOCKED');assert.equal(r.providerCalls,0);
  r=await run({row:{status:'processing',locked_at:stale,locked_by:'old-lock'},env:{DFL_MESSAGING_ACTIVE:'false'}});assert.equal(r.row.status,'processing','dry-run cannot recover locks');assert.equal(r.fenceCalls,0);
