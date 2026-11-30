@@ -87,7 +87,10 @@ const r291SalesPolicy={...r291PolicyModule.exports,planSitePrintJobs:(orderId,sc
   assert.equal(planned.length,0,'R291 sales regression must not create print jobs when OFF');
   return planned;
 }};
+const phoneModule={exports:{}};
+new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
+  '@/lib/phoneBR':phoneModule.exports,
   'next/server':{
     after(callback){actions.after.push(callback);},
     NextResponse:{json(payload,opts={}){return {status:opts.status||200,body:payload,headers:opts.headers||{}}}}
@@ -140,7 +143,7 @@ function input(override={}){
  const fee=mode==='delivery'?6:0;
  const discount=override.discountAmount||0;
  const order={clientRequestId:id,itens:[{id:'sale-test',quantity:q,selectedAddons:addons.map(id=>({id})),observation:''}],
-   userName:'Cliente Teste',userPhone:'(34) 99999-9999',subtotal:cost,taxaEntrega:fee,desconto:discount,total:cost+fee-discount,
+   userName:'Cliente Teste',userPhone:'(34) 99999-9275',subtotal:cost,taxaEntrega:fee,desconto:discount,total:cost+fee-discount,
    endereco:mode==='pickup'?'RETIRADA NO LOCAL':'Rua de Teste, 15 - Centro',tipoEntrega:mode,metodoPagamento:'pix',
    isAgendamento:override.scheduled||false,scheduledFor:override.scheduled?'2026-11-01T19:00:00-03:00':null,
    customerSnapshot:{name:'Cliente Teste'},deliverySnapshot:mode==='pickup'?null:{cep:'38700-000',street:override.street??'Rua de Teste',number:'15',district:override.district||'Centro',complement:'',reference:''}};
@@ -165,6 +168,20 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
   assert.equal(order.itens[0].price,20);assert.equal(order.total,20);
   const nested=order.itens[0];assert(!Object.hasOwn(nested,'addonGroups'),'Campos opcionais undefined proibidos');
   await actions.after.pop()();assert.equal(actions.relay,1);assert.equal(actions.push,1);
+ });
+ await check('R85: POST preserva DDD real e aceita DDI exatamente uma vez',async()=>{
+  for(const [phone,expected] of [['+55 (34) 99999-9275','+5534999999275'],['(55) 99999-9275','+5555999999275']]){
+   const p=input();p.order.userPhone=phone;const result=await call(p);
+   assert.equal(result.status,201,JSON.stringify(result.body));
+   assert.equal(docs.get('Pedidos/'+result.body.id).customerSnapshot.phoneE164,expected);
+  }
+ });
+ await check('R85: telefone inválido não grava pedido nem outbox',async()=>{
+  for(const phone of ['+1 555 999 0000','+55 34 99999 92756','34 99999 92756','abc 34 99999-9275']){
+   const p=input();p.order.userPhone=phone;const before=docs.size;const jobs=actions.after.length;
+   const result=await call(p);assert.equal(result.status,409);assert.equal(result.body.error,'PHONE_INVALID');
+   assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
+  }
  });
  await check('Idempotencia: mesmo request retorna 200 e nao duplica filas',async()=>{
   const p=input();const created=await call(p);assert.equal(created.status,201);

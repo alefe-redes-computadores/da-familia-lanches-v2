@@ -1,6 +1,7 @@
 import type { User } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { phoneLocalDigitsBR, phoneCanonicalE164BR } from "@/lib/phoneBR";
 
 export type SavedAddress = {
   id: string;
@@ -44,19 +45,23 @@ export const MAX_SAVED_ADDRESSES = 3;
 const clean = (value: unknown) => String(value ?? "").trim();
 
 export function phoneDigitsBR(value: string) {
-  return value.replace(/\D/g, "").slice(0, 11);
+  return phoneLocalDigitsBR(value);
 }
 
 export function phoneToE164BR(value: string) {
-  const digits = phoneDigitsBR(value);
-  return digits.length >= 10 ? `+55${digits}` : "";
+  return phoneCanonicalE164BR(value) || "";
 }
 
 export function formatPhoneBR(value: string) {
+  const explicitInternational = /^\s*\+\s*55/.test(value);
+  if ((value.trim().startsWith("+") && !explicitInternational) || !/^(?:\+\s*55\s*)?[\d\s().-]*$/.test(value.trim())) return value;
+  // Nao converter excedente nacional em DDI nem ocultar um erro de entrada.
+  if (phoneDigitsBR(value).length > 11) return value;
   let digits = phoneDigitsBR(value);
   digits = digits.replace(/^(\d{2})(\d)/, "($1) $2");
   digits = digits.replace(/(\d)(\d{4})$/, "$1-$2");
-  return digits;
+  // Enquanto digita +55, não mascarar o país como DDD 55.
+  return explicitInternational ? `+55 ${digits}`.trimEnd() : digits;
 }
 
 export function formatCEPBR(value: string) {
@@ -154,7 +159,7 @@ export async function saveUserProfile(
   const existing = await getDoc(ref);
   const current = existing.exists() ? normalizeProfile(existing.data()) : null;
   const phone = formatPhoneBR(input.phone);
-  const phoneE164 = phoneToE164BR(phone);
+  const phoneE164 = phoneToE164BR(input.phone);
   const phoneVerified = Boolean(
     current?.phoneVerified
     && current.phoneE164

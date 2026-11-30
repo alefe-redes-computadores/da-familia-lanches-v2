@@ -61,8 +61,8 @@ export async function POST(req:NextRequest){
     /^manual-msg-v2__order\.(?:production|ready)__dfl-[A-Za-z0-9-]{12,120}__[a-f0-9]{64}$/.test(eventId)&&
     Boolean(data.payload&&typeof data.payload==='object'&&!Array.isArray(data.payload)&&(data.payload as Record<string,unknown>).delivery_stage_v1===true);
   // R33: manual pickup has its own v2 envelope; Site-origin pickup remains separate.
-  const pickupEnvelope=!kitchenEnvelope&&(eventType==='order.created'||eventType==='order.ready')&&
-    /^manual-msg-v2__order\.(?:created|ready)__dfl-[A-Za-z0-9-]{12,120}__[a-f0-9]{64}$/.test(eventId);
+  const pickupEnvelope=!kitchenEnvelope&&(eventType==='order.created'||eventType==='order.production'||eventType==='order.ready'||eventType==='order.pickup_completed')&&
+    /^manual-msg-v2__order\.(?:created|production|ready|pickup_completed)__dfl-[A-Za-z0-9-]{12,120}__[a-f0-9]{64}$/.test(eventId);
   if(data.source!=='manual'||!/^entregas:dfl-[A-Za-z0-9-]{12,120}$/.test(orderId)||!(legacyEnvelope||nextStopEnvelope||pickupEnvelope||kitchenEnvelope)){return response({ok:false,error:'invalid_manual_envelope'},422);}
   try{assertSignedIntegrationRequest({body:raw,timestamp:req.headers.get('x-dfl-timestamp'),signature:req.headers.get('x-dfl-signature'),eventId:req.headers.get('x-dfl-event-id'),expectedEventId:eventId});}
   catch{return response({ok:false,error:'invalid_signature'},401);}
@@ -82,8 +82,9 @@ export async function POST(req:NextRequest){
     if(!r32ManualNextStopCanary(process.env,phone))return response({ok:false,error:'manual_next_stop_off'},403);
   }
   if(pickupEnvelope){
-    const {r33ManualPickupCanary,r33ValidManualPickup,r38ManualPickupRecipientAllowed}=await import('@/lib/messaging/r33ManualPickupPolicy');
+    const {r33ManualPickupCanary,r33ValidManualPickup,r38ManualPickupRecipientAllowed,r85MarketplacePickupAllowed}=await import('@/lib/messaging/r33ManualPickupPolicy');
     if(!r33ValidManualPickup(data))return response({ok:false,error:'invalid_manual_pickup_v2'},422);
+    if(!r85MarketplacePickupAllowed(process.env,obj))return response({ok:false,error:'marketplace_pickup_off'},403);
     if(!r33ManualPickupCanary(process.env,phone)&&!r38ManualPickupRecipientAllowed(process.env,phone,obj))return response({ok:false,error:'manual_pickup_off'},403);
   }
   if(kitchenEnvelope){

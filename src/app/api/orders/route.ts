@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { phoneCanonicalE164BR } from "@/lib/phoneBR";
 import { planSitePrintJobs } from "@/lib/printing/printStationPolicy";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
@@ -378,7 +379,9 @@ export async function POST(request: NextRequest) {
 
       const method = ["pix", "cartao", "dinheiro"].includes(String(incoming.metodoPagamento)) ? String(incoming.metodoPagamento) : "";
       if (!method) throw new Error("PAYMENT_INVALID");
-      const phone = text(incoming.userPhone, 30); if (!/^\D*\d(?:\D*\d){9,10}\D*$/.test(phone)) throw new Error("PHONE_INVALID");
+      const phoneE164 = phoneCanonicalE164BR(incoming.userPhone);
+      if (!phoneE164) throw new Error("PHONE_INVALID");
+      const phone = phoneE164.slice(3);
       const customer = object(incoming.customerSnapshot);
       const canonicalOrder: Raw = {
         userId: actorId,
@@ -406,7 +409,7 @@ export async function POST(request: NextRequest) {
         whatsappNotificationsConsent: incoming.whatsappNotificationsConsent === true,
         whatsappNotificationsConsentAt: incoming.whatsappNotificationsConsent === true ? occurredAt : null,
         whatsappNotificationsConsentSource: incoming.whatsappNotificationsConsent === true ? "checkout_r12_explicit" : null,
-        customerSnapshot: { id: actorId, name: text(customer.name, 120) || text(incoming.userName, 120), email: decoded?.email || "", phone, phoneE164: `+55${phone.replace(/\D/g, "")}` },
+        customerSnapshot: { id: actorId, name: text(customer.name, 120) || text(incoming.userName, 120), email: decoded?.email || "", phone, phoneE164 },
         deliverySnapshot: deliveryMode === "pickup" ? null : { cep: text(delivery.cep, 20), street: text(delivery.street, 180), number: text(delivery.number, 30), district, complement: text(delivery.complement, 180), reference: text(delivery.reference, 240) },
       };
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");

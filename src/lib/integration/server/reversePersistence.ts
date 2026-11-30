@@ -1,9 +1,12 @@
 import "server-only";
 import { Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
-import type { IntegrationEventEnvelope } from "../contracts";
+import { buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
+import { buildOrderUpdatedEvent } from "../orderEvents";
+import { createHash } from "node:crypto";
 import { projectOrderById } from "@/lib/analytics/server/projector";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
+import { drainIntegrationOutboxEvent } from "./relay";
 
 type ReverseEventType =
   | "delivery.assigned"
@@ -87,7 +90,7 @@ function projectionDecision(
   // R82: preparo e pronto do Entregas sao provas EXPLICITAS de cozinha,
   // jamais inferidas pela alocacao/inicio da rota. Status sempre avanca.
   if (isKitchenStage) {
-    if (pickup) return {apply:false,deferred:false,reason:"kitchen_pickup_uses_existing_ready_flow" as const};
+    if (pickup && target !== "Em Produção") return {apply:false,deferred:false,reason:"kitchen_pickup_uses_existing_ready_flow" as const};
     if (target === "Em Produção" && (before === "Pendente" || before === "Agendado"))
       return {apply:true,deferred:false,reason:"kitchen_preparing" as const};
     if (target === "Pronto" && (before === "Em Produção" ||
@@ -348,7 +351,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
             // de preparo anterior, recuperar apenas historico SILENCIOSO.
             ...(isKitchenStage && targetStatus === "Pronto" && prepProof &&
               (beforeStatus === "Pendente" || beforeStatus === "Agendado")
-              ? [{status:"Em Produção",at:Timestamp.fromMillis(Math.max(0,incoming.time-1)),
+              ? [{status:"Em Produção",at:Timestamp.fromMillis(Date.parse(String(p.preparationStartedAt))),
                   source:"dfl_entregas",sourceEventId:event.event_id,silentCatchUp:true}] : []),
             ...(targetStatus === "Finalizado" && !pickup
               ? (() => {
@@ -406,6 +409,20 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       if(loyaltyWrite) tx.set(loyaltyWrite.ref,loyaltyWrite.data,{merge:true});
     }
 
+    // Return the authoritative commercial snapshot through the existing outbox.
+    // The causal ID marks a transport-only mirror, not a second message intent.
+    let mirrorEventId: string | null = null;
+    if (statusChanged && targetStatus && (isKitchenStage || event.event_type === "delivery.pickup_ready")) {
+      const occurrenceId = "reverse-kitchen-" + createHash("sha256").update(event.event_id).digest("hex");
+      const mirror = buildOrderUpdatedEvent({
+        orderId: event.payload.externalOrderId, order, status: targetStatus,
+        occurredAt: incoming.iso, occurrenceId,
+      });
+      mirrorEventId=mirror.event_id;
+      tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirror.event_id)),
+        buildOutboxRecord({...mirror, causation_id:event.event_id},now));
+    }
+
     let messagingIntentDocId:string|null=null;
     if (wins) {
       // assigned/position_changed continuam atualizando tracking,
@@ -425,19 +442,21 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       // Transicoes antigas ainda atualizam status, mas nao disparam mensagens
       // retroativas. O worker continua verificando opt-in e status atual.
       if (intentType && event.payload.recoveryReplay !== true &&
-          (!isKitchenStage || (Date.now() - incoming.time <= 10*60_000 && incoming.time <= Date.now()+30_000))) {
+          (!(isKitchenStage || intentType === "pickup_ready") || (Date.now() - incoming.time <= 10*60_000 && incoming.time <= Date.now()+30_000))) {
         const intentId = encodeURIComponent(`intent-v1__${event.event_id}`);
         messagingIntentDocId=intentId;
         tx.set(adminDb.collection("integration_notification_intents").doc(intentId), {
           intent_id: `intent-v1__${event.event_id}`,
           intent_type: intentType,
-          ...(intentType === "pickup_ready" ? { messaging_event_type: "order.ready" } : {}),
+          ...(intentType === "pickup_ready" ? { messaging_event_type: "order.ready", messaging_source: "site" } : {}),
           ...(intentType === "commercial_message" ? {
             messaging_event_type: event.event_type === "delivery.kitchen_preparing" ? "order.production" : "order.ready",
             messaging_source: "site",
           } : {}),
           source_event_id: event.event_id,
           source_event_type: event.event_type,
+          source_event_occurred_at: event.occurred_at,
+          customer_phone: String((order.customerSnapshot as Record<string,unknown>|undefined)?.phoneE164 || (order.customerSnapshot as Record<string,unknown>|undefined)?.phone || order.userPhone || '').trim() || null,
           order_id: event.payload.externalOrderId,
           delivery_id: event.payload.deliveryId,
           stops_ahead: event.payload.stopsAhead ?? null,
@@ -491,8 +510,15 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       commercial_projection_decision: projection.reason,
       reward_awarded: Boolean(rewardWrite),
       messaging_intent_doc_id: messagingIntentDocId,
+      mirror_event_id: mirrorEventId,
     };
   });
+  // Directed mirror relay in parallel with the existing effects; its durable
+  // outbox remains pending on failure and never changes the committed stage.
+  const mirrorLane = !result.already_processed && result.mirror_event_id
+    ? drainIntegrationOutboxEvent(result.mirror_event_id).catch(() => undefined)
+    : Promise.resolve();
+  try {
   if (!result.already_processed && result.applied) {
     await projectOrderById(event.payload.externalOrderId, event.event_id);
   }
@@ -500,5 +526,6 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     const fastLane=await drainMessagingIntentFastLane(result.messaging_intent_doc_id);
     if(fastLane.attempted&&!fastLane.queued) console.warn("[integration/reverse] fast-lane falhou; fallback preservado",{eventId:event.event_id,reason:fastLane.reason});
   }
+  } finally { await mirrorLane; }
   return result;
 }

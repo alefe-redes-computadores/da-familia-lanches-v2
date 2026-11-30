@@ -16,7 +16,7 @@ import { useCartStore } from "@/store/cart.store";
 import { inspectLegacyCartForUnitDraft } from "@/lib/comboUnitCartDraft";
 import { useAuthStore } from "@/store/auth.store";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { formatCEPBR, formatPhoneBR, saveUserAddresses, saveUserProfile, type SavedAddress } from "@/lib/userProfile";
+import { formatCEPBR, formatPhoneBR, phoneDigitsBR, phoneToE164BR, saveUserAddresses, saveUserProfile, type SavedAddress } from "@/lib/userProfile";
 import { inspectDistrict, matchDeliveryRate, normalizeDistrict } from "@/lib/addressIntelligence";
 import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { recoverSavedDistrictForExactAddress } from "@/lib/addressDraftRepair";
@@ -219,7 +219,7 @@ export function CheckoutModal() {
     return [...groups.values()];
   }, [scheduleSlots]);
 
-  const phoneDigits = userPhone.replace(/\D/g, "");
+  const phoneDigits = phoneDigitsBR(userPhone);
   // R27: a tabela de frete já está em cache; recompute sugestões apenas se o bairro ou a tabela mudar.
   const districtInspection = useMemo(() => inspectDistrict(bairro, configuredDistricts), [bairro, configuredDistricts]);
   const districtSuggestions = districtInspection.suggestions;
@@ -233,7 +233,7 @@ export function CheckoutModal() {
     }).catch(() => { /* nenhum bloqueio ou taxa inventada */ });
   };
   const addressReady = isPickup || Boolean((cep.replace(/\D/g, "").length === 0 || cep.replace(/\D/g, "").length === 8) && rua.trim().length >= 4 && !streetNeedsClarification(rua) && numero.trim() && districtInspection.valid);
-  const phoneReady = phoneDigits.length === 10 || phoneDigits.length === 11;
+  const phoneReady = Boolean(phoneToE164BR(userPhone));
 
   const nameReady = customerName.trim().length >= 2;
   const canAdvance = nameReady && phoneReady && addressReady && items.length > 0;

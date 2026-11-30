@@ -88,6 +88,12 @@ async function sendEvent(targetUrl: string, signingSecret: string, event: Integr
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(await responseFailure(response));
+    if(event.event_type==="order.contact_corrected"){
+      const ack=await response.json().catch(()=>null);
+      if(ack?.ok!==true||ack?.accepted!==true||ack?.contact_revision!==event.causation_id||
+         response.headers.get("x-dfl-event-id")!==event.event_id)
+        throw new Error("Espelho de contato sem recibo autenticado compatível.");
+    }
     return response.status;
   } finally {
     clearTimeout(timer);

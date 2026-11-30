@@ -5,6 +5,7 @@ import {
   assertReverseIntegrationEvent,
   consumeDflEntregasEvent,
 } from "@/lib/integration/server/reversePersistence";
+import { consumeContactCorrection } from "@/lib/integration/server/contactCorrection";
 import { projectEntregasNativeDeliveryEvent } from "@/lib/analytics/server/projector";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
 
@@ -34,6 +35,11 @@ export async function POST(request: NextRequest) {
       expectedEventId: event.event_id,
     });
 
+    if(event.event_type==="delivery.contact_correction_requested"){
+      const result=await consumeContactCorrection(event);
+      finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store"}});
+    }
     const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload) ? event.payload as Record<string, unknown> : {};
     if (event.source_system === "dfl_entregas" && event.entity_type === "delivery" && payload.analyticsNativeDelivery === true) {
       const result = await projectEntregasNativeDeliveryEvent(event);
