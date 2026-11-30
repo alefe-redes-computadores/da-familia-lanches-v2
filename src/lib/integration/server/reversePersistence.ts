@@ -436,6 +436,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         ? (event.payload.nextStop === true ? "delivery_next_stop" : "delivery_started")
         : event.event_type === "delivery.next_stop" ? "delivery_next_stop"
         : event.event_type === "delivery.pickup_ready" && pickup && statusChanged ? "pickup_ready"
+        : event.event_type === "delivery.completed" && pickup && statusChanged && process.env.DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED==="true" ? "pickup_completed"
         : event.event_type === "delivery.completed" && !pickup ? "delivery_completed"
         : event.event_type === "delivery.failed" ? "delivery_failed"
         : null;
@@ -448,6 +449,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         tx.set(adminDb.collection("integration_notification_intents").doc(intentId), {
           intent_id: `intent-v1__${event.event_id}`,
           intent_type: intentType,
+          ...(intentType === "pickup_completed" ? { messaging_event_type: "order.pickup_completed", messaging_source: "site" } : {}),
           ...(intentType === "pickup_ready" ? { messaging_event_type: "order.ready", messaging_source: "site" } : {}),
           ...(intentType === "commercial_message" ? {
             messaging_event_type: event.event_type === "delivery.kitchen_preparing" ? "order.production" : "order.ready",
