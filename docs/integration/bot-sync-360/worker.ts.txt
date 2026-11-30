@@ -801,22 +801,7 @@ Deno.serve(async (req) => {
           p_id:row.id,p_state:"accepted_by_provider",p_receipt:providerId})
         if(receiptError||durableReceipt!==true)throw new Error("R85_PROVIDER_SETTLEMENT_UNCERTAIN")
         providerAccepted=true
-        const {data:confirmed,error:settleError}=await supabase
-          .from("dfl_messaging_outbox")
-          .update({
-            status: "sent",
-            sent_at: new Date().toISOString(),
-            provider_message_id: providerId,
-            last_error: null,
-            locked_by: null,
-            locked_at: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", row.id)
-          .eq("status","processing")
-          .eq("locked_by", lock)
-          .select("id").maybeSingle()
-        if(settleError||!confirmed)throw new Error("R85_PROVIDER_SETTLEMENT_UNCERTAIN")
+        // The RPC settles both ledger and outbox atomically.
         sent++
       } catch (err) {
         if(providerAttempted||r33IsManualNext(row)||r33IsManualPickup(row)||r76IsManualKitchen(row)){
