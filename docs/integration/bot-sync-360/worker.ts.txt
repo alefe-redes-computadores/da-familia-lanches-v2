@@ -79,9 +79,10 @@ function itemLines(payload: Record<string, unknown>) {
   for (const value of source) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue
     const item = value as Record<string, unknown>
-    const name = safeMd(item.name || item.nome)
+    const originalName = safeMd(item.name || item.nome)
+    const name = originalName.replace(/^\d+\s*x\s+/i, "").replace(/\bCOCA[- ]COLA\b/gi,"COCA").replace(/(\d)\s*L\b/gi,"$1L")
     if (!name) continue
-    const qty = Math.max(1, Math.trunc(Number(item.quantity ?? item.qtd ?? 1) || 1))
+    const qty = Math.max(1, Math.trunc(Number(item.quantity ?? item.qtd ?? /^([0-9]+)\s*x\s+/i.exec(originalName)?.[1] ?? 1) || 1))
     const unit = Number(item.unitPrice ?? item.unit_price ?? item.price ?? item.preco)
     const line = Number(item.lineTotal ?? item.line_total)
     const price = Number.isFinite(line) && line > 0 ? line : Number.isFinite(unit) && unit >= 0 ? unit * qty : NaN
@@ -103,10 +104,12 @@ function itemLines(payload: Record<string, unknown>) {
 }
 
 function fulfillment(payload: Record<string, unknown>) {
-  return rawText(payload.fulfillment_mode || payload.fulfillment) === "pickup" || payload.pickup === true ? "pickup" : "delivery"
+  const mode=rawText(payload.fulfillment_mode || payload.fulfillment)
+  return mode === "pickup" || payload.pickup === true ? "pickup" : mode==="external_delivery"?"external_delivery":"delivery"
 }
 
 function addressLines(payload: Record<string, unknown>) {
+  if(typeof payload.address==="string")return [safeMd(payload.address)].filter(Boolean)
   const a = record(payload.address)
   const street = safeMd(a.street)
   const number = safeMd(a.number)
@@ -205,7 +208,7 @@ function scheduleText(payload: Record<string, unknown>) {
 
 function receiptMessage(payload: Record<string, unknown>, orderId?: string | null, customerName?: string | null) {
   const id = shortId(payload, orderId)
-  const heading = payload.manual_pickup_v1 === true && !rawText(payload.order_number) ? "🖤 *PEDIDO DA LOJA*" : `🖤 *PEDIDO #${id}*`
+  const heading = String(orderId||"").startsWith("entregas:")&&!rawText(payload.order_number) ? "🖤 *PEDIDO DA LOJA*" : `🖤 *PEDIDO #${id}*`
   const name = customer(payload, customerName)
   const mode = fulfillment(payload)
   const scheduled = bool(payload.scheduled || payload.is_scheduled || payload.isAgendamento) || Boolean(scheduleText(payload))
@@ -263,7 +266,7 @@ function receiptMessage(payload: Record<string, unknown>, orderId?: string | nul
 
 function render(template: string, payload: Record<string, unknown>, orderId?: string | null, customerName?: string | null) {
   const id = shortId(payload, orderId)
-  const heading = payload.manual_pickup_v1 === true && !rawText(payload.order_number) ? "🖤 *PEDIDO DA LOJA*" : `🖤 *PEDIDO #${id}*`
+  const heading = String(orderId||"").startsWith("entregas:")&&!rawText(payload.order_number) ? "🖤 *PEDIDO DA LOJA*" : `🖤 *PEDIDO #${id}*`
   const name = customer(payload, customerName)
   const mode = fulfillment(payload)
   const nameLead = name ? `*${name}*, ` : ""
@@ -282,7 +285,7 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
         "",
         mode === "pickup"
           ? "_Avisamos assim que estiver pronto pra retirar!_ 🔔"
-          : "_Avisaremos quando estiver pronto e depois quando sair para entrega._ 🛵",
+          : mode==="external_delivery"?"_Avisaremos quando estiver pronto._":"_Avisaremos quando estiver pronto e depois quando sair para entrega._ 🛵",
       ].join("\n")
 
     case "order.ready":
@@ -291,7 +294,7 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
           heading,
           "_Pedido pronto!_ ✅",
           "",
-          `${nameLead}seu pedido já está pronto e aguarda a organização da saída. Avisaremos quando sair para entrega.`,
+          mode==="external_delivery"?`${nameLead}seu pedido está pronto. A entrega é acompanhada pela plataforma parceira.`:`${nameLead}seu pedido já está pronto e aguarda a organização da saída. Avisaremos quando sair para entrega.`,
         ].join("\n")
       }
       return [
