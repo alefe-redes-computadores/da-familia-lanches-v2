@@ -564,7 +564,8 @@ function r33ReviewReason(row: Record<string,unknown>): string | null {
       p.manual_messaging_opt_in_v1!==true || p.notify_whatsapp!==true ||
       !Number.isFinite(at)||at>now+30_000||now-at>7*60_000) return "R33_NEXT_STOP_STALE_OR_INVALID"
   }
-  if((row.event_type==="order.pickup_completed"||p.manual_pickup_v1===true)&&!r33IsManualPickup(row))return "R33_PICKUP_INVALID"
+  const sitePickupCompletion=row.source==="site"&&row.event_type==="order.pickup_completed"&&p.site_pickup_completed_v1===true&&fulfillment(p)==="pickup"&&Deno.env.get("DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED")==="true"
+  if(!sitePickupCompletion&&(row.event_type==="order.pickup_completed"||p.manual_pickup_v1===true)&&!r33IsManualPickup(row))return "R33_PICKUP_INVALID"
   if(r33IsManualPickup(row)){
     if(Deno.env.get("DFL_MANUAL_PICKUP_WORKER_ENABLED")!=="true"||Deno.env.get("DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH")!=="false")return "R33_PICKUP_GATE_CLOSED"
     const type=row.event_type,at=type==="order.created"?p.created_at:type==="order.production"?p.preparation_started_at:type==="order.ready"?p.pickup_ready_at:p.completed_at
