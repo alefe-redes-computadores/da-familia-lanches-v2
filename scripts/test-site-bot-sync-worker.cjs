@@ -8,7 +8,7 @@ const base={id:'fixture-row',source:'site',source_event_id:'fixture-event',event
 async function run(opts={}){
  let handler,providerCalls=0,authorityCalls=0,providerText='';const rows=[{...structuredClone(base),...opts.row},...(opts.extraRows||[])];const reserved=new Map(opts.reserved||[]);let fenceCalls=0;
  const env={DFL_MESSAGING_ACTIVE:'true',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',
-    DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-api-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'finance-fixture',...opts.env};
+    DFL_ENTREGAS_MESSAGING_AUTHORITY_URL:'https://dfl-entregas.vercel.app/api/integration/bot-recipient-check',DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-api-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'finance-fixture',...opts.env};
  let settleFailed=false;
  const db={rpc:async(name,args)=>{
   assert.equal(name,'dfl_bot_reserve_send_v1');fenceCalls++;
@@ -43,6 +43,11 @@ async function run(opts={}){
     if(opts.authorityError)throw Error('unreachable');
     return Response.json({ok:true,allowed:!opts.block,...(opts.block?{reason:'R85_CONTACT_REVISION_CHANGED'}:{})});
   }
+  if(u.hostname==='dfl-entregas.vercel.app'){
+    authorityCalls++;assert.equal(u.pathname,'/api/integration/bot-recipient-check');
+    const payload=JSON.parse(init.body);assert.equal(payload.source,'manual');assert(payload.orderId.startsWith('entregas:'));
+    return Response.json({ok:true,allowed:!opts.manualBlock,...(opts.manualBlock?{reason:'CONTACT_CHANGED'}:{})});
+  }
   assert.equal(u.hostname,'provider.invalid','Finance credential fallback forbidden');
   assert.equal(u.pathname,'/message/sendText/dfl-fixture');providerCalls++;
   const body=JSON.parse(init.body);providerText=body.text;assert.equal(body.linkPreview,false);assert.equal(init.redirect,'error');assert(init.signal);
@@ -75,8 +80,9 @@ async function run(opts={}){
  const p={delivery_id:pickupId,fulfillment_mode:'pickup',manual_pickup_v1:true,manual_messaging_opt_in_v1:true,notify_whatsapp:true,created_at:created,transition_key:key};
  for(const [event,payload] of [['order.created',{...p,completed:false}],['order.production',{...p,preparation_started_at:prep,completed:false}],['order.ready',{...p,pickup_ready_at:ready,completed:false}],['order.pickup_completed',{...p,preparation_started_at:prep,pickup_ready_at:ready,completed_at:at,completed:true}]]){
    const row={source:'manual',order_id:'entregas:'+pickupId,source_event_id:'manual-msg-v2__'+event+'__'+pickupId+'__'+key,event_type:event,payload};
-   r=await run({row,env:pickupEnv});assert.equal(r.row.status,'sent',event+': '+r.row.last_error);assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,0);assert(r.providerText);
+   r=await run({row,env:pickupEnv});assert.equal(r.row.status,'sent',event+': '+r.row.last_error);assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,1);assert(r.providerText);
    if(event==='order.pickup_completed')assert.match(r.providerText,/retirad/i);
+   r=await run({row,env:pickupEnv,manualBlock:true});assert.equal(r.providerCalls,0);assert.equal(r.row.last_error,'BOT_CONTACT_CHANGED');
    r=await run({row,env:{...pickupEnv,DFL_MANUAL_PICKUP_WORKER_KILL_SWITCH:'true'}});assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
    r=await run({row:{...row,payload:{...payload,notify_whatsapp:false}},env:pickupEnv});assert.equal(r.providerCalls,0);
  }
