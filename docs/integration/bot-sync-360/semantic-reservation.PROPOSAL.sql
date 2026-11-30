@@ -53,7 +53,7 @@ begin
       where (case when o.order_id like 'entregas:%' or o.order_id like 'site:%' then o.order_id else 'site:'||o.order_id end)=v_order_key and o.event_type=any(v_events) and o.id<>r.id
       and (o.status='sent' or o.provider_message_id is not null
            or (o.attempts>0 and o.status in ('failed','dead_letter')
-             and not (coalesce(o.last_error,'') in ('BOT_CONTACT_CHANGED','BOT_RECOVERY_INVALID_OR_OFF','BOT_FENCE_UNAVAILABLE','BOT_FENCE_BLOCKED','BOT_ATTEMPT_BEGIN_BLOCKED','BOT_PAYLOAD_REFRESH_UNCERTAIN')
+             and not (coalesce(o.last_error,'') in ('BOT_CONTACT_CHANGED','R85_CONTACT_REVISION_CHANGED','BOT_RECOVERY_INVALID_OR_OFF','BOT_FENCE_UNAVAILABLE','BOT_FENCE_BLOCKED','BOT_ATTEMPT_BEGIN_BLOCKED','BOT_PAYLOAD_REFRESH_UNCERTAIN')
              and not exists(select 1 from public.dfl_messaging_semantic_fence_v1 x where x.outbox_id=o.id and x.send_state<>'reserved'))))) then
     return 'LEGACY_RECEIPT_OR_UNCERTAINTY';
   end if;
@@ -65,7 +65,7 @@ begin
     update public.dfl_messaging_semantic_fence_v1 x set outbox_id=r.id,reserved_at=clock_timestamp()
       where x.order_id=v_order_key and x.stage=v_stage and x.send_state='reserved'
       and exists(select 1 from public.dfl_messaging_outbox o where o.id=x.outbox_id and o.status='dead_letter'
-        and o.provider_message_id is null and o.last_error in ('BOT_CONTACT_CHANGED','BOT_ATTEMPT_BEGIN_BLOCKED','BOT_PAYLOAD_REFRESH_UNCERTAIN'))
+        and o.provider_message_id is null and o.last_error in ('BOT_CONTACT_CHANGED','R85_CONTACT_REVISION_CHANGED','BOT_ATTEMPT_BEGIN_BLOCKED','BOT_PAYLOAD_REFRESH_UNCERTAIN'))
       returning outbox_id into v_claimed;
     if v_claimed is null then return 'ALREADY_RESERVED'; end if;
   end if;
@@ -145,6 +145,27 @@ end;
 $$;
 revoke all on function public.dfl_bot_settle_tracking_v1(text,text,text) from public,anon,authenticated;
 grant execute on function public.dfl_bot_settle_tracking_v1(text,text,text) to service_role;
+-- Read-only eligibility: no recipient, receipt, or payload is returned.
+-- Unknown/legacy attempts are intentionally excluded, not inferred unsent.
+create or replace function public.dfl_bot_available_stages_v1(p_order_key text,p_events text[])
+returns text[] language sql stable security invoker set search_path=pg_catalog,public as $$
+ select coalesce(array_agg(e order by e),array[]::text[]) from unnest(p_events) e
+ where p_order_key ~ '^(site:[A-Za-z0-9_-]{8,160}|entregas:dfl-[A-Za-z0-9-]{12,120})$'
+ and e in ('order.created','order.production','order.ready','order.pickup_completed','delivery.started','delivery.next_stop','delivery.completed')
+ and not exists(select 1 from public.dfl_messaging_semantic_fence_v1 f
+   where f.order_id=p_order_key and f.stage=case when e in ('order.pickup_completed','delivery.completed') then 'completed' else e end
+   and (f.send_state<>'reserved' or not exists(select 1 from public.dfl_messaging_outbox o where o.id=f.outbox_id
+     and o.status='dead_letter' and o.provider_message_id is null
+     and o.last_error in ('BOT_CONTACT_CHANGED','R85_CONTACT_REVISION_CHANGED','BOT_ATTEMPT_BEGIN_BLOCKED','BOT_PAYLOAD_REFRESH_UNCERTAIN'))))
+ and not exists(select 1 from public.dfl_messaging_outbox o
+   where (case when o.order_id like 'entregas:%' or o.order_id like 'site:%' then o.order_id else 'site:'||o.order_id end)=p_order_key
+   and (o.event_type=e or (e in ('delivery.completed','order.pickup_completed') and o.event_type in ('delivery.completed','order.pickup_completed')))
+   and (o.status in ('pending','processing','sent') or o.provider_message_id is not null
+      or (o.attempts>0 and o.status in ('failed','dead_letter') and coalesce(o.last_error,'') not in
+        ('BOT_CONTACT_CHANGED','R85_CONTACT_REVISION_CHANGED','BOT_RECOVERY_INVALID_OR_OFF','BOT_FENCE_UNAVAILABLE','BOT_FENCE_BLOCKED','BOT_ATTEMPT_BEGIN_BLOCKED','BOT_PAYLOAD_REFRESH_UNCERTAIN'))));
+$$;
+revoke all on function public.dfl_bot_available_stages_v1(text,text[]) from public,anon,authenticated;
+grant execute on function public.dfl_bot_available_stages_v1(text,text[]) to service_role;
 commit;
 -- Rollback is NOT a drop while any provider outcomes remain ambiguous.
 -- Disable the candidate consumer first. Preserve the fence for reconciliation.
