@@ -65,6 +65,7 @@ export type DflSiteOrderEventPayloadV1 = {
   /** Separate commercial acceptance proof; never implies consent. */
   commercialAcceptedAt?: string;
   acceptanceOnly?: true;
+  paymentConfirmed?: true;
 };
 
 const objectValue = (
@@ -274,6 +275,7 @@ export function buildDflSiteOrderPayloadV1(
     originalTotal: money(rawOrder.total),
     metodoPagamento:
       text(rawOrder.metodoPagamento),
+    ...((rawOrder.isPaid===true||rawOrder.pago===true||['paid','pago','approved','aprovado','confirmed','confirmado'].includes(text(rawOrder.paymentStatus||rawOrder.statusPagamento).toLowerCase()))&&/pix/i.test(text(rawOrder.metodoPagamento))?{paymentConfirmed:true as const}:{}),
     trocoPara:
       nullableText(rawOrder.trocoPara),
     observacao:
