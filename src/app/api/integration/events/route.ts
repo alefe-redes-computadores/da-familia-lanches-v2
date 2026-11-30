@@ -5,6 +5,7 @@ import {
   assertReverseIntegrationEvent,
   consumeDflEntregasEvent,
 } from "@/lib/integration/server/reversePersistence";
+import { consumePixConfirmation } from "@/lib/integration/server/pixConfirmation";
 import { consumeContactCorrection } from "@/lib/integration/server/contactCorrection";
 import { projectEntregasNativeDeliveryEvent } from "@/lib/analytics/server/projector";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
@@ -35,6 +36,10 @@ export async function POST(request: NextRequest) {
       expectedEventId: event.event_id,
     });
 
+    if(event.event_type==="delivery.payment_confirmed"){
+      const result=await consumePixConfirmation(event);
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store"}});
+    }
     if(event.event_type==="delivery.contact_correction_requested"){
       const result=await consumeContactCorrection(event);
       finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
