@@ -39,8 +39,11 @@ ok(guard('delivery.failed',stage('Saiu para Entrega','delivery'))===null,'falha 
 const policy=fs.readFileSync(policyPath,'utf8');
 const proj=fs.readFileSync(projectionPath,'utf8');
 ok(policy.includes("eventType.startsWith('delivery.')")&&policy.includes("return 'pickup_logistics_suppressed';")&&!policy.includes("!(eventType === 'delivery.completed'"),'R11 sem exceção pickup');
-const pickupBranch=proj.match(/if \(n === "finalizado" && text\(payload\.tipoEntrega\) === "pickup"\) \{\s*(?:\/\/[^\n]*\n\s*)?return null;\s*\}/);
-ok(Boolean(pickupBranch),'finalizado pickup não vira delivery.completed');
+const pickupBranch=proj.includes('DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED==="true"?"order.pickup_completed":null');
+ok(Boolean(pickupBranch),'finalizado pickup só admite evento comercial dedicado, desligado por padrão');
+ok(guard('order.pickup_completed',stage('Finalizado','pickup'),'delivery.completed')===null,'retirada concluída real');
+ok(guard('order.pickup_completed',stage('Pronto','pickup'),'delivery.completed')==='r24_pickup_completion_not_authoritative','retirada pronta não é concluída');
+ok(guard('order.pickup_completed',stage('Finalizado'),'delivery.completed')==='r24_pickup_completion_not_authoritative','entrega não é retirada');
 ok(proj.includes('r24MessageStateGuard(eventType, order, text(data.source_event_type))'),'último gate no claim transacional');
 ok(proj.includes('r24MessageStateGuard(eventType, current'),'gate já na criação dos estágios');
 ok(proj.includes('messaging_eligible:false')&&proj.includes('"commercial_stage_after_delivery_completed"'),'supressão durável V30 preservada');
