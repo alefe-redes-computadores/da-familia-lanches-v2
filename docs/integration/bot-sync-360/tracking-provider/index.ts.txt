@@ -15,6 +15,15 @@ const HEADERS={
 const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:HEADERS});
 const error=(status=503)=>json({ok:false,code:'DFL_TRACKING_HANDOFF_UNAVAILABLE'},status);
 const env=(k:string)=>String(Deno.env.get(k)||'').trim();
+// HOLD by default; the same explicit owner/fixture scope as the outbox Worker.
+const rolloutMode=()=>env('DFL_BOT_ROLLOUT_MODE')||'hold';
+const canaryPhone=()=>env('DFL_BOT_CANARY_PHONE');
+const canaryIds=()=>env('DFL_BOT_CANARY_ORDER_IDS').split(',').map(x=>x.trim()).filter(Boolean);
+const canaryReady=()=>rolloutMode()==='canary'&&/^\+[1-9]\d{7,14}$/.test(canaryPhone())&&canaryIds().length>0&&canaryIds().length<=20&&canaryIds().every(x=>/^(?:entregas:)?[A-Za-z0-9_-]{8,90}$/.test(x));
+const generalReady=()=>rolloutMode()==='general'&&env('DFL_BOT_GENERAL_RELEASE')==='true';
+const rolloutReady=()=>canaryReady()||generalReady();
+const rolloutAllows=(input:{canonical_order_key:string;recipient_e164:string})=>generalReady()||
+  (canaryReady()&&input.recipient_e164===canaryPhone()&&canaryIds().includes(input.canonical_order_key.startsWith('site:')?input.canonical_order_key.slice(5):input.canonical_order_key));
 const encoder=new TextEncoder();
 /** Fixed-shape hash comparison, without leaking a raw secret or an equality timing prefix. */
 async function sameSecret(actual:string,expected:string) {
@@ -136,10 +145,10 @@ Deno.serve(async(req:Request)=>{
     }));
     return json({contract:'dfl.tracking.provider.preflight.v1',version:1,action:'preflight',
       auth_verified:true,provider_configured:configured,
-      delivery_enabled:env('DFL_BOT_SHARED_FENCE_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_KILL_SWITCH')==='false',
+      delivery_enabled:rolloutReady()&&env('DFL_BOT_SHARED_FENCE_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_KILL_SWITCH')==='false',
       sends_attempted:0,customer_delivery_confirmed:false});
   }
-  if(env('DFL_BOT_SHARED_FENCE_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_KILL_SWITCH')!=='false')return error();
+  if(!rolloutReady()||env('DFL_BOT_SHARED_FENCE_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_KILL_SWITCH')!=='false')return error();
   let body:unknown;
   try{
     if(rawBody.length<100||rawBody.length>2048)return error(413);
@@ -147,6 +156,7 @@ Deno.serve(async(req:Request)=>{
   }catch{return error(422);}
   const input=parseP9Request(body);
   if(!input)return error(422);
+  if(!rolloutAllows(input))return error(403);
   const evolutionUrl=env('DFL_TRACKING_EVOLUTION_API_URL')||env('DFL_EVOLUTION_API_URL');
   const evolutionInstance=env('DFL_EVOLUTION_INSTANCE');
   const evolutionKey=env('DFL_EVOLUTION_API_KEY');
@@ -157,7 +167,13 @@ Deno.serve(async(req:Request)=>{
 
   // Revalidate the original order authority without disclosing the tracking link.
   const manual=input.canonical_order_key.startsWith('entregas:');
-  const authority=manual?'https://dfl-entregas.vercel.app/api/integration/bot-recipient-check':'https://dafamilialanches.com.br/api/integration/messaging-recipient-check';
+  const authority=manual?'https://dfl-entregas.vercel.app/api/integration/bot-recipient-check':(env('DFL_SITE_MESSAGING_AUTHORITY_URL')||'https://dafamilialanches.com.br/api/integration/messaging-recipient-check');
+  if(!manual){
+    try{
+      const u=new URL(authority);
+      if(u.protocol!=='https:'||!['dafamilialanches.com.br','www.dafamilialanches.com.br','dafamilialanches.vercel.app'].includes(u.hostname)||u.port||u.pathname!=='/api/integration/messaging-recipient-check'||u.search||u.hash||u.username||u.password)return error();
+    }catch{return error();}
+  }
   if(!worker)return error();
   try{
     const response=await fetch(authority,{method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(4500),

@@ -7,7 +7,7 @@ const now=new Date(),at=now.toISOString(),stale=new Date(now.getTime()-6*60000).
 const base={id:'fixture-row',source:'site',source_event_id:'fixture-event',event_type:'order.ready',order_id:'SITE_SYNTHETIC_01',customer_phone:'5534999999275',customer_name:'Fixture',payload:{fulfillment:'delivery',source_event_type:'order.updated',source_event_occurred_at:at},attempts:0,status:'pending',next_attempt_at:new Date(now.getTime()-1000).toISOString(),created_at:at};
 async function run(opts={}){
  let handler,providerCalls=0,authorityCalls=0,providerText='';const rows=[{...structuredClone(base),...opts.row},...(opts.extraRows||[])];const reserved=new Map(opts.reserved||[]);let fenceCalls=0;const sendStates=new Map();
- const env={DFL_MESSAGING_ACTIVE:'true',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',
+ const env={DFL_BOT_ROLLOUT_MODE:'general',DFL_BOT_GENERAL_RELEASE:'true',DFL_MESSAGING_ACTIVE:'true',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token',SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',
     DFL_ENTREGAS_MESSAGING_AUTHORITY_URL:'https://dfl-entregas.vercel.app/api/integration/bot-recipient-check',DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-api-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'finance-fixture',...opts.env};
  let settleFailed=false;
  const db={rpc:async(name,args)=>{
@@ -51,7 +51,7 @@ async function run(opts={}){
  }};
  const fakeFetch=async (url,init)=>{
   const u=new URL(url);
-  if(u.hostname==='dafamilialanches.com.br'){
+  if(['dafamilialanches.com.br','dafamilialanches.vercel.app'].includes(u.hostname)){
     authorityCalls++;assert.equal(u.pathname,'/api/integration/messaging-recipient-check');assert.equal(init.headers['x-dfl-messaging-worker-token'],env.DFL_MESSAGING_WORKER_TOKEN);
     const p=JSON.parse(init.body);assert.equal(p.orderId,base.order_id);assert.equal(p.phone,base.customer_phone);
     if(opts.authorityError)throw Error('unreachable');
@@ -116,6 +116,21 @@ async function run(opts={}){
  r=await run({reserved:[[base.order_id+'|'+base.event_type,'other-row']]});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'BOT_FENCE_BLOCKED');assert.equal(r.providerCalls,0);
  r=await run({row:{status:'processing',locked_at:stale,locked_by:'old-lock'},env:{DFL_MESSAGING_ACTIVE:'false'}});assert.equal(r.row.status,'processing','dry-run cannot recover locks');assert.equal(r.fenceCalls,0);
  r=await run({extraRows:[{...structuredClone(base),id:'fixture-second',source_event_id:'different-producer'}]});assert.equal(r.response.sent,1);assert.equal(r.providerCalls,1);assert.equal(r.rows[1].last_error,'BOT_FENCE_BLOCKED');assert.equal(r.reserved.size,1);
+ const canaryEnv={DFL_BOT_ROLLOUT_MODE:'canary',DFL_BOT_GENERAL_RELEASE:'false',DFL_BOT_CANARY_PHONE:'+'+base.customer_phone,DFL_BOT_CANARY_ORDER_IDS:base.order_id,DFL_SITE_MESSAGING_AUTHORITY_URL:'https://dafamilialanches.vercel.app/api/integration/messaging-recipient-check'};
+ for(const env of [{DFL_BOT_ROLLOUT_MODE:''},{DFL_BOT_ROLLOUT_MODE:'general',DFL_BOT_GENERAL_RELEASE:'false'},{...canaryEnv,DFL_BOT_CANARY_PHONE:''},{...canaryEnv,DFL_BOT_CANARY_ORDER_IDS:''}]){
+   r=await run({env});assert.equal(r.providerCalls,0);assert.equal(r.fenceCalls,0);assert.equal(r.row.status,'pending');
+ }
+ const foreign={...structuredClone(base),id:'foreign',customer_phone:'5534987654321'};
+ const otherOrder={...structuredClone(base),id:'other-order',order_id:'SITE_SYNTHETIC_02'};
+ const staleForeign={...foreign,id:'foreign-stale',status:'processing',locked_at:stale,locked_by:'old-lock'};
+ r=await run({env:canaryEnv,extraRows:[foreign,otherOrder,staleForeign]});
+ assert.equal(r.providerCalls,1);assert.equal(r.fenceCalls,1);assert.equal(r.rows[1].status,'pending');assert.equal(r.rows[2].status,'pending');assert.equal(r.rows[3].status,'processing');
+ for(const row of [{customer_phone:foreign.customer_phone},{order_id:otherOrder.order_id}]){
+   r=await run({env:canaryEnv,row});assert.equal(r.providerCalls,0);assert.equal(r.fenceCalls,0);assert.equal(r.row.status,'pending');
+ }
+ r=await run({env:canaryEnv,row:{status:'processing',locked_at:stale,locked_by:'old-lock'}});
+ assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
+ console.log('BOT CANARY WORKER PASS: hold default, explicit release, exact owner/order scope, untouched foreign rows, no duplicate POST.');
  console.log('BOT-06/09 WORKER: cross-emitter semantic reservation, no send without fence, no write in dry-run.');
  console.log('R85 WORKER: Deno handler real transpilado, fila/autoridade/receipt/timeout/rollback e 12 cenários de retirada sem rede.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -13,14 +13,14 @@ const body={contract:'dfl.tracking.provider.v1',version:1,action:'send_tracking_
 async function run(opts={}){
  let handler,calls=0,rpcs=[],providerBody=null,authorityCalls=0;
  const requestBody={...body,...(opts.manual?{canonical_order_key:'entregas:dfl-fixture-tracking-0001'}:{})};
- const env={DFL_TRACKING_HANDOFF_SHARED_SECRET:'fixture-shared-secret-12345678901234567890',DFL_TRACKING_HANDOFF_SITE_APIKEY:'sb_secret_fixture_only_1234567890123456789',DFL_BOT_SHARED_FENCE_ENABLED:'true',DFL_TRACKING_HANDOFF_ENABLED:'true',DFL_TRACKING_HANDOFF_KILL_SWITCH:'false',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token-1234567890',SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-dfl-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'fixture-finance-key',...opts.env};
+ const env={DFL_BOT_ROLLOUT_MODE:'general',DFL_BOT_GENERAL_RELEASE:'true',DFL_TRACKING_HANDOFF_SHARED_SECRET:'fixture-shared-secret-12345678901234567890',DFL_TRACKING_HANDOFF_SITE_APIKEY:'sb_secret_fixture_only_1234567890123456789',DFL_BOT_SHARED_FENCE_ENABLED:'true',DFL_TRACKING_HANDOFF_ENABLED:'true',DFL_TRACKING_HANDOFF_KILL_SWITCH:'false',DFL_MESSAGING_WORKER_TOKEN:'fixture-worker-token-1234567890',SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture',DFL_EVOLUTION_API_URL:'https://provider.invalid',DFL_EVOLUTION_INSTANCE:'dfl-fixture',DFL_EVOLUTION_API_KEY:'fixture-dfl-key',EVOLUTION_API_URL:'https://finance.invalid',EVOLUTION_INSTANCE:'finance-fixture',EVOLUTION_API_KEY:'fixture-finance-key',...opts.env};
  const db={rpc:async(name,args)=>{
   rpcs.push({name,args});assert(!JSON.stringify(args).includes(body.tracking_link));assert(!JSON.stringify(args).includes(body.recipient_e164));
   if(name==='dfl_bot_reserve_send_v1'){assert.equal(args.p_order_key,requestBody.canonical_order_key);assert.match(args.p_tracking_key,/^[a-f0-9]{64}$/);return {data:opts.reserve||'RESERVED',error:null};}
   assert.equal(name,'dfl_bot_settle_tracking_v1');return {data:!opts.settleFailure,error:null};
  }};
  const fakeFetch=async(url,init)=>{const hostname=new URL(url).hostname;
- if(hostname==='dafamilialanches.com.br'||hostname==='dfl-entregas.vercel.app'){
+ if(['dafamilialanches.com.br','dafamilialanches.vercel.app','dfl-entregas.vercel.app'].includes(hostname)){
   authorityCalls++;const q=JSON.parse(init.body);
   assert.equal(q.eventType,'tracking.initial');assert.equal(q.source,opts.manual?'manual':'site');assert.equal(q.orderId,opts.manual?requestBody.canonical_order_key:requestBody.canonical_order_key.slice(5));assert(!JSON.stringify(q).includes(body.tracking_link));
   return Response.json({ok:true,allowed:!opts.revoked});
@@ -40,5 +40,13 @@ async function run(opts={}){
  x=await run({settleFailure:true});assert.equal(x.status,503);assert.equal(x.calls,1);
  for(const env of [{DFL_BOT_SHARED_FENCE_ENABLED:'false'},{DFL_EVOLUTION_API_URL:'',DFL_EVOLUTION_INSTANCE:'',DFL_EVOLUTION_API_KEY:''},{DFL_TRACKING_HANDOFF_KILL_SWITCH:'true'}]){x=await run({env});assert.equal(x.calls,0);assert.equal(x.rpcs.length,0);}
  x=await run({badAuth:true});assert.equal(x.status,401);assert.equal(x.calls,0);
+ const canaryEnv={DFL_BOT_ROLLOUT_MODE:'canary',DFL_BOT_GENERAL_RELEASE:'false',DFL_BOT_CANARY_PHONE:body.recipient_e164,DFL_BOT_CANARY_ORDER_IDS:body.canonical_order_key.slice(5),DFL_SITE_MESSAGING_AUTHORITY_URL:'https://dafamilialanches.vercel.app/api/integration/messaging-recipient-check'};
+ x=await run({env:canaryEnv});assert.equal(x.calls,1);assert.equal(x.authorityCalls,1);
+ for(const env of [{DFL_BOT_ROLLOUT_MODE:''},{DFL_BOT_ROLLOUT_MODE:'general',DFL_BOT_GENERAL_RELEASE:'false'},{...canaryEnv,DFL_BOT_CANARY_PHONE:'+5534999999275'},{...canaryEnv,DFL_BOT_CANARY_ORDER_IDS:'OTHER_SYNTHETIC'},{...canaryEnv,DFL_BOT_CANARY_PHONE:''},{...canaryEnv,DFL_SITE_MESSAGING_AUTHORITY_URL:'https://foreign.invalid/api/integration/messaging-recipient-check'}]){
+   x=await run({env});assert.equal(x.calls,0);assert.equal(x.rpcs.length,0);assert.equal(x.authorityCalls,0);
+ }
+ x=await run({manual:true,env:canaryEnv});assert.equal(x.calls,0);assert.equal(x.rpcs.length,0);
+ x=await run({manual:true,env:{...canaryEnv,DFL_BOT_CANARY_ORDER_IDS:'entregas:dfl-fixture-tracking-0001'}});assert.equal(x.calls,1);
+ console.log('BOT CANARY TRACKING PASS: hold default, exact owner/order, approved authority alias, no foreign provider POST.');
  console.log('BOT TRACKING PASS: real handler, shared reservation, no persisted token, no Finance fallback, provider receipt/uncertainty.');
 })().catch(e=>{console.error(e);process.exitCode=1});

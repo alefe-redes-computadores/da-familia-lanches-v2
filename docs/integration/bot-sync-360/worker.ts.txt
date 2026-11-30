@@ -5,7 +5,21 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 )
 
-const ACTIVE = Deno.env.get("DFL_MESSAGING_ACTIVE") === "true"
+// Controlled promotion: HOLD by default. Only explicitly authorized synthetic
+// order IDs and the owner's exact E.164 number can enter the queue in CANARY.
+const ROLLOUT = Deno.env.get("DFL_BOT_ROLLOUT_MODE") || "hold"
+const CANARY_PHONE = Deno.env.get("DFL_BOT_CANARY_PHONE") || ""
+const CANARY_IDS = (Deno.env.get("DFL_BOT_CANARY_ORDER_IDS") || "").split(",").map(x=>x.trim()).filter(Boolean)
+const CANARY = ROLLOUT === "canary" && /^\+[1-9]\d{7,14}$/.test(CANARY_PHONE) &&
+  CANARY_IDS.length > 0 && CANARY_IDS.length <= 20 && CANARY_IDS.every(x=>/^(?:entregas:)?[A-Za-z0-9_-]{8,90}$/.test(x))
+const GENERAL = ROLLOUT === "general" && Deno.env.get("DFL_BOT_GENERAL_RELEASE") === "true"
+const ACTIVE = Deno.env.get("DFL_MESSAGING_ACTIVE") === "true" && (CANARY || GENERAL)
+function canaryScope(q:any) {
+  return CANARY ? q.eq("customer_phone", CANARY_PHONE.slice(1)).in("order_id", CANARY_IDS) : q
+}
+function rolloutAllows(row:Record<string,unknown>) {
+  return ACTIVE && (GENERAL || (CANARY && row.customer_phone===CANARY_PHONE.slice(1) && CANARY_IDS.includes(String(row.order_id))))
+}
 const PICKUP_ADDRESS = "Rua Lázaro Martins Marciel, 164\nJardim Quebec"
 const PICKUP_MAP = "https://maps.app.goo.gl/LcKLBXFwgisFhmaa6"
 
@@ -399,6 +413,7 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
 
 async function sendWhatsApp(to: string, text: string, oneShot = true, disableLinkPreview = true) {
   if (!text.trim()) return null
+  if(!ACTIVE || (CANARY && to!==CANARY_PHONE.slice(1))) throw Error("BOT_ROLLOUT_BLOCKED")
   // R85: jamais cair nas credenciais do bot financeiro.
   const url = Deno.env.get("DFL_EVOLUTION_API_URL")
   const instance = Deno.env.get("DFL_EVOLUTION_INSTANCE")
@@ -429,33 +444,33 @@ async function recoverStaleLocks() {
   const cutoff = new Date(Date.now() - 5 * 60_000).toISOString()
   // R33: a resposta da Evolution pode ser incerta após crash/timeout.
   // Nunca devolver um next-stop manual ao pending, pois poderia duplicar.
-  const { error: manualStaleError } = await supabase
+  const { error: manualStaleError } = await canaryScope(supabase
     .from("dfl_messaging_outbox")
     .update({status:"dead_letter",locked_at:null,locked_by:null,
       last_error:"R33_STALE_MANUAL_NEXT_STOP_REVIEW",updated_at:new Date().toISOString()})
     .eq("status","processing").eq("source","manual").eq("event_type","delivery.next_stop")
-    .lt("locked_at",cutoff)
+    .lt("locked_at",cutoff))
   if (manualStaleError) throw manualStaleError
   // R33: retirada manual v2 usa a mesma proteção de não retransmissão.
-  const { error: pickupStaleError } = await supabase
+  const { error: pickupStaleError } = await canaryScope(supabase
     .from("dfl_messaging_outbox")
     .update({status:"dead_letter",locked_at:null,locked_by:null,
       last_error:"R33_STALE_MANUAL_PICKUP_REVIEW",updated_at:new Date().toISOString()})
     .eq("status","processing").eq("source","manual")
     .in("event_type",["order.created","order.production","order.ready","order.pickup_completed"]).contains("payload",{manual_pickup_v1:true})
-    .lt("locked_at",cutoff)
+    .lt("locked_at",cutoff))
   if (pickupStaleError) throw pickupStaleError
   // R76: nao reencaminhar mensagens de cozinha apos lock expirado.
-  const { error: kitchenStaleError } = await supabase
+  const { error: kitchenStaleError } = await canaryScope(supabase
     .from("dfl_messaging_outbox")
     .update({status:"dead_letter",locked_at:null,locked_by:null,
       last_error:"R76_STALE_KITCHEN_REVIEW",updated_at:new Date().toISOString()})
     .eq("status","processing").eq("source","manual")
     .in("event_type",["order.production","order.ready"])
     .contains("payload",{delivery_stage_v1:true})
-    .lt("locked_at",cutoff)
+    .lt("locked_at",cutoff))
   if (kitchenStaleError) throw kitchenStaleError
-  const { error } = await supabase
+  const { error } = await canaryScope(supabase
     .from("dfl_messaging_outbox")
     .update({
       status: "dead_letter",
@@ -468,7 +483,7 @@ async function recoverStaleLocks() {
     // R85: nenhum lock expirado pode autorizar um segundo POST ao provedor.
     // Stale manual pickup rows were already moved to dead_letter above.
     // Do NOT use NOT(JSON field = true): SQL NULL would exclude every legacy row.
-    .lt("locked_at", cutoff)
+    .lt("locked_at", cutoff))
   if (error) throw error
 }
 
@@ -674,13 +689,12 @@ Deno.serve(async (req) => {
     if (ACTIVE) await recoverStaleLocks()
 
     const now = new Date().toISOString()
-    const { data: rows, error } = await supabase
+    const { data: rows, error } = await canaryScope(supabase
       .from("dfl_messaging_outbox")
       .select("id,source,source_event_id,event_type,order_id,customer_phone,customer_name,payload,attempts,created_at")
       .eq("status", "pending")
       .lte("next_attempt_at", now)
-      .order("created_at", { ascending: true })
-      .limit(10)
+      .order("created_at", { ascending: true })).limit(10)
 
     if (error) throw error
     if (!rows?.length) return json({ ok: true, active: ACTIVE, processed: 0, pending: 0 })
@@ -692,10 +706,11 @@ Deno.serve(async (req) => {
     let sent = 0
     let failed = 0
     for (const row of rows) {
+      if(!rolloutAllows(row)) continue
       const attempts = Number(row.attempts || 0) + 1
       const lock = crypto.randomUUID()
       const claimedAt = new Date().toISOString()
-      const { data: claimed, error: claimError } = await supabase
+      const { data: claimed, error: claimError } = await canaryScope(supabase
         .from("dfl_messaging_outbox")
         .update({
           status: "processing",
@@ -705,8 +720,7 @@ Deno.serve(async (req) => {
           updated_at: claimedAt,
         })
         .eq("id", row.id)
-        .eq("status", "pending")
-        .select("id")
+        .eq("status", "pending")).select("id")
         .maybeSingle()
       if (claimError || !claimed) continue
 
