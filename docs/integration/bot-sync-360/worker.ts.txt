@@ -632,7 +632,7 @@ async function r85AuthorityCheck(row:Record<string,unknown>,payload:Record<strin
     const p=record(row.payload)
     const res=await fetch(url.href,{method:"POST",headers:{"content-type":"application/json","x-dfl-messaging-worker-token":token},
       body:JSON.stringify({orderId:row.order_id,source:"manual",eventType:row.event_type,phone:row.customer_phone,
-        previousStopCompletedAt:p.previous_stop_completed_at||"",contactRevision:p.manual_contact_revision||""}),
+        previousStopCompletedAt:p.previous_stop_completed_at||"",contactRevision:p.manual_contact_revision||"",recovery:p.bot_recovery_v1===true,stageOccurredAt:p.stage_occurred_at||""}),
       redirect:"error",signal:AbortSignal.timeout(5000)})
     const ack=await res.json().catch(()=>null)
     if(!res.ok||ack?.ok!==true||typeof ack?.allowed!=="boolean")throw Error("BOT_MANUAL_AUTHORITY_UNAVAILABLE")
