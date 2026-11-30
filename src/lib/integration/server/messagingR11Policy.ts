@@ -39,6 +39,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   const mode = order.tipoEntrega === 'pickup' ? 'pickup' : 'delivery';
   if (sourceEventType === 'delivery.pickup_ready' &&
       (mode !== 'pickup' || eventType !== 'order.ready' || terminal(order.status) !== 'pronto')) return 'pickup_ready_site_authority';
+  if(eventType==='order.pickup_completed'&&(env.DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED!=='true'||mode!=='pickup'||terminal(order.status)!=='finalizado'))return 'pickup_completion_off_or_invalid';
   if (mode === 'pickup' && eventType.startsWith('delivery.')) return 'pickup_logistics_suppressed';
   if (mode === 'delivery' && eventType === 'delivery.completed' && sourceEventType === 'order.updated') return 'site_delivery_completion_suppressed';
   const st = terminal(order.status);
