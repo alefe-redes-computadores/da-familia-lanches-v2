@@ -653,7 +653,7 @@ async function r85AuthorityCheck(row:Record<string,unknown>,payload:Record<strin
   const p=record(row.payload)
   const res=await fetch(endpoint.href,{method:"POST",headers:{"content-type":"application/json","x-dfl-messaging-worker-token":token},
     body:JSON.stringify({orderId:row.order_id,source:row.source,eventType:row.event_type,phone:row.customer_phone,
-      sourceEventType:p.source_event_type||"",occurredAt:p.source_event_occurred_at||row.created_at}),
+      sourceEventType:p.source_event_type||"",occurredAt:p.source_event_occurred_at||row.created_at,siteRecovery:p.site_recovery_v1===true,siteConsentRevision:p.site_consent_revision||"",recoveryStageAt:p.recovery_stage_at||""}),
     redirect:"error",signal:AbortSignal.timeout(5000)})
   const ack=await res.json().catch(()=>null)
   if(!res.ok||ack?.ok!==true||typeof ack?.allowed!=="boolean")throw new Error("R85_AUTHORITY_UNAVAILABLE")
