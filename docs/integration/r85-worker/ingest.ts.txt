@@ -35,10 +35,15 @@ function safeEqual(a: string, b: string) {
 }
 
 function normalizePhone(value: unknown) {
-  const digits = String(value || "").replace(/\D/g, "")
-  if (!digits) return null
-  const withCountry = digits.startsWith("55") ? digits : `55${digits}`
-  return /^55\d{10,11}$/.test(withCountry) ? withCountry : null
+  if (typeof value !== "string") return null
+  const raw = value.trim()
+  if (!/^(?:\+\s*55\s*)?[\d\s().-]+$/.test(raw)) return null
+  const digits = raw.replace(/\D/g, "")
+  const explicit = /^\s*\+\s*55/.test(raw)
+  const nationalMask = /^\s*\(/.test(raw)
+  const local = digits.startsWith("55") && (explicit || (!nationalMask && (digits.length === 12 || digits.length === 13))) ? digits.slice(2) : digits
+  if (!/^[1-9][0-9][2-9][0-9]{7,8}$/.test(local) || /^(\d)\1{7,}$/.test(local.slice(2))) return null
+  return "55" + local
 }
 
 const isObject=(x:unknown):x is Record<string,unknown>=>Boolean(x&&typeof x==='object'&&!Array.isArray(x));
