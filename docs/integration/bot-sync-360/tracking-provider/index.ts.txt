@@ -155,6 +155,17 @@ Deno.serve(async(req:Request)=>{
   const projectUrl=env('SUPABASE_URL'),serviceRole=env('SUPABASE_SERVICE_ROLE_KEY');
   if(!projectUrl||!serviceRole)return error();
 
+  // Revalidate the original order authority without disclosing the tracking link.
+  const manual=input.canonical_order_key.startsWith('entregas:');
+  const authority=manual?'https://dfl-entregas.vercel.app/api/integration/bot-recipient-check':'https://dafamilialanches.com.br/api/integration/messaging-recipient-check';
+  if(!worker)return error();
+  try{
+    const response=await fetch(authority,{method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(4500),
+      headers:{'content-type':'application/json','x-dfl-messaging-worker-token':worker},
+      body:JSON.stringify({orderId:manual?input.canonical_order_key:input.canonical_order_key.slice(5),source:manual?'manual':'site',eventType:'tracking.initial',phone:input.recipient_e164,occurredAt:new Date().toISOString()})});
+    const ack=await response.json().catch(()=>null);
+    if(!response.ok||ack?.ok!==true||ack?.allowed!==true)return error(403);
+  }catch{return error();}
   // Reserve the order BEFORE ever calling Evolution. On network failure, the
   // reservation remains and ANY replay fails closed, including after a crash.
   const db=createClient(projectUrl,serviceRole,{auth:{persistSession:false,autoRefreshToken:false}});
