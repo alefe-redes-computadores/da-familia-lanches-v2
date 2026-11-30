@@ -23,6 +23,7 @@ export async function POST(req:NextRequest){
     if(!snap.exists||order.sourceSystem!=="dfl_site")return reply({ok:true,allowed:false,reason:"R85_ORDER_AUTHORITY_MISSING"});
     if(r85ContactIntentIsStale({source_event_occurred_at:occurredAt},order))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
     const reason=r24MessageStateGuard(eventType,order,sourceEventType)||r11SiteMessageGate({eventType,sourceEventType,phone,order,env:process.env});
-    return reply({ok:true,allowed:!reason,...(reason?{reason:"R85_ORDER_STATE_OR_CONSENT_BLOCKED"}:{})});
+    const paymentConfirmed=order.isPaid===true||order.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes((text(order.paymentStatus)||text(order.statusPagamento)).toLowerCase());
+    return reply({ok:true,allowed:!reason,...(reason?{reason:"R85_ORDER_STATE_OR_CONSENT_BLOCKED"}:{payment_confirmed:paymentConfirmed,payment_method:text(order.metodoPagamento).slice(0,40)})});
   }catch{return reply({ok:false},503);}
 }
