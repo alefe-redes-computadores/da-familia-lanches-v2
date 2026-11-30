@@ -75,32 +75,33 @@ function itemEmoji(item: Record<string, unknown>) {
 
 function itemLines(payload: Record<string, unknown>) {
   const source = Array.isArray(payload.items) ? payload.items : []
-  const lines: string[] = []
+  const groups=new Map<string,{name:string;qty:number;emoji:string;price:number;addons:string[];obs:string}>()
   for (const value of source) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue
     const item = value as Record<string, unknown>
     const originalName = safeMd(item.name || item.nome)
-    const name = originalName.replace(/^\d+\s*x\s+/i, "").replace(/\bCOCA[- ]COLA\b/gi,"COCA").replace(/(\d)\s*L\b/gi,"$1L")
+    const name = originalName.replace(/^\d+\s*x\s*/i, "").replace(/\bCOCA[- ]COLA\b/gi,"COCA").replace(/(\d)\s*L\b/gi,"$1L")
     if (!name) continue
-    const qty = Math.max(1, Math.trunc(Number(item.quantity ?? item.qtd ?? /^([0-9]+)\s*x\s+/i.exec(originalName)?.[1] ?? 1) || 1))
+    const qty = Math.max(1, Math.trunc(Number(item.quantity ?? item.qtd ?? /^([0-9]+)\s*x\s*/i.exec(originalName)?.[1] ?? 1) || 1))
     const unit = Number(item.unitPrice ?? item.unit_price ?? item.price ?? item.preco)
     const line = Number(item.lineTotal ?? item.line_total)
     const price = Number.isFinite(line) && line > 0 ? line : Number.isFinite(unit) && unit >= 0 ? unit * qty : NaN
-    lines.push(`• ${qty}x ${name}${itemEmoji(item)}${Number.isFinite(price) ? ` — ${money(price)}` : ""}`)
-
-    const addonsRaw = Array.isArray(item.selectedAddons) ? item.selectedAddons
-      : Array.isArray(item.selected_addons) ? item.selected_addons : []
-    const addons = addonsRaw.flatMap((a: unknown) => {
-      if (typeof a === "string") return safeMd(a) ? [safeMd(a)] : []
-      const x = record(a)
-      const n = safeMd(x.name || x.nome)
-      return n ? [n] : []
-    })
-    if (addons.length) lines.push(`  + ${addons.join(", ")}`)
-    const obs = safeMd(item.observation || item.observacao)
-    if (obs) lines.push(`  Obs.: ${obs}`)
+    const raw = Array.isArray(item.selectedAddons) ? item.selectedAddons : Array.isArray(item.selected_addons) ? item.selected_addons : []
+    const addons = raw.flatMap((a:unknown)=>{const n=typeof a==="string"?safeMd(a):safeMd(record(a).name||record(a).nome);return n?[n]:[]})
+    const obs=safeMd(item.observation||item.observacao)
+    // Preserve different modifiers and observations. Identical lines become a
+    // single quantity/price total, never disappear or multiply combo components.
+    const emoji=itemEmoji(item)
+    const key=JSON.stringify([name.toLocaleLowerCase("pt-BR"),emoji,addons,obs,Number.isFinite(price)])
+    const known=groups.get(key)
+    if(known){known.qty+=qty;known.price+=price}
+    else groups.set(key,{name,qty,emoji,price,addons,obs})
   }
-  return lines
+  return [...groups.values()].flatMap(item=>[
+    `• ${item.qty}x ${item.name}${item.emoji}${Number.isFinite(item.price)?` — ${money(item.price)}`:""}`,
+    ...(item.addons.length?[`  + ${item.addons.join(", ")}`]:[]),
+    ...(item.obs?[`  Obs.: ${item.obs}`]:[]),
+  ])
 }
 
 function fulfillment(payload: Record<string, unknown>) {
@@ -135,7 +136,9 @@ function paymentBlock(payload: Record<string, unknown>) {
   const changeFor = Number(payload.change_for ?? payload.changeFor)
   const total = Number(payload.total ?? 0)
 
+  if (mode==="external_delivery") return method?[`💳 *Pagamento:* ${safeMd(payload.payment_method||payload.paymentMethod)}${isPaid?" · pago ✅":" · conforme plataforma"}`]:[]
   if (method.includes("dinheiro") || method.includes("cash")) {
+    if (isPaid) return ["💵 *Pagamento:* Dinheiro · pago ✅"]
     if (Number.isFinite(changeFor) && changeFor > 0) {
       const change = Number.isFinite(total) ? Math.max(0, changeFor - total) : 0
       return [
@@ -236,10 +239,8 @@ function receiptMessage(payload: Record<string, unknown>, orderId?: string | nul
     if (description) lines.push("", "🧾 *Itens informados*", "• " + description.slice(0, 180))
   }
   // Observação do pedido manual, nunca observação do histórico do cliente.
-  if (String(orderId || "").startsWith("entregas:")) {
-    const note = safeMd(payload.observation)
-    if (note) lines.push("", "📝 *Observação do pedido:* " + note.slice(0, 260))
-  }
+  const note = safeMd(payload.observation)
+  if (note && !items.some(line=>line.trim()===`Obs.: ${note}`)) lines.push("", "📝 *Observação do pedido:* " + note.slice(0, 260))
 
   if (mode === "pickup") {
     lines.push("", "🏪 *Retirada*", PICKUP_ADDRESS, "", "🧭 *Venha pelo GPS:*", PICKUP_MAP)
@@ -272,6 +273,9 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
   const nameLead = name ? `*${name}*, ` : ""
   const total = payload.total ?? payload.order_total ?? payload.orderTotal
 
+  if(mode==="pickup"&&template.startsWith("delivery."))return ""
+  if(mode==="external_delivery"&&!["order.production","order.ready"].includes(template))return ""
+  if(template==="order.pickup_completed"&&mode!=="pickup")return ""
   switch (template) {
     case "order.created":
       return receiptMessage(payload, orderId, customerName)
@@ -404,7 +408,7 @@ async function sendWhatsApp(to: string, text: string, oneShot = true, disableLin
   const response = await fetch(`${url}/message/sendText/${instance}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: apiKey },
-    body: JSON.stringify({ number: to, text, ...(disableLinkPreview ? { linkPreview: false } : {}) }),
+    body: JSON.stringify({ number: to, text, linkPreview: false }),
     ...(oneShot ? { redirect: "error" as const, signal: AbortSignal.timeout(6500) } : {}),
   })
   const body = await response.json().catch(() => ({}))
