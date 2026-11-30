@@ -7,6 +7,9 @@ import { isAdminEmail } from '@/lib/adminAuthorization';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
 import { drainR27AutomaticDelivery } from '@/lib/tracking/r27AutomaticDelivery';
+import { buildOrderAcceptedSyncEvent } from '@/lib/integration/orderEvents';
+import { buildOutboxRecord } from '@/lib/integration/contracts';
+import { drainIntegrationOutboxEvent } from '@/lib/integration/server/relay';
 
 export const runtime='nodejs';
 export const maxDuration=60; // R67: allows bounded S2S after() work, while response is immediate
@@ -43,7 +46,13 @@ export async function POST(req:NextRequest) {
       // Firestore exige TODAS as leituras antes de qualquer escrita.
       const eligible=acceptedOrderCanNotify(order,acceptedAt);
       const existingIntent=eligible ? await tx.get(intentRef) : null;
+      // Rollout gate: receiver must be released first. No dependency on WhatsApp.
+      const syncEvent=process.env.DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'&&order.sourceSystem==='dfl_site'
+        ? buildOrderAcceptedSyncEvent({orderId,order,status:current,acceptedAt}) : null;
+      const syncRef=syncEvent?adminDb.collection('integration_outbox').doc(encodeURIComponent(syncEvent.event_id)):null;
+      const syncSnap=syncRef?await tx.get(syncRef):null;
       tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now});
+      if(syncEvent&&syncRef&&syncSnap&&!syncSnap.exists)tx.create(syncRef,buildOutboxRecord(syncEvent,acceptedAt));
       if (eligible && existingIntent && !existingIntent.exists) {
         tx.create(intentRef,{
           order_id:orderId,event_id:`site-R21-accepted-${orderId}`,
@@ -52,10 +61,14 @@ export async function POST(req:NextRequest) {
           // Token, telefone e segredos nunca entram na fila.
         });
       }
-      return{state:'changed' as const,status:current};
+      return{state:'changed' as const,status:current,syncEventId:syncEvent?.event_id};
     });
     if (result.state==='not_found')return json({ok:false,error:'ORDER_NOT_FOUND'},404);
     if (result.state==='conflict')return json({ok:false,error:'ORDER_STATUS_CONFLICT'},409);
+    if(result.state==='changed' && result.syncEventId) {
+      const id=result.syncEventId;
+      after(async()=>{await drainIntegrationOutboxEvent(id).catch(()=>null);});
+    }
     if(result.state==='changed' && autoAcceptanceEnabled()) {
       // R67: acceptance and initial P9 handoff are separate, independently gated
       // once-only jobs. Drain the SPECIFIC new order, never unrelated backlog.
