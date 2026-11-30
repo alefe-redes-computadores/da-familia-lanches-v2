@@ -7,7 +7,7 @@ import { r24MessageStateGuard } from "@/lib/integration/server/r24MessageStateGu
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"cache-control":"private, no-store"}});
-const events=new Set(["order.created","order.production","order.ready","order.cancelled","order.pickup_completed","delivery.started","delivery.next_stop","delivery.position_changed","delivery.completed","delivery.failed"]);
+const events=new Set(["tracking.initial","order.created","order.production","order.ready","order.cancelled","order.pickup_completed","delivery.started","delivery.next_stop","delivery.position_changed","delivery.completed","delivery.failed"]);
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 export async function POST(req:NextRequest){
   const secret=process.env.DFL_MESSAGING_WORKER_TOKEN?.trim();
@@ -22,6 +22,16 @@ export async function POST(req:NextRequest){
   try{
     const snap=await adminDb.collection("Pedidos").doc(orderId).get(),order=snap.data()||{};
     if(!snap.exists||order.sourceSystem!=="dfl_site")return reply({ok:true,allowed:false,reason:"R85_ORDER_AUTHORITY_MISSING"});
+    if(eventType==="tracking.initial"){
+      const c=order.customerSnapshot&&typeof order.customerSnapshot==="object"?order.customerSnapshot as Record<string,unknown>:{};
+      const current=String(c.phoneE164||c.phone||order.userPhone||"");
+      const {phoneCanonicalE164BR}=await import("@/lib/phoneBR");
+      const allowed=phoneCanonicalE164BR(current)===phoneCanonicalE164BR(phone)&&Boolean(phoneCanonicalE164BR(phone))&&order.whatsappNotificationsConsent===true&&
+        typeof order.whatsappNotificationsConsentAt==="string"&&Number.isFinite(Date.parse(order.whatsappNotificationsConsentAt))&&
+        !order.whatsappNotificationsOptOut&&!order.whatsappOptOut&&!order.messagingOptOut&&!order.whatsappNotificationsConsentRevokedAt&&
+        !order.deliveryOperationalCompleted&&!/cancel|finaliz|conclu|entregue/.test(String(order.status||"").toLowerCase());
+      return reply({ok:true,allowed});
+    }
     if(r85ContactIntentIsStale({source_event_occurred_at:occurredAt,site_recovery_v1:p.siteRecovery===true,site_consent_revision:p.siteConsentRevision},order))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
     if(p.siteRecovery===true&&!siteRecoveryMatches(order,{site_consent_revision:p.siteConsentRevision,messaging_event_type:eventType,source_event_type:sourceEventType,recovery_stage_at:p.recoveryStageAt},process.env))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
     const reason=r24MessageStateGuard(eventType,order,sourceEventType)||r11SiteMessageGate({eventType,sourceEventType,phone,order,env:process.env});
