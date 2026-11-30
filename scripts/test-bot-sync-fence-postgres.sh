@@ -71,3 +71,21 @@ begin
 end $$;
 SQL
 echo 'BOT-06 STATE PASS: durable begin, accepted receipt, same-order tracking fence, legacy HMAC and atomic mirror.'
+
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+insert into public.dfl_messaging_outbox(id,order_id,event_type,status,locked_by,attempts,provider_message_id,last_error) values
+ ('00000000-0000-4000-8000-000000000010','SITE_RECOVERY','order.ready','sent',null,1,'fixture-receipt',null),
+ ('00000000-0000-4000-8000-000000000011','SITE_RECOVERY','order.production','dead_letter',null,1,null,'R85_CONTACT_REVISION_CHANGED'),
+ ('00000000-0000-4000-8000-000000000012','SITE_RECOVERY','delivery.completed','dead_letter',null,1,null,'R85_PROVIDER_OR_SETTLEMENT_UNCERTAIN_REVIEW'),
+ ('00000000-0000-4000-8000-000000000013','SITE_RECOVERY','order.created','pending',null,0,null,null),
+ ('00000000-0000-4000-8000-000000000014','SITE_RECOVERY','order.production','processing','recover',1,null,null);
+do $$
+begin
+ if public.dfl_bot_available_stages_v1('site:SITE_RECOVERY',array['order.ready','order.created','order.pickup_completed']) <> array[]::text[] then raise exception 'already queued/sent/uncertain available'; end if;
+ if public.dfl_bot_available_stages_v1('site:SITE_RECOVERY',array['order.production']) <> array[]::text[] then raise exception 'processing available'; end if;
+ if public.dfl_bot_reserve_send_v1('00000000-0000-4000-8000-000000000014'::uuid,'recover') <> 'RESERVED' then raise exception 'safe pre-provider recovery denied'; end if;
+ if not public.dfl_bot_begin_send_v1('00000000-0000-4000-8000-000000000014'::uuid,'recover') then raise exception 'recovery attempt denied'; end if;
+ if public.dfl_bot_available_stages_v1('site:SITE_RECOVERY',array['delivery.started','order.ready','order.production']) <> array['delivery.started'] then raise exception 'available stages wrong'; end if;
+end $$;
+SQL
+echo 'BOT AVAILABILITY PASS: sent, queued, uncertain aliases blocked; safe pre-provider recovery and fresh stage.'
