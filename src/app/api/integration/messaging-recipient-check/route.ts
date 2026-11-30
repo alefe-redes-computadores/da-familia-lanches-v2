@@ -2,6 +2,7 @@ import { NextRequest,NextResponse } from "next/server";
 import { adminDb } from "@/lib/integration/server/admin";
 import { safeSecretEquals } from "@/lib/integration/server/signature";
 import { r11SiteMessageGate,r85ContactIntentIsStale } from "@/lib/integration/server/messagingR11Policy";
+import {siteRecoveryMatches} from "@/lib/messaging/siteRecoveryPolicy";
 import { r24MessageStateGuard } from "@/lib/integration/server/r24MessageStateGuard";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -21,7 +22,8 @@ export async function POST(req:NextRequest){
   try{
     const snap=await adminDb.collection("Pedidos").doc(orderId).get(),order=snap.data()||{};
     if(!snap.exists||order.sourceSystem!=="dfl_site")return reply({ok:true,allowed:false,reason:"R85_ORDER_AUTHORITY_MISSING"});
-    if(r85ContactIntentIsStale({source_event_occurred_at:occurredAt},order))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
+    if(r85ContactIntentIsStale({source_event_occurred_at:occurredAt,site_recovery_v1:p.siteRecovery===true,site_consent_revision:p.siteConsentRevision},order))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
+    if(p.siteRecovery===true&&!siteRecoveryMatches(order,{site_consent_revision:p.siteConsentRevision,messaging_event_type:eventType,source_event_type:sourceEventType,recovery_stage_at:p.recoveryStageAt},process.env))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
     const reason=r24MessageStateGuard(eventType,order,sourceEventType)||r11SiteMessageGate({eventType,sourceEventType,phone,order,env:process.env});
     const paymentConfirmed=order.isPaid===true||order.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes((text(order.paymentStatus)||text(order.statusPagamento)).toLowerCase());
     return reply({ok:true,allowed:!reason,...(reason?{reason:"R85_ORDER_STATE_OR_CONSENT_BLOCKED"}:{payment_confirmed:paymentConfirmed,payment_method:text(order.metodoPagamento).slice(0,40)})});
