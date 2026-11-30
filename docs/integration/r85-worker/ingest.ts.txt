@@ -163,7 +163,8 @@ Deno.serve(async (req) => {
         return json({ok:false,error:"MANUAL_NEXT_STOP_INGEST_OFF"},403)
       }
     }
-    if (!recovery&&(eventType==="order.pickup_completed"||body?.payload?.manual_pickup_v1===true)&&!manualPickupV2)
+    const sitePickupCompletion=source==="site"&&eventType==="order.pickup_completed"&&body?.payload?.site_pickup_completed_v1===true&&body?.payload?.fulfillment_mode==="pickup"&&Deno.env.get("DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED")==="true";
+    if (!sitePickupCompletion&&!recovery&&(eventType==="order.pickup_completed"||body?.payload?.manual_pickup_v1===true)&&!manualPickupV2)
       return json({ok:false,error:"INVALID_MANUAL_PICKUP_V2"},422)
     if (manualPickupV2) {
       const payload=body?.payload
