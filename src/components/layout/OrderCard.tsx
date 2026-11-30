@@ -10,6 +10,8 @@ import { ageLabel, operationalAttention, scheduledOrderUrgency } from "@/lib/adm
 import { openDflEntregas } from "@/lib/adminDeliveryBridge";
 import { ORDER_CANCELLATION_REASONS, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
 import styles from "./OrderCard.module.css";
+import { SiteMessagingRecovery } from "./SiteMessagingRecovery";
+import { phoneCanonicalE164BR } from "@/lib/phoneBR";
 import { adminDeliveryPosition } from "@/lib/adminDeliveryPosition";
 import { adminOrderAddress } from "@/lib/adminOrderAddress";
 import { inspectDistrict } from "@/lib/addressIntelligence";
@@ -458,6 +460,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div className={styles.metaActions}>
                 {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); void copyValue("phone", telefone); }} title="Copiar telefone">{copiedKey === "phone" ? <Check size={14}/> : <Copy size={14}/>}Copiar</button>}
                 {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); openWhatsApp(); }} title="Abrir WhatsApp"><MessageCircle size={14} />WhatsApp</button>}
+                {pedido.sourceSystem==="dfl_site"&&phoneCanonicalE164BR(telefone)&&<SiteMessagingRecovery key={pedido.id+"|"+telefone} orderId={pedido.id}/>}
                 <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); imprimirPedido(pedido); }} title="Imprimir pedido"><Printer size={14} />Imprimir</button>
               </div>
             </div>
