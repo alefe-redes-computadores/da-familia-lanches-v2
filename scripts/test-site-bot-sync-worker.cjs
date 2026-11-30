@@ -41,12 +41,12 @@ async function run(opts={}){
     authorityCalls++;assert.equal(u.pathname,'/api/integration/messaging-recipient-check');assert.equal(init.headers['x-dfl-messaging-worker-token'],env.DFL_MESSAGING_WORKER_TOKEN);
     const p=JSON.parse(init.body);assert.equal(p.orderId,base.order_id);assert.equal(p.phone,base.customer_phone);
     if(opts.authorityError)throw Error('unreachable');
-    return Response.json({ok:true,allowed:!opts.block,...(opts.block?{reason:'R85_CONTACT_REVISION_CHANGED'}:{})});
+    return Response.json({ok:true,allowed:!opts.block,payment_confirmed:opts.paid===true,payment_method:"pix",...(opts.block?{reason:'R85_CONTACT_REVISION_CHANGED'}:{})});
   }
   if(u.hostname==='dfl-entregas.vercel.app'){
     authorityCalls++;assert.equal(u.pathname,'/api/integration/bot-recipient-check');
     const payload=JSON.parse(init.body);assert.equal(payload.source,'manual');assert(payload.orderId.startsWith('entregas:'));
-    return Response.json({ok:true,allowed:!opts.manualBlock,...(opts.manualBlock?{reason:'CONTACT_CHANGED'}:{})});
+    return Response.json({ok:true,allowed:!opts.manualBlock,payment_confirmed:opts.paid===true,payment_method:"pix",...(opts.manualBlock?{reason:'CONTACT_CHANGED'}:{})});
   }
   assert.equal(u.hostname,'provider.invalid','Finance credential fallback forbidden');
   assert.equal(u.pathname,'/message/sendText/dfl-fixture');providerCalls++;
@@ -65,6 +65,9 @@ async function run(opts={}){
 }
 (async()=>{
  let r=await run();assert.equal(r.row.status,'sent');assert.equal(r.row.provider_message_id,'receipt-fixture');assert.equal(r.providerCalls,1);assert.equal(r.authorityCalls,1);assert.equal(r.response.sent,1);
+ const oldPix={...base.payload,payment_method:'pix',is_paid:false,payment_state:'pending',total:50};
+ r=await run({row:{event_type:'order.created',payload:oldPix},paid:true});assert.equal(r.row.status,'sent');assert.match(r.providerText,/Pix · pago/);assert.doesNotMatch(r.providerText,/maquininha|Pix na entrega/i);
+ r=await run({row:{event_type:'order.created',payload:oldPix}});assert.equal(r.row.status,'sent');assert.match(r.providerText,/Pix na entrega/);
  r=await run({block:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.row.last_error,'R85_CONTACT_REVISION_CHANGED');assert.equal(r.providerCalls,0);
  r=await run({authorityError:true});assert.equal(r.row.status,'pending');assert.equal(r.providerCalls,0);
  r=await run({noReceipt:true});assert.equal(r.row.status,'dead_letter');assert.equal(r.providerCalls,1);assert.equal(r.row.provider_message_id,null);
