@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const siteRoot=process.cwd(),entRoot=path.resolve('entregas');
+function fakeDb(){const docs=new Map();let tail=Promise.resolve(),writes=0;
+const ref=key=>({key,get:async()=>snap(key)}),snap=key=>({exists:docs.has(key),data:()=>structuredClone(docs.get(key))});
+const db={collection:c=>({doc:id=>ref(c+'/'+id)}),runTransaction:fn=>{const result=tail.then(async()=>{const pending=[];const v=await fn({get:async r=>snap(r.key),update:(r,v)=>pending.push(['update',r.key,v]),create:(r,v)=>pending.push(['create',r.key,v])});for(const [op,key] of pending){if(op==='create'&&docs.has(key))throw Error('duplicate create');if(op==='update'&&!docs.has(key))throw Error('missing update');}for(const [op,key,v] of pending){docs.set(key,op==='update'?{...docs.get(key),...v}:v);writes++;}return v;});tail=result.catch(()=>null);return result;}};
+return {docs,db,count:()=>writes};}
+const site=fakeDb(),ent=fakeDb(),cache=new Map();
+let deliverMirror=async()=>{throw Error('not configured')},transport=true;
+function load(root,file){file=path.resolve(root,file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);
+const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});assert(!(out.diagnostics||[]).some(x=>x.category===ts.DiagnosticCategory.Error),file);
+const req=id=>{if(id==='node:crypto')return require(id);if(id==='server-only')return {};if(id==='./admin')return {adminDb:root===entRoot?ent.db:site.db};if(id==='./relay'&&root===siteRoot)return {drainIntegrationOutboxEvent:async id=>{if(!transport)throw Error('offline');const p=site.docs.get('integration_outbox/'+encodeURIComponent(id));assert(p);await deliverMirror(p);return {sent:1};}};const f=id.startsWith('@/')?path.join(root,root===entRoot?'':'src',id.slice(2)):id.startsWith('.')?path.resolve(path.dirname(file),id):null;if(f&&fs.existsSync(f+'.ts'))return load(root,f+'.ts');throw Error('unmapped '+id+' '+file)};
+new Function('require','module','exports',out.outputText)(req,m,m.exports);return m.exports;}
+const {buildAtomicSitePixRecord}=load(entRoot,'lib/integration/atomicPixRecord.ts');
+const {consumeSitePixConfirmation}=load(entRoot,'lib/integration/server/sitePixConfirmation.ts');
+const {externalIdentityLinkId}=load(entRoot,'lib/integration/identity.ts');
+const {consumePixConfirmation}=load(siteRoot,'src/lib/integration/server/pixConfirmation.ts');
+const {siteDeliveryId}=load(entRoot,'lib/integration/site-order.ts');
+const oid='SITE_SYNTHETIC_ROUNDTRIP',did=siteDeliveryId(oid),at=new Date(Date.now()-1000).toISOString();
+const sk='Pedidos/'+oid,ek='deliveries/'+did,lk='integration_external_identities/'+externalIdentityLinkId({source_system:'dfl_site',external_entity_type:'order',external_entity_id:oid});
+const siteInitial={sourceSystem:'dfl_site',metodoPagamento:'Pix',status:'Pronto',total:25,isPaid:false,paymentStatus:'pending',userId:'fixture-user'};
+const entInitial={id:did,external_order_id:oid,source_system:'dfl_site',payment_method:'pix',is_paid:false,payment_state:'pending',customer_charge:25,site_order_status:'Pronto'};
+site.docs.set(sk,siteInitial);ent.docs.set(ek,entInitial);ent.docs.set(lk,{source_system:'dfl_site',external_entity_id:oid,local_entity_id:did});
+deliverMirror=consumeSitePixConfirmation;
+(async()=>{
+const paid={...entInitial,is_paid:true,payment_state:'paid',site_payment_confirmed_at:at};
+const event=await buildAtomicSitePixRecord(paid,at);
+assert.deepEqual(await buildAtomicSitePixRecord(paid,at),event);
+assert.equal(event.payload.amountCents,2500);
+const outKey='integration_outbox/'+encodeURIComponent(event.event_id);
+const commit=()=>ent.db.runTransaction(async tx=>{const d=ent.db.collection('deliveries').doc(did),o=ent.db.collection('integration_outbox').doc(encodeURIComponent(event.event_id));const [ds,os]=await Promise.all([tx.get(d),tx.get(o)]);if(os.exists||ds.data().is_paid)return false;tx.update(d,paid);tx.create(o,event);return true;});
+assert.equal((await Promise.all([commit(),commit()])).filter(Boolean).length,1);assert(ent.docs.has(outKey));
+process.env.DFL_BOT_PIX_SYNC_ENABLED='false';await assert.rejects(()=>consumePixConfirmation(event),/desativada/);assert.equal(site.count(),0);
+process.env.DFL_BOT_PIX_SYNC_ENABLED='true';
+await assert.rejects(()=>consumePixConfirmation({...event,payload:{...event.payload,amountCents:2501}}),/inválida/);assert.equal(site.count(),0);
+transport=false;const first=await consumePixConfirmation(event);assert.equal(first.mirrored,false);assert.equal(site.docs.get(sk).isPaid,true);assert.equal(site.docs.get(sk).total,25);assert.equal(site.docs.get(sk).status,'Pronto');
+assert.equal(site.count(),3);assert.equal(ent.count(),2);
+transport=true;const results=await Promise.all([consumePixConfirmation(event),consumePixConfirmation(event)]);assert(results.every(r=>r.already_processed&&r.mirrored));assert.equal(site.count(),3);
+assert.equal(ent.count(),4);assert.equal(ent.docs.get(ek).site_payment_confirmed_at,at);assert.equal(ent.docs.get(ek).site_order_status,'Pronto');
+const mirror=[...site.docs.values()].find(x=>x.event_type==='order.payment_confirmed');assert.equal(mirror.causation_id,event.event_id);
+assert.equal((await consumeSitePixConfirmation(mirror)).already_processed,true);assert.equal(ent.count(),4);
+assert.equal([...site.docs.values()].filter(x=>x.event_type==='order.payment_confirmed').length,1);
+console.log('PASS: actual Entregas Pix producer + Site transaction/receipt/mirror + actual Entregas consumer, competing writes, interrupted relay, recovery, exact amounts and no duplicate.');
+})().catch(e=>{console.error(e);process.exitCode=1});
