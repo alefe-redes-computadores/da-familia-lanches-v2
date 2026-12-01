@@ -24,6 +24,11 @@ export function middleware(request: NextRequest) {
     const response = NextResponse.next({request:{headers}});
     response.headers.set('Content-Security-Policy', csp);
     response.headers.set('Cache-Control', 'no-store');
+    // Marker is emitted only by the real, enabled canonical tracking page.
+    if (host === 'dafamilialanches.com.br' && request.nextUrl.pathname === '/acompanhar' &&
+        process.env.DFL_SITE_TRACKING_ENABLED === '1') {
+      response.headers.set('x-dfl-tracking-public-ready', 'v1');
+    }
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('X-Content-Type-Options', 'nosniff');
     response.headers.set('X-Frame-Options', 'DENY');

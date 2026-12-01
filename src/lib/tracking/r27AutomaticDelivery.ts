@@ -8,12 +8,18 @@ import {r25SendInitialOnce} from './automaticInitialHandoff';
 import {r27SendToProvider} from './r27ProviderTransport';
 import {R27_COLLECTION,r27DispatchConfigured} from './r27ProviderPolicy';
 import {r41TrackingPilotRecipient} from './r41PilotRecipient';
+import {publicTrackingReady} from './publicTrackingReady';
 
 const value=(x:unknown)=>typeof x==='string'?x.trim():'';
-export type R27Run={enabled:boolean;claimed:number;accepted:number;review:number;suppressed:number};
+export type R27Run={enabled:boolean;claimed:number;accepted:number;review:number;suppressed:number;publicDomainReady?:boolean};
 export async function drainR27AutomaticDelivery(limit=1,targetOrderId?:string):Promise<R27Run> {
   const result:R27Run={enabled:r27DispatchConfigured(process.env),claimed:0,accepted:0,review:0,suppressed:0};
   if(!result.enabled)return result;
+  if(targetOrderId && !/^[A-Za-z0-9_-]{8,80}$/.test(targetOrderId))return result;
+  // Before reading/claiming jobs or creating one-time reservations. A DNS/TLS
+  // outage leaves pending jobs untouched; the next normal drain probes again.
+  result.publicDomainReady=await publicTrackingReady();
+  if(!result.publicDomainReady)return result;
   // Pending-only queue. No recovery of an abandoned processing job: it may
   // have issued a token or contacted the provider before the worker died.
   const size=Math.max(1,Math.min(3,Math.trunc(limit)||1));
