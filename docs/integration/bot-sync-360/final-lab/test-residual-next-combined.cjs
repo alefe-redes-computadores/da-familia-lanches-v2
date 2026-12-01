@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const root=path.resolve('entregas'),cache=new Map();
+const now=Date.now(),stamp=ms=>new Date(now+ms).toISOString(),rid='route-synthetic-01',rev='bot-v1-aaaaaaaaaaaaaaaa',token='fixture-only-not-production';
+const d=(id,address,index,other={})=>({id:'dfl-fixture-'+id,route_id:rid,address_string:address,order_index:index,origin:'loja',fulfillment_mode:'delivery',logistics_provider:'dfl',phone:'(55) 98765-4321',notify_whatsapp:true,manual_messaging_opt_in_v1:true,manual_contact_revision:rev,created_at:stamp(-120000),completed:false,...other});
+const a=d('aaaaaaaaaaaa','Rua Sintética 10',0),b=d('bbbbbbbbbbbb','Rua Sintética 10',1),c=d('cccccccccccc','Rua Sintética 20',2),e=d('eeeeeeeeeeee','Rua Sintética 30',3),route={id:rid,status:'aberta',started_at:stamp(-60000)};
+let rows=[a,b,c,e];let routeState=route;
+const snap=(data)=>({exists:!!data,data:()=>data,id:data?.id});
+const db={collection:name=>({doc:id=>({get:async()=>snap(name==='routes'?routeState:rows.find(x=>x.id===id))}),where:(key,op,value)=>({limit:()=>({get:async()=>{const docs=rows.filter(r=>r[key]===value).map(snap);return {size:docs.length,docs};}})})})};
+function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);
+const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});assert(!(out.diagnostics||[]).some(x=>x.category===ts.DiagnosticCategory.Error),file);
+const req=id=>{if(id==='node:crypto')return require(id);if(id==='next/server')return {NextResponse:{json:(v,o)=>Response.json(v,o)}};if(id==='@/lib/integration/server/admin')return {adminDb:db};const f=id.startsWith('@/')?path.join(root,id.slice(2)):id.startsWith('.')?path.resolve(path.dirname(file),id):null;if(f&&fs.existsSync(f+'.ts'))return load(f+'.ts');throw Error('unmapped '+id+' '+file)};
+new Function('require','module','exports',out.outputText)(req,m,m.exports);return m.exports;}
+const gate=load(path.join(root,'app/api/integration/bot-recipient-check/route.ts')).POST;
+const plan=load(path.join(root,'lib/integration/manualNextStopPolicy.ts')).planManualNextStopTransition;
+process.env.DFL_MESSAGING_WORKER_TOKEN=token;
+const call=async(item,extra={},secret=token)=>{const response=await gate(new Request('https://fixture.invalid',{method:'POST',headers:{'x-dfl-messaging-worker-token':secret},body:JSON.stringify({orderId:'entregas:'+item.id,source:'manual',eventType:'delivery.next_stop',phone:'5555987654321',contactRevision:rev,previousStopCompletedAt:stamp(-1000),...extra})}));return {status:response.status,...await response.json()}};
+(async()=>{
+assert.equal(plan({route,deliveries:rows,now}),null);
+rows=[{...a,completed:true,completed_at:stamp(-2000)},b,c,e];
+assert.equal(plan({route,deliveries:rows,now}),null,'half physical stop must not trigger');
+assert.equal((await call(c)).allowed,false);
+rows=[rows[0],{...b,completed:true,completed_at:stamp(-1000)},c,e];
+const p=plan({route,deliveries:rows,now});assert(p);assert.equal(p.totalStops,3);assert.equal(p.plannedStop,2);assert.deepEqual(p.nextDeliveries.map(x=>x.id),[c.id]);assert.equal(p.completedAt,stamp(-1000));
+assert.equal((await call(c)).allowed,true);
+assert.equal((await call(e)).reason,'NEXT_STOP_CHANGED');
+assert.equal((await call(c,{previousStopCompletedAt:stamp(-2000)})).reason,'NEXT_STOP_CHANGED');
+assert.equal((await call(c,{},'wrong')).status,401);
+rows[2]={...c,notify_whatsapp:false};assert.equal((await call(c)).reason,'CONSENT_REVOKED');
+rows[2]={...c,manual_contact_revision:'bot-v1-bbbbbbbbbbbbbbbb'};assert.equal((await call(c)).reason,'CONTACT_REVISION_CHANGED');
+rows[2]={...c,is_paid:true,payment_method:'pix'};let ack=await call(c);assert.equal(ack.allowed,true);assert.equal(ack.payment_confirmed,true);
+rows[2]={...c,order_updated_at:stamp(-500)};assert.equal((await call(c)).reason,'NEXT_STOP_CHANGED');
+rows[2]=c;assert.equal(plan({route,deliveries:rows,now:now+7*60000}),null);
+routeState={...route,status:'fechada'};assert.equal((await call(c)).allowed,false);
+routeState=route;rows=[a,b,{...c,route_id:null,preparation_started_at:stamp(-10000),preparation_ready_at:stamp(-5000)},e];assert.equal((await call(c,{eventType:'order.production'})).reason,'STAGE_NOT_CURRENT');assert.equal((await call(c,{eventType:'order.ready'})).allowed,true);
+
+routeState=route;rows=[{...a,completed:true,completed_at:stamp(-2000)},{...b,completed:true,completed_at:stamp(-1000)},c,e];
+const workerText=fs.readFileSync('scripts/test-site-bot-sync-worker.cjs','utf8');
+const start=workerText.indexOf('(async()=>{\n let r=await run()');
+assert(start>0);
+const harness=workerText.slice(0,start).replace("return Response.json({ok:true,allowed:!opts.manualBlock","if(opts.manualAuthority)return opts.manualAuthority(new Request(url,{method:'POST',headers:init.headers,body:init.body}));\n    return Response.json({ok:true,allowed:!opts.manualBlock");
+assert(harness.includes('opts.manualAuthority(new Request'));
+const workerModule={exports:{}};
+new Function('require','module','exports',harness+'\nmodule.exports={run};')(require,workerModule,workerModule.exports);
+const worker=workerModule.exports.run;
+const makeRow=(item,id='fixture-next')=>({id,status:'pending',attempts:0,created_at:stamp(-900),next_attempt_at:stamp(-900),customer_name:'Fixture',source:'manual',order_id:'entregas:'+item.id,customer_phone:'5555987654321',source_event_id:'manual-msg-v2__delivery.next_stop__'+item.id+'__'+'a'.repeat(64),event_type:'delivery.next_stop',payload:{delivery_id:item.id,transition_key:'a'.repeat(64),origin:'loja',fulfillment_mode:'delivery',logistics_provider:'dfl',manual_messaging_opt_in_v1:true,notify_whatsapp:true,previous_stop_completed:true,previous_stop_completed_at:stamp(-1000),stops_ahead:0,pending_stop_rank:1,route_started:true,route_closed:false,planned_stop:2,total_stops:3,manual_contact_revision:rev}});
+const env={DFL_MESSAGING_WORKER_TOKEN:token,DFL_MANUAL_NEXT_STOP_WORKER_ENABLED:'true',DFL_MANUAL_NEXT_STOP_WORKER_KILL_SWITCH:'false'};
+const opts={row:makeRow(c),env,manualAuthority:gate};
+let w=await worker(opts);assert.equal(w.row.status,'sent',w.row.last_error);assert.equal(w.providerCalls,1);assert.match(w.providerText,/próxima parada/i);
+w=await worker({...opts,extraRows:[{...makeRow(c,'fixture-next-duplicate'),source_event_id:makeRow(c).source_event_id}]});assert.equal(w.providerCalls,1);assert.equal(w.rows[1].last_error,'BOT_FENCE_BLOCKED');
+w=await worker({...opts,row:makeRow(e)});assert.equal(w.providerCalls,0);assert.equal(w.row.last_error,'BOT_MANUAL_AUTHORITY_BLOCKED');
+rows[2]={...c,notify_whatsapp:false};w=await worker(opts);assert.equal(w.providerCalls,0);assert.equal(w.row.last_error,'BOT_MANUAL_AUTHORITY_BLOCKED');
+rows[2]=c;w=await worker({...opts,env:{...env,DFL_MANUAL_NEXT_STOP_WORKER_KILL_SWITCH:'true'}});assert.equal(w.providerCalls,0);
+w=await worker({...opts,row:{...makeRow(c),payload:{...makeRow(c).payload,previous_stop_completed_at:stamp(-8*60000)}}});assert.equal(w.providerCalls,0);assert.equal(w.row.last_error,'R33_NEXT_STOP_STALE_OR_INVALID');
+console.log('PASS: actual worker + actual Entregas authority + real stop planner, provider mock, duplicate fence, wrong stop, consent, stale event and kill switch.');
+
+console.log('PASS: actual Entregas route authority + physical 4-order/3-stop planner; partial group, next only, stale, reorder, auth, consent, revision, paid Pix, closed route, rapid preparation suppression.');
+})().catch(e=>{console.error(e);process.exitCode=1});
