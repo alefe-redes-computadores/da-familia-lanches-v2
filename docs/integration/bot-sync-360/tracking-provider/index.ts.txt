@@ -77,6 +77,10 @@ Deno.serve(async(req:Request)=>{
   const allowedKey=env('DFL_TRACKING_HANDOFF_SITE_APIKEY');
   const ingestion=env('DFL_MESSAGING_INGEST_TOKEN');
   const worker=env('DFL_MESSAGING_WORKER_TOKEN');
+  // Keep the historical reservation identity independent of rotatable transport auth.
+  // The operator must provision the PRE-ROTATION key; never silently use a new token.
+  const orderHmacKey=env('DFL_TRACKING_ORDER_HMAC_KEY');
+  const orderHmacReady=orderHmacKey.length>=24&&orderHmacKey.length<=512;
   // A bounded body is required for HMAC verification; no parsing before authorization.
   if(!(req.headers.get('content-type')||'').startsWith('application/json'))return error(415);
   const announced=Number(req.headers.get('content-length')||0);
@@ -145,10 +149,10 @@ Deno.serve(async(req:Request)=>{
     }));
     return json({contract:'dfl.tracking.provider.preflight.v1',version:1,action:'preflight',
       auth_verified:true,provider_configured:configured,
-      delivery_enabled:rolloutReady()&&env('DFL_BOT_SHARED_FENCE_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_KILL_SWITCH')==='false',
+      delivery_enabled:orderHmacReady&&rolloutReady()&&env('DFL_BOT_SHARED_FENCE_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_ENABLED')==='true'&&env('DFL_TRACKING_HANDOFF_KILL_SWITCH')==='false',
       sends_attempted:0,customer_delivery_confirmed:false});
   }
-  if(!rolloutReady()||env('DFL_BOT_SHARED_FENCE_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_KILL_SWITCH')!=='false')return error();
+  if(!orderHmacReady||!rolloutReady()||env('DFL_BOT_SHARED_FENCE_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_ENABLED')!=='true'||env('DFL_TRACKING_HANDOFF_KILL_SWITCH')!=='false')return error();
   let body:unknown;
   try{
     if(rawBody.length<100||rawBody.length>2048)return error(413);
@@ -185,7 +189,7 @@ Deno.serve(async(req:Request)=>{
   // Reserve the order BEFORE ever calling Evolution. On network failure, the
   // reservation remains and ANY replay fails closed, including after a crash.
   const db=createClient(projectUrl,serviceRole,{auth:{persistSession:false,autoRefreshToken:false}});
-  const orderHash=await keyForOrder(input.canonical_order_key,worker.length>=24?worker:shared);
+  const orderHash=await keyForOrder(input.canonical_order_key,orderHmacKey);
   // Legacy HMAC reservation is mirrored atomically by the shared RPC.
   // Never persist recipient, URL or opaque token in the new ledger.
   const {data:reservation,error:reservedError}=await db.rpc('dfl_bot_reserve_send_v1',{
