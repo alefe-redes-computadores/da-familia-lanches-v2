@@ -123,6 +123,7 @@ const disabled=load('src/lib/tracking/r27ProviderTransport.ts',providerDependenc
   './automaticInitialHandoff':{r25SendInitialOnce:()=>{throw Error('off')}},'./r27ProviderTransport':{r27SendToProvider:()=>{throw Error('off')}},
   './r27ProviderPolicy':pure,
   './r41PilotRecipient':{r41TrackingPilotRecipient:()=>false},
+  './publicTrackingReady':{publicTrackingReady:()=>{throw Error('OFF must not probe');}},
  },{process:{env:{}}});
  const none=await inactiveFlow.drainR27AutomaticDelivery();
  ok(none.enabled===false&&dbReads===0,'worker OFF sem Firestore');
@@ -133,16 +134,27 @@ const disabled=load('src/lib/tracking/r27ProviderTransport.ts',providerDependenc
     ? {doc:()=>({get:async()=>({exists:true,data:()=>({customerSnapshot:{phoneE164:'+5534999999999'}})})})}
     : {where:()=>({limit:()=>({get:async()=>({docs:state.state==='pending'?[item]:[]})})})},
   runTransaction:async cb=>cb({get:async()=>({exists:true,data:()=>({...state})}),update:(_ref,patch)=>Object.assign(state,patch)})};
+ let domainReady=false, probes=0;
  const activeFlow=load('src/lib/tracking/r27AutomaticDelivery.ts',{
   'server-only':{},'node:crypto':{randomUUID:()=> 'lease_1'},'@/lib/integration/server/admin':{adminDb:fakeDb},
   './automaticInitialHandoff':{r25SendInitialOnce:async()=>{sends++;return 'provider_accepted';}},
   './r27ProviderTransport':{r27SendToProvider:async()=>({result:'accepted_by_provider',provider_event_id:'fixture1234'})},
   './r27ProviderPolicy':pure,
   './r41PilotRecipient':{r41TrackingPilotRecipient:()=>true},
+  './publicTrackingReady':{publicTrackingReady:async()=>{probes++;return domainReady;}},
  },{process:{env:conf}});
+ const outage=await activeFlow.drainR27AutomaticDelivery(1);
+ ok(outage.publicDomainReady===false&&outage.claimed===0&&state.state==='pending'&&sends===0,'DNS outage no claim or grant');
+ domainReady=true;
  const once=await activeFlow.drainR27AutomaticDelivery(1);
  ok(once.claimed===1&&once.accepted===1&&state.state==='provider_accepted','job aplicado uma vez');
  const again=await activeFlow.drainR27AutomaticDelivery(1);
- ok(again.claimed===0&&sends===1,'nao reenviar job encerrado');
+ ok(again.claimed===0&&sends===1&&probes===3,'nao reenviar job encerrado');
+ const ready=load('src/lib/tracking/publicTrackingReady.ts',{'server-only':{}});
+ for(const [status,marker,expected] of [[200,'v1',true],[200,null,false],[301,'v1',false],[404,'v1',false],[503,'v1',false]]){
+   const actual=await ready.publicTrackingReady(async(url,opts)=>{ok(url==='https://dafamilialanches.com.br/acompanhar'&&opts.method==='HEAD'&&opts.redirect==='error'&&opts.credentials==='omit'&&opts.cache==='no-store'&&!opts.body&&!opts.headers,'probe canonical sem dados');return {status,headers:{get:()=>marker}};});
+   ok(actual===expected,'status e identidade da pagina');
+ }
+ ok(!await ready.publicTrackingReady(async()=>{throw Error('DNS');}),'falha DNS segura');
  console.log(`R27 PROVEDOR/P9: ${passed} contratos hermeticos OK; zero rede e dados reais.`);
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
