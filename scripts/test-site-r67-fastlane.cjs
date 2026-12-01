@@ -44,7 +44,7 @@ function load(source,deps={},ctx={}) {
   './automaticInitialHandoff':{r25SendInitialOnce:async()=>{sends++;return 'provider_accepted';}},
   './r27ProviderTransport':{r27SendToProvider:()=>{throw Error('No network expected')}},
   './r27ProviderPolicy':{R27_COLLECTION:'tracking_auto_delivery_jobs_v1',r27DispatchConfigured:()=>true},
-  './r41PilotRecipient':{r41TrackingPilotRecipient:()=>true}};
+  './r41PilotRecipient':{r41TrackingPilotRecipient:()=>true},'./publicTrackingReady':{publicTrackingReady:async()=>true}};
  const r27=load(dispatch,deps,{process:{env:{}}});
  const first=await r27.drainR27AutomaticDelivery(1,id);
  ok(first.claimed===1&&first.accepted===1&&d.state==='provider_accepted','targets one job exactly once');
