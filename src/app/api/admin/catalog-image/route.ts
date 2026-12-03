@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { certifyMirror, mediaUrl, validMediaBytes } from "@/lib/integration/server/r2Media";
+import { storeRedundantMedia, validMediaBytes } from "@/lib/integration/server/r2Media";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 
@@ -35,7 +35,7 @@ async function authenticate(request: NextRequest) {
 }
 
 async function github(path: string, init?: RequestInit) {
-  return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`, {
+  return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}${!init?.method || init.method === "GET" ? "?ref="+encodeURIComponent(BRANCH) : ""}`, {
     ...init,
     headers: {
       Accept: "application/vnd.github+json",
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   try {
     const decoded = await authenticate(request);
     if (!decoded) return NextResponse.json({ ok: false, error: "AUTH_REQUIRED" }, { status: 401 });
-    if (!TOKEN) return NextResponse.json({ ok: false, error: "GITHUB_UPLOAD_NOT_CONFIGURED" }, { status: 503 });
+    if (process.env.DFL_R2_MEDIA_ENABLED !== "true" && !TOKEN) return NextResponse.json({ ok: false, error: "GITHUB_UPLOAD_NOT_CONFIGURED" }, { status: 503 });
 
     const form = await request.formData();
     const candidate = form.get("file");
@@ -65,11 +65,12 @@ export async function POST(request: NextRequest) {
     const path = `public/img/catalog/${productId}-${digest}.${extension()}`;
     const key = path.slice("public/img/".length);
     if (!validMediaBytes(key,bytes)) return NextResponse.json({ok:false,error:"IMAGE_TYPE_INVALID"},{status:415});
-    const result = async (reused: boolean) => {
-      const legacy = publicUrlFor(path);
-      const mirrored = await certifyMirror(key,bytes,legacy);
-      return NextResponse.json({ok:true,path:mirrored?mediaUrl(key):legacy,reused,redundancy:mirrored?"verified":"legacy-only"},{headers:{"Cache-Control":"no-store"}});
-    };
+    if (process.env.DFL_R2_MEDIA_ENABLED === "true") {
+      const saved = await storeRedundantMedia(key,bytes);
+      if (!saved.ok) return NextResponse.json(saved,{status:503,headers:{"Cache-Control":"no-store"}});
+      return NextResponse.json({ok:true,path:saved.url,reused:saved.reused,redundancy:"verified"},{headers:{"Cache-Control":"no-store"}});
+    }
+    const result = (reused: boolean) => NextResponse.json({ok:true,path:publicUrlFor(path),reused,redundancy:"legacy-only"},{headers:{"Cache-Control":"no-store"}});
     const existing = await github(path);
     if (existing.ok) {
       return result(true);
