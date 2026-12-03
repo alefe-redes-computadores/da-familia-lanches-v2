@@ -3,6 +3,8 @@ import { createHash, createHmac } from "node:crypto";
 
 // Only this dedicated public-media bucket and two content-addressed namespaces.
 export const MAX_MEDIA_BYTES = 640 * 1024;
+export const MEDIA_BACKUP_BRANCH = "dfl-media-storage-v1";
+const RAW_BASE = "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/";
 const KEY_PATTERN = /^(catalog\/[a-z0-9-]{1,56}-[a-f0-9]{12}|campaign\/[a-z0-9][a-z0-9_-]{2,69}-(desktop|mobile)-[a-f0-9]{14})\.webp$/;
 const sha = (v: string | Uint8Array) => createHash("sha256").update(v).digest("hex");
 const mac = (k: string | Buffer, v: string) => createHmac("sha256", k).update(v).digest();
@@ -49,7 +51,7 @@ export function signR2(config: Config, method: "GET"|"PUT", key: string, body: B
 }
 
 async function boundedBytes(response: Response): Promise<Buffer | null> {
-  if (!response.ok || !response.body) return null;
+  if (!response.ok || !response.body) { if(response.body) await response.body.cancel(); return null; }
   const length = Number(response.headers.get("content-length") || "0");
   if (length > MAX_MEDIA_BYTES) { await response.body.cancel(); return null; }
   const reader = response.body.getReader();
@@ -83,23 +85,23 @@ export async function mirrorR2(key: string, bytes: Buffer, env: Env = process.en
   if (env.DFL_R2_MEDIA_ENABLED !== "true" || !config || !validMediaBytes(key,bytes)) return false;
   try {
     const put = await r2Fetch(config,"PUT",key,bytes,transport);
-    if (!put.ok && put.status !== 412) return false;
     if (put.body) await put.body.cancel();
+    if (!put.ok && put.status !== 412) return false;
     const verified = await readR2(key,env,transport);
     return !!verified && sha(verified) === sha(bytes);
   } catch { return false; }
 }
-export function mediaUrl(key: string): string {
+export function backupMediaUrl(key: string): string {
   if (!validMediaKey(key)) throw Error("MEDIA_KEY_INVALID");
-  return "/api/public/media/" + key;
+  return RAW_BASE + MEDIA_BACKUP_BRANCH + "/public/img/" + key;
 }
 export async function readPublicMedia(key: string, env: Env = process.env, transport: Transport = fetch): Promise<{bytes:Buffer;source:"r2"|"github"}|null> {
   if (!validMediaKey(key)) return null;
-  const primary = await readR2(key,env,transport);
+  const primary = env.DFL_R2_MEDIA_ENABLED === "true" ? await readR2(key,env,transport) : null;
   if (primary) return {bytes:primary,source:"r2"};
   // Fixed repository/branch; no client supplied origin, redirects or arbitrary key.
   try {
-    const response = await transport("https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/"+key,{
+    const response = await transport(backupMediaUrl(key),{
       cache:"no-store",redirect:"error",signal:AbortSignal.timeout(3500)});
     const bytes = await boundedBytes(response);
     return bytes && validMediaBytes(key,bytes) ? {bytes,source:"github"} : null;
@@ -109,7 +111,7 @@ export async function readPublicMedia(key: string, env: Env = process.env, trans
 /** Only advertise the resilient URL after both origins return the exact uploaded bytes. */
 export async function certifyMirror(key: string, bytes: Buffer, legacyUrl: string, env: Env = process.env, transport: Transport = fetch): Promise<boolean> {
   if (env.DFL_R2_MEDIA_ENABLED !== "true" || !r2Config(env) || !validMediaBytes(key,bytes)) return false;
-  const canonical = "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/"+key;
+  const canonical = backupMediaUrl(key);
   if (legacyUrl !== canonical) return false;
   try {
     const copy = await boundedBytes(await transport(canonical,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(3500)}));
