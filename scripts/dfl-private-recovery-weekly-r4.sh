@@ -51,11 +51,14 @@ Unit=dfl-private-recovery.service
 [Install]
 WantedBy=timers.target
 UNIT
-  systemd-analyze verify "$stage/dfl-private-recovery.service" "$stage/dfl-private-recovery.timer" || die "units invalidas"
   install -m 700 "$stage/recovery.sh" "$ROOT/recovery.sh"
   install -m 644 "$stage/dfl-private-recovery.service" "$SERVICE"
   install -m 644 "$stage/dfl-private-recovery.timer" "$TIMER"
-  systemctl daemon-reload
+  if ! systemd-analyze verify "$SERVICE" "$TIMER" || ! systemctl daemon-reload; then
+    rm -f -- "$SERVICE" "$TIMER" "$ROOT/recovery.sh"
+    systemctl daemon-reload || true
+    die "units invalidas; instalacao revertida"
+  fi
   echo DFL_WEEKLY_RECOVERY_INSTALLED
   echo "Timer desativado ate homologacao."
   exit 0;;
