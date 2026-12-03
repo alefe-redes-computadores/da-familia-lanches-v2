@@ -3,7 +3,8 @@ import { legacyMediaBackup } from "@/lib/legacyMediaReference";
 type Provider = {keys:string[];complete:boolean}|null;
 const canonical=(key:string)=>key.startsWith("banners/")?"campaign/"+key.slice(8):key;
 export function mediaInventory(r2:Provider,github:Provider,references:string[],referenceComplete:boolean,retiredKeys:string[]=[],retirementComplete=false){
-  const retired=new Set(retiredKeys.map(canonical));
+  const raw="https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/dfl-media-storage-v1/public/img/";
+  const retired=new Set(retiredKeys.filter(k=>managedMediaKey(raw+k)!==null).map(canonical));
   const used=new Map<string,number>();
   for(const value of references){
     const key=managedMediaKey(legacyMediaBackup(value));
@@ -14,6 +15,7 @@ export function mediaInventory(r2:Provider,github:Provider,references:string[],r
   for(const key of r2?.keys||[])get(key).r2Keys.push(key);
   for(const key of github?.keys||[])get(key).github=true;
   for(const key of used.keys())get(key);
+  for(const key of retired)get(key);
   const complete=!!(r2?.complete&&github?.complete&&referenceComplete);
   return {complete,r2Available:!!r2,githubAvailable:!!github,referenceComplete,retirementComplete,items:[...rows.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(row=>({...row,retirementQueued:retired.has(row.key),review:complete&&row.references===0?"unreferenced-current":"retain"}))};
 }

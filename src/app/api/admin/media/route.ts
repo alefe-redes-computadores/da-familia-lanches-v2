@@ -27,7 +27,7 @@ export async function GET(request:NextRequest){
     const refs:string[]=[];
     for(const snap of [products,addons,categories])for(const doc of snap.docs){const data=doc.data();for(const key of ["image","imageUrl","banner","bannerDesktop","bannerMobile"])if(typeof data[key]==="string")refs.push(data[key])}
     const items=campaigns.exists?campaigns.data()?.items:DEFAULT_VISUAL_CAMPAIGNS;
-    const validCampaigns=Array.isArray(items)&&items.length<=100;
+    const validCampaigns=Array.isArray(items)&&items.length<=100&&items.every(item=>item&&typeof item==="object"&&!Array.isArray(item)&&typeof item.id==="string");
     if(validCampaigns)for(const item of items){if(!item||typeof item!=="object")continue;for(const key of ["bannerDesktop","bannerMobile"])if(typeof item[key]==="string")refs.push(item[key])}
     const retiredKeys=retired?.docs.map(d=>d.data()?.key).filter((k):k is string=>typeof k==="string")||[];
     const inventory=mediaInventory(r2,github,refs,validCampaigns&&[products,addons,categories].every(x=>x.size<501),retiredKeys,!!retired&&retired.size<501);
