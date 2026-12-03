@@ -28,7 +28,7 @@ export async function POST(request:NextRequest){
   if(!/^[a-z0-9][a-z0-9_-]{2,69}$/.test(id)||!["desktop","mobile"].includes(variant))return NextResponse.json({ok:false,error:"CAMPAIGN_UPLOAD_INVALID"},{status:400});
   if(!(candidate instanceof File)||candidate.type!=="image/webp"||candidate.size<16||candidate.size>640*1024)return NextResponse.json({ok:false,error:"CAMPAIGN_IMAGE_INVALID"},{status:400});
   const bytes=Buffer.from(await candidate.arrayBuffer());
-  if(!validWebpBytes(bytes))return NextResponse.json({ok:false,error:"CAMPAIGN_IMAGE_INVALID"},{status:415});
+  if(bytes.toString("ascii",0,4)!=="RIFF"||bytes.toString("ascii",8,12)!=="WEBP"||!validWebpBytes(bytes))return NextResponse.json({ok:false,error:"CAMPAIGN_IMAGE_INVALID"},{status:415});
   const digest=createHash("sha256").update(bytes).digest("hex").slice(0,process.env.DFL_R2_MEDIA_ENABLED==="true"?64:14);
   const path=`public/img/campaign/${id}-${variant}-${digest}.webp`;
   const url=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${path}`;
