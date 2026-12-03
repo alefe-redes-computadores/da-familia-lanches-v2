@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { storeRedundantMedia, validMediaBytes } from "@/lib/integration/server/r2Media";
+import { storeRedundantMedia, validWebpBytes } from "@/lib/integration/server/r2Media";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 
@@ -61,10 +61,10 @@ export async function POST(request: NextRequest) {
     if (!candidate.size || candidate.size > MAX_BYTES) return NextResponse.json({ ok: false, error: "IMAGE_SIZE_INVALID" }, { status: 413 });
 
     const bytes = Buffer.from(await candidate.arrayBuffer());
-    const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    const digest = createHash("sha256").update(bytes).digest("hex").slice(0, process.env.DFL_R2_MEDIA_ENABLED === "true" ? 64 : 12);
     const path = `public/img/catalog/${productId}-${digest}.${extension()}`;
     const key = path.slice("public/img/".length);
-    if (!validMediaBytes(key,bytes)) return NextResponse.json({ok:false,error:"IMAGE_TYPE_INVALID"},{status:415});
+    if (!validWebpBytes(bytes)) return NextResponse.json({ok:false,error:"IMAGE_TYPE_INVALID"},{status:415});
     if (process.env.DFL_R2_MEDIA_ENABLED === "true") {
       const saved = await storeRedundantMedia(key,bytes);
       if (!saved.ok) return NextResponse.json(saved,{status:503,headers:{"Cache-Control":"no-store"}});
