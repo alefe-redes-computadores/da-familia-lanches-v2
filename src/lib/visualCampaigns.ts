@@ -107,6 +107,7 @@ export function validCampaignImage(value:unknown):boolean {
   if(value==="")return true;
   if(typeof value!=="string"||value.length>420)return false;
   if(/^\/img\/campaign\/[a-z0-9_-]+\.webp$/i.test(value))return true;
+  if(/^https:\/\/(?:media|cdn|midia)\.dafamilialanches\.com\.br\/(?:banners|campaign)\/[a-z0-9][a-z0-9_-]{2,69}-(?:desktop|mobile)-[a-f0-9]{64}\.webp$/.test(value))return true;
   try {
     const u=new URL(value);
     return u.protocol==="https:" && u.hostname==="raw.githubusercontent.com" &&

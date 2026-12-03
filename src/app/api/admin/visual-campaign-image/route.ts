@@ -30,7 +30,8 @@ export async function POST(request:NextRequest){
   const bytes=Buffer.from(await candidate.arrayBuffer());
   if(bytes.toString("ascii",0,4)!=="RIFF"||bytes.toString("ascii",8,12)!=="WEBP"||!validWebpBytes(bytes))return NextResponse.json({ok:false,error:"CAMPAIGN_IMAGE_INVALID"},{status:415});
   const digest=createHash("sha256").update(bytes).digest("hex").slice(0,process.env.DFL_R2_MEDIA_ENABLED==="true"?64:14);
-  const path=`public/img/campaign/${id}-${variant}-${digest}.webp`;
+  const prefix=process.env.DFL_R2_MEDIA_ENABLED==="true"&&process.env.DFL_MEDIA_PREFIX_V3==="true"?"banners":"campaign";
+  const path=prefix==="banners"?`public/img/banners/${id}-${variant}-${digest}.webp`:`public/img/campaign/${id}-${variant}-${digest}.webp`;
   const url=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${path}`;
   const key=path.slice("public/img/".length);
   if(process.env.DFL_R2_MEDIA_ENABLED==="true"){

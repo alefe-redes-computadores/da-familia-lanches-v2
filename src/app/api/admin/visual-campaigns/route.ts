@@ -5,6 +5,8 @@ import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 import { DEFAULT_VISUAL_CAMPAIGNS, normalizeCampaignList } from "@/lib/visualCampaigns";
+import { campaignRetirement } from "@/lib/mediaRetirement";
+import { queueMediaRetirement } from "@/lib/integration/server/mediaRetirementQueue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +35,14 @@ export async function POST(request:NextRequest) {
     const data=await request.json() as {items?:unknown};
     const items=normalizeCampaignList(data?.items);
     // Apenas campos permitidos, sem CSS/JS arbitrário e com contraste verificado.
-    await adminDb.doc("settings/visualCampaigns").set({schemaVersion:1,items,updatedBy:user.uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    if(process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true"){
+      const ref=adminDb.doc("settings/visualCampaigns");
+      await adminDb.runTransaction(async tx=>{
+        const previous=await tx.get(ref);
+        tx.set(ref,{schemaVersion:1,items,updatedBy:user.uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+        queueMediaRetirement(adminDb,tx,campaignRetirement(previous.exists?previous.data()?.items:DEFAULT_VISUAL_CAMPAIGNS,items));
+      });
+    }else await adminDb.doc("settings/visualCampaigns").set({schemaVersion:1,items,updatedBy:user.uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     revalidateTag("dfl-visual-campaigns","max");
     return NextResponse.json({ok:true,count:items.length},{headers:{"Cache-Control":"no-store"}});
   }catch(error){

@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "raw.githubusercontent.com" },
       { protocol: "https", hostname: "github.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
+      { protocol: "https", hostname: "media.dafamilialanches.com.br", pathname: "/**", search: "" },
+      { protocol: "https", hostname: "cdn.dafamilialanches.com.br", pathname: "/**", search: "" },
+      { protocol: "https", hostname: "midia.dafamilialanches.com.br", pathname: "/**", search: "" },
     ],
   },
 };
