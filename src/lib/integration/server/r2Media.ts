@@ -119,3 +119,34 @@ export async function certifyMirror(key: string, bytes: Buffer, legacyUrl: strin
     return await mirrorR2(key,bytes,env,transport);
   } catch { return false; }
 }
+
+/** Production mode is fail-closed: never publish a reference without two verified copies.
+ * The fallback branch is fixed and deliberately does not contain application code. */
+export async function storeRedundantMedia(key: string, bytes: Buffer, env: Env = process.env, transport: Transport = fetch): Promise<{ok:true;url:string;reused:boolean}|{ok:false;error:string}> {
+  if (env.DFL_R2_MEDIA_ENABLED !== "true" || !r2Config(env) || !env.DFL_GITHUB_TOKEN?.trim()) return {ok:false,error:"MEDIA_STORAGE_NOT_CONFIGURED"};
+  if (!validMediaBytes(key,bytes)) return {ok:false,error:"MEDIA_IMAGE_INVALID"};
+  const url = "https://api.github.com/repos/alefe-redes-computadores/da-familia-lanches-v2/contents/public/img/"+key;
+  const headers = {Accept:"application/vnd.github+json",Authorization:"Bearer "+env.DFL_GITHUB_TOKEN.trim(),"X-GitHub-Api-Version":"2022-11-28"};
+  const request = (method:"GET"|"PUT") => transport(url+(method==="GET"?"?ref="+MEDIA_BACKUP_BRANCH:""),{
+    method,headers:{...headers,...(method==="PUT"?{"Content-Type":"application/json"}:{})},
+    body:method==="PUT"?JSON.stringify({message:"media: add "+key+" [skip ci]",content:bytes.toString("base64"),branch:MEDIA_BACKUP_BRANCH}):undefined,
+    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000),
+  });
+  try {
+    const check = await request("GET");
+    const reused = check.ok;
+    const status = check.status;
+    if(check.body) await check.body.cancel();
+    if (!reused) {
+      if(status!==404) return {ok:false,error:"MEDIA_BACKUP_UNAVAILABLE"};
+      const saved = await request("PUT");
+      const accepted = saved.ok || saved.status===409 || saved.status===422;
+      if(saved.body) await saved.body.cancel();
+      if(!accepted) return {ok:false,error:"MEDIA_BACKUP_WRITE_FAILED"};
+    }
+    // Raw delivery verification also handles a concurrent immutable writer.
+    const canonical = backupMediaUrl(key);
+    if (!await certifyMirror(key,bytes,canonical,env,transport)) return {ok:false,error:"MEDIA_REDUNDANCY_UNVERIFIED"};
+    return {ok:true,url:canonical,reused};
+  } catch { return {ok:false,error:"MEDIA_BACKUP_UNAVAILABLE"}; }
+}
