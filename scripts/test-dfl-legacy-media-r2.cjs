@@ -1,8 +1,20 @@
 'use strict';
 const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto"),ts=require("typescript");
 const {sourcePath,plan,mode,copy,generated}=require("./dfl-legacy-media-r2.cjs");
-const m=JSON.parse(fs.readFileSync("scripts/data/dfl-legacy-media-r2.json","utf8"));
-const read=p=>fs.readFileSync(p);const expected=plan(m,read);
+const snapshot=JSON.parse(fs.readFileSync("scripts/data/dfl-legacy-media-r2.json","utf8"));
+const live=plan(snapshot,p=>fs.readFileSync(p),{strict:false});
+console.log("Public snapshot check:",Object.keys(live.mapping).length,"unchanged;",live.skipped.length,"changed/missing (left on original)");
+assert.equal(Object.keys(live.mapping).length+live.skipped.length,48);
+// Keep this regression independent of future commercial image replacements.
+// Deterministic RIFF fixtures are for storage-plan tests, not image rendering.
+const base=Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=","base64");
+const group=new Map(),files=new Map();
+const m={schemaVersion:1,entries:snapshot.entries.map(e=>{
+ if(!group.has(e.sha256)){const chunk=Buffer.alloc(12);chunk.write("TEST");chunk.writeUInt32LE(4,4);chunk.writeUInt32LE(group.size,8);const b=Buffer.concat([base,chunk]);b.writeUInt32LE(b.length-8,4);group.set(e.sha256,b)}
+ const b=group.get(e.sha256);files.set(sourcePath(e.source),b);
+ return {source:e.source,bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex")};
+})};
+const read=p=>{const b=files.get(p);if(!b)throw Error("missing fixture");return b};const expected=plan(m,read);
 let n=0;const check=async(label,fn)=>{await fn();n++;console.log("PASS",label)};
 const target="a".repeat(40),env={VERCEL_ENV:"production",VERCEL_GIT_COMMIT_SHA:target,DFL_R2_MIGRATE_COMMIT:target,DFL_R2_MEDIA_ENABLED:"true"};
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
