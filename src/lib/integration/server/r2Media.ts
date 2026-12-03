@@ -105,3 +105,15 @@ export async function readPublicMedia(key: string, env: Env = process.env, trans
     return bytes && validMediaBytes(key,bytes) ? {bytes,source:"github"} : null;
   } catch { return null; }
 }
+
+/** Only advertise the resilient URL after both origins return the exact uploaded bytes. */
+export async function certifyMirror(key: string, bytes: Buffer, legacyUrl: string, env: Env = process.env, transport: Transport = fetch): Promise<boolean> {
+  if (env.DFL_R2_MEDIA_ENABLED !== "true" || !r2Config(env) || !validMediaBytes(key,bytes)) return false;
+  const canonical = "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/"+key;
+  if (legacyUrl !== canonical) return false;
+  try {
+    const copy = await boundedBytes(await transport(canonical,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(3500)}));
+    if (!copy || sha(copy)!==sha(bytes)) return false;
+    return await mirrorR2(key,bytes,env,transport);
+  } catch { return false; }
+}
