@@ -24,7 +24,7 @@ export function CatalogImage({
   style,
 }: Props) {
   const source = String(src || "").trim();
-  const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source) || /^\/api\/public\/media\/catalog\/[a-z0-9-]{1,56}-[a-f0-9]{12}\.webp$/.test(source);
+  const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source);
 
   const [failedSource,setFailedSource] = useState("");
   const preferred = resilientMediaSource(source);
