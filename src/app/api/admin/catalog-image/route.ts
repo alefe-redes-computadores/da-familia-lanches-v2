@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { certifyMirror, mediaUrl, validMediaBytes } from "@/lib/integration/server/r2Media";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 
@@ -62,12 +63,16 @@ export async function POST(request: NextRequest) {
     const bytes = Buffer.from(await candidate.arrayBuffer());
     const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
     const path = `public/img/catalog/${productId}-${digest}.${extension()}`;
+    const key = path.slice("public/img/".length);
+    if (!validMediaBytes(key,bytes)) return NextResponse.json({ok:false,error:"IMAGE_TYPE_INVALID"},{status:415});
+    const result = async (reused: boolean) => {
+      const legacy = publicUrlFor(path);
+      const mirrored = await certifyMirror(key,bytes,legacy);
+      return NextResponse.json({ok:true,path:mirrored?mediaUrl(key):legacy,reused,redundancy:mirrored?"verified":"legacy-only"},{headers:{"Cache-Control":"no-store"}});
+    };
     const existing = await github(path);
     if (existing.ok) {
-      return NextResponse.json(
-        { ok: true, path: publicUrlFor(path), reused: true },
-        { headers: { "Cache-Control": "no-store" } },
-      );
+      return result(true);
     }
     if (existing.status !== 404) {
       return NextResponse.json({ ok: false, error: "GITHUB_LOOKUP_FAILED" }, { status: 502 });
@@ -90,10 +95,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: "GITHUB_WRITE_FAILED" }, { status: 502 });
     }
 
-    return NextResponse.json(
-      { ok: true, path: publicUrlFor(path) },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    return result(false);
   } catch (error) {
     console.error("[api/admin/catalog-image]", error);
     return NextResponse.json({ ok: false, error: "CATALOG_IMAGE_UPLOAD_FAILED" }, { status: 500 });
