@@ -401,7 +401,7 @@ export function CatalogAdmin() {
         headers: { Authorization: `Bearer ${token}` },
         body: form,
       });
-      const payload = await response.json().catch(() => null) as { ok?: boolean; path?: string; error?: string } | null;
+      const payload = await response.json().catch(() => null) as { ok?: boolean; path?: string; error?: string; redundancy?: string } | null;
       if (!response.ok || !payload?.ok || !payload.path) {
         if (payload?.error === "GITHUB_UPLOAD_NOT_CONFIGURED") {
           setMessage("Upload automático ainda não configurado no servidor. O campo de caminho continua disponível.");
@@ -410,7 +410,7 @@ export function CatalogAdmin() {
         throw new Error(payload?.error || "IMAGE_UPLOAD_FAILED");
       }
       setProductDraft((current) => current ? { ...current, image: payload.path! } : current);
-      setMessage("Imagem enviada e vinculada ao produto.");
+      setMessage(payload.redundancy==="verified"?"Imagem enviada com duas cópias verificadas.":"Imagem enviada pelo armazenamento existente; cópia R2 ainda não certificada.");
     } catch (error) {
       console.error(error);
       setMessage("Não foi possível enviar a imagem. Você ainda pode informar o caminho manualmente.");
