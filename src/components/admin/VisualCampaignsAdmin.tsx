@@ -112,10 +112,10 @@ export function VisualCampaignsAdmin(){
    const prepared=await prepareCampaignBanner(file);
    const form=new FormData();form.set("file",prepared);form.set("campaignId",selected.id);form.set("variant",variant);
    const response=await fetch("/api/admin/visual-campaign-image",{method:"POST",headers:{Authorization:`Bearer ${await u.getIdToken()}`},body:form});
-   const payload=await response.json() as {ok?:boolean;url?:string;error?:string};
+   const payload=await response.json() as {ok?:boolean;url?:string;error?:string;redundancy?:string};
    if(!response.ok||!payload.ok||!payload.url)throw Error(payload.error||"CAMPAIGN_UPLOAD_FAILED");
    patch(variant==="desktop"?{bannerDesktop:payload.url}:{bannerMobile:payload.url});
-   setNotice(`Imagem ${variant==="desktop"?"horizontal":"mobile"} otimizada e enviada. Clique em Salvar campanhas para publicar o vínculo.`);
+   setNotice(`Imagem ${variant==="desktop"?"horizontal":"mobile"} otimizada e enviada. ${payload.redundancy==="verified"?"Duas cópias verificadas.":"Cópia R2 ainda não certificada."} Clique em Salvar campanhas para publicar o vínculo.`);
   }catch(error){setNotice(`Falha no envio: ${error instanceof Error?error.message:"erro inesperado"}. O banner anterior foi preservado.`);}
   finally{setUploading(null)};
  };

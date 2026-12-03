@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { resilientMediaSource } from "@/lib/mediaReference";
 
 type Props = {
   src: string;
@@ -25,11 +26,15 @@ export function CatalogImage({
   const source = String(src || "").trim();
   const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source);
 
+  const [failedSource,setFailedSource] = useState("");
+  const preferred = resilientMediaSource(source);
+  const displaySource = failedSource === source ? source : preferred;
   if (!source) return null;
 
   return (
     <Image
-      src={source}
+      src={displaySource}
+      onError={() => { if (displaySource !== source) setFailedSource(source); }}
       alt={alt}
       className={className}
       width={720}

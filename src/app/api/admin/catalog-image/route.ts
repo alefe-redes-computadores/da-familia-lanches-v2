@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { storeRedundantMedia, validWebpBytes } from "@/lib/integration/server/r2Media";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 
@@ -34,7 +35,7 @@ async function authenticate(request: NextRequest) {
 }
 
 async function github(path: string, init?: RequestInit) {
-  return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`, {
+  return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}${!init?.method || init.method === "GET" ? "?ref="+encodeURIComponent(BRANCH) : ""}`, {
     ...init,
     headers: {
       Accept: "application/vnd.github+json",
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
   try {
     const decoded = await authenticate(request);
     if (!decoded) return NextResponse.json({ ok: false, error: "AUTH_REQUIRED" }, { status: 401 });
-    if (!TOKEN) return NextResponse.json({ ok: false, error: "GITHUB_UPLOAD_NOT_CONFIGURED" }, { status: 503 });
+    if (process.env.DFL_R2_MEDIA_ENABLED !== "true" && !TOKEN) return NextResponse.json({ ok: false, error: "GITHUB_UPLOAD_NOT_CONFIGURED" }, { status: 503 });
 
     const form = await request.formData();
     const candidate = form.get("file");
@@ -60,14 +61,19 @@ export async function POST(request: NextRequest) {
     if (!candidate.size || candidate.size > MAX_BYTES) return NextResponse.json({ ok: false, error: "IMAGE_SIZE_INVALID" }, { status: 413 });
 
     const bytes = Buffer.from(await candidate.arrayBuffer());
-    const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    const digest = createHash("sha256").update(bytes).digest("hex").slice(0, process.env.DFL_R2_MEDIA_ENABLED === "true" ? 64 : 12);
     const path = `public/img/catalog/${productId}-${digest}.${extension()}`;
+    const key = path.slice("public/img/".length);
+    if (!validWebpBytes(bytes)) return NextResponse.json({ok:false,error:"IMAGE_TYPE_INVALID"},{status:415});
+    if (process.env.DFL_R2_MEDIA_ENABLED === "true") {
+      const saved = await storeRedundantMedia(key,bytes);
+      if (!saved.ok) return NextResponse.json(saved,{status:503,headers:{"Cache-Control":"no-store"}});
+      return NextResponse.json({ok:true,path:saved.url,reused:saved.reused,redundancy:"verified"},{headers:{"Cache-Control":"no-store"}});
+    }
+    const result = (reused: boolean) => NextResponse.json({ok:true,path:publicUrlFor(path),reused,redundancy:"legacy-only"},{headers:{"Cache-Control":"no-store"}});
     const existing = await github(path);
     if (existing.ok) {
-      return NextResponse.json(
-        { ok: true, path: publicUrlFor(path), reused: true },
-        { headers: { "Cache-Control": "no-store" } },
-      );
+      return result(true);
     }
     if (existing.status !== 404) {
       return NextResponse.json({ ok: false, error: "GITHUB_LOOKUP_FAILED" }, { status: 502 });
@@ -90,10 +96,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: "GITHUB_WRITE_FAILED" }, { status: 502 });
     }
 
-    return NextResponse.json(
-      { ok: true, path: publicUrlFor(path) },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    return result(false);
   } catch (error) {
     console.error("[api/admin/catalog-image]", error);
     return NextResponse.json({ ok: false, error: "CATALOG_IMAGE_UPLOAD_FAILED" }, { status: 500 });
