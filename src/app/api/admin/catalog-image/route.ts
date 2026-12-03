@@ -62,7 +62,10 @@ export async function POST(request: NextRequest) {
 
     const bytes = Buffer.from(await candidate.arrayBuffer());
     const digest = createHash("sha256").update(bytes).digest("hex").slice(0, process.env.DFL_R2_MEDIA_ENABLED === "true" ? 64 : 12);
-    const path = `public/img/catalog/${productId}-${digest}.${extension()}`;
+    const mediaCategory = String(form.get("mediaCategory")||"");
+    const prefix = process.env.DFL_R2_MEDIA_ENABLED === "true" && process.env.DFL_MEDIA_PREFIX_V3 === "true"
+      ? (mediaCategory==="combos"||mediaCategory==="promocoes"||productId.startsWith("combo-")?"combos":"produtos") : "catalog";
+    const path = `public/img/${prefix}/${productId}-${digest}.${extension()}`;
     const key = path.slice("public/img/".length);
     if (!validWebpBytes(bytes)) return NextResponse.json({ok:false,error:"IMAGE_TYPE_INVALID"},{status:415});
     if (process.env.DFL_R2_MEDIA_ENABLED === "true") {

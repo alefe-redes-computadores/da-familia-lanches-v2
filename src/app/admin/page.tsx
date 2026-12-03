@@ -49,6 +49,7 @@ const SchedulingAdmin = dynamic(() => import("@/components/admin/SchedulingAdmin
 const RewardsAdmin = dynamic(() => import("@/components/admin/RewardsAdmin").then((mod) => mod.RewardsAdmin), { loading: AdminPanelLoading });
 const CouponsAdmin = dynamic(() => import("@/components/admin/CouponsAdmin").then((mod) => mod.CouponsAdmin), { loading: AdminPanelLoading });
 const VisualCampaignsAdmin = dynamic(() => import("@/components/admin/VisualCampaignsAdmin").then(mod => mod.VisualCampaignsAdmin), {loading: AdminPanelLoading});
+const MediaCenterAdmin = dynamic(() => import("@/components/admin/MediaCenterAdmin").then(mod => mod.MediaCenterAdmin), {loading: AdminPanelLoading});
 const PublicPromotionsAdmin = dynamic(() => import("@/components/admin/PublicPromotionsAdmin").then((mod) => mod.PublicPromotionsAdmin), { loading: AdminPanelLoading });
 const FirestoreBudgetAdmin = dynamic(() => import("@/components/admin/FirestoreBudgetAdmin").then((mod) => mod.FirestoreBudgetAdmin), { loading: AdminPanelLoading });
 const CustomerExperienceAdmin = dynamic(() => import("@/components/admin/CustomerExperienceAdmin").then((mod) => mod.CustomerExperienceAdmin), { loading: AdminPanelLoading });
@@ -65,7 +66,7 @@ const ADMINS = [
   "viniciusrdefreitas@gmail.com",
 ];
 
-type Tab = "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "mensageria" | "gestao";
+type Tab = "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao";
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
 const normalizeSearch = (value: unknown) =>
@@ -586,6 +587,7 @@ function AdminPageContent() {
     ["frete", "Entrega & frete", null],
     ["cupons", "Cupons", null],
     ["campanhas", "Campanhas visuais", null],
+    ["midia", "Central de mídia", null],
     ["fidelidade", "Fidelidade", null],
     ["mensageria", "Mensageria", null],
     ["gestao", "Relatórios", null],
@@ -616,7 +618,7 @@ function AdminPageContent() {
               : "Atendimento em andamento",
         }
       : { label: "Fechada", tone: "closed", detail: storeDetail };
-  const managementActive = ["cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","fidelidade","mensageria","gestao"].includes(tab);
+  const managementActive = ["cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao"].includes(tab);
   const activeOrders = counts.cozinha + counts.agendados + counts.expedicao;
 
   const queueContext = (() => {
@@ -1046,7 +1048,7 @@ function AdminPageContent() {
             </div>
             {managementToolsOpen && (
               <nav id="r64-management-tools" className={styles.r64ManagementTools} aria-label="Escolha uma ferramenta da loja">
-                {tabItems.filter(([key]) => ["operacao", "catalogo", "agendamentos", "frete", "cupons", "campanhas", "fidelidade", "mensageria", "gestao", "cancelados"].includes(key)).map(([key,label]) => (
+                {tabItems.filter(([key]) => ["operacao", "catalogo", "agendamentos", "frete", "cupons", "campanhas", "midia", "fidelidade", "mensageria", "gestao", "cancelados"].includes(key)).map(([key,label]) => (
                   <button key={key} type="button" data-active={tab === key} aria-current={tab === key ? "page" : undefined}
                     onClick={() => {
                       haptic("step"); setTab(key); setAttentionOnly(false); setManagementToolsOpen(false);
@@ -1079,6 +1081,8 @@ function AdminPageContent() {
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>CENTRAL DE PROMOÇÕES</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /><PublicPromotionsAdmin /></AdminSectionBoundary></section>
         ) : tab === "campanhas" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>MARKETING & IDENTIDADE</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary></section>
+         ) : tab === "midia" ? (
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>INFRAESTRUTURA</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "fidelidade" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>FIDELIDADE</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin /></AdminSectionBoundary></section>
         ) : tab === "mensageria" ? (

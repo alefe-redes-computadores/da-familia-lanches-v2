@@ -95,5 +95,7 @@ jobs:
         run: node scripts/test-dfl-storage-resilience-r1.cjs
       - name: R2 Storage Resilience - migracao e rollback de imagens legadas
         run: node scripts/test-dfl-legacy-media-r2.cjs
+      - name: R3 Storage hardening - CDN, namespaces, inventory and backup envelope
+        run: node scripts/test-dfl-infrastructure-r3.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

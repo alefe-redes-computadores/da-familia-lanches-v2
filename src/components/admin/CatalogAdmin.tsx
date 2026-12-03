@@ -396,6 +396,7 @@ export function CatalogAdmin() {
       const form = new FormData();
       form.set("file", prepared);
       form.set("productId", productDraft.id || slugify(productDraft.name) || "produto");
+      form.set("mediaCategory",productDraft.bundleItems.length?"combos":productDraft.category);
       const response = await fetch("/api/admin/catalog-image", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
