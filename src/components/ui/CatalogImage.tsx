@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { resilientMediaSource } from "@/lib/mediaReference";
+import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 
 type Props = {
   src: string;
@@ -24,17 +25,19 @@ export function CatalogImage({
   style,
 }: Props) {
   const source = String(src || "").trim();
-  const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source);
-
-  const [failedSource,setFailedSource] = useState("");
-  const preferred = resilientMediaSource(source);
-  const displaySource = failedSource === source ? source : preferred;
+  const backup = legacyMediaBackup(source);
+  const preferred = resilientMediaSource(backup);
+  const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source) || preferred !== source;
+  const candidates = mediaFallbacks(preferred,backup,source);
+  const [failedSource,setFailedSource] = useState({source:"",step:0});
+  const step = failedSource.source === source ? Math.min(failedSource.step,candidates.length-1) : 0;
+  const displaySource = candidates[step];
   if (!source) return null;
 
   return (
     <Image
       src={displaySource}
-      onError={() => { if (displaySource !== source) setFailedSource(source); }}
+      onError={() => { if (step+1 < candidates.length) setFailedSource({source,step:step+1}); }}
       alt={alt}
       className={className}
       width={720}

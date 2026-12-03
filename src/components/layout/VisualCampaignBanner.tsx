@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { resilientMediaSource } from "@/lib/mediaReference";
+import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
@@ -11,7 +12,7 @@ export function VisualCampaignBanner({show=true}:{show?:boolean}){
  const campaign=useVisualCampaign();
  // R77: visitante pode recolher arte sazonal; CTA e campanha permanecem acessiveis.
  const [collapsed,setCollapsed]=useState(false);
- const [failedPair,setFailedPair]=useState("");
+ const [failedPair,setFailedPair]=useState({pair:"",step:0});
  if(!campaign||!show||!campaign.bannerDesktop)return null;
  const activate=()=>{
   if(campaign.destination==="none")return;
@@ -34,11 +35,16 @@ export function VisualCampaignBanner({show=true}:{show?:boolean}){
  const fallbackCta=campaign.destination==="combos"?"Ver combos":campaign.destination==="offers"?"Ver ofertas":campaign.destination==="url"?"Conhecer": "Ver cardápio";
  const ctaText=/^(rolar (para )?(as )?ofertas|role para ofertas)$/i.test((campaign.cta||"").trim())?"Ver ofertas":campaign.cta?.trim()||fallbackCta;
  const pair=campaign.bannerDesktop+"|"+campaign.bannerMobile;
- const desktop=failedPair===pair?campaign.bannerDesktop:resilientMediaSource(campaign.bannerDesktop);
- const mobile=failedPair===pair?campaign.bannerMobile:resilientMediaSource(campaign.bannerMobile);
+ const desktopBackup=legacyMediaBackup(campaign.bannerDesktop);
+ const mobileBackup=legacyMediaBackup(campaign.bannerMobile);
+ const desktops=mediaFallbacks(resilientMediaSource(desktopBackup),desktopBackup,campaign.bannerDesktop);
+ const mobiles=mediaFallbacks(resilientMediaSource(mobileBackup),mobileBackup,campaign.bannerMobile);
+ const step=failedPair.pair===pair?failedPair.step:0;
+ const desktop=desktops[Math.min(step,desktops.length-1)];
+ const mobile=mobiles[Math.min(step,mobiles.length-1)];
  const image=<picture>
    {campaign.bannerMobile&&<source media="(max-width: 620px)" srcSet={mobile}/>}
-   <img src={desktop} onError={()=>{if(desktop!==campaign.bannerDesktop||mobile!==campaign.bannerMobile)setFailedPair(pair)}} width={1536} height={512} alt={`${campaign.publicName}. ${campaign.subtitle}`} loading="eager" fetchPriority="high" decoding="async"/>
+   <img src={desktop} onError={()=>{if(step+1<Math.max(desktops.length,mobiles.length))setFailedPair({pair,step:step+1})}} width={1536} height={512} alt={`${campaign.publicName}. ${campaign.subtitle}`} loading="eager" fetchPriority="high" decoding="async"/>
  </picture>;
  return <section className={styles.wrap} aria-label={campaign.publicName} data-dfl-campaign-banner="true" data-collapsed={collapsed?"true":"false"}>
    {!collapsed && (campaign.destination==="none"?<div className={styles.media}>{image}</div>:<button type="button" className={styles.media} onClick={activate} aria-label={`${ctaText}: ${campaign.publicName}`}>{image}</button>)}

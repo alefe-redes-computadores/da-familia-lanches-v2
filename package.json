@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/prebuild-dfl-storage-certification.cjs",
+    "prebuild": "node scripts/prebuild-dfl-storage-certification.cjs && node scripts/dfl-legacy-media-r2.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
