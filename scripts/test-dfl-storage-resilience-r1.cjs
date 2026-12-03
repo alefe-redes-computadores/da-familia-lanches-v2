@@ -12,7 +12,7 @@ const refs=load("src/lib/mediaReference.ts");
 const campaigns=load("src/lib/visualCampaigns.ts");
 const env={DFL_R2_MEDIA_ENABLED:"true",DFL_R2_ENDPOINT:"https://"+"a".repeat(32)+".r2.cloudflarestorage.com",DFL_R2_BUCKET:"dfl-media-public",DFL_R2_ACCESS_KEY_ID:"b".repeat(32),DFL_R2_SECRET_ACCESS_KEY:"c".repeat(64),DFL_GITHUB_TOKEN:"fixture-only"};
 // Valid 1x1 lossless WebP. No customer data.
-const bytes=Buffer.from("UklGRiIAAABXRUJQVlA4TBUAAAAvAAAAAAfQ//73v/+BiOh/AAA=","base64");
+const bytes=Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=","base64");
 const hash=crypto.createHash("sha256").update(bytes).digest("hex");
 const key="catalog/probe-"+hash+".webp";
 const campaign="campaign/natal-da-familia-2026-desktop-"+hash+".webp";
