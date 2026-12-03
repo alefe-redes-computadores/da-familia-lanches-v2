@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { resilientMediaSource } from "@/lib/mediaReference";
+import { resilientMediaSource, cdnReadCandidates } from "@/lib/mediaReference";
 import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
@@ -37,8 +37,8 @@ export function VisualCampaignBanner({show=true}:{show?:boolean}){
  const pair=campaign.bannerDesktop+"|"+campaign.bannerMobile;
  const desktopBackup=legacyMediaBackup(campaign.bannerDesktop);
  const mobileBackup=legacyMediaBackup(campaign.bannerMobile);
- const desktops=mediaFallbacks(resilientMediaSource(desktopBackup),desktopBackup,campaign.bannerDesktop);
- const mobiles=mediaFallbacks(resilientMediaSource(mobileBackup),mobileBackup,campaign.bannerMobile);
+ const desktops=cdnReadCandidates(mediaFallbacks(resilientMediaSource(desktopBackup),desktopBackup,campaign.bannerDesktop),desktopBackup);
+ const mobiles=cdnReadCandidates(mediaFallbacks(resilientMediaSource(mobileBackup),mobileBackup,campaign.bannerMobile),mobileBackup);
  const step=failedPair.pair===pair?failedPair.step:0;
  const desktop=desktops[Math.min(step,desktops.length-1)];
  const mobile=mobiles[Math.min(step,mobiles.length-1)];
