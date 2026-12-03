@@ -44,10 +44,11 @@ install_mode(){
   done
   guard 1048576
   systemd-analyze calendar '*-*-* 08:00:00 America/Sao_Paulo' >/dev/null
-  local stage work
+  stage=""
+  work=""
+  trap '[[ -z "$stage" ]] || rm -rf -- "$stage"; [[ -z "$work" ]] || rm -rf -- "$work"' EXIT
   stage="$(mktemp -d /opt/.dfl-private-backup-r4.XXXXXXXX)"
   work="$(mktemp -d /dev/shm/dfl-catalog.XXXXXXXX)"
-  trap 'rm -rf -- "$stage" "$work"' EXIT
   for f in dfl-private-backup-envelope.cjs dfl-private-backup-r2.cjs; do
     curl -fsS --proto '=https' --max-time 60 "$BASE/$f" -o "$stage/$f"
   done
@@ -106,15 +107,20 @@ NODE
   grep -qx '# DFL_BACKUP_CHUNKED_V1' "$work/manifest.tsv"
   grep -qx '# COMPLETE 2' "$work/manifest.tsv"
   local result object
-  result="$(DFL_BACKUP_OBJECT_KIND=manifest node "$stage/dfl-private-backup-r2.cjs" upload "$work/manifest.tsv")"
-  object="$(printf '%s\n' "$result" | object_from)"
+  if [[ -f "$INDEX/catalog-r4-initial.txt" && ! -L "$INDEX/catalog-r4-initial.txt" ]]; then
+    object="$(cat "$INDEX/catalog-r4-initial.txt")"
+  else
+    result="$(DFL_BACKUP_OBJECT_KIND=manifest node "$stage/dfl-private-backup-r2.cjs" upload "$work/manifest.tsv")"
+    object="$(printf '%s\n' "$result" | object_from)"
+  fi
   valid_manifest "$object" || die "catalogo invalido"
   node "$stage/dfl-private-backup-r2.cjs" restore "$object" "$work/restored.tsv"
   cmp "$work/manifest.tsv" "$work/restored.tsv"
   echo "DFL_REMOTE_MANIFEST_OK $object"
   install -d -m 700 "$INDEX"
-  [[ ! -e "$INDEX/catalog-r4-initial.txt" && ! -L "$INDEX/catalog-r4-initial.txt" ]] || die "indice inicial existente preservado"
-  (set -o noclobber; printf '%s\n' "$object" > "$INDEX/catalog-r4-initial.txt")
+  if [[ ! -e "$INDEX/catalog-r4-initial.txt" && ! -L "$INDEX/catalog-r4-initial.txt" ]]; then
+    (set -o noclobber; printf '%s\n' "$object" > "$INDEX/catalog-r4-initial.txt")
+  fi
   cat > "$stage/dfl-private-backup.service" <<'UNIT'
 [Unit]
 Description=DFL private encrypted backup R4
