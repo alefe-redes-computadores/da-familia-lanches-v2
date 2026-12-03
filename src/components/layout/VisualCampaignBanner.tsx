@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { resilientMediaSource } from "@/lib/mediaReference";
+import { resilientMediaSource, cdnReadCandidates } from "@/lib/mediaReference";
 import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
@@ -37,14 +37,21 @@ export function VisualCampaignBanner({show=true}:{show?:boolean}){
  const pair=campaign.bannerDesktop+"|"+campaign.bannerMobile;
  const desktopBackup=legacyMediaBackup(campaign.bannerDesktop);
  const mobileBackup=legacyMediaBackup(campaign.bannerMobile);
- const desktops=mediaFallbacks(resilientMediaSource(desktopBackup),desktopBackup,campaign.bannerDesktop);
- const mobiles=mediaFallbacks(resilientMediaSource(mobileBackup),mobileBackup,campaign.bannerMobile);
+ const desktops=cdnReadCandidates(mediaFallbacks(resilientMediaSource(desktopBackup),desktopBackup,campaign.bannerDesktop),desktopBackup);
+ const mobiles=cdnReadCandidates(mediaFallbacks(resilientMediaSource(mobileBackup),mobileBackup,campaign.bannerMobile),mobileBackup);
  const step=failedPair.pair===pair?failedPair.step:0;
  const desktop=desktops[Math.min(step,desktops.length-1)];
  const mobile=mobiles[Math.min(step,mobiles.length-1)];
- const image=<picture>
+ // A plain SSR <img> may fail before React has attached its error handler.
+ // Check the already-completed request on mount as well as subsequent errors.
+ // A keyed picture isolates attempts; the functional guard ignores duplicate events.
+ const advance=()=>{
+   if(step+1>=Math.max(desktops.length,mobiles.length))return;
+   setFailedPair(previous=>(previous.pair===pair?previous.step:0)===step?{pair,step:step+1}:previous);
+ };
+ const image=<picture key={pair+"|"+step}>
    {campaign.bannerMobile&&<source media="(max-width: 620px)" srcSet={mobile}/>}
-   <img src={desktop} onError={()=>{if(step+1<Math.max(desktops.length,mobiles.length))setFailedPair({pair,step:step+1})}} width={1536} height={512} alt={`${campaign.publicName}. ${campaign.subtitle}`} loading="eager" fetchPriority="high" decoding="async"/>
+   <img src={desktop} ref={node=>{if(node?.complete&&node.currentSrc&&node.naturalWidth===0)advance()}} onError={advance} width={1536} height={512} alt={`${campaign.publicName}. ${campaign.subtitle}`} loading="eager" fetchPriority="high" decoding="async"/>
  </picture>;
  return <section className={styles.wrap} aria-label={campaign.publicName} data-dfl-campaign-banner="true" data-collapsed={collapsed?"true":"false"}>
    {!collapsed && (campaign.destination==="none"?<div className={styles.media}>{image}</div>:<button type="button" className={styles.media} onClick={activate} aria-label={`${ctaText}: ${campaign.publicName}`}>{image}</button>)}

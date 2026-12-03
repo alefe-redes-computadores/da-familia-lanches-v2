@@ -10,3 +10,16 @@ export function resilientMediaSource(source: string): string {
   const key=managedMediaKey(source);
   return key ? "/api/public/media/" + key : source;
 }
+
+/** CDN is a delivery preference only. Persist the independent GitHub reference;
+ * a release rollback never needs a database rewrite. Explicit false disables
+ * the new read preference at build time. Never transform arbitrary URLs. */
+export function cdnReadCandidates(candidates: readonly string[], reference: string, enabled = process.env.NEXT_PUBLIC_DFL_CDN_READ_ENABLED !== "false"): string[] {
+  const key = managedMediaKey(reference);
+  if (!enabled || !key) return [...candidates];
+  const origin = "https://media.dafamilialanches.com.br/";
+  // New banner objects use banners/ on R2, but the persisted mirror uses campaign/.
+  // Historical campaign/ remains a valid origin key.
+  const keys = key.startsWith("campaign/") ? ["banners/" + key.slice(9), key] : [key];
+  return Array.from(new Set([...keys.map(k => origin + k), ...candidates]));
+}

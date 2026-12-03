@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
-import { resilientMediaSource } from "@/lib/mediaReference";
+import { resilientMediaSource, cdnReadCandidates } from "@/lib/mediaReference";
 import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 
 type Props = {
@@ -28,7 +28,7 @@ export function CatalogImage({
   const backup = legacyMediaBackup(source);
   const preferred = resilientMediaSource(backup);
   const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source) || preferred !== source;
-  const candidates = mediaFallbacks(preferred,backup,source);
+  const candidates = cdnReadCandidates(mediaFallbacks(preferred,backup,source), backup);
   const [failedSource,setFailedSource] = useState({source:"",step:0});
   const step = failedSource.source === source ? Math.min(failedSource.step,candidates.length-1) : 0;
   const displaySource = candidates[step];
