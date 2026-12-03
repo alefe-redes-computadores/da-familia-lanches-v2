@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { certifyMirror, mediaUrl } from "@/lib/integration/server/r2Media";
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
@@ -31,11 +32,16 @@ export async function POST(request:NextRequest){
   const digest=createHash("sha256").update(bytes).digest("hex").slice(0,14);
   const path=`public/img/campaign/${id}-${variant}-${digest}.webp`;
   const url=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${path}`;
+  const key=path.slice("public/img/".length);
+  const result=async(reused:boolean)=>{
+   const mirrored=await certifyMirror(key,bytes,url);
+   return NextResponse.json({ok:true,url:mirrored?mediaUrl(key):url,reused,redundancy:mirrored?"verified":"legacy-only"},{headers:{"Cache-Control":"no-store"}});
+  };
   const previous=await github(path);
-  if(previous.ok)return NextResponse.json({ok:true,url,reused:true});
+  if(previous.ok)return result(true);
   if(previous.status!==404)return NextResponse.json({ok:false,error:"GITHUB_LOOKUP_FAILED"},{status:502});
   const response=await github(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:`campaign: add ${id} ${variant} image [skip ci]`,content:bytes.toString("base64"),branch:BRANCH})});
   if(!response.ok)return NextResponse.json({ok:false,error:"GITHUB_WRITE_FAILED"},{status:502});
-  return NextResponse.json({ok:true,url});
+  return result(false);
  }catch(error){console.error("[admin/visual-campaign-image]",error);return NextResponse.json({ok:false,error:"CAMPAIGN_UPLOAD_FAILED"},{status:500});}
 }
