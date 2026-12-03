@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { certifyMirror, mediaUrl } from "@/lib/integration/server/r2Media";
+import { storeRedundantMedia } from "@/lib/integration/server/r2Media";
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
@@ -16,13 +16,13 @@ async function authenticate(request:NextRequest){
  const decoded=await adminAuth.verifyIdToken(bearer,true);
  return isAdminEmail(decoded.email);
 }
-async function github(path:string,init?:RequestInit){return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,{
+async function github(path:string,init?:RequestInit){return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}${!init?.method || init.method === "GET" ? "?ref="+encodeURIComponent(BRANCH) : ""}`,{
  ...init,headers:{Accept:"application/vnd.github+json",Authorization:`Bearer ${TOKEN}`,"X-GitHub-Api-Version":"2022-11-28",...(init?.headers||{})},cache:"no-store"
 });}
 export async function POST(request:NextRequest){
  try{
   if(!await authenticate(request))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401});
-  if(!TOKEN)return NextResponse.json({ok:false,error:"GITHUB_UPLOAD_NOT_CONFIGURED"},{status:503});
+  if(process.env.DFL_R2_MEDIA_ENABLED!=="true"&&!TOKEN)return NextResponse.json({ok:false,error:"GITHUB_UPLOAD_NOT_CONFIGURED"},{status:503});
   const form=await request.formData();const candidate=form.get("file");
   const id=String(form.get("campaignId")||"");const variant=String(form.get("variant")||"");
   if(!/^[a-z0-9][a-z0-9_-]{2,69}$/.test(id)||!["desktop","mobile"].includes(variant))return NextResponse.json({ok:false,error:"CAMPAIGN_UPLOAD_INVALID"},{status:400});
@@ -33,10 +33,12 @@ export async function POST(request:NextRequest){
   const path=`public/img/campaign/${id}-${variant}-${digest}.webp`;
   const url=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${path}`;
   const key=path.slice("public/img/".length);
-  const result=async(reused:boolean)=>{
-   const mirrored=await certifyMirror(key,bytes,url);
-   return NextResponse.json({ok:true,url:mirrored?mediaUrl(key):url,reused,redundancy:mirrored?"verified":"legacy-only"},{headers:{"Cache-Control":"no-store"}});
-  };
+  if(process.env.DFL_R2_MEDIA_ENABLED==="true"){
+   const saved=await storeRedundantMedia(key,bytes);
+   if(!saved.ok)return NextResponse.json(saved,{status:503,headers:{"Cache-Control":"no-store"}});
+   return NextResponse.json({ok:true,url:saved.url,reused:saved.reused,redundancy:"verified"},{headers:{"Cache-Control":"no-store"}});
+  }
+  const result=(reused:boolean)=>NextResponse.json({ok:true,url,reused,redundancy:"legacy-only"},{headers:{"Cache-Control":"no-store"}});
   const previous=await github(path);
   if(previous.ok)return result(true);
   if(previous.status!==404)return NextResponse.json({ok:false,error:"GITHUB_LOOKUP_FAILED"},{status:502});
