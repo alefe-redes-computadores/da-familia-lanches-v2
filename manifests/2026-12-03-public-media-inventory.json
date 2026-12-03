@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-12-03",
+  "origin": "https://dafamilialanches.com.br",
+  "scope": "public catalog and visual campaigns only",
+  "references": 56,
+  "withoutImage": 8,
+  "entries": [
+    {
+      "source": "/img/campaign/black-friday-da-familia.webp",
+      "sha256": "fbcffb0f52e0e9c74e7fe699fd8d2c99fdc4166024a48f024de3f25a3b568294",
+      "bytes": 135580,
+      "references": 1
+    },
+    {
+      "source": "/img/coca-lata-zero.webp",
+      "sha256": "90132b1d9c161e29fbe687f6cc4945ccf2bb03c56f02be7ed02265dde516ed60",
+      "bytes": 15424,
+      "references": 1
+    },
+    {
+      "source": "/img/coca-lata.webp",
+      "sha256": "7a58d7a9cfb1cb9198fedf0d11dddc98d46bfd46dfc00a00df9aec1dcf1c8ecd",
+      "bytes": 15028,
+      "references": 1
+    },
+    {
+      "source": "/img/coca.webp",
+      "sha256": "fc2c5bb89d51353c241bcc1f61bf5c6adf6e3f9e60853596bdcaa41895057280",
+      "bytes": 26816,
+      "references": 1
+    },
+    {
+      "source": "/img/delvalle-laranja.webp",
+      "sha256": "f0fd3e9c87412a818ff6c2a556748ceb56b466b8ebf16bae8bd167a74aa9fdbd",
+      "bytes": 25526,
+      "references": 1
+    },
+    {
+      "source": "/img/delvalle-uva.webp",
+      "sha256": "bc2bfa4de34f04e718f08d2be7a3df01e3bddfcddd6b3888897ea4ad65882041",
+      "bytes": 25292,
+      "references": 1
+    },
+    {
+      "source": "/img/nigucim.webp",
+      "sha256": "614c8f9d18d46a7ad069612133069d86e9f69e66d0fd32aa9d0c994405060350",
+      "bytes": 61468,
+      "references": 1
+    },
+    {
+      "source": "/img/nimin.webp",
+      "sha256": "3e3779dda8cf3949e08bdf64894bceb6a6a7d2954a5e91c140e7fe20337ebe27",
+      "bytes": 61682,
+      "references": 1
+    },
+    {
+      "source": "/img/padana.webp",
+      "sha256": "45a4c9fe45499689e2adfdefd33a8272d10a22ca6e612d2920b7e67a72feef26",
+      "bytes": 61922,
+      "references": 1
+    },
+    {
+      "source": "/img/promo1.webp",
+      "sha256": "18c3de7a4f760f879da867add641e7c6089a200042347457e756c8e79afa489b",
+      "bytes": 67690,
+      "references": 1
+    },
+    {
+      "source": "/img/promo10.webp",
+      "sha256": "7a361100df5452e01407729734adf1f01b5b550bccfc792c3cee67fe1aaf9563",
+      "bytes": 112318,
+      "references": 1
+    },
+    {
+      "source": "/img/promo2.webp",
+      "sha256": "70d6b1a4d03068f12b9b9c47c27baf0c6dceb1db786638c761477c35e072b1fb",
+      "bytes": 60068,
+      "references": 1
+    },
+    {
+      "source": "/img/promo3.webp",
+      "sha256": "073ce7dda33019fd158333215bfcad7db825326e12a6ddd0b499a6c66694d255",
+      "bytes": 77752,
+      "references": 1
+    },
+    {
+      "source": "/img/promo5.webp",
+      "sha256": "f51aba082b5950c06babda6fdee3e173310d46a390d73c02c0bbe5bfb8f67894",
+      "bytes": 87440,
+      "references": 1
+    },
+    {
+      "source": "/img/promo6.webp",
+      "sha256": "525d23cf7c913ccf22e6c936c1e70cce90673086c27d2b81ac55db637ca9ebed",
+      "bytes": 150114,
+      "references": 1
+    },
+    {
+      "source": "/img/promo7.webp",
+      "sha256": "cbad9f9b33858beb371bd7cfa0f18ab860ff462aac8c97609a1610ded04e5c70",
+      "bytes": 85232,
+      "references": 1
+    },
+    {
+      "source": "/img/purizin.webp",
+      "sha256": "7d283aaa99203c52bffef48eb21e0848ac436aa54106cd348ef747a9d0b3afb8",
+      "bytes": 50858,
+      "references": 1
+    },
+    {
+      "source": "/img/simprao.webp",
+      "sha256": "731e86435400d1bd3e9eb803d5bf7f3fe96c5992fec6ed8814754639081aede6",
+      "bytes": 58924,
+      "references": 1
+    },
+    {
+      "source": "/img/trembao.webp",
+      "sha256": "44f2c43b7391439cfbeb6945b7a850cb06d00d7d59af0b0c85b9e2ddc79c8930",
+      "bytes": 62814,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/apruma-3e8b8b6161cc.webp",
+      "sha256": "3e8b8b6161cc89a7e448269063a6742c485eacb9ccc848e383aa11fa897cb0a1",
+      "bytes": 224978,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/armaria-fb9fe6c8cf1d.webp",
+      "sha256": "fb9fe6c8cf1d600dbea4307a8a9251a7f1e259cd9cd5655f71c29d901f0c3f4c",
+      "bytes": 203254,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/bao-317794a7cabd.webp",
+      "sha256": "317794a7cabd57897e3805b57a33dba8c265cc76525deade81a9ed95041397f5",
+      "bytes": 159788,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/bitela-ef9ad9e043b5.webp",
+      "sha256": "ef9ad9e043b51a8b34ce5f34f706412e041dcefcd0f168a30fa21a6586e55f47",
+      "bytes": 220008,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/cadim-2b20ff074aa5.webp",
+      "sha256": "2b20ff074aa524bfd150aed68aba78c59a0ba15bdad8d1166307f1ca3f676bc2",
+      "bytes": 185780,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/coca-1l-384d3ac06a4b.webp",
+      "sha256": "384d3ac06a4bf36a28532fe7407e2e506bc7c6d88e4e4e5b97565a8cbebd74a5",
+      "bytes": 152354,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/coca-1l-zero-ae8a4a958ec2.webp",
+      "sha256": "ae8a4a958ec23c77c67b9a7a15ae4f483d6660b2b16a0bae0ec90c35496de423",
+      "bytes": 150758,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/coca-2l-622e22eeed57.webp",
+      "sha256": "622e22eeed57625eb400846b98f2ec493acd813e573fdbf010a793d0d85b079f",
+      "bytes": 169354,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-4-uai-613ddf88e657.webp",
+      "sha256": "613ddf88e657d24751ab78e742e23a53a2c3c23270fc8e92708838862dd26570",
+      "bytes": 244794,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-5-uai-10018ed7f3e7.webp",
+      "sha256": "10018ed7f3e710fe1eacb71f214734c40b5c48caf1c962e33d48bb487ab10b4a",
+      "bytes": 240232,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-7-uai-75b28df87a3e.webp",
+      "sha256": "75b28df87a3e75b71b8462f544d29b11b860f97b04dbe7fe2e2622c18ea8b495",
+      "bytes": 291984,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-apruma-oferta-5f7da9ca01ca.webp",
+      "sha256": "5f7da9ca01ca30a03890ceab6cb3b17d68ad64b9ec987d517070e34b197b664e",
+      "bytes": 291728,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-armaria-oferta-a565da175426.webp",
+      "sha256": "a565da175426601188d3174b5b2ecd959d0b9387208a305adb1c306faa612455",
+      "bytes": 294532,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-bitela-oferta-d436796932a0.webp",
+      "sha256": "d436796932a042afe6829babaf6bcf78c1b07d6e991db5a12bf3924b9a554bf2",
+      "bytes": 296446,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-casal-art-913306150d22.webp",
+      "sha256": "913306150d22881c2a0266a28c7c5219bf3a1749b53359e68dfc9114cd0c4460",
+      "bytes": 224492,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-casal-trad-418c62483e48.webp",
+      "sha256": "418c62483e48d67c8389e61d8ffe86e6f530c8fc2143e5d6f7972e4bb305b91b",
+      "bytes": 210736,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-familia-art-d436796932a0.webp",
+      "sha256": "d436796932a042afe6829babaf6bcf78c1b07d6e991db5a12bf3924b9a554bf2",
+      "bytes": 296446,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-familia-trad-a565da175426.webp",
+      "sha256": "a565da175426601188d3174b5b2ecd959d0b9387208a305adb1c306faa612455",
+      "bytes": 294532,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/combo-familia-uai-e7a0932335cc.webp",
+      "sha256": "e7a0932335cc13b8a91abbc3dcafd16e0bab6c61ffdf4e65552e61cf226911c3",
+      "bytes": 243282,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/custoso-317794a7cabd.webp",
+      "sha256": "317794a7cabd57897e3805b57a33dba8c265cc76525deade81a9ed95041397f5",
+      "bytes": 159788,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/fanta-1l-1d72b8db2b92.webp",
+      "sha256": "1d72b8db2b924688622fc1d4ef30503c89d75ca9bf8a67e8c5ec4711c697de21",
+      "bytes": 122740,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/kuat-2l-b59b2a584700.webp",
+      "sha256": "b59b2a584700c3f0ac79ff03395695eb480dd9db8213068b01aea6854a4fa615",
+      "bytes": 156608,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/peleja-f7ba0e6fe066.webp",
+      "sha256": "f7ba0e6fe0668aacd7831466a1ea27ca260bcda8fa08aa83d379465a37b431f6",
+      "bytes": 278778,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/promo-2-e7a0932335cc.webp",
+      "sha256": "e7a0932335cc13b8a91abbc3dcafd16e0bab6c61ffdf4e65552e61cf226911c3",
+      "bytes": 243282,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/promo-3-17113fd59446.webp",
+      "sha256": "17113fd59446933784f3448ad92504f0874d703c12296042c418645609a74758",
+      "bytes": 308560,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/promo-6-1cbd7699a450.webp",
+      "sha256": "1cbd7699a450795b35f11f46e205188942dcda50e8d862eeb86f69be7227c951",
+      "bytes": 222196,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/trem-aaf344a38219.webp",
+      "sha256": "aaf344a382192a88971c2d0133e787aa7d84bf966dd2a5ee773d998b9acefab8",
+      "bytes": 180178,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/tudibom-025368c64c65.webp",
+      "sha256": "025368c64c651e4fbf16d014bdf4aae13bd1227d386f116d11fb6f9d68ce903a",
+      "bytes": 281000,
+      "references": 1
+    },
+    {
+      "source": "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/uai-01d485364636.webp",
+      "sha256": "01d485364636d5cebe091a5c371f4867cad36e1d3d7fb5539e5de8c7ef75e160",
+      "bytes": 192944,
+      "references": 1
+    }
+  ]
+}
