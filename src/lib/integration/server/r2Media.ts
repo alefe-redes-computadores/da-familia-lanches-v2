@@ -5,7 +5,7 @@ import { createHash, createHmac } from "node:crypto";
 export const MAX_MEDIA_BYTES = 640 * 1024;
 export const MEDIA_BACKUP_BRANCH = "dfl-media-storage-v1";
 const RAW_BASE = "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/";
-const KEY_PATTERN = /^(catalog\/[a-z0-9-]{1,56}-[a-f0-9]{12}|campaign\/[a-z0-9][a-z0-9_-]{2,69}-(desktop|mobile)-[a-f0-9]{14})\.webp$/;
+const KEY_PATTERN = /^(catalog\/[a-z0-9-]{1,56}-[a-f0-9]{64}|campaign\/[a-z0-9][a-z0-9_-]{2,69}-(desktop|mobile)-[a-f0-9]{64})\.webp$/;
 const sha = (v: string | Uint8Array) => createHash("sha256").update(v).digest("hex");
 const mac = (k: string | Buffer, v: string) => createHmac("sha256", k).update(v).digest();
 type Env = Record<string, string | undefined>;
@@ -13,11 +13,15 @@ type Transport = typeof fetch;
 type Config = { endpoint: string; bucket: string; access: string; secret: string };
 
 export function validMediaKey(key: string): boolean { return KEY_PATTERN.test(key); }
+export function validWebpBytes(bytes: Buffer): boolean {
+  return bytes.length >= 20 && bytes.length <= MAX_MEDIA_BYTES &&
+    bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP" &&
+    bytes.readUInt32LE(4)+8 === bytes.length && ["VP8 ","VP8L","VP8X"].includes(bytes.toString("ascii",12,16));
+}
 export function validMediaBytes(key: string, bytes: Buffer): boolean {
-  if (!validMediaKey(key) || bytes.length < 16 || bytes.length > MAX_MEDIA_BYTES) return false;
-  if (bytes.toString("ascii",0,4) !== "RIFF" || bytes.toString("ascii",8,12) !== "WEBP") return false;
+  if (!validMediaKey(key) || !validWebpBytes(bytes)) return false;
   const expected = key.slice(0,-5).split("-").pop()!;
-  return sha(bytes).startsWith(expected);
+  return sha(bytes) === expected;
 }
 export function r2Config(env: Env = process.env): Config | null {
   const endpoint = env.DFL_R2_ENDPOINT?.trim().replace(/\/$/, "") || "";
