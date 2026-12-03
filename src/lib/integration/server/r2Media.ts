@@ -7,7 +7,7 @@ export const MEDIA_BACKUP_BRANCH = "dfl-media-storage-v1";
 const RAW_BASE = "https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/";
 const KEY_PATTERN = /^(?:(?:catalog|produtos|combos|categorias)\/[a-z0-9-]{1,56}-[a-f0-9]{64}|(?:campaign|banners)\/[a-z0-9][a-z0-9_-]{2,69}-(?:desktop|mobile)-[a-f0-9]{64})\.webp$/;
 export const IMMUTABLE_MEDIA_CACHE = "public, max-age=31536000, immutable";
-const CDN_ORIGIN = /^https:\/\/(?:cdn|midia)\.dafamilialanches\.com\.br$/;
+const CDN_ORIGIN = /^https:\/\/(?:media|cdn|midia)\.dafamilialanches\.com\.br$/;
 export function mirrorKey(key:string) { return key.startsWith("banners/") ? "campaign/"+key.slice(8) : key; }
 export function configuredCdnOrigin(env:Env=process.env):string|null {
   const value=(env.NEXT_PUBLIC_R2_PUBLIC_URL||"").trim().replace(/\/$/,"");

@@ -1,7 +1,7 @@
 'use strict';
 // Explicit maintenance CLI: isolated private bucket, encrypted bytes only, no public endpoint.
 const crypto=require("node:crypto"),{encrypt,decrypt,keyFromEnv,readBounded,writeExclusive,MAX}=require("./dfl-private-backup-envelope.cjs");
-const BUCKET="dfl-private-backups",PREFIX="backups/dfl/";
+const BUCKET="dfl-backup",PREFIX="backups/dfl/";
 const KEY=/^backups\/dfl\/[0-9]{8}T[0-9]{6}Z-[a-f0-9]{64}\.dflbkp$/;
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex"),mac=(k,v)=>crypto.createHmac("sha256",k).update(v).digest();
 function config(env=process.env){
