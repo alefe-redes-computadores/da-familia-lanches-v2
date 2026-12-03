@@ -2,7 +2,8 @@ import { managedMediaKey } from "@/lib/mediaReference";
 import { legacyMediaBackup } from "@/lib/legacyMediaReference";
 type Provider = {keys:string[];complete:boolean}|null;
 const canonical=(key:string)=>key.startsWith("banners/")?"campaign/"+key.slice(8):key;
-export function mediaInventory(r2:Provider,github:Provider,references:string[],referenceComplete:boolean){
+export function mediaInventory(r2:Provider,github:Provider,references:string[],referenceComplete:boolean,retiredKeys:string[]=[],retirementComplete=false){
+  const retired=new Set(retiredKeys.map(canonical));
   const used=new Map<string,number>();
   for(const value of references){
     const key=managedMediaKey(legacyMediaBackup(value));
@@ -14,5 +15,5 @@ export function mediaInventory(r2:Provider,github:Provider,references:string[],r
   for(const key of github?.keys||[])get(key).github=true;
   for(const key of used.keys())get(key);
   const complete=!!(r2?.complete&&github?.complete&&referenceComplete);
-  return {complete,r2Available:!!r2,githubAvailable:!!github,referenceComplete,items:[...rows.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(row=>({...row,review:complete&&row.references===0?"unreferenced-current":"retain"}))};
+  return {complete,r2Available:!!r2,githubAvailable:!!github,referenceComplete,retirementComplete,items:[...rows.values()].sort((a,b)=>a.key.localeCompare(b.key)).map(row=>({...row,retirementQueued:retired.has(row.key),review:complete&&row.references===0?"unreferenced-current":"retain"}))};
 }

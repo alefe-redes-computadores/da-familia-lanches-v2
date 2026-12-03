@@ -7,6 +7,7 @@ import { CATALOG_CATEGORIES_COLLECTION } from "@/lib/catalogCategories";
 import { DEFAULT_VISUAL_CAMPAIGNS } from "@/lib/visualCampaigns";
 import { listR2Media,listGitHubMedia } from "@/lib/integration/server/r2Media";
 import { mediaInventory } from "@/lib/mediaInventory";
+import { MEDIA_RETIREMENT_COLLECTION } from "@/lib/integration/server/mediaRetirementQueue";
 export const runtime="nodejs",dynamic="force-dynamic";
 const noStore={"Cache-Control":"no-store"};
 export async function GET(request:NextRequest){
@@ -15,19 +16,21 @@ export async function GET(request:NextRequest){
     if(!bearer)return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
     const user=await adminAuth.verifyIdToken(bearer,true).catch(()=>null);
     if(!user||!isAdminEmail(user.email))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
-    const [r2,github,products,addons,categories,campaigns]=await Promise.all([
+    const [r2,github,products,addons,categories,campaigns,retired]=await Promise.all([
       listR2Media(),listGitHubMedia(),
       adminDb.collection(CATALOG_PRODUCTS_COLLECTION).limit(501).get(),
       adminDb.collection(CATALOG_ADDONS_COLLECTION).limit(501).get(),
       adminDb.collection(CATALOG_CATEGORIES_COLLECTION).limit(501).get(),
-      adminDb.doc("settings/visualCampaigns").get()
+      adminDb.doc("settings/visualCampaigns").get(),
+      process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true"?adminDb.collection(MEDIA_RETIREMENT_COLLECTION).limit(501).get():Promise.resolve(null)
     ]);
     const refs:string[]=[];
     for(const snap of [products,addons,categories])for(const doc of snap.docs){const data=doc.data();for(const key of ["image","imageUrl","banner","bannerDesktop","bannerMobile"])if(typeof data[key]==="string")refs.push(data[key])}
     const items=campaigns.exists?campaigns.data()?.items:DEFAULT_VISUAL_CAMPAIGNS;
     const validCampaigns=Array.isArray(items)&&items.length<=100;
     if(validCampaigns)for(const item of items){if(!item||typeof item!=="object")continue;for(const key of ["bannerDesktop","bannerMobile"])if(typeof item[key]==="string")refs.push(item[key])}
-    const inventory=mediaInventory(r2,github,refs,validCampaigns&&[products,addons,categories].every(x=>x.size<501));
+    const retiredKeys=retired?.docs.map(d=>d.data()?.key).filter((k):k is string=>typeof k==="string")||[];
+    const inventory=mediaInventory(r2,github,refs,validCampaigns&&[products,addons,categories].every(x=>x.size<501),retiredKeys,!!retired&&retired.size<501);
     return NextResponse.json({ok:true,...inventory},{headers:noStore});
   }catch{return NextResponse.json({ok:false,error:"MEDIA_INVENTORY_UNAVAILABLE"},{status:503,headers:noStore})}
 }

@@ -76,7 +76,9 @@ export function parseMediaList(xml:string) {
     const key=/<Key>([^<]+)<\/Key>/.exec(item[1])?.[1];
     if(key&&validMediaKey(key))keys.push(key);
   }
-  const truncated=/<IsTruncated>true<\/IsTruncated>/.test(xml);
+  const truncation=/<IsTruncated>(true|false)<\/IsTruncated>/.exec(xml)?.[1];
+  if(!truncation)throw Error("MEDIA_LIST_INVALID");
+  const truncated=truncation==="true";
   const cursor=/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1]?.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");
   if(truncated&&(!cursor||cursor.length>4096))throw Error("MEDIA_LIST_CURSOR_INVALID");
   return {keys,truncated,cursor};

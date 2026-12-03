@@ -9,6 +9,8 @@ import { CATALOG_CATEGORIES_COLLECTION } from"@/lib/catalogCategories";
 import { addonPolicy } from "@/lib/catalogAddonPolicy";
 import { parseAddonGroups, productGroupConfiguration } from "@/lib/catalogModifierGroups";
 import { parseCatalogRemovableIngredients } from "@/lib/catalogRemovableIngredients";
+import { productRetirement } from "@/lib/mediaRetirement";
+import { queueMediaRetirement } from "@/lib/integration/server/mediaRetirementQueue";
 
 export const runtime="nodejs"; export const dynamic="force-dynamic";
 const SNAPSHOT_COLLECTION="public_materialized",SNAPSHOT_DOCUMENT="catalog_v1";
@@ -104,7 +106,16 @@ export async function POST(request:NextRequest){
   if(length>256000)return NextResponse.json({ok:false,error:"PAYLOAD_TOO_LARGE"},{status:413});
   const body=await request.json() as Raw,action=cleanString(body.action,40),id=cleanString(body.id,100),data=(body.data&&typeof body.data==="object"?body.data:{}) as Raw;
   const products=adminDb.collection(CATALOG_PRODUCTS_COLLECTION),categories=adminDb.collection(CATALOG_CATEGORIES_COLLECTION),addons=adminDb.collection(CATALOG_ADDONS_COLLECTION);
-  if(action==="saveProduct"||action==="toggleProduct"){if(!id||!validId(id))throw new Error("ID_REQUIRED");await products.doc(id).set(product(data),{merge:true});}
+  if(action==="saveProduct"||action==="toggleProduct"){if(!id||!validId(id))throw new Error("ID_REQUIRED");
+    if(action==="saveProduct"&&process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true"){
+      const ref=products.doc(id),payload=product(data);
+      await adminDb.runTransaction(async tx=>{
+        const previous=await tx.get(ref);
+        tx.set(ref,payload,{merge:true});
+        queueMediaRetirement(adminDb,tx,productRetirement(id,previous.data()?.image,payload.image));
+      });
+    }else await products.doc(id).set(product(data),{merge:true});
+  }
   else if(action==="bulkAvailability"){
     const enabled=body.enabled;
     const rawItems=Array.isArray(body.items)?body.items as Array<Raw>:[];
