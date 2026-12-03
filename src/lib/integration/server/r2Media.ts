@@ -1,0 +1,107 @@
+import "server-only";
+import { createHash, createHmac } from "node:crypto";
+
+// Only this dedicated public-media bucket and two content-addressed namespaces.
+export const MAX_MEDIA_BYTES = 640 * 1024;
+const KEY_PATTERN = /^(catalog\/[a-z0-9-]{1,56}-[a-f0-9]{12}|campaign\/[a-z0-9][a-z0-9_-]{2,69}-(desktop|mobile)-[a-f0-9]{14})\.webp$/;
+const sha = (v: string | Uint8Array) => createHash("sha256").update(v).digest("hex");
+const mac = (k: string | Buffer, v: string) => createHmac("sha256", k).update(v).digest();
+type Env = Record<string, string | undefined>;
+type Transport = typeof fetch;
+type Config = { endpoint: string; bucket: string; access: string; secret: string };
+
+export function validMediaKey(key: string): boolean { return KEY_PATTERN.test(key); }
+export function validMediaBytes(key: string, bytes: Buffer): boolean {
+  if (!validMediaKey(key) || bytes.length < 16 || bytes.length > MAX_MEDIA_BYTES) return false;
+  if (bytes.toString("ascii",0,4) !== "RIFF" || bytes.toString("ascii",8,12) !== "WEBP") return false;
+  const expected = key.slice(0,-5).split("-").pop()!;
+  return sha(bytes).startsWith(expected);
+}
+export function r2Config(env: Env = process.env): Config | null {
+  const endpoint = env.DFL_R2_ENDPOINT?.trim().replace(/\/$/, "") || "";
+  const bucket = env.DFL_R2_BUCKET?.trim() || "";
+  const access = env.DFL_R2_ACCESS_KEY_ID?.trim() || "";
+  const secret = env.DFL_R2_SECRET_ACCESS_KEY?.trim() || "";
+  // Reject credentials being sent to arbitrary endpoints or other buckets.
+  if (!/^https:\/\/[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com$/i.test(endpoint)
+    || bucket !== "dfl-media-public" || !/^[a-f0-9]{32}$/i.test(access)
+    || !/^[a-f0-9]{64}$/i.test(secret)) return null;
+  return {endpoint,bucket,access,secret};
+}
+export function signR2(config: Config, method: "GET"|"PUT", key: string, body: Buffer | undefined, now: Date) {
+  if (!validMediaKey(key)) throw Error("MEDIA_KEY_INVALID");
+  const url = new URL(config.endpoint + "/" + config.bucket + "/" + key);
+  const timestamp = now.toISOString().replace(/[:-]|\.\d{3}/g,"");
+  const date = timestamp.slice(0,8);
+  const payload = sha(body ?? "");
+  const fields: Record<string,string> = {
+    host:url.host,"x-amz-content-sha256":payload,"x-amz-date":timestamp,
+  };
+  if(method==="PUT"){fields["content-type"]="image/webp";fields["if-none-match"]="*";}
+  const names = Object.keys(fields).sort();
+  const signed = names.join(";");
+  const canonical = [method,url.pathname,"",names.map(n=>n+":"+fields[n]+"\n").join(""),signed,payload].join("\n");
+  const scope = date+"/auto/s3/aws4_request";
+  const toSign = ["AWS4-HMAC-SHA256",timestamp,scope,sha(canonical)].join("\n");
+  const signing = mac(mac(mac(mac("AWS4"+config.secret,date),"auto"),"s3"),"aws4_request");
+  const signature = mac(signing,toSign).toString("hex");
+  return {url:url.href,headers:{...fields,authorization:"AWS4-HMAC-SHA256 Credential="+config.access+"/"+scope+", SignedHeaders="+signed+", Signature="+signature}};
+}
+
+async function boundedBytes(response: Response): Promise<Buffer | null> {
+  if (!response.ok || !response.body) return null;
+  const length = Number(response.headers.get("content-length") || "0");
+  if (length > MAX_MEDIA_BYTES) { await response.body.cancel(); return null; }
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = []; let size = 0;
+  try {
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_MEDIA_BYTES) { await reader.cancel(); return null; }
+      chunks.push(Buffer.from(value));
+    }
+    return Buffer.concat(chunks,size);
+  } finally { reader.releaseLock(); }
+}
+async function r2Fetch(config: Config, method: "GET"|"PUT", key: string, body: Buffer | undefined, transport: Transport) {
+  const signed = signR2(config,method,key,body,new Date());
+  return transport(signed.url,{method,headers:signed.headers,body:body?new Uint8Array(body):undefined,
+    cache:"no-store",redirect:"error",signal:AbortSignal.timeout(3500)});
+}
+export async function readR2(key: string, env: Env = process.env, transport: Transport = fetch): Promise<Buffer|null> {
+  const config = r2Config(env);
+  if (!config || !validMediaKey(key)) return null;
+  try {
+    const bytes = await boundedBytes(await r2Fetch(config,"GET",key,undefined,transport));
+    return bytes && validMediaBytes(key,bytes) ? bytes : null;
+  } catch { return null; }
+}
+export async function mirrorR2(key: string, bytes: Buffer, env: Env = process.env, transport: Transport = fetch): Promise<boolean> {
+  const config = r2Config(env);
+  if (env.DFL_R2_MEDIA_ENABLED !== "true" || !config || !validMediaBytes(key,bytes)) return false;
+  try {
+    const put = await r2Fetch(config,"PUT",key,bytes,transport);
+    if (!put.ok && put.status !== 412) return false;
+    if (put.body) await put.body.cancel();
+    const verified = await readR2(key,env,transport);
+    return !!verified && sha(verified) === sha(bytes);
+  } catch { return false; }
+}
+export function mediaUrl(key: string): string {
+  if (!validMediaKey(key)) throw Error("MEDIA_KEY_INVALID");
+  return "/api/public/media/" + key;
+}
+export async function readPublicMedia(key: string, env: Env = process.env, transport: Transport = fetch): Promise<{bytes:Buffer;source:"r2"|"github"}|null> {
+  if (!validMediaKey(key)) return null;
+  const primary = await readR2(key,env,transport);
+  if (primary) return {bytes:primary,source:"r2"};
+  // Fixed repository/branch; no client supplied origin, redirects or arbitrary key.
+  try {
+    const response = await transport("https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/"+key,{
+      cache:"no-store",redirect:"error",signal:AbortSignal.timeout(3500)});
+    const bytes = await boundedBytes(response);
+    return bytes && validMediaBytes(key,bytes) ? {bytes,source:"github"} : null;
+  } catch { return null; }
+}
