@@ -211,6 +211,19 @@ export function assertReverseIntegrationEvent(
   }
 }
 
+function physicalCompletionMatches(event: ReverseIntegrationEvent,order: Record<string,unknown>,incomingTime:number) {
+  const p=event.payload;
+  return event.event_type === "delivery.completed" &&
+    event.entity_id === p.deliveryId && (!nonEmpty(order.deliveryId) || order.deliveryId === p.deliveryId) &&
+    p.operationalCompletionSource !== "dfl_site" && nonEmpty(p.completedAt) &&
+    Date.parse(p.completedAt) === incomingTime && incomingTime <= Date.now()+30_000;
+}
+function confirmedTerminal(event:ReverseIntegrationEvent,order:Record<string,unknown>) {
+  return physicalCompletionMatches(event,order,Date.parse(event.occurred_at)) &&
+    commercialStatus(order.status)==="Finalizado" && order.deliveryOperationalCompleted===true &&
+    nonEmpty(order.deliveryOperationalCompletedAt) &&
+    Date.parse(order.deliveryOperationalCompletedAt)===Date.parse(event.occurred_at);
+}
 function eventClock(event: ReverseIntegrationEvent) {
   const time = Date.parse(event.occurred_at);
   if (!Number.isFinite(time)) throw new Error("occurred_at reverso inválido.");
@@ -224,7 +237,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
   let loyaltySeed:{userId:string;total:number;completed:number;cancelled:number}|null=null;
   if(event.event_type==="delivery.completed"){
     const preview=await orderRef.get(),previewOrder=preview.data()||{},userId=String(previewOrder.userId??"").trim();
-    if(userId){
+    if(userId && !["Finalizado","Cancelado"].includes(commercialStatus(previewOrder.status))){
       const summary=await adminDb.doc(`Usuarios/${userId}/Loyalty/state`).get(),known=summary.data()||{};
       if(known.initialized===true){
         loyaltySeed={userId,total:Math.max(0,Number(known.totalOrders)||0),completed:Math.max(0,Number(known.completedOrders)||0),cancelled:Math.max(0,Number(known.cancelledOrders)||0)};
@@ -240,7 +253,8 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     const [inboxSnap, orderSnap] = await Promise.all([tx.get(inboxRef), tx.get(orderRef)]);
 
     if (inboxSnap.exists && inboxSnap.data()?.status === "processed") {
-      return { already_processed: true, orderId: event.payload.externalOrderId, applied: false, stale_ignored: false };
+      return { already_processed: true, orderId: event.payload.externalOrderId, applied: false, stale_ignored: false,
+        terminal_confirmed: orderSnap.exists && confirmedTerminal(event,orderSnap.data()||{}) };
     }
     if (!orderSnap.exists) throw new Error("Pedido do Site não encontrado para evento reverso.");
 
@@ -282,15 +296,15 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     const sameDelivery = (!nonEmpty(order.deliveryId) || order.deliveryId === p.deliveryId)
       && event.entity_id === p.deliveryId;
     const terminalEvent = event.event_type === "delivery.completed";
-    const completionProof = terminalEvent && sameDelivery &&
-      p.operationalCompletionSource !== "dfl_site" &&
-      nonEmpty(p.completedAt) && Date.parse(p.completedAt) === incoming.time &&
-      incoming.time <= Date.now()+30_000;
+    const completionProof = physicalCompletionMatches(event,order,incoming.time);
     const terminalFirst = completionProof && !operationalAlreadyCompleted && beforeStatus !== "Cancelado";
+    const terminalMetadataMissing = completionProof && operationalAlreadyCompleted &&
+      !nonEmpty(order.deliveryOperationalCompletedAt) && beforeStatus !== "Cancelado";
+    const terminalSame = completionProof && operationalAlreadyCompleted &&
+      nonEmpty(order.deliveryOperationalCompletedAt) &&
+      Date.parse(order.deliveryOperationalCompletedAt) === incoming.time;
     const terminalCatchUp = completionProof && beforeStatus !== "Cancelado" &&
-      beforeStatus !== "Finalizado" && (!operationalAlreadyCompleted ||
-        (nonEmpty(order.deliveryOperationalCompletedAt) &&
-          Date.parse(order.deliveryOperationalCompletedAt) === incoming.time));
+      beforeStatus !== "Finalizado" && (terminalFirst || terminalMetadataMissing || terminalSame);
     const dispatchEvent = event.event_type === "delivery.out_for_delivery";
     const dispatchCatchUp = dispatchEvent && sameDelivery &&
       !pickup && !operationalAlreadyCompleted && beforeStatus !== "Cancelado" &&
@@ -298,7 +312,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       (!nonEmpty(order.deliveryRouteId) || order.deliveryRouteId === p.routeId) &&
       order.deliveryTrackingEvent !== "delivery.failed" && incoming.time <= Date.now()+30_000;
     const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" &&
-      (terminalEvent ? terminalFirst : (winsByClock && !trackingResurrection &&
+      (terminalEvent ? (terminalFirst || terminalMetadataMissing) : (winsByClock && !trackingResurrection &&
         (!dispatchEvent || (sameDelivery && !pickup && incoming.time <= Date.now()+30_000))));
     const wins = beforeStatus !== "Cancelado" && (isKitchenStage
       ? !operationalAlreadyCompleted
@@ -548,6 +562,9 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
 
     return {
       already_processed: false,
+      terminal_confirmed: completionProof && beforeStatus!=="Cancelado" &&
+        (terminalFirst || terminalMetadataMissing || terminalSame) &&
+        (statusChanged ? targetStatus : beforeStatus)==="Finalizado",
       orderId: event.payload.externalOrderId,
       applied: wins,
       stale_ignored: !wins,
