@@ -71,12 +71,20 @@ function parseManifest(s){
    const f=a[0].split('\t'),i=a[1].split('\t');
    if(f.length!==5||f[0]!=='redis_rdb'||!/^[1-9][0-9]*$/.test(f[1])||!/^[1-9][0-9]*$/.test(f[2])||i.length!==4||i[0]!=='instances'||i[1]!=='NO_FILES'||!/^[0-9]+$/.test(i[2])||i[3]!=='0')throw Error('MANIFEST_REDIS_PARTIAL');
    add(f[4],f[3],Number(f[2]));
+ }else if(head==='# DFL_FIRESTORE_BACKUP_V1'){
+   type='firestore';
+   const rt=a.shift(),counts=a.shift();
+   if(!/^# READ_TIME \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(rt)||!Number.isFinite(Date.parse(rt.slice(12))))throw Error('MANIFEST_FIRESTORE_TIME');
+   if(!/^# COUNTS \d+ \d+ \d+ \d+$/.test(counts)||a.pop()!=='# COMPLETE'||a.length<1||a.length>128)throw Error('MANIFEST_FIRESTORE_COUNTS');
+   const n=counts.slice(9).split(' ').map(Number);
+   if(n.some(x=>!Number.isSafeInteger(x)||x<0)||n[3]<1||n[3]>10000||n[0]+n[1]>n[3])throw Error('MANIFEST_FIRESTORE_COUNTS');
+   for(let i=0;i<a.length;i++){const f=a[i].split('\t');if(f.length!==6||f[0]!=='data'||f[1]!=='firestore.ndjson'||f[2]!==String(i)||!/^[1-9][0-9]*$/.test(f[3])||Number(f[3])>8388608)throw Error('MANIFEST_FIRESTORE_BLOCK');add(f[5],f[4],Number(f[3]));}
  }else throw Error('MANIFEST_UNKNOWN');
  if(new Set(deps.map(x=>x.key)).size!==deps.length)throw Error('MANIFEST_DUP');
  return {type,deps};
 }
 async function audit(map,read,now=Date.now()){
- const groups={postgres:[],vault:[],redis:[]},referenced=new Set();let unknown=0,invalid=0,missing=0,old=0,bytes=0,protected30=0,oldBytes=0;
+ const groups={postgres:[],vault:[],redis:[],firestore:[]},referenced=new Set();let unknown=0,invalid=0,missing=0,old=0,bytes=0,protected30=0,oldBytes=0;
  for(const o of map.values()){
    bytes+=o.size;if(now-o.modified>=90*DAY){old++;oldBytes+=o.size;}if(now-o.modified<30*DAY)protected30++;
    if(!DATA.test(o.key)&&!MANIFEST.test(o.key))unknown++;
@@ -110,6 +118,10 @@ async function selftest(){
  const k=PREFIX+'20260101T000000Z-'+'a'.repeat(64)+'.dflbkp',m=PREFIX+'manifests/20260101T000000Z-'+'b'.repeat(64)+'.dflbkp';
  const s='# DFL_REDIS_BACKUP_R9\nredis_rdb\t1\t7\t'+'c'.repeat(64)+'\t'+k+'\ninstances\tNO_FILES\t1\t0\n# COMPLETE\n';
  assert.equal(parseManifest(s).type,'redis');
+ const f='# DFL_FIRESTORE_BACKUP_V1\n# READ_TIME 2026-12-03T00:00:00.000Z\n# COUNTS 1 0 1 3\ndata\tfirestore.ndjson\t0\t7\t'+'c'.repeat(64)+'\t'+k+'\n# COMPLETE\n';
+ assert.equal(parseManifest(f).type,'firestore');
+ assert.throws(()=>parseManifest(f.replace('# COUNTS 1 0 1 3','# COUNTS 1 0 1 10001')));
+ assert.throws(()=>parseManifest(f.replace('\t0\t7\t','\t1\t7\t')));
  assert.throws(()=>parseManifest(s.replace('NO_FILES','BACKUP_PENDING')));
  const xml='<ListBucketResult><IsTruncated>false</IsTruncated><KeyCount>1</KeyCount><Contents><Key>'+k+'</Key><LastModified>2026-01-01T00:00:00Z</LastModified><Size>43</Size></Contents></ListBucketResult>';
  assert.equal(parseList(xml).rows[0].size,43);assert.throws(()=>parseList(xml.replace('KeyCount>1','KeyCount>2')));
