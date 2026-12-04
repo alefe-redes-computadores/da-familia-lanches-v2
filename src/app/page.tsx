@@ -302,7 +302,7 @@ export default function Home() {
     openModal("product-details", product);
   };
 
-  const bannerEligible = Boolean(campaign && campaign.scopes.includes("home") && !catalogLoading && !catalogError && !search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products) && campaign.destination === "url");
+  const bannerEligible = Boolean(campaign && campaign.scopes.includes("home") && !catalogLoading && !catalogError && !search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products));
 
   return (
     <div className={styles.page} data-dfl-campaign-home="true">

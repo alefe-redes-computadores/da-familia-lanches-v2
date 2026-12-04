@@ -39,6 +39,7 @@ check('CSS não recolore fundo global, texto de cards, botão adicionar ou preç
 check('Etiquetas escopo promo são opt-in e cores do card original preservadas',()=>{
  assert(global.includes('[data-dfl-campaign-badge="true"]'));assert(css.includes('.r104OfferPrices b{'));assert(css.includes('color:#fff'));assert(css.includes('text-decoration-line:line-through'));
 });
+check('Natal e outras campanhas de ofertas podem renderizar banner; imagem opcional com fallback',()=>{const eligibility=home.match(/const bannerEligible = ([^;]+);/)?.[1]||'';assert(eligibility.includes('campaignMatchesCatalogOffer'));assert(!eligibility.includes('destination ==='));assert(banner.includes('natal-da-familia-2026'));assert(banner.includes('exhausted?fallback'));assert(banner.includes('scrollBehavior()'));});
 check('Banner dispatch de expandir ofertas sem modal',()=>{
  assert(banner.includes('new Event("dfl:campaign-offers-open")'));assert(!banner.includes('openModal('));
 });
