@@ -9,7 +9,7 @@ AUDIT="$ROOT/retention-audit.cjs"
 HEALTH="$ROOT/health.sh"
 SERVICE=/etc/systemd/system/dfl-retention-audit.service
 TIMER=/etc/systemd/system/dfl-retention-audit.timer
-AUDIT_SHA=684c8d87a3b9ed1faf07a63aff8338b7fc8a43529385d66d6eec879cbf2c4532
+AUDIT_SHA=037f5b99404d75c23d35f1c15d4aad5f2654c5106efb408f15d33ea3ead349ad
 die(){ echo "DFL_R11_BLOCKED: $*" >&2; exit 1; }
 test "$EUID" = 0 || die "root required"
 [[ -d "$ROOT" && ! -L "$ROOT" && -f "$CONF" && ! -L "$CONF" && "$(stat -c %u:%a "$CONF")" == 0:600 ]] || die "invalid environment"
@@ -72,7 +72,7 @@ rollback(){
 trap rollback EXIT
 trap 'exit 130' INT TERM
 curl -fsSL --proto '=https' --max-time 60 \
-  https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/93b5e5323e9e3fe5741aa7fecd38c619fd25b547/scripts/dfl-retention-audit-r11.cjs -o "$STAGE/audit.cjs"
+  https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/ed3f5147571dfa94b633c48b5590a312a7f0e323/scripts/dfl-retention-audit-r11.cjs -o "$STAGE/audit.cjs"
 printf '%s  %s\n' "$AUDIT_SHA" "$STAGE/audit.cjs" | sha256sum -c -
 node --check "$STAGE/audit.cjs"
 node "$STAGE/audit.cjs" --self-test
