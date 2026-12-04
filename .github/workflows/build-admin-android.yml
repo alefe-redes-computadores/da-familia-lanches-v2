@@ -90,6 +90,7 @@ jobs:
           node scripts/test-admin-production-runtime-v28.mjs
           node scripts/test-admin-release-v28.mjs
           node scripts/test-admin-native-push-bridge-v29.mjs
+          node scripts/test-r18-terminal-sync.cjs
           node scripts/test-delivery-completion-catchup-v30.mjs
           node scripts/test-admin-control-center-v31.mjs
           node scripts/test-admin-inspector-v32.mjs
