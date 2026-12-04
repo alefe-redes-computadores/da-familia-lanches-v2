@@ -102,6 +102,11 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
       /^evt-v1__delivery\.(?:kitchen_preparing|kitchen_ready|pickup_ready)__/.test(event.causation_id || "")) {
     return {created:false, reason:"reverse_kitchen_mirror" as const};
   }
+  if (event.source_system === "dfl_site" && event.event_type === "order.updated" &&
+      /__reverse-logistics-[a-f0-9]{64}$/.test(event.event_id) &&
+      /^evt-v1__delivery\.(?:out_for_delivery|completed)__/.test(event.causation_id || "")) {
+    return {created:false, reason:"reverse_logistics_mirror" as const};
+  }
   const eventType = commercialType(event);
 
   if (!eventType) {
