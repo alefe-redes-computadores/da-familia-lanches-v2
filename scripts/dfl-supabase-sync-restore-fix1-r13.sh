@@ -101,7 +101,7 @@ echo DFL_R13_FUNCTION_RESTORE_OK
 echo "[5/5] Verificando contagens e seguranca"
 # Compare actual restored counts to COPY record counts from the authenticated dump.
 # Raw COPY records never leave the pipe and are never logged.
-docker exec -i -u postgres "$CID" pg_restore --data-only <"$WORK/sync.dump" | node -e '
+docker exec -i -u postgres "$CID" pg_restore --data-only --file=- <"$WORK/sync.dump" | node -e '
 const readline=require("readline"),a=require("assert/strict");
 const names=["dfl_messaging_outbox","dfl_messaging_semantic_fence_v1","dfl_tracking_provider_attempts_v1"],counts=new Map();let active=null;
 (async()=>{for await(const line of readline.createInterface({input:process.stdin,crlfDelay:Infinity})){
