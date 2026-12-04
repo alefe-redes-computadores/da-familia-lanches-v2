@@ -1,4 +1,5 @@
 import "server-only";
+import { departureRouteContext } from "../departureRouteContext";
 import { createHash, randomUUID } from "node:crypto";
 import type { IntegrationEventEnvelope } from "../contracts";
 import { adminDb } from "./admin";
@@ -481,6 +482,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       discount:Number(order.desconto)||0,
       delivery_id:data.delivery_id??null,
       stops_ahead:data.stops_ahead??null,
+      ...departureRouteContext(data),
       is_next_stop:data.is_next_stop===true,
       previous_stop_completed:data.previous_stop_completed===true,
     },
