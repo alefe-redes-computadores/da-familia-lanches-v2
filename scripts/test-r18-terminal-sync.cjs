@@ -56,6 +56,7 @@ const order=()=>docs.get('Pedidos/'+id);
  }
  init('Finalizado');assert.equal((await run(event('delivery.completed','proof-after-site',{completedAt:iso}))).terminal_confirmed,true);assert.equal(order().deliveryOperationalCompleted,true);assert.equal(notices.length,1);
  init('Em Produção');assert.equal((await run(event('delivery.completed','historical',{completedAt:iso,recoveryReplay:true}))).terminal_confirmed,true);assert.equal(order().status,'Finalizado');assert.equal(notices.length,0);
+ init('Em Produção');await run(event('delivery.out_for_delivery','historical-dispatch',{recoveryReplay:true}));assert.equal(order().status,'Saiu para Entrega');assert.equal(notices.length,0);
  init('Em Produção',{tipoEntrega:'pickup'});await run(event('delivery.out_for_delivery','pickup'));assert.equal(order().status,'Em Produção');assert.equal(notices.length,0);
  assert.equal((await run(event('delivery.completed','pickup-complete',{completedAt:iso}))).terminal_confirmed,true);
  assert.equal(order().status,'Finalizado');assert(!order().statusHistory.some(x=>x.status==='Saiu para Entrega'));
