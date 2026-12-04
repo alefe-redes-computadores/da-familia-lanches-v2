@@ -425,8 +425,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
                   if (
                     !pickup && targetStatus === "Finalizado" &&
                     beforeStatus !== "Saiu para Entrega" &&
-                    beforeStatus !== "Finalizado" &&
-                    beforeStatus !== "Cancelado"
+                    beforeStatus !== "Finalizado"
                   ) {
                     recovered.push("Saiu para Entrega");
                   }
