@@ -521,6 +521,9 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
           order_id: event.payload.externalOrderId,
           delivery_id: event.payload.deliveryId,
           stops_ahead: event.payload.stopsAhead ?? null,
+          // Snapshot do evento autoritativo, nunca da posição atual no retry.
+          planned_stop: event.payload.stopPosition ?? null,
+          total_stops: event.payload.totalStops ?? null,
           is_next_stop: event.payload.nextStop === true,
           previous_stop_completed: event.payload.previousStopCompleted === true,
           status: "pending",
