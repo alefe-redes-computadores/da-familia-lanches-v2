@@ -37,6 +37,7 @@ type ReversePayload = {
   nextStop?: boolean;
   previousStopCompleted?: boolean;
   completedAt?: string | null;
+  operationalCompletionSource?: "dfl_site" | "dfl_entregas" | null;
   preparationStartedAt?: string | null;
   preparationReadyAt?: string | null;
   failedReason?: string | null;
@@ -115,8 +116,10 @@ function projectionDecision(
   // Os valores recebidos aqui já foram convertidos para CommercialStatus.
   // A projeção reversa é propositalmente mais restrita que a máquina manual:
   // logística só pode avançar as duas fronteiras que ela realmente comprova.
-  if (before === "Pronto" && target === "Saiu para Entrega") {
-    return { apply: true, deferred: false, reason: "ready_to_dispatch" as const };
+  if (target === "Saiu para Entrega") {
+    if (before === "Pronto") return { apply:true, deferred:false, reason:"ready_to_dispatch" as const };
+    if (before === "Agendado" || before === "Pendente" || before === "Em Produção")
+      return { apply:true, deferred:false, reason:"delivery_dispatch_catch_up" as const };
   }
 
   if (before === "Saiu para Entrega" && target === "Finalizado") {
@@ -272,18 +275,47 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       event.event_type === "delivery.kitchen_ready";
     // O relogio de rastreamento e o da cozinha sao distintos: um evento de
     // preparo atrasado nao pode apagar a localizacao ou ressuscitar pedido.
-    const wins = isKitchenStage ? !operationalAlreadyCompleted : (winsByClock && !trackingResurrection);
-
     const beforeStatus = commercialStatus(order.status);
-    const targetStatus = wins ? projectedStatus(event.event_type) : null;
     const pickup = order.tipoEntrega === "pickup";
     const p = event.payload;
+    // R18: physical terminal proof outranks a later position/route snapshot.
+    const sameDelivery = (!nonEmpty(order.deliveryId) || order.deliveryId === p.deliveryId)
+      && event.entity_id === p.deliveryId;
+    const terminalEvent = event.event_type === "delivery.completed";
+    const completionProof = terminalEvent && sameDelivery &&
+      p.operationalCompletionSource !== "dfl_site" &&
+      nonEmpty(p.completedAt) && Date.parse(p.completedAt) === incoming.time &&
+      incoming.time <= Date.now()+30_000;
+    const terminalFirst = completionProof && !operationalAlreadyCompleted && beforeStatus !== "Cancelado";
+    const terminalCatchUp = completionProof && beforeStatus !== "Cancelado" &&
+      beforeStatus !== "Finalizado" && (!operationalAlreadyCompleted ||
+        (nonEmpty(order.deliveryOperationalCompletedAt) &&
+          Date.parse(order.deliveryOperationalCompletedAt) === incoming.time));
+    const dispatchEvent = event.event_type === "delivery.out_for_delivery";
+    const dispatchCatchUp = dispatchEvent && sameDelivery &&
+      !pickup && !operationalAlreadyCompleted && beforeStatus !== "Cancelado" &&
+      beforeStatus !== "Finalizado" && beforeStatus !== "Saiu para Entrega" &&
+      (!nonEmpty(order.deliveryRouteId) || order.deliveryRouteId === p.routeId) &&
+      order.deliveryTrackingEvent !== "delivery.failed" && incoming.time <= Date.now()+30_000;
+    const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" &&
+      (terminalEvent ? terminalFirst : (winsByClock && !trackingResurrection &&
+        (!dispatchEvent || (sameDelivery && !pickup && incoming.time <= Date.now()+30_000))));
+    const wins = beforeStatus !== "Cancelado" && (isKitchenStage
+      ? !operationalAlreadyCompleted
+      : trackingWins || terminalCatchUp || dispatchCatchUp);
+    const targetStatus = wins ? projectedStatus(event.event_type) : null;
     const prepProof = typeof p.preparationStartedAt === "string" && Number.isFinite(Date.parse(p.preparationStartedAt)) &&
       Date.parse(p.preparationStartedAt) <= incoming.time;
     const projection = projectionDecision(beforeStatus, targetStatus, pickup, isKitchenStage, prepProof);
     const statusChanged = projection.apply;
     const projectionDeferred = Boolean(wins && projection.deferred);
 
+    // Release a scheduled slot exactly once, in the same transaction.
+    const slotId = statusChanged && beforeStatus === "Agendado" &&
+      typeof order.scheduledFor === "string" && !order.scheduleSlotReleasedAt
+      ? order.scheduledFor.replace(/\D/g,"").slice(0,12) : "";
+    const scheduleRef = /^\d{12}$/.test(slotId) ? adminDb.collection("schedule_slots").doc(slotId) : null;
+    const scheduleSnap = scheduleRef ? await tx.get(scheduleRef) : null;
     let rewardWrite: { ref: DocumentReference; data: Record<string, unknown> } | null = null;
     let loyaltyWrite:{ref:DocumentReference;data:Record<string,unknown>}|null=null;
     if (statusChanged && targetStatus === "Finalizado") {
@@ -313,7 +345,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       const p = event.payload;
       tx.update(orderRef, {
         // Etapa de cozinha nao e evento de posicao da entrega.
-        ...(isKitchenStage ? {} : {
+        ...(trackingWins ? {
         deliveryTrackingEvent: event.event_type,
         deliveryTrackingLastEventAt: incoming.iso,
         deliveryTrackingLastEventId: event.event_id,
@@ -337,12 +369,16 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         deliveryCommercialProjectionEventId: projectionDeferred ? event.event_id : null,
         deliveryCommercialProjectionEventType: projectionDeferred ? event.event_type : null,
         deliveryCommercialProjectionAt: projectionDeferred ? Timestamp.fromMillis(incoming.time) : null,
-        deliveryCommercialCatchUp:
-          statusChanged &&
-          targetStatus === "Finalizado" &&
-          projection.reason === "delivery_completed_catch_up",
-        }),
+        } : {}),
         ...(statusChanged && targetStatus ? {
+          deliveryCommercialProjectionPending: false,
+          deliveryCommercialProjectionTarget: null,
+          deliveryCommercialProjectionEventId: null,
+          deliveryCommercialProjectionEventType: null,
+          deliveryCommercialProjectionAt: null,
+          deliveryCommercialCatchUp: projection.reason === "delivery_completed_catch_up" ||
+            projection.reason === "delivery_dispatch_catch_up",
+          ...(scheduleRef ? {scheduleSlotReleasedAt:Timestamp.fromMillis(incoming.time),scheduleSlotReleasedBy:"reverse_status_transition"} : {}),
           status: targetStatus,
           statusUpdatedAt: Timestamp.fromMillis(incoming.time),
           statusHistory: [
@@ -353,7 +389,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
               (beforeStatus === "Pendente" || beforeStatus === "Agendado")
               ? [{status:"Em Produção",at:Timestamp.fromMillis(Date.parse(String(p.preparationStartedAt))),
                   source:"dfl_entregas",sourceEventId:event.event_id,silentCatchUp:true}] : []),
-            ...(targetStatus === "Finalizado" && !pickup
+            ...((targetStatus === "Finalizado" || targetStatus === "Saiu para Entrega")
               ? (() => {
                   const recovered: CommercialStatus[] = [];
 
@@ -373,6 +409,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
                   }
 
                   if (
+                    !pickup && targetStatus === "Finalizado" &&
                     beforeStatus !== "Saiu para Entrega" &&
                     beforeStatus !== "Finalizado" &&
                     beforeStatus !== "Cancelado"
@@ -380,16 +417,23 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
                     recovered.push("Saiu para Entrega");
                   }
 
-                  const base = incoming.time - recovered.length;
-
-                  return recovered.map((status, index) => ({
-                    status,
-                    at: Timestamp.fromMillis(Math.max(0, base + index)),
-                    source: "dfl_entregas",
-                    sourceEventId: event.event_id,
-                    recoveredFromCompleted: true,
-                    silentCatchUp: true,
-                  }));
+                  return recovered.map((status) => {
+                    const raw = status === "Em Produção" ? p.preparationStartedAt :
+                      status === "Pronto" ? p.preparationReadyAt : null;
+                    const at = typeof raw === "string" ? Date.parse(raw) : NaN;
+                    const hasProof = Number.isFinite(at) && at <= incoming.time;
+                    return {
+                      status,
+                      // Unknown times are recorded at the proof of catch-up,
+                      // not fabricated as earlier kitchen timestamps.
+                      at: Timestamp.fromMillis(hasProof ? at : incoming.time),
+                      source: "dfl_entregas",
+                      sourceEventId: event.event_id,
+                      ...(targetStatus === "Finalizado" ? {recoveredFromCompleted: true} : {recoveredFromDispatch:true}),
+                      inferredStage: !hasProof,
+                      silentCatchUp: true,
+                    };
+                  });
                 })()
               : []),
             {
@@ -405,6 +449,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
           statusProjectionSource: "dfl_entregas", statusProjectionEventId:event.event_id, statusProjectionEventType:event.event_type, statusProjectionAt:Timestamp.fromMillis(incoming.time),
         } : {}),
       });
+      if(scheduleRef) tx.set(scheduleRef,{reserved:Math.max(0,(Number(scheduleSnap?.data()?.reserved)||0)-1),updatedAt:Timestamp.fromMillis(incoming.time)},{merge:true});
       if(rewardWrite) tx.set(rewardWrite.ref, rewardWrite.data);
       if(loyaltyWrite) tx.set(loyaltyWrite.ref,loyaltyWrite.data,{merge:true});
     }
@@ -412,8 +457,9 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     // Return the authoritative commercial snapshot through the existing outbox.
     // The causal ID marks a transport-only mirror, not a second message intent.
     let mirrorEventId: string | null = null;
-    if (statusChanged && targetStatus && (isKitchenStage || event.event_type === "delivery.pickup_ready")) {
-      const occurrenceId = "reverse-kitchen-" + createHash("sha256").update(event.event_id).digest("hex");
+    if (statusChanged && targetStatus && (isKitchenStage || event.event_type === "delivery.pickup_ready" ||
+        dispatchEvent || terminalEvent)) {
+      const occurrenceId = (isKitchenStage || event.event_type === "delivery.pickup_ready" ? "reverse-kitchen-" : "reverse-logistics-") + createHash("sha256").update(event.event_id).digest("hex");
       const mirror = buildOrderUpdatedEvent({
         orderId: event.payload.externalOrderId, order, status: targetStatus,
         occurredAt: incoming.iso, occurrenceId,
@@ -424,7 +470,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     }
 
     let messagingIntentDocId:string|null=null;
-    if (wins) {
+    if (wins && (isKitchenStage || (terminalEvent ? terminalFirst : trackingWins))) {
       // assigned/position_changed continuam atualizando tracking,
       // mas não criam intent de mensagem: não possuem projeção automática.
       // A primeira parada já nasce como nextStop=true no início da rota.
