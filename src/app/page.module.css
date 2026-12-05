@@ -485,3 +485,5 @@
 
 /* Natal + retirada: aviso operacional prioritário e compacto. */
 .platformSeasonalSlot{margin-bottom:10px;min-width:0}
+
+.offerPagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0;margin:0}.offerPagination button{display:grid;place-items:center;width:26px;height:28px;background:none;border:0;cursor:pointer}.offerPagination i{width:6px;height:6px;background:#918775;border-radius:10px}.offerPagination button[aria-current=true] i{width:17px;background:#ffcf65}.offerPagination button:focus-visible{outline:2px solid #ffcf65;border-radius:6px}.page .orderSlot:empty{display:none}

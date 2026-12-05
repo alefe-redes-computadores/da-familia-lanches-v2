@@ -27,6 +27,10 @@ export function Header() {
   const [showMenu, setShowMenu] = useState(false);
   const [compact, setCompact] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState("");
+  const [hintIndex,setHintIndex]=useState(0);
+  const [hintLength,setHintLength]=useState(6);
+  const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
+  useEffect(()=>{if(!compact||catalogSearch||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;const full=hints[hintIndex];const done=hintLength>=full.length;const id=window.setTimeout(()=>{if(done){setHintIndex(v=>(v+1)%3);setHintLength(6);}else setHintLength(v=>v+1);},done?1800:110);return()=>window.clearTimeout(id);},[compact,catalogSearch,hintIndex,hintLength]);
   const [guestIdentity, setGuestIdentity] = useState<GuestIdentity | null>(null);
   const [guestOrderCount,setGuestOrderCount]=useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -100,7 +104,7 @@ export function Header() {
   const initials = userName.slice(0, 1).toUpperCase();
   // R77: exibir proxima abertura / fechamento com dados reais do expediente.
   const operationLabel=shopStatus.mode==="test_open" ? "Em manutenção"
-    : shopStatus.mode==="platforms_pickup_only" ? (shopStatus.isOpen ? "Somente retirada" : "Retirada · fechado")
+    : shopStatus.mode==="platforms_pickup_only" ? (shopStatus.isOpen ? "Aberto para retirada" : "Fechado")
     : shopStatus.mode==="force_closed" ? "Pausa temporária"
     : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora")
     : shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}`
@@ -114,7 +118,7 @@ export function Header() {
     <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true">
       <AndroidUpdateNotice app="cliente" />
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
-        <strong className={styles.logo}>Da Família <span>Lanches</span></strong>
+        <strong className={styles.logo}>Da Família <span>Lanches</span></strong><strong className={styles.monogram} aria-hidden="true">DFL</strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
           <span>{operationLabel}</span>
@@ -124,7 +128,7 @@ export function Header() {
       {compact && pathname === "/" && (
         <label className={styles.compactSearch}>
           <Search size={17} aria-hidden="true" />
-          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" />
+          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?hints[hintIndex].slice(0,hintLength):"Buscar"} aria-label="Buscar no cardápio" />
           {catalogSearch && <button type="button" onClick={() => updateCatalogSearch("")} aria-label="Limpar busca"><X size={15}/></button>}
         </label>
       )}

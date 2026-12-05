@@ -18,7 +18,7 @@ import styles from "./page.module.css";
 import { LastOrderCard } from "@/components/home/LastOrderCard";
 import { CustomerExperiencePrompt } from "@/components/home/CustomerExperiencePrompt";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
-import { OrderTrackingInfoCard } from "@/components/home/OrderTrackingInfoCard";
+
 import { CATALOG_SEARCH_EVENT, rankCatalogProducts } from "@/lib/catalogSearch";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
@@ -90,6 +90,8 @@ export default function Home() {
   const deferredSearch = useDeferredValue(search);
   const [activeCategory, setActiveCategory] = useState<string>("todos");
   const [showAllOffers, setShowAllOffers] = useState(false);
+  const [offerIndex,setOfferIndex]=useState(0);
+  const offerRail=useRef<HTMLDivElement>(null);
   const [offersOpenRequest,setOffersOpenRequest] = useState(0);
   const [highlightOffers,setHighlightOffers] = useState(false);
   const offersScrollPending = useRef(false);
@@ -242,7 +244,7 @@ export default function Home() {
   const promoProducts = useMemo(
     () => products
       .filter((product) => visibleCategoryIds.has(product.category) && product.disponivel !== false && typeof product.oldPrice === "number" && product.oldPrice > product.price && (product.promoPlacement === "home_showcase" || (product.promoPlacement == null && product.isSuggestion === true)))
-      .sort((a, b) => (((b.oldPrice! - b.price) / b.oldPrice!) * 100) - (((a.oldPrice! - a.price) / a.oldPrice!) * 100))
+      .sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id))
       .slice(0, 6),
     [products, visibleCategoryIds],
   );
@@ -254,14 +256,14 @@ export default function Home() {
     const indexed=new Map(products.filter(product=>product.disponivel!==false&&
       typeof product.oldPrice==="number"&&product.oldPrice>product.price&&visibleCategoryIds.has(product.category))
       .map(product=>[product.id,product]));
-    return ids.map(id=>indexed.get(id)).filter((product):product is Product=>Boolean(product)).slice(0,12);
+    return ids.map(id=>indexed.get(id)).filter((product):product is Product=>Boolean(product)).sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id)).slice(0,12);
   },[campaign,products,promoProducts,visibleCategoryIds]);
   const renderShowcaseOffer=(product:Product,promoIndex:number,expanded:boolean)=>{
     const validDiscount=typeof product.oldPrice==="number"&&Number.isFinite(product.oldPrice)&&product.oldPrice>product.price;
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`}
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
-      <div className={styles.r104OfferImage}><CatalogImage src={product.image} alt="" sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0}/></div>
+      <div className={styles.r104OfferImage}><CatalogImage src={product.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0}/></div>
       <div className={styles.r104OfferContent}>
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{(campaign?.scopes.includes("offers") && campaign.badgeLabel)||"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
         <strong className={styles.r104OfferName}>{product.name}</strong>
@@ -273,9 +275,8 @@ export default function Home() {
 
   // V87 R1: uma indexação por render, sem filtragens/ordenações repetidas por categoria.
   const groupedProducts = useMemo(() => {
-    const exclusive=Boolean(campaign?.scopes.includes("offers")&&campaign.exclusiveShowcase);
-    const excludePromos=!search.trim() && (exclusive || activeCategory === "todos");
-    const promoIds=excludePromos?new Set((exclusive?showcaseProducts:promoProducts).map(product=>product.id)):null;
+    const excludePromos=!search.trim() && activeCategory === "todos";
+    const promoIds=excludePromos?new Set(showcaseProducts.map(product=>product.id)):null;
     const groups = new Map<string, Product[]>();
     for (const product of filtered) {
       if (promoIds?.has(product.id)) continue;
@@ -285,7 +286,7 @@ export default function Home() {
     }
     for (const group of groups.values()) group.sort(compareCatalogProducts);
     return groups;
-  }, [activeCategory, filtered, promoProducts, showcaseProducts, campaign, search]);
+  }, [activeCategory, filtered, showcaseProducts, search]);
 
   // R29: favoritos e recentes consultam indice local em O(1), sem novas consultas.
   const productById = useMemo(() => new Map(products.map(product => [product.id, product])), [products]);
@@ -355,7 +356,7 @@ export default function Home() {
       <main className={styles.content} id="dfl-family-catalog">
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
-        {shopStatus.mode === "platforms_pickup_only" && <div className={bannerEligible?styles.platformSeasonalSlot:undefined}><PlatformPickupNotice key={campaign?.id??"standard"} compact={bannerEligible} initiallyCollapsed={Boolean(campaign?.scopes.includes("home"))}/></div>}
+        {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen}/></div>}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
@@ -372,7 +373,7 @@ export default function Home() {
             <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
           </div>
         )}
-        {activeCategory === "todos" && !search.trim() && <OrderTrackingInfoCard />}
+        {/* O acompanhamento real já é exibido por ActiveOrderBanner; histórico permanece em Meus pedidos. */}
         {catalogLoading && <section className={styles.catalogSkeleton} aria-label="Carregando cardápio" aria-busy="true"><div className={styles.skeletonTitle}/><div className={styles.skeletonGrid}>{[0,1,2,3].map((item)=><div className={styles.skeletonCard} key={item}><i/><span/><b/></div>)}</div></section>}
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
           <section className={styles.promoShowcase} id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} aria-label="Ofertas da Família">
@@ -381,9 +382,10 @@ export default function Home() {
               <button type="button" data-dfl-campaign-expand="true" aria-expanded={showAllOffers} aria-controls="dfl-offers-products" className={styles.allOffersButton}
                 onClick={()=>setShowAllOffers(value=>!value)}>{showAllOffers?"Mostrar menos ofertas":`Ver todas as ${showcaseProducts.length} ofertas`}</button>
             </div>
-            <div id="dfl-offers-products" className={showAllOffers?styles.r104OffersExpanded:styles.r104OffersPreview}>
-              {(showAllOffers?showcaseProducts:showcaseProducts.slice(0,2)).map((product,index)=>renderShowcaseOffer(product,index,showAllOffers))}
+            <div id="dfl-offers-products" ref={offerRail} onScroll={()=>{const rail=offerRail.current;if(!rail||showAllOffers)return;const children=Array.from(rail.children) as HTMLElement[];let best=0;let distance=Infinity;for(let i=0;i<children.length;i++){const d=Math.abs(children[i].offsetLeft-children[0].offsetLeft-rail.scrollLeft);if(d<distance){distance=d;best=i;}}setOfferIndex(best);}} className={showAllOffers?styles.r104OffersExpanded:styles.r104OffersPreview}>
+              {showcaseProducts.map((product,index)=>renderShowcaseOffer(product,index,showAllOffers))}
             </div>
+            {!showAllOffers && showcaseProducts.length>1 && <div className={styles.offerPagination} aria-label="Posição das ofertas">{showcaseProducts.map((offer,i)=><button key={offer.id} type="button" aria-label={`Ver oferta ${i+1} de ${showcaseProducts.length}`} aria-current={offerIndex===i?"true":undefined} onClick={()=>{const rail=offerRail.current;const el=rail?.children[i] as HTMLElement|undefined;const first=rail?.children[0] as HTMLElement|undefined;if(rail&&el&&first)rail.scrollTo({left:el.offsetLeft-first.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}}><i/></button>)}</div>}
             {!showAllOffers && showcaseProducts.length>2 && <p className={styles.r104OffersHint}>Deslize para conhecer as ofertas ou toque em “Ver todas”.</p>}
           </section>
         )}

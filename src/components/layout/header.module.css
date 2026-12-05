@@ -81,3 +81,7 @@
 .header .compactSearch input::-webkit-search-cancel-button{-webkit-appearance:none}
 @media(max-width:760px){.header[data-compact="true"] .brandBlock{max-width:clamp(58px,21vw,130px)}.header[data-compact="true"] .compactSearch{min-width:72px}.header[data-compact="true"] .actions{gap:4px}}
 @media(prefers-reduced-motion:reduce){.header .compactSearch{transition:none}}
+
+/* Customer Experience: compact brand is intentional, never clipped. */
+.monogram{display:none}.brandBlock .status i{flex:none}.header .brandBlock{flex:1 1 auto}.header .actions{flex:0 0 auto}.header:not([data-compact=true]) .logo{white-space:normal;line-height:1.15}.header:not([data-compact=true]) .status{line-height:1.25}
+@media(max-width:760px){.header[data-compact=true] .brandBlock{flex:0 0 42px;max-width:42px;align-items:center;gap:3px}.header[data-compact=true] .logo{display:none}.header[data-compact=true] .monogram{display:grid;place-items:center;width:40px;height:36px;border-radius:10px;background:#191713;color:#ffca28;font-size:17px;font-weight:950;letter-spacing:-.05em}.header[data-compact=true] .status{display:flex;justify-content:center;font-size:0;gap:0}.header[data-compact=true] .status span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.header[data-compact=true] .compactSearch{min-width:0;flex:1;padding:0 7px}.header[data-compact=true] .compactSearch input{font-size:14px}.header[data-compact=true] .compactSearch>svg{flex:none;width:15px}.header[data-compact=true] .actions{gap:4px}.header[data-compact=true] .assistLauncher{display:none}}
