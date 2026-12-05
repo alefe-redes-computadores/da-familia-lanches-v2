@@ -8,7 +8,7 @@ export async function ensurePlatformReplyWebhook(host:string){
  const expected="https://bwggczkzsqcdeayyysmx.supabase.co/functions/v1/dfl-messaging-worker";
  if(!token||url!==expected){console.info("[platform-reply-setup] not_configured");return;}
  try{
-   const res=await fetch("https://bwggczkzsqcdeayyysmx.supabase.co/functions/v1/dfl-platforms-autoreply",{method:"POST",headers:{"content-type":"application/json","x-dfl-messaging-worker-token":token},body:JSON.stringify({action:"setup"}),cache:"no-store",signal:AbortSignal.timeout(9000),redirect:"error"});
+   const res=await fetch("https://bwggczkzsqcdeayyysmx.supabase.co/functions/v1/dfl-platforms-autoreply",{method:"POST",headers:{"content-type":"application/json","x-dfl-messaging-worker-token":token},body:JSON.stringify({action:"setup"}),cache:"no-store",signal:AbortSignal.timeout(24000),redirect:"error"});
    const data=await res.json();
    const codes=["ready","mode_off","existing_webhook_preserved","setup_unverified","provider_unavailable","wrong_instance","not_configured","schema_unavailable"];
    console.info("[platform-reply-setup]",codes.includes(data?.code)?data.code:"setup_unverified");

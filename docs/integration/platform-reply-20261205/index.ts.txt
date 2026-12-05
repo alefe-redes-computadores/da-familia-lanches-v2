@@ -25,11 +25,11 @@ export function parseEvent(body:unknown,now=Date.now()){
  if(!k.fromMe&&!["conversation","extendedTextMessage","imageMessage","videoMessage","audioMessage","documentMessage","stickerMessage","contactMessage","locationMessage","buttonsResponseMessage","listResponseMessage"].some(x=>Object.hasOwn(msg,x)))return null;
  return {jid,phone:jid.split("@")[0],id:k.id,fromMe:k.fromMe,at};
 }
-type Policy={ok:true;enabled:boolean;delaySeconds:0|10|30|180;revision:number;shift:string};
+type Policy={ok:true;enabled:boolean;delaySeconds:0|10|30;revision:number;shift:string};
 async function policy():Promise<Policy>{
  const r=await fetch(SITE,{headers:{"x-dfl-messaging-worker-token":workerToken()},signal:AbortSignal.timeout(4500),redirect:"error",cache:"no-store"});
  const p=obj(await r.json());
- if(!r.ok||p.ok!==true||typeof p.enabled!=="boolean"||![0,10,30,180].includes(p.delaySeconds)||!Number.isFinite(p.revision)||!/^\d{4}-\d{2}-\d{2}$/.test(p.shift))throw Error("POLICY_UNAVAILABLE");
+ if(!r.ok||p.ok!==true||typeof p.enabled!=="boolean"||![0,10,30].includes(p.delaySeconds)||!Number.isFinite(p.revision)||!/^\d{4}-\d{2}-\d{2}$/.test(p.shift))throw Error("POLICY_UNAVAILABLE");
  return p as Policy;
 }
 async function provider(path:string,body?:unknown){
@@ -43,12 +43,13 @@ async function provider(path:string,body?:unknown){
 }
 function webhookConfig(raw:unknown){const p=obj(raw);return Object.hasOwn(p,"webhook")?obj(p.webhook):p;}
 export function existingWebhookDecision(raw:unknown,hook:string,secret:string){
+ if(raw===null||(Object.hasOwn(obj(raw),"webhook")&&obj(raw).webhook===null))return "empty";
  const w=webhookConfig(raw);
  const events=Array.isArray(w.events)?w.events:[];
  const ready=w.enabled===true&&w.url===hook&&(w.webhookByEvents??w.byEvents)===false&&(w.webhookBase64??w.base64)===false&&events.includes("MESSAGES_UPSERT")&&events.includes("SEND_MESSAGE")&&obj(w.headers)["x-dfl-platform-hook"]===secret;
  if(ready)return "ready";
  // Never replace a foreign or previously configured webhook, even disabled.
- if(w.enabled===false&&(w.url===""||w.url===null)&&events.length===0)return "empty";
+ if(w.enabled===false&&(w.url===""||w.url===null||w.url===undefined)&&(w.events===undefined||w.events===null||Array.isArray(w.events))&&events.length===0)return "empty";
  return "existing_webhook_preserved";
 }
 async function setup(){
@@ -86,7 +87,7 @@ export function historyAllows(raw:unknown,event:Event){
   const at=Number(r.messageTimestamp)*1000;
   if(!Number.isFinite(at)||at<=0)return false;
   if(k.id===event.id&&!k.fromMe)found=true;
-  if(k.fromMe&&at>=event.at)return false;
+  if(k.fromMe&&at>=event.at-120_000)return false;
  }
  return found;
 }
@@ -103,12 +104,13 @@ async function finish(event:Event,p:Policy,contact:string){
   // Last independent policy and human history check after the claim.
   const last=await policy();
   if(!last.enabled||last.revision!==p.revision||last.shift!==p.shift||!historyAllows(await provider("/chat/findMessages",{where:{key:{remoteJid:event.jid}},page:1,offset:100}),event)){await mark(contact,p.shift,"claimed","suppressed");return;}
+  if(!await mark(contact,p.shift,"claimed","sending"))return;
   try{
    const sent=await provider("/message/sendText",{number:event.phone,text:MESSAGE,linkPreview:false,delay:0});
    const k=obj(obj(sent).key);
-   await mark(contact,p.shift,"claimed",typeof k.id==="string"&&k.id&&k.fromMe===true?"sent":"uncertain");
-  }catch{await mark(contact,p.shift,"claimed","uncertain");}
- }catch{try{await mark(contact,p.shift,"pending","suppressed");await mark(contact,p.shift,"claimed","uncertain");}catch{}}
+   await mark(contact,p.shift,"sending",typeof k.id==="string"&&k.id&&k.fromMe===true?"sent":"uncertain");
+  }catch{await mark(contact,p.shift,"sending","uncertain");}
+ }catch{try{await mark(contact,p.shift,"pending","suppressed");await mark(contact,p.shift,"claimed","suppressed");await mark(contact,p.shift,"sending","uncertain");}catch{}}
 }
 export async function handler(req:Request){
  if(req.method!=="POST"||!workerToken()||workerToken().length<24)return response("unauthorized",401);
@@ -125,7 +127,7 @@ export async function handler(req:Request){
   const contact=await hash("contact:"+event.phone);
   if(event.fromMe){
    // An outgoing message only cancels an already pending reply; it never initiates one.
-   const cancel=await db.from(TABLE).update({state:"suppressed",updated_at:stamp(Date.now())}).eq("contact_hash",contact).eq("shift",p.shift).eq("state","pending").lte("received_at",stamp(event.at));
+   const cancel=await db.from(TABLE).update({state:"suppressed",updated_at:stamp(Date.now())}).eq("contact_hash",contact).eq("shift",p.shift).in("state",["pending","claimed"]).lte("received_at",stamp(event.at));
    if(cancel.error)return response("ledger_unavailable",503);
    return response("outgoing_ignored");
   }
