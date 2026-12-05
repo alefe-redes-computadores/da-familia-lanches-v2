@@ -82,4 +82,5 @@ check('Arquivos editados TypeScript/TSX sem erro de sintaxe',()=>{
   assert.equal(ast.parseDiagnostics.length,0,p);
  }
 });
+check('Natal e outras campanhas de ofertas podem renderizar banner; imagem opcional com fallback',()=>{const eligibility=home.match(/const bannerEligible = ([^;]+);/)?.[1]||'';assert(eligibility.includes('campaignMatchesCatalogOffer'));assert(!eligibility.includes('destination ==='));assert(banner.includes('natal-da-familia-2026'));assert(banner.includes('exhausted?fallback'));assert(banner.includes('scrollBehavior()'));});
 console.log('DFL R104 CORRETIVA PREMIUM — '+n+' contratos aprovados; sem chamadas reais ao Firebase.');
