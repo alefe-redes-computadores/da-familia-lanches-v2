@@ -5,7 +5,7 @@ const PROJECT="https://bwggczkzsqcdeayyysmx.supabase.co";
 const SITE="https://dafamilialanches.vercel.app/api/integration/platform-reply-policy";
 const HOOK=PROJECT+"/functions/v1/dfl-platforms-autoreply";
 const TABLE="dfl_platform_reply_v1";
-const MESSAGE="🍔 *Olá! Seja bem-vindo à Da Família Lanches!*\n\nHoje nossas entregas estão sendo realizadas exclusivamente pelas plataformas parceiras.\n\n🛍️ *Quer pedir para retirada no balcão?*\nMonte seu pedido em nosso site:\nhttps://dafamilialanches.vercel.app\n\n🛵 *Prefere receber em casa?*\n\n🟡 *99Food*\n• Da Família Lanches\nhttps://oia.99app.com/dlp9/dR7KYG\n• Da Família Lanches Premium\nhttps://oia.99app.com/dlp9/4K0zJq\n\n💛 *Keeta*\n• Da Família Lanches\nhttps://url-eu.mykeeta.com/holO5cUz\n\nObrigado pela preferência! ❤️";
+const MESSAGE="🍔 *Olá! Seja bem-vindo à Da Família Lanches!*\n\nHoje nossas entregas estão sendo realizadas exclusivamente pelas plataformas parceiras.\n\n🛍️ *Quer pedir para retirada no balcão?*\nMonte seu pedido em nosso site:\nhttps://dafamilialanches.vercel.app\n\n🛵 *Prefere receber em casa?*\n\n🟡 *99Food*\n• Da Família Lanches\nhttps://oia.99app.com/dlp9/4K0zJq\n• Da Família Lanches Premium\nhttps://oia.99app.com/dlp9/dR7KYG\n\n💛 *Keeta*\n• Da Família Lanches\nhttps://url-eu.mykeeta.com/holO5cUz\n\nObrigado pela preferência! ❤️";
 const db=createClient(PROJECT,env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
 const workerToken=()=>env("DFL_MESSAGING_WORKER_TOKEN");
 function equal(a:string,b:string){if(!a||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
@@ -25,11 +25,11 @@ export function parseEvent(body:unknown,now=Date.now()){
  if(!k.fromMe&&!["conversation","extendedTextMessage","imageMessage","videoMessage","audioMessage","documentMessage","stickerMessage","contactMessage","locationMessage","buttonsResponseMessage","listResponseMessage"].some(x=>Object.hasOwn(msg,x)))return null;
  return {jid,phone:jid.split("@")[0],id:k.id,fromMe:k.fromMe,at};
 }
-type Policy={ok:true;enabled:boolean;delaySeconds:0|10|30;revision:number;shift:string};
+type Policy={ok:true;scheduleVerified:true;enabled:boolean;delaySeconds:0|10|30;revision:number;shift:string};
 async function policy():Promise<Policy>{
  const r=await fetch(SITE,{headers:{"x-dfl-messaging-worker-token":workerToken()},signal:AbortSignal.timeout(4500),redirect:"error",cache:"no-store"});
  const p=obj(await r.json());
- if(!r.ok||p.ok!==true||typeof p.enabled!=="boolean"||![0,10,30].includes(p.delaySeconds)||!Number.isFinite(p.revision)||!/^\d{4}-\d{2}-\d{2}$/.test(p.shift))throw Error("POLICY_UNAVAILABLE");
+ if(!r.ok||p.ok!==true||p.scheduleVerified!==true||typeof p.enabled!=="boolean"||![0,10,30].includes(p.delaySeconds)||!Number.isFinite(p.revision)||!/^\d{4}-\d{2}-\d{2}$/.test(p.shift))throw Error("POLICY_UNAVAILABLE");
  return p as Policy;
 }
 async function provider(path:string,body?:unknown){

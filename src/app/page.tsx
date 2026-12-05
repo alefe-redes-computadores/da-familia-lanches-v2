@@ -303,7 +303,7 @@ export default function Home() {
     openModal("product-details", product);
   };
 
-  const bannerEligible = Boolean(campaign && campaign.scopes.includes("home") && !catalogLoading && !catalogError && !search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products) && campaign.destination === "url");
+  const bannerEligible = Boolean(campaign && campaign.scopes.includes("home") && !catalogLoading && !catalogError && !search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products));
 
   return (
     <div className={styles.page} data-dfl-campaign-home="true">
@@ -355,7 +355,7 @@ export default function Home() {
       <main className={styles.content} id="dfl-family-catalog">
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
-        {shopStatus.mode === "platforms_pickup_only" && <PlatformPickupNotice />}
+        {shopStatus.mode === "platforms_pickup_only" && <div className={bannerEligible?styles.platformSeasonalSlot:undefined}><PlatformPickupNotice key={campaign?.id??"standard"} compact={bannerEligible} initiallyCollapsed={Boolean(campaign?.scopes.includes("home"))}/></div>}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>

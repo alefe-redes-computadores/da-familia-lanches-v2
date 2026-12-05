@@ -115,7 +115,7 @@ export function VisualCampaignsAdmin(){
    const payload=await response.json() as {ok?:boolean;url?:string;error?:string;redundancy?:string};
    if(!response.ok||!payload.ok||!payload.url)throw Error(payload.error||"CAMPAIGN_UPLOAD_FAILED");
    patch(variant==="desktop"?{bannerDesktop:payload.url}:{bannerMobile:payload.url});
-   setNotice(`Imagem ${variant==="desktop"?"horizontal":"mobile"} otimizada e enviada. ${payload.redundancy==="verified"?"Duas cópias verificadas.":"Cópia R2 ainda não certificada."} Clique em Salvar campanhas para publicar o vínculo.`);
+   setNotice(`Imagem ${variant==="desktop"?"horizontal":"mobile"} otimizada e enviada. ${payload.redundancy==="verified"?"Duas cópias verificadas.":"Cópia R2 ainda não certificada."} Clique em Salvar e publicar para publicar o vínculo.`);
   }catch(error){setNotice(`Falha no envio: ${error instanceof Error?error.message:"erro inesperado"}. O banner anterior foi preservado.`);}
   finally{setUploading(null)};
  };
@@ -127,12 +127,12 @@ export function VisualCampaignsAdmin(){
  return <section className={styles.root}>
    <div className={styles.hero}><div className={styles.heroIcon}><Sparkles size={24}/></div><div><span>MARKETING VISUAL • SEM ALTERAR CHECKOUT</span><h3>Central de Campanhas</h3><p>Crie, programe, duplique e personalize a identidade do site sem mexer no código. Até 20 campanhas.</p></div></div>
    <div className={styles.statusBar}><span>Hoje em Brasília: <strong>{brazilDate().split("-").reverse().join("/")}</strong></span><span>Tema após salvar: <strong>{active?.publicName||"Identidade padrão DFL"}</strong></span></div>
-   {dirty&&loaded&&<p className={styles.notice} role="status">Alterações não salvas: o site público só muda depois que você tocar em Salvar campanhas.</p>}
+   {dirty&&loaded&&<p className={styles.notice} role="status">Alterações não salvas: o site público só muda depois que você tocar em Salvar e publicar.</p>}
    <button type="button" className={styles.advancedToggle} onClick={()=>{setItems(prev=>prev.map(c=>c.status==="active"||c.status==="scheduled"?{...c,status:"paused"}:c));setNotice("Todas as campanhas foram pausadas no rascunho. Salve para restaurar o tema padrão no site.")}} disabled={!loaded||busy||!items.some(c=>c.status==="active"||c.status==="scheduled")}><RotateCcw size={16}/> Pausar campanhas e restaurar tema padrão</button>
    <div className={styles.listHead}><strong>Campanhas cadastradas</strong><button type="button" disabled={!loaded||items.length>=20||busy} onClick={add}><Plus size={15}/> Nova campanha</button></div>
    <div className={styles.campaignList}>{items.map(c=><button key={c.id} type="button" data-active={selected.id===c.id} onClick={()=>setSelectedId(c.id)}><strong>{c.name}</strong><small>{campaignStatusLabel(c)} · {c.startsOn.split("-").reverse().join("/")} – {c.endsOn.split("-").reverse().join("/")}</small></button>)}</div>
    <div className={styles.editHead}><div><span>EDITOR DE CAMPANHA</span><h4>{selected.name}</h4></div><button type="button" onClick={duplicate} disabled={!loaded||items.length>=20||busy}><Copy size={15}/> Duplicar</button></div>
-   <div className={styles.statusChoices} role="group" aria-label="Situação da campanha">{(["draft","scheduled","active","paused"] as const).map(st=><button type="button" key={st} data-active={selected.status===st} onClick={()=>patch({status:st})}>{st==="draft"?"Rascunho":st==="scheduled"?"Agendar":st==="active"?"Ativar":"Pausar"}</button>)}</div>
+   <div className={styles.statusChoices} role="group" aria-label="Situação da campanha">{(["draft","scheduled","active","paused"] as const).map(st=><button type="button" key={st} data-active={selected.status===st} onClick={()=>patch({status:st})}>{st==="draft"?"Rascunho":st==="scheduled"?"Agendar":st==="active"?"Ativar ao salvar":"Pausar"}</button>)}</div>
    <div className={styles.formGrid}>
      <label>Nome interno<input value={selected.name} maxLength={90} onChange={e=>patch({name:e.target.value})}/></label>
      <label>Nome público<input value={selected.publicName} maxLength={100} onChange={e=>patch({publicName:e.target.value})}/></label>
@@ -191,7 +191,7 @@ export function VisualCampaignsAdmin(){
      <button type="button" className={styles.restore} onClick={()=>{const preset=DEFAULT_VISUAL_CAMPAIGNS.find(x=>x.id===selected.id);if(preset)patch({...preset,palette:{...preset.palette},scopes:[...preset.scopes]})}} disabled={!DEFAULT_VISUAL_CAMPAIGNS.some(x=>x.id===selected.id)}><RotateCcw size={16}/> Restaurar modelo original desta campanha</button>
    </div>}
    {notice&&<p className={styles.notice} role="status">{notice}</p>}
-   <div className={styles.publishBar}><div><strong>{loaded?"Publicação segura":"Carregamento pendente"}</strong><small>{items.length} campanha(s) · nenhuma alteração em pedidos, preços ou regras comerciais</small></div><button type="button" disabled={!loaded||busy||!!uploading||!contrastOk||!isDateISO(selected.startsOn)||!isDateISO(selected.endsOn)||selected.endsOn<selected.startsOn} onClick={()=>void save()}><Save size={18}/>{busy?"Salvando na nuvem…":"Salvar campanhas"}</button></div>
+   <div className={styles.publishBar}><div><strong>{loaded?"Publicação segura":"Carregamento pendente"}</strong><small>{items.length} campanha(s) · nenhuma alteração em pedidos, preços ou regras comerciais</small></div><button type="button" disabled={!loaded||busy||!!uploading||!contrastOk||!isDateISO(selected.startsOn)||!isDateISO(selected.endsOn)||selected.endsOn<selected.startsOn} onClick={()=>void save()}><Save size={18}/>{busy?"Salvando na nuvem…":"Salvar e publicar"}</button></div>
    {datePicker&&<DateDialog key={`${datePicker}-${selectedId}`} value={selected[datePicker]} label={datePicker==="startsOn"?"Data de início":"Data de término"} onPick={v=>patch({[datePicker]:v})} onClose={()=>setDatePicker(null)}/>}
    {colorPicker&&<ColorDialog key={`${colorPicker}-${selectedId}`} name={COLOR_FIELDS.find(c=>c.key===colorPicker)?.title||"Cor"} value={selected.palette[colorPicker]} onPick={v=>setPalette(colorPicker,v)} onClose={()=>setColorPicker(null)}/>}
  </section>;

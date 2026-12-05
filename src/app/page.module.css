@@ -482,3 +482,6 @@
 @media(max-width:699px){.page .r104OfferCardPreview{flex:0 0 min(82vw,320px);min-height:126px;scroll-snap-align:start}.page .r104OfferImage{flex-basis:100px;width:100px;min-height:104px}.page .promoShowcase{padding:13px 12px}.page .promoShowcaseHead{gap:8px}.page .r104OffersHint{margin-top:2px}.page .closedNotice{display:block}.page .closedNotice span{display:block;margin-top:2px}}
 @media(max-width:360px){.page .r104OfferCardPreview{flex-basis:calc(100% - 20px)}.page .r104OfferImage{flex-basis:90px;width:90px}}
 @media(prefers-reduced-motion:reduce){.page .r104OfferCard{transition:none}}
+
+/* Natal + retirada: aviso operacional prioritário e compacto. */
+.platformSeasonalSlot{margin-bottom:10px;min-width:0}
