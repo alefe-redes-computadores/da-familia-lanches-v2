@@ -1,4 +1,4 @@
-export type StoreMode="auto"|"force_open"|"force_closed"|"test_open";
+export type StoreMode="auto"|"force_open"|"force_closed"|"test_open"|"platforms_pickup_only";
 export type DayKey="sun"|"mon"|"tue"|"wed"|"thu"|"fri"|"sat";
 export type DaySchedule={enabled:boolean;open:string;close:string};
 export type StoreException={date:string;closed:boolean;open?:string;close?:string;label?:string};
@@ -26,7 +26,7 @@ export function normalizeStoreSettings(raw:unknown):StoreSettings{
  const exceptions=Array.isArray(o.exceptions)?o.exceptions.flatMap((v):StoreException[]=>{if(!v||typeof v!=="object")return[];const e=v as Record<string,unknown>;
   if(typeof e.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(e.date))return[];
   return[{date:e.date,closed:e.closed===true,...(time(e.open)?{open:e.open}:{}),...(time(e.close)?{close:e.close}:{}),...(typeof e.label==="string"?{label:e.label.trim()}:{})}]}):[];
- const mode: StoreMode = o.mode==="force_open"||o.mode==="force_closed"||o.mode==="test_open"||o.mode==="auto"?o.mode:(typeof o.isOpen==="boolean"?(o.isOpen?"force_open":"force_closed"):"auto");
+ const mode: StoreMode = o.mode==="force_open"||o.mode==="force_closed"||o.mode==="test_open"||o.mode==="platforms_pickup_only"||o.mode==="auto"?o.mode:(typeof o.isOpen==="boolean"?(o.isOpen?"force_open":"force_closed"):"auto");
  const testAllowedEmails=Array.isArray(o.testAllowedEmails)?[...new Set(o.testAllowedEmails.map(v=>String(v??"").trim().toLowerCase()).filter(v=>v&&v.includes("@")))]:[];
  return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails};
 }
@@ -39,7 +39,7 @@ function nextOpen(s:StoreSettings,now:Date){const current=parts(now,s.timezone);
 export function evaluateStoreStatus(s:StoreSettings,now=new Date()){
  if(s.mode==="force_open")return{isOpen:true,message:"Aberto agora",mode:s.mode,source:"manual" as const};
  if(s.mode==="force_closed")return{isOpen:false,message:"Fechado temporariamente",mode:s.mode,source:"manual" as const};
- if(s.mode==="test_open")return{isOpen:false,message:"Loja em manutenção • agendamento disponível",mode:s.mode,source:"manual" as const};
+ if(s.mode==="test_open")return{isOpen:false,message:"Loja em manutenção • pedidos indisponíveis",mode:s.mode,source:"manual" as const};
  const p=parts(now,s.timezone),ex=s.exceptions.find(e=>e.date===p.date);
  if(ex?.closed)return{isOpen:false,message:ex.label||"Fechado excepcionalmente",nextOpenLabel:nextOpen(s,now),mode:s.mode,source:"exception" as const};
  const d=s.schedule[p.day],open=ex?.open??d.open,close=ex?.close??d.close,enabled=ex?.open&&ex?.close?true:d.enabled;
@@ -56,7 +56,7 @@ export function evaluateStoreStatus(s:StoreSettings,now=new Date()){
  const isOpen=openFromToday||openFromYesterday,next=isOpen?undefined:nextOpen(s,now);
  const nextCloseLabel=isOpen ? (openFromYesterday?`hoje às ${prevClose}`:
      closeMin<=openMin?`amanhã às ${close}`:`hoje às ${close}`) : undefined;
- return{isOpen,message:isOpen?"Aberto agora":`Fechado${next?` • ${next}`:""}`,nextOpenLabel:next,nextCloseLabel,mode:s.mode,source:ex?"exception" as const:"schedule" as const};
+ return{isOpen,message:isOpen?(s.mode==="platforms_pickup_only"?"Aberto · somente retirada":"Aberto agora"):`Fechado${next?` • ${next}`:""}${s.mode==="platforms_pickup_only"?" · somente retirada":""}`,nextOpenLabel:next,nextCloseLabel,mode:s.mode,source:ex?"exception" as const:"schedule" as const};
 }
 
 export function canPlaceImmediateTestOrder(settings:StoreSettings,email:unknown){

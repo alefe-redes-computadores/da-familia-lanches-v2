@@ -228,6 +228,9 @@ export async function POST(request: NextRequest) {
       // um pedido ja gravado pode ser recuperado mesmo depois que a loja fecha.
       const storeSnap = await tx.get(adminDb.doc("settings/loja"));
       const authoritativeStore = normalizeStoreSettings(storeSnap.exists ? storeSnap.data() : {});
+      // Preserve idempotent recovery above; reject new orders before any commercial writes.
+      if (authoritativeStore.mode === "test_open" && (incoming.isAgendamento === true || !canPlaceImmediateTestOrder(authoritativeStore, decoded?.email))) throw new Error("STORE_MAINTENANCE");
+      if (authoritativeStore.mode === "platforms_pickup_only" && incoming.tipoEntrega !== "pickup") throw new Error("STORE_PICKUP_ONLY");
       const mayOrderImmediately = evaluateStoreStatus(authoritativeStore).isOpen ||
         canPlaceImmediateTestOrder(authoritativeStore, decoded?.email);
       if (incoming.isAgendamento !== true && !mayOrderImmediately) {
@@ -525,7 +528,7 @@ export async function POST(request: NextRequest) {
     const rawCode = String((error && typeof error === "object" && "code" in error) ? (error as { code?: unknown }).code ?? "" : "").toLowerCase();
     const original = error instanceof Error ? error.message : "ORDER_FAILED";
     const message = rawCode.includes("resource-exhausted") || rawCode === "8" || /quota|resource exhausted/i.test(original) ? "SERVICE_BUSY" : rawCode.includes("permission-denied") || rawCode === "7" ? "SERVICE_CONFIG" : rawCode.includes("unavailable") || rawCode === "14" ? "SERVICE_UNAVAILABLE" : original;
-    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
+    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
     if (!known) console.error("[orders/create] exception_category", {
       traceId: trace.id,
       failureKind: safeOrderFailureKind(error),

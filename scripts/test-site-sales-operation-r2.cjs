@@ -9,6 +9,7 @@ const code=ts.transpileModule(policy,{fileName:'storeSchedule.ts',reportDiagnost
 assert.equal((code.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
 const sandboxModule={exports:{}};new Function('require','module','exports',code.outputText)(require,sandboxModule,sandboxModule.exports);
 const {normalizeStoreSettings:normalize,evaluateStoreStatus:status,canPlaceImmediateTestOrder:access}=sandboxModule.exports;
+const scheduleModule={exports:{}};new Function("module","exports",ts.transpileModule(read("src/lib/orderSchedulePolicy.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(scheduleModule,scheduleModule.exports);
 let passed=0;const check=(name,fn)=>{fn();passed++;console.log('✓',name)};
 check('Fechamento manual SEMPRE fecha pedidos imediatos',()=>{
  assert.equal(status(normalize({mode:'force_closed'}),new Date('2026-10-25T22:00:00.000Z')).isOpen,false);
@@ -33,6 +34,18 @@ check('Email permitido SOMENTE em modo teste e com correspondencia exata',()=>{
 check('Excecao de feriado ou manutencao fecha mesmo no horario comercial',()=>{
  const cfg=normalize({mode:'auto',exceptions:[{date:'2026-10-25',closed:true,label:'Fechado'}]});
  assert.equal(status(cfg,new Date('2026-10-25T22:00:00.000Z')).isOpen,false);
+});
+check('Plataformas segue agenda e mantem modo',()=>{
+ const cfg=normalize({mode:'platforms_pickup_only'});
+ assert.equal(cfg.mode,'platforms_pickup_only');
+ assert.equal(status(cfg,new Date('2026-10-25T22:00:00Z')).isOpen,true);
+ assert.equal(status(cfg,new Date('2026-10-26T22:00:00Z')).isOpen,false);
+});
+check('Manutencao sem vagas; plataformas permite agenda de retirada',()=>{
+ const config={enabled:true,intervalMinutes:30,defaultCapacity:5,leadMinutes:0,enabledTimes:[],capacityByTime:{}};
+ const now=new Date('2026-10-25T20:00:00Z');
+ assert.equal(scheduleModule.exports.buildOrderScheduleCandidates(config,normalize({mode:'test_open'}),now).length,0);
+ assert.ok(scheduleModule.exports.buildOrderScheduleCandidates(config,normalize({mode:'platforms_pickup_only'}),now).length>0);
 });
 const route=read('src/app/api/orders/route.ts');
 const checkout=read('src/components/ui/CheckoutModal.tsx');
