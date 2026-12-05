@@ -17,7 +17,7 @@ const {chromium}=require(path.join(deps,'playwright')),esbuild=require(path.join
    const button=panel.getByRole('button',{name:/Prefere receber em casa/});
    if(kind==='checkout'){assert.equal(await button.getAttribute('aria-expanded'),'false');assert.equal(await panel.getByRole('link').count(),0);await button.click();}
    assert.equal(await panel.getByRole('link').count(),3);
-   for(const [name,url] of [['Pedir no 99Food: Da Família Lanches','https://oia.99app.com/dlp9/dR7KYG'],['Pedir no 99Food: Da Família Lanches Premium','https://oia.99app.com/dlp9/4K0zJq'],['Pedir na Keeta: Da Família Lanches','https://url-eu.mykeeta.com/holO5cUz']]){
+   for(const [name,url] of [['Pedir no 99Food: Da Família Lanches','https://oia.99app.com/dlp9/4K0zJq'],['Pedir no 99Food: Da Família Lanches Premium','https://oia.99app.com/dlp9/dR7KYG'],['Pedir na Keeta: Da Família Lanches','https://url-eu.mykeeta.com/holO5cUz']]){
       const a=panel.getByRole('link',{name,exact:true});assert.equal(await a.getAttribute('href'),url);assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.boundingBox()).height>=44);
    }
    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no internal horizontal overflow '+width+' '+kind);

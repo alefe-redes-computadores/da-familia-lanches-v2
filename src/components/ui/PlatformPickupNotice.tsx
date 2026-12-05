@@ -3,8 +3,8 @@ import { useId, useState } from "react";
 import { ShoppingBag, Bike, ArrowUpRight, ChevronDown, MapPin } from "lucide-react";
 import styles from "./PlatformPickupNotice.module.css";
 const stores99=[
- {name:"Da Família Lanches",url:"https://oia.99app.com/dlp9/dR7KYG"},
- {name:"Da Família Lanches Premium",url:"https://oia.99app.com/dlp9/4K0zJq"},
+ {name:"Da Família Lanches",url:"https://oia.99app.com/dlp9/4K0zJq"},
+ {name:"Da Família Lanches Premium",url:"https://oia.99app.com/dlp9/dR7KYG"},
 ];
 export function PlatformPickupNotice({compact=false,initiallyCollapsed=false}:{compact?:boolean;initiallyCollapsed?:boolean}){
  const [expanded,setExpanded]=useState(!initiallyCollapsed);

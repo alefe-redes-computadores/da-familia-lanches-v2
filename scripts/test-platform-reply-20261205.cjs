@@ -5,13 +5,23 @@ function load(path,imports={},globals={}){
  assert.equal(out.diagnostics.filter(x=>x.category===ts.DiagnosticCategory.Error).length,0,path);
  const m={exports:{}};new Function('require','module','exports',...Object.keys(globals),out.outputText)(k=>Object.hasOwn(imports,k)?imports[k]:require(k),m,m.exports,...Object.values(globals));return m.exports;
 }
-const {platformReplyPolicy,PLATFORM_REPLY_MESSAGE}=load('src/lib/platformReplyPolicy.ts');
+const scheduleLib=load('src/lib/storeSchedule.ts');
+const {platformReplyPolicy,PLATFORM_REPLY_MESSAGE}=load('src/lib/platformReplyPolicy.ts',{'./storeSchedule':scheduleLib});
+const schedule=structuredClone(scheduleLib.DEFAULT_STORE_SETTINGS.schedule);schedule.sat.close='02:00';
 const now=Date.parse('2026-12-06T04:00:00Z');
-const p=platformReplyPolicy({mode:'platforms_pickup_only'},10,now);assert.deepEqual(p,{enabled:true,delaySeconds:10,revision:10,shift:'2026-12-05'});
+const p=platformReplyPolicy({schedule,mode:'platforms_pickup_only'},10,now);assert.deepEqual(p,{enabled:true,delaySeconds:10,revision:10,shift:'2026-12-05',scheduleVerified:true});
 for(const mode of ['auto','force_open','force_closed','test_open'])assert.equal(platformReplyPolicy({mode},10,now).enabled,false);
-assert.equal(platformReplyPolicy({mode:'platforms_pickup_only',platformReplyEnabled:false},10,now).enabled,false);
-for(const delay of [0,10,30])assert.equal(platformReplyPolicy({mode:'platforms_pickup_only',platformReplyDelaySeconds:delay},10,now).delaySeconds,delay);
-assert.equal(platformReplyPolicy({mode:'platforms_pickup_only',platformReplyDelaySeconds:-1},10,now).delaySeconds,10);
+assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only',platformReplyEnabled:false},10,now).enabled,false);
+for(const delay of [0,10,30])assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only',platformReplyDelaySeconds:delay},10,now).delaySeconds,delay);
+assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only',platformReplyDelaySeconds:-1},10,now).delaySeconds,10);
+assert.equal(platformReplyPolicy({mode:'platforms_pickup_only'},10,now).enabled,false);
+for(const date of ['2026-12-05T20:59:59Z','2026-12-06T05:00:00Z','2026-12-07T22:00:00Z'])assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only'},10,Date.parse(date)).enabled,false,date);
+assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only'},10,Date.parse('2026-12-05T21:00:00Z')).enabled,true);
+assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only',exceptions:[{date:'2026-12-05',closed:true}]},10,Date.parse('2026-12-05T22:00:00Z')).enabled,false);
+assert.equal(platformReplyPolicy({schedule,mode:'platforms_pickup_only',exceptions:[{date:'2026-12-07',closed:false,open:'18:00',close:'23:00'}]},10,Date.parse('2026-12-07T22:00:00Z')).enabled,true);
+assert.ok(PLATFORM_REPLY_MESSAGE.includes("• Da Família Lanches\nhttps://oia.99app.com/dlp9/4K0zJq"));
+assert.ok(PLATFORM_REPLY_MESSAGE.includes("• Da Família Lanches Premium\nhttps://oia.99app.com/dlp9/dR7KYG"));
+console.log('PLATFORM_REPLY_SCHEDULE_PASS: opening/closing, overnight, disabled weekday, exceptions, absent agenda, exact corrected store URLs');
 const edgePath='docs/integration/platform-reply-20261205/index.ts.txt',code=fs.readFileSync(edgePath,'utf8');
 const x=load(edgePath,{'npm:@supabase/supabase-js@2.75.0':{createClient:()=>({})}},{Deno:{env:{get:()=>''},serve:()=>{}},EdgeRuntime:{waitUntil:()=>{throw Error('unexpected send')}}});
 const jid='5534999999275@s.whatsapp.net',event={instance:'dfl-clientes',event:'messages.upsert',data:{key:{remoteJid:jid,id:'fake1',fromMe:false},messageTimestamp:now/1000,message:{conversation:'Oi'}}};
@@ -60,7 +70,7 @@ console.log('PLATFORM_REPLY_POLICY_PASS: shift, mode, 3 delays, stale/foreign/gr
  const eventByPhone=new Map();
  const fakeFetch=async(url,opts={})=>{
    const u=new URL(url);
-   if(u.hostname==='dafamilialanches.vercel.app'){assert.equal(opts.headers['x-dfl-messaging-worker-token'],fakeToken);return Response.json({ok:true,enabled:mode,delaySeconds:replyDelay,revision:rev,shift:'2026-12-05'});}
+   if(u.hostname==='dafamilialanches.vercel.app'){assert.equal(opts.headers['x-dfl-messaging-worker-token'],fakeToken);return Response.json({ok:true,enabled:mode,scheduleVerified:true,delaySeconds:replyDelay,revision:rev,shift:'2026-12-05'});}
    assert.equal(u.hostname,'provider.invalid');assert.equal(opts.headers.apikey,'synthetic-key');calls.push(u.pathname);
    if(u.pathname==='/webhook/find/dfl-clientes')return Response.json(webhook);
    if(u.pathname==='/webhook/set/dfl-clientes'){webhook=JSON.parse(opts.body).webhook;return Response.json({ok:true});}
