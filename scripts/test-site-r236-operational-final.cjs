@@ -70,7 +70,7 @@ check('checkout conserva tratamento de confirmacao incerta',checkout.includes('o
 check('etiqueta OFERTA e somente fallback quando campanha nao carregou',home.includes('campaign.badgeLabel')&&home.includes('||"OFERTA"'));
 check('campanha e lida pelo browser, sem prometer identidade antes de carregar',provider.includes('useState<VisualCampaign[]>([])')&&provider.includes('fetch("/api/public/visual-campaigns"'));
 check('campanha nao cria leituras Firestore no componente',!/(?:getDoc|onSnapshot|runTransaction)\s*\(/.test(provider));
-check('vitrine conserva seis ofertas e preview compacto',home.includes('.slice(0, 6)')&&home.includes('showcaseProducts.slice(0,2)'));
+check('vitrine conserva seis ofertas e preview compacto',home.includes('.slice(0, 6)')&&home.includes('showcaseProducts.map((product,index)=>renderShowcaseOffer'));
 const details=read('src/components/ui/ProductDetailsModal.tsx');
 const cart=read('src/store/cart.store.ts');
 const cartView=read('src/components/ui/CartModal.tsx');

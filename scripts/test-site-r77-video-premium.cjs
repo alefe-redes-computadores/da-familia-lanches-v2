@@ -22,7 +22,7 @@ ok(banner.includes('if(campaign.destination==="offers")') && banner.includes('df
 ok(bannerCss.includes('.collapseToggle') && bannerCss.includes('wrap[data-collapsed="true"]'), 'controle de campanha com estilo responsivo');
 ok(homeCss.includes('.page .r104OfferCard{background:linear-gradient') && homeCss.includes('.r104OffersPreview::-webkit-scrollbar'), 'vitrine dark e rolagem limpa');
 ok(home.includes('rankCatalogProducts(eligible, search)') && home.includes('R20_SEARCH_HINTS'), 'busca e placeholder progressivo preservados');
-ok(home.includes('showcaseProducts.length > 0') && home.includes('<OrderTrackingInfoCard />'), 'home preserva fontes de dados e chamada do card');
+ok(home.includes('showcaseProducts.length > 0') && home.includes('<ActiveOrderBanner />')&&!home.includes('<OrderTrackingInfoCard />'), 'home preserva fontes de dados e chamada do card');
 ok(info.includes('Seu pedido, acompanhado de verdade') && info.includes('quando o acompanhamento é liberado'), 'texto de consentimento e fluxo de tracking preservado');
 ok(infoCss.includes('R77: card informativo') && infoCss.includes('.features{display:none}'), 'card compacto no celular');
 ok(assist.includes('product.bundleItems!.map((component,index)') && assist.includes('item?.description?.trim()'), 'ingredientes dos produtos reais, sem hardcode');

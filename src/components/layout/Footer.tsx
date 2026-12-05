@@ -1,6 +1,6 @@
 "use client";
 
-import { Instagram, MapPin, MessageCircle, Bike, Utensils } from "lucide-react";
+import { MapPin, MessageCircle, Bike, Utensils } from "lucide-react";
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import styles from "./Footer.module.css";
 
@@ -11,7 +11,7 @@ export function Footer() {
         <div className={styles.brand}><span>DA FAMÍLIA LANCHES</span><strong>Feito para matar a fome de verdade.</strong><p>Rua Lázaro Martins Marciel (Rua 7), 164 - Jardim Quebec, Patos de Minas/MG</p></div>
         <div className={styles.links}>
           <a href={BUSINESS_CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer" data-brand="whatsapp"><MessageCircle size={18}/> WhatsApp</a>
-          <a href="https://www.instagram.com/dafamilia_patos?igsh=MTdxdDczNno4ZHRrZw==" target="_blank" rel="noopener noreferrer" data-brand="instagram"><Instagram size={18}/> Instagram</a>
+          <a href="https://www.instagram.com/dafamilia_patos?igsh=MTdxdDczNno4ZHRrZw==" target="_blank" rel="noopener noreferrer" data-brand="instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> Instagram</a>
           <a href="https://www.ifood.com.br/delivery/patos-de-minas-mg/da-familia-lanches-caramuru/9aadff75-b014-4e7f-a9b4-b3e478e38af8?UTM_Medium=share" target="_blank" rel="noopener noreferrer" data-brand="ifood"><Utensils size={18}/> iFood</a>
           <a href="https://oia.99app.com/dlp9/4K0zJq" target="_blank" rel="noopener noreferrer" data-brand="food99"><b aria-hidden="true">99</b> 99Food · Normal</a>
           <a href="https://oia.99app.com/dlp9/dR7KYG" target="_blank" rel="noopener noreferrer" data-brand="food99"><b aria-hidden="true">99</b> 99Food · Premium</a>

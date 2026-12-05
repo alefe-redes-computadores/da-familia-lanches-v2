@@ -27,8 +27,7 @@ export function featuredCampaignProduct(
     const auto = products.filter(candidate => eligible(candidate, visibleCategoryIds) &&
       (candidate.promoPlacement === "home_showcase" ||
         (candidate.promoPlacement == null && candidate.isSuggestion === true)))
-      .sort((a, b) =>
-        ((b.oldPrice! - b.price) / b.oldPrice!) - ((a.oldPrice! - a.price) / a.oldPrice!))
+      .sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id))
       .slice(0, 6);
     if (!auto.some(candidate => candidate.id === product.id)) return null;
   }
