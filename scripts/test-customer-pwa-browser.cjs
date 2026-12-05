@@ -20,6 +20,7 @@ const deps=path.join(process.env.RUNNER_TEMP,'dfl-platform-browser','node_module
  assert.equal(await page.evaluate(()=>globalThis.installCalls),0);await install.click();assert.equal(await page.evaluate(()=>globalThis.installCalls),1);
  assert.equal(await page.evaluate(()=>globalThis.notificationRequests),0);await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));assert.equal(await install.count(),0);
  await page.goto(origin+'/?mode=app');await page.getByRole('heading',{name:'Sobre o aplicativo'}).waitFor();assert.equal(await page.getByText('Native only').count(),0);
+ const contrast=await page.getByText(/Peça em um toque direto da tela inicial/).evaluate(el=>{const lum=c=>{const a=c.match(/\d+/g).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2];};const fg=lum(getComputedStyle(el).color);let bg=el;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;const b=lum(getComputedStyle(bg).backgroundColor);return (Math.max(fg,b)+.05)/(Math.min(fg,b)+.05);});assert.ok(contrast>=4.5,'PWA invite contrast: '+contrast);
  assert.equal(await page.getByRole('link',{name:'99Food · Normal'}).getAttribute('href'),'https://oia.99app.com/dlp9/4K0zJq');
  assert.equal(await page.getByRole('link',{name:'99Food · Premium'}).getAttribute('href'),'https://oia.99app.com/dlp9/dR7KYG');
  await page.getByText('Desenvolvido com ❤️ por Álefe Jôhsefe',{exact:true}).waitFor();
