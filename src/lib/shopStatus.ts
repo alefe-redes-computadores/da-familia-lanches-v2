@@ -15,11 +15,13 @@ export type ShopStatus = {
   nextCloseLabel?: string;
   mode?: string;
   source?: string;
+  publicSchedule?: Pick<StoreSettings,"schedule"|"exceptions">;
 };
 
 type StoreSnapshot = {
   at: number;
   settings: StoreSettings;
+  verified?:boolean;
 };
 
 const CACHE_TTL = 20_000;
@@ -45,7 +47,7 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
       const settings = snapshot.exists()
         ? normalizeStoreSettings(snapshot.data())
         : DEFAULT_STORE_SETTINGS;
-      const next = { at: Date.now(), settings };
+      const next = { at: Date.now(), settings, verified:snapshot.exists() };
       cache = next;
       return next;
     })
@@ -56,7 +58,7 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
       if (forceFresh) throw error;
       // Em leitura informativa, preserve a última configuração conhecida.
       // Renova apenas o TTL do cache para não reler continuamente durante a queda.
-      const next = { at: Date.now(), settings: cache?.settings ?? DEFAULT_STORE_SETTINGS };
+      const next = { at: Date.now(), settings: cache?.settings ?? DEFAULT_STORE_SETTINGS, verified:false };
       cache = next;
       return next;
     })
@@ -69,8 +71,8 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
 }
 
 export async function getEffectiveShopStatus(): Promise<ShopStatus> {
-  const { settings } = await readStoreSettings(false);
-  return evaluateStoreStatus(settings);
+  const { settings,verified } = await readStoreSettings(false);
+  return {...evaluateStoreStatus(settings),...(verified?{publicSchedule:{schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
 }
 
 /**

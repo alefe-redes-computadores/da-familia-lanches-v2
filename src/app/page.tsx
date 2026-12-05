@@ -6,6 +6,7 @@ import { CatalogImage } from "@/components/ui/CatalogImage";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { VisualCampaignBanner } from "@/components/layout/VisualCampaignBanner";
 import { campaignMatchesCatalogOffer, useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
+import { getOrderScheduleSlots } from "@/lib/orderScheduling";
 import { restaurantSchema,jsonLd } from "@/lib/publicRestaurantSchema";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -46,6 +47,8 @@ export default function Home() {
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
   const shopStatus = useShopStatus();
+  const [schedulingAvailable,setSchedulingAvailable]=useState(false);
+  useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
   const { products, source: catalogSource, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
@@ -355,10 +358,10 @@ export default function Home() {
       </div>
 
       <main className={styles.content} id="dfl-family-catalog">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[]))}}/>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[],shopStatus.publicSchedule))}}/>
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
-        {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen}/></div>}
+        {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
@@ -368,7 +371,6 @@ export default function Home() {
         </div>
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
-        {!activeModal && !search.trim() && <CustomerPwaInvite />}
         {!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
           <div className={styles.closedNotice}>
             <strong>{shopStatus.message || "A loja está fechada agora."}</strong>
@@ -396,6 +398,7 @@ export default function Home() {
 
 
 
+        {!activeModal&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
         {(Boolean(search.trim()) || activeCategory !== "todos") && !catalogLoading && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           <div className={styles.searchSummary} role="status" aria-live="polite">

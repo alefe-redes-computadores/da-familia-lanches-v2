@@ -5,7 +5,7 @@ import { SITE_ORIGIN,SITE_COVER } from "./publicSiteIdentity";
 import { productHref } from "./productRoutes";
 const weekdays=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"] as const;
 const keys=["sun","mon","tue","wed","thu","fri","sat"] as const;
-export function restaurantSchema(products:readonly Product[]=[],settings?:StoreSettings){
+export function restaurantSchema(products:readonly Product[]=[],settings?:Pick<StoreSettings,"schedule"|"exceptions">){
  const items=products.filter(p=>p.disponivel!==false&&Number.isFinite(p.price)&&p.price>=0);
  const groups=new Map<string,Product[]>();for(const p of items){const a=groups.get(p.category)||[];a.push(p);groups.set(p.category,a);}
  return {"@context":"https://schema.org","@type":"Restaurant","@id":SITE_ORIGIN+"/#restaurant",name:"Da Família Lanches",url:SITE_ORIGIN,image:[SITE_ORIGIN+SITE_COVER],telephone:"+"+BUSINESS_CONTACT.whatsappNumber,servesCuisine:["Hambúrgueres","Lanches","Combos"],address:{"@type":"PostalAddress",streetAddress:"Rua Lázaro Martins Marciel (Rua 7), 164 - Jardim Quebec",addressLocality:"Patos de Minas",addressRegion:"MG",addressCountry:"BR"},sameAs:[BUSINESS_CONTACT.instagramUrl],menu:SITE_ORIGIN,

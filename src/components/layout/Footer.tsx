@@ -1,12 +1,10 @@
 "use client";
 
 import { Instagram, MapPin, MessageCircle, Bike, Utensils } from "lucide-react";
-import { useUIStore } from "@/store/ui";
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import styles from "./Footer.module.css";
 
 export function Footer() {
-  const openModal = useUIStore((state) => state.openModal);
   return (
     <footer className={styles.footer} data-dfl-campaign-footer="true">
       <div className={styles.inner}>
@@ -20,7 +18,7 @@ export function Footer() {
           <a href="https://url-eu.mykeeta.com/holO5cUz" target="_blank" rel="noopener noreferrer" data-brand="keeta"><Bike size={18}/> Keeta</a>
           <a href="https://www.google.com/maps/search/?api=1&query=Da+Fam%C3%ADlia+Lanches+Patos+de+Minas" target="_blank" rel="noopener noreferrer"><MapPin size={18}/> Como chegar</a>
         </div>
-        <div className={styles.legal}><span>© {new Date().getFullYear()} Da Família Lanches</span><button type="button" onClick={() => openModal("terms")}>Termos e privacidade</button></div>
+        <div className={styles.legal}><span>© {new Date().getFullYear()} Da Família Lanches</span><div><a href="/termos">Termos</a> · <a href="/privacidade">Privacidade</a></div></div>
       </div>
     <p className={styles.developer}>Desenvolvido com ❤️ por Álefe Jôhsefe</p></footer>
   );
