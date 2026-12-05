@@ -1,15 +1,10 @@
 import type { MetadataRoute } from "next";
-import { products } from "@/data/products";
+import { publicSeoCatalog } from "@/lib/integration/server/publicSeoCatalog";
 import { productHref } from "@/lib/productRoutes";
-
-export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://dafamilialanches.com.br";
-  return [
-    { url: base, changeFrequency: "daily", priority: 1 },
-    ...products.filter((product) => product.disponivel !== false).map((product) => ({
-      url: `${base}${productHref(product)}`,
-      changeFrequency: "weekly" as const,
-      priority: product.promoPlacement === "home_showcase" ? 0.9 : 0.7,
-    })),
-  ];
+import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
+export const dynamic="force-dynamic";
+export default async function sitemap():Promise<MetadataRoute.Sitemap>{
+ const {products,verified}=await publicSeoCatalog();
+ const urls=new Set([SITE_ORIGIN,SITE_ORIGIN+"/privacidade",SITE_ORIGIN+"/termos",...(verified?products.map(p=>SITE_ORIGIN+productHref(p)):[])]);
+ return Array.from(urls,url=>({url,changeFrequency:url===SITE_ORIGIN?"daily":"weekly",priority:url===SITE_ORIGIN?1:0.7}));
 }

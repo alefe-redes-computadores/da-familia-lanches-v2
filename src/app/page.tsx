@@ -6,6 +6,7 @@ import { CatalogImage } from "@/components/ui/CatalogImage";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { VisualCampaignBanner } from "@/components/layout/VisualCampaignBanner";
 import { campaignMatchesCatalogOffer, useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
+import { restaurantSchema,jsonLd } from "@/lib/publicRestaurantSchema";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useCatalogCategories } from "@/hooks/useCatalogCategories";
@@ -45,7 +46,7 @@ export default function Home() {
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
   const shopStatus = useShopStatus();
-  const { products, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
+  const { products, source: catalogSource, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
   const [search, setSearch] = useState("");
@@ -354,6 +355,7 @@ export default function Home() {
       </div>
 
       <main className={styles.content} id="dfl-family-catalog">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[]))}}/>
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen}/></div>}

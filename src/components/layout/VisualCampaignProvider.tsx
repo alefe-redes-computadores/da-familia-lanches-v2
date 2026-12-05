@@ -6,7 +6,8 @@ import { brazilDate, chooseVisualCampaign, normalizeCampaignList, type VisualCam
 
 const Context=createContext<VisualCampaign|null>(null);
 const CACHE_KEY="dfl-visual-campaigns-r103";
-const BASE_TITLE="Da Família Lanches";
+import { SITE_TITLE } from "@/lib/publicSiteIdentity";
+const BASE_TITLE=SITE_TITLE;
 
 function readCached(){
  try{
@@ -33,24 +34,27 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  useEffect(()=>{
    let mounted=true;
    const cache=readCached();if(cache)setItems(cache);
+   let inflight=false;
    const refresh=async()=>{
-     if(!mounted)return;
+     if(!mounted||inflight)return;
+     inflight=true;
      try{
-       const response=await fetch("/api/public/visual-campaigns",{headers:{accept:"application/json"}});
+       const response=await fetch("/api/public/visual-campaigns",{headers:{accept:"application/json"},cache:"no-store"});
        if(!response.ok)throw Error("CAMPAIGN_FETCH_UNAVAILABLE");
        const data=await response.json() as {items?:unknown};
        const list=normalizeCampaignList(data.items);
        if(!mounted)return;
        setItems(list);
        sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:Date.now()+120000,items:list}));
-     }catch{/* Identidade visual é opcional: mantém versão local ou padrão. */}
+     }catch{/* Identidade visual é opcional: mantém versão local ou padrão. */}finally{inflight=false;}
    };
    void refresh();
    const visible=()=>{if(document.visibilityState==="visible"){
-     setToday(brazilDate());if(!readCached())void refresh();
+     setToday(brazilDate());void refresh();
    }};
    document.addEventListener("visibilitychange",visible);
-   return()=>{mounted=false;document.removeEventListener("visibilitychange",visible)};
+   const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},120000);
+   return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible)};
  },[]);
  useEffect(()=>{
    const timeout=window.setTimeout(()=>setToday(brazilDate()),millisecondsToNextBrazilMidnight());
