@@ -1,0 +1,141 @@
+import {createClient} from 'npm:@supabase/supabase-js@2.75.0';
+declare const EdgeRuntime:{waitUntil(p:Promise<unknown>):void};
+const env=(k:string)=>Deno.env.get(k)||"";
+const PROJECT="https://bwggczkzsqcdeayyysmx.supabase.co";
+const SITE="https://dafamilialanches.vercel.app/api/integration/platform-reply-policy";
+const HOOK=PROJECT+"/functions/v1/dfl-platforms-autoreply";
+const TABLE="dfl_platform_reply_v1";
+const MESSAGE="🍔 *Olá! Seja bem-vindo à Da Família Lanches!*\n\nHoje nossas entregas estão sendo realizadas exclusivamente pelas plataformas parceiras.\n\n🛍️ *Quer pedir para retirada no balcão?*\nMonte seu pedido em nosso site:\nhttps://dafamilialanches.vercel.app\n\n🛵 *Prefere receber em casa?*\n\n🟡 *99Food*\n• Da Família Lanches\nhttps://oia.99app.com/dlp9/dR7KYG\n• Da Família Lanches Premium\nhttps://oia.99app.com/dlp9/4K0zJq\n\n💛 *Keeta*\n• Da Família Lanches\nhttps://url-eu.mykeeta.com/holO5cUz\n\nObrigado pela preferência! ❤️";
+const db=createClient(PROJECT,env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
+const workerToken=()=>env("DFL_MESSAGING_WORKER_TOKEN");
+function equal(a:string,b:string){if(!a||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
+async function hash(value:string){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(workerToken()),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const signed=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value));return [...new Uint8Array(signed)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+const authHeader=()=>hash("dfl-platforms-autoreply-webhook-v1");
+const obj=(v:unknown):Record<string,any>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,any>:{};
+const response=(code:string,status=200)=>Response.json({ok:status<400,code},{status,headers:{"cache-control":"no-store"}});
+export function parseEvent(body:unknown,now=Date.now()){
+ const p=obj(body),d=obj(p.data),k=obj(d.key);
+ if(p.instance!=="dfl-clientes"||!["messages.upsert","send.message"].includes(String(p.event))||typeof k.fromMe!=="boolean"||typeof k.id!=="string"||!k.id||k.id.length>150)return null;
+ if(p.event==="send.message"&&!k.fromMe)return null;
+ const jid=typeof k.remoteJid==="string"?k.remoteJid:"";
+ if(!/^55[1-9]\d{9,10}@s\.whatsapp\.net$/.test(jid))return null;
+ const at=Number(d.messageTimestamp)*1000;
+ if(!Number.isFinite(at)||at>now+5000||now-at>120_000)return null;
+ const msg=obj(d.message);
+ if(!k.fromMe&&!["conversation","extendedTextMessage","imageMessage","videoMessage","audioMessage","documentMessage","stickerMessage","contactMessage","locationMessage","buttonsResponseMessage","listResponseMessage"].some(x=>Object.hasOwn(msg,x)))return null;
+ return {jid,phone:jid.split("@")[0],id:k.id,fromMe:k.fromMe,at};
+}
+type Policy={ok:true;enabled:boolean;delaySeconds:0|10|30;revision:number;shift:string};
+async function policy():Promise<Policy>{
+ const r=await fetch(SITE,{headers:{"x-dfl-messaging-worker-token":workerToken()},signal:AbortSignal.timeout(4500),redirect:"error",cache:"no-store"});
+ const p=obj(await r.json());
+ if(!r.ok||p.ok!==true||typeof p.enabled!=="boolean"||![0,10,30].includes(p.delaySeconds)||!Number.isFinite(p.revision)||!/^\d{4}-\d{2}-\d{2}$/.test(p.shift))throw Error("POLICY_UNAVAILABLE");
+ return p as Policy;
+}
+async function provider(path:string,body?:unknown){
+ const url=env("DFL_EVOLUTION_API_URL"),apiKey=env("DFL_EVOLUTION_API_KEY"),instance=env("DFL_EVOLUTION_INSTANCE");
+ if(instance!=="dfl-clientes"||!url||!apiKey)throw Error("PROVIDER_NOT_CONFIGURED");
+ const base=new URL(url);
+ if(!["https:","http:"].includes(base.protocol)||base.username||base.password||base.search||base.hash)throw Error("PROVIDER_INVALID");
+ const r=await fetch(url.replace(/\/+$/,"")+path+"/dfl-clientes",{method:body===undefined?"GET":"POST",headers:{apikey:apiKey,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(5000),redirect:"error"});
+ if(!r.ok)throw Error("PROVIDER_REJECTED");
+ return await r.json();
+}
+function webhookConfig(raw:unknown){const p=obj(raw);return Object.hasOwn(p,"webhook")?obj(p.webhook):p;}
+export function existingWebhookDecision(raw:unknown,hook:string,secret:string){
+ if(raw===null||(Object.hasOwn(obj(raw),"webhook")&&obj(raw).webhook===null))return "empty";
+ const w=webhookConfig(raw);
+ const events=Array.isArray(w.events)?w.events:[];
+ const ready=w.enabled===true&&w.url===hook&&(w.webhookByEvents??w.byEvents)===false&&(w.webhookBase64??w.base64)===false&&events.includes("MESSAGES_UPSERT")&&events.includes("SEND_MESSAGE")&&obj(w.headers)["x-dfl-platform-hook"]===secret;
+ if(ready)return "ready";
+ // Never replace a foreign or previously configured webhook, even disabled.
+ if(w.enabled===false&&(w.url===""||w.url===null||w.url===undefined)&&(w.events===undefined||w.events===null||Array.isArray(w.events))&&events.length===0)return "empty";
+ return "existing_webhook_preserved";
+}
+async function setup(){
+ if(env("DFL_EVOLUTION_INSTANCE")!=="dfl-clientes")return response("wrong_instance",409);
+ let p:Policy;try{p=await policy();}catch{return response("provider_unavailable",503);}
+ if(!p.enabled)return response("mode_off");
+ const check=await db.from(TABLE).select("state",{head:true,count:"exact"}).limit(1);
+ if(check.error)return response("schema_unavailable",503);
+ const secret=await authHeader();
+ const prior=await provider("/webhook/find");
+ const decision=existingWebhookDecision(prior,HOOK,secret);
+ if(decision==="ready")return response("ready");
+ if(decision!=="empty")return response(decision,409);
+ // Only a proven empty configuration on the commercial instance may be initialized.
+ await provider("/webhook/set",{webhook:{enabled:true,url:HOOK,byEvents:false,base64:false,headers:{"x-dfl-platform-hook":secret},events:["MESSAGES_UPSERT","SEND_MESSAGE"]}});
+ const after=await provider("/webhook/find");
+ if(existingWebhookDecision(after,HOOK,secret)!=="ready")return response("setup_unverified",409);
+ return response("ready");
+}
+type Event=NonNullable<ReturnType<typeof parseEvent>>;
+const stamp=(n:number)=>new Date(n).toISOString();
+async function mark(contact:string,shift:string,from:string,to:string){
+ const r=await db.from(TABLE).update({state:to,updated_at:stamp(Date.now())}).eq("contact_hash",contact).eq("shift",shift).eq("state",from).select("state");
+ if(r.error)throw Error("LEDGER_UNAVAILABLE");
+ return r.data?.length===1;
+}
+export function historyAllows(raw:unknown,event:Event){
+ const p=obj(raw),m=obj(p.messages);
+ const rows=Array.isArray(m.records)?m.records:Array.isArray(p.records)?p.records:null;
+ if(!rows||rows.length===0||rows.length>100)return false;
+ let found=false;
+ for(const row of rows){
+  const r=obj(row),k=obj(r.key);
+  if(k.remoteJid!==event.jid||typeof k.fromMe!=="boolean"||typeof k.id!=="string")return false;
+  const at=Number(r.messageTimestamp)*1000;
+  if(!Number.isFinite(at)||at<=0)return false;
+  if(k.id===event.id&&!k.fromMe)found=true;
+  if(k.fromMe&&at>=event.at-120_000)return false;
+ }
+ return found;
+}
+async function finish(event:Event,p:Policy,contact:string){
+ // Background is bounded; interrupted jobs are never replayed.
+ try{
+  await new Promise(r=>setTimeout(r,p.delaySeconds*1000));
+  const fresh=await policy();
+  if(!fresh.enabled||fresh.shift!==p.shift||fresh.revision!==p.revision||Date.now()-event.at>Math.max(60_000,p.delaySeconds*1000+30_000)){await mark(contact,p.shift,"pending","suppressed");return;}
+  const history=await provider("/chat/findMessages",{where:{key:{remoteJid:event.jid}},page:1,offset:100});
+  if(!historyAllows(history,event)){await mark(contact,p.shift,"pending","suppressed");return;}
+  // Atomic claim fences duplicate webhooks and outgoing cancellation.
+  if(!await mark(contact,p.shift,"pending","claimed"))return;
+  // Last independent policy and human history check after the claim.
+  const last=await policy();
+  if(!last.enabled||last.revision!==p.revision||last.shift!==p.shift||!historyAllows(await provider("/chat/findMessages",{where:{key:{remoteJid:event.jid}},page:1,offset:100}),event)){await mark(contact,p.shift,"claimed","suppressed");return;}
+  if(!await mark(contact,p.shift,"claimed","sending"))return;
+  try{
+   const sent=await provider("/message/sendText",{number:event.phone,text:MESSAGE,linkPreview:false,delay:0});
+   const k=obj(obj(sent).key);
+   await mark(contact,p.shift,"sending",typeof k.id==="string"&&k.id&&k.fromMe===true?"sent":"uncertain");
+  }catch{await mark(contact,p.shift,"sending","uncertain");}
+ }catch{try{await mark(contact,p.shift,"pending","suppressed");await mark(contact,p.shift,"claimed","suppressed");await mark(contact,p.shift,"sending","uncertain");}catch{}}
+}
+export async function handler(req:Request){
+ if(req.method!=="POST"||!workerToken()||workerToken().length<24)return response("unauthorized",401);
+ // Setup has separate server-only authority. Webhook never receives that token.
+ const internal=equal(req.headers.get("x-dfl-messaging-worker-token")||"",workerToken());
+ if(!internal&&!equal(req.headers.get("x-dfl-platform-hook")||"",await authHeader()))return response("unauthorized",401);
+ if(Number(req.headers.get("content-length")||0)>262144)return response("too_large",413);
+ let body:unknown;try{const text=await req.text();if(text.length>262144)return response("too_large",413);body=JSON.parse(text);}catch{return response("invalid",400);}
+ if(internal){if(obj(body).action!=="setup")return response("invalid",400);try{return await setup();}catch{return response("provider_unavailable",503);}}
+ const event=parseEvent(body);
+ if(!event)return response("ignored");
+ try{
+  const p=await policy();if(!p.enabled)return response("mode_off");
+  const contact=await hash("contact:"+event.phone);
+  if(event.fromMe){
+   // An outgoing message only cancels an already pending reply; it never initiates one.
+   const cancel=await db.from(TABLE).update({state:"suppressed",updated_at:stamp(Date.now())}).eq("contact_hash",contact).eq("shift",p.shift).in("state",["pending","claimed"]).lte("received_at",stamp(event.at));
+   if(cancel.error)return response("ledger_unavailable",503);
+   return response("outgoing_ignored");
+  }
+  const reserved=await db.from(TABLE).insert({contact_hash:contact,shift:p.shift,event_hash:await hash("message:"+event.id),received_at:stamp(event.at),state:"pending"}).select("state");
+  if(reserved.error?.code==="23505")return response("duplicate");
+  if(reserved.error||reserved.data?.length!==1)return response("ledger_unavailable",503);
+  EdgeRuntime.waitUntil(finish(event,p,contact));
+  return response("accepted",202);
+ }catch{return response("temporarily_unavailable",503);}
+}
+Deno.serve(handler);

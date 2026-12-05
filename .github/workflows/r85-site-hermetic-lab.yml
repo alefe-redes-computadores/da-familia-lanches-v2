@@ -34,6 +34,7 @@ jobs:
           node scripts/test-site-r33-manual-pickup.cjs
           node scripts/test-route-context-20261204.cjs
           node scripts/test-site-platform-launch.cjs
+          node scripts/test-platform-reply-20261205.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace

@@ -2,7 +2,7 @@ export type StoreMode="auto"|"force_open"|"force_closed"|"test_open"|"platforms_
 export type DayKey="sun"|"mon"|"tue"|"wed"|"thu"|"fri"|"sat";
 export type DaySchedule={enabled:boolean;open:string;close:string};
 export type StoreException={date:string;closed:boolean;open?:string;close?:string;label?:string};
-export type StoreSettings={mode:StoreMode;timezone:string;schedule:Record<DayKey,DaySchedule>;exceptions:StoreException[];testAllowedEmails:string[]};
+export type StoreSettings={mode:StoreMode;timezone:string;schedule:Record<DayKey,DaySchedule>;exceptions:StoreException[];testAllowedEmails:string[];platformReplyEnabled?:boolean;platformReplyDelaySeconds?:0|10|30};
 
 export const DAYS:Array<{key:DayKey;label:string}>=[
  {key:"sun",label:"Domingo"},{key:"mon",label:"Segunda"},{key:"tue",label:"Terça"},
@@ -28,7 +28,7 @@ export function normalizeStoreSettings(raw:unknown):StoreSettings{
   return[{date:e.date,closed:e.closed===true,...(time(e.open)?{open:e.open}:{}),...(time(e.close)?{close:e.close}:{}),...(typeof e.label==="string"?{label:e.label.trim()}:{})}]}):[];
  const mode: StoreMode = o.mode==="force_open"||o.mode==="force_closed"||o.mode==="test_open"||o.mode==="platforms_pickup_only"||o.mode==="auto"?o.mode:(typeof o.isOpen==="boolean"?(o.isOpen?"force_open":"force_closed"):"auto");
  const testAllowedEmails=Array.isArray(o.testAllowedEmails)?[...new Set(o.testAllowedEmails.map(v=>String(v??"").trim().toLowerCase()).filter(v=>v&&v.includes("@")))]:[];
- return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails};
+ return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails,platformReplyEnabled:o.platformReplyEnabled!==false,platformReplyDelaySeconds:o.platformReplyDelaySeconds===0||o.platformReplyDelaySeconds===30?o.platformReplyDelaySeconds:10};
 }
 function parts(date:Date,tz:string){const f=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const p=Object.fromEntries(f.formatToParts(date).map(x=>[x.type,x.value]));const map:Record<string,DayKey>={Sun:"sun",Mon:"mon",Tue:"tue",Wed:"wed",Thu:"thu",Fri:"fri",Sat:"sat"};
