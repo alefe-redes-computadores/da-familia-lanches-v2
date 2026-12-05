@@ -28,3 +28,6 @@
     scroll-padding-bottom:calc(108px + env(safe-area-inset-bottom,0px));
   }
 }
+
+/* Public secondary routes share the footer's safe-area reservation. */
+.shell[data-dfl-site-shell=true][data-dfl-route=other] .main{padding-bottom:0;min-width:0}.shell[data-dfl-site-shell=true][data-dfl-route=other]{background:#111}

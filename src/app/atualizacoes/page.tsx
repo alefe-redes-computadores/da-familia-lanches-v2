@@ -1,5 +1,4 @@
-import { AndroidUpdatesCenter } from '@/components/updates/AndroidUpdatesCenter';
 import type { Metadata } from 'next';
-
-export const metadata: Metadata = { title: 'Atualizações · Da Família Lanches', description: 'Versões certificadas do aplicativo Cliente.' };
-export default function ClienteUpdatesPage() { return <AndroidUpdatesCenter app="cliente" />; }
+import { CustomerAppCenter } from '@/components/home/CustomerAppCenter';
+export const metadata: Metadata = { title: 'Sobre o aplicativo', description: 'Instale Da Família Lanches e saiba como o cardápio é atualizado.' };
+export default function ClienteUpdatesPage() { return <CustomerAppCenter/>; }
