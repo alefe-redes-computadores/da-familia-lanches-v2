@@ -1215,7 +1215,7 @@ export function CheckoutModal() {
   return (
     <ModalBase title={step === 1 ? "Como você quer receber?" : "Confirme seu pedido"} onClose={closeModal}>
       <div className={styles.body}>
-        {pickupOnly&&<PlatformPickupNotice compact/>}
+        {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {checkoutBlocked&&<section className={styles.offlineBanner} role="alert"><strong>Estamos em manutenção</strong><span>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</span><button type="button" onClick={()=>openModal("cart")}>Voltar ao carrinho</button></section>}
         {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
@@ -1241,7 +1241,7 @@ export function CheckoutModal() {
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>
             <div className={styles.modeTabs}>
-              <button type="button" disabled={pickupOnly} data-active={!pickupOnly&&deliveryMode === "delivery"} onClick={() => setDeliveryMode("delivery")}><b>Entrega</b><small>{pickupOnly?"Somente pelas plataformas":"Receber no endereço"}</small></button>
+              <button type="button" disabled={pickupOnly} data-active={!pickupOnly&&deliveryMode === "delivery"} onClick={() => setDeliveryMode("delivery")}><b>Entrega</b><small>{pickupOnly?"Pelas plataformas":"Receber no endereço"}</small></button>
               <button type="button" data-active={deliveryMode === "pickup"} onClick={() => setDeliveryMode("pickup")}><b>Retirada</b><small>Buscar no balcão</small></button>
             </div>
             {/* DFL R293: acesso ao agendamento visivel antes de preencher o endereco. */}

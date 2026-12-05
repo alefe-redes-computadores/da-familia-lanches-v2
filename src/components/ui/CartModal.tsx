@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
-import { useShopStatus } from "@/hooks/useShopStatus";
+import { refreshShopStatus, useShopStatus } from "@/hooks/useShopStatus";
 import { getCheckoutStoreAccess } from "@/lib/shopStatus";
 import { ModalBase } from "./ModalBase";
 import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
@@ -31,6 +31,7 @@ export function CartModal() {
   const { closeModal, openModal, showCartToast } = useUIStore();
   const currentUser = useAuthStore((state) => state.currentUser);
   const shopStatus=useShopStatus();
+  useEffect(()=>{void refreshShopStatus();},[]);
   const [checkingOperation,setCheckingOperation]=useState(false);
   const orderStats = useCustomerOrderStats();
   const { products, allAddons, loading: catalogLoading, error: catalogError, source: catalogSource } = useCatalog();

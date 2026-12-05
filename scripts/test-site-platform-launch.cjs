@@ -1,0 +1,28 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
+const load=(path,imports={})=>{const r=ts.transpileModule(fs.readFileSync(path,'utf8'),{reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});assert.equal(r.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);const m={exports:{}};new Function('require','module','exports',r.outputText)(k=>Object.hasOwn(imports,k)?imports[k]:require(k),m,m.exports);return m.exports;};
+const p=load('src/lib/platformPickupLaunchPolicy.ts');
+const now=p.PLATFORM_LAUNCH_AUTHORIZED_AT+1000;
+assert.equal(p.isPlatformLaunchWindow('production','dafamilialanches.vercel.app',now),true);
+for(const [env,host,t] of [['preview','dafamilialanches.vercel.app',now],['production','hml.example.invalid',now],['production','dafamilialanches.vercel.app',p.PLATFORM_LAUNCH_EXPIRES_AT],['production','dafamilialanches.vercel.app',p.PLATFORM_LAUNCH_AUTHORIZED_AT-1]])assert.equal(p.isPlatformLaunchWindow(env,host,t),false);
+assert.equal(p.decidePlatformLaunch({mode:'test_open'},now-2000),'activate');
+assert.equal(p.decidePlatformLaunch({mode:'force_closed'},now),'newer_admin_configuration_preserved');
+assert.equal(p.decidePlatformLaunch({mode:'auto',[p.PLATFORM_LAUNCH_MARKER]:true},now-2000),'already_active_or_applied');
+assert.equal(p.decidePlatformLaunch({mode:'platforms_pickup_only'},now-2000),'already_active_or_applied');
+assert.equal(p.decidePlatformLaunch({},NaN),'newer_admin_configuration_preserved');
+let writes=[],document={mode:'test_open',schedule:{sat:{enabled:true,open:'18:00',close:'23:15'}}},time=now-2000;
+const db={doc:(path)=>{assert.equal(path,'settings/loja');return path;},runTransaction:async fn=>fn({get:async()=>({exists:true,data:()=>document,updateTime:{toMillis:()=>time}}),update:(ref,value)=>{writes.push(value);document={...document,...value};time=now;}})};
+const imports={'server-only':{},'firebase-admin/firestore':{FieldValue:{serverTimestamp:()=>({server:true})}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/platformPickupLaunchPolicy':p};
+const originalNow=Date.now,originalEnv=process.env.VERCEL_ENV;
+(async()=>{try{
+ Date.now=()=>now;process.env.VERCEL_ENV='preview';
+ await load('src/lib/integration/server/platformPickupLaunch.ts',imports).applyOwnerAuthorizedPlatformLaunch('dafamilialanches.vercel.app');assert.equal(writes.length,0);
+ process.env.VERCEL_ENV='production';
+ await load('src/lib/integration/server/platformPickupLaunch.ts',imports).applyOwnerAuthorizedPlatformLaunch('dafamilialanches.vercel.app');assert.equal(writes.length,1);
+ assert.deepEqual(Object.keys(writes[0]).sort(),['mode',p.PLATFORM_LAUNCH_MARKER,'updatedAt'].sort());assert.equal(document.mode,'platforms_pickup_only');assert.equal(document.schedule.sat.open,'18:00');
+ document.mode='auto';
+ await load('src/lib/integration/server/platformPickupLaunch.ts',imports).applyOwnerAuthorizedPlatformLaunch('dafamilialanches.vercel.app');assert.equal(writes.length,1);assert.equal(document.mode,'auto');
+ const worker=fs.readFileSync('src/app/api/integration/worker/route.ts','utf8');
+ assert.ok(worker.indexOf('if(!authorized(req))')<worker.indexOf('await applyOwnerAuthorizedPlatformLaunch(req.nextUrl.hostname)'));
+ console.log('Platform launch: date, host, authenticated worker, single transaction, owner override and preview isolation OK');
+}finally{Date.now=originalNow;if(originalEnv===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=originalEnv;}})().catch(e=>{console.error(e);process.exitCode=1;});
