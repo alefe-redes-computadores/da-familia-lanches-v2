@@ -61,7 +61,7 @@ const adminCenter=read('src/components/admin/AdminNotificationCenter.tsx');
 ok(adminCenter.includes('onSyncSuccess')&&adminCenter.includes('Token sincronizado com sucesso'),'confirma evento real');
 ok(!adminCenter.includes('setMessage("Alertas de novos pedidos ativados.")'),'nao inventa sucesso por timer');
 ok(adminCenter.includes('/admin/atualizacoes'),'link da central Admin');
-ok(read('src/components/layout/Footer.tsx').includes('/atualizacoes'),'link Cliente');
+ok(read('src/components/layout/MobileDrawerMenu.tsx').includes('/atualizacoes')&&read('src/components/home/CustomerAppCenter.tsx').includes('native&&')&&!read('src/components/layout/Footer.tsx').includes('/atualizacoes'),'link Cliente');
 const workflow=read('.github/workflows/build-admin-android.yml');
 ok(workflow.includes('release-admin-certified:')&&workflow.includes('release-cliente-certified:'),'duas publicacoes independentes');
 ok(workflow.includes("vars.DFL_ANDROID_RELEASES_APPROVED == 'true'")&&workflow.includes('contents: write'),'release desativada sem aprovacao');

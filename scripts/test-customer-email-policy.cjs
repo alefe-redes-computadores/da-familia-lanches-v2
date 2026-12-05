@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+const c=ts.transpileModule(fs.readFileSync('src/lib/customerEmail/policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,m={exports:{}};new Function('module','exports',c)(m,m.exports);
+const p=m.exports,env={VERCEL_ENV:'production',DFL_CUSTOMER_EMAIL_ENABLED:'true',DFL_BREVO_API_KEY:'fake',DFL_BREVO_TRACKING_DISABLED_VERIFIED:'true'};
+assert.equal(p.orderMailEnabled({}),false);assert.equal(p.orderMailEnabled({...env,VERCEL_ENV:'preview'}),false);assert.equal(p.orderMailEnabled(env),true);assert.equal(p.retentionConfig(env),null);
+const cfg={...env,DFL_RETENTION_ENABLED:'true',DFL_EMAIL_UNSUBSCRIBE_SECRET:'x'.repeat(32),DFL_RETENTION_DISCOUNT_BRL:'5',DFL_RETENTION_MIN_ORDER_BRL:'30'};
+assert.deepEqual(p.retentionConfig(cfg),{value:5,minimum:30,days:30});assert.equal(p.retentionConfig({...cfg,DFL_RETENTION_MIN_ORDER_BRL:'1'}),null);
+const now=Date.now(),d={optIn:true,email:'test@example.invalid',lastOrderAt:now-31*p.DAY,nextEligibleAt:now-1};
+assert.equal(p.retentionEligible(d,now,30),true);assert.equal(p.retentionEligible({...d,optIn:false},now,30),false);assert.equal(p.retentionEligible({...d,lastReservedAt:now-p.DAY},now,30),false);assert.equal(p.retentionEligible({...d,lastOrderAt:now-p.DAY},now,30),false);
+const mail=p.orderEmail('abc12345678',{userName:'<script>',itens:[{name:'<img>',quantity:2}],total:42,tipoEntrega:'pickup'});assert.ok(mail.htmlContent.includes('&lt;img&gt;'));assert.ok(!mail.htmlContent.includes('<script>'));assert.ok(mail.textContent.includes('https://dafamilialanches.com.br/?pedidos=1'));assert.ok(mail.textContent.includes('Rua Lázaro'));
+const server=fs.readFileSync('src/lib/customerEmail/server.ts','utf8');assert.match(server,/tx\.create\(jobs\.doc\(digest\("order:"\+orderId\)\)/);assert.match(server,/state:"claimed"/);assert.match(server,/state:response\.ok.*"accepted":"uncertain"/);assert.match(server,/current\.consentNonce!==data\.nonce/);assert.match(server,/user\.emailVerified/);
+console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, personal reward, cooldown, consent, escaping, idempotency fence.');

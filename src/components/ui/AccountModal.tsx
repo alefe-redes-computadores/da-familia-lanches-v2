@@ -1,4 +1,5 @@
 "use client";
+import { CustomerEmailPreference } from "@/components/home/CustomerEmailPreference";
 
 import { useEffect, useRef, useState } from "react";
 import { auth } from "@/lib/firebase";
@@ -246,6 +247,7 @@ export function AccountModal() {
           {addressOpen&&<div className={styles.addressEditor}><div className={styles.editorTitle}><div><span>ENDEREÇO</span><strong>{editingAddressId?"Editar endereço":"Novo endereço"}</strong></div></div><label className={styles.label}>Nome<input value={addressLabel} onChange={e=>setAddressLabel(e.target.value)} placeholder="Casa, Trabalho, Mãe…"/></label><div className={styles.cepRow}><input value={cep} onChange={e=>setCep(formatCEPBR(e.target.value))} placeholder="CEP"/><button type="button" onClick={()=>void searchCep()} disabled={searchingCep}>{searchingCep?"Buscando…":"Buscar CEP"}</button></div><label className={styles.label}>Rua<input value={street} onChange={e=>setStreet(e.target.value)} readOnly={!manualAddress&&Boolean(street)} className={!manualAddress&&street?styles.readonly:""}/></label><div className={styles.twoColumns}><label className={styles.label}>Número<input value={number} onChange={e=>setNumber(e.target.value)}/></label><label className={styles.label}>Bairro<input value={district} onChange={e=>setDistrict(e.target.value)} readOnly={!manualAddress&&Boolean(district)} className={!manualAddress&&district?styles.readonly:""}/></label></div><label className={styles.label}>Complemento <span>(opcional)</span><input value={complement} onChange={e=>setComplement(e.target.value)}/></label><label className={styles.label}>Referência <span>(opcional)</span><input value={reference} onChange={e=>setReference(e.target.value)}/></label><div className={styles.addressEditorActions}><button className={styles.manualButton} type="button" onClick={()=>setManualAddress(v=>!v)}>{manualAddress?"Usar CEP":"Editar manualmente"}</button><button className={styles.save} type="button" onClick={()=>void persistAddress()} disabled={saving}>{saving?"Salvando…":"Salvar endereço"}</button></div>{editingAddressId&&<button className={styles.deleteAddress} type="button" onClick={()=>void removeAddress(editingAddressId)}>Excluir este endereço</button>}</div>}
         </section>
 
+        <CustomerEmailPreference user={currentUser}/>
         <button className={styles.logout} type="button" onClick={() => void logout()} disabled={saving}>Sair da conta</button>
         <p className={styles.privacy}>Seus dados salvos agilizam seus próximos pedidos.</p>
       </div>

@@ -36,6 +36,7 @@ jobs:
           node scripts/test-site-platform-launch.cjs
           node scripts/test-platform-reply-20261205.cjs
           node scripts/test-christmas-launch-20261205.cjs
+          node scripts/test-customer-email-policy.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace
