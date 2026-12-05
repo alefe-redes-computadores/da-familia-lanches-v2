@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { readGuestIdentity, readGuestOrders, type GuestIdentity, type GuestOrderMemory } from "@/lib/guestContinuity";
 import { CatalogImage } from "@/components/ui/CatalogImage";
+import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { VisualCampaignBanner } from "@/components/layout/VisualCampaignBanner";
 import { campaignMatchesCatalogOffer, useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import type { Product } from "@/data/products";
@@ -354,6 +355,7 @@ export default function Home() {
       <main className={styles.content} id="dfl-family-catalog">
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
+        {shopStatus.mode === "platforms_pickup_only" && <PlatformPickupNotice />}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
@@ -367,7 +369,7 @@ export default function Home() {
         {!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
           <div className={styles.closedNotice}>
             <strong>{shopStatus.message || "A loja está fechada agora."}</strong>
-            <span>Você ainda pode explorar o cardápio e montar seu pedido para agendamento.</span>
+            <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
           </div>
         )}
         {activeCategory === "todos" && !search.trim() && <OrderTrackingInfoCard />}

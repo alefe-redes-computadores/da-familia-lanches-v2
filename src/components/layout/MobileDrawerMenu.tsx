@@ -139,10 +139,11 @@ export function MobileDrawerMenu() {
         <section className={styles.welcome}>
           <div className={styles.welcomeTop}>
             <div><span>{currentUser ? `Olá, ${firstName}` : guestSummary.firstName ? `Olá, ${guestSummary.firstName}` : "Bem-vindo"}</span><strong>{currentUser ? "Tudo pronto para pedir de novo." : guestSummary.count ? `${guestSummary.count} pedido(s) salvo(s) neste aparelho.` : "Você pode pedir sem criar conta."}</strong></div>
-            <i data-open={shopStatus.isOpen}>{shopStatus.isOpen ? "ABERTO" : shopStatus.mode === "test_open" ? "AGENDAMENTO" : "FECHADO"}</i>
+            <i data-open={shopStatus.isOpen}>{shopStatus.mode === "test_open" ? "MANUTENÇÃO" : shopStatus.mode === "platforms_pickup_only" ? "RETIRADA" : shopStatus.isOpen ? "ABERTO" : "FECHADO"}</i>
           </div>
           <small className={styles.r77OperationInfo}>
-            {shopStatus.mode === "test_open" ? "Em manutenção · Consulte os horários de agendamento" :
+            {shopStatus.mode === "test_open" ? "Em manutenção · Pedidos temporariamente indisponíveis" :
+              shopStatus.mode === "platforms_pickup_only" ? "Site somente retirada · Entregas nas plataformas" :
               shopStatus.mode === "force_closed" ? "Pausa temporária · Aguarde a reabertura" :
               shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora") :
               (shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}` : "Fechado agora")}
