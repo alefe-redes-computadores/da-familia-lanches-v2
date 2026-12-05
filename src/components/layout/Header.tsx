@@ -124,7 +124,7 @@ export function Header() {
         <strong className={styles.logo}>Da Família <span>Lanches</span></strong><strong className={styles.monogram} aria-hidden="true">DFL</strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
-          <span>{operationLabel}</span>
+          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
         </span>
       </button>
 

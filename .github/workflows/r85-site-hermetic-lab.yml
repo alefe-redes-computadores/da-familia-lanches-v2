@@ -60,6 +60,7 @@ jobs:
           node scripts/test-site-platform-pickup-browser.cjs
           node scripts/test-christmas-platforms-browser.cjs
           node scripts/test-customer-experience-browser.cjs
+          node scripts/test-customer-pwa-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

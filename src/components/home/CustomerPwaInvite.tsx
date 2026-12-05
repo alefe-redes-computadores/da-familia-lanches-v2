@@ -10,7 +10,7 @@ const COOLDOWN_MS = 30 * 86400_000;
 const VISITS_KEY="dfl:customer-pwa-visits-v2",SESSION_KEY="dfl:customer-pwa-visit-v2";
 
 /** Convite PWA: nenhum pedido/WhatsApp, nenhum prompt automatico, sem telemetria pessoal. */
-export function CustomerPwaInvite({permanent=false}:{permanent?:boolean}={}) {
+export function CustomerPwaInvite({permanent=false,orderConfirmed=false}:{permanent?:boolean;orderConfirmed?:boolean}={}) {
   const [eligible, setEligible] = useState(false);
   const [howTo, setHowTo] = useState(false);
   const [installed, setInstalled] = useState(false);
@@ -25,7 +25,7 @@ export function CustomerPwaInvite({permanent=false}:{permanent?:boolean}={}) {
         const count = Math.max(0, Number(localStorage.getItem(COUNT_KEY)) || 0);
         const next = Number(localStorage.getItem(COOLDOWN_KEY)) || 0;
         const visits=Number(localStorage.getItem(VISITS_KEY))||0;
-        setEligible(!standalone && (permanent || ((count >= 1 || visits >= 2) && Date.now() >= next)));
+        setEligible(!standalone && (permanent || ((orderConfirmed || count >= 1 || visits >= 2) && Date.now() >= next)));
       } catch { setEligible(false); }
     };
     const onPrompt = () => {
@@ -41,7 +41,7 @@ export function CustomerPwaInvite({permanent=false}:{permanent?:boolean}={}) {
       window.removeEventListener("appinstalled", onInstalled);
       window.removeEventListener("dfl:pwa-order-confirmed", inspect);
     };
-  }, [permanent]);
+  }, [permanent,orderConfirmed]);
   if (installed) return permanent?<section className={styles.invite}><strong>Da Família já está instalada neste aparelho.</strong></section>:null;
   if (!eligible&&!permanent) return null;
   const dismiss = () => {

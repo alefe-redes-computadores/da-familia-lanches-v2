@@ -289,7 +289,7 @@ export function OrderSuccessModal() {
           Voltar ao cardápio
         </button>
 
-        {data.orderId&&<CustomerPwaInvite/>}
+        {data.orderId&&<CustomerPwaInvite orderConfirmed/>}
         <small className={styles.deliveryNote}>
           As atualizações importantes também podem
           chegar pelo WhatsApp.
