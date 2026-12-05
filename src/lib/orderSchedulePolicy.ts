@@ -8,6 +8,7 @@ export type SchedulePolicyConfig = {
 };
 
 export type SchedulePolicyStore = {
+  mode?: string;
   timezone: string;
   schedule: Record<string, { enabled: boolean; open: string; close: string }>;
   exceptions: Array<{
@@ -96,7 +97,7 @@ export function buildOrderScheduleCandidates(
   now = new Date(),
   daysAhead = 7,
 ): ScheduleCandidate[] {
-  if (!config.enabled || daysAhead < 1) return [];
+  if (store.mode === "test_open" || !config.enabled || daysAhead < 1) return [];
 
   const timezone = store.timezone || DEFAULT_ZONE;
   const current = parts(now, timezone);

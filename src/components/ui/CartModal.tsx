@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
+import { refreshShopStatus, useShopStatus } from "@/hooks/useShopStatus";
+import { getCheckoutStoreAccess } from "@/lib/shopStatus";
 import { ModalBase } from "./ModalBase";
 import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
 import { useCartStore } from "@/store/cart.store";
@@ -27,6 +30,9 @@ const money = (value: number) => value.toLocaleString("pt-BR", { style: "currenc
 export function CartModal() {
   const { closeModal, openModal, showCartToast } = useUIStore();
   const currentUser = useAuthStore((state) => state.currentUser);
+  const shopStatus=useShopStatus();
+  useEffect(()=>{void refreshShopStatus();},[]);
+  const [checkingOperation,setCheckingOperation]=useState(false);
   const orderStats = useCustomerOrderStats();
   const { products, allAddons, loading: catalogLoading, error: catalogError, source: catalogSource } = useCatalog();
   const { items, increaseQtd, decreaseQtd, removeItem, restoreItem, clearCart, replaceItems, getCartTotal } = useCartStore();
@@ -198,16 +204,25 @@ export function CartModal() {
       ? "Pedido atualizado após sua confirmação. Itens indisponíveis ou ofertas sem vínculo foram removidos."
       : "Preços e adicionais atualizados após sua confirmação.");
   };
-  const handleFinish = () => {
+  const handleFinish = async () => {
+    if(checkingOperation)return;
     if (!comboDraftSafety.safe) { setCatalogNotice("Há uma personalização de combo ainda não disponível para compra. Remova esse item experimental e adicione o produto novamente pelo cardápio."); return; }
     if (reconciliation) { setCatalogNotice("Confira e confirme as mudanças do carrinho antes de finalizar."); return; }
     if (catalogSource==="hybrid" && invalidSelections.length){setCatalogNotice(`Revise os adicionais de ${invalidSelections[0].name}: ${invalidSelections[0].hint}. Remova o item e adicione novamente com as opções corretas.`);return;}
-    openModal("checkout");
+    setCheckingOperation(true);
+    try {
+      const {status,testAccess}=await getCheckoutStoreAccess(currentUser?.email,true);
+      if(status.mode==="test_open"&&!testAccess){setCatalogNotice("Estamos em manutenção. Pedidos e agendamentos indisponíveis; seu carrinho está salvo.");return;}
+      openModal("checkout");
+    } catch {setCatalogNotice("Não foi possível confirmar o funcionamento da loja. Tente novamente.");}
+    finally {setCheckingOperation(false);}
   };
 
   return (
     <ModalBase title={`Seu carrinho${itemCount ? ` · ${itemCount} item${itemCount === 1 ? "" : "s"}` : ""}`} onClose={closeModal}>
       <div className={styles.body}>
+        {shopStatus.mode==="platforms_pickup_only"&&<PlatformPickupNotice compact/>}
+        {shopStatus.mode==="test_open"&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Seu carrinho está salvo.</div>}
         {!comboDraftSafety.safe && <div className={styles.catalogNotice} role="alert">Personalização individual de combo ainda não habilitada para compras. Seus outros itens foram preservados; remova apenas o item experimental para continuar.</div>}
         {catalogNotice && <div className={styles.catalogNotice} role="status">{catalogNotice}<button type="button" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}>×</button></div>}
         {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status">Não conseguimos conferir o cardápio atualizado agora. Seu carrinho foi mantido intacto; preços e disponibilidade serão conferidos ao finalizar.</div>}
@@ -233,8 +248,8 @@ export function CartModal() {
 
           {suggestions.length > 0 && <section className={styles.smartSuggestions} aria-label="Sugestões para o pedido"><div className={styles.smartHead}><strong>Seu pedido, um pouco mais esperto</strong><span>Sugestões baseadas no que já está no carrinho.</span></div><div className={styles.smartList}>{suggestions.map((suggestion) => <button type="button" className={styles.smartCard} key={`${suggestion.kind}-${suggestion.product.id}`} onClick={() => handleSmartSuggestion(suggestion)}><CatalogImage src={suggestion.product.image} alt="" sizes="96px" quality={68} /><span className={styles.smartCopy}><small>{suggestion.eyebrow}</small><b>{suggestion.title}</b><em>{suggestion.description}</em>{suggestion.saving && suggestion.saving > 0 ? <strong>{suggestion.kind==="upsell" ? "Você economiza " : "Economia calculada de "}{money(suggestion.saving)}</strong> : null}</span><span className={styles.smartPrice}>{suggestion.kind==="upsell"&&suggestion.explicitUnitPrice!=null?<><del>{money(suggestion.product.price)}</del>{money(suggestion.explicitUnitPrice)}</>:money(suggestion.product.price)}<i>{suggestion.kind==="upsell"?"Adicionar agora +":"Ver opção ›"}</i></span></button>)}</div></section>}
 
-          {freeDeliveryTarget !== null && <section className={styles.freeDeliveryProgress} data-earned={freeDeliveryMissing <= 0}><div className={styles.freeDeliveryCopy}><span>{freeDeliveryMissing <= 0 ? "META PARA ENTREGA GRÁTIS ALCANÇADA" : "CAMINHO PARA ENTREGA GRÁTIS"}</span><strong>{freeDeliveryMissing <= 0 ? "Você bateu a meta" : `Faltam ${money(freeDeliveryMissing)}`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{ width: `${freeDeliveryProgress}%` }} /></div><small>{freeDeliveryMissing <= 0 ? "Condição sujeita à confirmação do bairro: confira o valor final no checkout." : `Complete o carrinho até ${money(freeDeliveryTarget)}.`}</small></section>}
-          {catalogSource === "hybrid" && invalidSelections.length > 0 && <div className={styles.catalogNotice} role="alert">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Seu carrinho foi preservado.</div>}<CartPromotionInsight />{productSavings > 0 && <div className={styles.savings}><span>Você economizou nos produtos</span><strong>{money(productSavings)}</strong></div>}<div className={styles.summary}><div><span>Subtotal</span><strong>{money(total)}</strong></div><small>Entrega, descontos e forma de pagamento são confirmados na próxima etapa.</small><button className={styles.checkout} type="button" onClick={handleFinish} disabled={!comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0)}>{reconciliation ? "Revise as mudanças acima" : "Continuar para finalizar"}</button><button className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</button>{clearArmed && <button className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</button>}</div>
+          {shopStatus.mode!=="platforms_pickup_only" && freeDeliveryTarget !== null && <section className={styles.freeDeliveryProgress} data-earned={freeDeliveryMissing <= 0}><div className={styles.freeDeliveryCopy}><span>{freeDeliveryMissing <= 0 ? "META PARA ENTREGA GRÁTIS ALCANÇADA" : "CAMINHO PARA ENTREGA GRÁTIS"}</span><strong>{freeDeliveryMissing <= 0 ? "Você bateu a meta" : `Faltam ${money(freeDeliveryMissing)}`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{ width: `${freeDeliveryProgress}%` }} /></div><small>{freeDeliveryMissing <= 0 ? "Condição sujeita à confirmação do bairro: confira o valor final no checkout." : `Complete o carrinho até ${money(freeDeliveryTarget)}.`}</small></section>}
+          {catalogSource === "hybrid" && invalidSelections.length > 0 && <div className={styles.catalogNotice} role="alert">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Seu carrinho foi preservado.</div>}<CartPromotionInsight />{productSavings > 0 && <div className={styles.savings}><span>Você economizou nos produtos</span><strong>{money(productSavings)}</strong></div>}<div className={styles.summary}><div><span>Subtotal</span><strong>{money(total)}</strong></div><small>{shopStatus.mode==="platforms_pickup_only"?"Retirada no balcão, sem taxa de entrega.":"Entrega, descontos e forma de pagamento são confirmados na próxima etapa."}</small><button className={styles.checkout} type="button" onClick={handleFinish} disabled={!comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0) || checkingOperation}>{reconciliation ? "Revise as mudanças acima" : checkingOperation ? "Conferindo funcionamento…" : shopStatus.mode==="platforms_pickup_only" ? "Continuar para retirada" : "Continuar para finalizar"}</button><button className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</button>{clearArmed && <button className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</button>}</div>
         </>}
       </div>
     </ModalBase>

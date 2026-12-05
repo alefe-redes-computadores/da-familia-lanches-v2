@@ -22,6 +22,7 @@ import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { recoverSavedDistrictForExactAddress } from "@/lib/addressDraftRepair";
 import { db } from "@/lib/firebase";
 import { createCustomerOrder } from "@/lib/orderRepository";
+import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { getCheckoutStoreAccess } from "@/lib/shopStatus";
 
 import { findCustomerRewardByCode, rewardDiscount, rewardIsExpired } from "@/lib/rewards";
@@ -168,6 +169,11 @@ export function CheckoutModal() {
   const [fallbackWhatsAppUrl, setFallbackWhatsAppUrl] = useState("");
   const [orderOutcomeUncertain, setOrderOutcomeUncertain] = useState(false);
   const [shopClosed, setShopClosed] = useState(false);
+  const [operationMode,setOperationMode]=useState<string>("");
+  const [testOrderAccess,setTestOrderAccess]=useState(false);
+  const pickupOnly=operationMode==="platforms_pickup_only";
+  const maintenance=operationMode==="test_open";
+  const checkoutBlocked=maintenance&&!testOrderAccess;
   const [scheduleSlots, setScheduleSlots] = useState<OrderScheduleSlot[]>([]);
   const [scheduledFor, setScheduledFor] = useState("");
   const [scheduleExpanded, setScheduleExpanded] = useState(false);
@@ -412,6 +418,8 @@ export function CheckoutModal() {
 
         if (!alive) return;
 
+        setOperationMode(status.mode||"");setTestOrderAccess(testAccess);
+        if(status.mode==="platforms_pickup_only"){setDeliveryMode("pickup");setStep(1);}
         const closedForUser =
           !status.isOpen &&
           !testAccess;
@@ -519,6 +527,7 @@ export function CheckoutModal() {
       try {
         const { status, testAccess } = await getCheckoutStoreAccess(currentUser?.email);
         if (!alive) return;
+        setOperationMode(status.mode||"");setTestOrderAccess(testAccess);
         const closed = !status.isOpen && !testAccess;
         setShopClosed(closed);
         // O agendamento permanece disponivel mesmo com a loja aberta.
@@ -796,6 +805,8 @@ export function CheckoutModal() {
     uncertain:orderOutcomeUncertain,
   });
 
+  useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
+  useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
   const finishOrder = async (consentChoice: boolean) => {
     if(submittingRef.current) return;
     // R239: inspeção do carrinho BRUTO, antes de criar tentativa ou chamar a API.
@@ -866,6 +877,9 @@ export function CheckoutModal() {
     setLoading(true);
     try {
       const { status: shopStatus, testAccess } = await getCheckoutStoreAccess(currentUser?.email, true);
+      setOperationMode(shopStatus.mode||"");setTestOrderAccess(testAccess);
+      if(shopStatus.mode==="test_open"&&(!testAccess||wantsSchedule)){setErrorMessage("Loja em manutenção. Pedidos e agendamentos públicos indisponíveis.");setStep(1);return;}
+      if(shopStatus.mode==="platforms_pickup_only"&&!isPickup){setDeliveryMode("pickup");setStep(1);setErrorMessage("Hoje o Site aceita somente retirada. Confira a modalidade e o novo total antes de confirmar.");return;}
       const isClosed = !shopStatus.isOpen && !testAccess;
       setShopClosed(isClosed);
       const selectedSchedule = isClosed || wantsSchedule ? scheduledFor : "";
@@ -1147,7 +1161,9 @@ export function CheckoutModal() {
       setFallbackWhatsAppUrl(canOfferManualOrderFallback(code) ? businessWhatsAppUrl(fallbackMessage) : "");
       }
       haptic("error");
-      if (code === "SCHEDULE_REQUIRED") {
+      if(code==="STORE_MAINTENANCE"){setOperationMode("test_open");setTestOrderAccess(false);setStep(1);setScheduledFor("");setFallbackWhatsAppUrl("");setErrorMessage("Estamos em manutenção. Pedidos e agendamentos indisponíveis. Seu carrinho foi preservado.");}
+      else if(code==="STORE_PICKUP_ONLY"){setOperationMode("platforms_pickup_only");setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");setErrorMessage("Hoje o Site aceita somente retirada. Confira o pedido antes de confirmar.");}
+      else if (code === "SCHEDULE_REQUIRED") {
         // O backend pode detectar o fechamento entre a revisao e o clique final.
         // Nunca perder carrinho/chave de idempotencia: voltar ao agendamento.
         setShopClosed(true);
@@ -1199,6 +1215,8 @@ export function CheckoutModal() {
   return (
     <ModalBase title={step === 1 ? "Como você quer receber?" : "Confirme seu pedido"} onClose={closeModal}>
       <div className={styles.body}>
+        {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
+        {checkoutBlocked&&<section className={styles.offlineBanner} role="alert"><strong>Estamos em manutenção</strong><span>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</span><button type="button" onClick={()=>openModal("cart")}>Voltar ao carrinho</button></section>}
         {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {errorMessage && orderOutcomeUncertain && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
@@ -1218,20 +1236,20 @@ export function CheckoutModal() {
              <button type="button" onClick={focusNextCheckoutField}>Ir ao campo</button>
            </div>
          )}
-        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!orderOutcomeUncertain && fallbackWhatsAppUrl && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
+        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
-        {step === 1 ? (
+        {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>
             <div className={styles.modeTabs}>
-              <button type="button" data-active={deliveryMode === "delivery"} onClick={() => setDeliveryMode("delivery")}><b>Entrega</b><small>Receber no endereço</small></button>
+              <button type="button" disabled={pickupOnly} data-active={!pickupOnly&&deliveryMode === "delivery"} onClick={() => setDeliveryMode("delivery")}><b>Entrega</b><small>{pickupOnly?"Pelas plataformas":"Receber no endereço"}</small></button>
               <button type="button" data-active={deliveryMode === "pickup"} onClick={() => setDeliveryMode("pickup")}><b>Retirada</b><small>Buscar no balcão</small></button>
             </div>
             {/* DFL R293: acesso ao agendamento visivel antes de preencher o endereco. */}
-            <button type="button" className={styles.cepToggle} onClick={() => {
+            {!maintenance&&<button type="button" className={styles.cepToggle} onClick={() => {
               if (!shopClosed) setWantsSchedule(true);
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
-            }}>{shopClosed ? "Ver horários para agendar" : wantsSchedule ? "Ver horários de agendamento" : "Agendar para mais tarde"}</button>
+            }}>{shopClosed ? "Ver horários para agendar" : wantsSchedule ? "Ver horários de agendamento" : "Agendar para mais tarde"}</button>}
             <div className={styles.profileHint} data-loaded={Boolean(profile)}><div><strong>{profile ? "Dados carregados da sua conta" : "Seus dados de entrega"}</strong><span>{profile ? "Você pode alterar aqui. Salvamos a atualização depois do pedido." : "Preencha uma vez e os próximos pedidos ficam mais rápidos."}</span></div>{profileLoading && <b>Carregando…</b>}</div>
             <label className={styles.label}>Nome para o pedido<input ref={r35NameRef} className={styles.input} data-invalid={Boolean(customerName && !nameReady)} placeholder="Seu nome" value={customerName} onChange={(event) => { customerEditingRef.current = true; setCustomerName(event.target.value); }} autoComplete="name" /></label>
             <label className={styles.label}>WhatsApp para contato e atualizações <span>(obrigatório)</span><input ref={r35PhoneRef} className={styles.input} data-invalid={Boolean(userPhone && !phoneReady)} placeholder="(34) 99999-9999" value={userPhone} onChange={(event) => { customerEditingRef.current = true; setUserPhone(formatPhoneBR(event.target.value)); }} inputMode="tel" autoComplete="tel" /></label>
@@ -1334,7 +1352,7 @@ export function CheckoutModal() {
               </section>
               {!isPickup && freeThreshold !== null && !hasFreeDelivery && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
             </> : <div className={styles.pickupCard}><strong>Retirada no balcão</strong><span>Sem taxa de entrega. O pedido ficará identificado pelo seu nome e referência.</span></div>}
-            {(shopClosed || wantsSchedule) && (
+            {!maintenance&&(shopClosed || wantsSchedule) && (
               <section ref={scheduleSectionRef} className={styles.scheduleCard}>
                 <div>
                   <span>{shopClosed ? "LOJA FECHADA AGORA" : "AGENDAMENTO OPCIONAL"}</span>
@@ -1510,7 +1528,7 @@ export function CheckoutModal() {
             </section>
             <div className={styles.r35NotificationBack}><button className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</button></div>
           </div>
-        )}
+        ))}
       </div>
     </ModalBase>
   );

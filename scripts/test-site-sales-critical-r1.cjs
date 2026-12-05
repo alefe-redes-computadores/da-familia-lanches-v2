@@ -112,7 +112,7 @@ const fakeModules={
   '@/lib/schedulingConfig':{capacityForTime:()=>5,normalizeSchedulingConfig:()=>({}),scheduleSlotId:(v)=>v},
   '@/lib/storeSchedule':{
     normalizeStoreSettings:(data)=>({mode:data?.mode||'auto',testAllowedEmails:data?.testAllowedEmails||[]}),
-    evaluateStoreStatus:(settings)=>({isOpen:settings.mode==='force_open'||settings.mode==='auto'}),
+    evaluateStoreStatus:(settings)=>({isOpen:settings.mode==='force_open'||settings.mode==='auto'||settings.mode==='platforms_pickup_only'}),
     canPlaceImmediateTestOrder:(settings,email)=>settings.mode==='test_open' &&
       Boolean(email)&&settings.testAllowedEmails.includes(String(email).toLowerCase()),
   },
@@ -287,7 +287,7 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
    const before=docs.size;docs.set('settings/loja',{mode:'test_open',testAllowedEmails:['buyer@example.invalid']});
    try{
      const result=await call(input(),false);
-     assert.equal(result.status,409);assert.equal(result.body.error,'SCHEDULE_REQUIRED');assert.equal(docs.size,before);
+     assert.equal(result.status,409);assert.equal(result.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,before);
    }finally{docs.set('settings/loja',{mode:'force_open'});}
  });
  await check('R2: login Google autorizado em modo teste aceita imediato',async()=>{
@@ -299,7 +299,7 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
  });
  await check('R2: modo teste com email diferente rejeita',async()=>{
    const n=docs.size;docs.set('settings/loja',{mode:'test_open',testAllowedEmails:['someoneelse@example.invalid']});
-   try{const r=await call(input(),true);assert.equal(r.status,409);assert.equal(r.body.error,'SCHEDULE_REQUIRED');assert.equal(docs.size,n);}
+   try{const r=await call(input(),true);assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,n);}
    finally{docs.set('settings/loja',{mode:'force_open'});}
  });
  await check('R2: idempotencia recupera pedido mesmo apos fechar a loja',async()=>{
@@ -315,6 +315,26 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
    try{const r=await call(input({scheduled:true}));assert.equal(r.status,201,JSON.stringify(r.body));
       assert.equal(docs.get('Pedidos/'+r.body.id).status,'Agendado');}
    finally{docs.set('settings/loja',{mode:'force_open'});}
+ });
+ await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada aceita',async()=>{
+   docs.set('settings/loja',{mode:'platforms_pickup_only'});
+   try{
+     for(const auth of [false,true])for(const scheduled of [false,true]){
+       const before=docs.size, jobs=actions.after.length;
+       const denied=await call(input({deliveryMode:'delivery',scheduled}),auth);
+       assert.equal(denied.status,409);assert.equal(denied.body.error,'STORE_PICKUP_ONLY');assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
+       const allowed=await call(input({deliveryMode:'pickup',scheduled}),auth);
+       assert.equal(allowed.status,201,JSON.stringify(allowed.body));
+       assert.equal(docs.get('Pedidos/'+allowed.body.id).tipoEntrega,'pickup');
+     }
+   }finally{docs.set('settings/loja',{mode:'force_open'});}
+ });
+ await check('Manutencao: nenhum agendamento, inclusive conta de teste',async()=>{
+   docs.set('settings/loja',{mode:'test_open',testAllowedEmails:['buyer@example.invalid']});
+   try{for(const auth of [false,true])for(const deliveryMode of ['pickup','delivery']){
+     const before=docs.size,jobs=actions.after.length;const r=await call(input({scheduled:true,deliveryMode}),auth);
+     assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
+   }}finally{docs.set('settings/loja',{mode:'force_open'});}
  });
  console.log(`\nDFL SITE SALES CRITICAL R1+R2: ${ok} cenarios aprovados. REAL POST transpiled; ZERO production writes.`);
 })().catch((e)=>{console.error(e.stack||e);process.exitCode=1});

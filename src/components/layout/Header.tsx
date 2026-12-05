@@ -100,6 +100,7 @@ export function Header() {
   const initials = userName.slice(0, 1).toUpperCase();
   // R77: exibir proxima abertura / fechamento com dados reais do expediente.
   const operationLabel=shopStatus.mode==="test_open" ? "Em manutenção"
+    : shopStatus.mode==="platforms_pickup_only" ? (shopStatus.isOpen ? "Somente retirada" : "Retirada · fechado")
     : shopStatus.mode==="force_closed" ? "Pausa temporária"
     : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora")
     : shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}`

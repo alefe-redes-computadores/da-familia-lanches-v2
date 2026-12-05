@@ -608,7 +608,9 @@ function AdminPageContent() {
 
   const storeState = storeStatus.mode === "test_open"
     ? { label: "Manutenção", tone: "maintenance", detail: storeStatus.message }
-    : storeStatus.isOpen
+    : storeStatus.mode === "platforms_pickup_only"
+      ? { label: "Modo Plataformas", tone: storeStatus.isOpen ? "open" : "closed", detail: storeStatus.message }
+      : storeStatus.isOpen
       ? {
           label: "Aberta",
           tone: "open",

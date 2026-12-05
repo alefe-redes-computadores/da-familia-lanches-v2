@@ -1,5 +1,5 @@
 "use client";
-import{useEffect,useMemo,useRef,useState}from"react";import{Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical}from"lucide-react";import{doc,serverTimestamp,setDoc}from"firebase/firestore";import{db}from"@/lib/firebase";
+import{useEffect,useMemo,useRef,useState}from"react";import{Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag}from"lucide-react";import{doc,serverTimestamp,setDoc}from"firebase/firestore";import{db}from"@/lib/firebase";
 import{DAYS,evaluateStoreStatus,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
 import styles from"./StoreOperationAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
@@ -34,7 +34,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
    });
    if(!approved)return;
   }
-  void save({...s,mode:m},m==="auto"?"Modo automático ativado.":m==="force_open"?"Loja forçada como aberta.":m==="test_open"?"Modo de teste ativado. Só os e-mails liberados fazem pedido imediato.":"Loja forçada como fechada.");
+  void save({...s,mode:m},m==="auto"?"Modo automático ativado.":m==="force_open"?"Loja forçada como aberta.":m==="test_open"?"Manutenção ativada. Agendamentos bloqueados; somente testes imediatos autorizados.":m==="platforms_pickup_only"?"Modo Plataformas ativado. Site somente retirada; entregas pelas plataformas.":"Loja forçada como fechada.");
  };
  const[testEmail,setTestEmail]=useState("");
  // R58: o feedback global nao fica preso no container transformado da pagina.
@@ -48,15 +48,15 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
   {/* DFL-R93-OPERACAO-MACRO — situacao operacional sem leitura extra do Firebase. */}
   <div className={styles.r93OpPulse} aria-label="Resumo operacional">
     <div><small>SITUACAO PUBLICADA</small><strong>{current.isOpen ? "Aceitando pedidos conforme a operacao" : "Loja indisponivel para pedidos imediatos"}</strong></div>
-    <div><small>MODO DA LOJA</small><strong>{s.mode === "auto" ? "Automatico" : s.mode === "force_open" ? "Abertura manual" : s.mode === "force_closed" ? "Fechamento manual" : "Teste controlado"}</strong></div>
+    <div><small>MODO DA LOJA</small><strong>{s.mode === "auto" ? "Automatico" : s.mode === "force_open" ? "Abertura manual" : s.mode === "force_closed" ? "Fechamento manual" : s.mode === "platforms_pickup_only" ? "Modo Plataformas" : "Teste controlado"}</strong></div>
     <div><small>AGENDA</small><strong>{scheduleDirty ? "Alteracoes nao salvas" : "Sem edicoes pendentes"}</strong></div>
   </div>
   {/* DFL-R95-MACRO: confianca operacional, sem alterar modo ou agenda. */}
   <div className={styles.r95CloudNotice} role="note"><strong>Estado publicado na nuvem</strong><span>O painel abaixo reflete o funcionamento efetivo. Alterações de horário só entram em vigor depois de salvar.</span></div>
   <div className={styles.current} data-open={current.isOpen}><div><span>ESTADO EFETIVO</span><strong>{current.isOpen?"Loja aberta":"Loja fechada"}</strong><small>{current.message}</small></div><b>{current.source==="manual"?"MANUAL":current.source==="exception"?"EXCEÇÃO":"AUTOMÁTICO"}</b></div>
   <div className={styles.block}><header><div><span>CONTROLE</span><strong>Modo de funcionamento</strong></div><p>O modo manual tem prioridade sobre a agenda.</p></header><div className={styles.modes}>
-   {([["auto","Automático","Segue os horários",Bot],["force_open","Forçar aberto","Ignora a agenda",DoorOpen],["force_closed","Forçar fechado","Fecha temporariamente",DoorClosed],["test_open","Aberto para teste","Só e-mails liberados",FlaskConical]]as const).map(([m,t,c,Icon])=><button key={m} data-active={s.mode===m} disabled={busy} onClick={()=>{haptic("step");void mode(m)}}><i><Icon size={17}/></i><span><strong>{t}</strong><small>{c}</small></span></button>)}
-  </div>{s.mode==="test_open"&&<div className={styles.testAccess}>
+   {([["auto","Automático","Segue os horários",Bot],["force_open","Forçar aberto","Ignora a agenda",DoorOpen],["force_closed","Forçar fechado","Fecha temporariamente",DoorClosed],["test_open","Manutenção","Somente testes autorizados",FlaskConical],["platforms_pickup_only","Modo Plataformas","Site só retirada · segue a agenda",ShoppingBag]]as const).map(([m,t,c,Icon])=><button key={m} data-active={s.mode===m} disabled={busy} onClick={()=>{haptic("step");void mode(m)}}><i><Icon size={17}/></i><span><strong>{t}</strong><small>{c}</small></span></button>)}
+  </div>{s.mode==="platforms_pickup_only"&&<div className={styles.testAccess}><strong>Retirada no Site · entrega nas plataformas</strong><p>A agenda continua válida. Pedidos imediatos e agendados no Site serão exclusivamente para retirada. Para voltar a oferecer entrega própria, selecione Automático.</p></div>}{s.mode==="test_open"&&<div className={styles.testAccess}>
    <div className={styles.testTitle}>E-mails liberados para pedido imediato</div>
    <div className={styles.testForm}><input type="email" value={testEmail} onChange={e=>setTestEmail(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addTestEmail()}}} placeholder="email@exemplo.com" className={styles.testInput}/><button disabled={busy} onClick={addTestEmail} className={styles.testAdd}>Liberar</button></div>
    <div className={styles.testList}>{s.testAllowedEmails.length?s.testAllowedEmails.map(email=><div key={email} className={styles.testRow}><span className={styles.testEmail}>{email}</span><button disabled={busy} onClick={()=>removeTestEmail(email)} className={styles.testRemove}>Remover</button></div>):<small>Nenhum e-mail liberado.</small>}</div>

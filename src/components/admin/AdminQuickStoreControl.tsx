@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { Bot, DoorOpen, DoorClosed, FlaskConical, X, Store, CheckCircle2 } from "lucide-react";
+import { Bot, DoorOpen, DoorClosed, FlaskConical, X, Store, CheckCircle2, ShoppingBag } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import type { StoreMode, StoreSettings } from "@/lib/storeSchedule";
@@ -13,7 +13,8 @@ const MODES: Array<{ mode: StoreMode; title: string; description: string; icon: 
   { mode: "auto", title: "Automático", description: "Segue agenda e exceções", icon: Bot },
   { mode: "force_open", title: "Abrir agora", description: "Ignora a agenda até voltar ao automático", icon: DoorOpen },
   { mode: "force_closed", title: "Fechar agora", description: "Fecha temporariamente a loja", icon: DoorClosed },
-  { mode: "test_open", title: "Manutenção", description: "Somente contas de teste liberadas", icon: FlaskConical },
+  { mode: "test_open", title: "Manutenção", description: "Bloqueia pedidos públicos e agendamentos", icon: FlaskConical },
+  { mode: "platforms_pickup_only", title: "Modo Plataformas", description: "Site só retirada · segue a agenda", icon: ShoppingBag },
 ];
 
 export function AdminQuickStoreControl({ open, settings, stateLabel, stateDetail, onClose, onOpenFull }:{
