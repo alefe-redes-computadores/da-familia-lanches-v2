@@ -56,7 +56,7 @@ export function VisualCampaignBanner({show=true}:{show?:boolean}){
  const exhausted=step>=Math.max(desktops.length,mobiles.length);
  const fallback=<div className={styles.festive} data-christmas={christmas?"true":"false"}>
    <div className={styles.festiveCopy}><span className={styles.eyebrow}>{christmas?<TreePine size={15}/>:<Sparkles size={15}/>} DA FAMÍLIA LANCHES</span><strong>{campaign.headline}</strong><p>{campaign.subtitle||campaign.slogan}</p></div>
-   <div className={styles.festiveArt} aria-hidden="true">{christmas?<><TreePine className={styles.tree} strokeWidth={1.15}/><img className={styles.foodArt} src="/img/combo-bitela.webp" alt="" loading="eager" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/><Gift className={styles.gift} strokeWidth={1.45}/><Sparkles className={styles.stars} strokeWidth={1.35}/></>:<Sparkles strokeWidth={1.2}/>}</div>
+   <div className={styles.festiveArt} aria-hidden="true">{christmas?<><TreePine className={styles.tree} strokeWidth={1.15}/><img className={styles.foodArt} src="/img/bitela.webp" alt="" loading="eager" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/><Gift className={styles.gift} strokeWidth={1.45}/><Sparkles className={styles.stars} strokeWidth={1.35}/></>:<Sparkles strokeWidth={1.2}/>}</div>
  </div>;
  const image=exhausted?fallback:<picture key={pair+"|"+step}>
    {mobile&&<source media="(max-width: 620px)" srcSet={mobile}/>}
