@@ -25,7 +25,7 @@ export async function setEmailPreference(uid:string,email:unknown,enabled:boolea
  if(enabled&&!address)throw Error("VERIFIED_EMAIL_REQUIRED");
  await adminDb.runTransaction(async tx=>{
    const ref=prefs.doc(uid),old=(await tx.get(ref)).data()||{};
-   tx.set(ref,{optIn:enabled,email:enabled?address:old.email??"",consentVersion:"2026-12-05",consentUpdatedAt:nowMs(),consentNonce:randomBytes(16).toString("hex"),nextEligibleAt:Math.max(Number(old.nextEligibleAt)||0,nowMs()+((process.env.DFL_RETENTION_INACTIVE_DAYS==="15"?15:30)*DAY))},{merge:true});
+   tx.set(ref,{optIn:enabled,email:enabled?address:FieldValue.delete(),consentVersion:"2026-12-05",consentUpdatedAt:nowMs(),consentNonce:randomBytes(16).toString("hex"),nextEligibleAt:Math.max(Number(old.nextEligibleAt)||0,nowMs()+((process.env.DFL_RETENTION_INACTIVE_DAYS==="15"?15:30)*DAY))},{merge:true});
  });
 }
 export function unsubscribeToken(uid:string,nonce:string){
@@ -42,11 +42,11 @@ export async function unsubscribe(token:string){
  const expected=createHmac("sha256",secret).update(raw).digest();
  if(!timingSafeEqual(Buffer.from(sig,"hex"),expected))return false;
  let obj:{uid?:string;nonce?:string};try{obj=JSON.parse(Buffer.from(raw,"base64url").toString("utf8"));}catch{return false;}
- if(!obj.uid||obj.uid.includes("/")||!obj.nonce)return false;
+ if(!obj||typeof obj.uid!=="string"||typeof obj.nonce!=="string"||!obj.uid||obj.uid.includes("/")||!obj.nonce)return false;
  return adminDb.runTransaction(async tx=>{
   const ref=prefs.doc(obj.uid!),data=(await tx.get(ref)).data();
   if(!data||data.consentNonce!==obj.nonce)return false;
-  tx.update(ref,{optIn:false,consentUpdatedAt:nowMs()});return true;
+  tx.update(ref,{optIn:false,email:FieldValue.delete(),consentUpdatedAt:nowMs()});return true;
  });
 }
 async function reserveJob(id:string){

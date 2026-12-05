@@ -28,7 +28,7 @@ export function CustomerPwaInvite({permanent=false}:{permanent?:boolean}={}) {
         setEligible(!standalone && (permanent || ((count >= 1 || visits >= 2) && Date.now() >= next)));
       } catch { setEligible(false); }
     };
-    const onPrompt = (event: Event) => {
+    const onPrompt = () => {
       inspect();
     };
     const onInstalled = () => { setInstalled(true); setEligible(false); };

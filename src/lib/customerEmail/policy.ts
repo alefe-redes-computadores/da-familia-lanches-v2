@@ -23,7 +23,7 @@ export function orderEmail(id:string,order:Record<string,unknown>){
  const number=id.slice(-8).toUpperCase(),name=String(order.userName||"Cliente").split(" ")[0].slice(0,60);
  const items=Array.isArray(order.itens)?order.itens.slice(0,80).map(row=>{
  const r=row&&typeof row==="object"?row as Record<string,unknown>:{};
- return String(r.quantity??r.quantidade??1)+" × "+String(r.name??r.nome??"Item do pedido").slice(0,150);
+ return String(r.quantity??r.qtd??r.quantidade??1)+" × "+String(r.name??r.nome??"Item do pedido").slice(0,150);
  }):[];
  const pickup=order.tipoEntrega==="pickup";
  const schedule=typeof order.scheduledFor==="string"&&Number.isFinite(Date.parse(order.scheduledFor))?new Date(order.scheduledFor).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"Confira o andamento no cardápio.";

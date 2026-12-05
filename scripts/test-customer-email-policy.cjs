@@ -10,3 +10,32 @@ assert.equal(p.retentionEligible(d,now,30),true);assert.equal(p.retentionEligibl
 const mail=p.orderEmail('abc12345678',{userName:'<script>',itens:[{name:'<img>',quantity:2}],total:42,tipoEntrega:'pickup'});assert.ok(mail.htmlContent.includes('&lt;img&gt;'));assert.ok(!mail.htmlContent.includes('<script>'));assert.ok(mail.textContent.includes('https://dafamilialanches.com.br/?pedidos=1'));assert.ok(mail.textContent.includes('Rua Lázaro'));
 const server=fs.readFileSync('src/lib/customerEmail/server.ts','utf8');assert.match(server,/tx\.create\(jobs\.doc\(digest\("order:"\+orderId\)\)/);assert.match(server,/state:"claimed"/);assert.match(server,/state:response\.ok.*"accepted":"uncertain"/);assert.match(server,/current\.consentNonce!==data\.nonce/);assert.match(server,/user\.emailVerified/);
 console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, personal reward, cooldown, consent, escaping, idempotency fence.');
+
+(async()=>{
+ const crypto=require('node:crypto'),dbRows=new Map(),calls=[];
+ const DEL=Symbol('delete'),merge=(o,patch)=>{const r={...o};for(const [k,v] of Object.entries(patch))if(v===DEL)delete r[k];else r[k]=v;return r;};
+ const doc=key=>({id:key.split('/').at(-1),key,get:async()=>({exists:dbRows.has(key),data:()=>dbRows.get(key)}),update:async(p)=>{dbRows.set(key,merge(dbRows.get(key),p));}});
+ const db={collection:name=>({doc:id=>doc(name+'/'+id)}),doc,runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value,opts)=>dbRows.set(ref.key,opts?.merge?merge(dbRows.get(ref.key),value):value),update:(ref,value)=>dbRows.set(ref.key,merge(dbRows.get(ref.key),value)),create:(ref,value)=>{assert.ok(!dbRows.has(ref.key));dbRows.set(ref.key,value);}})};
+ const auth={getUser:async uid=>({uid,emailVerified:uid!=='unverified',email:'test@example.invalid'})};
+ const processStub={env:{}};
+ let uncertain=false;
+ const fetchStub=async(url,opts)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');assert.equal(opts.redirect,'error');const payload=JSON.parse(opts.body);calls.push(payload);assert.equal(payload.to[0].email,'test@example.invalid');assert.equal(payload.to[0].contactPixelTrackingConsent,false);assert.ok(payload.headers.IdempotencyKey);if(uncertain)throw Error('synthetic network loss');return Response.json({messageId:'test-accepted'});};
+ const source=ts.transpileModule(fs.readFileSync('src/lib/customerEmail/server.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,server={exports:{}};
+ const imports={'server-only':{},'node:crypto':crypto,'firebase-admin/firestore':{Timestamp:{fromMillis:n=>n},FieldValue:{serverTimestamp:()=>123,delete:()=>DEL}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/integration/server/adminAuth':{adminAuth:auth},'./policy':p};
+ new Function('require','module','exports','process','fetch',source)(n=>{assert.ok(Object.hasOwn(imports,n),n);return imports[n];},server,server.exports,processStub,fetchStub);
+ const s=server.exports;const add=async(id,uid='buyer',verified=true)=>{dbRows.set('Pedidos/'+id,{userId:uid,userEmail:'test@example.invalid',userName:'Cliente',itens:[{name:'Teste',quantity:1}],total:20,tipoEntrega:'pickup'});await db.runTransaction(tx=>s.recordCustomerEmail(tx,id,uid,'test@example.invalid',verified));};
+ const job=id=>'customer_email_jobs_v1/'+crypto.createHash('sha256').update('order:'+id).digest('hex');
+ await add('disabled');assert.equal(dbRows.has(job('disabled')),false);await s.sendCustomerOrderEmail('disabled');assert.equal(calls.length,0);
+ processStub.env={...env};await add('unverified','unverified',false);assert.equal(dbRows.has(job('unverified')),false);
+ await add('valid');assert.equal(dbRows.get(job('valid')).state,'pending');await s.sendCustomerOrderEmail('valid');assert.equal(dbRows.get(job('valid')).state,'accepted');assert.ok(!Object.hasOwn(dbRows.get(job('valid')),'email'));await s.sendCustomerOrderEmail('valid');assert.equal(calls.length,1);
+ await add('uncertain');uncertain=true;await s.sendCustomerOrderEmail('uncertain');assert.equal(dbRows.get(job('uncertain')).state,'uncertain');await s.sendCustomerOrderEmail('uncertain');assert.equal(calls.length,2);uncertain=false;
+ await add('mismatch');dbRows.get('Pedidos/mismatch').userId='other';await s.sendCustomerOrderEmail('mismatch');assert.equal(dbRows.get(job('mismatch')).state,'suppressed');assert.equal(calls.length,2);
+ processStub.env.DFL_EMAIL_UNSUBSCRIBE_SECRET='secret-for-isolated-test-not-production';
+ assert.equal(await s.getEmailPreference('buyer'),false);
+ await s.setEmailPreference('buyer','test@example.invalid',true);const pref='customer_email_preferences_v1/buyer';
+ assert.equal(await s.getEmailPreference('buyer'),true);let token=s.unsubscribeToken('buyer',dbRows.get(pref).consentNonce);
+ assert.equal(await s.unsubscribe(token+'x'),false);assert.equal(await s.getEmailPreference('buyer'),true);
+ assert.equal(await s.unsubscribe(token),true);assert.equal(await s.getEmailPreference('buyer'),false);
+ await s.setEmailPreference('buyer','test@example.invalid',true);assert.equal(await s.unsubscribe(token),false);assert.equal(await s.getEmailPreference('buyer'),true);
+ console.log('CUSTOMER_EMAIL_RUNTIME_PASS: disabled/verified, atomic job, accepted/uncertain no retry, mismatch, signed opt-out and re-consent.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
