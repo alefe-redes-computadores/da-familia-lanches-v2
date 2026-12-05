@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
@@ -288,6 +289,7 @@ export function OrderSuccessModal() {
           Voltar ao cardápio
         </button>
 
+        {data.orderId&&<CustomerPwaInvite orderConfirmed/>}
         <small className={styles.deliveryNote}>
           As atualizações importantes também podem
           chegar pelo WhatsApp.

@@ -1,3 +1,4 @@
+import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { phoneCanonicalE164BR } from "@/lib/phoneBR";
@@ -418,6 +419,7 @@ export async function POST(request: NextRequest) {
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
       tx.create(orderRef, canonicalOrder);
+      if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true);
       // R291: fila termica nasce atomicamente com o pedido, somente se TODOS os gates estiverem ON.
       // Checkout reusado e agendado nao criam jobs; nenhuma impressao ocorre nesta API.
       for (const job of planSitePrintJobs(orderRef.id, isScheduled, process.env)) {
@@ -501,6 +503,7 @@ export async function POST(request: NextRequest) {
           }
         })());
         if (result.adminPush) jobs.push(sendAdminNewOrderPush(result.adminPush));
+        if(!result.reused)jobs.push(sendCustomerOrderEmail(result.id));
         const outcomes = await Promise.allSettled(jobs);
         for (const outcome of outcomes) if (outcome.status === "rejected")
           console.error("[orders/create] tarefa pos-resposta falhou; filas persistidas", outcome.reason);

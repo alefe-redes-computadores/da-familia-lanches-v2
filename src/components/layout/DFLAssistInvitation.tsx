@@ -12,6 +12,8 @@ const tourKey = "dfl:assist-tour-v1";
 /** Convite de primeira visita, opcional e sem abrir um modal espontaneamente. */
 export function DFLAssistInvitation() {
   const [eligible, setEligible] = useState(false);
+  const [mobile,setMobile]=useState(true);
+  useEffect(()=>{const mq=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(mq.matches);sync();mq.addEventListener("change",sync);return()=>mq.removeEventListener("change",sync);},[]);
   const [atTop, setAtTop] = useState(true);
   const pathname = usePathname();
   const activeModal = useUIStore(state => state.activeModal);
@@ -27,7 +29,7 @@ export function DFLAssistInvitation() {
     return () => { window.removeEventListener("scroll", update); window.removeEventListener("dfl:assist-open", onOpened); };
   }, []);
 
-  if (!eligible || !atTop || pathname !== "/" || activeModal) return null;
+  if (!eligible || !atTop || pathname !== "/" || activeModal || mobile) return null;
   const dismiss = () => { setEligible(false); try { localStorage.setItem(inviteKey, "1"); } catch {} };
   const launch = () => { dismiss(); window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { mode: "guide" } })); };
 

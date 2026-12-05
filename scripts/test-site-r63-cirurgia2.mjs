@@ -21,8 +21,8 @@ for(const [path,source] of [['src/app/page.tsx',home],['src/components/ui/Checko
 }
 const n=(text,needle)=>text.split(needle).length-1;
 const at=(text,needle)=>text.indexOf(needle);
-ok(n(home,'<OrderTrackingInfoCard />')===1,'card único');
-ok(at(home,'<OrderTrackingInfoCard />')>at(home,'className={styles.closedNotice}') && at(home,'<OrderTrackingInfoCard />')<at(home,'id="dfl-family-offers"'),'status > tracking > ofertas');
+ok(n(home,'<ActiveOrderBanner />')===1&&!home.includes('<OrderTrackingInfoCard />'),'card único');
+ok(at(home,'<ActiveOrderBanner />')>at(home,'<VisualCampaignBanner') && at(home,'<ActiveOrderBanner />')<at(home,'id="dfl-family-offers"'),'status > tracking > ofertas');
 ok(home.includes('<VisualCampaignBanner show={bannerEligible} />') && home.includes('<ActiveOrderBanner />') && home.includes('<LastOrderCard />'),'campanha e pedidos reais preservados');
 ok(home.includes('submitCatalogSearch(') && home.includes('id="dfl-search-results"'),'busca R62 preservada');
 ok(tracking.includes('openModal("orders")') && tracking.includes('quando o acompanhamento é liberado para aquele pedido'),'card sem token inventado');

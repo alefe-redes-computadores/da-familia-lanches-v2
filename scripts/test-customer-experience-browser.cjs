@@ -1,0 +1,64 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const deps=path.join(process.env.RUNNER_TEMP,'dfl-platform-browser','node_modules');
+const {chromium}=require(path.join(deps,'playwright')),esbuild=require(path.join(deps,'esbuild'));
+const fixtures={
+"next/navigation":'export const usePathname=()=>"/";export const useRouter=()=>({push(){}});',
+"@/lib/firebase":'export const auth={signOut:async()=>{}};',
+"@/hooks/useCustomerOrderCount":'export const useCustomerOrderCount=()=>({count:0});',
+"@/hooks/useUserProfile":'export const useUserProfile=()=>({profile:null});',
+"@/hooks/useShopStatus":'import {useSyncExternalStore} from "react";let status={mode:"platforms_pickup_only",isOpen:false};const subs=new Set();globalThis.setShopStatus=x=>{status=x;subs.forEach(f=>f())};export const useShopStatus=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>status);',
+"@/store/ui":'const state={activeModal:null,isMobileMenuOpen:false,openModal:(kind,product)=>{globalThis.opened={kind,product}}};export const useUIStore=fn=>fn(state);',
+"@/store/auth.store":'const s={currentUser:null};export const useAuthStore=fn=>fn(s);',
+"@/store/cart.store":'const s={items:[]};export const useCartStore=fn=>fn(s);',
+"@/components/updates/AndroidUpdateNotice":'export const AndroidUpdateNotice=()=>null;',
+"@/lib/orderScheduling":'export const getOrderScheduleSlots=async()=>[{disabled:false}];',
+"@/hooks/useCatalog":'const products=Array.from({length:9},(_,i)=>({id:"p"+i,name:i===8?"Trem especial":"Combo teste "+(i+1),description:"Lanche para teste",category:i===8?"tradicionais":"promocoes",price:20+i,oldPrice:40+i,promoPlacement:i<6?"home_showcase":"catalog",disponivel:true,image:"/img/bitela.webp"}));export const useCatalog=()=>({products,source:"hybrid",loading:false,error:null,reload:async()=>{}});',
+"@/hooks/useCatalogCategories":'const activeCategories=[{id:"promocoes",label:"Promoções",active:true},{id:"tradicionais",label:"Tradicionais",active:true}];export const useCatalogCategories=()=>({activeCategories});',
+"@/lib/catalog":'export const compareCatalogProducts=(a,b)=>a.price-b.price;',
+"@/components/ui/ActiveOrderBanner":'export const ActiveOrderBanner=()=>null;',
+"@/components/home/LastOrderCard":'export const LastOrderCard=()=>null;',
+"@/components/home/CustomerExperiencePrompt":'export const CustomerExperiencePrompt=()=>null;',
+"@/components/home/CustomerPwaInvite":'export const CustomerPwaInvite=()=>null;',
+"@/components/ui/CatalogImage":'export const CatalogImage=({src,alt})=><img src={src} alt={alt} style={{width:"100%",height:"100%",objectFit:"cover"}}/>;',
+"@/components/layout/VisualCampaignProvider":'export const useVisualCampaign=()=>null;export const campaignMatchesCatalogOffer=()=>true;',
+"@/components/layout/VisualCampaignBanner":'export const VisualCampaignBanner=()=>null;',
+};
+(async()=>{
+ const b=await esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:'import React from "react";import {createRoot} from "react-dom/client";import Home from "./src/app/page";import {Header} from "./src/components/layout/Header";createRoot(document.getElementById("root")).render(<><Header/><div style={{paddingTop:76}}><Home/></div></>);',resolveDir:process.cwd(),loader:'tsx'},plugins:[{name:'offline-customer-fixture',setup(build){build.onResolve({filter:/.*/},a=>Object.hasOwn(fixtures,a.path)?{path:a.path,namespace:'fixture'}:null);build.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:fixtures[a.path],loader:'tsx',resolveDir:process.cwd()}));}}],bundle:true,write:false,outfile:'fixture.js',platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
+ const js=b.outputFiles.find(f=>f.path.endsWith('.js')).text,css=b.outputFiles.find(f=>f.path.endsWith('.css')).text,globals=fs.readFileSync('src/app/globals.css','utf8');
+ fs.mkdirSync('platform-browser-evidence',{recursive:true});
+ const browser=await chromium.launch({headless:true});
+ try{for(const width of [360,390,430]){
+ const page=await browser.newPage({viewport:{width,height:850},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('https://fixture.invalid/**',r=>r.request().url().endsWith('/img/bitela.webp')?r.fulfill({path:'public/img/bitela.webp',contentType:'image/webp'}):r.fulfill({body:'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+globals+css+'</style><body><div id="root"></div></body></html>',contentType:'text/html; charset=utf-8'}));
+ await page.goto('https://fixture.invalid');await page.addScriptTag({content:js});
+ const notice=page.getByRole('region',{name:'Atendimento somente retirada no Site'});await notice.waitFor();
+ await notice.getByText(/monte e agende sua retirada/i).waitFor();
+ assert.equal(await notice.getByRole('link').count(),0);assert.ok((await notice.boundingBox()).height<220);
+ const rail=page.locator('#dfl-offers-products');assert.equal(await rail.locator(':scope > *').count(),6);
+ assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
+ assert.equal(await page.locator('#promocoes h3').count(),2);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.screenshot({path:'platform-browser-evidence/customer-home-'+width+'.png',fullPage:true});
+ await page.getByRole('button',{name:'Ver oferta 6 de 6'}).click();
+ await page.waitForFunction(()=>{const el=document.getElementById('dfl-offers-products');const r=el.lastElementChild.getBoundingClientRect(),b=el.getBoundingClientRect();return r.right<=b.right+2&&r.left>=b.left-2;});
+ await page.getByRole('button',{name:'Ver todas as 6 ofertas'}).click();
+ assert.equal(await rail.locator(':scope > *').count(),6);assert.equal(await page.getByRole('button',{name:'Ver oferta 6 de 6'}).count(),0);
+ await page.getByRole('button',{name:'Mostrar menos ofertas'}).click();
+ await page.evaluate(()=>window.scrollTo(0,600));
+ await page.locator('header[data-compact=true]').waitFor();
+ const sticky=page.locator('header[data-compact=true]');await sticky.getByText('DFL',{exact:true}).waitFor();
+ assert.ok(await sticky.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sticky overflows '+width);
+ const input=sticky.getByRole('searchbox');assert.ok((await input.boundingBox()).width>=70);
+ await page.screenshot({path:'platform-browser-evidence/customer-sticky-'+width+'.png'});
+ await input.fill('Trem');await page.waitForFunction(()=>document.querySelectorAll('#dfl-offers-products').length===0);
+ assert.equal(await notice.count(),0);await page.getByText('Trem especial',{exact:true}).first().waitFor();
+ await input.fill('');await page.getByRole('button',{name:'Tradicionais',exact:true}).click();assert.equal(await notice.count(),0);
+ await page.getByRole('button',{name:'Todos',exact:true}).click();
+ await page.evaluate(()=>globalThis.setShopStatus({mode:'platforms_pickup_only',isOpen:true}));await notice.getByText(/peça sem taxa e retire/i).waitFor();
+ await page.evaluate(()=>globalThis.setShopStatus({mode:'auto',isOpen:true}));assert.equal(await notice.count(),0);
+ assert.deepEqual(errors,[]);await page.close();console.log('CUSTOMER_EXPERIENCE_BROWSER_PASS',width);
+ }}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -43,7 +43,7 @@ export async function POST(request:NextRequest) {
         queueMediaRetirement(adminDb,tx,campaignRetirement(previous.exists?previous.data()?.items:DEFAULT_VISUAL_CAMPAIGNS,items));
       });
     }else await adminDb.doc("settings/visualCampaigns").set({schemaVersion:1,items,updatedBy:user.uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    revalidateTag("dfl-visual-campaigns","max");
+    revalidateTag("dfl-visual-campaigns",{expire:0});
     return NextResponse.json({ok:true,count:items.length},{headers:{"Cache-Control":"no-store"}});
   }catch(error){
     const message=error instanceof Error?error.message:"";

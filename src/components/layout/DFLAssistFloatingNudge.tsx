@@ -14,6 +14,9 @@ type Phase = "idle" | "typing" | "hold" | "compact";
 /** Convite contextual: ocorre uma vez por sessão. Não consome catálogo, dados ou rede. */
 export function DFLAssistFloatingNudge() {
   const pathname = usePathname();
+  // Header/menu now own the mobile entry point; never overlay product controls.
+  const [mobile,setMobile]=useState(true);
+  useEffect(()=>{const mq=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(mq.matches);sync();mq.addEventListener("change",sync);return()=>mq.removeEventListener("change",sync);},[]);
   const activeModal = useUIStore((state) => state.activeModal);
   const [pastThreshold, setPastThreshold] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -104,7 +107,7 @@ export function DFLAssistFloatingNudge() {
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  if (pathname !== "/" || !pastThreshold || Boolean(activeModal) || dismissed || inputActive || footerNear || phase === "idle") return null;
+  if (pathname !== "/" || !pastThreshold || Boolean(activeModal) || dismissed || inputActive || footerNear || phase === "idle" || mobile) return null;
 
   const open = () => {
     try { sessionStorage.setItem(sessionKey, "1"); } catch { /* opcional */ }

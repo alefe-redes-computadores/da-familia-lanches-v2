@@ -90,6 +90,7 @@ const r291SalesPolicy={...r291PolicyModule.exports,planSitePrintJobs:(orderId,sc
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
+  '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,_id,_uid,_email,verified)=>{assert.equal(verified,false,'unverified auth cannot send email');},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
   'next/server':{
     after(callback){actions.after.push(callback);},

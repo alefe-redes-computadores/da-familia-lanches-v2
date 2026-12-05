@@ -1,11 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SITE_ORIGIN,SITE_TITLE,SITE_DESCRIPTION,SITE_COVER } from "@/lib/publicSiteIdentity";
 import { AppShell } from "@/components/layout/AppShell";
 
 
 export const metadata: Metadata = {
-  title: { default: "Da Família Lanches", template: "%s | Da Família Lanches" },
-  description: "Cardápio Da Família Lanches. Escolha, personalize e faça seu pedido.",
+  metadataBase:new URL(SITE_ORIGIN),
+  title: { default: SITE_TITLE, template: "%s | Da Família Lanches" },
+  description: SITE_DESCRIPTION,
+  alternates:{canonical:"/"},
+  openGraph:{type:"website",locale:"pt_BR",siteName:"Da Família Lanches",title:SITE_TITLE,description:SITE_DESCRIPTION,url:"/",images:[{url:SITE_COVER,alt:"Lanche Bitela da Da Família Lanches"}]},
+  twitter:{card:"summary_large_image",title:SITE_TITLE,description:SITE_DESCRIPTION,images:[SITE_COVER]},
   manifest: "/manifest.json?v=23",
   applicationName: "Da Família Lanches",
   appleWebApp: { capable: true, title: "Da Família", statusBarStyle: "black-translucent" },

@@ -20,8 +20,8 @@ ok(provider.includes('normalizeCampaignList(data.items)')&&provider.includes('se
 ok(home.includes('setOffersOpenRequest(value=>value+1)')&&home.includes('},[showAllOffers,offersOpenRequest]);'), 'Clique repetido no banner rola até a vitrine já expandida');
 ok(banner.includes('new Event("dfl:campaign-offers-open")')&&home.includes('setShowAllOffers(true)'), 'Banner expande sem abrir modal');
 ok(home.includes('scrollIntoView({behavior:reduced?"auto":"smooth"')&&home.includes('setHighlightOffers(true)'), 'Rolagem com acessibilidade e destaque temporário');
-ok(home.includes('showcaseProducts.slice(0,2)')&&home.includes('styles.r104OffersExpanded'), 'Prévia de duas ofertas e lista expandida');
-ok(home.includes('const exclusive=Boolean(campaign?.scopes.includes("offers")&&campaign.exclusiveShowcase)')&&home.includes('if (promoIds?.has(product.id)) continue'), 'Exclusividade visual por ID sem apagar produtos');
+ok(home.includes('showcaseProducts.map((product,index)=>renderShowcaseOffer')&&home.includes('styles.r104OffersExpanded'), 'Carrossel completo e lista expandida');
+ok(home.includes('const excludePromos=!search.trim() && activeCategory === "todos"')&&home.includes('if (promoIds?.has(product.id)) continue'), 'Exclusividade visual por ID sem apagar produtos');
 ok(home.includes('visibleCategoryIds.has(product.category)') && home.includes('recentlyViewed.map((product)') && home.includes('savedProducts.map((product)'), 'Categorias, favoritos e vistos continuam disponíveis');
 ok(!globals.includes('[data-dfl-campaign-home]{background:') && !globals.includes('[data-dfl-campaign-product="true"] h3') && !globals.includes('[data-dfl-campaign-add="true"]{background:'), 'Tema não recolore fundos, títulos nem botões principais');
 ok(adminApi.includes('isAdminEmail')&&adminApi.includes('normalizeCampaignList')&&adminApi.includes('revalidateTag'), 'Campanhas editáveis somente pelo Admin e cache invalidado');

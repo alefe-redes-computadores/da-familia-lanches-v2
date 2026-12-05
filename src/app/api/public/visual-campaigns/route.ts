@@ -12,7 +12,7 @@ const read = unstable_cache(async () => {
 export async function GET() {
   try {
     const items = await read();
-    return NextResponse.json({items}, {headers:{"Cache-Control":"public, s-maxage=120, stale-while-revalidate=180"}});
+    return NextResponse.json({items}, {headers:{"Cache-Control":"no-store"}});
   } catch (error) {
     console.error("[visual-campaigns] read failed", error);
     // Falha aberta somente para identidade visual. Nunca altera pedidos.

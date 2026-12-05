@@ -16,7 +16,7 @@ ok(image.includes('quality = 72'),"qualidade otimizada tem padrão explícito");
 ok(config.includes('"image/avif"')&&config.includes('"image/webp"'),"AVIF/WebP habilitados");
 ok(config.includes("minimumCacheTTL"),"cache longo de imagem habilitado");
 ok(config.includes("raw.githubusercontent.com"),"pipeline futuro do GitHub permitido");
-ok(home.includes("priority={promoIndex === 0}"),"primeira oferta recebe prioridade");
+ok(home.includes("priority={promoIndex === 0&&!bannerEligible}"),"primeira oferta recebe prioridade somente quando banner não é LCP");
 // V87: o card compacto (ate 560px) usa 37vw; manter o breakpoint 640px em 50vw.
 // Verifica os tamanhos do card real, nao um prefixo antigo que ignora smartphones.
 const publicCardSizes = home.match(/<CatalogImage\s+src=\{product\.image\}\s+alt=\{product\.name\}\s+sizes="([^"]+)"/)?.[1] ?? "";

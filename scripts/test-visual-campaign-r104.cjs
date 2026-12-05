@@ -45,15 +45,15 @@ check('Banner dispatch de expandir ofertas sem modal',()=>{
 check('Botão do banner abre vitrine com rolagem, margem e redução de movimento',()=>{
  assert(home.includes('setShowAllOffers(true)'));assert(home.includes('scrollIntoView({behavior:reduced?"auto":"smooth"'));assert(css.includes('scroll-margin-top:'));assert(home.includes('setHighlightOffers(true)'));
 });
-check('Prévia de duas ofertas legíveis, sem duplicar carrossel e grid',()=>{
- assert(home.includes('showcaseProducts.slice(0,2)'));assert(home.includes('styles.r104OffersExpanded'));assert(home.includes('styles.r104OffersPreview'));
+check('Carrossel completo legíveis, sem duplicar carrossel e grid',()=>{
+ assert(home.includes('showcaseProducts.map((product,index)=>renderShowcaseOffer'));assert(home.includes('styles.r104OffersExpanded'));assert(home.includes('styles.r104OffersPreview'));
  assert(!home.includes('showAllOffers && <div className={styles.offerGrid}>'));assert(css.includes('.r104OfferName{display:-webkit-box'));
 });
 check('Vitrine mobile: uma coluna, imagem e texto com preço normal',()=>{
  assert(css.includes('.r104OffersExpanded{display:grid;grid-template-columns:1fr;'));assert(css.includes('@media(max-width:699px){.r104OffersExpanded{grid-template-columns:minmax(0,1fr)'));assert(css.includes('.r104OfferImage'));assert(css.includes('.r104OfferPrices b'));
 });
 check('Deduplicação depende de IDs reais, mas pesquisa mantém produtos',()=>{
- assert(home.includes('new Set((exclusive?showcaseProducts:promoProducts).map(product=>product.id))'));
+ assert(home.includes('new Set(showcaseProducts.map(product=>product.id))'));
  assert(home.includes('const excludePromos=!search.trim()'));assert(home.includes('if (promoIds?.has(product.id)) continue'));
 });
 check('Seleção controlada no Admin e não adiciona listeners Firebase',()=>{
@@ -65,7 +65,7 @@ check('Editor mostra prévia preservando fundo e textos da identidade original',
  assert(admin.includes('sem alterar o fundo')||admin.includes('fundo padrão'));
 });
 check('R103 ainda protege preços, checkout e publicação das campanhas',()=>{
- assert(rd('scripts/test-visual-campaign-r103.cjs').includes('showcaseProducts.slice(0,2)'));
+ assert(rd('scripts/test-visual-campaign-r103.cjs').includes('showcaseProducts.map((product,index)=>renderShowcaseOffer'));
  assert(checkout.includes('confirmedOrderId = created.id;')&&checkout.includes('orderAttemptRef.current'));
  assert(orderApi.includes('requestFingerprint')&&orderApi.includes('tx.create(orderRef, canonicalOrder)'));
 });
