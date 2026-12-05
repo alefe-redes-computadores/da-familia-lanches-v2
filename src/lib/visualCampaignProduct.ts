@@ -22,7 +22,8 @@ export function featuredCampaignProduct(
   if (!campaign || !campaign.scopes.includes("offers") || !product ||
       !eligible(product, visibleCategoryIds)) return null;
   if (campaign.offerProductIds.length) {
-    if (!campaign.offerProductIds.includes(product.id)) return null;
+    const visible=products.filter(p=>eligible(p,visibleCategoryIds)&&campaign.offerProductIds.includes(p.id)).sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id)).slice(0,12);
+    if (!visible.some(p=>p.id===product.id)) return null;
   } else {
     const auto = products.filter(candidate => eligible(candidate, visibleCategoryIds) &&
       (candidate.promoPlacement === "home_showcase" ||

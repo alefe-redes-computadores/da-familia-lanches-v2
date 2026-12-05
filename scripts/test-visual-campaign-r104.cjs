@@ -53,7 +53,7 @@ check('Vitrine mobile: uma coluna, imagem e texto com preço normal',()=>{
  assert(css.includes('.r104OffersExpanded{display:grid;grid-template-columns:1fr;'));assert(css.includes('@media(max-width:699px){.r104OffersExpanded{grid-template-columns:minmax(0,1fr)'));assert(css.includes('.r104OfferImage'));assert(css.includes('.r104OfferPrices b'));
 });
 check('Deduplicação depende de IDs reais, mas pesquisa mantém produtos',()=>{
- assert(home.includes('new Set((showcaseProducts).map(product=>product.id))'));
+ assert(home.includes('new Set(showcaseProducts.map(product=>product.id))'));
  assert(home.includes('const excludePromos=!search.trim()'));assert(home.includes('if (promoIds?.has(product.id)) continue'));
 });
 check('Seleção controlada no Admin e não adiciona listeners Firebase',()=>{

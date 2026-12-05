@@ -267,7 +267,7 @@ export default function Home() {
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`}
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
-      <div className={styles.r104OfferImage}><CatalogImage src={product.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0}/></div>
+      <div className={styles.r104OfferImage}><CatalogImage src={product.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{(campaign?.scopes.includes("offers") && campaign.badgeLabel)||"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
         <strong className={styles.r104OfferName}>{product.name}</strong>
@@ -357,7 +357,7 @@ export default function Home() {
         </nav>
       </div>
 
-      <main className={styles.content} id="dfl-family-catalog">
+      <div className={styles.content} id="dfl-family-catalog">
         <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[],shopStatus.publicSchedule))}}/>
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
@@ -504,7 +504,7 @@ export default function Home() {
             <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }
