@@ -44,7 +44,7 @@ type Props = { children: ReactNode };
 export function AppShell({ children }: Props) {
   const pathname = usePathname();
   // R253: isolate confidential tracking from commerce state, auth, banners and assistant.
-  if (pathname === '/acompanhar') return <>{children}</>;
+  if (pathname === '/acompanhar' || pathname === '/preferencias-email') return <>{children}</>;
   return <CommerceShell>{children}</CommerceShell>;
 }
 

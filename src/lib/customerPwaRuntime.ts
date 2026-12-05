@@ -6,4 +6,4 @@ export function captureCustomerInstallPrompt(event:Event){event.preventDefault()
 export function takeCustomerInstallPrompt(){const prompt=deferred;deferred=null;return prompt;}
 export function markCustomerInstalled(){installed=true;deferred=null;}
 export function customerIsInstalled(){return installed||window.matchMedia("(display-mode: standalone)").matches||(navigator as Navigator&{standalone?:boolean}).standalone===true;}
-export function isCustomerNative(){return /DFLCliente|DFLClientAndroid/i.test(navigator.userAgent)||Boolean((window as Window&{Capacitor?:{isNativePlatform?:()=>boolean}}).Capacitor?.isNativePlatform?.());}
+export function isCustomerNative(){return document.referrer.startsWith("android-app://br.com.dafamilialanches.cliente")||/DFLCliente|DFLClientAndroid/i.test(navigator.userAgent)||Boolean((window as Window&{Capacitor?:{isNativePlatform?:()=>boolean}}).Capacitor?.isNativePlatform?.());}

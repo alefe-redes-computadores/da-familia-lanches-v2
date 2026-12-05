@@ -1,6 +1,8 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { productHref } from "@/lib/productRoutes";
+import { normalizarStatus } from "@/lib/orderUtils";
 import { readGuestIdentity, readGuestOrders, type GuestIdentity, type GuestOrderMemory } from "@/lib/guestContinuity";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
@@ -41,6 +43,7 @@ const R20_SEARCH_HINTS = ["Buscar lanche…", "Buscar combo…", "Buscar bebida�
 export default function Home() {
   const campaign = useVisualCampaign();
   const openModal = useUIStore((s) => s.openModal);
+  useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("pedidos")==="1"){url.searchParams.delete("pedidos");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);openModal("orders");}},[openModal]);
   const activeModal = useUIStore((s) => s.activeModal);
   const mobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen);
   const [catalogSearchFocused, setCatalogSearchFocused] = useState(false);
@@ -367,7 +370,7 @@ export default function Home() {
         <div className={styles.orderSlot}>
           <ActiveOrderBanner />
           <LastOrderCard />
-          {!currentUser && guestLastOrder && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>SEU PEDIDO NESTE APARELHO</span><strong>{guestLastOrder.status === "Agendado" ? "Seu pedido está agendado" : `Seu pedido está ${guestLastOrder.status.toLowerCase()}`}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
+          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>SEU PEDIDO NESTE APARELHO</span><strong>{guestLastOrder.status === "Agendado" ? "Seu pedido está agendado" : `Seu pedido está ${guestLastOrder.status.toLowerCase()}`}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
@@ -468,7 +471,7 @@ export default function Home() {
                         {!available && <span className={styles.soldOut}>Indisponível</span>}
                       </div>
                       <div className={styles.cardBody}>
-                        <h3>{product.name}</h3>
+                        <h3><a href={productHref(product)} onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}}>{product.name}</a></h3>
                         <p className={styles.cardDescription}>{product.description}</p>
 
                         <div className={styles.cardFooter}>

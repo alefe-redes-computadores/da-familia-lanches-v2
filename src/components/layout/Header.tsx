@@ -12,6 +12,7 @@ import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import styles from "./header.module.css";
+import { isCustomerNative } from "@/lib/customerPwaRuntime";
 import { AndroidUpdateNotice } from "@/components/updates/AndroidUpdateNotice";
 import { clearGuestContinuity, readGuestIdentity, readGuestOrders, type GuestIdentity } from "@/lib/guestContinuity";
 
@@ -26,6 +27,8 @@ export function Header() {
   const { profile } = useUserProfile(currentUser);
   const [showMenu, setShowMenu] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [native,setNative]=useState(false);
+  useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [hintIndex,setHintIndex]=useState(0);
   const [hintLength,setHintLength]=useState(6);
@@ -116,7 +119,7 @@ export function Header() {
 
   return (
     <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true">
-      <AndroidUpdateNotice app="cliente" />
+      {native&&<AndroidUpdateNotice app="cliente" />}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
         <strong className={styles.logo}>Da Família <span>Lanches</span></strong><strong className={styles.monogram} aria-hidden="true">DFL</strong>
         <span className={styles.status} aria-label={operationAccessible}>
