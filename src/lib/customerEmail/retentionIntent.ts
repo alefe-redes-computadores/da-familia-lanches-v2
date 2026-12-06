@@ -18,7 +18,7 @@ export function setRetentionIntent(code:string){
  window.dispatchEvent(new Event(EVENT));
 }
 export function captureRetentionIntent(){
- if(typeof window==="undefined"||!window.location.hash.startsWith("#beneficio="))return;
+ if(typeof window==="undefined"||window.location.hostname==="admin.dafamilialanches.com.br"||window.location.pathname.startsWith("/admin")||!window.location.hash.startsWith("#beneficio="))return;
  const code=parseRetentionIntent(window.location.hash.slice("#beneficio=".length));
  if(LINK_CODE.test(code))setRetentionIntent(code);
  window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search);
@@ -32,7 +32,7 @@ export function useLinkedReward(uid:string|undefined){
  useEffect(()=>{
   if(!uid||!code)return;
   let alive=true;
-  void findCustomerRewardByCode(uid,code).then(reward=>{
+  void findCustomerRewardByCode(uid,code,true).then(reward=>{
    if(alive)setResult({uid,code,reward:reward&&(!LINK_CODE.test(code)||reward.campaignId==="retention")&&!reward.used&&!rewardIsExpired(reward)?reward:null,error:false});
   }).catch(()=>{if(alive)setResult({uid,code,reward:null,error:true});});
   return()=>{alive=false;};
