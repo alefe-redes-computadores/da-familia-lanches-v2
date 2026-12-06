@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {render}=require('./render-dfl-contingency.cjs'),dir=path.join(__dirname,'../contingency/cloudflare-pages');
+const s=JSON.parse(fs.readFileSync(path.join(dir,'catalog-snapshot.json'),'utf8'));
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+assert.equal(s.items.length,29);assert.equal(new Set(s.items.map(i=>i.path)).size,s.items.length);assert.equal(html,render(s));
+assert.equal((html.match(/<article data-product>/g)||[]).length,s.items.length);
+assert.match(html,/noindex,nofollow/);assert.match(html,/não registra pedidos, não confirma pagamentos/);assert.match(html,/Horário e modalidade de atendimento: confirme/);
+assert.doesNotMatch(html,/<(?:script|form|iframe|img|link)\b/i);
+assert.equal((html.match(/href="https:\/\//g)||[]).length,2);
+assert.match(html,/https:\/\/wa\.me\/5534997178336\?text=/);
+assert.throws(()=>render({...s,items:[...s.items,s.items[0]]}),/INVALID_PUBLIC_ITEM/);
+assert.match(render({...s,items:[{name:'<script>alert(1)</script>',price:1,path:'/lanches/teste'}]}),/&lt;script&gt;/);
+assert.match(fs.readFileSync(path.join(dir,'_headers'),'utf8'),/X-Robots-Tag: noindex, nofollow/);
+console.log('DFL_CONTINGENCY_PASS: 29 public products, reproducible static page, no backend, payment, forms or external assets');

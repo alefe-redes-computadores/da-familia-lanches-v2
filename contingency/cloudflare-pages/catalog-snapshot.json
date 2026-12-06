@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "source": "https://dafamilialanches.com.br/api/public/catalog",
+  "sitemap": "https://dafamilialanches.com.br/sitemap.xml",
+  "generatedAt": "2026-12-06T16:43:59.611Z",
+  "timezone": "America/Sao_Paulo",
+  "scheduleVerified": false,
+  "items": [
+    {
+      "name": "Combo 7 Uai",
+      "price": 69.99,
+      "path": "/ofertas-da-familia/7-uai"
+    },
+    {
+      "name": "Combo Família Uai",
+      "price": 59.99,
+      "path": "/ofertas-da-familia/familia-uai"
+    },
+    {
+      "name": "Combo Bitela",
+      "price": 72.99,
+      "path": "/ofertas-da-familia/bitela"
+    },
+    {
+      "name": "Combo Apruma",
+      "price": 79.98,
+      "path": "/ofertas-da-familia/apruma"
+    },
+    {
+      "name": "Combo 4 Uai",
+      "price": 41.99,
+      "path": "/ofertas-da-familia/4-uai"
+    },
+    {
+      "name": "Combo Armaria + Kuat",
+      "price": 67.99,
+      "path": "/ofertas-da-familia/armaria"
+    },
+    {
+      "name": "5 Uai + 1 Kuat 2L (Brinde)",
+      "price": 64.99,
+      "path": "/promocoes/promo-2"
+    },
+    {
+      "name": "4 Armaria",
+      "price": 59.99,
+      "path": "/promocoes/promo-3"
+    },
+    {
+      "name": "3 Trem + 1 Fanta 1L",
+      "price": 44.99,
+      "path": "/promocoes/promo-6"
+    },
+    {
+      "name": "Combo Casal Tradicional",
+      "price": 34.99,
+      "path": "/combos-tradicionais/combo-casal-trad"
+    },
+    {
+      "name": "Combo Casal Artesanal",
+      "price": 49.99,
+      "path": "/combos-artesanais/combo-casal-art"
+    },
+    {
+      "name": "Combo Família Tradicional",
+      "price": 59.99,
+      "path": "/combos-tradicionais/combo-familia-trad"
+    },
+    {
+      "name": "Combo Família Artesanal",
+      "price": 84.99,
+      "path": "/combos-artesanais/combo-familia-art"
+    },
+    {
+      "name": "Bão",
+      "price": 12,
+      "path": "/lanches/bao"
+    },
+    {
+      "name": "Uai",
+      "price": 13,
+      "path": "/lanches/uai"
+    },
+    {
+      "name": "Trem",
+      "price": 14,
+      "path": "/lanches/trem"
+    },
+    {
+      "name": "Cadim",
+      "price": 17,
+      "path": "/lanches/cadim"
+    },
+    {
+      "name": "Armaria",
+      "price": 19,
+      "path": "/lanches/armaria"
+    },
+    {
+      "name": "Bitela",
+      "price": 22,
+      "path": "/lanches/bitela"
+    },
+    {
+      "name": "Apruma",
+      "price": 25,
+      "path": "/lanches/apruma"
+    },
+    {
+      "name": "Peleja",
+      "price": 26,
+      "path": "/lanches-artesanais/peleja"
+    },
+    {
+      "name": "Tudibom",
+      "price": 28.5,
+      "path": "/lanches-artesanais/tudibom"
+    },
+    {
+      "name": "Custoso",
+      "price": 31,
+      "path": "/lanches-artesanais/custoso"
+    },
+    {
+      "name": "Fanta 1L",
+      "price": 9,
+      "path": "/bebidas/fanta-1l"
+    },
+    {
+      "name": "Coca-Cola 1L",
+      "price": 9,
+      "path": "/bebidas/coca-1l"
+    },
+    {
+      "name": "Coca-Cola 1L Zero",
+      "price": 9,
+      "path": "/bebidas/coca-1l-zero"
+    },
+    {
+      "name": "Kuat Guaraná 2L",
+      "price": 10,
+      "path": "/bebidas/kuat-2l"
+    },
+    {
+      "name": "Coca-Cola 2L",
+      "price": 13,
+      "path": "/bebidas/coca-2l"
+    },
+    {
+      "name": "Combo 5 UAI",
+      "price": 49.99,
+      "path": "/promocoes/combo-5-uai"
+    }
+  ]
+}

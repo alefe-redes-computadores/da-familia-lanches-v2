@@ -40,6 +40,8 @@ jobs:
           node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
           node scripts/test-admin-index-isolation.cjs
+          node scripts/test-dfl-finops-quota.cjs
+          node scripts/test-dfl-contingency.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace
@@ -65,6 +67,7 @@ jobs:
           node scripts/test-customer-experience-browser.cjs
           node scripts/test-customer-pwa-browser.cjs
           node scripts/test-customer-reward-intent-browser.cjs
+          node scripts/test-dfl-contingency-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
