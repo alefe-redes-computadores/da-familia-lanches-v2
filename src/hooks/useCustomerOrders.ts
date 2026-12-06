@@ -40,8 +40,10 @@ function start(uid:string,current:Entry){
 function subscribe(uid:string,listener:(state:State)=>void){const current=entry(uid);if(current.cleanupTimer)clearTimeout(current.cleanupTimer);current.cleanupTimer=undefined;current.listeners.add(listener);current.refs++;start(uid,current);listener(current.state);return()=>{current.listeners.delete(listener);current.refs=Math.max(0,current.refs-1);if(current.refs)return;current.cleanupTimer=setTimeout(()=>{if(current.refs)return;current.stop?.();current.stop=undefined;current.cleanupTimer=undefined},LISTENER_GRACE_MS)}}
 const EMPTY:State={activeOrders:[],pastOrders:[],activeLoading:false,historyLoading:false,historyReady:true,hasMore:false,error:""};
 export function useCustomerOrders(user:User|null|undefined){
- const[state,setState]=useState<State>(()=>user?entry(user.uid).state:EMPTY);
- useEffect(()=>{if(!user){setState(EMPTY);return}const current=entry(user.uid);setState(current.state);return subscribe(user.uid,setState)},[user?.uid]);
+ const uid=user?.uid??"";
+ const[owned,setOwned]=useState<{uid:string;value:State}>(()=>({uid,value:uid?entry(uid).state:EMPTY}));
+ const state=owned.uid===uid?owned.value:uid?fresh().state:EMPTY;
+ useEffect(()=>{if(!uid){setOwned({uid:"",value:EMPTY});return}const current=entry(uid);const publish=(value:State)=>setOwned({uid,value});publish(current.state);return subscribe(uid,publish)},[uid]);
  const loadMore=useCallback(async()=>{if(user)await loadHistory(user.uid,entry(user.uid))},[user?.uid]);
  const orders=useMemo(()=>[...state.activeOrders,...state.pastOrders].sort(newestFirst),[state.activeOrders,state.pastOrders]);
  return{...state,orders,loading:state.activeLoading,loadMore};
