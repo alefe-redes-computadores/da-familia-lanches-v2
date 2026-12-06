@@ -56,7 +56,7 @@ const fixtures={
  await page.evaluate(()=>{window.__assistOpened=0;window.addEventListener('dfl:assist-open',()=>window.__assistOpened++);});await floating.click();assert.equal(await page.evaluate(()=>window.__assistOpened),1);
  const floatBox=await floating.boundingBox();assert.ok(floatBox.x+floatBox.width<width*.5);assert.ok(floatBox.y+floatBox.height<=750);
  await page.screenshot({path:'platform-browser-evidence/customer-floating-'+width+'.png'});
- await page.evaluate(()=>window.scrollTo(0,0));await assist.waitFor();assert.equal(await floating.count(),0);await assist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),2);
+ await page.evaluate(()=>window.scrollTo(0,0));const topAssist=page.locator('header[data-compact=false]').getByRole('button',{name:'Abrir DFL Assist'});await topAssist.waitFor();assert.equal(await floating.count(),0);await topAssist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),2);
  await page.evaluate(()=>window.scrollTo(0,600));await floating.waitFor();
  assert.ok(await sticky.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sticky overflows '+width);
  const input=sticky.getByRole('searchbox');assert.ok((await input.boundingBox()).width>=100);
