@@ -3,12 +3,11 @@ import { createHash,createHmac,randomBytes,timingSafeEqual } from "node:crypto";
 import { Timestamp,FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/integration/server/admin";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
-import { DAY,EMAIL_SENDER,EMAIL_REPLY_TO,emailAddress,orderMailEnabled,retentionConfig,retentionEligible,orderEmail,retentionEmail } from "./policy";
+import { DAY,EMAIL_SENDER,EMAIL_REPLY_TO,emailBudgetAllows,emailAddress,orderMailEnabled,retentionConfig,retentionEligible,orderEmail,retentionEmail } from "./policy";
 const jobs=adminDb.collection("customer_email_jobs_v1");
 const prefs=adminDb.collection("customer_email_preferences_v1");
 const digest=(s:string)=>createHash("sha256").update(s).digest("hex");
 const nowMs=()=>Date.now();
-const limit=200;
 export function recordCustomerEmail(tx:FirebaseFirestore.Transaction,orderId:string,uid:string,email:unknown,verified:boolean){
  const address=emailAddress(email);if(!verified||!address)return;
  const now=nowMs();
@@ -54,10 +53,15 @@ async function reserveJob(id:string){
   const ref=jobs.doc(id),snap=await tx.get(ref),data=snap.data();
   if(!data||data.state!=="pending")return null;
   if(nowMs()-Number(data.createdAt)>DAY){tx.update(ref,{state:"expired",email:FieldValue.delete()});return null;}
-  const budget=adminDb.doc("customer_email_budget_v1/"+new Date().toISOString().slice(0,10));
-  const used=Number((await tx.get(budget)).data()?.reserved)||0;
-  if(used>=limit)return null;
-  tx.set(budget,{reserved:used+1},{merge:true});
+  const date=new Date().toISOString();
+  const budget=adminDb.doc("customer_email_budget_v1/"+date.slice(0,10));
+  const monthBudget=adminDb.doc("customer_email_budget_v1/month-"+date.slice(0,7));
+  const [daySnap,monthSnap]=await Promise.all([tx.get(budget),tx.get(monthBudget)]);
+  const day=daySnap.data()||{},month=monthSnap.data()||{};
+  if(!emailBudgetAllows(data.kind,day,month))return null;
+  const increment=(v:Record<string,unknown>)=>({reserved:(Number(v.reserved)||0)+1,...(data.kind==="retention"?{retentionReserved:(Number(v.retentionReserved)||0)+1}:{})});
+  tx.set(budget,increment(day),{merge:true});
+  tx.set(monthBudget,increment(month),{merge:true});
   tx.update(ref,{state:"claimed",claimedAt:nowMs()});return data;
  });
 }
@@ -80,10 +84,10 @@ async function send(id:string){
    if(!reward||reward.used===true){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
    payload=retentionEmail(data.code,data.value,data.minimum,data.expiresAt,"https://dafamilialanches.com.br/preferencias-email?token="+encodeURIComponent(unsubscribeToken(data.uid,data.nonce)));
   }else{await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
-  const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":process.env.DFL_BREVO_API_KEY!,"content-type":"application/json"},body:JSON.stringify({sender:{name:"Da Família Lanches",email:EMAIL_SENDER},replyTo:{name:"Da Família Lanches",email:EMAIL_REPLY_TO},to:[{email:data.email,contactPixelTrackingConsent:false}],...payload,headers:{IdempotencyKey:id},tags:[data.kind==="order"?"dfl-order":"dfl-retention"]}),signal:AbortSignal.timeout(9000),redirect:"error"});
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:"Bearer "+process.env.DFL_RESEND_API_KEY!,"content-type":"application/json","Idempotency-Key":id},body:JSON.stringify({from:"Da Família Lanches <"+EMAIL_SENDER+">",reply_to:EMAIL_REPLY_TO,to:[data.email],subject:payload.subject,html:payload.htmlContent,text:payload.textContent,tags:[{name:"category",value:data.kind==="order"?"dfl-order":"dfl-retention"}]}),signal:AbortSignal.timeout(9000),redirect:"error"});
   const body=await response.json().catch(()=>null);
   // Never retry ambiguous provider outcomes (including a crash after acceptance).
-  await ref.update({state:response.ok&&typeof body?.messageId==="string"?"accepted":"uncertain",finishedAt:nowMs(),email:FieldValue.delete()});
+  await ref.update({state:response.ok&&typeof body?.id==="string"&&body.id.length>0?"accepted":"uncertain",finishedAt:nowMs(),email:FieldValue.delete()});
  }catch{await ref.update({state:"uncertain",finishedAt:nowMs(),email:FieldValue.delete()}).catch(()=>{});}
 }
 export async function sendCustomerOrderEmail(orderId:string){await send(digest("order:"+orderId));}
@@ -116,5 +120,5 @@ export async function drainCustomerEmails(){
  if(!orderMailEnabled(process.env))return;
  await prepareRetention().catch(()=>console.warn("[customer-email] retention deferred"));
  const pending=await jobs.where("state","==","pending").limit(8).get();
- for(const job of pending.docs)await send(job.id);
+ for(const job of [...pending.docs].sort((a,b)=>Number(b.data().kind==="order")-Number(a.data().kind==="order")))await send(job.id);
 }

@@ -121,7 +121,10 @@ export function Header() {
     <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
-        <strong className={styles.logo}>Da Família <span>Lanches</span></strong><strong className={styles.monogram} aria-hidden="true">DFL</strong>
+        <svg className={styles.wordmark} viewBox="0 0 160 51" role="img" aria-label="DFL — Da Família Lanches">
+          <text x="0" y="31" textLength="160" lengthAdjust="spacing" className={styles.wordmarkInitials}>DFL</text>
+          <text x="0" y="49" textLength="160" lengthAdjust="spacingAndGlyphs" className={styles.wordmarkName}>DA FAMÍLIA LANCHES</text>
+        </svg>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
           <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
@@ -131,7 +134,7 @@ export function Header() {
       {compact && pathname === "/" && (
         <label className={styles.compactSearch}>
           <Search size={17} aria-hidden="true" />
-          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?hints[hintIndex].slice(0,hintLength):"Buscar"} aria-label="Buscar no cardápio" />
+          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
           {catalogSearch && <button type="button" onClick={() => updateCatalogSearch("")} aria-label="Limpar busca"><X size={15}/></button>}
         </label>
       )}
@@ -169,7 +172,7 @@ export function Header() {
           <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={17}/><span>Entrar</span></button>
         )}
 
-        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir DFL Assist" title="DFL Assist"><Bot size={20} aria-hidden="true" /></button>
+        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir DFL Assist" title="DFL Assist"><Bot size={20} aria-hidden="true" /><small>Ajuda</small></button>
         <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label="Abrir carrinho">
           <ShoppingCart size={19} aria-hidden="true" />
           {totalItems > 0 && <b className={styles.badge}>{totalItems > 99 ? "99+" : totalItems}</b>}

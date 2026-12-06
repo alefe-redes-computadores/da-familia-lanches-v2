@@ -1,8 +1,16 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const c=ts.transpileModule(fs.readFileSync('src/lib/customerEmail/policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,m={exports:{}};new Function('module','exports',c)(m,m.exports);
-const p=m.exports,env={VERCEL_ENV:'production',DFL_CUSTOMER_EMAIL_ENABLED:'true',DFL_BREVO_API_KEY:'fake',DFL_BREVO_TRACKING_DISABLED_VERIFIED:'true'};
+const p=m.exports,env={VERCEL_ENV:'production',DFL_CUSTOMER_EMAIL_ENABLED:'true',DFL_RESEND_API_KEY:'fake',DFL_RESEND_TRACKING_DISABLED_VERIFIED:'true'};
 assert.equal(p.orderMailEnabled({}),false);assert.equal(p.orderMailEnabled({...env,VERCEL_ENV:'preview'}),false);assert.equal(p.orderMailEnabled(env),true);assert.equal(p.retentionConfig(env),null);
+assert.equal(p.orderMailEnabled({...env,DFL_RESEND_TRACKING_DISABLED_VERIFIED:"false"}),false);
+assert.equal(p.orderMailEnabled({VERCEL_ENV:"production",DFL_CUSTOMER_EMAIL_ENABLED:"true",DFL_BREVO_API_KEY:"old",DFL_BREVO_TRACKING_DISABLED_VERIFIED:"true"}),false);
+assert.equal(p.emailBudgetAllows("order",{reserved:79},{reserved:2399}),true);
+assert.equal(p.emailBudgetAllows("order",{reserved:80},{}),false);
+assert.equal(p.emailBudgetAllows("order",{},{reserved:2400}),false);
+assert.equal(p.emailBudgetAllows("retention",{retentionReserved:15},{}),false);
+assert.equal(p.emailBudgetAllows("retention",{},{retentionReserved:400}),false);
+assert.equal(p.emailBudgetAllows("order",{retentionReserved:15},{retentionReserved:400}),true);
 const cfg={...env,DFL_RETENTION_ENABLED:'true',DFL_EMAIL_UNSUBSCRIBE_SECRET:'x'.repeat(32),DFL_RETENTION_DISCOUNT_BRL:'5',DFL_RETENTION_MIN_ORDER_BRL:'30'};
 assert.deepEqual(p.retentionConfig(cfg),{value:5,minimum:30,days:30});assert.equal(p.retentionConfig({...cfg,DFL_RETENTION_MIN_ORDER_BRL:'1'}),null);
 const now=Date.now(),d={optIn:true,email:'test@example.invalid',lastOrderAt:now-31*p.DAY,nextEligibleAt:now-1};
@@ -19,7 +27,7 @@ console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, pe
  const auth={getUser:async uid=>({uid,emailVerified:uid!=='unverified',email:'test@example.invalid'})};
  const processStub={env:{}};
  let uncertain=false;
- const fetchStub=async(url,opts)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');assert.equal(opts.redirect,'error');const payload=JSON.parse(opts.body);calls.push(payload);assert.equal(payload.to[0].email,'test@example.invalid');assert.equal(payload.to[0].contactPixelTrackingConsent,false);assert.ok(payload.headers.IdempotencyKey);if(uncertain)throw Error('synthetic network loss');return Response.json({messageId:'test-accepted'});};
+ const fetchStub=async(url,opts)=>{assert.equal(url,'https://api.resend.com/emails');assert.equal(opts.headers.authorization,'Bearer fake');assert.equal(opts.redirect,'error');const payload=JSON.parse(opts.body);calls.push(payload);assert.equal(payload.to[0],'test@example.invalid');assert.equal(payload.from,'Da Família Lanches <pedidos@dafamilialanches.com.br>');assert.equal(payload.reply_to,'contato@dafamilialanches.com.br');assert.ok(payload.html&&payload.text&&payload.subject);assert.match(opts.headers['Idempotency-Key'],/^[a-f0-9]{64}$/);if(uncertain)throw Error('synthetic network loss');return Response.json({id:'test-accepted'});};
  const source=ts.transpileModule(fs.readFileSync('src/lib/customerEmail/server.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,server={exports:{}};
  const imports={'server-only':{},'node:crypto':crypto,'firebase-admin/firestore':{Timestamp:{fromMillis:n=>n},FieldValue:{serverTimestamp:()=>123,delete:()=>DEL}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/integration/server/adminAuth':{adminAuth:auth},'./policy':p};
  new Function('require','module','exports','process','fetch',source)(n=>{assert.ok(Object.hasOwn(imports,n),n);return imports[n];},server,server.exports,processStub,fetchStub);
@@ -29,6 +37,8 @@ console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, pe
  processStub.env={...env};await add('unverified','unverified',false);assert.equal(dbRows.has(job('unverified')),false);
  await add('valid');assert.equal(dbRows.get(job('valid')).state,'pending');await s.sendCustomerOrderEmail('valid');assert.equal(dbRows.get(job('valid')).state,'accepted');assert.ok(!Object.hasOwn(dbRows.get(job('valid')),'email'));await s.sendCustomerOrderEmail('valid');assert.equal(calls.length,1);
  await add('uncertain');uncertain=true;await s.sendCustomerOrderEmail('uncertain');assert.equal(dbRows.get(job('uncertain')).state,'uncertain');await s.sendCustomerOrderEmail('uncertain');assert.equal(calls.length,2);uncertain=false;
+ const dayKey='customer_email_budget_v1/'+new Date().toISOString().slice(0,10),monthKey='customer_email_budget_v1/month-'+new Date().toISOString().slice(0,7);assert.equal(dbRows.get(dayKey).reserved,2);assert.equal(dbRows.get(monthKey).reserved,2);
+ await add('quota');dbRows.set(dayKey,{reserved:80});await s.sendCustomerOrderEmail('quota');assert.equal(dbRows.get(job('quota')).state,'pending');assert.equal(calls.length,2);dbRows.set(dayKey,{reserved:2});
  await add('mismatch');dbRows.get('Pedidos/mismatch').userId='other';await s.sendCustomerOrderEmail('mismatch');assert.equal(dbRows.get(job('mismatch')).state,'suppressed');assert.equal(calls.length,2);
  processStub.env.DFL_EMAIL_UNSUBSCRIBE_SECRET='secret-for-isolated-test-not-production';
  assert.equal(await s.getEmailPreference('buyer'),false);

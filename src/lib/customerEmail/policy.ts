@@ -3,7 +3,7 @@ export const EMAIL_SENDER="pedidos@dafamilialanches.com.br";
 export const EMAIL_REPLY_TO="contato@dafamilialanches.com.br";
 export const emailAddress=(v:unknown)=>typeof v==="string"&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?v.toLowerCase().trim():"";
 export function orderMailEnabled(env:Record<string,string|undefined>){
- return env.VERCEL_ENV==="production"&&env.DFL_CUSTOMER_EMAIL_ENABLED==="true"&&env.DFL_BREVO_TRACKING_DISABLED_VERIFIED==="true"&&Boolean(env.DFL_BREVO_API_KEY?.trim());
+ return env.VERCEL_ENV==="production"&&env.DFL_CUSTOMER_EMAIL_ENABLED==="true"&&env.DFL_RESEND_TRACKING_DISABLED_VERIFIED==="true"&&Boolean(env.DFL_RESEND_API_KEY?.trim());
 }
 export function retentionConfig(env:Record<string,string|undefined>){
  const value=Number(env.DFL_RETENTION_DISCOUNT_BRL),minimum=Number(env.DFL_RETENTION_MIN_ORDER_BRL);
@@ -38,4 +38,11 @@ export function retentionEmail(code:string,value:number,minimum:number,expiresAt
  const validity=new Date(expiresAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
  const lines=["Seu próximo lanche tem um desconto exclusivo de "+money(value)+".","Cupom pessoal: "+code,"Pedido mínimo: "+money(minimum)+". Válido até "+validity+". Entre com sua conta para usar uma vez."];
  return {subject,textContent:lines.join("\n")+"\nCardápio: "+origin+"\nCancelar ofertas: "+unsubscribe,htmlContent:layout(subject,lines.map(l=>"<p>"+escapeHtml(l)+"</p>").join(""),"Ver cardápio",origin,'Você autorizou ofertas por e-mail. <a style="color:#ffd46c" href="'+escapeHtml(unsubscribe)+'">Cancelar recebimento</a>.')};
+}
+
+// Conservative local headroom; provider account limits still apply across domains.
+export const EMAIL_LIMITS={day:80,month:2400,retentionDay:15,retentionMonth:400} as const;
+export function emailBudgetAllows(kind:string,day:Record<string,unknown>,month:Record<string,unknown>){
+ const count=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>=0?v:0;
+ return (kind==="order"||kind==="retention")&&count(day.reserved)<EMAIL_LIMITS.day&&count(month.reserved)<EMAIL_LIMITS.month&&(kind!=="retention"||(count(day.retentionReserved)<EMAIL_LIMITS.retentionDay&&count(month.retentionReserved)<EMAIL_LIMITS.retentionMonth));
 }
