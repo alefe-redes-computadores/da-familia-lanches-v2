@@ -49,11 +49,15 @@ const fixtures={
  await page.getByRole('button',{name:'Mostrar menos ofertas'}).click();
  await page.evaluate(()=>window.scrollTo(0,600));
  await page.locator('header[data-compact=true]').waitFor();
- const sticky=page.locator('header[data-compact=true]');await sticky.getByText('DFL',{exact:true}).waitFor();
+ const sticky=page.locator('header[data-compact=true]');const mark=sticky.getByRole('img',{name:'DFL — Da Família Lanches'});await mark.waitFor();
+ const geometry=await mark.evaluate(el=>{const [a,b]=[...el.querySelectorAll('text')].map(x=>x.getBBox());return {left:Math.abs(a.x-b.x),right:Math.abs(a.x+a.width-b.x-b.width),plate:getComputedStyle(el).backgroundColor,width:el.getBoundingClientRect().width};});
+ assert.ok(geometry.left<=3&&geometry.right<=3,JSON.stringify(geometry));assert.equal(geometry.plate,'rgba(0, 0, 0, 0)');assert.ok(geometry.width>=75);
+ const assist=sticky.getByRole('button',{name:'Abrir DFL Assist'});await assist.waitFor();await page.evaluate(()=>{window.__assistOpened=0;window.addEventListener('dfl:assist-open',()=>window.__assistOpened++);});await assist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),1);
+ const assistBox=await assist.boundingBox();const headerBox=await sticky.boundingBox();assert.ok(assistBox.y>=headerBox.y&&assistBox.y+assistBox.height<=headerBox.y+headerBox.height+1);
  assert.ok(await sticky.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sticky overflows '+width);
- const input=sticky.getByRole('searchbox');assert.ok((await input.boundingBox()).width>=70);
+ const input=sticky.getByRole('searchbox');assert.ok((await input.boundingBox()).width>=55);
  await page.screenshot({path:'platform-browser-evidence/customer-sticky-'+width+'.png'});
- await input.fill('Trem');await page.waitForFunction(()=>document.querySelectorAll('#dfl-offers-products').length===0);
+ await input.fill('Trem');assert.equal(await input.inputValue(),'Trem');await page.waitForFunction(()=>document.querySelectorAll('#dfl-offers-products').length===0);
  assert.equal(await notice.count(),0);await page.getByText('Trem especial',{exact:true}).first().waitFor();
  await input.fill('');await page.getByRole('button',{name:'Tradicionais',exact:true}).click();assert.equal(await notice.count(),0);
  await page.getByRole('button',{name:'Todos',exact:true}).click();
