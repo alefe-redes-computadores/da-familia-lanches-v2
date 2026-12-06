@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { notifyCustomerPickupReady } from "@/lib/customerPush/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { isIntegrationEventEnvelope } from "@/lib/integration/contracts";
 import { assertSignedIntegrationRequest } from "@/lib/integration/server/signature";
 import {
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest) {
     }
     assertReverseIntegrationEvent(event);
     const result = await consumeDflEntregasEvent(event);
+    after(()=>notifyCustomerPickupReady(event.payload.externalOrderId).catch(()=>console.warn("[customer-push] reverse deferred")));
     finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
     return NextResponse.json(
       { ok: true, accepted: true, ...result },

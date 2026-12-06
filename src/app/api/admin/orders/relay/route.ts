@@ -1,6 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { isAdminEmail } from "@/lib/adminAuthorization";
+import { notifyCustomerPickupFromOutbox } from "@/lib/customerPush/server";
 import { drainIntegrationOutboxEvent } from "@/lib/integration/server/relay";
 
 export const runtime = "nodejs";
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  after(()=>notifyCustomerPickupFromOutbox(eventId).catch(()=>console.warn("[customer-push] fast-lane deferred")));
   after(async () => {
     try {
       await drainIntegrationOutboxEvent(eventId);
