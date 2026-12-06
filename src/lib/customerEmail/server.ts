@@ -13,7 +13,7 @@ export function recordCustomerEmail(tx:FirebaseFirestore.Transaction,orderId:str
  const now=nowMs();
  // Private records: no Firestore client access; no implicit marketing consent.
  const retention=retentionConfig(process.env);
- if(retention)tx.set(prefs.doc(uid),{lastOrderAt:now,nextEligibleAt:now+retention.days*DAY},{merge:true});
+ if(retention)tx.set(prefs.doc(uid),{lastOrderAt:now},{merge:true});
  if(orderMailEnabled(process.env))tx.create(jobs.doc(digest("order:"+orderId)),{kind:"order",orderId,uid,email:address,state:"pending",createdAt:now});
 }
 export async function getEmailPreference(uid:string){
@@ -24,7 +24,7 @@ export async function setEmailPreference(uid:string,email:unknown,enabled:boolea
  if(enabled&&!address)throw Error("VERIFIED_EMAIL_REQUIRED");
  await adminDb.runTransaction(async tx=>{
    const ref=prefs.doc(uid),old=(await tx.get(ref)).data()||{};
-   tx.set(ref,{optIn:enabled,email:enabled?address:FieldValue.delete(),consentVersion:"2026-12-05",consentUpdatedAt:nowMs(),consentNonce:randomBytes(16).toString("hex"),nextEligibleAt:Math.max(Number(old.nextEligibleAt)||0,nowMs()+((process.env.DFL_RETENTION_INACTIVE_DAYS==="15"?15:30)*DAY))},{merge:true});
+   tx.set(ref,{optIn:enabled,email:enabled?address:FieldValue.delete(),consentVersion:"2026-12-05",consentUpdatedAt:nowMs(),consentNonce:randomBytes(16).toString("hex"),nextEligibleAt:enabled?Math.max(Number(old.nextEligibleAt)||0,nowMs()+((process.env.DFL_RETENTION_INACTIVE_DAYS==="15"?15:30)*DAY)):FieldValue.delete()},{merge:true});
  });
 }
 export function unsubscribeToken(uid:string,nonce:string){
@@ -45,7 +45,7 @@ export async function unsubscribe(token:string){
  return adminDb.runTransaction(async tx=>{
   const ref=prefs.doc(obj.uid!),data=(await tx.get(ref)).data();
   if(!data||data.consentNonce!==obj.nonce)return false;
-  tx.update(ref,{optIn:false,email:FieldValue.delete(),consentUpdatedAt:nowMs()});return true;
+  tx.update(ref,{optIn:false,email:FieldValue.delete(),nextEligibleAt:FieldValue.delete(),consentUpdatedAt:nowMs()});return true;
  });
 }
 async function reserveJob(id:string){
@@ -81,8 +81,8 @@ async function send(id:string){
    const cfg=retentionConfig(process.env),current=(await prefs.doc(data.uid).get()).data();
    if(!cfg||!current?.optIn||current.consentNonce!==data.nonce||Number(current.lastOrderAt)>data.lastOrderAt||current.email!==data.email||data.expiresAt<=nowMs()){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
    const reward=(await adminDb.doc("Usuarios/"+data.uid+"/RecompensasRecebidas/"+data.rewardId).get()).data();
-   if(!reward||reward.used===true){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
-   payload=retentionEmail(data.code,data.value,data.minimum,data.expiresAt,"https://dafamilialanches.com.br/preferencias-email?token="+encodeURIComponent(unsubscribeToken(data.uid,data.nonce)));
+   if(!reward||reward.used===true||reward.campaignId!=="retention"||reward.code!==data.code||reward.discountType!==data.discountType||Number(reward.discountValue)!==data.value||Number(reward.minOrder)!==data.minimum){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
+   payload=retentionEmail(data.code,data.value,data.minimum,data.expiresAt,"https://dafamilialanches.com.br/preferencias-email?token="+encodeURIComponent(unsubscribeToken(data.uid,data.nonce)),data.discountType==="percent"?"percent":"fixed");
   }else{await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:"Bearer "+process.env.DFL_RESEND_API_KEY!,"content-type":"application/json","Idempotency-Key":id},body:JSON.stringify({from:"Da Família Lanches <"+EMAIL_SENDER+">",reply_to:EMAIL_REPLY_TO,to:[data.email],subject:payload.subject,html:payload.htmlContent,text:payload.textContent,tags:[{name:"category",value:data.kind==="order"?"dfl-order":"dfl-retention"}]}),signal:AbortSignal.timeout(9000),redirect:"error"});
   const body=await response.json().catch(()=>null);
@@ -96,11 +96,13 @@ async function prepareRetention(){
  const now=nowMs(),due=await prefs.where("nextEligibleAt","<=",now).orderBy("nextEligibleAt").limit(10).get();
  for(const snap of due.docs){
   const uid=snap.id,seed=snap.data();
-  if(!retentionEligible(seed,now,cfg.days)){await snap.ref.update({nextEligibleAt:now+DAY},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
-  // Confirm actual latest order, not a client-editable profile count.
+  if(seed.optIn!==true||!emailAddress(seed.email)){await snap.ref.update({nextEligibleAt:FieldValue.delete()},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
+  // Confirm actual latest order, including a customer who opted in before retention activation.
   const last=await adminDb.collection("Pedidos").where("userId","==",uid).orderBy("data","desc").limit(1).get();
   const at=last.docs[0]?.data()?.data?.toMillis?.();
-  if(!Number.isFinite(at)||now-at<cfg.days*DAY){await snap.ref.update({nextEligibleAt:now+DAY},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
+  if(!Number.isFinite(at)){await snap.ref.update({nextEligibleAt:now+30*DAY},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
+  if(!Number.isFinite(seed.lastOrderAt)||at>seed.lastOrderAt){await snap.ref.update({lastOrderAt:at,nextEligibleAt:Math.max(now+DAY,at+cfg.days*DAY)},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
+  if(!retentionEligible(seed,now,cfg.days)||now-at<cfg.days*DAY){await snap.ref.update({nextEligibleAt:Math.max(now+DAY,Number(seed.lastOrderAt)+cfg.days*DAY,Number(seed.lastReservedAt||0)+30*DAY)},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
   const user=await adminAuth.getUser(uid).catch(()=>null);
   if(!user?.emailVerified||emailAddress(user.email)!==seed.email){await snap.ref.update({nextEligibleAt:now+30*DAY},{lastUpdateTime:snap.updateTime!}).catch(()=>{});continue;}
   const rewardId="retention-"+digest(uid+":"+Math.floor(now/(30*DAY))).slice(0,32),code="VOLTA-"+randomBytes(6).toString("hex").toUpperCase(),expiresAt=now+7*DAY;
@@ -110,8 +112,8 @@ async function prepareRetention(){
    const reward=adminDb.doc("Usuarios/"+uid+"/RecompensasRecebidas/"+rewardId);
    const job=jobs.doc(digest("retention:"+uid+":"+rewardId));
    const [oldReward,oldJob]=await Promise.all([tx.get(reward),tx.get(job)]);if(oldReward.exists||oldJob.exists){tx.update(snap.ref,{nextEligibleAt:now+30*DAY});return;}
-   tx.create(reward,{code,description:"Cupom de reativação Da Família",discountType:"fixed",discountValue:cfg.value,minOrder:cfg.minimum,used:false,expiresAt:Timestamp.fromMillis(expiresAt),createdAt:FieldValue.serverTimestamp()});
-   tx.create(job,{kind:"retention",uid,email:current.email,nonce:current.consentNonce,lastOrderAt:current.lastOrderAt,rewardId,code,value:cfg.value,minimum:cfg.minimum,expiresAt,state:"pending",createdAt:now});
+   tx.create(reward,{campaignId:"retention",code,title:"Que saudade de você!",description:"Benefício pessoal de retorno Da Família",discountType:cfg.type,discountValue:cfg.value,minOrder:cfg.minimum,used:false,usedOrderId:null,usedAt:null,earnedAt:Timestamp.fromMillis(now),expiresAt:Timestamp.fromMillis(expiresAt),createdAt:FieldValue.serverTimestamp()});
+   tx.create(job,{kind:"retention",uid,email:current.email,nonce:current.consentNonce,lastOrderAt:current.lastOrderAt,rewardId,code,discountType:cfg.type,value:cfg.value,minimum:cfg.minimum,expiresAt,state:"pending",createdAt:now});
    tx.update(snap.ref,{lastReservedAt:now,nextEligibleAt:now+30*DAY});
   });
  }
