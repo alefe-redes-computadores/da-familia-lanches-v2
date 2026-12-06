@@ -15,6 +15,7 @@ import { phoneCanonicalE164BR } from "@/lib/phoneBR";
 import { adminDeliveryPosition } from "@/lib/adminDeliveryPosition";
 import { adminOrderAddress } from "@/lib/adminOrderAddress";
 import { inspectDistrict } from "@/lib/addressIntelligence";
+import { AdminPixConfirmation } from "./AdminPixConfirmation";
 
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -509,6 +510,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <small>Pagamento</small>
                 <b>{paymentLabel(pedido.metodoPagamento)}</b>
                 <strong>{formatBRL(total)}</strong>
+                <AdminPixConfirmation key={pedido.id} order={pedido}/>
                 {inspector && (
                   <div className={styles.paymentBreakdown}>
                     {Number.isFinite(Number(pedido.subtotal)) && Number(pedido.subtotal) > 0 &&
