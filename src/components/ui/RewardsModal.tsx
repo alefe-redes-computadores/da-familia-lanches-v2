@@ -6,6 +6,8 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
 import { useCustomerRewards } from "@/hooks/useCustomerRewards";
 import type { CustomerReward } from "@/lib/rewards";
+import { setRetentionIntent,useRetentionIntent } from "@/lib/customerEmail/retentionIntent";
+import { Check,Tag } from "lucide-react";
 import styles from "./RewardsModal.module.css";
 
 const money = (value: number) =>
@@ -19,6 +21,8 @@ const expiry = (reward: CustomerReward) =>
 
 export function RewardsModal() {
   const closeModal = useUIStore((s) => s.closeModal);
+  const selection=useRetentionIntent();
+  const showCartToast=useUIStore(s=>s.showCartToast);
   const currentUser = useAuthStore((s) => s.currentUser);
   const stats = useCustomerOrderStats();
   const rewards = useCustomerRewards();
@@ -61,7 +65,8 @@ export function RewardsModal() {
                   {rewards.available.map((reward) => (
                     <article className={styles.rewardCard} key={reward.id}>
                       <div><span>{benefit(reward)}</span><strong>{reward.title}</strong><p>{reward.description}</p></div>
-                      <div className={styles.code}><small>USE NO CHECKOUT</small><b>{reward.code}</b></div>
+                      <div className={styles.code}><small>BENEFÍCIO PESSOAL</small><b>{reward.code}</b></div>
+                      <button type="button" className={styles.useBenefit} onClick={()=>{setRetentionIntent(reward.code);closeModal();showCartToast({title:"Benefício selecionado",message:"Continue escolhendo seus lanches. O desconto será validado no checkout."});}}>{selection===reward.code?<Check size={16}/>:<Tag size={16}/>} {selection===reward.code?"Selecionado nesta sessão":"Usar benefício automaticamente"}</button>
                       <footer><span>Válido até {expiry(reward)}</span>{reward.minOrder > 0 && <span>Pedido mínimo {money(reward.minOrder)}</span>}</footer>
                     </article>
                   ))}
@@ -75,7 +80,7 @@ export function RewardsModal() {
               <div><strong>{stats.cancelled}</strong><span>cancelados</span></div>
             </div>
 
-            <section className={styles.info}><strong>Como funciona</strong><p>O benefício nasce quando a loja marca o pedido que fecha um marco como Finalizado. Pedido criado, cancelado ou ainda em andamento não conta.</p></section>
+            <section className={styles.info}><strong>Como funciona</strong><p>Benefícios de frequência são liberados pelos pedidos finalizados. Ofertas de retorno recebidas por e-mail também ficam nesta carteira, vinculadas à sua conta. Escolha um benefício para usar no checkout; não são cumulativos.</p></section>
           </>
         )}
       </div>
