@@ -1,0 +1,22 @@
+name: DFL customer push dependency lock lab
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Resolve pinned web-push dependency without lifecycle scripts
+        run: |
+          cp package-lock.json /tmp/dfl-before.json
+          npm install --package-lock-only --ignore-scripts --save-exact web-push@3.6.7
+          node -e 'const a=require("/tmp/dfl-before.json"),b=require("./package-lock.json"),changes={};for(const k of Object.keys(b.packages))if(JSON.stringify(a.packages[k])!==JSON.stringify(b.packages[k]))changes[k]=b.packages[k];console.log("DFL_LOCK_DELTA="+JSON.stringify({packages:changes,removed:Object.keys(a.packages).filter(k=>!(k in b.packages))}))'
