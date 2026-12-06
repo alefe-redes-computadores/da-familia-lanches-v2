@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import {isPixOrder,pixPaid} from "@/lib/integration/pixCustomerPolicy";
 import { adminDb } from "@/lib/integration/server/admin";
 
 export const runtime="nodejs";
@@ -33,7 +34,7 @@ export async function POST(request:NextRequest){
   const order=snap.data()||{};
   if(order.customerMode!=="guest"||order.checkoutChannel!=="site"||typeof order.clientRequestId!=="string"||!safeEqual(order.clientRequestId,key))return deny();
   const status=clean(order.status,70)||"Pendente";
-  return NextResponse.json({ok:true,status,
+  return NextResponse.json({ok:true,status,pixConfirmed:isPixOrder(order)&&pixPaid(order),
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),
   },{status:200,headers});

@@ -15,6 +15,7 @@ import { phoneCanonicalE164BR } from "@/lib/phoneBR";
 import { adminDeliveryPosition } from "@/lib/adminDeliveryPosition";
 import { adminOrderAddress } from "@/lib/adminOrderAddress";
 import { inspectDistrict } from "@/lib/addressIntelligence";
+import { isPixOrder,pixPaid,validPixCopyAt } from "@/lib/integration/pixCustomerPolicy";
 import { AdminPixConfirmation } from "./AdminPixConfirmation";
 
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -341,6 +342,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </div>
       </button>
 
+      {isPixOrder(pedido)&&<div className={styles.pixMini} data-paid={pixPaid(pedido)}>{pixPaid(pedido)?<Check size={14}/>:validPixCopyAt(pedido.pixKeyCopiedAt)?<Copy size={14}/>:<CreditCard size={14}/>}<span>{pixPaid(pedido)?"Pix confirmado":validPixCopyAt(pedido.pixKeyCopiedAt)?"Chave Pix copiada · conferir recebimento":"Pix pendente"}</span></div>}
       {isExpanded && (
         <div className={styles.details}>
           {inspector && !terminal && (
