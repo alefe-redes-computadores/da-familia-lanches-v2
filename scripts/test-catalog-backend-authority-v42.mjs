@@ -12,5 +12,6 @@ ok(api.includes("PRODUCT_INVALID")&&api.includes("PROMOTION_INVALID"),"preço/pr
 ok(api.includes('where("category","==",id).limit(1)'),"categoria em uso protegida");
 ok(api.includes('revalidateTag("public-catalog","max")'),"mudança comercial invalida cache público");
 ok(api.includes('doc(SNAPSHOT_DOCUMENT).delete()'),"snapshot materializado é invalidado");
-ok(pub.includes('tags: ["public-catalog"]'),"tag pública permanece compatível");
+const shared=r("src/lib/integration/server/publicCatalogSnapshot.ts");
+ok(pub.includes("await getPublicCatalogSnapshot()")&&shared.includes('tags: ["public-catalog"]'),"tag pública permanece compatível");
 console.log("DFL SITE V42 — BACKEND CATALOG AUTHORITY — ZERO ERROS");

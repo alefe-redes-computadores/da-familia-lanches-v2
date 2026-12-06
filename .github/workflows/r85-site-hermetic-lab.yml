@@ -42,6 +42,8 @@ jobs:
           node scripts/test-admin-index-isolation.cjs
           node scripts/test-dfl-finops-quota.cjs
           node scripts/test-dfl-contingency.cjs
+          node scripts/audit-firestore-budget-v1.cjs
+          node scripts/test-public-seo-catalog.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace
