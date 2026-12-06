@@ -11,6 +11,7 @@ const rows=n=>Array.from({length:n},(_,i)=>({uid:'dpl_'+i,name:i%2?'dafamilialan
  assert.equal(summarize([...rows(3),rows(3)[0]],{complete:true,now}).observed,3);
  assert.equal(summarize([...rows(1),{name:'x'}],{complete:true,now}).status,'UNKNOWN');
  assert.equal(summarize(rows(70),{complete:true,now}).authorizesDeploy,false);
+ assert.equal(summarize([{uid:'dpl_special',name:'__proto__',created:now}],{complete:true,now}).projects['__proto__'].total,1);
  let calls=0;
  const actual=await inventory({teamId:'team_test',token:'synthetic',now,fetchImpl:async(url,opts)=>{
   assert.equal(new URL(url).origin,'https://api.vercel.com');assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');assert.equal(new URL(url).searchParams.get('teamId'),'team_test');

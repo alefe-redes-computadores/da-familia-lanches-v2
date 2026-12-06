@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 function render(s){
  const esc=v=>String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
  if(s.schemaVersion!==1||s.source!=="https://dafamilialanches.com.br/api/public/catalog"||s.sitemap!=="https://dafamilialanches.com.br/sitemap.xml"||!Number.isFinite(Date.parse(s.generatedAt))||!Array.isArray(s.items)||!s.items.length||s.items.length>200)throw Error("INVALID_PUBLIC_SNAPSHOT");
- const paths=new Set(),groups={};
+ const paths=new Set(),groups=Object.create(null);
  const groupLabels={"ofertas-da-familia":"Ofertas da Família","promocoes":"Combos e promoções","combos-tradicionais":"Combos tradicionais","combos-artesanais":"Combos artesanais","lanches":"Lanches tradicionais","lanches-artesanais":"Lanches artesanais","bebidas":"Bebidas","hot-dogs":"Hot dogs"};
  for(const x of s.items){
   if(typeof x.name!=="string"||!x.name.trim()||x.name.length>180||typeof x.price!=="number"||!Number.isFinite(x.price)||x.price<0||x.price>10000||typeof x.path!=="string"||!/^\/[a-z0-9-]+\/[a-z0-9-]+$/.test(x.path)||paths.has(x.path))throw Error("INVALID_PUBLIC_ITEM");
@@ -11,7 +11,7 @@ function render(s){
  }
  const date=new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"}).format(new Date(s.generatedAt));
  const money=n=>"R$ "+n.toFixed(2).replace(".",",");
- const menu=Object.entries(groups).map(([key,values])=>`<section><h2>${esc(groupLabels[key]||"Cardápio")}</h2><div class="grid">${values.map(x=>`<article data-product><strong>${esc(x.name)}</strong><span>${esc(money(x.price))}</span></article>`).join("")}</div></section>`).join("");
+ const menu=Object.entries(groups).map(([key,values])=>`<section><h2>${esc(Object.hasOwn(groupLabels,key)?groupLabels[key]:"Cardápio")}</h2><div class="grid">${values.map(x=>`<article data-product><strong>${esc(x.name)}</strong><span>${esc(money(x.price))}</span></article>`).join("")}</div></section>`).join("");
  const msg=encodeURIComponent("Olá, Da Família! Gostaria de confirmar o horário, a disponibilidade e os valores para fazer um pedido pelo atendimento.");
  return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#171511"><title>Da Família Lanches | Cardápio de contingência</title><style>

@@ -11,7 +11,7 @@ function summarize(rows,{complete,providerBlocked=false,now=Date.now()}){
   if(created<now-DAY||created>now)continue;
   map.set(id,row);
  }
- const projects={};
+ const projects=Object.create(null);
  for(const row of map.values()){
   const name=typeof row.name==='string'&&/^[a-zA-Z0-9_.-]{1,100}$/.test(row.name)?row.name:'unknown';
   const bucket=projects[name]??={total:0,production:0,other:0};bucket.total++;bucket[row.target==='production'?'production':'other']++;

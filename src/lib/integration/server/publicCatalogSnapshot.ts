@@ -140,4 +140,3 @@ export const getPublicCatalogSnapshot = unstable_cache(readSharedCatalog, ["publ
   revalidate: 3600,
   tags: ["public-catalog"],
 });
-
