@@ -35,12 +35,21 @@ export function middleware(request: NextRequest) {
     response.headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
     return response;
   }
-  if (host !== "admin.dafamilialanches.com.br") return NextResponse.next();
   const { pathname } = request.nextUrl;
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return NextResponse.next();
-  const url = request.nextUrl.clone();
-  url.pathname = pathname === "/" ? "/admin" : `/admin${pathname}`;
-  return NextResponse.rewrite(url);
+  const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+  if (host !== "admin.dafamilialanches.com.br" && !isAdminPath) return NextResponse.next();
+  let response: NextResponse;
+  if (isAdminPath) {
+    response = NextResponse.next();
+  } else {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname === "/" ? "/admin" : `/admin${pathname}`;
+    response = NextResponse.rewrite(url);
+  }
+  // Mantém o painel operacional fora da indexação em todos os hosts.
+  // Não substitui autenticação, autorização ou regras do banco.
+  response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  return response;
 }
 
 export const config = { matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"] };

@@ -2,7 +2,9 @@ const fs = require("fs");
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const files = {
-  route: read("src/app/api/public/catalog/route.ts"),
+  route: read("src/lib/integration/server/publicCatalogSnapshot.ts"),
+  api: read("src/app/api/public/catalog/route.ts"),
+  seo: read("src/lib/integration/server/publicSeoCatalog.ts"),
   client: read("src/lib/publicCatalogClient.ts"),
   catalog: read("src/hooks/useCatalog.ts"),
   categories: read("src/hooks/useCatalogCategories.ts"),
@@ -10,6 +12,7 @@ const files = {
 };
 
 const checks = [
+  ["API e SEO compartilham snapshot e cache", files.api.includes("await getPublicCatalogSnapshot()") && files.seo.includes("await getPublicCatalogSnapshot()") && !/adminDb|unstable_cache/.test(files.seo)],
   ["catálogo possui snapshot materializado compartilhado", files.route.includes('SNAPSHOT_DOCUMENT = "catalog_v1"')],
   ["cache server continua ativo", files.route.includes("unstable_cache") && files.route.includes("revalidate: 3600")],
   ["hit materializado custa uma leitura documental", files.route.includes("firestoreDocuments: 1")],
