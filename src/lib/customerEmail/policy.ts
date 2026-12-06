@@ -6,9 +6,10 @@ export function orderMailEnabled(env:Record<string,string|undefined>){
  return env.VERCEL_ENV==="production"&&env.DFL_CUSTOMER_EMAIL_ENABLED==="true"&&env.DFL_RESEND_TRACKING_DISABLED_VERIFIED==="true"&&Boolean(env.DFL_RESEND_API_KEY?.trim());
 }
 export function retentionConfig(env:Record<string,string|undefined>){
- const value=Number(env.DFL_RETENTION_DISCOUNT_BRL),minimum=Number(env.DFL_RETENTION_MIN_ORDER_BRL);
+ const type=env.DFL_RETENTION_DISCOUNT_PERCENT!==undefined?"percent":"fixed";
+ const value=Number(type==="percent"?env.DFL_RETENTION_DISCOUNT_PERCENT:env.DFL_RETENTION_DISCOUNT_BRL),minimum=Number(env.DFL_RETENTION_MIN_ORDER_BRL);
  const days=env.DFL_RETENTION_INACTIVE_DAYS==="15"?15:30;
- return orderMailEnabled(env)&&env.DFL_RETENTION_ENABLED==="true"&&Boolean(env.DFL_EMAIL_UNSUBSCRIBE_SECRET&&env.DFL_EMAIL_UNSUBSCRIBE_SECRET.length>=32)&&Number.isFinite(value)&&value>0&&Number.isFinite(minimum)&&minimum>=value&&value<=50?{value,minimum,days}:null;
+ return orderMailEnabled(env)&&env.DFL_RETENTION_ENABLED==="true"&&Boolean(env.DFL_EMAIL_UNSUBSCRIBE_SECRET&&env.DFL_EMAIL_UNSUBSCRIBE_SECRET.length>=32)&&Number.isFinite(value)&&value>0&&Number.isFinite(minimum)&&minimum>=0&&(type==="percent"?value<=50:minimum>=value&&value<=50)?{type,value,minimum,days}:null;
 }
 export function retentionEligible(data:Record<string,unknown>,now:number,days:number){
  return data.optIn===true&&Boolean(emailAddress(data.email))&&typeof data.lastOrderAt==="number"&&data.lastOrderAt>0&&now-data.lastOrderAt>=days*DAY&&typeof data.nextEligibleAt==="number"&&data.nextEligibleAt<=now&&(!data.lastReservedAt||(typeof data.lastReservedAt==="number"&&now-data.lastReservedAt>=30*DAY));
@@ -33,11 +34,13 @@ export function orderEmail(id:string,order:Record<string,unknown>){
  const lines=["Olá, "+name+"! Obrigado pela preferência.","Seu pedido foi registrado. Aguarde a aceitação e o andamento pela loja.",...items,"Total: "+money(order.total),detail,schedule];
  return {subject,textContent:lines.join("\n")+"\nAcompanhar meu pedido: "+url,htmlContent:layout(subject,lines.map(l=>"<p>"+escapeHtml(l)+"</p>").join(""),"Acompanhar meu pedido",url,"Mensagem de serviço relacionada ao seu pedido.")};
 }
-export function retentionEmail(code:string,value:number,minimum:number,expiresAt:number,unsubscribe:string){
+export function retentionEmail(code:string,value:number,minimum:number,expiresAt:number,unsubscribe:string,type:"fixed"|"percent"="fixed"){
  const subject="Bateu saudade? Temos um carinho especial para você";
  const validity=new Date(expiresAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
- const lines=["Seu próximo lanche tem um desconto exclusivo de "+money(value)+".","Cupom pessoal: "+code,"Pedido mínimo: "+money(minimum)+". Válido até "+validity+". Entre com sua conta para usar uma vez."];
- return {subject,textContent:lines.join("\n")+"\nCardápio: "+origin+"\nCancelar ofertas: "+unsubscribe,htmlContent:layout(subject,lines.map(l=>"<p>"+escapeHtml(l)+"</p>").join(""),"Ver cardápio",origin,'Você autorizou ofertas por e-mail. <a style="color:#ffd46c" href="'+escapeHtml(unsubscribe)+'">Cancelar recebimento</a>.')};
+ const benefit=type==="percent"?String(value)+"%":money(value);
+ const url=origin+"/#beneficio="+encodeURIComponent(code);
+ const lines=["Seu próximo pedido tem um desconto exclusivo de "+benefit+".","Benefício pessoal, válido até "+validity+". "+(minimum>0?"Pedido mínimo: "+money(minimum)+". ":"")+"Entre com a conta que recebeu este e-mail. Seu benefício será reconhecido no checkout, sem precisar digitar código. Uso único; não cumulativo."];
+ return {subject,textContent:lines.join("\n")+"\nAtivar meu benefício: "+url+"\nCancelar ofertas: "+unsubscribe,htmlContent:layout(subject,lines.map(l=>"<p>"+escapeHtml(l)+"</p>").join(""),"Ativar meus "+benefit+" de desconto",url,'Você autorizou ofertas por e-mail. <a style="color:#ffd46c" href="'+escapeHtml(unsubscribe)+'">Cancelar recebimento</a>.')};
 }
 
 // Conservative local headroom; provider account limits still apply across domains.
