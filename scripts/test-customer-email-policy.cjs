@@ -12,7 +12,14 @@ assert.equal(p.emailBudgetAllows("retention",{retentionReserved:15},{}),false);
 assert.equal(p.emailBudgetAllows("retention",{},{retentionReserved:400}),false);
 assert.equal(p.emailBudgetAllows("order",{retentionReserved:15},{retentionReserved:400}),true);
 const cfg={...env,DFL_RETENTION_ENABLED:'true',DFL_EMAIL_UNSUBSCRIBE_SECRET:'x'.repeat(32),DFL_RETENTION_DISCOUNT_BRL:'5',DFL_RETENTION_MIN_ORDER_BRL:'30'};
-assert.deepEqual(p.retentionConfig(cfg),{value:5,minimum:30,days:30});assert.equal(p.retentionConfig({...cfg,DFL_RETENTION_MIN_ORDER_BRL:'1'}),null);
+assert.deepEqual(p.retentionConfig(cfg),{type:"fixed",value:5,minimum:30,days:30});assert.equal(p.retentionConfig({...cfg,DFL_RETENTION_MIN_ORDER_BRL:'1'}),null);
+const percentCfg={...cfg,DFL_RETENTION_DISCOUNT_PERCENT:"10",DFL_RETENTION_MIN_ORDER_BRL:"40"};
+assert.deepEqual(p.retentionConfig(percentCfg),{type:"percent",value:10,minimum:40,days:30});
+assert.equal(p.retentionConfig({...percentCfg,DFL_RETENTION_DISCOUNT_PERCENT:"101"}),null);
+const returnMail=p.retentionEmail("VOLTA-ABCDEF123456",10,40,Date.now()+7*p.DAY,"https://dafamilialanches.com.br/preferencias-email?token=synthetic","percent");
+assert.match(returnMail.htmlContent,/Ativar meus 10% de desconto/);
+assert.match(returnMail.textContent,/#beneficio=VOLTA-ABCDEF123456/);
+assert.ok(!returnMail.textContent.includes("R$ 10,00"));
 const now=Date.now(),d={optIn:true,email:'test@example.invalid',lastOrderAt:now-31*p.DAY,nextEligibleAt:now-1};
 assert.equal(p.retentionEligible(d,now,30),true);assert.equal(p.retentionEligible({...d,optIn:false},now,30),false);assert.equal(p.retentionEligible({...d,lastReservedAt:now-p.DAY},now,30),false);assert.equal(p.retentionEligible({...d,lastOrderAt:now-p.DAY},now,30),false);
 const mail=p.orderEmail('abc12345678',{userName:'<script>',itens:[{name:'<img>',quantity:2}],total:42,tipoEntrega:'pickup'});assert.ok(mail.htmlContent.includes('&lt;img&gt;'));assert.ok(!mail.htmlContent.includes('<script>'));assert.ok(mail.textContent.includes('https://dafamilialanches.com.br/?pedidos=1'));assert.ok(mail.textContent.includes('Rua Lázaro'));
@@ -23,7 +30,12 @@ console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, pe
  const crypto=require('node:crypto'),dbRows=new Map(),calls=[];
  const DEL=Symbol('delete'),merge=(o,patch)=>{const r={...o};for(const [k,v] of Object.entries(patch))if(v===DEL)delete r[k];else r[k]=v;return r;};
  const doc=key=>({id:key.split('/').at(-1),key,get:async()=>({exists:dbRows.has(key),data:()=>dbRows.get(key)}),update:async(p)=>{dbRows.set(key,merge(dbRows.get(key),p));}});
- const db={collection:name=>({doc:id=>doc(name+'/'+id)}),doc,runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value,opts)=>dbRows.set(ref.key,opts?.merge?merge(dbRows.get(ref.key),value):value),update:(ref,value)=>dbRows.set(ref.key,merge(dbRows.get(ref.key),value)),create:(ref,value)=>{assert.ok(!dbRows.has(ref.key));dbRows.set(ref.key,value);}})};
+ const query=(name,filters=[],sort=null,maximum=Infinity)=>({doc:id=>doc(name+'/'+id),where:(key,op,val)=>query(name,[...filters,[key,op,val]],sort,maximum),orderBy:(key,dir)=>query(name,filters,[key,dir],maximum),limit:n=>query(name,filters,sort,n),get:async()=>{
+  let entries=[...dbRows].filter(([key,val])=>key.startsWith(name+'/')&&key.split('/').length===name.split('/').length+1&&filters.every(([field,op,v])=>op==='=='?val[field]===v:op==='<='&&val[field]<=v));
+  if(sort){const [field,dir]=sort;const value=v=>typeof v?.toMillis==='function'?v.toMillis():v;entries=entries.filter(([,v])=>v[field]!==undefined).sort(([,a],[,b])=>(value(a[field])-value(b[field]))*(dir==='desc'?-1:1));}
+  return {docs:entries.slice(0,maximum).map(([key,val])=>({id:key.split('/').at(-1),ref:doc(key),data:()=>val}))};
+ }});
+ const db={collection:name=>query(name),doc,runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value,opts)=>dbRows.set(ref.key,opts?.merge?merge(dbRows.get(ref.key),value):value),update:(ref,value)=>dbRows.set(ref.key,merge(dbRows.get(ref.key),value)),create:(ref,value)=>{assert.ok(!dbRows.has(ref.key));dbRows.set(ref.key,value);}})};
  const auth={getUser:async uid=>({uid,emailVerified:uid!=='unverified',email:'test@example.invalid'})};
  const processStub={env:{}};
  let uncertain=false;
@@ -47,5 +59,17 @@ console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, pe
  assert.equal(await s.unsubscribe(token+'x'),false);assert.equal(await s.getEmailPreference('buyer'),true);
  assert.equal(await s.unsubscribe(token),true);assert.equal(await s.getEmailPreference('buyer'),false);
  await s.setEmailPreference('buyer','test@example.invalid',true);assert.equal(await s.unsubscribe(token),false);assert.equal(await s.getEmailPreference('buyer'),true);
+ processStub.env={...percentCfg};
+ const historical=Date.now()-31*p.DAY;
+ dbRows.set("Pedidos/retention-history",{userId:"buyer",data:{toMillis:()=>historical}});
+ dbRows.set(pref,{...dbRows.get(pref),lastOrderAt:historical,nextEligibleAt:Date.now()-1});
+ await s.drainCustomerEmails();
+ const rewards=[...dbRows].filter(([key,value])=>key.startsWith("Usuarios/buyer/RecompensasRecebidas/")&&value.campaignId==="retention");
+ assert.equal(rewards.length,1);const reward=rewards[0][1];
+ assert.equal(reward.discountType,"percent");assert.equal(reward.discountValue,10);assert.equal(reward.minOrder,40);assert.equal(reward.used,false);
+ const retentionCalls=calls.filter(c=>c.tags?.[0]?.value==="dfl-retention");
+ assert.equal(retentionCalls.length,1);assert.ok(retentionCalls[0].text.includes("#beneficio="+reward.code));
+ await s.drainCustomerEmails();assert.equal(calls.filter(c=>c.tags?.[0]?.value==="dfl-retention").length,1);
+ const updatedPref=dbRows.get(pref);assert.equal(updatedPref.optIn,true);assert.ok(updatedPref.lastReservedAt>0);
  console.log('CUSTOMER_EMAIL_RUNTIME_PASS: disabled/verified, atomic job, accepted/uncertain no retry, mismatch, signed opt-out and re-consent.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
