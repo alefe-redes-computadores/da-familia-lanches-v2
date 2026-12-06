@@ -69,7 +69,23 @@ console.log('CUSTOMER_EMAIL_POLICY_PASS: default off, verified provider gate, pe
  assert.equal(reward.discountType,"percent");assert.equal(reward.discountValue,10);assert.equal(reward.minOrder,40);assert.equal(reward.used,false);
  const retentionCalls=calls.filter(c=>c.tags?.[0]?.value==="dfl-retention");
  assert.equal(retentionCalls.length,1);assert.ok(retentionCalls[0].text.includes("#beneficio="+reward.code));
+ assert.equal(retentionCalls[0].headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");
+ assert.ok(retentionCalls[0].headers["List-Unsubscribe"].startsWith("<https://dafamilialanches.com.br/api/customer/email-unsubscribe?token="));
+ assert.equal(calls.find(c=>c.tags?.[0]?.value==="dfl-order").headers,undefined);
+ const unsubscribeUrl=retentionCalls[0].headers["List-Unsubscribe"].slice(1,-1);
+ const routeCode=ts.transpileModule(fs.readFileSync("src/app/api/customer/email-unsubscribe/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,routeModule={exports:{}};
+ new Function("require","module","exports",routeCode)(name=>name==="next/server"?{NextResponse:Response}:name==="@/lib/customerEmail/server"?{unsubscribe:s.unsubscribe}:null,routeModule,routeModule.exports);
+ assert.equal(routeModule.exports.GET,undefined);
+ const request=(body,contentType="application/x-www-form-urlencoded")=>{const req=new Request(unsubscribeUrl,{method:"POST",headers:{"content-type":contentType},body});req.nextUrl=new URL(unsubscribeUrl);return req;};
+ assert.equal((await routeModule.exports.POST(request("List-Unsubscribe=invalid"))).status,400);
+ assert.equal(await s.getEmailPreference("buyer"),true);
+ assert.equal((await routeModule.exports.POST(request("x".repeat(4097)))).status,413);
+ assert.equal((await routeModule.exports.POST(request("List-Unsubscribe=One-Click","text/plain"))).status,415);
  await s.drainCustomerEmails();assert.equal(calls.filter(c=>c.tags?.[0]?.value==="dfl-retention").length,1);
  const updatedPref=dbRows.get(pref);assert.equal(updatedPref.optIn,true);assert.ok(updatedPref.lastReservedAt>0);
+ assert.equal((await routeModule.exports.POST(request("List-Unsubscribe=One-Click"))).status,204);
+ assert.equal(await s.getEmailPreference("buyer"),false);
+ assert.equal((await routeModule.exports.POST(request("List-Unsubscribe=One-Click"))).status,204);
+
  console.log('CUSTOMER_EMAIL_RUNTIME_PASS: disabled/verified, atomic job, accepted/uncertain no retry, mismatch, signed opt-out and re-consent.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
