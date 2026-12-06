@@ -1,0 +1,57 @@
+name: DFL infrastructure evidence (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/dfl-audit-public-media.cjs
+      - scripts/dfl-dependency-audit-summary.cjs
+      - .github/workflows/dfl-infrastructure-evidence.yml
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Public CDN and independent fallback evidence (GET only)
+        run: node scripts/dfl-audit-public-media.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dfl-public-media-evidence
+          path: infrastructure-evidence/public-media.json
+          retention-days: 7
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Registry audit of production dependency lock
+        run: |
+          mkdir -p infrastructure-evidence
+          set +e
+          npm audit --omit=dev --package-lock-only --json --audit-level=high > infrastructure-evidence/npm-audit.json
+          audit_status=$?
+          set -e
+          node scripts/dfl-dependency-audit-summary.cjs
+          if [ "$audit_status" -ne 0 ]; then exit "$audit_status"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dfl-dependency-audit
+          path: infrastructure-evidence/npm-audit.json
+          retention-days: 7
