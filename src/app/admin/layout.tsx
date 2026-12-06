@@ -8,6 +8,11 @@ import "@/components/admin/ui/admin-foundation.css";
 export const metadata: Metadata = {
   title: "DFL Admin",
   description: "Painel administrativo da Da Família Lanches",
+  // O painel é operacional, não uma landing page pública de busca.
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
+  alternates: { canonical: null },
+  openGraph: null,
+  twitter: null,
   applicationName: "DFL Admin",
   manifest: "/admin-manifest.webmanifest?v=20",
   appleWebApp: {

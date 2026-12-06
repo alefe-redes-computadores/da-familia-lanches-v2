@@ -39,6 +39,7 @@ jobs:
           node scripts/test-customer-email-policy.cjs
           node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
+          node scripts/test-admin-index-isolation.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace
