@@ -73,6 +73,7 @@ async function send(id:string){
   const user=await adminAuth.getUser(data.uid);
   if(!user.emailVerified||emailAddress(user.email)!==data.email){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
   let payload;
+  let mailHeaders:Record<string,string>|undefined;
   if(data.kind==="order"){
    const order=(await adminDb.doc("Pedidos/"+data.orderId).get()).data();
    if(!order||order.userId!==data.uid||emailAddress(order.userEmail)!==data.email){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
@@ -82,12 +83,15 @@ async function send(id:string){
    if(!cfg||!current?.optIn||current.consentNonce!==data.nonce||Number(current.lastOrderAt)>data.lastOrderAt||current.email!==data.email||data.expiresAt<=nowMs()){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
    const reward=(await adminDb.doc("Usuarios/"+data.uid+"/RecompensasRecebidas/"+data.rewardId).get()).data();
    if(!reward||reward.used===true||reward.campaignId!=="retention"||reward.code!==data.code||reward.discountType!==data.discountType||Number(reward.discountValue)!==data.value||Number(reward.minOrder)!==data.minimum){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
-   payload=retentionEmail(data.code,data.value,data.minimum,data.expiresAt,"https://dafamilialanches.com.br/preferencias-email?token="+encodeURIComponent(unsubscribeToken(data.uid,data.nonce)),data.discountType==="percent"?"percent":"fixed");
+   const token=encodeURIComponent(unsubscribeToken(data.uid,data.nonce));
+   payload=retentionEmail(data.code,data.value,data.minimum,data.expiresAt,"https://dafamilialanches.com.br/preferencias-email?token="+token,data.discountType==="percent"?"percent":"fixed");
+   mailHeaders={"List-Unsubscribe":"<https://dafamilialanches.com.br/api/customer/email-unsubscribe?token="+token+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"};
   }else{await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
-  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:"Bearer "+process.env.DFL_RESEND_API_KEY!,"content-type":"application/json","Idempotency-Key":id},body:JSON.stringify({from:"Da Família Lanches <"+EMAIL_SENDER+">",reply_to:EMAIL_REPLY_TO,to:[data.email],subject:payload.subject,html:payload.htmlContent,text:payload.textContent,tags:[{name:"category",value:data.kind==="order"?"dfl-order":"dfl-retention"}]}),signal:AbortSignal.timeout(9000),redirect:"error"});
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:"Bearer "+process.env.DFL_RESEND_API_KEY!,"content-type":"application/json","Idempotency-Key":id},body:JSON.stringify({from:"Da Família Lanches <"+EMAIL_SENDER+">",reply_to:EMAIL_REPLY_TO,to:[data.email],subject:payload.subject,html:payload.htmlContent,text:payload.textContent,...(mailHeaders?{headers:mailHeaders}:{}),tags:[{name:"category",value:data.kind==="order"?"dfl-order":"dfl-retention"}]}),signal:AbortSignal.timeout(9000),redirect:"error"});
   const body=await response.json().catch(()=>null);
   // Never retry ambiguous provider outcomes (including a crash after acceptance).
   await ref.update({state:response.ok&&typeof body?.id==="string"&&body.id.length>0?"accepted":"uncertain",finishedAt:nowMs(),email:FieldValue.delete(),...(response.ok&&typeof body?.id==="string"?{providerId:body.id}:{}),httpStatus:response.status});
+  console.info("[customer-email] send",{kind:data.kind,state:response.ok&&typeof body?.id==="string"&&body.id.length>0?"accepted":"uncertain",httpStatus:response.status});
  }catch{await ref.update({state:"uncertain",finishedAt:nowMs(),email:FieldValue.delete()}).catch(()=>{});}
 }
 export async function sendCustomerOrderEmail(orderId:string){await send(digest("order:"+orderId));}
