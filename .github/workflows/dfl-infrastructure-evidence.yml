@@ -68,6 +68,7 @@ jobs:
       - name: Resolve reviewed stable security update without scripts or write credentials
         run: |
           npm pkg set dependencies.next=16.5.0 devDependencies.eslint-config-next=16.5.0
+          node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync("package.json","utf8"));p.overrides={...p.overrides,"@grpc/grpc-js":"1.14.5"};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit fix --package-lock-only --ignore-scripts --no-fund || true
           mkdir -p infrastructure-evidence
