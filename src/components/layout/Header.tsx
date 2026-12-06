@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Menu, Search, ShoppingCart, UserRound, X, Bot } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,6 +13,7 @@ import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import styles from "./header.module.css";
+import assistStyles from "./DFLAssistFloatingNudge.module.css";
 import { isCustomerNative } from "@/lib/customerPwaRuntime";
 import { AndroidUpdateNotice } from "@/components/updates/AndroidUpdateNotice";
 import { clearGuestContinuity, readGuestIdentity, readGuestOrders, type GuestIdentity } from "@/lib/guestContinuity";
@@ -27,9 +29,19 @@ export function Header() {
   const { profile } = useUserProfile(currentUser);
   const [showMenu, setShowMenu] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [mobile,setMobile]=useState(false);
+  const [deepScroll,setDeepScroll]=useState(false);
+  const [editing,setEditing]=useState(false);
+  const [footerNear,setFooterNear]=useState(false);
+  const activeModal=useUIStore(state=>state.activeModal);
+  useEffect(()=>{const media=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(media.matches);sync();media.addEventListener("change",sync);return()=>media.removeEventListener("change",sync);},[]);
+  useEffect(()=>{setFooterNear(false);if(pathname!=="/"||typeof IntersectionObserver==="undefined")return;const footer=document.querySelector("footer[data-dfl-campaign-footer=true]");if(!footer)return;const observer=new IntersectionObserver(([entry])=>setFooterNear(Boolean(entry?.isIntersecting)),{rootMargin:"0px 0px 130px 0px"});observer.observe(footer);return()=>observer.disconnect();},[pathname]);
+  // Single owner for the mobile handoff: header OR floating shortcut, never both.
+
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
+  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!footerNear;
   const [hintIndex,setHintIndex]=useState(0);
   const [hintLength,setHintLength]=useState(6);
   const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
@@ -61,6 +73,7 @@ export function Header() {
     const update = () => {
       frame = 0;
       const next = window.scrollY > 120 || compactSearchEditingRef.current;
+      setDeepScroll(window.scrollY >= 240);
       if (next !== lastCompact) {
         lastCompact = next;
         setCompact(next);
@@ -118,13 +131,11 @@ export function Header() {
   const goHome = () => { if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" }); else router.push("/"); };
 
   return (
-    <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true">
+    <>
+    <header className={styles.header} data-compact={compact} data-assist-floating={floatingAssist} data-dfl-campaign-header="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
-        <svg className={styles.wordmark} viewBox="0 0 160 51" role="img" aria-label="DFL — Da Família Lanches">
-          <text x="0" y="31" textLength="160" lengthAdjust="spacing" className={styles.wordmarkInitials}>DFL</text>
-          <text x="0" y="49" textLength="160" lengthAdjust="spacingAndGlyphs" className={styles.wordmarkName}>DA FAMÍLIA LANCHES</text>
-        </svg>
+        <strong className={styles.logo}>Da Família <span>Lanches</span></strong><strong className={styles.monogram} aria-hidden="true">DFL</strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
           <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
@@ -134,7 +145,7 @@ export function Header() {
       {compact && pathname === "/" && (
         <label className={styles.compactSearch}>
           <Search size={17} aria-hidden="true" />
-          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
+          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setEditing(true); setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setEditing(false); setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
           {catalogSearch && <button type="button" onClick={() => updateCatalogSearch("")} aria-label="Limpar busca"><X size={15}/></button>}
         </label>
       )}
@@ -182,5 +193,7 @@ export function Header() {
         </button>
       </div>
     </header>
+    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir DFL Assist para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Bot size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Ajuda</span></button></aside>,document.body)}
+    </>
   );
 }

@@ -13,3 +13,6 @@
 @media(max-width:360px){.floating{right:8px;bottom:calc(105px + env(safe-area-inset-bottom,0px))}.trigger{max-width:calc(100vw - 55px);gap:6px;padding-right:9px;font-size:11px}.dismiss{width:30px;height:30px}}
 @media(max-height:520px){.floating{bottom:calc(85px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.trigger[data-glow=true]::before{animation:none;background:#f5ba3b}.caret{display:none}}
+
+/* The mobile handoff sits on the photo side, clear of price and add actions. */
+@media(max-width:760px){.floating.mobileHandoff{left:12px;right:auto;bottom:calc(100px + env(safe-area-inset-bottom,0px));max-width:130px}.mobileHandoff .trigger{min-height:44px;padding:4px 12px 4px 5px;gap:6px;font-size:12px}.mobileHandoff .avatar{width:32px;height:32px;flex-basis:32px}}
