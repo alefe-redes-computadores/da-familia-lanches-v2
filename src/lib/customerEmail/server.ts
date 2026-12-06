@@ -87,7 +87,7 @@ async function send(id:string){
   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:"Bearer "+process.env.DFL_RESEND_API_KEY!,"content-type":"application/json","Idempotency-Key":id},body:JSON.stringify({from:"Da Família Lanches <"+EMAIL_SENDER+">",reply_to:EMAIL_REPLY_TO,to:[data.email],subject:payload.subject,html:payload.htmlContent,text:payload.textContent,tags:[{name:"category",value:data.kind==="order"?"dfl-order":"dfl-retention"}]}),signal:AbortSignal.timeout(9000),redirect:"error"});
   const body=await response.json().catch(()=>null);
   // Never retry ambiguous provider outcomes (including a crash after acceptance).
-  await ref.update({state:response.ok&&typeof body?.id==="string"&&body.id.length>0?"accepted":"uncertain",finishedAt:nowMs(),email:FieldValue.delete()});
+  await ref.update({state:response.ok&&typeof body?.id==="string"&&body.id.length>0?"accepted":"uncertain",finishedAt:nowMs(),email:FieldValue.delete(),...(response.ok&&typeof body?.id==="string"?{providerId:body.id}:{}),httpStatus:response.status});
  }catch{await ref.update({state:"uncertain",finishedAt:nowMs(),email:FieldValue.delete()}).catch(()=>{});}
 }
 export async function sendCustomerOrderEmail(orderId:string){await send(digest("order:"+orderId));}
