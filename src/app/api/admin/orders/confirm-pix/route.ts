@@ -8,6 +8,10 @@ import {drainIntegrationOutboxEvent} from '@/lib/integration/server/relay';
 import {isPixOrder,pixPaid} from '@/lib/integration/pixCustomerPolicy';
 export const runtime='nodejs';export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+export async function GET(req:NextRequest){
+ const bearer=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'').trim()||'';
+ try{const actor=await adminAuth.verifyIdToken(bearer,true);if(!actor.email||!isAdminEmail(actor.email))return reply({ok:false},403);return reply({ok:true,enabled:process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true'});}catch{return reply({ok:false},401);}
+}
 export async function POST(req:NextRequest){
  const bearer=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'').trim()||'';
  let uid:string;
