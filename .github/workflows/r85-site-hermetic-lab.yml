@@ -37,6 +37,7 @@ jobs:
           node scripts/test-platform-reply-20261205.cjs
           node scripts/test-christmas-launch-20261205.cjs
           node scripts/test-customer-email-policy.cjs
+          node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
       - name: TypeScript
         run: npx tsc --noEmit
