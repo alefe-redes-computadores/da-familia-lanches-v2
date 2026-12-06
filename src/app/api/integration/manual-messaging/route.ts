@@ -55,6 +55,7 @@ export async function POST(req:NextRequest){
   const eventId=String(data.event_id||''), eventType=String(data.event_type||''),orderId=String(data.order_id||'');
   const recoveryEnvelope=Boolean(data.payload&&typeof data.payload==='object'&&(data.payload as Record<string,unknown>).bot_recovery_v1===true);
   const r32NextStop=!recoveryEnvelope&&eventType==='delivery.next_stop';
+  const pixEnvelope=eventType==='order.payment_confirmed'&&eventId===`manual-msg-v1__order.payment_confirmed__${orderId.slice('entregas:'.length)}`;
   const legacyEnvelope=EVENTS.has(eventType)&&eventId===`manual-msg-v1__${eventType}__${orderId.slice('entregas:'.length)}`;
   // v2 identity must be tied to one prior physical stop completion, never to route start.
   const nextStopEnvelope=r32NextStop&&/^manual-msg-v2__delivery\.next_stop__dfl-[A-Za-z0-9-]{12,120}__[a-f0-9]{64}$/.test(eventId);
@@ -65,7 +66,7 @@ export async function POST(req:NextRequest){
   // R33: manual pickup has its own v2 envelope; Site-origin pickup remains separate.
   const pickupEnvelope=!kitchenEnvelope&&(eventType==='order.created'||eventType==='order.production'||eventType==='order.ready'||eventType==='order.pickup_completed')&&
     /^manual-msg-v2__order\.(?:created|production|ready|pickup_completed)__dfl-[A-Za-z0-9-]{12,120}__[a-f0-9]{64}$/.test(eventId);
-  if(data.source!=='manual'||!/^entregas:dfl-[A-Za-z0-9-]{12,120}$/.test(orderId)||!(legacyEnvelope||nextStopEnvelope||pickupEnvelope||kitchenEnvelope||recoveryEnvelope)){return response({ok:false,error:'invalid_manual_envelope'},422);}
+  if(data.source!=='manual'||!/^entregas:dfl-[A-Za-z0-9-]{12,120}$/.test(orderId)||!(pixEnvelope||legacyEnvelope||nextStopEnvelope||pickupEnvelope||kitchenEnvelope||recoveryEnvelope)){return response({ok:false,error:'invalid_manual_envelope'},422);}
   try{assertSignedIntegrationRequest({body:raw,timestamp:req.headers.get('x-dfl-timestamp'),signature:req.headers.get('x-dfl-signature'),eventId:req.headers.get('x-dfl-event-id'),expectedEventId:eventId});}
   catch{return response({ok:false,error:'invalid_signature'},401);}
   const phone=String(data.customer_phone||'').trim(),name=String(data.customer_name||'').trim();
@@ -73,10 +74,14 @@ export async function POST(req:NextRequest){
   const content=data.payload;
   if(!content||typeof content!=='object'||Array.isArray(content))return response({ok:false,error:'invalid_payload'},422);
   const obj=content as Record<string,unknown>;
+  if(pixEnvelope){
+    const at=Date.parse(String(obj.pix_confirmed_at||''));
+    if(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED!=='true'||obj.pix_confirmation_v1!==true||obj.manual_messaging_opt_in_v1!==true||obj.notify_whatsapp!==true||obj.payment_method!=='pix'||obj.is_paid!==true||obj.payment_status!=='paid'||!['delivery','pickup'].includes(String(obj.fulfillment_mode))||typeof obj.total!=='number'||!Number.isFinite(obj.total)||obj.total<=0||!Number.isFinite(at)||at>Date.now()+30000||obj.stage_occurred_at!==obj.pix_confirmed_at||obj.source_event_occurred_at!==obj.pix_confirmed_at||recoveryEnvelope)return response({ok:false,error:'pix_confirmation_invalid_or_off'},403);
+  }
   if(recoveryEnvelope&&(!botRecoveryValid(data)||!botRecoveryGate(obj,eventType,key=>process.env[key],'site')))return response({ok:false,error:'recovery_off_or_invalid'},403);
   // Dual server gate: signed event, opt-in and restrictive approved numbers.
   if(!pickupEnvelope&&!r8Authorized(phone,obj))return response({ok:false,error:'manual_recipient_not_authorized'},403);
-  if(obj.delivery_id!==orderId.slice('entregas:'.length)||(!recoveryEnvelope&&obj.fulfillment_mode!==(pickupEnvelope?'pickup':'delivery')))return response({ok:false,error:'invalid_payload_identity'},422);
+  if(obj.delivery_id!==orderId.slice('entregas:'.length)||(!pixEnvelope&&!recoveryEnvelope&&obj.fulfillment_mode!==(pickupEnvelope?'pickup':'delivery')))return response({ok:false,error:'invalid_payload_identity'},422);
   // R32 manual next stop: additional independent canary + exact physical transition.
   // Deliberately loaded only for v2: legacy manual routes and tests remain unchanged.
   if(r32NextStop){

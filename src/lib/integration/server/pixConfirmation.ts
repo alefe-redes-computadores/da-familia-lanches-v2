@@ -2,7 +2,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { adminDb } from "./admin";
 import { buildIntegrationEvent,buildOutboxRecord,type IntegrationEventEnvelope } from "../contracts";
-import { pixPaid } from "../pixCustomerPolicy";
 import { drainIntegrationOutboxEvent } from "./relay";
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 const norm=(v:unknown)=>text(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -24,7 +23,7 @@ export async function consumePixConfirmation(event:IntegrationEventEnvelope){
   if(seen.exists){if(seen.data()?.local_entity_id!==p.orderId)throw Error("Recibo Pix conflitante.");return {already_processed:true};}
   const existing=text(o.dflPixConfirmationAt);
   // An independent admin confirmation may win the race. Never overwrite its proof or notify choice.
-  if(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"&&pixPaid(o)&&existing){
+  if(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"&&(o.isPaid===true||o.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(norm(o.paymentStatus||o.statusPagamento)))&&existing){
     const now=new Date().toISOString();
     tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});
     return {already_processed:false};

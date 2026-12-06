@@ -112,7 +112,8 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
   // PIX GOLD: a single commercial notification per order; never a checkout receipt or a stage.
   if(event.event_type==="order.payment_confirmed"&&event.source_system==="dfl_site"){
     if(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED!=="true")return {created:false,reason:"pix_feature_off" as const};
-    const payload=obj(event.payload),orderId=text(payload.orderId),ref=adminDb.collection(COLLECTION).doc(encodeURIComponent("intent-pix-confirmed-v1__"+orderId));
+    const payload=obj(event.payload),orderId=text(payload.orderId);if(!/^[A-Za-z0-9_-]{1,160}$/.test(orderId)||event.entity_id!==orderId)return {created:false,reason:"pix_invalid_identity" as const};
+    const ref=adminDb.collection(COLLECTION).doc(encodeURIComponent("intent-pix-confirmed-v1__"+orderId));
     const snap=await adminDb.collection("Pedidos").doc(orderId).get();
     const order=snap.data()||{},at=text(payload.confirmedAt);
     if(!snap.exists||!pixMessageAuthority(order,at))return {created:false,reason:"pix_not_authorized" as const};
@@ -532,7 +533,7 @@ async function claimRawCandidate(docId:string, workerId:string):Promise<ClaimedR
     const r24Reason = orderSnapshot?.exists
       ? r24MessageStateGuard(eventType, order, text(data.source_event_type))
       : null;
-    const reason = r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env}) || (r85ContactIntentIsStale(data,order)?'recipient_changed_review_required':null);
+    const reason = r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env}) || (r85ContactIntentIsStale(data,order)?'recipient_changed_review_required':null) || (eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,text(data.source_event_occurred_at))?"pix_confirmation_not_current":null);
     if (reason === 'r11_site_gate_off' || reason === 'r11_kill_switch') return null;
     if (reason) {
       tx.update(ref,{status:"suppressed",messaging_eligible:false,suppressed_reason:reason,
