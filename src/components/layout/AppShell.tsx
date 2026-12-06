@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import styles from "./AppShell.module.css";
 import { CustomerPwaRuntime } from "@/components/home/CustomerPwaRuntime";
+import { CustomerRewardIntent } from "@/components/home/CustomerRewardIntent";
 import { Header } from "@/components/layout/Header";
 import { DFLAssist } from "@/components/layout/DFLAssist";
 import { DFLAssistInvitation } from "@/components/layout/DFLAssistInvitation";
@@ -113,6 +114,7 @@ function CommerceShell({ children }: Props) {
     <div className={styles.shell} data-dfl-site-shell="true" data-dfl-route={pathname === "/" ? "home" : "other"}>
       <CustomerPwaRuntime/>
       <Header />
+      <CustomerRewardIntent />
       <MobileDrawerMenu />
       <main className={styles.main}>{children}</main>
       <Footer />
