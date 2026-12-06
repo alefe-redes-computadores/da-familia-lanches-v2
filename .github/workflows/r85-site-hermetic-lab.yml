@@ -62,6 +62,7 @@ jobs:
           node scripts/test-christmas-platforms-browser.cjs
           node scripts/test-customer-experience-browser.cjs
           node scripts/test-customer-pwa-browser.cjs
+          node scripts/test-customer-reward-intent-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
