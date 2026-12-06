@@ -1,3 +1,4 @@
+import {createECDH,timingSafeEqual} from "node:crypto";
 export type CustomerSubscription={endpoint:string;keys:{p256dh:string;auth:string}};
 const DAY=86400000;
 function key(v:unknown,len:number){return typeof v==="string"&&/^[A-Za-z0-9_-]+$/.test(v)&&Buffer.from(v,"base64url").length===len;}
@@ -13,7 +14,10 @@ export function parseSubscription(v:unknown):CustomerSubscription|null{
 }
 export function pushConfig(env:Record<string,string|undefined>){
  const pub=env.DFL_CUSTOMER_PUSH_PUBLIC_KEY,priv=env.DFL_CUSTOMER_PUSH_PRIVATE_KEY;
- return env.VERCEL_ENV==="production"&&env.DFL_CUSTOMER_PUSH_ENABLED==="true"&&key(pub,65)&&key(priv,32)?{publicKey:pub!,privateKey:priv!,subject:"mailto:contato@dafamilialanches.com.br"}:null;
+ const general=env.DFL_CUSTOMER_PUSH_ENABLED==="true",pilot=env.DFL_CUSTOMER_PUSH_PILOT_ENABLED==="true";
+ if(env.VERCEL_ENV!=="production"||(!general&&!pilot)||!key(pub,65)||!key(priv,32))return null;
+ try{const ec=createECDH("prime256v1");ec.setPrivateKey(Buffer.from(priv!,"base64url"));if(!timingSafeEqual(ec.getPublicKey(),Buffer.from(pub!,"base64url")))return null;}catch{return null;}
+ return {publicKey:pub!,privateKey:priv!,subject:"mailto:contato@dafamilialanches.com.br",pilotOnly:!general};
 }
 export const validOrderId=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
 export function orderPushState(order:Record<string,unknown>|undefined,uid:string){

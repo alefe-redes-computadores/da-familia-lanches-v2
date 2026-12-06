@@ -8,16 +8,16 @@ const orders=adminDb.collection("customer_push_orders_v1");
 const devices=adminDb.collection("customer_push_devices_v1");
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 const refFor=(id:string)=>orders.doc(hash("order:"+id));
-const clean={subscription:FieldValue.delete(),nextCheckAt:FieldValue.delete(),deviceId:FieldValue.delete()};
-export async function customerPushInfo(id:string,uid:string){
+const clean={subscription:FieldValue.delete(),nextCheckAt:FieldValue.delete(),deviceId:FieldValue.delete(),claimedAt:FieldValue.delete(),claim:FieldValue.delete()};
+export async function customerPushInfo(id:string,uid:string,pilotAuthorized=false){
  const [order,record]=await Promise.all([adminDb.doc("Pedidos/"+id).get(),refFor(id).get()]);
  const value=order.data();
  if(!value||value.userId!==uid||value.tipoEntrega!=="pickup")return null;
  const data=record.data(),cfg=pushConfig(process.env);
- return {available:Boolean(cfg)&&orderPushState(value,uid)==="waiting",enabled:data?.uid===uid&&data?.state==="pending"&&data.expiresAt>Date.now(),publicKey:cfg?.publicKey};
+ return {available:Boolean(cfg&&(!cfg.pilotOnly||pilotAuthorized))&&orderPushState(value,uid)==="waiting",enabled:data?.uid===uid&&data?.state==="pending"&&data.expiresAt>Date.now(),publicKey:cfg&&(!cfg.pilotOnly||pilotAuthorized)?cfg.publicKey:undefined};
 }
-export async function enableCustomerPush(id:string,uid:string,subscription:CustomerSubscription){
- if(!pushConfig(process.env))return false;
+export async function enableCustomerPush(id:string,uid:string,subscription:CustomerSubscription,pilotAuthorized=false){
+ const cfg=pushConfig(process.env);if(!cfg||(cfg.pilotOnly&&!pilotAuthorized))return false;
  const deviceId=hash(subscription.endpoint),ref=refFor(id),device=devices.doc(deviceId),now=Date.now();
  return adminDb.runTransaction(async tx=>{
   const [order,current,owner]=await Promise.all([tx.get(adminDb.doc("Pedidos/"+id)),tx.get(ref),tx.get(device)]);
@@ -25,7 +25,7 @@ export async function enableCustomerPush(id:string,uid:string,subscription:Custo
   if(!value||orderPushState(value,uid)!=="waiting"||(previous&&["claimed","accepted","uncertain"].includes(previous.state)))return false;
   const generation=owner.data()?.uid===uid&&typeof owner.data()?.generation==="string"?owner.data()!.generation:randomUUID();
   tx.set(device,{uid,generation,updatedAt:now});
-  tx.set(ref,{orderId:id,uid,deviceId,generation,subscription,state:"pending",consentedAt:now,expiresAt:subscriptionExpiry(value,now),nextCheckAt:now});
+  tx.set(ref,{orderId:id,uid,deviceId,generation,subscription,pilot:cfg.pilotOnly,state:"pending",consentedAt:now,expiresAt:subscriptionExpiry(value,now),nextCheckAt:now});
   return true;
  });
 }
@@ -44,6 +44,7 @@ export async function notifyCustomerPickupReady(id:string){
  const data=await adminDb.runTransaction(async tx=>{
   const current=await tx.get(ref),d=current.data();
   if(!d||d.state!=="pending")return null;
+  if(cfg.pilotOnly&&d.pilot!==true){tx.update(ref,{nextCheckAt:now+3600000});return null;}
   if(!d.deviceId||!Number.isFinite(d.expiresAt)||d.expiresAt<=now){tx.update(ref,{...clean,state:"expired",finishedAt:now});return null;}
   const [order,owner]=await Promise.all([tx.get(adminDb.doc("Pedidos/"+id)),tx.get(devices.doc(d.deviceId))]);
   const state=orderPushState(order.data(),d.uid);
@@ -60,7 +61,7 @@ export async function notifyCustomerPickupReady(id:string){
   else{
    const sub=parseSubscription(data.subscription);
    if(!sub)outcome="suppressed";
-   else{const result=await sendNotification(sub,JSON.stringify({channel:"dfl.customer.order",status:"ready",tag:hash("ready:"+id).slice(0,32)}),{TTL:300,urgency:"high",topic:hash("ready:"+id).slice(0,32),timeout:8000,vapidDetails:cfg});outcome=result.statusCode>=200&&result.statusCode<300?"accepted":"uncertain";}
+   else{const result=await sendNotification(sub,JSON.stringify({channel:"dfl.customer.order",status:"ready",tag:hash("ready:"+id).slice(0,32)}),{TTL:300,urgency:"high",topic:hash("ready:"+id).slice(0,32),timeout:8000,vapidDetails:{subject:cfg.subject,publicKey:cfg.publicKey,privateKey:cfg.privateKey}});outcome=result.statusCode>=200&&result.statusCode<300?"accepted":"uncertain";}
   }
  }catch(error){const code=(error as {statusCode?:number})?.statusCode;outcome=code===404||code===410?"expired":"uncertain";}
  await adminDb.runTransaction(async tx=>{const snap=await tx.get(ref);if(snap.data()?.state==="claimed"&&snap.data()?.claim===claim)tx.update(ref,{...clean,state:outcome,finishedAt:Date.now()});});

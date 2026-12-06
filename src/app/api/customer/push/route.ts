@@ -1,3 +1,4 @@
+import {isAdminEmail} from "@/lib/adminAuthorization";
 import {NextRequest,NextResponse} from "next/server";
 import {adminAuth} from "@/lib/integration/server/adminAuth";
 import {customerPushInfo,enableCustomerPush,disableCustomerPush} from "@/lib/customerPush/server";
@@ -6,11 +7,12 @@ export const runtime="nodejs";export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 async function authenticate(req:NextRequest){const token=req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];return token?adminAuth.verifyIdToken(token,true).catch(()=>null):null;}
 const official=(req:NextRequest)=>req.nextUrl.hostname==="dafamilialanches.com.br";
+const pilotAllowed=(auth:{email?:string;email_verified?:boolean})=>auth.email_verified===true&&isAdminEmail(auth.email);
 export async function GET(req:NextRequest){
  if(!official(req))return reply({ok:false,available:false},503);
  const auth=await authenticate(req),id=req.nextUrl.searchParams.get("orderId");
  if(!auth)return reply({ok:false},401);if(!validOrderId(id))return reply({ok:false},400);
- try{const data=await customerPushInfo(id,auth.uid);return data?reply({ok:true,...data}):reply({ok:false},404);}catch{return reply({ok:false},503);}
+ try{const data=await customerPushInfo(id,auth.uid,pilotAllowed(auth));return data?reply({ok:true,...data}):reply({ok:false},404);}catch{return reply({ok:false},503);}
 }
 export async function POST(req:NextRequest){
  if(!official(req))return reply({ok:false},503);
@@ -18,6 +20,6 @@ export async function POST(req:NextRequest){
  try{const raw=await req.text();if(raw.length>4096)return reply({ok:false},413);const body=JSON.parse(raw);if(!validOrderId(body?.orderId)||typeof body?.enabled!=="boolean")return reply({ok:false},400);
  if(!body.enabled)return reply({ok:await disableCustomerPush(body.orderId,auth.uid)});
  const sub=parseSubscription(body.subscription);if(!sub)return reply({ok:false},400);
- return reply({ok:await enableCustomerPush(body.orderId,auth.uid,sub)});
+ return reply({ok:await enableCustomerPush(body.orderId,auth.uid,sub,pilotAllowed(auth))});
  }catch{return reply({ok:false},503);}
 }
