@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   getCountFromServer,
   query,
   limit,
@@ -115,10 +116,10 @@ export function rewardDiscount(reward: CustomerReward, subtotal: number) {
   return Math.min(subtotal, Math.max(0, raw));
 }
 
-export async function findCustomerRewardByCode(userId: string, code: string) {
+export async function findCustomerRewardByCode(userId: string, code: string, requireServer = false) {
   const normalizedCode = code.trim().toUpperCase();
   if (!normalizedCode) return null;
-  const snapshot = await getDocs(query(
+  const snapshot = await (requireServer ? getDocsFromServer : getDocs)(query(
     collection(db, "Usuarios", userId, "RecompensasRecebidas"),
     where("code", "==", normalizedCode),
     limit(1),
