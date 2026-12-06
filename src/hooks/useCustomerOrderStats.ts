@@ -130,21 +130,22 @@ export function useCustomerOrderStats() {
   const currentUser = useAuthStore((state) => state.currentUser);
   const { activeOrders } = useCustomerOrders(currentUser);
 
-  const [summary, setSummary] = useState<Summary>(() =>
-    currentUser ? entryFor(currentUser.uid).summary : empty,
-  );
+  const uid=currentUser?.uid??"";
+  const [ownedSummary,setOwnedSummary]=useState<{uid:string;value:Summary}>(()=>({uid,value:uid?entryFor(uid).summary:empty}));
+  const summary=ownedSummary.uid===uid?ownedSummary.value:{...empty,loading:Boolean(uid)};
 
   useEffect(() => {
     if (!currentUser) {
-      setSummary(empty);
+      setOwnedSummary({uid:"",value:empty});
       return;
     }
 
     const user = currentUser;
     const entry = entryFor(user.uid);
 
-    entry.listeners.add(setSummary);
-    setSummary(entry.summary);
+    const publish=(value:Summary)=>setOwnedSummary({uid:user.uid,value});
+    entry.listeners.add(publish);
+    publish(entry.summary);
     void loadSummary(user);
 
     const refresh = () => {
@@ -155,7 +156,7 @@ export function useCustomerOrderStats() {
     window.addEventListener("dfl:customer-order-terminal", refresh);
 
     return () => {
-      entry.listeners.delete(setSummary);
+      entry.listeners.delete(publish);
       window.removeEventListener("dfl:customer-order-terminal", refresh);
     };
   }, [currentUser?.uid]);

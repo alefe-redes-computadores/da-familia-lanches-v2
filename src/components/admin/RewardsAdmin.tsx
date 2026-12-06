@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getDoc, doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { Gift, Pause, Play, Save } from "lucide-react";
+import { getDocFromServer, doc, serverTimestamp, runTransaction } from "firebase/firestore";
+import {rewardConfigFingerprint,validateRewardDraft} from "@/lib/rewardConfigDraft";
+import { Gift, Pause, Play, Save, RefreshCw } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
   DEFAULT_REWARDS_CONFIG,
@@ -42,11 +43,15 @@ export function RewardsAdmin() {
   const [expiresDays, setExpiresDays] = useState(String(DEFAULT_REWARDS_CONFIG.expiresDays));
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [loadedFingerprint,setLoadedFingerprint]=useState<string|null>(null);
+  const [reloadKey,setReloadKey]=useState(0);
+  const [loading,setLoading]=useState(true);
 
   useEffect(() => {
     let alive = true;
 
-    void getDoc(doc(db, REWARDS_CONFIG_COLLECTION, REWARDS_CONFIG_ID))
+    setLoading(true);setLoadedFingerprint(null);
+    void getDocFromServer(doc(db, REWARDS_CONFIG_COLLECTION, REWARDS_CONFIG_ID))
       .then((snapshot) => {
         if (!alive) return;
 
@@ -54,6 +59,7 @@ export function RewardsAdmin() {
           ? normalizeRewardsConfig(snapshot.data())
           : DEFAULT_REWARDS_CONFIG;
 
+        setLoadedFingerprint(rewardConfigFingerprint(snapshot.exists()?snapshot.data():undefined));
         setActive(config.active);
         setTitle(config.title);
         setDescription(config.description);
@@ -65,34 +71,39 @@ export function RewardsAdmin() {
       })
       .catch((error) => {
         console.error("[admin-rewards] load", error);
-        if (alive) setFeedback("Não foi possível carregar a campanha.");
-      });
+        if (alive) setFeedback("Não foi possível carregar a campanha. Consulte novamente antes de editar.");
+      }).finally(()=>{if(alive)setLoading(false);});
 
     return () => { alive = false; };
-  }, []);
+  }, [reloadKey]);
 
   const save = async () => {
+    if(saving||loading||loadedFingerprint===null)return;
+    const validated=validateRewardDraft({everyOrders,discountType,discountValue,minOrder,expiresDays});
+    if(!validated.ok){setFeedback(validated.message);haptic("error");return;}
     setSaving(true);
     setFeedback("");
 
     try {
-      await setDoc(doc(db, REWARDS_CONFIG_COLLECTION, REWARDS_CONFIG_ID), {
+      const ref=doc(db,REWARDS_CONFIG_COLLECTION,REWARDS_CONFIG_ID);
+      const payload={
         active,
         title: title.trim() || DEFAULT_REWARDS_CONFIG.title,
         description: description.trim() || DEFAULT_REWARDS_CONFIG.description,
-        everyOrders: Math.max(1, Math.floor(numberValue(everyOrders, DEFAULT_REWARDS_CONFIG.everyOrders))),
         discountType,
-        discountValue: Math.max(0.01, numberValue(discountValue, DEFAULT_REWARDS_CONFIG.discountValue)),
-        minOrder: Math.max(0, numberValue(minOrder, 0)),
-        expiresDays: Math.max(0, Math.floor(numberValue(expiresDays, DEFAULT_REWARDS_CONFIG.expiresDays))),
+        ...validated.value,
         updatedAt: serverTimestamp(),
-      }, { merge: true });
+      };
+      await runTransaction(db,async tx=>{const latest=await tx.get(ref);if(rewardConfigFingerprint(latest.exists()?latest.data():undefined)!==loadedFingerprint)throw Error("CAMPAIGN_CHANGED");tx.set(ref,payload,{merge:true});});
+      // A fresh read is required before a second edit, including the committed timestamp.
+      setLoadedFingerprint(null);setReloadKey(k=>k+1);
 
       setFeedback("Campanha salva.");
       haptic("success");
     } catch (error) {
       console.error(error);
-      setFeedback("Não foi possível salvar a campanha.");
+      if(error instanceof Error&&error.message==="CAMPAIGN_CHANGED"){setLoadedFingerprint(null);setFeedback("A campanha foi alterada por outra sessão. Consulte novamente antes de salvar; seu rascunho não foi gravado.");}
+      else setFeedback("Não foi possível salvar a campanha.");
       haptic("error");
     } finally {
       setSaving(false);
@@ -101,9 +112,10 @@ export function RewardsAdmin() {
 
   return (
     <div className={styles.wrap}>
+      {loadedFingerprint===null&&<div className={styles.notice} role="status"><strong>{loading?"Consultando campanha":"Configuração a confirmar"}</strong><p>É necessário confirmar a configuração atual antes de salvar.</p>{!loading&&<button className={styles.save} type="button" onClick={()=>{setFeedback("");setReloadKey(k=>k+1);}}><RefreshCw size={15}/>Consultar novamente</button>}</div>}
       <section className={styles.statusCard} data-active={active}>
-        <div><span>CAMPANHA</span><strong><Gift size={18}/>{active ? "Fidelidade ativa" : "Fidelidade pausada"}</strong><p>Somente pedidos marcados como Finalizado contam para o próximo marco.</p></div>
-        <button type="button" onClick={() => { haptic("step"); setActive((value) => !value); }}>
+        <div><span>CONFIGURAÇÃO EM EDIÇÃO</span><strong><Gift size={18}/>{active ? "Fidelidade ativa" : "Fidelidade pausada"}</strong><p>Somente pedidos marcados como Finalizado contam para o próximo marco.</p></div>
+        <button type="button" disabled={loading||saving||loadedFingerprint===null} onClick={() => { haptic("step"); setActive((value) => !value); }}>
           {active ? <><Pause size={15}/>Pausar</> : <><Play size={15}/>Ativar</>}
         </button>
       </section>
@@ -127,7 +139,7 @@ export function RewardsAdmin() {
 
         {feedback && <div className={styles.feedback}>{feedback}</div>}
 
-        <button className={styles.save} type="button" onClick={() => void save()} disabled={saving}>
+        <button className={styles.save} type="button" onClick={() => void save()} disabled={saving||loading||loadedFingerprint===null}>
           {saving ? "Salvando…" : <><Save size={15}/>Salvar campanha</>}
         </button>
       </section>
