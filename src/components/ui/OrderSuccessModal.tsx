@@ -6,6 +6,8 @@ import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
 import { haptic } from "@/lib/haptics";
+import { useAuthStore } from "@/store/auth.store";
+import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
 
 type SuccessData = {
@@ -33,6 +35,9 @@ export function OrderSuccessModal() {
   const data = (modalData ?? {}) as SuccessData;
 
   const [copied, setCopied] = useState(false);
+  const currentUser=useAuthStore(s=>s.currentUser);
+  const [copyRecorded,setCopyRecorded]=useState(false);
+  useEffect(()=>setCopyRecorded(false),[data.orderId]);
   const [cartCleared, setCartCleared] = useState(false);
   const [clearArmed, setClearArmed] = useState(false);
   // R20: o convite de PWA so aparece apos dois pedidos realmente registrados
@@ -62,9 +67,16 @@ export function OrderSuccessModal() {
   const copyPix = async () => {
     if (!data.pixKey) return;
 
-    await navigator.clipboard.writeText(data.pixKey);
+    try { await navigator.clipboard.writeText(data.pixKey); } catch { return; }
     setCopied(true);
     haptic("step");
+    if(data.orderId&&!copyRecorded){
+      try {
+        const guestKey=readGuestOrders().find(o=>o.id===data.orderId)?.trackingKey;
+        const token=guestKey?null:await currentUser?.getIdToken();
+        if(guestKey||token){const res=await fetch("/api/customer/pix-key-copied",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({orderId:data.orderId,...(guestKey?{trackingKey:guestKey}:{})}),cache:"no-store",keepalive:true});if(res.ok)setCopyRecorded(true);}
+      }catch{/* Copiar a chave continua funcionando sem telemetria. */}
+    }
 
     window.setTimeout(
       () => setCopied(false),

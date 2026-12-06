@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "dfl-messaging-ingest",
+    "baselineVersion": 64,
+    "verifyJwt": false,
+    "baselineSha256": "6a72ec8a58f6ec6f1dd153bdc4ee8553d27202a1107da05af420f37ff5d68935"
+  },
+  {
+    "slug": "dfl-messaging-worker",
+    "baselineVersion": 81,
+    "verifyJwt": false,
+    "baselineSha256": "1dfbfa91f52bcd3ce1c507149a9949b3968ead2cc13459d13d8472bc1e6edc1b"
+  },
+  {
+    "slug": "dfl-messaging-audit",
+    "baselineVersion": 52,
+    "verifyJwt": false,
+    "baselineSha256": "63b54de07e8312d0d2fea851ccfb115011917c1b4a91a3a298273d6c1d30414d"
+  }
+]

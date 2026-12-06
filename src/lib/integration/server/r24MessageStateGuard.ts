@@ -24,6 +24,7 @@ export function r24MessageStateGuard(
   const cancelled = /cancel|reembols|devolv/.test(status);
   const terminal = cancelled || /finaliz|entregue|conclu/.test(status);
 
+  if(eventType==='order.payment_confirmed')return !terminal&&!delivered&&sourceEventType==='order.payment_confirmed'?null:'r24_pix_confirmation_not_current';
   // Retirada no balcão nunca equivale a transporte concluído por motoboy.
   if (pickup && eventType.startsWith('delivery.')) return 'r24_pickup_has_no_delivery_notification';
   if(eventType==='order.pickup_completed')return pickup&&!cancelled&&status==='finalizado'&&['order.updated','delivery.completed'].includes(sourceEventType)?null:'r24_pickup_completion_not_authoritative';

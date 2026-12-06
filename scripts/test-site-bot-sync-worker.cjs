@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),crypto=require('node:crypto');
-const source=fs.readFileSync('docs/integration/bot-sync-360/worker.ts.txt','utf8');
+const source=fs.readFileSync(process.env.DFL_WORKER_FIXTURE_SOURCE||'docs/integration/bot-sync-360/worker.ts.txt','utf8');
 const compiled=ts.transpileModule(source,{fileName:'worker.ts',compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert(!(compiled.diagnostics||[]).some(d=>d.category===ts.DiagnosticCategory.Error));
 const now=new Date(),at=now.toISOString(),stale=new Date(now.getTime()-6*60000).toISOString();
@@ -55,12 +55,12 @@ async function run(opts={}){
     authorityCalls++;assert.equal(u.pathname,'/api/integration/messaging-recipient-check');assert.equal(init.headers['x-dfl-messaging-worker-token'],env.DFL_MESSAGING_WORKER_TOKEN);
     const p=JSON.parse(init.body);assert.equal(p.orderId,base.order_id);assert.equal(p.phone,base.customer_phone);
     if(opts.authorityError)throw Error('unreachable');
-    return Response.json({ok:true,allowed:!opts.block,payment_confirmed:opts.paid===true,payment_method:"pix",...(opts.block?{reason:'R85_CONTACT_REVISION_CHANGED'}:{})});
+    return Response.json({ok:true,allowed:!opts.block,payment_confirmed:opts.paid===true,payment_method:"pix",...(opts.pixAck||{}),...(opts.block?{reason:'R85_CONTACT_REVISION_CHANGED'}:{})});
   }
   if(u.hostname==='dfl-entregas.vercel.app'){
     authorityCalls++;assert.equal(u.pathname,'/api/integration/bot-recipient-check');
     const payload=JSON.parse(init.body);assert.equal(payload.source,'manual');assert(payload.orderId.startsWith('entregas:'));
-    return Response.json({ok:true,allowed:!opts.manualBlock,payment_confirmed:opts.paid===true,payment_method:"pix",...(opts.manualBlock?{reason:'CONTACT_CHANGED'}:{})});
+    return Response.json({ok:true,allowed:!opts.manualBlock,payment_confirmed:opts.paid===true,payment_method:"pix",...(opts.pixAck||{}),...(opts.manualBlock?{reason:'CONTACT_CHANGED'}:{})});
   }
   assert.equal(u.hostname,'provider.invalid','Finance credential fallback forbidden');
   assert.equal(u.pathname,'/message/sendText/dfl-fixture');providerCalls++;
@@ -130,6 +130,21 @@ async function run(opts={}){
  }
  r=await run({env:canaryEnv,row:{status:'processing',locked_at:stale,locked_by:'old-lock'}});
  assert.equal(r.providerCalls,0);assert.equal(r.row.status,'dead_letter');
+ if(process.env.DFL_WORKER_FIXTURE_SOURCE){
+ const payload={pix_confirmation_v1:true,pix_confirmed_at:at,source_event_occurred_at:at,source_event_type:'order.payment_confirmed',payment_method:'pix',payment_status:'paid',is_paid:true,total:63,fulfillment_mode:'delivery'};
+ const row={event_type:'order.payment_confirmed',payload};
+ const env={DFL_BOT_PIX_CONFIRMATION_V2_ENABLED:'true'};
+ const pixAck={pix_confirmed_at:at,pix_amount_cents:6300,pix_fulfillment:'delivery'};
+ r=await run({row,env,pixAck,paid:true});assert.equal(r.providerCalls,1);assert.match(r.providerText,/Pagamento Pix confirmado/);assert.match(r.providerText,/momento da entrega/);assert.doesNotMatch(r.providerText,/maquininha|Pix na entrega/);
+ r=await run({row,env,pixAck:{...pixAck,pix_amount_cents:6299},paid:true});assert.equal(r.providerCalls,0);
+ r=await run({row,env,pixAck,paid:false});assert.equal(r.providerCalls,0);
+ r=await run({row,env:{DFL_BOT_PIX_CONFIRMATION_V2_ENABLED:'false'},pixAck,paid:true});assert.equal(r.providerCalls,0);
+ r=await run({row:{...row,payload:{...payload,fulfillment_mode:'pickup'}},env,pixAck:{...pixAck,pix_fulfillment:'pickup'},paid:true});assert.equal(r.providerCalls,1);assert.match(r.providerText,/momento da retirada/);
+ r=await run({row:{...row,payload:{...payload,is_paid:false}},env,pixAck,paid:true});assert.equal(r.providerCalls,0);
+ const id='dfl-12345678-1234-1234-1234-123456789abc';
+ r=await run({row:{...row,source:'manual',order_id:'entregas:'+id,payload:{...payload,delivery_id:id,manual_messaging_opt_in_v1:true,notify_whatsapp:true,stage_occurred_at:at}},env,pixAck,paid:true});assert.equal(r.providerCalls,1);
+ console.log('PIX WORKER PASS: delivery, pickup, manual, amount mismatch, authority, OFF and false payment.');
+ }
  console.log('BOT CANARY WORKER PASS: hold default, explicit release, exact owner/order scope, untouched foreign rows, no duplicate POST.');
  console.log('BOT-06/09 WORKER: cross-emitter semantic reservation, no send without fence, no write in dry-run.');
  console.log('R85 WORKER: Deno handler real transpilado, fila/autoridade/receipt/timeout/rollback e 12 cenários de retirada sem rede.');

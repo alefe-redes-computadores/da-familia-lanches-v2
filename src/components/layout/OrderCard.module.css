@@ -1073,3 +1073,13 @@
 @media(prefers-reduced-motion:reduce){
  .card:not([data-inspector="true"]) .actions button{transition:none!important}
 }
+
+/* PIX GOLD: payment confirmation remains secondary to preparation/dispatch. */
+.pixConfirmation{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border:1px solid rgba(148,163,184,.25);border-radius:14px;background:rgba(148,163,184,.06)}
+.pixConfirmationStatus{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px;line-height:1.4}
+.pixConfirmationStatus[data-paid="true"]{color:#34d399}.pixConfirmationStatus[data-paid="false"]{color:#fbbf24}
+.pixConfirmationCopy{display:flex;align-items:flex-start;gap:6px;font-size:11px;color:var(--text-secondary,#94a3b8);line-height:1.45}
+.pixConfirmation button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid rgba(52,211,153,.35);border-radius:10px;background:rgba(52,211,153,.08);color:inherit;font-size:12px;font-weight:700;padding:8px}
+.pixConfirmation button:disabled{opacity:.5}.pixConfirmation label{display:flex;gap:8px;align-items:center;font-size:12px}.pixConfirmationError{font-size:12px;color:#f87171}
+
+.pixMini{display:flex;gap:6px;align-items:center;margin:0 12px 8px;font-size:11px;font-weight:700;color:#fbbf24}.pixMini[data-paid=true]{color:#34d399}

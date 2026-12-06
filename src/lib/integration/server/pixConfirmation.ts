@@ -22,9 +22,15 @@ export async function consumePixConfirmation(event:IntegrationEventEnvelope){
   if(!snap.exists||o.sourceSystem!=="dfl_site"||!norm(o.metodoPagamento).includes("pix")||/cancel|reembols|devolv/.test(norm(o.status))||Math.round(Number(o.total)*100)!==p.amountCents)throw Error("Pagamento diverge da autoridade comercial.");
   if(seen.exists){if(seen.data()?.local_entity_id!==p.orderId)throw Error("Recibo Pix conflitante.");return {already_processed:true};}
   const existing=text(o.dflPixConfirmationAt);
+  // An independent admin confirmation may win the race. Never overwrite its proof or notify choice.
+  if(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"&&(o.isPaid===true||o.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(norm(o.paymentStatus||o.statusPagamento)))&&existing){
+    const now=new Date().toISOString();
+    tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});
+    return {already_processed:false};
+  }
   if(existing&&(!Number.isFinite(Date.parse(existing))||Date.parse(existing)>Date.parse(p.confirmedAt)))throw Error("Confirmação Pix superada.");
   const now=new Date().toISOString();
-  tx.update(orderRef,{isPaid:true,paymentStatus:"paid",dflPixConfirmationAt:p.confirmedAt,dflPixConfirmationEventId:event.event_id,dflPixConfirmationSource:"dfl_entregas"});
+  tx.update(orderRef,{isPaid:true,paymentStatus:"paid",dflPixConfirmationAt:p.confirmedAt,dflPixConfirmationEventId:event.event_id,dflPixConfirmationSource:"dfl_entregas",...(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"?{dflPixNotifyRequested:(event.payload as Record<string,unknown>).notifyCustomer===true}: {})});
   const mirror=buildIntegrationEvent({event_id:mirrorId,event_type:"order.payment_confirmed",occurred_at:now,source_system:"dfl_site",entity_type:"order",entity_id:p.orderId,causation_id:event.event_id,correlation_id:p.orderId,payload:{...p,method:"pix",paid:true}});
   tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirrorId)),buildOutboxRecord(mirror,now));
   tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});

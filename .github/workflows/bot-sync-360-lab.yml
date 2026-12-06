@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   handler-regression:
-    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130'
+    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -35,10 +35,12 @@ jobs:
           node scripts/test-site-r24-p0-messaging.cjs
           node scripts/test-site-r76-kitchen.cjs
           node scripts/test-site-r33-manual-pickup.cjs
+          node scripts/test-gold-pix-confirmation.cjs
+          DFL_WORKER_FIXTURE_SOURCE=docs/integration/pix-confirmation-360/dfl-messaging-worker.ts.txt node scripts/test-site-bot-sync-worker.cjs
           npx tsc --noEmit
           git diff --check origin/main...HEAD
   postgres-fence:
-    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130'
+    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -56,3 +58,4 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/test-bot-sync-fence-postgres.sh
+      - run: bash scripts/test-gold-pix-fence-postgres.sh
