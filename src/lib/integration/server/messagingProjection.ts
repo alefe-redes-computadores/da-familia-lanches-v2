@@ -435,7 +435,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       order_number:orderId.slice(-8).toUpperCase(),
       total,
       items,
-      payment_method:text(order.metodoPagamento)||null,
+      payment_method:eventType==='order.payment_confirmed'?'pix':text(order.metodoPagamento)||null,
       change_for:order.trocoPara??null,
 
       // Messaging V12 — fatos comerciais opcionais.

@@ -38,6 +38,6 @@ export async function POST(req:NextRequest){
     if(eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,occurredAt))return reply({ok:true,allowed:false,reason:"PIX_CONFIRMATION_NOT_CURRENT"});
     const reason=r24MessageStateGuard(eventType,order,sourceEventType)||r11SiteMessageGate({eventType,sourceEventType,phone,order,env:process.env});
     const paymentConfirmed=order.isPaid===true||order.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes((text(order.paymentStatus)||text(order.statusPagamento)).toLowerCase());
-    return reply({ok:true,allowed:!reason,...(reason?{reason:"R85_ORDER_STATE_OR_CONSENT_BLOCKED"}:{payment_confirmed:paymentConfirmed,payment_method:text(order.metodoPagamento).slice(0,40),...(eventType==='order.payment_confirmed'?{pix_confirmed_at:order.dflPixConfirmationAt,pix_amount_cents:Math.round(Number(order.total)*100),pix_fulfillment:order.tipoEntrega==='pickup'?'pickup':'delivery'}:{})})});
+    return reply({ok:true,allowed:!reason,...(reason?{reason:"R85_ORDER_STATE_OR_CONSENT_BLOCKED"}:{payment_confirmed:paymentConfirmed,payment_method:eventType==='order.payment_confirmed'?'pix':text(order.metodoPagamento).slice(0,40),...(eventType==='order.payment_confirmed'?{pix_confirmed_at:order.dflPixConfirmationAt,pix_amount_cents:Math.round(Number(order.total)*100),pix_fulfillment:order.tipoEntrega==='pickup'?'pickup':'delivery'}:{})})});
   }catch{return reply({ok:false},503);}
 }
