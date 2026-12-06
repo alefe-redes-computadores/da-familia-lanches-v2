@@ -8,3 +8,8 @@ export function pixPaid(order:Record<string,unknown>){
 export function validPixCopyAt(value:unknown):value is string{
  return typeof value==='string'&&Number.isFinite(Date.parse(value))&&Date.parse(value)<=Date.now()+30000;
 }
+
+// Proof belongs to the current order and the original explicit confirmation.
+export function pixMessageAuthority(order:Record<string,unknown>,occurredAt:string){
+ return isPixOrder(order)&&pixPaid(order)&&order.dflPixNotifyRequested===true&&validPixCopyAt(order.dflPixConfirmationAt)&&order.dflPixConfirmationAt===occurredAt;
+}

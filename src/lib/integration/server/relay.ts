@@ -124,7 +124,9 @@ async function processClaimed(
       const transport = previouslyAcknowledged
         ? Promise.resolve(Number(item.record.transport_http_status) || 200)
         : sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs);
-      const projection = ensureCommercialMessagingIntent(event);
+      const projection = event.event_type==="order.payment_confirmed"
+        ? transport.then(()=>ensureCommercialMessagingIntent(event))
+        : ensureCommercialMessagingIntent(event);
       const [transportOutcome, projectionOutcome] = await Promise.allSettled([transport, projection]);
 
       // A mensagem tem fila e tentativas proprias. Fast-lane nao altera o estado

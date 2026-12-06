@@ -28,13 +28,13 @@ export async function POST(req:NextRequest){
     const snap=await tx.get(ref),order=snap.data()||{};
     if(!snap.exists||!isPixOrder(order)||order.checkoutChannel!=='site'||!eq(String(order.userId||''),uid)||
       (typeof key==='string'?(order.customerMode!=='guest'||!eq(String(order.clientRequestId||''),key)):order.customerMode!=='google'))return null;
-    if(validPixCopyAt(order.pixKeyCopiedAt))return {eventId:''};
-    const at=new Date().toISOString(),eventId='pix-copy-v1-'+hash(id);
+    const recorded=validPixCopyAt(order.pixKeyCopiedAt);
+    const at=recorded?String(order.pixKeyCopiedAt):new Date().toISOString(),eventId='pix-copy-v1-'+hash(id);
     const event=buildIntegrationEvent({event_id:eventId,event_type:'order.pix_key_copied',entity_type:'order',entity_id:id,source_system:'dfl_site',occurred_at:at,payload:{orderId:id,deliveryId:'site-order-v1__'+encodeURIComponent(id),copiedAt:at}});
     const enabled=process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true';
     const out=adminDb.collection('integration_outbox').doc(eventId);
     const seen=enabled?await tx.get(out):null;
-    tx.update(ref,{pixKeyCopiedAt:at});
+    if(!recorded)tx.update(ref,{pixKeyCopiedAt:at});
     if(enabled&&seen&&!seen.exists)tx.create(out,buildOutboxRecord(event,at));
     return {eventId:enabled?eventId:''};
   });

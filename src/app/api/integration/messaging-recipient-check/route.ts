@@ -3,11 +3,12 @@ import { adminDb } from "@/lib/integration/server/admin";
 import { safeSecretEquals } from "@/lib/integration/server/signature";
 import { r11SiteMessageGate,r85ContactIntentIsStale } from "@/lib/integration/server/messagingR11Policy";
 import {siteRecoveryMatches} from "@/lib/messaging/siteRecoveryPolicy";
+import {pixMessageAuthority} from "@/lib/integration/pixCustomerPolicy";
 import { r24MessageStateGuard } from "@/lib/integration/server/r24MessageStateGuard";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"cache-control":"private, no-store"}});
-const events=new Set(["tracking.initial","order.created","order.production","order.ready","order.cancelled","order.pickup_completed","delivery.started","delivery.next_stop","delivery.position_changed","delivery.completed","delivery.failed"]);
+const events=new Set(["tracking.initial","order.created","order.production","order.ready","order.cancelled","order.payment_confirmed","order.pickup_completed","delivery.started","delivery.next_stop","delivery.position_changed","delivery.completed","delivery.failed"]);
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 export async function POST(req:NextRequest){
   const secret=process.env.DFL_MESSAGING_WORKER_TOKEN?.trim();
@@ -34,6 +35,7 @@ export async function POST(req:NextRequest){
     }
     if(r85ContactIntentIsStale({source_event_occurred_at:occurredAt,site_recovery_v1:p.siteRecovery===true,site_consent_revision:p.siteConsentRevision},order))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
     if(p.siteRecovery===true&&!siteRecoveryMatches(order,{site_consent_revision:p.siteConsentRevision,messaging_event_type:eventType,source_event_type:sourceEventType,recovery_stage_at:p.recoveryStageAt},process.env))return reply({ok:true,allowed:false,reason:"R85_CONTACT_REVISION_CHANGED"});
+    if(eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,occurredAt))return reply({ok:true,allowed:false,reason:"PIX_CONFIRMATION_NOT_CURRENT"});
     const reason=r24MessageStateGuard(eventType,order,sourceEventType)||r11SiteMessageGate({eventType,sourceEventType,phone,order,env:process.env});
     const paymentConfirmed=order.isPaid===true||order.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes((text(order.paymentStatus)||text(order.statusPagamento)).toLowerCase());
     return reply({ok:true,allowed:!reason,...(reason?{reason:"R85_ORDER_STATE_OR_CONSENT_BLOCKED"}:{payment_confirmed:paymentConfirmed,payment_method:text(order.metodoPagamento).slice(0,40)})});

@@ -4,10 +4,11 @@ import { createHash, randomUUID } from "node:crypto";
 import type { IntegrationEventEnvelope } from "../contracts";
 import { adminDb } from "./admin";
 import { r11SiteMessageGate, r85ContactIntentIsStale } from "./messagingR11Policy";
+import { pixMessageAuthority } from "../pixCustomerPolicy";
 import { r24MessageStateGuard } from "./r24MessageStateGuard";
 
 export type DflMessagingEventType =
-  | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed"
+  | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed" | "order.payment_confirmed"
   | "delivery.started" | "delivery.next_stop" | "delivery.position_changed"
   | "delivery.completed" | "delivery.failed";
 
@@ -107,6 +108,20 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
       /__reverse-logistics-[a-f0-9]{64}$/.test(event.event_id) &&
       /^evt-v1__delivery\.(?:out_for_delivery|completed)__/.test(event.causation_id || "")) {
     return {created:false, reason:"reverse_logistics_mirror" as const};
+  }
+  // PIX GOLD: a single commercial notification per order; never a checkout receipt or a stage.
+  if(event.event_type==="order.payment_confirmed"&&event.source_system==="dfl_site"){
+    if(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED!=="true")return {created:false,reason:"pix_feature_off" as const};
+    const payload=obj(event.payload),orderId=text(payload.orderId),ref=adminDb.collection(COLLECTION).doc(encodeURIComponent("intent-pix-confirmed-v1__"+orderId));
+    const snap=await adminDb.collection("Pedidos").doc(orderId).get();
+    const order=snap.data()||{},at=text(payload.confirmedAt);
+    if(!snap.exists||!pixMessageAuthority(order,at))return {created:false,reason:"pix_not_authorized" as const};
+    const customer=obj(order.customerSnapshot),phone=text(customer.phoneE164)||text(customer.phone)||text(order.userPhone);
+    const now=new Date().toISOString();
+    try{
+      await ref.create({intent_id:ref.id,intent_type:"commercial_message",source_event_id:event.event_id,source_event_type:event.event_type,source_event_occurred_at:at,messaging_event_type:"order.payment_confirmed",messaging_source:"site",messaging_eligible:true,order_id:orderId,customer_phone:phone||null,customer_name:text(customer.name)||text(order.userName)||null,total:Number(order.total)||0,status:"pending",schema_version:3,created_at:now,updated_at:now});
+      return {created:true,intentId:ref.id};
+    }catch(error){const code=text((error as {code?:unknown}|null)?.code).toLowerCase();if(code==="6"||code.includes("already")||code.includes("exists"))return {created:false,reason:"exists" as const,intentId:ref.id};throw error;}
   }
   const eventType = commercialType(event);
 
@@ -388,6 +403,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     total = total || Number(order.total) || 0;
   }
   if (!phone) return null;
+  if(eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,text(data.source_event_occurred_at)))return null;
   // Revalidar a autoridade após o claim: uma correção de contato ocorrida
   // entre as leituras não pode redirecionar ou liberar intent antigo.
   if (r85ContactIntentIsStale(data,order) || r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
@@ -414,6 +430,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       cancel_public_message:text(order.cancelPublicMessage)||null,
       order_status:text(order.status)||null,
       ...(eventType==="order.pickup_completed"?{site_pickup_completed_v1:true}:{}),
+      ...(eventType==="order.payment_confirmed"?{pix_confirmation_v1:true,pix_confirmed_at:text(order.dflPixConfirmationAt)}:{}),
       order_number:orderId.slice(-8).toUpperCase(),
       total,
       items,

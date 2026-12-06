@@ -1,3 +1,4 @@
+import { pixPaid,isPixOrder } from "../pixCustomerPolicy";
 /** R11: policy pure and fail-closed for commercial messaging via Site. */
 export type R11Input = {
   eventType: string;
@@ -49,6 +50,8 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   if (mode === 'pickup' && eventType.startsWith('delivery.')) return 'pickup_logistics_suppressed';
   if (mode === 'delivery' && eventType === 'delivery.completed' && sourceEventType === 'order.updated') return 'site_delivery_completion_suppressed';
   const st = terminal(order.status);
+  const pixApproved=eventType==='order.payment_confirmed'&&sourceEventType==='order.payment_confirmed'&&env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true'&&isPixOrder(order)&&pixPaid(order)&&order.dflPixNotifyRequested===true;
+  if(eventType==='order.payment_confirmed'&&!pixApproved)return 'pix_confirmation_off_or_invalid';
   if ((st === 'cancelado' || st === 'finalizado') && (eventType === 'order.production' || eventType === 'order.ready')) return 'obsolete_commercial_stage';
   if (env.DFL_MESSAGING_R11_SITE_ENABLED !== 'true') return 'r11_site_gate_off';
   if (env.DFL_MESSAGING_R11_KILL_SWITCH !== 'false') return 'r11_kill_switch';
@@ -71,6 +74,6 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   const cancellationExtraApproved = eventType === 'order.cancelled' &&
     sourceEventType === 'order.updated' && st === 'cancelado' &&
     env.DFL_MESSAGING_R11_CANCEL_ENABLED === 'true';
-  if (!events.includes(eventType) && !cancellationExtraApproved) return 'template_event_not_enabled';
+  if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved) return 'template_event_not_enabled';
   return null;
 }
