@@ -2,9 +2,10 @@
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {findCustomerRewardByCode,rewardIsExpired,type CustomerReward} from "@/lib/rewards";
 const KEY="dfl:retention-intent:v1",EVENT="dfl:retention-intent";
+const LINK_CODE=/^VOLTA-[A-F0-9]{12}$/;
 let fallback="";
 export function parseRetentionIntent(value:unknown):string {
- return typeof value==="string"&&/^VOLTA-[A-F0-9]{12}$/.test(value)?value:"";
+ return typeof value==="string"&&/^[A-Z0-9_-]{1,32}$/.test(value)?value:"";
 }
 export function readRetentionIntent(){
  if(typeof window==="undefined")return "";
@@ -19,7 +20,7 @@ export function setRetentionIntent(code:string){
 export function captureRetentionIntent(){
  if(typeof window==="undefined"||!window.location.hash.startsWith("#beneficio="))return;
  const code=parseRetentionIntent(window.location.hash.slice("#beneficio=".length));
- if(code)setRetentionIntent(code);
+ if(LINK_CODE.test(code))setRetentionIntent(code);
  window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search);
 }
 function subscribe(listener:()=>void){window.addEventListener(EVENT,listener);return()=>window.removeEventListener(EVENT,listener);}
@@ -32,7 +33,7 @@ export function useLinkedReward(uid:string|undefined){
   if(!uid||!code)return;
   let alive=true;
   void findCustomerRewardByCode(uid,code).then(reward=>{
-   if(alive)setResult({uid,code,reward:reward?.campaignId==="retention"&&!reward.used&&!rewardIsExpired(reward)?reward:null,error:false});
+   if(alive)setResult({uid,code,reward:reward&&(!LINK_CODE.test(code)||reward.campaignId==="retention")&&!reward.used&&!rewardIsExpired(reward)?reward:null,error:false});
   }).catch(()=>{if(alive)setResult({uid,code,reward:null,error:true});});
   return()=>{alive=false;};
  },[uid,code]);
