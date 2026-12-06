@@ -55,3 +55,31 @@ jobs:
           name: dfl-dependency-audit
           path: infrastructure-evidence/npm-audit.json
           retention-days: 7
+  resolve-security-lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Resolve reviewed stable security update without scripts or write credentials
+        run: |
+          npm pkg set dependencies.next=16.5.0 devDependencies.eslint-config-next=16.5.0
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          mkdir -p infrastructure-evidence
+          npm audit --omit=dev --package-lock-only --json --audit-level=high > infrastructure-evidence/npm-audit.json || true
+          node scripts/dfl-dependency-audit-summary.cjs
+          node -e 'const fs=require("fs"),crypto=require("crypto");for(const p of ["package.json","package-lock.json"]){const s=fs.readFileSync(p,"utf8");console.log("DFL_LOCK_HASH "+p+" "+crypto.createHash("sha256").update(s).digest("hex")+" "+s.length);for(let i=0;i<s.length;i+=4000)console.log("DFL_LOCK_CHUNK "+p+" "+i+" "+JSON.stringify(s.slice(i,i+4000)));}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dfl-resolved-security-lock
+          path: |
+            package.json
+            package-lock.json
+            infrastructure-evidence/npm-audit.json
+          retention-days: 7
