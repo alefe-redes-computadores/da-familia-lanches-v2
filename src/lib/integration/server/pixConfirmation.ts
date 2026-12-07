@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { adminDb } from "./admin";
 import { buildIntegrationEvent,buildOutboxRecord,type IntegrationEventEnvelope } from "../contracts";
 import { drainIntegrationOutboxEvent } from "./relay";
+import { pixNoticeAuthorized } from "../pixCustomerPolicy";
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 const norm=(v:unknown)=>text(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 export function parsePixConfirmation(event:IntegrationEventEnvelope){
@@ -30,7 +31,7 @@ export async function consumePixConfirmation(event:IntegrationEventEnvelope){
   }
   if(existing&&(!Number.isFinite(Date.parse(existing))||Date.parse(existing)>Date.parse(p.confirmedAt)))throw Error("Confirmação Pix superada.");
   const now=new Date().toISOString();
-  tx.update(orderRef,{isPaid:true,paymentStatus:"paid",dflPixConfirmationAt:p.confirmedAt,dflPixConfirmationEventId:event.event_id,dflPixConfirmationSource:"dfl_entregas",...(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"?{dflPixNotifyRequested:(event.payload as Record<string,unknown>).notifyCustomer===true}: {})});
+  tx.update(orderRef,{isPaid:true,paymentStatus:"paid",dflPixConfirmationAt:p.confirmedAt,dflPixConfirmationEventId:event.event_id,dflPixConfirmationSource:"dfl_entregas",...(process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"?{dflPixNotifyRequested:(event.payload as Record<string,unknown>).notifyCustomer===true&&pixNoticeAuthorized(o,p.confirmedAt)}: {})});
   const mirror=buildIntegrationEvent({event_id:mirrorId,event_type:"order.payment_confirmed",occurred_at:now,source_system:"dfl_site",entity_type:"order",entity_id:p.orderId,causation_id:event.event_id,correlation_id:p.orderId,payload:{...p,method:"pix",paid:true}});
   tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirrorId)),buildOutboxRecord(mirror,now));
   tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});

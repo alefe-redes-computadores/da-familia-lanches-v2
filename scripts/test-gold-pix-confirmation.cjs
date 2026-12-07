@@ -41,3 +41,11 @@ const post=(v,token='fixture')=>handler(new Request('https://fixture.invalid',{m
 for(const status of ['Pendente','Aceito','Em Produção','Pronto','Saiu para Entrega','Finalizado']){const row={...order,status};assert.equal(policy.isPixOrder(row),true,status);assert.equal(policy.pixPaid(row),false,status);assert.equal(policy.validPixCopyAt(row.pixKeyCopiedAt),true,status);}
 const card=fs.readFileSync('src/components/layout/OrderCard.tsx','utf8'),ui=fs.readFileSync('src/components/layout/AdminPixConfirmation.tsx','utf8');
 assert.equal((card.match(/<AdminPixConfirmation /g)||[]).length,1);assert(card.indexOf('<AdminPixConfirmation ')<card.indexOf('{isExpanded && (',card.indexOf('<AdminPixConfirmation ')));assert(ui.includes('Tentar novamente')&&ui.includes('pagamento continua pendente')&&ui.includes('Confirmar recebimento'));
+
+// Confirmation reuses the order's existing consent, never grants a new one.
+const consented={...order,whatsappNotificationsConsent:true,whatsappNotificationsConsentAt:at};
+assert.equal(policy.pixNoticeAuthorized(consented,at),true);
+for(const patch of [{whatsappNotificationsConsent:false},{whatsappNotificationsConsentAt:undefined},{whatsappNotificationsConsentAt:new Date(Date.parse(at)+1000).toISOString()},{whatsappNotificationsOptOut:true},{whatsappOptOut:true},{messagingOptOut:true},{whatsappNotificationsConsentRevokedAt:at}])assert.equal(policy.pixNoticeAuthorized({...consented,...patch},at),false);
+assert.ok(!ui.includes('setNotify')&&ui.includes('notifyCustomer:true'));
+assert.ok(fs.readFileSync('src/app/api/admin/orders/confirm-pix/route.ts','utf8').includes('notify===true&&pixNoticeAuthorized(order,at)'));
+assert.ok(fs.readFileSync('src/lib/integration/server/pixConfirmation.ts','utf8').includes('pixNoticeAuthorized(o,p.confirmedAt)'));

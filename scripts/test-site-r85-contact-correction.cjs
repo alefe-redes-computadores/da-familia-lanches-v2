@@ -41,7 +41,7 @@ const event=(n,old,previousRevision,newPhone,consent)=>contracts.buildIntegratio
  assert.equal(policy.r85ContactIntentIsStale({source_event_occurred_at:'2026-11-29T15:06:00.000Z'},corrected),false);
  assert.equal(policy.r85ContactIntentIsStale({},corrected),true);
  assert.equal(policy.r85ContactIntentIsStale({},{}),false);
- const pix=load('src/lib/integration/server/pixConfirmation.ts',{'server-only':{},'node:crypto':crypto,'./admin':{adminDb:db},'../contracts':contracts,'./relay':{drainIntegrationOutboxEvent:async()=>({sent:1})}});
+ const pix=load('src/lib/integration/server/pixConfirmation.ts',{'server-only':{},'node:crypto':crypto,'./admin':{adminDb:db},'../contracts':contracts,'../pixCustomerPolicy':load('src/lib/integration/pixCustomerPolicy.ts'),'./relay':{drainIntegrationOutboxEvent:async()=>({sent:1})}});
  const oldFlag=process.env.DFL_BOT_PIX_SYNC_ENABLED;
  process.env.DFL_BOT_PIX_SYNC_ENABLED='true';
  docs.set(orderPath,{...docs.get(orderPath),status:'Pronto',metodoPagamento:'Pix',total:50,isPaid:false,paymentStatus:'pending'});
