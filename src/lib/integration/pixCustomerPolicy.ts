@@ -13,3 +13,9 @@ export function validPixCopyAt(value:unknown):value is string{
 export function pixMessageAuthority(order:Record<string,unknown>,occurredAt:string){
  return isPixOrder(order)&&pixPaid(order)&&order.dflPixNotifyRequested===true&&validPixCopyAt(order.dflPixConfirmationAt)&&order.dflPixConfirmationAt===occurredAt;
 }
+
+/** Reuse the order's existing explicit consent; confirmation is not a new opt-in. */
+export function pixNoticeAuthorized(order:Record<string,unknown>,occurredAt:string){
+ const consentAt=order.whatsappNotificationsConsentAt;
+ return order.whatsappNotificationsConsent===true&&typeof consentAt==='string'&&Number.isFinite(Date.parse(consentAt))&&Number.isFinite(Date.parse(occurredAt))&&Date.parse(consentAt)<=Date.parse(occurredAt)&&order.whatsappNotificationsOptOut!==true&&order.whatsappOptOut!==true&&order.messagingOptOut!==true&&!order.whatsappNotificationsConsentRevokedAt;
+}
