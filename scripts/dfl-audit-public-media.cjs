@@ -17,7 +17,15 @@ async function fetchAsset(url,entry){
  try{
   const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)});
   const headers={cache:response.headers.get('cache-control'),vercel:response.headers.get('x-vercel-cache'),cloudflare:response.headers.get('cf-cache-status'),age:response.headers.get('age'),mime:response.headers.get('content-type')};
-  if(!response.ok){await response.body?.cancel();return {status:response.status,ms:Math.round(performance.now()-started),verified:false,...headers};}
+  if(!response.ok){
+   // Bounded diagnostics only; never persist arbitrary remote body contents.
+   const robots=response.headers.get('x-robots-tag'),referrer=response.headers.get('referrer-policy');
+   let edgeFailoverFingerprint=false;
+   if(response.status===404&&headers.mime?.split(';')[0]==='text/plain'&&headers.cache==='private, no-store, max-age=0'&&robots==='noindex, nofollow'&&referrer==='no-referrer'){
+    try{edgeFailoverFingerprint=(await bounded(response,128)).equals(Buffer.from('Not found'));}catch{}
+   }else{await response.body?.cancel();}
+   return {status:response.status,ms:Math.round(performance.now()-started),verified:false,...headers,edgeFailoverFingerprint};
+  }
   const bytes=await bounded(response,640*1024);
   const verified=headers.mime?.split(';')[0]==='image/webp'&&bytes.length===entry.bytes&&crypto.createHash('sha256').update(bytes).digest('hex')===entry.sha256;
   return {status:response.status,bytes:bytes.length,ms:Math.round(performance.now()-started),verified,...headers};
