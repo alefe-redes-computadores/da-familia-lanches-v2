@@ -1,0 +1,36 @@
+name: DFL edge failover (isolated lab, no deployment)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'contingency/cloudflare-failover/**'
+      - scripts/test-dfl-edge-failover.mjs
+      - .github/workflows/dfl-edge-failover.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check contingency/cloudflare-failover/worker.mjs
+          node scripts/test-dfl-edge-failover.mjs
+      - name: Package reviewed standalone Worker source and runbook
+        run: |
+          mkdir -p edge-release
+          cp contingency/cloudflare-failover/worker.mjs edge-release/worker.mjs
+          cp docs/infrastructure/DFL-EDGE-FAILOVER-20261207.md edge-release/README.md
+          (cd edge-release && sha256sum worker.mjs README.md > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DFL-EDGE-FAILOVER
+          path: edge-release/
+          retention-days: 14

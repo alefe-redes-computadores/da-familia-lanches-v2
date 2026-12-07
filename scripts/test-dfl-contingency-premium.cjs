@@ -16,7 +16,8 @@ assert.ok(evidence.htmlBytes <= 3 * 1024 * 1024);
 assert.equal((html.match(/<article data-product>/g) || []).length, evidence.products);
 assert.doesNotMatch(html, /<(script|form|iframe|input|link)\b/i);
 assert.match(fs.readFileSync(path.join(dir, '_headers'), 'utf8'), /frame-ancestors 'none'/);
-assert.match(html, /não registra pedidos, não confirma pagamentos/);
+assert.match(html, /Pedidos e pagamentos são combinados diretamente com a loja pelo WhatsApp/);
+assert.doesNotMatch(html, /Cardápio de contingência|Cópia registrada|atendimento manual|Acesso alternativo/);
 (async () => {
   const browser = await chromium.launch({headless:true});
   try {
@@ -26,17 +27,22 @@ assert.match(html, /não registra pedidos, não confirma pagamentos/);
       page.on('request', r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
       await page.context().setOffline(true);
       await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
-      await page.getByRole('heading',{name:'Cardápio de contingência'}).waitFor();
+      await page.getByRole('heading',{name:'Nosso cardápio'}).waitFor();
       assert.equal(await page.locator('article[data-product]').count(), evidence.products);
       assert.equal(await page.locator('script,form,iframe,input').count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth+1), true);
       assert.equal(await page.locator('img').count(), evidence.products+1);
+      assert.equal(await page.getByRole('link',{name:'Voltar ao site'}).getAttribute('href'),'https://dafamilialanches.com.br/');
+      const labels=await page.getByRole('navigation',{name:'Categorias'}).getByRole('link').allTextContents();
+      assert.equal(new Set(labels).size,labels.length);
+      assert.equal(await page.locator('article img').first().evaluate(img=>Math.abs(img.clientWidth-img.clientHeight)<=1),true);
+      assert.ok(await page.locator('.hero').evaluate(el=>el.clientHeight<230));
       const decoded = await page.locator('img').evaluateAll(async imgs => {
         await Promise.all(imgs.map(async img => { img.loading='eager'; await img.decode(); }));
         return imgs.every(img=>img.naturalWidth>0 && img.src.startsWith('data:image/'));
       });
       assert.equal(decoded,true);
-      const cta=page.getByRole('link',{name:'Consultar pelo WhatsApp'});
+      const cta=page.getByRole('link',{name:'Pedir pelo WhatsApp'});
       assert.ok(await cta.isVisible());
       assert.match(await cta.getAttribute('href'), /^https:\/\/wa\.me\/5534997178336\?text=/);
       const external=await page.locator('a[href^="https:"]').count();
