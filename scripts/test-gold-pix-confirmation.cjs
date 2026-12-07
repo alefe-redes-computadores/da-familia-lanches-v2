@@ -36,3 +36,8 @@ const post=(v,token='fixture')=>handler(new Request('https://fixture.invalid',{m
  assert.equal((await post({...manual,payload:{...manual.payload,notify_whatsapp:false}})).status,403);assert.equal((await post(manual)).status,202);assert.equal(rows.size,2);
  console.log('GOLD PIX: actual ingest and render, explicit consent, OFF, invalid proof, manual pickup and semantic deduplication PASS.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// A copy signal and unpaid state must survive every operational stage.
+for(const status of ['Pendente','Aceito','Em Produção','Pronto','Saiu para Entrega','Finalizado']){const row={...order,status};assert.equal(policy.isPixOrder(row),true,status);assert.equal(policy.pixPaid(row),false,status);assert.equal(policy.validPixCopyAt(row.pixKeyCopiedAt),true,status);}
+const card=fs.readFileSync('src/components/layout/OrderCard.tsx','utf8'),ui=fs.readFileSync('src/components/layout/AdminPixConfirmation.tsx','utf8');
+assert.equal((card.match(/<AdminPixConfirmation /g)||[]).length,1);assert(card.indexOf('<AdminPixConfirmation ')<card.indexOf('{isExpanded && (',card.indexOf('<AdminPixConfirmation ')));assert(ui.includes('Tentar novamente')&&ui.includes('pagamento continua pendente')&&ui.includes('Confirmar recebimento'));
