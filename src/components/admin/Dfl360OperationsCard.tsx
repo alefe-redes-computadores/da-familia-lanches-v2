@@ -4,6 +4,7 @@ import {AlertTriangle,CheckCircle2,ClipboardList,RefreshCw,ShieldCheck,Truck} fr
 import {auth} from '@/lib/firebase';
 import styles from './Dfl360OperationsCard.module.css';
 import {R29CertificationCard} from './R29CertificationCard';
+import {InfrastructureEvidenceCard} from './InfrastructureEvidenceCard';
 
 type Counts={pending:number;processing:number;acknowledged:number;review:number;suppressed:number;queued:number;other:number};
 type Lane={available:boolean;sample:number;truncated:boolean;counts:Counts;staleProcessing:number};
@@ -83,5 +84,6 @@ export function Dfl360OperationsCard(){
       </div>
     </>}
     <R29CertificationCard />
+    <InfrastructureEvidenceCard />
   </section>;
 }

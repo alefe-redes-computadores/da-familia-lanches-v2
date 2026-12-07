@@ -41,6 +41,7 @@ import {
 type ConfigState = {
   config: RewardsConfig;
   loading: boolean;
+  error: string;
 };
 
 const CONFIG_TTL_MS = 5 * 60_000;
@@ -48,6 +49,7 @@ const CONFIG_TTL_MS = 5 * 60_000;
 let configState: ConfigState = {
   config: DEFAULT_REWARDS_CONFIG,
   loading: true,
+  error: "",
 };
 
 let configFetchedAt = 0;
@@ -65,7 +67,7 @@ function emitConfig() {
 async function loadConfig(force = false) {
   const fresh =
     configFetchedAt > 0 &&
-    Date.now() - configFetchedAt < CONFIG_TTL_MS;
+    Date.now() - configFetchedAt < (configState.error ? 30_000 : CONFIG_TTL_MS);
 
   if (!force && fresh) return;
   if (!force && configInflight) return configInflight;
@@ -78,11 +80,13 @@ async function loadConfig(force = false) {
     ),
   )
     .then((snapshot) => {
+      if (snapshot.metadata.fromCache) throw Error("CONFIG_OFFLINE");
       configState = {
         config: snapshot.exists()
           ? normalizeRewardsConfig(snapshot.data())
           : DEFAULT_REWARDS_CONFIG,
         loading: false,
+        error: "",
       };
 
       configFetchedAt = Date.now();
@@ -92,8 +96,9 @@ async function loadConfig(force = false) {
       console.error(reason);
 
       configState = {
-        config: DEFAULT_REWARDS_CONFIG,
+        ...configState,
         loading: false,
+        error: "Não foi possível confirmar a campanha atual.",
       };
 
       configFetchedAt = Date.now();
@@ -270,12 +275,10 @@ export function useCustomerRewards() {
   const [configSnapshot, setConfigSnapshot] =
     useState<ConfigState>(configState);
 
-  const [rewardSnapshot, setRewardSnapshot] =
-    useState<RewardsState>({
-      rewards: [],
-      loading: Boolean(currentUser),
-      error: "",
-    });
+  const uid = currentUser?.uid ?? "";
+  const [ownedRewards, setOwnedRewards] = useState<{uid:string; value:RewardsState}>({uid:"",value:{rewards:[],loading:false,error:""}});
+  // A mudança de conta é síncrona na renderização, não depende de useEffect.
+  const rewardSnapshot = ownedRewards.uid===uid ? ownedRewards.value : {rewards:[],loading:Boolean(uid),error:""};
 
   useEffect(
     () => subscribeConfig(setConfigSnapshot),
@@ -284,23 +287,16 @@ export function useCustomerRewards() {
 
   useEffect(() => {
     if (!currentUser) {
-      setRewardSnapshot({
-        rewards: [],
-        loading: false,
-        error: "",
-      });
+      setOwnedRewards({uid:"",value:{rewards:[],loading:false,error:""}});
       return;
     }
 
     const current =
       rewardsEntry(currentUser.uid);
 
-    setRewardSnapshot(current.state);
-
-    return subscribeRewards(
-      currentUser.uid,
-      setRewardSnapshot,
-    );
+    const owner=currentUser.uid;
+    setOwnedRewards({uid:owner,value:current.state});
+    return subscribeRewards(owner,value=>setOwnedRewards({uid:owner,value}));
   }, [currentUser?.uid]);
 
   return useMemo(() => {
@@ -333,6 +329,9 @@ export function useCustomerRewards() {
         configSnapshot.loading ||
         rewardSnapshot.loading,
       error: rewardSnapshot.error,
+      configError: configSnapshot.error,
+      configLoading: configSnapshot.loading,
+      walletLoading: rewardSnapshot.loading,
     };
   }, [
     configSnapshot,

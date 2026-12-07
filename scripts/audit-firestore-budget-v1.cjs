@@ -15,14 +15,21 @@ for (const file of siteTargets) {
   if (directFirestore) failed += 1;
 }
 
-const route = fs.readFileSync("src/app/api/public/catalog/route.ts", "utf8");
+const route = fs.readFileSync("src/lib/integration/server/publicCatalogSnapshot.ts", "utf8");
 const collectionScans = (route.match(/\.collection\([^)]+\)\.get\(\)/g) || []).length;
 console.log(`INFO: scans de coleção no catálogo = ${collectionScans} (permitidos apenas dentro do rebuild materializado)`);
 
-if (!route.includes("return rebuildCatalogSnapshot();")) {
+if (!route.includes("return rebuildCatalogSnapshot();") || collectionScans !== 3) {
   console.log("ERRO: rebuild materializado não está isolado");
   failed += 1;
 }
 
+const api = fs.readFileSync("src/app/api/public/catalog/route.ts", "utf8");
+const seo = fs.readFileSync("src/lib/integration/server/publicSeoCatalog.ts", "utf8");
+if (!api.includes("await getPublicCatalogSnapshot()") || !seo.includes("await getPublicCatalogSnapshot()") ||
+    /adminDb|unstable_cache/.test(seo) || /adminDb|unstable_cache/.test(api)) {
+  console.log("ERRO: API e SEO precisam compartilhar uma única autoridade de catálogo");
+  failed += 1;
+}
 if (failed) process.exit(1);
 console.log("FIRESTORE BUDGET V1: auditoria de hot path OK");

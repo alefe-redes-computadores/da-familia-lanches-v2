@@ -1,0 +1,59 @@
+name: DFL contingency premium package (no deployment)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/build-dfl-contingency-premium.py
+      - scripts/test-dfl-contingency-premium.cjs
+      - scripts/data/dfl-legacy-media-r2.json
+      - public/icon-192x192.png
+      - .github/workflows/dfl-contingency-premium.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '0 16 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: dfl-contingency-package-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  independent-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build from current public catalogue and verified images
+        run: |
+          python -m pip install --disable-pip-version-check Pillow==11.3.0
+          python -m py_compile scripts/build-dfl-contingency-premium.py
+          python scripts/build-dfl-contingency-premium.py --output "$RUNNER_TEMP/dfl-contingency-premium"
+      - name: Validate archive layout and static HTTP policy
+        run: |
+          python - "$RUNNER_TEMP/dfl-contingency-premium" <<'PY'
+          import pathlib, sys, zipfile
+          p=pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(p/'DFL-CONTINGENCIA-PREMIUM.zip') as z:
+              assert set(z.namelist()) == {'index.html','_headers','robots.txt'}
+              assert z.testzip() is None
+              for name in z.namelist():
+                  assert z.read(name)==(p/name).read_bytes()
+          PY
+      - name: Offline Chromium certification
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dfl-contingency-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/dfl-contingency-browser/node_modules/.bin/playwright" install --with-deps chromium
+          node scripts/test-dfl-contingency-premium.cjs "$RUNNER_TEMP/dfl-contingency-premium"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DFL-CONTINGENCIA-PREMIUM
+          path: ${{ runner.temp }}/dfl-contingency-premium/
+          retention-days: 14
+          if-no-files-found: error

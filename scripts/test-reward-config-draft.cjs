@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),m={exports:{}};
+new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/rewardConfigDraft.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);
+const {validateRewardDraft:v,rewardConfigFingerprint:f,rewardDraftNumber:n}=m.exports;
+const d={everyOrders:"5",discountValue:"10",minOrder:"40,00",expiresDays:"30",discountType:"percent"};
+assert.deepEqual(v(d),{ok:true,value:{everyOrders:5,discountValue:10,minOrder:40,expiresDays:30}});
+for(const patch of [{everyOrders:""},{everyOrders:"0"},{discountValue:"101"},{discountValue:""},{discountValue:"abc"},{minOrder:"-5"},{expiresDays:"1,5"}])assert.equal(v({...d,...patch}).ok,false);
+assert.equal(v({...d,expiresDays:"0",minOrder:"0,00"}).ok,true);
+assert.equal(n("1.234,56"),1234.56);assert.equal(n("10.5"),10.5);assert.equal(n(""),null);
+assert.notEqual(f(undefined),f({}));assert.notEqual(f({active:true,updatedAt:{seconds:1,nanoseconds:2}}),f({active:true,updatedAt:{seconds:1,nanoseconds:3}}));
+assert.notEqual(f({active:true}),f({active:false}));assert.equal(f({active:true,extra:"x"}),f({active:true}));
+const admin=fs.readFileSync('src/components/admin/RewardsAdmin.tsx','utf8'),wallet=fs.readFileSync('src/hooks/useCustomerRewards.ts','utf8'),stats=fs.readFileSync('src/hooks/useCustomerOrderStats.ts','utf8');
+assert.match(admin,/getDocFromServer/);assert.match(admin,/await runTransaction/);assert.match(admin,/!==loadedFingerprint/);assert.match(admin,/loadedFingerprint===null/);
+assert.match(wallet,/ownedRewards.uid===uid/);assert.match(wallet,/configError: configSnapshot.error/);assert.match(stats,/ownedSummary.uid===uid/);
+console.log('REWARD_DRAFT_PASS: strict commercial validation, version conflict protection, account-scoped wallet and stats, config error distinguished');

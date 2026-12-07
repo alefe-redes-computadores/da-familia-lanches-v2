@@ -40,24 +40,23 @@ export function RewardsModal() {
       <div className={styles.body}>
         {!currentUser ? (
           <div className={styles.empty}><strong>Entre para ver sua fidelidade</strong><p>Seus benefícios ficam vinculados à sua conta.</p></div>
-        ) : stats.loading || rewards.loading ? (
-          <div className={styles.empty}><p>Carregando sua fidelidade…</p></div>
-        ) : stats.error || rewards.error ? (
-          <div className={styles.empty}><strong>Fidelidade indisponível agora</strong><p>{stats.error || rewards.error}</p></div>
+        ) : rewards.walletLoading ? (
+          <div className={styles.empty}><p>Carregando seus benefícios…</p></div>
         ) : (
           <>
-            <section className={styles.hero}><span>PEDIDOS FINALIZADOS</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>
+            {stats.loading||stats.error||!stats.initialized ? <section className={styles.pending}><strong>Histórico {stats.loading?"em consulta":"a confirmar"}</strong><p>{stats.error||"Estamos confirmando seus pedidos finalizados."}</p></section> : <section className={styles.hero}><span>PEDIDOS FINALIZADOS</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>}
 
-            {rewards.config.active ? (
+            {rewards.configLoading||rewards.configError ? <section className={styles.pending}><strong>Campanha {rewards.configLoading?"em consulta":"a confirmar"}</strong><p>{rewards.configError||"Carregando as condições atuais."} Seus benefícios já recebidos continuam na carteira.</p></section> : rewards.config.active ? (
               <section className={styles.campaign}>
                 <div><span>CAMPANHA ATIVA</span><strong>{rewards.config.title}</strong><p>{rewards.config.description}</p></div>
-                <div className={styles.progress}><i style={{ width: `${progressPercent}%` }} /></div>
-                <small>{remaining} pedido{remaining === 1 ? "" : "s"} finalizado{remaining === 1 ? "" : "s"} até o próximo benefício.</small>
+                {!stats.loading&&!stats.error&&stats.initialized?<><div className={styles.progress} role="progressbar" aria-label="Progresso até o próximo benefício" aria-valuemin={0} aria-valuemax={rewards.config.everyOrders} aria-valuenow={progress}><i style={{ width: `${progressPercent}%` }} /></div><small>{remaining} pedido{remaining === 1 ? "" : "s"} finalizado{remaining === 1 ? "" : "s"} até o próximo benefício.</small></>:<small>Progresso a confirmar.</small>}
               </section>
             ) : (
               <section className={styles.pending}><span>FIDELIDADE</span><strong>Nenhuma campanha ativa no momento</strong><p>Seu histórico continua preservado. A loja não cria prêmio ou saldo fictício enquanto não houver campanha configurada.</p></section>
             )}
 
+            {rewards.error && <section className={styles.pending} role="status"><strong>Carteira a confirmar</strong><p>{rewards.error} Benefícios anteriores serão validados novamente no checkout.</p></section>}
+            {!rewards.error&&rewards.available.length===0&&<section className={styles.info}><strong>Nenhum benefício disponível agora</strong><p>Continue acompanhando sua fidelidade. Novos benefícios aparecem aqui quando forem liberados.</p></section>}
             {rewards.available.length > 0 && (
               <section className={styles.rewardSection}>
                 <div className={styles.sectionTitle}><strong>Benefícios disponíveis</strong><span>{rewards.available.length}</span></div>
@@ -75,9 +74,9 @@ export function RewardsModal() {
             )}
 
             <div className={styles.stats}>
-              <div><strong>{stats.total}</strong><span>registrados</span></div>
-              <div><strong>{rewards.used.length}</strong><span>benefícios usados</span></div>
-              <div><strong>{stats.cancelled}</strong><span>cancelados</span></div>
+              <div><strong>{stats.loading||stats.error||!stats.initialized?"—":stats.total}</strong><span>registrados</span></div>
+              <div><strong>{rewards.error?"—":rewards.used.length}</strong><span>benefícios usados</span></div>
+              <div><strong>{rewards.error?"—":rewards.expired.length}</strong><span>benefícios vencidos</span></div>
             </div>
 
             <section className={styles.info}><strong>Como funciona</strong><p>Benefícios de frequência são liberados pelos pedidos finalizados. Ofertas de retorno recebidas por e-mail também ficam nesta carteira, vinculadas à sua conta. Escolha um benefício para usar no checkout; não são cumulativos.</p></section>
