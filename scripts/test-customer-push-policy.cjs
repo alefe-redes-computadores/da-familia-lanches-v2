@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 function load(p,imports={}){const code=ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,m={exports:{}};new Function('require','module','exports',code)(k=>Object.hasOwn(imports,k)?imports[k]:require(k),m,m.exports);return m.exports;}
 const p=load('src/lib/customerPush/policy.ts'),crypto=require('node:crypto');
-const k=crypto.createECDH('prime256v1');k.generateKeys();const pub=k.getPublicKey().toString('base64url'),priv=k.getPrivateKey().toString('base64url'),auth=Buffer.alloc(16,3).toString('base64url');
+const k=crypto.createECDH('prime256v1');k.generateKeys();const pub=k.getPublicKey().toString('base64url'),priv=Buffer.concat([Buffer.alloc(32-k.getPrivateKey().length),k.getPrivateKey()]).toString('base64url'),auth=Buffer.alloc(16,3).toString('base64url');
 const sub={endpoint:'https://fcm.googleapis.com/fcm/send/example',keys:{p256dh:pub,auth}};
 assert.deepEqual(p.parseSubscription(sub),sub);
 for(const endpoint of ['http://fcm.googleapis.com/fcm/send/x','https://fcm.googleapis.com.evil.invalid/fcm/send/x','https://evil.invalid/','https://fcm.googleapis.com:444/fcm/send/x','https://user@fcm.googleapis.com/fcm/send/x','https://127.0.0.1/'])assert.equal(p.parseSubscription({...sub,endpoint}),null,endpoint);
