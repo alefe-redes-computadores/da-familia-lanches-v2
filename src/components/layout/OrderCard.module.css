@@ -1083,3 +1083,24 @@
 .pixConfirmation button:disabled{opacity:.5}.pixConfirmation label{display:flex;gap:8px;align-items:center;font-size:12px}.pixConfirmationError{font-size:12px;color:#f87171}
 
 .pixMini{display:flex;gap:6px;align-items:center;margin:0 12px 8px;font-size:11px;font-weight:700;color:#fbbf24}.pixMini[data-paid=true]{color:#34d399}
+
+/* DFL — operational readability and Pix continuity. No stage-based hiding. */
+.card:not([data-inspector="true"]) .summary{grid-template-columns:minmax(0,1fr) auto;gap:12px!important}
+.card:not([data-inspector="true"]) .summaryMain h3{font-size:19px!important;font-weight:850!important;line-height:1.25!important}
+.card:not([data-inspector="true"]) .summaryMeta span,.card:not([data-inspector="true"]) .summaryMeta b{font-size:12px!important;color:#b9c7d3!important;letter-spacing:0!important}
+.card:not([data-inspector="true"]) .queuePreview b{font-size:14px!important;line-height:1.45!important;white-space:normal;overflow-wrap:anywhere;color:#e9eef3!important}
+.card:not([data-inspector="true"]) .queueAddress{font-size:13px!important;line-height:1.45!important;color:#b1bfca!important;white-space:normal!important}
+.card:not([data-inspector="true"]) .summaryTotal strong{font-size:20px!important;line-height:1.2!important;display:block!important}
+.card:not([data-inspector="true"]) .orderBadges>span{font-size:10px!important;line-height:1.35!important}
+.card:not([data-inspector="true"]) .actions button{font-size:13px!important;min-height:46px!important;white-space:normal!important}
+.pixConfirmation{margin:12px 0 0;padding:12px;gap:8px;background:#172126;border:1px solid #55633c;border-radius:14px;min-width:0;color:#e6edf1}
+.pixConfirmation:has(.pixConfirmationStatus[data-paid="true"]){background:#12251f;border-color:#285d48}
+.pixConfirmationStatus{font-size:14px;line-height:1.35;font-weight:800}
+.pixConfirmationStatus svg,.pixConfirmationCopy svg{flex-shrink:0}
+.pixConfirmationCopy,.pixConfirmation small{font-size:12px;color:#bdcbd3;line-height:1.45;overflow-wrap:anywhere}
+.pixConfirmation button{font-size:13px;min-height:44px;font-weight:800;color:#b6f3d1;background:#193e32;border:1px solid #387c5e;white-space:normal}
+.pixConfirmation button:focus-visible{outline:2px solid #83e6b2;outline-offset:2px}
+.pixConfirmation label{font-size:13px;min-height:28px;line-height:1.4;align-items:center;color:#e3eaf0}
+.pixConfirmation label input{width:18px;height:18px;accent-color:#34d399;flex-shrink:0}
+@media(max-width:520px){.card:not([data-inspector="true"]) .summaryMain h3{font-size:18px!important}.card:not([data-inspector="true"]) .summaryTotal strong{font-size:19px!important}.card:not([data-inspector="true"]) .actions button{font-size:12px!important}}
+@media(max-width:360px){.card:not([data-inspector="true"]) .summary{grid-template-columns:minmax(0,1fr)!important}.card:not([data-inspector="true"]) .summaryTotal{text-align:left}.card:not([data-inspector="true"]) .summaryTotal strong{font-size:18px!important}}

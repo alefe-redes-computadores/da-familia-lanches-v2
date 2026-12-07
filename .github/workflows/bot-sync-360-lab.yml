@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   handler-regression:
-    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360'
+    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360' || github.head_ref == 'fix/pix-continuity-20261206'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -40,7 +40,7 @@ jobs:
           npx tsc --noEmit
           git diff --check origin/main...HEAD
   postgres-fence:
-    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360'
+    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360' || github.head_ref == 'fix/pix-continuity-20261206'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
