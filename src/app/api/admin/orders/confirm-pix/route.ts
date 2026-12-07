@@ -5,7 +5,7 @@ import {adminDb} from '@/lib/integration/server/admin';
 import {isAdminEmail} from '@/lib/adminAuthorization';
 import {buildIntegrationEvent,buildOutboxRecord} from '@/lib/integration/contracts';
 import {drainIntegrationOutboxEvent} from '@/lib/integration/server/relay';
-import {isPixOrder,pixPaid} from '@/lib/integration/pixCustomerPolicy';
+import {isPixOrder,pixPaid,pixNoticeAuthorized} from '@/lib/integration/pixCustomerPolicy';
 export const runtime='nodejs';export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 export async function GET(req:NextRequest){
@@ -27,10 +27,11 @@ export async function POST(req:NextRequest){
    if(!snap.exists||!isPixOrder(order)||amountCents!==expected)return {state:'conflict' as const};
    if(pixPaid(order))return {state:'existing' as const};
    const at=new Date().toISOString(),id='pix-site-admin-v1-'+createHash('sha256').update(orderId).digest('hex');
+   const requestNotice=notify===true&&pixNoticeAuthorized(order,at);
    const out=adminDb.collection('integration_outbox').doc(id),seen=await tx.get(out);
    if(seen.exists)return {state:'conflict' as const};
-   const event=buildIntegrationEvent({event_id:id,event_type:'order.payment_confirmed',occurred_at:at,source_system:'dfl_site',entity_type:'order',entity_id:orderId,correlation_id:orderId,payload:{orderId,deliveryId:'site-order-v1__'+encodeURIComponent(orderId),confirmedAt:at,amountCents,method:'pix',paid:true,confirmationSource:'site_admin',notifyCustomer:notify}});
-   tx.update(ref,{isPaid:true,paymentStatus:'paid',dflPixConfirmationAt:at,dflPixConfirmationEventId:id,dflPixConfirmationSource:'site_admin',dflPixConfirmedBy:uid,dflPixNotifyRequested:notify});
+   const event=buildIntegrationEvent({event_id:id,event_type:'order.payment_confirmed',occurred_at:at,source_system:'dfl_site',entity_type:'order',entity_id:orderId,correlation_id:orderId,payload:{orderId,deliveryId:'site-order-v1__'+encodeURIComponent(orderId),confirmedAt:at,amountCents,method:'pix',paid:true,confirmationSource:'site_admin',notifyCustomer:requestNotice}});
+   tx.update(ref,{isPaid:true,paymentStatus:'paid',dflPixConfirmationAt:at,dflPixConfirmationEventId:id,dflPixConfirmationSource:'site_admin',dflPixConfirmedBy:uid,dflPixNotifyRequested:requestNotice});
    tx.create(out,buildOutboxRecord(event,at));
    return {state:'changed' as const,eventId:id};
   });
