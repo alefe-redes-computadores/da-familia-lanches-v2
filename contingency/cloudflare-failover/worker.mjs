@@ -119,7 +119,37 @@ export async function monitor(env,transport=fetch,now=Date.now()) {
   console.log('DFL_HEALTH',JSON.stringify({status:state.status,reason:state.reason,checkedAt:state.checkedAt}));
   return state;
 }
+
+// Canary is restricted to an explicitly configured worker.dev hostname.
+// No simulation control on production domains, no real order or origin mutation.
+export async function canary(request,env,transport=fetch) {
+  const u=new URL(request.url);
+  if(typeof env.DFL_CANARY_HOST!=='string' ||
+    !/^dfl-edge-failover\.[a-z0-9-]+\.workers\.dev$/.test(env.DFL_CANARY_HOST) ||
+    u.hostname!==env.DFL_CANARY_HOST || u.protocol!=='https:' || u.port || u.search ||
+    request.method!=='GET' || request.headers.has('authorization')) return null;
+  const modes=new Set(['/__dfl-test/healthy','/__dfl-test/outage','/__dfl-test/recovery','/__dfl-test/origin']);
+  if(!modes.has(u.pathname))return null;
+  if(u.pathname==='/__dfl-test/origin'){
+    const [home,catalog]=await Promise.all([check(ORIGIN+'/',transport,'home'),check(ORIGIN+'/api/public/catalog',transport,'catalog')]);
+    return Response.json({test:'origin-read-only',home,catalog},{status:home==='up'&&catalog==='up'?200:503,headers});
+  }
+  const input=new Request('https://dafamilialanches.com.br/',{headers:{Accept:'text/html','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'}});
+  const healthy=()=>new Response('DFL: origem saudável (simulação).',{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+  const testEnv={DFL_MODE:'active'};
+  if(u.pathname==='/__dfl-test/outage')return handle(input,testEnv,async()=>new Response('simulated outage',{status:503}));
+  if(u.pathname==='/__dfl-test/recovery'){
+    const now=Date.now();let s=nextHealth(null,'catalog',now-900000);
+    s=nextHealth(s,'catalog',now-600000);s=nextHealth(s,'up',now-300000);s=nextHealth(s,'up',now);
+    testEnv.DFL_HEALTH={get:async()=>s};
+  }
+  return handle(input,testEnv,async()=>healthy());
+}
+
 export default {
-  fetch(request,env){return handle(request,env);},
+  async fetch(request,env){
+    const sample=await canary(request,env);
+    return sample??handle(request,env);
+  },
   scheduled(controller,env,ctx){ctx.waitUntil(monitor(env,fetch,controller.scheduledTime));}
 };

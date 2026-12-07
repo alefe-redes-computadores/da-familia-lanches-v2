@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {isPublicNavigation,handle,nextHealth,monitor} from '../contingency/cloudflare-failover/worker.mjs';
+import {isPublicNavigation,handle,nextHealth,monitor,canary} from '../contingency/cloudflare-failover/worker.mjs';
 const main='https://dafamilialanches.com.br', alternate='https://contingencia.dafamilialanches.com.br/';
 const t=1796650000000;
 const nav=(path='/',options={})=>new Request(main+path,{headers:{Accept:'text/html','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document',...options.headers},...Object.fromEntries(Object.entries(options).filter(([k])=>k!=='headers'))});
@@ -41,3 +41,14 @@ const unauthorized=async(url)=>url.endsWith('/api/public/catalog')?new Response(
 await monitor(env,unauthorized,t+1200000);assert.equal(stored.status,'unknown');
 assert.equal((await handle(nav(),{...active,DFL_HEALTH:kv(stored)},async()=>html(),t+1200000)).status,200);
 console.log('DFL_FAILOVER_POLICY_PASS: public navigation, origin errors, no replay, no private redirects, 2-step recovery, stale/unknown safe, observe mode');
+
+const host='dfl-edge-failover.fixture.workers.dev', ce={DFL_CANARY_HOST:host,DFL_MODE:'observe'};
+assert.equal((await canary(new Request('https://'+host+'/__dfl-test/healthy'),ce)).status,200);
+assert.equal((await canary(new Request('https://'+host+'/__dfl-test/outage'),ce)).headers.get('location'),alternate);
+assert.equal((await canary(new Request('https://'+host+'/__dfl-test/recovery'),ce)).status,200);
+assert.equal(await canary(new Request(main+'/__dfl-test/outage'),ce),null);
+assert.equal(await canary(new Request('https://'+host+'/__dfl-test/outage?x=1'),ce),null);
+assert.equal(await canary(new Request('https://'+host+'/__dfl-test/outage',{method:'POST'}),ce),null);
+assert.equal(await canary(new Request('https://'+host+'/__dfl-test/outage'),{}),null);
+assert.equal((await canary(new Request('https://'+host+'/__dfl-test/origin'),ce,transport)).status,200);
+console.log('DFL_FAILOVER_CANARY_ISOLATION_PASS');

@@ -5,6 +5,8 @@ on:
     paths:
       - 'contingency/cloudflare-failover/**'
       - scripts/test-dfl-edge-failover.mjs
+      - scripts/test-dfl-edge-runtime.mjs
+      - scripts/test-dfl-edge-public-origin.mjs
       - .github/workflows/dfl-edge-failover.yml
   workflow_dispatch:
 permissions:
@@ -23,6 +25,12 @@ jobs:
       - run: |
           node --check contingency/cloudflare-failover/worker.mjs
           node scripts/test-dfl-edge-failover.mjs
+      - name: Local Cloudflare runtime (workerd)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dfl-edge-runtime" --no-save --package-lock=false --no-audit --no-fund miniflare@4.20260730.0
+          node scripts/test-dfl-edge-runtime.mjs
+      - name: Public direct origin monitor (read only)
+        run: node scripts/test-dfl-edge-public-origin.mjs
       - name: Package reviewed standalone Worker source and runbook
         run: |
           mkdir -p edge-release
