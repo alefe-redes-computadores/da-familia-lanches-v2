@@ -1,0 +1,145 @@
+name: DFL residual dependency remediation (isolated)
+on:
+  push:
+    branches: [lab/residual-deps-20261209]
+permissions:
+  contents: read
+jobs:
+  dependency-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      FIRESTORE_EMULATOR_HOST: '127.0.0.1:9'
+      GCLOUD_PROJECT: demo-dfl-ci
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact baseline and collect fresh audit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '1147d6ea513a6943ebc7f80cddc32e2efc83c4b2'
+          mkdir -p residual-evidence
+          cp package.json residual-evidence/package-original.json
+          cp package-lock.json residual-evidence/lock-original.json
+          set +e
+          npm audit --omit=dev --package-lock-only --json --audit-level=moderate > residual-evidence/audit-before.json
+          rc=$?
+          set -e
+          node -e 'const a=require("./residual-evidence/audit-before.json"); if(a.error||!a.metadata?.vulnerabilities||!a.vulnerabilities)process.exit(2); console.log(JSON.stringify(a.metadata.vulnerabilities))'
+          test "$rc" -le 1
+      - name: Resolve without force, lifecycle scripts or direct dependency edits
+        run: |
+          set -euo pipefail
+          set +e
+          npm audit fix --omit=dev --package-lock-only --ignore-scripts --audit-level=moderate --json > residual-evidence/resolution.json
+          rc=$?
+          set -e
+          cp package-lock.json residual-evidence/package-lock.json
+          cmp package.json residual-evidence/package-original.json
+          git diff --check
+          git diff -- package-lock.json > residual-evidence/lock.diff
+          node -e 'const a=require("./residual-evidence/resolution.json"); if(a.error)process.exit(2)'
+          test "$rc" -le 1
+      - name: Independent production audit (zero moderate, high and critical)
+        run: |
+          set -euo pipefail
+          set +e
+          npm audit --omit=dev --package-lock-only --json --audit-level=moderate > residual-evidence/audit-after.json
+          rc=$?
+          set -e
+          node -e 'const a=require("./residual-evidence/audit-after.json");const v=a.metadata?.vulnerabilities;if(a.error||!v||!a.vulnerabilities)process.exit(2);console.log(JSON.stringify(v));if(v.moderate||v.high||v.critical)process.exit(1)'
+          test "$rc" = 0
+      - name: Install exact candidate lock
+        run: npm ci --ignore-scripts
+      - name: Existing sales and integration regression gates
+        run: |
+          node scripts/test-site-sales-critical-r1.cjs
+          node scripts/test-site-sales-operation-r2.cjs
+          node scripts/test-site-sales-recovery-r3.cjs
+          node scripts/test-site-sales-r4-resolver.cjs
+          node scripts/test-site-sales-r5-ui-recovery.cjs
+          node scripts/test-site-sales-r6-guard.cjs
+          node scripts/test-site-r102-preopening.cjs
+          node scripts/test-visual-campaign-r103.cjs
+          node scripts/test-visual-campaign-r104.cjs
+          node scripts/test-site-r105-closing.cjs
+          node scripts/test-site-r106-pwa-polish.cjs
+          node scripts/test-site-r107-scroll-lock.cjs
+          node scripts/test-site-r228-relay-separation.cjs
+          node scripts/test-site-r228-checkout-compat.cjs
+          node scripts/test-site-r233-quebec.cjs
+          node scripts/test-site-r233-street-guard.cjs
+          node scripts/test-site-r233-sales-mock.cjs
+          node scripts/test-site-r236-operational-final.cjs
+          node scripts/test-site-r237-combo-unit-engine.cjs
+          node scripts/test-site-r238-combo-commerce.cjs
+          node scripts/test-site-r239-combo-cart-bridge.cjs
+          node scripts/test-site-r240-kitchen-handoff.cjs
+          node scripts/test-site-r241-receiver-compat.cjs
+          node scripts/test-site-r243-combo-editor.cjs
+          node scripts/test-site-r244-catalog-batch.cjs
+          node scripts/test-site-r245-combo-joint.cjs
+          node scripts/test-site-r246-removals-thermal.cjs
+          node scripts/test-site-r247-premium-admin-lab.cjs
+          node scripts/test-site-r248-server-quote.cjs
+          node scripts/test-site-r249-v3-gate.cjs
+          node scripts/test-dfl-storage-resilience-r1.cjs
+          node scripts/test-dfl-legacy-media-r2.cjs
+          node scripts/test-dfl-infrastructure-r3.cjs
+          node scripts/test-site-v88-v90-release-gate.cjs
+          node scripts/test-site-r85-phone-br.cjs
+          node scripts/test-site-r85-kitchen-pickup.cjs
+          node scripts/test-site-r85-contact-correction.cjs
+          node scripts/test-site-r85-pickup-ingest.cjs
+          node scripts/test-site-r85-worker-receipt.cjs
+          node scripts/test-site-r24-p0-messaging.cjs
+          node scripts/test-site-r76-kitchen.cjs
+          node scripts/test-site-r33-manual-pickup.cjs
+          node scripts/test-route-context-20261204.cjs
+          node scripts/test-site-platform-launch.cjs
+          node scripts/test-platform-reply-20261205.cjs
+          node scripts/test-christmas-launch-20261205.cjs
+          node scripts/test-customer-email-policy.cjs
+          node scripts/test-loyalty-frequency-launch.cjs
+          node scripts/test-customer-push-policy.cjs
+          node scripts/test-admin-index-isolation.cjs
+          node scripts/test-dfl-finops-quota.cjs
+          node scripts/test-dfl-contingency.cjs
+          node scripts/audit-firestore-budget-v1.cjs
+          node scripts/test-public-seo-catalog.cjs
+          node scripts/test-infrastructure-evidence.cjs
+          node scripts/test-reward-config-draft.cjs
+          node scripts/test-customer-bounded-json.cjs
+          npx tsc --noEmit
+      - name: Existing Chromium gates
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dfl-platform-browser" --no-save --package-lock=false playwright@1.51.1 esbuild@0.25.12
+          "$RUNNER_TEMP/dfl-platform-browser/node_modules/.bin/playwright" install --with-deps chromium
+          node scripts/test-site-platform-pickup-browser.cjs
+          node scripts/test-christmas-platforms-browser.cjs
+          node scripts/test-customer-experience-browser.cjs
+          node scripts/test-customer-pwa-browser.cjs
+          node scripts/test-customer-reward-intent-browser.cjs
+          node scripts/test-customer-owner-isolation-browser.cjs
+          node scripts/test-dfl-contingency-browser.cjs
+      - name: Isolated Next build
+        run: npx next build
+      - name: Final evidence
+        run: |
+          cmp package.json residual-evidence/package-original.json
+          cmp package-lock.json residual-evidence/package-lock.json
+          sha256sum package-lock.json | tee residual-evidence/lock.sha256
+          echo DFL_RESIDUAL_DEPENDENCIES_CERTIFIED
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dfl-residual-dependencies-evidence
+          path: |
+            residual-evidence/
+            platform-browser-evidence/
+          retention-days: 7
