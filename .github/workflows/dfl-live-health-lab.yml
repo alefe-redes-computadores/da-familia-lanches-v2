@@ -64,6 +64,7 @@ jobs:
         run: |
           node scripts/test-dfl-live-health.cjs
           node scripts/test-dfl-live-health-publication.cjs
+          node scripts/test-dfl-live-health-entregas-read.cjs
           node scripts/test-dfl-r91-put-resilience.cjs
           node scripts/test-site-r35-one-touch-messaging.cjs
           node scripts/test-site-r260-tracking-ui.cjs
