@@ -16,13 +16,15 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify exact baseline and collect fresh audit
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = '1147d6ea513a6943ebc7f80cddc32e2efc83c4b2'
+          git merge-base --is-ancestor '1147d6ea513a6943ebc7f80cddc32e2efc83c4b2' HEAD
+          test "$(git diff --name-only '1147d6ea513a6943ebc7f80cddc32e2efc83c4b2' HEAD)" = '.github/workflows/dfl-residual-dependencies-lab.yml'
           mkdir -p residual-evidence
           cp package.json residual-evidence/package-original.json
           cp package-lock.json residual-evidence/lock-original.json
