@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {createHmac,createHash,timingSafeEqual} from "node:crypto";
 import {adminDb} from "@/lib/integration/server/admin";
 import {applyPublication,parsePublication} from "@/lib/health/healthPublication";
+import {normalizeSnapshot} from "@/lib/health/liveHealth";
 export const runtime="nodejs",dynamic="force-dynamic";
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow"}});
 async function bounded(req:NextRequest):Promise<Buffer|null>{
@@ -30,10 +31,12 @@ export async function POST(req:NextRequest){
    const snap=await tx.get(ref);
    const applied=applyPublication(snap.exists?snap.data():null,parsed,digest);
    if(applied.kind==="applied")tx.set(ref,applied.record);
-   return applied.kind;
+   const state=normalizeSnapshot(applied.kind==="applied"?applied.record:snap.data(),Date.now()).services.whatsapp.state;
+   const recheckWhatsApp=parsed.observations.some(o=>o.scope==="whatsapp")&&(state==="checking"||state==="recovering");
+   return {kind:applied.kind,recheckWhatsApp};
   });
-  if(result==="replay"||result==="incompatible")return reply({ok:false,code:"CONFLICT"},409);
-  if(result==="rate")return reply({ok:false,code:"RATE"},429);
-  return reply({ok:true,result});
+  if(result.kind==="replay"||result.kind==="incompatible")return reply({ok:false,code:"CONFLICT"},409);
+  if(result.kind==="rate")return reply({ok:false,code:"RATE"},429);
+  return reply({ok:true,result:result.kind,recheckWhatsApp:result.recheckWhatsApp});
  }catch{return reply({ok:false,code:"UNAVAILABLE"},503);}
 }

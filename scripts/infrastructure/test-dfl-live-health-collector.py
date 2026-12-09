@@ -27,7 +27,7 @@ class CollectorTest(unittest.TestCase):
             (200,{"instance":{"instanceName":"dfl-clientes","state":"close"}},"unavailable"),
             (200,{"instance":{"instanceName":"dfl-clientes","state":"connecting"}},"transient"),
             (200,{"instance":{"instanceName":"finance","state":"open"}},"unknown"),
-            (403,None,"unknown"),(503,None,"transient")]:
+            (403,None,"unknown"),(503,None,"unknown"),(None,None,"unknown")]:
             self.assertEqual(c.session_state("fake",lambda *_:(status,body)),result)
         self.assertEqual(c.session_state("",lambda *_:self.fail("unexpected probe")),"unknown")
     def test_signed_receipt_and_retry(self):
@@ -45,7 +45,7 @@ class CollectorTest(unittest.TestCase):
             expected=hmac.new(bytes.fromhex(secret),b"DFL-LIVE-HEALTH-V1\n"+data,hashlib.sha256).hexdigest()
             self.assertEqual(headers["x-dfl-health-signature"],"v1="+expected)
             published.append(json.loads(data))
-            return 200,{"ok":True,"result":"applied"}
+            return 200,{"ok":True,"result":"applied","recheckWhatsApp":len(published)<3}
         def sleep(sec): clock[0]+=sec
         self.assertEqual(c.run(True,"fixture",secret,lambda _:self.healthy,transport,lambda:clock[0],sleep),0)
         self.assertEqual(len(probes),3)
@@ -55,6 +55,18 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(published[-1]["observations"][0]["scope"],"whatsapp")
         self.assertEqual(published[-1]["issuedAt"]-published[0]["issuedAt"],90000)
         self.assertNotIn(secret,json.dumps(published))
+    def test_stable_incident_no_extra_checks(self):
+        calls=[]
+        def transport(url,headers,data=None):
+            calls.append(url)
+            if url==c.SESSION:
+                return 200,{"instance":{"instanceName":"dfl-clientes","state":"close"}}
+            return 200,{"ok":True,"result":"applied","recheckWhatsApp":False}
+        self.assertEqual(c.run(True,"fixture","ab"*32,lambda _:self.healthy,transport,
+                               lambda:self.now,lambda _:self.fail("stable state must not sleep")),0)
+        self.assertEqual(calls,[c.SESSION,c.RECEIPT])
+    def test_invalid_receipt_does_not_certify(self):
+        self.assertIsNone(c.publish([], "ab"*32, lambda *_:(200,{"ok":True,"result":"applied"}), lambda:self.now))
     def test_no_publish_by_default(self):
         self.assertEqual(c.run(False,"","",lambda _:None,lambda *_:self.fail("network"),lambda:self.now),0)
         self.assertEqual(c.run(True,"","invalid",lambda _:None,lambda *_:self.fail("network"),lambda:self.now),1)

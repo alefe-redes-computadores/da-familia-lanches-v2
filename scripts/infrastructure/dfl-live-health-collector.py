@@ -92,7 +92,7 @@ def session_state(key, transport=request):
     if status in (401, 403, 404):
         return "unknown"  # auth/configuration not evidence of a disconnected session
     if status is None or status in (408, 429, 500, 502, 503, 504):
-        return "transient"
+        return "unknown"  # failed probe alone cannot prove channel unavailability
     if status != 200 or not isinstance(body, dict):
         return "unknown"
     instance = body.get("instance")
@@ -122,8 +122,11 @@ def publish(observations, secret, transport=request, clock=time.time):
     sig = hmac.new(bytes.fromhex(secret), b"DFL-LIVE-HEALTH-V1\n"+raw, hashlib.sha256).hexdigest()
     status, body = transport(RECEIPT, {"content-type": "application/json",
         "x-dfl-health-signature": "v1="+sig}, raw)
-    return (status == 200 and isinstance(body, dict) and body.get("ok") is True
-            and body.get("result") in ("applied", "duplicate", "ignored"))
+    if not (status == 200 and isinstance(body, dict) and body.get("ok") is True
+            and body.get("result") in ("applied", "duplicate", "ignored")
+            and isinstance(body.get("recheckWhatsApp"), bool)):
+        return None
+    return body["recheckWhatsApp"]
 
 def run(do_publish=False, key="", secret="", lookup=systemd, transport=request,
         clock=time.time, sleep=time.sleep):
@@ -134,21 +137,23 @@ def run(do_publish=False, key="", secret="", lookup=systemd, transport=request,
     def emit(rows):
         # Fixed vocabulary only; no keys, endpoints, payloads or provider bodies in logs.
         print("DFL_LIVE_HEALTH_SAMPLE " + " ".join(x["scope"]+"="+x["outcome"] for x in rows))
-        return not do_publish or publish(rows, secret, transport, clock)
-    if not emit(observations):
+        return publish(rows, secret, transport, clock) if do_publish else False
+    recheck = emit(observations)
+    if recheck is None:
         print("DFL_LIVE_HEALTH_RECEIPT_FAILED")
         return 1
     if do_publish:
-        # Only after a relevant initial fault: two bounded rechecks. No message sends.
-        outcome = next(x["outcome"] for x in observations if x["scope"] == "whatsapp")
+        # The shared authority alone decides whether a transition needs confirmation.
+        # Stable incidents and normal states do not cause extra probes.
         for _ in range(2):
-            if outcome not in ("transient", "unavailable"):
+            if not recheck:
                 break
             sleep(45)
             outcome = session_state(key, transport)
             row = {"scope": "whatsapp", "at": int(clock()*1000),
                    "outcome": outcome, "definitive": False}
-            if not emit([row]):
+            recheck = emit([row])
+            if recheck is None:
                 print("DFL_LIVE_HEALTH_RECEIPT_FAILED")
                 return 1
     print("DFL_LIVE_HEALTH_RECEIPT_OK" if do_publish else "DFL_LIVE_HEALTH_DRY_RUN_OK")

@@ -18,7 +18,7 @@ a.equal(p.parsePublication({...b,observations:[...b.observations,...b.observatio
 a.equal(p.parsePublication(batch(Date.now()+1000,'ok'),Date.now()),null);
 a.equal(p.applyPublication({wrong:true},b,digest(b)).kind,'incompatible');
 let stored=null,writes=0,reads=0;
-const route=load('src/app/api/internal/live-health/receipt/route.ts',{'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},'node:crypto':crypto,'@/lib/health/healthPublication':p,'@/lib/integration/server/admin':{adminDb:{doc:path=>{a.equal(path,'dfl_service_health_v1/current');return path;},runTransaction:async fn=>fn({get:async()=>{reads++;return {exists:stored!==null,data:()=>stored};},set:(_ref,value)=>{writes++;stored=value;}})}}});
+const route=load('src/app/api/internal/live-health/receipt/route.ts',{'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},'node:crypto':crypto,'@/lib/health/healthPublication':p,'@/lib/health/liveHealth':h,'@/lib/integration/server/admin':{adminDb:{doc:path=>{a.equal(path,'dfl_service_health_v1/current');return path;},runTransaction:async fn=>fn({get:async()=>{reads++;return {exists:stored!==null,data:()=>stored};},set:(_ref,value)=>{writes++;stored=value;}})}}});
 const secret='ab'.repeat(32);
 const req=(value,signed=true)=>{const raw=JSON.stringify(value),sig=crypto.createHmac('sha256',Buffer.from(secret,'hex')).update('DFL-LIVE-HEALTH-V1\n').update(raw).digest('hex');return new Request('https://example.invalid/api/internal/live-health/receipt',{method:'POST',headers:{'content-type':'application/json','x-dfl-health-signature':'v1='+(signed?sig:'00'.repeat(32))},body:raw});};
 (async()=>{
@@ -26,10 +26,13 @@ const req=(value,signed=true)=>{const raw=JSON.stringify(value),sig=crypto.creat
  a.equal((await route.POST(req(b))).status,503);a.equal(reads,0);
  process.env.DFL_LIVE_HEALTH_PUBLISH_ENABLED='true';a.equal((await route.POST(req(b,false))).status,401);a.equal(reads,0);
  a.equal((await route.POST(req({...b,secret:'forbidden'}))).status,422);a.equal(reads,0);
- a.equal((await route.POST(req(b))).body.result,'applied');a.equal(writes,1);
+ const first=await route.POST(req(b));a.equal(first.body.result,'applied');a.equal(first.body.recheckWhatsApp,false);a.equal(writes,1);
  a.equal((await route.POST(req(b))).body.result,'duplicate');a.equal(writes,1);
  a.equal((await route.POST(req(batch(t,'ok')))).status,409);a.equal(writes,1);
  a.equal((await route.POST(req({huge:'x'.repeat(5000)}))).status,413);a.equal(writes,1);
  a(!JSON.stringify(stored).includes(secret));
+ const resume=await route.POST(req(batch(t+30000,'ok')));a.equal(resume.body.result,'applied');a.equal(resume.body.recheckWhatsApp,true);
+ const stable=await route.POST(req(batch(t+60000,'ok')));a.equal(stable.body.result,'applied');a.equal(stable.body.recheckWhatsApp,false);
+ const check=await route.POST(req(batch(t+90000,'transient')));a.equal(check.body.result,'applied');a.equal(check.body.recheckWhatsApp,true);
  console.log('DFL_HEALTH_SIGNED_PUBLICATION_PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
