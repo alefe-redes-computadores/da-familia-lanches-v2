@@ -4,7 +4,7 @@ import {Activity,Server,ShoppingBag,MessageCircle,Database,RefreshCw,ArrowLeftRi
 import {auth} from "@/lib/firebase";
 import {normalizeSnapshot,normalizeHistory,scopes,type Snapshot,type Scope,type IncidentEntry} from "@/lib/health/liveHealth";
 import styles from "./LiveHealth.module.css";
-const labels={server:"Servidor",orders:"Recebimento de pedidos",whatsapp:"WhatsApp",database:"Banco de dados",workers:"Workers de integração",sync:"Site ↔ Entregas",backups:"Proteção dos dados"} satisfies Record<Scope,string>;
+const labels={server:"Servidor",orders:"Recebimento de pedidos",whatsapp:"WhatsApp · sessão",database:"Banco de dados",workers:"Workers · execução",sync:"Site ↔ Entregas",backups:"Proteção dos dados"} satisfies Record<Scope,string>;
 const icons={server:Server,orders:ShoppingBag,whatsapp:MessageCircle,database:Database,workers:RefreshCw,sync:ArrowLeftRight,backups:ShieldCheck};
 const presentation={operational:["Operacional",CheckCircle2],checking:["Verificando",Clock3],degraded:["Degradado",AlertTriangle],unavailable:["Indisponível",XCircle],recovering:["Em recuperação",RefreshCw],unknown:["Sem evidência recente",HelpCircle],disabled:["Desativado",MinusCircle]} as const;
 export function LiveHealthAdmin(){

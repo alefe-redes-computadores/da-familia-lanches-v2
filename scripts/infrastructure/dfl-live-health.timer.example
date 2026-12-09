@@ -1,0 +1,11 @@
+[Unit]
+Description=DFL Live Health bounded periodic evidence
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+AccuracySec=10s
+Persistent=false
+Unit=dfl-live-health.service
+
+[Install]
+WantedBy=timers.target

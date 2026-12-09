@@ -58,6 +58,8 @@ jobs:
             console.log('DFL_SCOPED_RUNTIME_SMOKE_OK');
           })().catch(e=>{console.error(e);process.exitCode=1});
           NODE
+      - name: VPS collector synthetic tests (no production connections)
+        run: python3 scripts/infrastructure/test-dfl-live-health-collector.py
       - name: Health and R9.1 isolated tests
         run: |
           node scripts/test-dfl-live-health.cjs
