@@ -44,12 +44,14 @@ jobs:
           const fs=require('node:fs'),a=require('node:assert/strict');
           const p=require('./package.json');
           const o=p.overrides;
-          a(o && !Object.hasOwn(o,'gaxios@6.7.1') && !Object.hasOwn(o,'google-gax@5.0.8'));
-          o['gaxios@6.7.1']={uuid:'11.1.1'};
+          a(o && !Object.hasOwn(o,'uuid') && !Object.hasOwn(o,'google-gax@5.0.8'));
+          o.uuid='11.1.1';
           o['google-gax@5.0.8']={rimraf:{'.':'6.1.2',glob:'14.0.9'}};
           fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
           NODE
           npm install --package-lock-only --ignore-scripts --no-audit --engine-strict
+          npm update uuid --package-lock-only --ignore-scripts --no-audit --engine-strict
+          node -e 'const p=require("./package-lock.json").packages;const bad=Object.entries(p).filter(([k,v])=>!v.dev&&/(^|\/)node_modules\/uuid$/.test(k)&&v.version!=="11.1.1");if(bad.length){console.error("DFL_UUID_OVERRIDE_NOT_RESOLVED",bad.map(([k,v])=>[k,v.version]));process.exit(1)}'
           cp package.json residual-evidence/package.json
           cp package-lock.json residual-evidence/package-lock.json
           git diff --check
@@ -58,7 +60,7 @@ jobs:
           const a=require('node:assert/strict');
           const p=require('./package.json'),o=require('./residual-evidence/package-original.json');
           const expected=structuredClone(o);
-          expected.overrides['gaxios@6.7.1']={uuid:'11.1.1'};
+          expected.overrides.uuid='11.1.1';
           expected.overrides['google-gax@5.0.8']={rimraf:{'.':'6.1.2',glob:'14.0.9'}};
           a.deepEqual(p,expected);
           const old=require('./residual-evidence/lock-original.json').packages,cur=require('./package-lock.json').packages;
