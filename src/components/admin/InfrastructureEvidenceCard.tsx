@@ -3,6 +3,7 @@ import {useState} from "react";
 import {Activity,RefreshCw,CheckCircle2,Clock3,AlertTriangle,HelpCircle,Settings2,MinusCircle} from "lucide-react";
 import {auth} from "@/lib/firebase";
 import styles from "./InfrastructureEvidenceCard.module.css";
+import {LiveHealthAdmin} from "@/components/health/LiveHealthAdmin";
 type Row={id:string;label:string;state:"verified"|"stale"|"unknown"|"configured"|"disabled"|"review";detail:string;observedAt?:string};
 type Snapshot={ok:true;checkedAt:string;rows:Row[];providerHealthVerified:false};
 const states={verified:{label:"Leitura confirmada",icon:CheckCircle2},stale:{label:"Desatualizado",icon:Clock3},unknown:{label:"Sem evidência",icon:HelpCircle},configured:{label:"Configurado",icon:Settings2},disabled:{label:"Inativo / incompleto",icon:MinusCircle},review:{label:"Requer revisão",icon:AlertTriangle}};
@@ -25,6 +26,7 @@ export function InfrastructureEvidenceCard(){
  return <details className={styles.root} data-infrastructure-evidence>
   <summary><Activity size={18}/><span><strong>Infraestrutura e continuidade</strong><small>Evidências, canais e limites</small></span></summary>
   <div className={styles.body}>
+   <LiveHealthAdmin/>
    <p>Consulta sob demanda, sem executar backups, disparos, deploys ou testes de pagamento.</p>
    <button type="button" className={styles.refresh} onClick={()=>void inspect()} disabled={busy} aria-busy={busy}><RefreshCw size={16}/>{busy?"Consultando…":data?"Atualizar evidências":"Consultar infraestrutura"}</button>
    {error&&<p role="alert" className={styles.error}>{error}</p>}

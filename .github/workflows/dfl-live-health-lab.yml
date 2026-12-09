@@ -1,0 +1,38 @@
+name: DFL Live Health 360 isolated lab
+on:
+  push:
+    branches: [lab/live-health-360-20261209]
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FIRESTORE_EMULATOR_HOST: '127.0.0.1:9'
+      GCLOUD_PROJECT: demo-dfl-ci
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Health contract, auth and public projection
+        run: node scripts/test-dfl-live-health.cjs
+      - name: Existing infrastructure and communication regressions
+        run: |
+          node scripts/test-infrastructure-evidence.cjs
+          node scripts/test-site-r35-one-touch-messaging.cjs
+          node scripts/test-site-sales-recovery-r3.cjs
+          node scripts/test-site-r228-checkout-compat.cjs
+          node scripts/test-site-r85-worker-receipt.cjs
+          node scripts/test-site-r24-p0-messaging.cjs
+          node scripts/test-site-r260-tracking-ui.cjs
+          npx tsc --noEmit
+          git diff --check 1147d6ea513a6943ebc7f80cddc32e2efc83c4b2 HEAD
+      - name: Isolated Next compilation
+        run: npx next build

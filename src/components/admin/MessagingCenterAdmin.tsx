@@ -1,4 +1,5 @@
 'use client';
+import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 
 import { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock3, LockKeyhole, MessageSquareText, RefreshCw, Search, ShieldCheck, ChevronDown, Layers3, ListFilter, Store, Truck, Settings2 } from 'lucide-react';
@@ -281,6 +282,7 @@ export function MessagingCenterAdmin() {
             <ChevronDown className={expandedOrder===group.id?styles.rotated:undefined} size={17}/>
           </button>
           {expandedOrder===group.id&&<div className={styles.orderDetails}>
+            <CommunicationNotice context="admin"/>
             <div className={styles.orderTimelineLabel}>Histórico na amostra · não é rastreamento da entrega</div>
             {group.items.map(item=><div key={item.id} className={styles.timelineItem} data-state={item.status}>
               <div className={styles.timelineRow}><strong>{eventLabels[item.event]||item.event}</strong><span>{statusLabels[item.status]}</span></div>
