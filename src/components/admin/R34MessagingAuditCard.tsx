@@ -5,11 +5,11 @@ import {Activity,Search,ShieldCheck,AlertCircle} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import {R34_EVENTS,r34ValidQuery,type R34AuditData,type R34Event,type R34Source} from '@/lib/messaging/r34AuditPolicy';
 import styles from './R34MessagingAuditCard.module.css';
-const types=[['all','Todos os eventos'],['order.created','Pedido cadastrado'],['order.ready','Pronto'],['delivery.started','Saiu para entrega'],['delivery.next_stop','Próxima parada'],['delivery.completed','Concluído']] as const;
+const types=[['all','Todos os eventos'],['order.created','Pedido cadastrado'],['order.payment_confirmed','Pix confirmado'],['order.production','Em produção'],['order.ready','Pronto'],['order.cancelled','Cancelamento'],['delivery.started','Saiu para entrega'],['delivery.next_stop','Próxima parada'],['delivery.position_changed','Posição atualizada'],['delivery.completed','Concluído'],['delivery.failed','Problema na entrega']] as const;
 const titles:Record<string,string>={pending:'Aguardando worker',processing:'Processando',sent:'Aceito pelo provedor',failed:'Falhou',dead_letter:'Revisão necessária',suppressed:'Suprimido',unknown:'A verificar'};
-export function R34MessagingAuditCard(){
- const [source,setSource]=useState<R34Source>('site');
- const [orderId,setOrderId]=useState('');
+export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orderId:string}}={}){
+ const [source,setSource]=useState<R34Source>(context?.source??'site');
+ const [orderId,setOrderId]=useState(context?.orderId??'');
  const [eventType,setEventType]=useState<R34Event>('all');
  const [data,setData]=useState<R34AuditData|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -48,10 +48,11 @@ export function R34MessagingAuditCard(){
   {data&&<div className={styles.report} role="status">
    <p className={styles.summary}><b>{data.records.length}</b> registro(s) encontrado(s){data.sampleLimited?' (amostra limitada)':''} · {data.source==='manual'?'Pedido manual':data.source==='site'?'Pedido do Site':'Evento do Entregas'}</p>
    {data.records.length? <div className={styles.rows}>{data.records.map((m,i)=><div className={styles.entry} key={`${m.fingerprint}-${i}`}>
-    <div><strong>{m.eventType}</strong><span className={styles.status} data-state={m.state}>{titles[m.state]||'A verificar'}</span></div>
+    <div><strong>{m.eventType}</strong><span className={styles.status} data-state={m.state}>{m.state==='sent'&&!m.providerAccepted?'Envio registrado · aceite não verificado':titles[m.state]||'A verificar'}</span></div>
     <small>Evento #{m.fingerprint} · {m.createdAt?new Date(m.createdAt).toLocaleString('pt-BR'):'Data indisponível'}</small>
     {m.failureCode&&<small>Motivo registrado: {m.failureCode}</small>}
     {m.providerAccepted&&<small>Provedor retornou identificador de aceite (não é confirmação de recebimento).</small>}
+    <small>Entrega ao destinatário: não comprovada nesta auditoria.</small>
    </div>)}</div>:<p className={styles.empty}>Nenhuma entrada encontrada nesta fila para o filtro escolhido. Confira a criação do evento e as supressões no Firestore/Entregas.</p>}
    <p className={styles.foot}>Somente leitura · Nenhum telefone, conteúdo, token ou endereço exibido. “Enviado” significa API aceita; não comprova recebimento ou leitura.</p>
   </div>}

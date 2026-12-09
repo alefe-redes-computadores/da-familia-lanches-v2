@@ -26,7 +26,7 @@ const malicious=h.normalizeSnapshot({contract:'dfl.live-health',version:1,servic
 a(!JSON.stringify(malicious).includes('never'));
 a.equal(h.normalizeSnapshot(null,t).services.whatsapp.state,'unknown');
 let claims=null,reads=0,revoked=false;
-const route=load('src/app/api/admin/live-health/route.ts',{'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},'@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async(_token,check)=>{revoked=check;return claims;}}},'@/lib/adminAuthorization':{isAdminEmail:v=>v==='admin@example.invalid'},'@/lib/health/serverLiveHealth':{readLiveHealth:async()=>{reads++;return malicious;}}});
+const route=load('src/app/api/admin/live-health/route.ts',{'next/server':{NextResponse:{json:(body,opts)=>({body,...opts})}},'@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async(_token,check)=>{revoked=check;return claims;}}},'@/lib/adminAuthorization':{isAdminEmail:v=>v==='admin@example.invalid'},'@/lib/health/serverLiveHealth':{readLiveHealthDetails:async()=>{reads++;return {snapshot:malicious,history:[]};}}});
 const req=token=>({headers:new Headers(token?{authorization:'Bearer '+token}:{})});
 (async()=>{
  a.equal((await route.GET(req())).status,401);
