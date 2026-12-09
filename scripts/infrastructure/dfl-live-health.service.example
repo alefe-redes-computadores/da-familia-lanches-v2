@@ -1,0 +1,21 @@
+[Unit]
+Description=DFL Live Health evidence collector (no message sending)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+EnvironmentFile=/etc/dfl-live-health/collector.env
+ExecStart=/usr/bin/python3 /opt/dfl-live-health/collector.py --publish
+TimeoutStartSec=180
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

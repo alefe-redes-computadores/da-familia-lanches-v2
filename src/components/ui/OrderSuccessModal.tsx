@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
@@ -152,6 +153,7 @@ export function OrderSuccessModal() {
             : "Seu pedido já está salvo. Você pode acompanhar cada etapa em Meus pedidos."}
         </p>
 
+        {data.orderId&&<CommunicationNotice context="success"/>}
         <div
           className={styles.receipt}
           aria-label="Resumo do pedido"

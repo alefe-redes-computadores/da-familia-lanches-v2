@@ -1,4 +1,6 @@
 'use client';
+import {CommunicationNotice} from '@/components/health/CommunicationNotice';
+import {R34MessagingAuditCard} from './R34MessagingAuditCard';
 
 import { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock3, LockKeyhole, MessageSquareText, RefreshCw, Search, ShieldCheck, ChevronDown, Layers3, ListFilter, Store, Truck, Settings2 } from 'lucide-react';
@@ -281,12 +283,14 @@ export function MessagingCenterAdmin() {
             <ChevronDown className={expandedOrder===group.id?styles.rotated:undefined} size={17}/>
           </button>
           {expandedOrder===group.id&&<div className={styles.orderDetails}>
+            <CommunicationNotice context="admin"/>
             <div className={styles.orderTimelineLabel}>Histórico na amostra · não é rastreamento da entrega</div>
             {group.items.map(item=><div key={item.id} className={styles.timelineItem} data-state={item.status}>
               <div className={styles.timelineRow}><strong>{eventLabels[item.event]||item.event}</strong><span>{statusLabels[item.status]}</span></div>
               <small>{niceDate(item.createdAt)} · {item.source==='site'?'Site':'Entregas'} · {item.phoneMasked}</small>
               {item.status==='failed'&&<p className={styles.timelineFailure}><AlertCircle size={14}/>{item.retry.explanation} {item.retry.retryable?'Abra “Mensagens” para uma tentativa autorizada.':'Reenvio bloqueado.'}</p>}
             </div>)}
+            {group.items[0]?.orderId&&<details><summary>Conferir recibos do provedor</summary><R34MessagingAuditCard key={group.id} context={{orderId:group.items[0].orderId,source:group.items[0].orderId.startsWith('entregas:')?'manual':group.source==='entregas'?'entregas':'site'}}/></details>}
             <p className={styles.orderFootnote}>Para editar ou mudar etapas do pedido, use o gerenciamento oficial no Admin. Esta central gerencia apenas notificações.</p>
           </div>}
         </article>)}
