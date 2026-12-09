@@ -34,19 +34,38 @@ jobs:
           set -e
           node -e 'const a=require("./residual-evidence/audit-before.json"); if(a.error||!a.metadata?.vulnerabilities||!a.vulnerabilities)process.exit(2); console.log(JSON.stringify(a.metadata.vulnerabilities))'
           test "$rc" -le 1
-      - name: Resolve without force, lifecycle scripts or direct dependency edits
+      - name: Scoped transitive compatibility candidate (no force)
         run: |
           set -euo pipefail
-          set +e
-          npm audit fix --omit=dev --package-lock-only --ignore-scripts --audit-level=moderate --json > residual-evidence/resolution.json
-          rc=$?
-          set -e
+          npm view uuid@11.1.1 version engines --json > residual-evidence/uuid-registry.json
+          npm view rimraf@6.1.2 version engines dependencies --json > residual-evidence/rimraf-registry.json
+          npm view glob@14.0.9 version engines dependencies --json > residual-evidence/glob-registry.json
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict');
+          const p=require('./package.json');
+          const o=p.overrides;
+          a(o && !Object.hasOwn(o,'gaxios@6.7.1') && !Object.hasOwn(o,'google-gax@5.0.8'));
+          o['gaxios@6.7.1']={uuid:'11.1.1'};
+          o['google-gax@5.0.8']={rimraf:{'.':'6.1.2',glob:'14.0.9'}};
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --engine-strict
+          cp package.json residual-evidence/package.json
           cp package-lock.json residual-evidence/package-lock.json
-          cmp package.json residual-evidence/package-original.json
           git diff --check
-          git diff -- package-lock.json > residual-evidence/lock.diff
-          node -e 'const a=require("./residual-evidence/resolution.json"); if(a.error)process.exit(2)'
-          test "$rc" -le 1
+          git diff -- package.json package-lock.json > residual-evidence/lock.diff
+          node <<'NODE'
+          const a=require('node:assert/strict');
+          const p=require('./package.json'),o=require('./residual-evidence/package-original.json');
+          const expected=structuredClone(o);
+          expected.overrides['gaxios@6.7.1']={uuid:'11.1.1'};
+          expected.overrides['google-gax@5.0.8']={rimraf:{'.':'6.1.2',glob:'14.0.9'}};
+          a.deepEqual(p,expected);
+          const old=require('./residual-evidence/lock-original.json').packages,cur=require('./package-lock.json').packages;
+          for(const n of [...Object.keys(o.dependencies),...Object.keys(o.devDependencies)]) {
+            a.equal(cur['node_modules/'+n]?.version,old['node_modules/'+n]?.version,n);
+          }
+          NODE
       - name: Independent production audit (zero moderate, high and critical)
         run: |
           set -euo pipefail
@@ -57,7 +76,37 @@ jobs:
           node -e 'const a=require("./residual-evidence/audit-after.json");const v=a.metadata?.vulnerabilities;if(a.error||!v||!a.vulnerabilities)process.exit(2);console.log(JSON.stringify(v));if(v.moderate||v.high||v.critical)process.exit(1)'
           test "$rc" = 0
       - name: Install exact candidate lock
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts --engine-strict
+      - name: Transitive runtime compatibility smoke (no credentials or network)
+        run: |
+          node <<'NODE'
+          const a=require('node:assert/strict'),{createRequire}=require('node:module');
+          const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+          (async()=>{
+            const fromStorage=createRequire(require.resolve('@google-cloud/storage'));
+            const gx=createRequire(fromStorage.resolve('gaxios'));
+            const uuid=gx('uuid');
+            a(uuid.validate(uuid.v4()));
+            a.equal(typeof fromStorage('gaxios').request,'function');
+            const api=createRequire(require.resolve('@google-cloud/firestore-api'));
+            const gax=createRequire(api.resolve('google-gax'));
+            a.equal(typeof api('google-gax').GrpcClient,'function');
+            const rim=gax('rimraf'),rg=createRequire(gax.resolve('rimraf'));
+            a.equal(typeof rim.rimraf,'function');
+            a.equal(typeof rg('glob').glob,'function');
+            const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dfl-rimraf-smoke-'));
+            try{
+              fs.writeFileSync(path.join(dir,'sample.txt'),'synthetic');
+              a.equal((await rg('glob').glob('*.txt',{cwd:dir})).length,1);
+              await rim.rimraf(path.join(dir,'sample.txt'));
+              a.equal(fs.existsSync(path.join(dir,'sample.txt')),false);
+            } finally {fs.rmSync(dir,{recursive:true,force:true});}
+            a.equal(typeof require('firebase-admin/app').initializeApp,'function');
+            a.equal(typeof require('firebase-admin/firestore').getFirestore,'function');
+            a.equal(typeof require('firebase-admin/storage').getStorage,'function');
+            console.log('DFL_SCOPED_RUNTIME_SMOKE_OK');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
       - name: Existing sales and integration regression gates
         run: |
           node scripts/test-site-sales-critical-r1.cjs
@@ -133,7 +182,7 @@ jobs:
         run: npx next build
       - name: Final evidence
         run: |
-          cmp package.json residual-evidence/package-original.json
+          cmp package.json residual-evidence/package.json
           cmp package-lock.json residual-evidence/package-lock.json
           sha256sum package-lock.json | tee residual-evidence/lock.sha256
           echo DFL_RESIDUAL_DEPENDENCIES_CERTIFIED
