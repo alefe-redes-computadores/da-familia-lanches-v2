@@ -335,7 +335,7 @@ export default function Home() {
                 <span>Toque em um produto ou veja todos os resultados</span>
               </div>
               {liveSearchMatches.slice(0, 4).map(product => (
-                <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => submitCatalogSearch(product.name)}>
+                <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => { setSearchSuggestionsOpen(false); searchInputRef.current?.blur(); openProduct(product); }}>
                   <span>{product.name}</span><b>{money(product.price)}</b>
                 </button>
               ))}

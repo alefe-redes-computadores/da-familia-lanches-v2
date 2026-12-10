@@ -21,7 +21,7 @@ ok(pub.includes('Array.isArray(payload.products)')&&pub.includes('Array.isArray(
 ok(pub.includes('ready: state.payload !== null'),'refresh preserva catálogo já carregado');
 ok(pub.includes('const listeners = new Set')&&!pub.includes('onSnapshot('),'catálogo mantém assinatura compartilhada sem Firestore');
 ok(guest.includes('stopPolling()')&&guest.includes('window.addEventListener("offline",onResume)'),'convidado pausa polling oculto/offline');
-ok(guest.includes('slice(0,3)')&&guest.includes('method:"POST"')&&guest.includes('90000'),'convidado mantém protocolo privado e intervalo de 90 segundos');
+ok(guest.includes('Math.min(3,pending.length)')&&guest.includes('pending[(cursor+i)%pending.length]')&&guest.includes('method:"POST"')&&guest.includes('trackingKey:order.trackingKey')&&guest.includes('90000'),'convidado mantém protocolo privado e intervalo de 90 segundos');
 ok(checkout.includes('const cepRequestRef = useRef(0)')&&checkout.includes('const requestId = ++cepRequestRef.current'),'CEP tem geração anti-race');
 ok(checkout.includes('controller.abort(), 8000')&&checkout.includes('signal: controller.signal'),'CEP tem timeout físico de 8 segundos');
 ok(checkout.includes('requestId !== cepRequestRef.current')&&checkout.includes('cepRequestRef.current+=1'),'CEP não sobrescreve novas edições');

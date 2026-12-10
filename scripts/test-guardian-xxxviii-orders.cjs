@@ -27,6 +27,19 @@ assert.match(hook,/snapshot\.metadata\.fromCache/);
 assert.match(hook,/serverSnapshotSeen/);
 assert.doesNotMatch(customer,/limit\(20\)/);
 assert.match(modal,/pending\[\(cursor\+i\)%pending\.length\]/);
+const batchStart=modal.indexOf("const batch=Array.from");
+const batchEnd=modal.indexOf("working=true",batchStart);
+assert.ok(batchStart>=0&&batchEnd>batchStart);
+const batchCode=modal.slice(batchStart,batchEnd);
+for(const count of [1,3,4,20]){
+ const pending=Array.from({length:count},(_,i)=>i);
+ const context={pending,cursor:0};
+ const run=vm.runInNewContext("(function(){"+batchCode+";return batch})",context);
+ const seen=new Set();
+ for(let i=0;i<Math.ceil(count/3);i++){const batch=run();assert.ok(batch.length<=3);assert.equal(new Set(batch).size,batch.length);batch.forEach(id=>seen.add(id));}
+ assert.equal(seen.size,count);
+}
+assert.match(modal,/trackingKey:order.trackingKey/);
 assert.doesNotMatch(modal,/statusProgress\(/);
 assert.match(card,/generalNote/);assert.match(card,/notedItems/);assert.match(card,/Recebimento não confirmado/);
 assert.match(page,/setScheduledOverdueOnly\(true\)[^\n]+setSearch\(""\)/);
