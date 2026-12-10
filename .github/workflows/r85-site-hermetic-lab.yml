@@ -49,6 +49,7 @@ jobs:
           node scripts/test-customer-bounded-json.cjs
           node scripts/test-dfl-infrastructure-r3.cjs
           node scripts/test-dfl-storage-resilience-r1.cjs
+          node scripts/test-guardian-xxxviii-public-confidence.cjs
       - name: Guardian XXXVIII — fila e leitura operacional
         run: node scripts/test-guardian-xxxviii-orders.cjs
       - name: TypeScript

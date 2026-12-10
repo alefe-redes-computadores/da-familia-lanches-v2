@@ -18,7 +18,7 @@ import styles from "./CartModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { CartPromotionInsight } from "@/components/ui/CartPromotionInsight";
 import { selectSmartCartSuggestions } from "@/lib/smartCart";
-import { DEFAULT_COMMERCIAL_SETTINGS, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { availableAddonsForProduct } from "@/lib/catalog";
 import { validAddonSelection, addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
@@ -46,12 +46,12 @@ export function CartModal() {
     return () => window.clearTimeout(timer);
   }, [clearArmed]);
   const [catalogNotice, setCatalogNotice] = useState("");
-  const [commercial, setCommercial] = useState<CommercialSettings>(DEFAULT_COMMERCIAL_SETTINGS);
+  const [commercial, setCommercial] = useState<CommercialSettings|null>(null);
   // R29: indice local memoizado, sem novas leituras de banco.
   const catalogIndex = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const [loginIntentAlreadyShown, setLoginIntentAlreadyShown] = useState(false);
   useEffect(() => { setLoginIntentAlreadyShown(window.sessionStorage.getItem("dfl_login_intent_shown") === "1"); }, []);
-  useEffect(() => { void getCommercialSettings().then(setCommercial).catch(() => setCommercial(DEFAULT_COMMERCIAL_SETTINGS)); }, []);
+  useEffect(() => { let alive=true;void getCommercialSettings().then(value=>{if(alive)setCommercial(value)}).catch(()=>{});return()=>{alive=false}; }, []);
   // V85 R4: preparo puro, sem alterar o carrinho ao abrir o modal.
   // A atualizacao so acontece apos o cliente conferir e confirmar.
   const reconciliation = useMemo(() => {
@@ -113,7 +113,7 @@ export function CartModal() {
     return !review.valid ? [{name:item.name,hint:review.reason||addonPolicyHint(product)}] : [];
   }),[items,products,catalogIndex]);
   const total = getCartTotal();
-  const freeDeliveryTarget = commercial.freeDeliveryEnabled ? commercial.globalMinimum : null;
+  const freeDeliveryTarget = commercial?.freeDeliveryEnabled ? commercial.globalMinimum : null;
   const freeDeliveryMissing = freeDeliveryTarget === null ? 0 : Math.max(0, freeDeliveryTarget - total);
   const freeDeliveryProgress = freeDeliveryTarget && freeDeliveryTarget > 0 ? Math.min(100, (total / freeDeliveryTarget) * 100) : 100;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -222,6 +222,7 @@ export function CartModal() {
     <ModalBase title={`Seu carrinho${itemCount ? ` · ${itemCount} item${itemCount === 1 ? "" : "s"}` : ""}`} onClose={closeModal}>
       <div className={styles.body}>
         {shopStatus.mode==="platforms_pickup_only"&&<PlatformPickupNotice compact/>}
+        {shopStatus.confirmed!==false&&!shopStatus.isOpen&&shopStatus.mode==="auto"&&<div className={styles.catalogNotice} role="status">Pedidos imediatos fechados agora. Você pode consultar horários de agendamento ao continuar.</div>}
         {shopStatus.mode==="test_open"&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Seu carrinho está salvo.</div>}
         {!comboDraftSafety.safe && <div className={styles.catalogNotice} role="alert">Personalização individual de combo ainda não habilitada para compras. Seus outros itens foram preservados; remova apenas o item experimental para continuar.</div>}
         {catalogNotice && <div className={styles.catalogNotice} role="status">{catalogNotice}<button type="button" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}>×</button></div>}

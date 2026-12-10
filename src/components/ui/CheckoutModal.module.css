@@ -949,3 +949,7 @@
 .r77ItemsReview>small{font-size:11px;color:#726d63;line-height:1.4}
 .r77ItemsReview button:focus-visible{outline:3px solid #b88320;outline-offset:2px}
 @media(max-width:420px){.r77ItemsReview{padding:12px;gap:9px}.r77ItemsReviewHead strong{font-size:15px}.r77ItemsReviewList li>b{font-size:11px}}
+
+/* ModalBase owns the scroll container; no second scroll area in checkout. */
+.body{max-height:none;overflow:visible;scrollbar-gutter:auto}
+.checkoutBottomAction{scroll-margin-bottom:16px}

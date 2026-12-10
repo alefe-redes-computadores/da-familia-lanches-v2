@@ -28,8 +28,8 @@ async function load(force = false) {
   inflight = getEffectiveShopStatus()
     .then((next) => {
       status = next;
-      hasRemoteStatus = true;
-      loadedAt = Date.now();
+      hasRemoteStatus = next.confirmed!==false;
+      loadedAt = hasRemoteStatus ? Date.now() : Date.now() - REFRESH_MS + 30_000;
       emit();
       return next;
     })

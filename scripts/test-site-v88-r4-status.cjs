@@ -3,12 +3,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const ts=require(path.join(process.cwd(),'node_modules/typescript'));
 const source=fs.readFileSync('src/lib/shopStatus.ts','utf8');
 const transpiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-let online=true,remoteOpen=true,calls=0;
-const firestore={doc:()=>({}),getDoc:async()=>{calls++;if(!online)throw Error('OFFLINE');return {exists:()=>true,data:()=>({isOpen:remoteOpen})};}};
+let online=true,remoteOpen=true,calls=0,fromCache=false;
+const firestore={doc:()=>({}),getDoc:async()=>{calls++;if(!online)throw Error('OFFLINE');return {exists:()=>true,data:()=>({isOpen:remoteOpen}),metadata:{fromCache}};}};
 const schedule={DEFAULT_STORE_SETTINGS:{isOpen:false},evaluateStoreStatus:x=>({isOpen:x.isOpen===true,message:x.isOpen?'Aberta':'Fechada'}),normalizeStoreSettings:x=>x,canPlaceImmediateTestOrder:()=>false};
 const mods={'firebase/firestore':firestore,'@/lib/firebase':{db:{}},'@/lib/storeSchedule':schedule};
 const exp={};vm.runInNewContext(transpiled,{require:id=>{if(!(id in mods))throw Error('Module desconhecido '+id);return mods[id]},module:{exports:exp},exports:exp,console:{warn(){}},Date,Promise},{filename:'shopStatus.mock.cjs'});
 (async()=>{
+ assert.equal(exp.getScheduleShopStatus().confirmed,false);
  const initial=await exp.getCheckoutStoreAccess('cliente@example.com',true);
  assert.equal(initial.status.isOpen,true,'O status aberto remoto tem autoridade');
  online=false;
@@ -22,6 +23,12 @@ const exp={};vm.runInNewContext(transpiled,{require:id=>{if(!(id in mods))throw 
  online=true;remoteOpen=false;
  const recovered=await exp.getCheckoutStoreAccess(null,true);
  assert.equal(recovered.status.isOpen,false,'Recuperação consulta o fechamento real');
+ fromCache=true;
+ await assert.rejects(()=>exp.getCheckoutStoreAccess(null,true),/STORE_STATUS_NOT_CONFIRMED/);
+ exp.invalidateShopStatusCache();
+ assert.equal((await exp.getEffectiveShopStatus()).confirmed,false);
+ fromCache=false;exp.invalidateShopStatusCache();
+ assert.equal((await exp.getEffectiveShopStatus()).confirmed,true);
  assert.ok(calls>=5);
  console.log('V88 R4: consulta fresca obrigatória, cache confiável e recuperação — 6 contratos OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

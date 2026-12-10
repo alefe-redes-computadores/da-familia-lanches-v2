@@ -10,6 +10,8 @@ import {
 
 export type ShopStatus = {
   isOpen: boolean;
+  /** False until the server has supplied the effective schedule. */
+  confirmed?: boolean;
   message: string;
   nextOpenLabel?: string;
   nextCloseLabel?: string;
@@ -29,7 +31,7 @@ let cache: StoreSnapshot | null = null;
 let inflight: Promise<StoreSnapshot> | null = null;
 
 export const getScheduleShopStatus = (): ShopStatus =>
-  evaluateStoreStatus(DEFAULT_STORE_SETTINGS);
+  ({...evaluateStoreStatus(DEFAULT_STORE_SETTINGS),confirmed:false});
 
 export function statusFromSetting(raw: unknown): ShopStatus | null {
   if (raw == null) return null;
@@ -44,10 +46,12 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
 
   const request = getDoc(doc(db, "settings", "loja"))
     .then((snapshot) => {
+      // getDoc can return cached data while offline; never certify it as a fresh authority.
+      if (snapshot.metadata?.fromCache) throw Error("STORE_STATUS_NOT_CONFIRMED");
       const settings = snapshot.exists()
         ? normalizeStoreSettings(snapshot.data())
         : DEFAULT_STORE_SETTINGS;
-      const next = { at: Date.now(), settings, verified:snapshot.exists() };
+      const next = { at: Date.now(), settings, verified:true };
       cache = next;
       return next;
     })
@@ -72,7 +76,7 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
 
 export async function getEffectiveShopStatus(): Promise<ShopStatus> {
   const { settings,verified } = await readStoreSettings(false);
-  return {...evaluateStoreStatus(settings),...(verified?{publicSchedule:{schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
+  return {...evaluateStoreStatus(settings),confirmed:verified===true,...(verified?{publicSchedule:{schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
 }
 
 /**
@@ -86,7 +90,8 @@ export async function getCheckoutStoreAccess(
   email: string | null | undefined,
   forceFresh = false,
 ) {
-  const { settings } = await readStoreSettings(forceFresh);
+  const { settings,verified } = await readStoreSettings(forceFresh);
+  if(forceFresh && verified!==true)throw Error("STORE_STATUS_NOT_CONFIRMED");
   return {
     status: evaluateStoreStatus(settings),
     testAccess: canPlaceImmediateTestOrder(settings, email),
