@@ -1,13 +1,31 @@
 "use client";
 import{useEffect,useMemo,useRef,useState}from"react";import{Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,setDoc}from"firebase/firestore";import{db}from"@/lib/firebase";
-import{DAYS,evaluateStoreStatus,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
+import{DAYS,evaluateStoreStatus,resolveOperationalNotice,normalizeOperationalNotice,type OperationalNoticeKind,type OperationalNotice,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
 import styles from"./StoreOperationAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { haptic } from "@/lib/haptics";
 import{useAdminStoreSettings}from"@/hooks/useAdminStoreSettings";
 import{useAdminConfirm,useAdminFeedback}from"@/components/admin/ui/AdminExperienceProvider";
-export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {show:showFeedback}=useAdminFeedback();const{settings:liveSettings,ready}=useAdminStoreSettings();const[s,setS]=useState<StoreSettings>(liveSettings),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
+export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {show:showFeedback}=useAdminFeedback();const{settings:liveSettings,ready,error:storeError}=useAdminStoreSettings();const[s,setS]=useState<StoreSettings>(liveSettings),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
  const[ex,setEx]=useState<StoreException>({date:"",closed:true,label:""});
+ const[noticeKind,setNoticeKind]=useState<OperationalNoticeKind>("extended");
+ const[noticeMinutes,setNoticeMinutes]=useState(15);
+ const[noticeNow,setNoticeNow]=useState(()=>Date.now());
+ useEffect(()=>{const timer=window.setInterval(()=>setNoticeNow(Date.now()),15000);return()=>window.clearInterval(timer)},[]);
+ const publishedNotice=resolveOperationalNotice({...evaluateStoreStatus(liveSettings,new Date(noticeNow)),confirmed:ready&&!storeError,operationalNotice:liveSettings.operationalNotice},noticeNow);
+ const previewNotice=resolveOperationalNotice({...evaluateStoreStatus(liveSettings,new Date(noticeNow)),confirmed:ready&&!storeError,operationalNotice:{kind:noticeKind,startsAt:noticeNow,expiresAt:noticeNow+Math.min(noticeMinutes,noticeKind==="last_route"?15:noticeKind==="reduced"?30:60)*60000}},noticeNow);
+ const publishNotice=async(clear=false)=>{
+  if(busy||!ready||storeError)return;
+  if(!clear&&(!previewNotice||previewNotice.kind==="return")){setMsg("Não foi possível publicar este aviso com o funcionamento atual.");return;}
+  const approved=await confirm({title:clear?"Retirar aviso publicado?":"Confirmar aviso operacional?",message:clear?"O site voltará à comunicação automática.":"Confirme que a informação representa a operação real agora. O aviso expira automaticamente, sem alterar pedidos, preços ou rotas.",tone:"warning",confirmLabel:clear?"Retirar aviso":"Confirmar e publicar"});
+  if(!approved)return;
+  const now=Date.now();
+  const next:OperationalNotice|null=clear?null:normalizeOperationalNotice({kind:noticeKind,startsAt:now,expiresAt:now+Math.min(noticeMinutes,noticeKind==="last_route"?15:noticeKind==="reduced"?30:60)*60000});
+  if(!clear&&!next)return;
+  setBusy(true);
+  try{await setDoc(doc(db,"settings","loja"),{operationalNotice:next,updatedAt:serverTimestamp()},{merge:true});setNoticeNow(now);setMsg(clear?"Aviso retirado.":"Aviso publicado na configuração da loja; o site atualiza pela leitura existente.");}
+  catch{setMsg("Falha ao salvar aviso operacional.");}finally{setBusy(false);}
+ };
  // DFL-R100-FINAL-POLISH: fonte explicita para replicar somente horas em dias abertos.
  const[copySourceDay,setCopySourceDay]=useState<DayKey>("fri");
  const editingSchedule = useRef(false);
@@ -17,7 +35,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
  const scheduleDirty=JSON.stringify(s.schedule)!==JSON.stringify(liveSettings.schedule);
  const scheduleSource: DayKey | undefined = s.schedule[copySourceDay].enabled ? copySourceDay : DAYS.find(({key})=>s.schedule[key].enabled)?.key;
  useEffect(()=>{if(!scheduleDirty)editingSchedule.current=false},[scheduleDirty]);
- const save=async(next:StoreSettings,text:string)=>{if(busy)return;setBusy(true);try{await setDoc(doc(db,"settings","loja"),{...next,updatedAt:serverTimestamp()},{merge:true});setS(next);editingSchedule.current=false;setMsg(text);haptic("success")}catch(e){console.error(e);setMsg("Falha ao salvar funcionamento.");haptic("error")}finally{setBusy(false)}};
+ const save=async(next:StoreSettings,text:string)=>{if(busy)return;setBusy(true);try{const {operationalNotice:_notice,...scheduleSettings}=next;await setDoc(doc(db,"settings","loja"),{...scheduleSettings,updatedAt:serverTimestamp()},{merge:true});setS(next);editingSchedule.current=false;setMsg(text);haptic("success")}catch(e){console.error(e);setMsg("Falha ao salvar funcionamento.");haptic("error")}finally{setBusy(false)}};
  const mode=async(m:StoreMode)=>{
   if(m===s.mode)return;
   if(scheduleDirty){
@@ -61,6 +79,15 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
    <div className={styles.testForm}><input type="email" value={testEmail} onChange={e=>setTestEmail(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addTestEmail()}}} placeholder="email@exemplo.com" className={styles.testInput}/><button disabled={busy} onClick={addTestEmail} className={styles.testAdd}>Liberar</button></div>
    <div className={styles.testList}>{s.testAllowedEmails.length?s.testAllowedEmails.map(email=><div key={email} className={styles.testRow}><span className={styles.testEmail}>{email}</span><button disabled={busy} onClick={()=>removeTestEmail(email)} className={styles.testRemove}>Remover</button></div>):<small>Nenhum e-mail liberado.</small>}</div>
   </div>}</div>
+  <div className={styles.block}><header><div><span>COMUNICAÇÃO OPERACIONAL</span><strong>Avisos temporários no cardápio</strong></div><p>O funcionamento real sempre tem prioridade. Nenhum aviso altera prazo contratual, frete, pedido ou rota.</p></header>
+    <div className={styles.noticeEditor}>
+      <AdminChoiceSelect label="Tipo de aviso" value={noticeKind} disabled={busy} onChange={(value:OperationalNoticeKind)=>{setNoticeKind(value);setNoticeMinutes(15);}} options={[{value:"reduced",label:"Preparo com prazo reduzido"},{value:"extended",label:"Preparo com prazo maior"},{value:"last_route",label:"Última rota confirmada"},{value:"pickup",label:"Retirada no balcão"}]}/>
+      <label>Vigência<select value={noticeMinutes} disabled={busy} onChange={event=>setNoticeMinutes(Number(event.target.value))}>{[10,15,30,60].filter(minutes=>minutes<=(noticeKind==="last_route"?15:noticeKind==="reduced"?30:60)).map(minutes=><option key={minutes} value={minutes}>{minutes} minutos</option>)}</select></label>
+      <div className={styles.noticePreview}><small>PRÉVIA</small>{previewNotice&&previewNotice.kind!=="return"?<><strong>{previewNotice.title}</strong><span>{previewNotice.description}</span></>:<span>A operação atual não permite este aviso.</span>}</div>
+      <div className={styles.noticePreview}><small>ESTADO EFETIVO</small><strong>{publishedNotice?.title??"Comunicação automática"}</strong><span>{publishedNotice?.description??"Sem aviso manual elegível."}</span>{liveSettings.operationalNotice&&liveSettings.operationalNotice.expiresAt>noticeNow&&<small>Válido até {new Date(liveSettings.operationalNotice.expiresAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"})}</small>}</div>
+      <div className={styles.noticeActions}><button type="button" disabled={busy||!!storeError||!previewNotice||previewNotice.kind==="return"} onClick={()=>void publishNotice()}>Publicar aviso</button><button type="button" disabled={busy||!!storeError||!liveSettings.operationalNotice} onClick={()=>void publishNotice(true)}>Restaurar automático</button></div>
+    </div>
+  </div>
   <div className={styles.r97SchedulePulse} role="status"><strong>Conferência da semana</strong><span>{DAYS.filter(({key})=>s.schedule[key].enabled).length} dia(s) com atendimento previsto · {s.exceptions.length} exceção(ões) cadastrada(s)</span><small>{scheduleDirty ? "Você está vendo alterações locais ainda não publicadas." : "Agenda exibida sincronizada com a configuração atual."}</small></div>
   {/* DFL-R98-MACRO-FINAL: atalho de padronizacao, altera apenas rascunho local. */}
   <div className={styles.r98ScheduleTools}>

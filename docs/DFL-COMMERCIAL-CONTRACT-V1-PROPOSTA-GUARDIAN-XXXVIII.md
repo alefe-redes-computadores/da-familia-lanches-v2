@@ -1,0 +1,19 @@
+# ONE DFL — contrato comercial versionado (proposta para coordenação, NÃO ATIVO)
+Data 10/12/2026 • Guardian XXXVIII • PR Site #30.
+Referência: mandato definitivo, seção 11. Contraparte Entregas PR #21 observada em e55676e280bc0b90f2b53becd500680a6fbbb3f2 (somente leitura). Os consumidores observados não declaram commercialVersion/changedFields. Não introduzir produtor ativo unilateralmente.
+
+## Negociação
+Preservar eventos order.created/order.updated, contato e Pix atuais até acordo explícito. Novo comando autenticado e versionado, desabilitado por padrão em ambos os lados até testes de compatibilidade. Entregas solicita; Site valida e grava; Entregas aplica projeção. IDs canônicos mapeados pelo vínculo existente, nunca inferidos de nome/telefone. Nenhum consentimento é inferido.
+
+## Envelope proposto
+- Comando: commandId, orderId, deliveryId, expectedCommercialVersion, operations [{field,op,value}], actor{id,role}, reason, correlationId. op=replace|clear, não tratar ausência como limpeza. Assinatura HMAC, anti-replay e fingerprint canônico; identidade técnica do sistema não substitui autorização de ator/papel.
+- Site: valida versão CAS, vínculo, autoridade, estado, tipo, catálogo/taxa/total/horário/pagamento. Persistência atômica de alteração + versão monotônica + inbox + auditoria protegida + outbox. Repetição idêntica recebe mesma prova; conflito retorna versão atual sem mutação.
+- Evento: order.commercial_updated (nome a confirmar), commercialVersion, changedFields/patch, snapshot final de campos permitidos, orderId/deliveryId, eventId, causationId, correlationId, occurredAt, versão do schema. Não reusar relógio de logística para comércio; atualização de Pix monotônica e separada.
+- Entregas aplica apenas campos explícitos e versão consecutiva; versão igual ACK idempotente; lacuna dispara reconciliação autorizada; sem sobrescrever override operacional nem nota interna. Confirmar readback do consumidor.
+- ACK: solicitado, validado, persistido no Site, outbox durável, aceito pelo receptor e projeção confirmada são estados distintos. Somente readback autenticado da versão/identidade comprova sincronização.
+
+## Aceitação obrigatória bilateral
+Campos permitidos por papel/estado, limpeza explícita, conflito, repetição, evento fora de ordem, lacuna, atraso, eco, pagamento monotônico, cálculo de taxa/total, rollback, acesso cruzado negado, dupla mensagem/pedido e isolamento de dados. Testes sintéticos antes de ativação. Não modificar infraestrutura compartilhada nem promover versão até compatibilidade de contrato demonstrada.
+
+## Situação
+Proposta não é implementação, ACK ou homologação. Nenhum endpoint ou evento genérico foi habilitado. Contato/Pix específicos existentes continuam independentes. Guardião MASTER deve coordenar a aprovação dos nomes, schema, allowlist e testes com executor Entregas; não abrir engenharia concorrente.

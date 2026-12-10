@@ -2,7 +2,9 @@ export type StoreMode="auto"|"force_open"|"force_closed"|"test_open"|"platforms_
 export type DayKey="sun"|"mon"|"tue"|"wed"|"thu"|"fri"|"sat";
 export type DaySchedule={enabled:boolean;open:string;close:string};
 export type StoreException={date:string;closed:boolean;open?:string;close?:string;label?:string};
-export type StoreSettings={mode:StoreMode;timezone:string;schedule:Record<DayKey,DaySchedule>;exceptions:StoreException[];testAllowedEmails:string[];platformReplyEnabled?:boolean;platformReplyDelaySeconds?:0|10|30};
+export type OperationalNoticeKind="reduced"|"extended"|"last_route"|"pickup";
+export type OperationalNotice={kind:OperationalNoticeKind;startsAt:number;expiresAt:number};
+export type StoreSettings={mode:StoreMode;timezone:string;schedule:Record<DayKey,DaySchedule>;exceptions:StoreException[];testAllowedEmails:string[];platformReplyEnabled?:boolean;platformReplyDelaySeconds?:0|10|30;operationalNotice?:OperationalNotice|null};
 
 export const DAYS:Array<{key:DayKey;label:string}>=[
  {key:"sun",label:"Domingo"},{key:"mon",label:"Segunda"},{key:"tue",label:"Terça"},
@@ -17,6 +19,28 @@ export const DEFAULT_STORE_SETTINGS:StoreSettings={mode:"auto",timezone:"America
 const time=(v:unknown):v is string=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const mins=(v:string)=>{const [h,m]=v.split(":").map(Number);return h*60+m};
 
+export function normalizeOperationalNotice(raw:unknown):OperationalNotice|null{
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const r=raw as Record<string,unknown>;
+ if(r.kind!=="reduced"&&r.kind!=="extended"&&r.kind!=="last_route"&&r.kind!=="pickup")return null;
+ if(typeof r.startsAt!=="number"||typeof r.expiresAt!=="number"||!Number.isSafeInteger(r.startsAt)||!Number.isSafeInteger(r.expiresAt)||r.startsAt<=0||r.expiresAt<=r.startsAt)return null;
+ const max=(r.kind==="last_route"?15:r.kind==="reduced"?30:60)*60000;
+ if(r.expiresAt-r.startsAt>max)return null;
+ return{kind:r.kind,startsAt:r.startsAt,expiresAt:r.expiresAt};
+}
+/** Fixed, non-commercial copy. Store state overrides editorial choices. */
+export function resolveOperationalNotice(status:{confirmed?:boolean;isOpen:boolean;mode?:string;source?:string;nextOpenLabel?:string;operationalNotice?:OperationalNotice|null},now=Date.now()){
+ if(status.confirmed!==true||status.mode==="test_open"||status.mode==="force_closed"||status.mode==="platforms_pickup_only")return null;
+ if(!status.isOpen)return status.source==="exception"||!status.nextOpenLabel?null:{kind:"return",title:"Próximo atendimento",description:`Abertura prevista ${status.nextOpenLabel}. Confira os horários disponíveis ao montar seu pedido.`};
+ const notice=normalizeOperationalNotice(status.operationalNotice);
+ if(!notice||now<notice.startsAt||now>=notice.expiresAt)return null;
+ switch(notice.kind){
+  case "last_route":return{kind:notice.kind,title:"Última rota de entregas",description:"A equipe confirmou a janela final de entregas. Confira a disponibilidade ao fazer seu pedido."};
+  case "reduced":return{kind:notice.kind,title:"Preparo com previsão reduzida",description:"A cozinha informou um prazo de preparo menor que o habitual. O tempo final depende do seu pedido."};
+  case "extended":return{kind:notice.kind,title:"Prazo de preparo maior",description:"A cozinha informou um prazo acima do habitual. Obrigado pela compreensão."};
+  case "pickup":return{kind:notice.kind,title:"Retirada no balcão",description:"Você também pode retirar seu pedido na loja, sem taxa de entrega."};
+ }
+}
 export function normalizeStoreSettings(raw:unknown):StoreSettings{
  const o=raw&&typeof raw==="object"?raw as Record<string,unknown>:{};
  const rs=o.schedule&&typeof o.schedule==="object"?o.schedule as Record<string,unknown>:{};
@@ -28,7 +52,7 @@ export function normalizeStoreSettings(raw:unknown):StoreSettings{
   return[{date:e.date,closed:e.closed===true,...(time(e.open)?{open:e.open}:{}),...(time(e.close)?{close:e.close}:{}),...(typeof e.label==="string"?{label:e.label.trim()}:{})}]}):[];
  const mode: StoreMode = o.mode==="force_open"||o.mode==="force_closed"||o.mode==="test_open"||o.mode==="platforms_pickup_only"||o.mode==="auto"?o.mode:(typeof o.isOpen==="boolean"?(o.isOpen?"force_open":"force_closed"):"auto");
  const testAllowedEmails=Array.isArray(o.testAllowedEmails)?[...new Set(o.testAllowedEmails.map(v=>String(v??"").trim().toLowerCase()).filter(v=>v&&v.includes("@")))]:[];
- return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails,platformReplyEnabled:o.platformReplyEnabled!==false,platformReplyDelaySeconds:o.platformReplyDelaySeconds===0||o.platformReplyDelaySeconds===30?o.platformReplyDelaySeconds:10};
+ return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails,platformReplyEnabled:o.platformReplyEnabled!==false,platformReplyDelaySeconds:o.platformReplyDelaySeconds===0||o.platformReplyDelaySeconds===30?o.platformReplyDelaySeconds:10,...(o.operationalNotice!==undefined?{operationalNotice:normalizeOperationalNotice(o.operationalNotice)}:{})};
 }
 function parts(date:Date,tz:string){const f=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const p=Object.fromEntries(f.formatToParts(date).map(x=>[x.type,x.value]));const map:Record<string,DayKey>={Sun:"sun",Mon:"mon",Tue:"tue",Wed:"wed",Thu:"thu",Fri:"fri",Sat:"sat"};
