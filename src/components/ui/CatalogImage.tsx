@@ -8,6 +8,7 @@ import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 type Props = {
   src: string;
   alt: string;
+  fallbackSrc?: string;
   className?: string;
   sizes: string;
   priority?: boolean;
@@ -18,6 +19,7 @@ type Props = {
 export function CatalogImage({
   src,
   alt,
+  fallbackSrc,
   className,
   sizes,
   priority = false,
@@ -28,16 +30,20 @@ export function CatalogImage({
   const backup = legacyMediaBackup(source);
   const preferred = resilientMediaSource(backup);
   const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source) || preferred !== source;
-  const candidates = cdnReadCandidates(mediaFallbacks(preferred,backup,source), backup);
+  const originalCandidates = cdnReadCandidates(mediaFallbacks(preferred,backup,source), backup);
+  const fallback=String(fallbackSrc||"").trim();
+  const fallbackBackup=legacyMediaBackup(fallback);
+  const candidates = [...new Set([...originalCandidates,...(fallback?cdnReadCandidates(mediaFallbacks(resilientMediaSource(fallbackBackup),fallbackBackup,fallback),fallbackBackup):[])])];
+  const sourceKey=source+"|"+fallback;
   const [failedSource,setFailedSource] = useState({source:"",step:0});
-  const step = failedSource.source === source ? Math.min(failedSource.step,candidates.length-1) : 0;
+  const step = failedSource.source === sourceKey ? Math.min(failedSource.step,candidates.length-1) : 0;
   const displaySource = candidates[step];
   if (!source) return null;
 
   return (
     <Image
       src={displaySource}
-      onError={() => { if (step+1 < candidates.length) setFailedSource({source,step:step+1}); }}
+      onError={() => { if (step+1 < candidates.length) setFailedSource({source:sourceKey,step:step+1}); }}
       alt={alt}
       className={className}
       width={720}

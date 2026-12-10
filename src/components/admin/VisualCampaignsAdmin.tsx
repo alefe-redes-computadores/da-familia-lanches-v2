@@ -7,7 +7,7 @@ import { prepareCampaignBanner } from "@/lib/campaignImageClient";
 import {
   DEFAULT_VISUAL_CAMPAIGNS, SCOPE_OPTIONS, brazilDate, campaignStatusLabel, chooseVisualCampaign,
   colorContrast, isDateISO, normalizeCampaignList, normalizeVisualCampaign,
-  type CampaignPalette, type CampaignScope, type VisualCampaign
+  type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant
 } from "@/lib/visualCampaigns";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
 import styles from "./VisualCampaignsAdmin.module.css";
@@ -55,7 +55,7 @@ function ColorDialog({name,value,onPick,onClose}:{name:string;value:string;onPic
   </div>
  </div>;
 }
-const cloneCampaign=(source:VisualCampaign,nonce:number):VisualCampaign=>({...source,id:`campanha-${nonce}`,name:`Cópia de ${source.name}`,publicName:`${source.publicName} — CÓPIA`,status:"draft",priority:Math.max(0,source.priority-1),palette:{...source.palette},scopes:[...source.scopes],offerProductIds:[],exclusiveShowcase:false,bannerDesktop:"",bannerMobile:"",requiredOfferName:"",requiredOfferPrice:null});
+const cloneCampaign=(source:VisualCampaign,nonce:number):VisualCampaign=>({...source,id:`campanha-${nonce}`,name:`Cópia de ${source.name}`,publicName:`${source.publicName} — CÓPIA`,status:"draft",priority:Math.max(0,source.priority-1),palette:{...source.palette},scopes:[...source.scopes],offerProductIds:[],showcaseVariants:(source.showcaseVariants??[]).map(v=>({...v,enabled:false})),exclusiveShowcase:false,bannerDesktop:"",bannerMobile:"",requiredOfferName:"",requiredOfferPrice:null});
 
 export function VisualCampaignsAdmin(){
  const { products:catalogProducts, source:catalogSource } = useCatalog();
@@ -173,6 +173,33 @@ export function VisualCampaignsAdmin(){
        {catalogOffers.map(product=><label key={product.id}><input type="checkbox" disabled={!selected.offerProductIds.includes(product.id)&&selected.offerProductIds.length>=12} checked={selected.offerProductIds.includes(product.id)} onChange={e=>patch({offerProductIds:e.target.checked?[...selected.offerProductIds,product.id]:selected.offerProductIds.filter(id=>id!==product.id)})}/><span><strong>{product.name}</strong><small>{product.id} · R$ {product.price.toFixed(2).replace(".",",")}</small></span></label>)}
      </div>}
      <small className={styles.scopeDisclaimer}>Ao desativar a campanha, os itens voltam automaticamente para as seções normais do catálogo. A busca nunca é filtrada.</small>
+   </div>
+   <div className={styles.section}>
+     <div><strong>Variações de vitrine por produto</strong><small>Somente apresentação. Use mídia aprovada sem preço/texto gravado ou informe o preço correspondente à arte. As regras valem somente durante esta campanha e não mudam o catálogo.</small></div>
+     <button type="button" className={styles.advancedToggle} disabled={!loaded||busy||catalogSource!=="hybrid"||(selected.showcaseVariants?.length??0)>=12||!catalogProducts.length} onClick={()=>{const product=catalogProducts[0];if(!product)return;const end=new Date(selected.endsOn+"T12:00:00Z");end.setUTCDate(end.getUTCDate()+1);patch({showcaseVariants:[...(selected.showcaseVariants??[]),{id:"var-"+Date.now(),productId:product.id,name:"Nova variação",title:"",subtitle:"",enabled:false,priority:0,startsOn:selected.startsOn,endsBefore:end.toISOString().slice(0,10),weekdays:[],specialDates:[],images:[],rotation:"manual",expectedPrice:null}]})}}>+ Nova variação</button>
+     {(selected.showcaseVariants??[]).map((variant,index)=>{
+       const update=(value:Partial<ShowcaseVariant>)=>patch({showcaseVariants:(selected.showcaseVariants??[]).map((v,i)=>i===index?{...v,...value}:v)});
+       const product=catalogProducts.find(p=>p.id===variant.productId);
+       const projection=product?resolveShowcaseVariant({...selected,status:"active",showcaseVariants:[{...variant,enabled:true}]},product,variant.startsOn):null;
+       return <div key={variant.id} className={styles.variantEditor}>
+         <label>Ativar nesta campanha <input type="checkbox" checked={variant.enabled} onChange={e=>update({enabled:e.target.checked})}/></label>
+         <label>Nome interno<input value={variant.name} maxLength={90} onChange={e=>update({name:e.target.value})}/></label>
+         <label>Produto<select value={variant.productId} onChange={e=>update({productId:e.target.value})}>{!product&&<option value={variant.productId}>Produto não localizado</option>}{catalogProducts.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+         <label>Chamada<input value={variant.title} maxLength={90} onChange={e=>update({title:e.target.value})}/></label>
+         <label>Texto de apoio<input value={variant.subtitle} maxLength={140} onChange={e=>update({subtitle:e.target.value})}/></label>
+         <label>Início (inclusive)<input type="date" value={variant.startsOn} onChange={e=>update({startsOn:e.target.value})}/></label>
+         <label>Fim (exclusivo)<input type="date" value={variant.endsBefore} onChange={e=>update({endsBefore:e.target.value})}/></label>
+         <label>Prioridade<input type="number" min={0} max={999} value={variant.priority} onChange={e=>update({priority:Number(e.target.value)})}/></label>
+         <div className={styles.variantWide}><strong>Dias da semana (vazio = todo o período, se não houver datas especiais)</strong><div className={styles.variantDays}>{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((day,n)=><button key={day} type="button" aria-pressed={variant.weekdays.includes(n)} onClick={()=>update({weekdays:variant.weekdays.includes(n)?variant.weekdays.filter(d=>d!==n):[...variant.weekdays,n]})}>{day}</button>)}</div></div>
+         <label className={styles.variantWide}>Datas especiais / feriados (AAAA-MM-DD, uma por linha)<textarea rows={2} defaultValue={variant.specialDates.join("\n")} onBlur={e=>update({specialDates:e.target.value.split(/\s+/).filter(Boolean)})}/></label>
+         <label className={styles.variantWide}>Até 4 referências de mídia aprovadas (uma por linha; primeira = manual)<textarea rows={3} defaultValue={variant.images.join("\n")} onBlur={e=>update({images:e.target.value.split(/\s+/).filter(Boolean)})}/></label>
+         <label>Seleção de imagem<select value={variant.rotation} onChange={e=>update({rotation:e.target.value==="daily"?"daily":"manual"})}><option value="manual">Primeira imagem</option><option value="daily">Rotação diária</option></select></label>
+         <label>Preço gravado na arte (opcional)<input type="number" min={0} step=".01" value={variant.expectedPrice??""} onChange={e=>update({expectedPrice:e.target.value===""?null:Number(e.target.value)})}/></label>
+         <div className={styles.variantPreview}><small>Prévia mobile · catálogo original preservado</small>{(variant.images[0]||product?.image)&&<img src={variant.images[0]||product?.image} alt={product?.name||"Produto"} onError={e=>{if(product?.image&&e.currentTarget.getAttribute("src")!==product.image)e.currentTarget.src=product.image;else e.currentTarget.hidden=true}}/>}<strong>{product?.name||"Produto não localizado"}</strong><span>{variant.title}</span><small>{variant.subtitle}</small><b>{product?"R$ "+product.price.toFixed(2).replace(".",","):"—"}</b><small>{projection?"Elegível na data inicial":"Verifique período, dias e preço para ativação"}</small></div>
+         <button type="button" disabled={(selected.showcaseVariants?.length??0)>=12} onClick={()=>patch({showcaseVariants:[...(selected.showcaseVariants??[]),{...variant,id:"var-"+Date.now(),enabled:false,name:"Cópia de "+variant.name}]})}>Duplicar (desativada)</button>
+         <button type="button" onClick={()=>update({enabled:false})}>Restaurar apresentação padrão</button>
+       </div>;
+     })}
    </div>
    {selected.requiredOfferName&&<p className={styles.notice}>Banner protegido por oferta: só será exibido quando {selected.requiredOfferName} estiver disponível pelo preço de {selected.requiredOfferPrice!=null?`R$ ${selected.requiredOfferPrice.toFixed(2).replace(".",",")}`:"catálogo"}. Não altera o preço no checkout.</p>}
    <div className={styles.section}><div><strong>Paleta dos detalhes promocionais</strong><small>Fundo/superfície/texto definem apenas a prévia e os elementos da campanha; nunca substituem o fundo nem o texto do site. Personalize etiqueta e destaque sem afetar os cards.</small></div>

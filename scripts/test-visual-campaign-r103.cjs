@@ -20,6 +20,28 @@ check('Nao permite URL de clique externa, esquema inseguro ou API',()=>{for(cons
 check('Contraste minimo e configuracao estrita',()=>{assert(colorContrast('#FACC15','#0B0B0D')>4.5);assert.throws(()=>normalizeCampaignList([{...presets[0],palette:{...presets[0].palette,buttonText:'#FACC15'}}]));assert.throws(()=>normalizeCampaignList([{...presets[0],palette:{...presets[0].palette,button:'red'}}]))});
 check('Nao permite datas invalidas ou inversas',()=>{for(const dates of [{startsOn:'2026-11-31'},{endsOn:'2026-10-01'}])assert.throws(()=>normalizeCampaignList([{...presets[0],...dates}]))});
 check('Sem duplicacao de campanhas',()=>assert.throws(()=>normalizeCampaignList([presets[0],presets[0]])));
+check('Variação por ID, calendário, prioridade, preço e expiração exclusivos',()=>{
+ const c={...presets[0],status:'active',startsOn:'2026-12-01',endsOn:'2026-12-31'};
+ const base={id:'var-base',productId:'combo-real',name:'Padrão',title:'Chamada',subtitle:'',enabled:true,priority:1,startsOn:'2026-12-01',endsBefore:'2026-12-31',weekdays:[],specialDates:[],images:['/img/campaign/a.webp','/img/campaign/b.webp'],rotation:'daily',expectedPrice:49.99};
+ const weekly={...base,id:'var-weekly',weekdays:[4],priority:999};
+ const special={...base,id:'var-special',specialDates:['2026-12-10'],priority:0};
+ const {resolveShowcaseVariant}=mod.exports;
+ const product={id:'combo-real',price:49.99,disponivel:true};
+ const normalized=normalizeCampaignList([{...c,showcaseVariants:[weekly,special]}])[0];
+ assert.equal(resolveShowcaseVariant(normalized,product,'2026-12-10').id,'var-special');
+ assert.equal(resolveShowcaseVariant(normalized,product,'2026-12-17').id,'var-weekly');
+ assert.equal(resolveShowcaseVariant(normalized,product,'2026-12-18'),null);
+ const defaulted=normalizeCampaignList([{...c,showcaseVariants:[base]}])[0];
+ assert.notEqual(resolveShowcaseVariant(defaulted,product,'2026-12-10').image,resolveShowcaseVariant(defaulted,product,'2026-12-11').image);
+ assert.deepEqual(resolveShowcaseVariant(defaulted,product,'2026-12-10'),resolveShowcaseVariant(defaulted,product,'2026-12-10'));
+ assert.equal(resolveShowcaseVariant(defaulted,{...product,price:50},'2026-12-10'),null);
+ assert.equal(resolveShowcaseVariant(defaulted,{...product,id:'another'},'2026-12-10'),null);
+ assert.equal(resolveShowcaseVariant(defaulted,{...product,disponivel:false},'2026-12-10'),null);
+ assert.equal(resolveShowcaseVariant(defaulted,product,'2026-12-31'),null);
+ assert.equal(resolveShowcaseVariant({...defaulted,status:'paused'},product,'2026-12-10'),null);
+ assert.throws(()=>normalizeCampaignList([{...c,showcaseVariants:[{...base,endsBefore:base.startsOn}]}]));
+ assert.throws(()=>normalizeCampaignList([{...c,showcaseVariants:[{...base,images:['https://evil.example/x.webp']}]}]));
+});
 const read=p=>fs.readFileSync(p,'utf8');
 const admin=read('src/app/api/admin/visual-campaigns/route.ts');
 const upload=read('src/app/api/admin/visual-campaign-image/route.ts');
