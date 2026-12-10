@@ -46,6 +46,27 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(next.nextOpenLabel,"quinta às 18:00");
  const exception=store.normalizeStoreSettings({...base,exceptions:[{date:"2026-12-07",closed:false,open:"18:00",close:"22:00"}]});
  assert.equal(store.evaluateStoreStatus(exception,sundayAfter).nextOpenLabel,"amanhã às 18:00");
+ // Real agenda precedence, allowed editorial overrides, expiry, and commit-time eligibility.
+ const editorial={kind:"last_route",startsAt:now,expiresAt:now+600000,mode:"auto",title:"Janela final de entregas confirmada",support:"Aqui o sabor é de casa.",image:"/img/campaign/neutral.webp",neutralImageApproved:true};
+ const edited=store.resolveOperationalNotice({...open,operationalNotice:editorial},now);
+ assert.equal(edited.title,editorial.title);assert.equal(edited.image,editorial.image);assert.match(edited.description,/confirmou/);
+ const unsafe=store.resolveOperationalNotice({...open,operationalNotice:{...editorial,title:"Entrega grátis em 5 minutos",support:"Entrega garantida",neutralImageApproved:false}},now);
+ assert.equal(unsafe.title,"Última rota de entregas");assert.equal(unsafe.support,undefined);assert.equal(unsafe.image,undefined);
+ assert.equal(store.resolveOperationalNotice({...open,mode:"force_open",operationalNotice:editorial},now),null);
+ const closedException=store.normalizeStoreSettings({...base,exceptions:[{date:"2026-12-10",closed:true},{date:"2026-12-11",closed:false,open:"17:30",close:"23:00"}]});
+ const closedStatus=store.evaluateStoreStatus(closedException,new Date(now));
+ assert.equal(store.resolveOperationalNotice({...closedStatus,confirmed:true,operationalNotice:editorial},now).kind,"return");
+ assert.match(store.resolveOperationalNotice({...closedStatus,confirmed:true,operationalNotice:editorial},now).description,/amanhã às 17:30/);
+ assert.equal(store.prepareOperationalNotice(closedException,{kind:"last_route",minutes:15},now),null);
+ assert.equal(store.prepareOperationalNotice(closedException,{kind:"return",minutes:15,title:"Nosso próximo expediente"},now).title,"Nosso próximo expediente");
+ assert.equal(store.prepareOperationalNotice(base,{kind:"last_route",minutes:16},now),null);
+ assert.equal(store.prepareOperationalNotice(base,{kind:"neutral",minutes:15},now).kind,"neutral");
+ const later=Date.parse("2026-12-11T02:50:00Z");
+ assert.equal(store.resolveOperationalNotice({...open,publicSchedule:{schedule:base.schedule,exceptions:base.exceptions,timezone:base.timezone},operationalNotice:{kind:"last_route",startsAt:later-60000,expiresAt:later+600000}},later).kind,"return");
+ const blockedDates=Array.from({length:14},(_,i)=>{const d=new Date("2026-12-10T12:00:00Z");d.setUTCDate(d.getUTCDate()+i);return {date:d.toISOString().slice(0,10),closed:true}});
+ const extendedClosure=store.evaluateStoreStatus(store.normalizeStoreSettings({...base,exceptions:blockedDates}),new Date(now));assert.match(extendedClosure.nextOpenLabel,/\d{2}\/\d{2}/);
+ assert.match(read("src/components/admin/StoreOperationAdmin.tsx"),/await runTransaction\(db,async tx/);assert.match(read("src/app/api/admin/media/route.ts"),/operationalImage/);
+ assert.match(read("src/components/layout/Footer.tsx"),/BUSINESS_CONTACT\.instagramUrl/);assert.match(read("src/components/ui/OperationalNoticeArt.tsx"),/if\(step>=candidates.length\)return null/);
  const customerHook=read("src/hooks/useCustomerOrders.ts");assert.match(customerHook,/activeStale:true/);assert.match(customerHook,/preserveCursor/);assert.match(customerHook,/current\.generation\+\+/);
  assert.match(orders,/Última posição registrada/);assert.match(customerHook,/page.some\(/);assert.match(customerHook,/historyRefreshPending/);
  const lockModule=load("src/lib/commerceScrollLock.ts",{});const doc={body:{style:{overflow:"auto"}}};

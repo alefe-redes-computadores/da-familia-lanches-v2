@@ -19,7 +19,7 @@ export type ShopStatus = {
   mode?: string;
   source?: string;
   operationalNotice?:OperationalNotice|null;
-  publicSchedule?: Pick<StoreSettings,"schedule"|"exceptions">;
+  publicSchedule?: Pick<StoreSettings,"schedule"|"exceptions">&{timezone?:string};
 };
 
 type StoreSnapshot = {
@@ -78,7 +78,7 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
 
 export async function getEffectiveShopStatus(): Promise<ShopStatus> {
   const { settings,verified } = await readStoreSettings(false);
-  return {...evaluateStoreStatus(settings),confirmed:verified===true,...(verified?{operationalNotice:settings.operationalNotice??null,publicSchedule:{schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
+  return {...evaluateStoreStatus(settings),confirmed:verified===true,...(verified?{operationalNotice:settings.operationalNotice??null,publicSchedule:{timezone:settings.timezone,schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
 }
 
 /**
