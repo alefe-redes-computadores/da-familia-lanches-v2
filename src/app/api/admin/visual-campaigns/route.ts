@@ -25,7 +25,7 @@ async function authenticate(request:NextRequest) {
 export async function GET(request:NextRequest) {
   try {
     if(!await authenticate(request))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
-    const [snap,history]=await Promise.all([adminDb.doc("settings/visualCampaigns").get(),adminDb.doc(CAMPAIGN_HISTORY_DOC).get()]);
+    const [snap,history]=await adminDb.runTransaction(async tx=>Promise.all([tx.get(adminDb.doc("settings/visualCampaigns")),tx.get(adminDb.doc(CAMPAIGN_HISTORY_DOC))]));
     const items=normalizeCampaignList(snap.exists?snap.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
     const previous=history.exists?normalizeCampaignList(history.data()?.items):null;
     return NextResponse.json({ok:true,items,revision:revision(items,snap.data()?.revision),previous,configured:snap.exists},{headers:noStore});

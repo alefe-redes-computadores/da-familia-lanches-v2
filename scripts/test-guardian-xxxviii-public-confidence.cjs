@@ -111,7 +111,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  const crypto=require("node:crypto"),dbData=new Map(),historyKey=revisionPolicy.CAMPAIGN_HISTORY_DOC,settingsKey="settings/visualCampaigns";
  let writes=0,retireCalls=0,cacheFailure=false,transactionFailure=false;
  const snapshot=key=>({exists:dbData.has(key),data:()=>dbData.has(key)?JSON.parse(JSON.stringify(dbData.get(key))):undefined});
- const adminDb={doc:key=>({key,get:async()=>snapshot(key)}),runTransaction:async work=>{const staged=[];const tx={get:async ref=>snapshot(ref.key),set:(ref,value,options)=>staged.push([ref.key,value,options])};const result=await work(tx);if(transactionFailure)throw Error("OFFLINE");for(const [key,value,options] of staged){dbData.set(key,JSON.parse(JSON.stringify(options?.merge?{...dbData.get(key),...value}:value)));writes++;}return result}};
+ const adminDb={doc:key=>({key,get:async()=>snapshot(key)}),runTransaction:async work=>{const staged=[];let queued=0;const tx={get:async ref=>snapshot(ref.key),set:(ref,value,options)=>staged.push([ref.key,value,options]),queue:()=>queued++};const result=await work(tx);if(transactionFailure)throw Error("OFFLINE");for(const [key,value,options] of staged){dbData.set(key,JSON.parse(JSON.stringify(options?.merge?{...dbData.get(key),...value}:value)));writes++;}retireCalls+=queued;return result}};
  const route=load("src/app/api/admin/visual-campaigns/route.ts",{
  "next/server":{NextResponse:{json:(body,opts={})=>({body,status:opts.status??200,headers:opts.headers})}},
  "node:crypto":crypto,"next/cache":{revalidateTag:()=>{if(cacheFailure)throw Error("CACHE_OFFLINE")}},
@@ -120,7 +120,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},
  "@/lib/visualCampaigns":visual,"@/lib/campaignRevision":revisionPolicy,
  "@/lib/mediaRetirement":{campaignRetirement:()=>[]},
- "@/lib/integration/server/mediaRetirementQueue":{queueMediaRetirement:()=>{retireCalls++}}
+ "@/lib/integration/server/mediaRetirementQueue":{queueMediaRetirement:(_db,tx)=>tx.queue()}
  });
  const req=(body,token="admin")=>({headers:{get:key=>key==="authorization"?"Bearer "+token:null},text:async()=>JSON.stringify(body)});
  const boot=await route.GET(req({}));assert.equal(boot.status,200);assert.equal(boot.body.previous,null);

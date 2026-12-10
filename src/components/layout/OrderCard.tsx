@@ -534,7 +534,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <b>{paymentLabel(pedido.metodoPagamento)}</b>
                 <span className={styles.paymentState} data-confirmed={pixPaid(pedido)&&statusAtual!=="Cancelado"}>{paymentState}</span>
                 <strong>{formatBRL(total)}</strong>
-                {pixPaid(pedido)&&statusAtual!=="Cancelado"&&<small>Recebimento confirmado; valor recebido não informado separadamente.</small>}
+                {isPixOrder(pedido)&&pixPaid(pedido)&&typeof pedido.dflPixConfirmationAt==="string"&&Number.isFinite(Date.parse(pedido.dflPixConfirmationAt))&&<small>Pix confirmado em {new Date(pedido.dflPixConfirmationAt).toLocaleString("pt-BR")}{pedido.dflPixConfirmationSource==="dfl_entregas"?" · DFL Entregas":pedido.dflPixConfirmationSource==="dfl_site"?" · DFL Site":""}</small>}
                 {inspector && (
                   <div className={styles.paymentBreakdown}>
                     {Number.isFinite(Number(pedido.subtotal)) && Number(pedido.subtotal) > 0 &&
