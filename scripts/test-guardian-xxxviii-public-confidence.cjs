@@ -93,5 +93,17 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(draftModule.migrateGuestCheckoutDraft("accountB",true),"unavailable");
  assert.match(checkout,/CheckoutScoped key=/);assert.match(checkout,/migrateGuestCheckoutDraft\(currentUser.uid,true\)/);assert.doesNotMatch(checkout,/clearCheckoutDraft\(currentUser.uid\);\s*clearCheckoutDraft\(null\)/);
  assert.match(read("src/lib/orderRepository.ts"),/\(user\?\.uid\?\?null\)!==input.userId/);
+ const project=load("src/lib/publicOrderProjection.ts",{});
+ assert.equal(project.sitePublicStage("Pendente",true),"confirmed");assert.equal(project.sitePublicStage("Agendado",true),"scheduled_accepted");
+ assert.equal(project.publicOrderPresentation("delivered","pickup").title,"Pedido retirado");
+ assert.equal(project.publicOrderPresentation("ready","pickup").title,"Pronto para retirada");
+ assert.equal(project.publicOrderPresentation("next_stop","delivery",false).routeVisible,false);
+ assert.equal(project.publicOrderPresentation("next_stop","pickup",true).routeVisible,false);
+ assert.equal(project.isPublicRouteFresh(now-300000,false,now),true);assert.equal(project.isPublicRouteFresh(now-300001,false,now),false);assert.equal(project.isPublicRouteFresh(now+1,false,now),false);assert.equal(project.isPublicRouteFresh(now,true,now),false);
+ const activeBanner=read("src/components/ui/ActiveOrderBanner.tsx");assert.doesNotMatch(activeBanner,/statusProgress/);assert.match(activeBanner,/isPublicRouteFresh/);
+ const trackingUI=read("src/components/tracking/TrackingExperience.tsx");assert.match(trackingUI,/publicOrderPresentation/);assert.match(trackingUI,/pickup&&i===4/);
+ const delivery=load("src/lib/deliveryTracking.ts",{"@/lib/orderUtils":{normalizarStatus:s=>s||"Pendente"}});
+ assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"A equipe registrou uma ocorrência na entrega.");
+ assert.equal(delivery.paymentGuidance({metodoPagamento:"INTERNAL_PAYMENT"}),null);
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");
 })().catch(error=>{console.error(error);process.exitCode=1});

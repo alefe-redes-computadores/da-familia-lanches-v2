@@ -109,7 +109,7 @@ export function migrateGuestCheckoutDraft(uid:string,authorized=false):"imported
     const guestKey=storageKey(null),userKey=storageKey(uid);
     const raw=window.localStorage.getItem(guestKey);
     const serialized=JSON.stringify(guest);
-    if(!raw)return"unavailable";
+    if(!raw||JSON.stringify(JSON.parse(raw))!==serialized)return"unavailable";
     window.localStorage.setItem(userKey,serialized);
     // Only discard the source after exact readback; another tab's new draft wins.
     if(window.localStorage.getItem(userKey)!==serialized)return"unavailable";
