@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 
@@ -66,10 +67,15 @@ ok(
   "Admin não possui exatamente um listener operacional de pedidos",
 );
 
+// P0.6: o antigo limite total omitia pedidos reais. Preserva uma única
+// escuta filtrada por estados ativos e comprova paginação do bootstrap.
 ok(
-  orders.includes("limit("),
-  "limite da consulta operacional desapareceu",
+  /where\("status", "in", \[\.\.\.ACTIVE_QUERY_STATUSES\]\)/.test(orders) &&
+  !/limit\s*\(/.test(orders) &&
+  !orders.includes("collectionGroup("),
+  "fila deve abranger todos os ativos sem escuta global nem recorte silencioso",
 );
+execFileSync(process.execPath, ["scripts/test-guardian-xxxviii-orders.cjs"], {stdio:"inherit"});
 
 ok(
   page.includes('searchParams.get("order")'),
