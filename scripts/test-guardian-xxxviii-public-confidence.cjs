@@ -106,6 +106,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"A equipe registrou uma ocorrência na entrega.");
  assert.equal(delivery.paymentGuidance({metodoPagamento:"INTERNAL_PAYMENT"}),null);
  // Run the real Admin campaign route against an isolated transactional store.
+ {
  const visual=load("src/lib/visualCampaigns.ts",{});
  const revisionPolicy=load("src/lib/campaignRevision.ts",{"@/lib/visualCampaigns":visual});
  const crypto=require("node:crypto"),dbData=new Map(),historyKey=revisionPolicy.CAMPAIGN_HISTORY_DOC,settingsKey="settings/visualCampaigns";
@@ -134,5 +135,6 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  cacheFailure=true;const restored=await route.POST(req({items:baseItems,expectedRevision:first.body.revision}));assert.equal(restored.status,200);assert.equal(restored.body.cacheInvalidated,false);assert.notEqual(restored.body.revision,boot.body.revision);assert.equal(writes,4);assert.equal(retireCalls,1);
  const reread=await route.GET(req({}));assert.equal(reread.body.revision,restored.body.revision);assert.equal(reread.body.items[0].headline,baseItems[0].headline);assert.equal(reread.body.previous[0].headline,"Revisão sintética");
  const oversized=await route.POST(req({items:[],unused:"x".repeat(85001)}));assert.equal(oversized.status,413);assert.equal(writes,4);
+ }
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");
 })().catch(error=>{console.error(error);process.exitCode=1});
