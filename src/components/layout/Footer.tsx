@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, MessageCircle, Bike, Utensils, Instagram, ExternalLink } from "lucide-react";
+import { MapPin, MessageCircle, Bike, Utensils } from "lucide-react";
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import styles from "./Footer.module.css";
 
@@ -11,7 +11,7 @@ export function Footer() {
         <div className={styles.brand}><span>DA FAMÍLIA LANCHES</span><strong>Feito para matar a fome de verdade.</strong><p>{BUSINESS_CONTACT.address}</p></div>
         <nav className={styles.linkGroups} aria-label="Canais da Da Família Lanches"><section><h2>Atendimento</h2><div className={styles.links}>
           <a href={BUSINESS_CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer" data-brand="whatsapp"><MessageCircle size={18}/> WhatsApp</a>
-          </div></section><section><h2>Redes sociais</h2><div className={styles.links}><a href={BUSINESS_CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" data-brand="instagram"><Instagram size={18}/> Instagram</a></div></section><section><h2>Localização</h2><div className={styles.links}>
+          </div></section><section><h2>Redes sociais</h2><div className={styles.links}><a href={BUSINESS_CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" data-brand="instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> Instagram</a></div></section><section><h2>Localização</h2><div className={styles.links}>
           <a href="https://www.google.com/maps/search/?api=1&query=Da+Fam%C3%ADlia+Lanches+Patos+de+Minas" target="_blank" rel="noopener noreferrer"><MapPin size={18}/> Como chegar</a>
         </div></section><section><h2>Peça também pelos aplicativos</h2><div className={styles.links}>
           <a href="https://www.ifood.com.br/delivery/patos-de-minas-mg/da-familia-lanches-caramuru/9aadff75-b014-4e7f-a9b4-b3e478e38af8?UTM_Medium=share" target="_blank" rel="noopener noreferrer" data-brand="ifood"><Utensils size={18}/> iFood</a>
