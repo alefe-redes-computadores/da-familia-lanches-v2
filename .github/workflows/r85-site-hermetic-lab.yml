@@ -47,6 +47,7 @@ jobs:
           node scripts/test-infrastructure-evidence.cjs
           node scripts/test-reward-config-draft.cjs
           node scripts/test-customer-bounded-json.cjs
+          node scripts/test-guest-order-claims.cjs
           node scripts/test-dfl-infrastructure-r3.cjs
           node scripts/test-dfl-storage-resilience-r1.cjs
           node scripts/test-guardian-xxxviii-public-confidence.cjs

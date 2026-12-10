@@ -97,5 +97,7 @@ jobs:
         run: node scripts/test-dfl-legacy-media-r2.cjs
       - name: R3 Storage hardening - CDN, namespaces, inventory and backup envelope
         run: node scripts/test-dfl-infrastructure-r3.cjs
+      - name: Guardian XXXVIII - Vínculo privado de pedidos convidados
+        run: node scripts/test-guest-order-claims.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
