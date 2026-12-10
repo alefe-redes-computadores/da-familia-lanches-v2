@@ -153,7 +153,7 @@ function AdminPageContent() {
   const [optimisticStatuses, setOptimisticStatuses] = useState<Record<string, string>>({});
   const actionLocksRef = useRef<Set<string>>(new Set());
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [inspectorSelection,setInspectorSelection]=useState<{id:string;tab:OrderInspectorTab}>({id:"",tab:"resumo"});
+  const [inspectorSelection,setInspectorSelection]=useState<{id:string;tab:OrderInspectorTab;request:number}>({id:"",tab:"resumo",request:0});
   const [unreadStages, setUnreadStages] = useState({ cozinha: false, expedicao: false });
   const previousStageCounts = useRef<{ cozinha: number; expedicao: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -1210,7 +1210,7 @@ function AdminPageContent() {
                         selected={selectedOrderId === pedido.id}
                         updating={updatingOrderId === pedido.id}
                         density={queueDensity}
-                        onSelect={(requestedTab:OrderInspectorTab="resumo")=>{setInspectorSelection({id:String(pedido.id),tab:requestedTab});setSelectedOrderId(pedido.id)}}
+                        onSelect={(requestedTab:OrderInspectorTab="resumo")=>{setInspectorSelection(prev=>({id:String(pedido.id),tab:requestedTab,request:prev.request+1}));setSelectedOrderId(pedido.id)}}
                       />
                     ))
                   : <div className={styles.empty} data-tab={tab}>
@@ -1229,7 +1229,7 @@ function AdminPageContent() {
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
                     </div>
                     <OrderCard
-                      key={String(selectedOrder.id)+":"+(inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.tab:"resumo")}
+                      key={String(selectedOrder.id)+":"+(inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.request:0)}
                       initialTab={inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.tab:"resumo"}
                       pedido={selectedOrder}
                       updateStatus={updateStatus}

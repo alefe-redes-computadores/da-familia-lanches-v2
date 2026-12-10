@@ -108,7 +108,7 @@ export function VisualCampaignsAdmin(){
     if(!response.ok||!payload.ok||!payload.revision)throw Error(payload.error||"CAMPAIGN_SAVE_FAILED");
     const saved=normalizeCampaignList(payload.items);
     setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));
-    setSavedHash(JSON.stringify(saved));setItems(current=>JSON.stringify(prepareCampaignDraft(current))===JSON.stringify(safe)?saved:current);
+    setSavedHash(JSON.stringify(saved));setItems(current=>{try{return JSON.stringify(prepareCampaignDraft(current))===JSON.stringify(safe)?saved:current}catch{return current}});
     setNotice(payload.cacheInvalidated===false?"Configuração confirmada. A atualização da vitrine aguarda expiração do cache.":"Configuração confirmada na nuvem. A vitrine atualiza conforme seu cache; preços e pedidos não mudaram.");
   }catch{setNotice("Não foi possível confirmar o salvamento. Seu rascunho foi preservado; confira a versão antes de tentar novamente.");}
   finally{saving.current=false;setBusy(false)};
@@ -128,7 +128,7 @@ export function VisualCampaignsAdmin(){
   }catch(error){setNotice(`Falha no envio: ${error instanceof Error?error.message:"erro inesperado"}. O banner anterior foi preservado.`);}
   finally{setUploading(null)};
  };
- if(!selected)return <section className={styles.root}>Nenhuma campanha disponível.</section>;
+ if(!selected)return <section className={styles.root}><strong>Nenhuma campanha cadastrada.</strong>{loaded&&<><button type="button" className={styles.advancedToggle} onClick={()=>{setItems(normalizeCampaignList(DEFAULT_VISUAL_CAMPAIGNS));setSelectedId(DEFAULT_VISUAL_CAMPAIGNS[0].id)}}>Preparar modelos padrão</button>{previous&&<button type="button" className={styles.advancedToggle} onClick={()=>{setItems(previous);setSelectedId(previous[0]?.id||"")}}>Recuperar versão anterior</button>}</>}{notice&&<p role="status">{notice}</p>}</section>;
  const contrastOk=colorContrast(selected.palette.button,selected.palette.buttonText)>=4.5 && colorContrast(selected.palette.background,selected.palette.text)>=4.5 && colorContrast(selected.palette.badge,selected.palette.badgeText)>=4.5;
  const setPalette=(key:ColorKey,v:string)=>patch({palette:{...selected.palette,[key]:v}});
  const add=()=>{const copy=cloneCampaign(DEFAULT_VISUAL_CAMPAIGNS[0],Date.now());setItems(p=>[...p,copy]);setSelectedId(copy.id);setNotice("Nova campanha criada como rascunho. Envie sua arte e salve para publicar.")};

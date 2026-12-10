@@ -13,7 +13,7 @@ import { queueMediaRetirement } from "@/lib/integration/server/mediaRetirementQu
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const revision=(items:unknown)=>createHash("sha256").update(JSON.stringify(items)).digest("hex");
+const revision=(items:unknown,generation:unknown)=>createHash("sha256").update(JSON.stringify([typeof generation==="string"?generation:"",items])).digest("hex");
 const noStore={"Cache-Control":"no-store, private"};
 async function authenticate(request:NextRequest) {
   const bearer=request.headers.get("authorization")?.replace(/^Bearer\s+/i,"").trim() || "";
@@ -28,7 +28,7 @@ export async function GET(request:NextRequest) {
     const [snap,history]=await Promise.all([adminDb.doc("settings/visualCampaigns").get(),adminDb.doc(CAMPAIGN_HISTORY_DOC).get()]);
     const items=normalizeCampaignList(snap.exists?snap.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
     const previous=history.exists?normalizeCampaignList(history.data()?.items):null;
-    return NextResponse.json({ok:true,items,revision:revision(items),previous,configured:snap.exists},{headers:noStore});
+    return NextResponse.json({ok:true,items,revision:revision(items,snap.data()?.revision),previous,configured:snap.exists},{headers:noStore});
   }catch(error){console.error("[admin/visual-campaigns] read",error instanceof Error?error.name:"UNKNOWN");return NextResponse.json({ok:false,error:"CAMPAIGN_READ_FAILED"},{status:500,headers:noStore});}
 }
 export async function POST(request:NextRequest) {
@@ -45,7 +45,7 @@ export async function POST(request:NextRequest) {
     const result=await adminDb.runTransaction(async tx=>{
       const previous=await tx.get(ref);
       const prior=normalizeCampaignList(previous.exists?previous.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
-      const actual=revision(prior),next=revision(items);
+      const actual=revision(prior,previous.data()?.revision),generation=revision(items,actual),next=revision(items,generation);
       const decision=campaignRevisionPlan(prior,items,actual,data?.expectedRevision,typeof previous.data()?.revision==="string");
       if(decision==="invalid")throw Error("CAMPAIGN_REVISION_INVALID");
       if(decision==="conflict")return {conflict:true as const,revision:actual};
@@ -53,10 +53,11 @@ export async function POST(request:NextRequest) {
         const history=await tx.get(historyRef);
         return {conflict:false as const,revision:actual,previous:history.exists?normalizeCampaignList(history.data()?.items):null};
       }
-      // Atomic history, current settings and optional review-only media tombstones.
+      // The retained prior revision is still in use. Queue only media leaving both snapshots.
+      const retiredHistory=process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true"?await tx.get(historyRef):null;
       tx.set(historyRef,{items:prior,revision:actual,updatedAt:FieldValue.serverTimestamp()});
-      tx.set(ref,{schemaVersion:1,items,revision:next,updatedBy:user.uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-      if(process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true")queueMediaRetirement(adminDb,tx,campaignRetirement(prior,items));
+      tx.set(ref,{schemaVersion:1,items,revision:generation,updatedBy:user.uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      if(retiredHistory?.exists)queueMediaRetirement(adminDb,tx,campaignRetirement(retiredHistory.data()?.items,[...prior,...items]));
       return {conflict:false as const,revision:next,previous:prior};
     });
     if(result.conflict)return NextResponse.json({ok:false,error:"CAMPAIGN_REVISION_CONFLICT",revision:result.revision},{status:409,headers:noStore});

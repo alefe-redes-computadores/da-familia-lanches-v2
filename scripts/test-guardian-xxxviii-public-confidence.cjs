@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript");
 const read=p=>fs.readFileSync(p,"utf8");
-function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console,...(modules.window?{window:modules.window}:{})});return mod.exports;}
+function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console,Buffer,process:{env:{DFL_MEDIA_RETIREMENT_ENABLED:"true"}},...(modules.window?{window:modules.window}:{})});return mod.exports;}
 (async()=>{
  let fromCache=true,pending=false,fail=false,calls=0;
  const firestore={doc:(_db,...path)=>path.join("/"),getDoc:async(path)=>{calls++;if(fail)throw Error("OFFLINE");return{metadata:{fromCache,hasPendingWrites:pending},exists:()=>true,data:()=>path==="settings/commercial"?{freeDeliveryEnabled:true,globalMinimum:70}:{defaultFee:7}}}};
@@ -105,5 +105,34 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  const delivery=load("src/lib/deliveryTracking.ts",{"@/lib/orderUtils":{normalizarStatus:s=>s||"Pendente"}});
  assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"A equipe registrou uma ocorrência na entrega.");
  assert.equal(delivery.paymentGuidance({metodoPagamento:"INTERNAL_PAYMENT"}),null);
+ // Run the real Admin campaign route against an isolated transactional store.
+ const visual=load("src/lib/visualCampaigns.ts",{});
+ const revisionPolicy=load("src/lib/campaignRevision.ts",{"@/lib/visualCampaigns":visual});
+ const crypto=require("node:crypto"),dbData=new Map(),historyKey=revisionPolicy.CAMPAIGN_HISTORY_DOC,settingsKey="settings/visualCampaigns";
+ let writes=0,retireCalls=0,cacheFailure=false,transactionFailure=false;
+ const snapshot=key=>({exists:dbData.has(key),data:()=>dbData.has(key)?JSON.parse(JSON.stringify(dbData.get(key))):undefined});
+ const adminDb={doc:key=>({key,get:async()=>snapshot(key)}),runTransaction:async work=>{const staged=[];const tx={get:async ref=>snapshot(ref.key),set:(ref,value,options)=>staged.push([ref.key,value,options])};const result=await work(tx);if(transactionFailure)throw Error("OFFLINE");for(const [key,value,options] of staged){dbData.set(key,JSON.parse(JSON.stringify(options?.merge?{...dbData.get(key),...value}:value)));writes++;}return result}};
+ const route=load("src/app/api/admin/visual-campaigns/route.ts",{
+ "next/server":{NextResponse:{json:(body,opts={})=>({body,status:opts.status??200,headers:opts.headers})}},
+ "node:crypto":crypto,"next/cache":{revalidateTag:()=>{if(cacheFailure)throw Error("CACHE_OFFLINE")}},
+ "firebase-admin/firestore":{FieldValue:{serverTimestamp:()=>1}},
+ "@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async token=>({uid:"operator",email:token==="admin"?"admin@example.invalid":"other@example.invalid"})}},
+ "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},
+ "@/lib/visualCampaigns":visual,"@/lib/campaignRevision":revisionPolicy,
+ "@/lib/mediaRetirement":{campaignRetirement:()=>[]},
+ "@/lib/integration/server/mediaRetirementQueue":{queueMediaRetirement:()=>{retireCalls++}}
+ });
+ const req=(body,token="admin")=>({headers:{get:key=>key==="authorization"?"Bearer "+token:null},text:async()=>JSON.stringify(body)});
+ const boot=await route.GET(req({}));assert.equal(boot.status,200);assert.equal(boot.body.previous,null);
+ const baseItems=boot.body.items,changed=baseItems.map((item,i)=>i===0?{...item,headline:"Revisão sintética"}:item);
+ const denied=await route.POST(req({items:changed,expectedRevision:boot.body.revision},"other"));assert.equal(denied.status,401);assert.equal(writes,0);
+ const first=await route.POST(req({items:changed,expectedRevision:boot.body.revision}));assert.equal(first.status,200);assert.equal(writes,2);assert.equal(first.body.previous[0].headline,baseItems[0].headline);
+ const same=await route.POST(req({items:changed,expectedRevision:boot.body.revision}));assert.equal(same.status,200);assert.equal(same.body.revision,first.body.revision);assert.equal(writes,2);
+ const stale=await route.POST(req({items:baseItems,expectedRevision:boot.body.revision}));assert.equal(stale.status,409);assert.equal(writes,2);
+ const legacy=await route.POST(req({items:baseItems}));assert.equal(legacy.status,409);assert.equal(writes,2);
+ transactionFailure=true;const failed=await route.POST(req({items:baseItems,expectedRevision:first.body.revision}));assert.equal(failed.status,500);assert.equal(writes,2);transactionFailure=false;
+ cacheFailure=true;const restored=await route.POST(req({items:baseItems,expectedRevision:first.body.revision}));assert.equal(restored.status,200);assert.equal(restored.body.cacheInvalidated,false);assert.notEqual(restored.body.revision,boot.body.revision);assert.equal(writes,4);assert.equal(retireCalls,1);
+ const reread=await route.GET(req({}));assert.equal(reread.body.revision,restored.body.revision);assert.equal(reread.body.items[0].headline,baseItems[0].headline);assert.equal(reread.body.previous[0].headline,"Revisão sintética");
+ const oversized=await route.POST(req({items:[],unused:"x".repeat(85001)}));assert.equal(oversized.status,413);assert.equal(writes,4);
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");
 })().catch(error=>{console.error(error);process.exitCode=1});
