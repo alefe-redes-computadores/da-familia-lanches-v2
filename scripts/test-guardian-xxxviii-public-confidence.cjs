@@ -79,7 +79,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  for(const [previous,incoming,expected] of [[12,11,"already_applied"],[12,12,"already_applied"],[12,13,"apply_explicit_patch"],[12,15,"reconcile_snapshot"]])assert.equal(contract.inspectCommercialProjectionCandidate(previous,incoming,true),expected);
  assert.equal(contract.inspectCommercialProjectionCandidate(12,13,false),"denied");
  const evidence={expectedVersion:13,identityMatches:true,siteVersion:13,outboxVersion:13,acceptedVersion:13};
- assert.equal(contract.commercialSyncStageCandidate(evidence),"receiver_accepted");assert.equal(contract.commercialSyncStageCandidate({...evidence,projectedVersion:13},"x"),"projection_confirmed");assert.equal(contract.commercialSyncStageCandidate({...evidence,projectedVersion:12}),"receiver_accepted");
+ assert.equal(contract.commercialSyncStageCandidate(evidence),"receiver_accepted");assert.equal(contract.commercialSyncStageCandidate({...evidence,projectedVersion:13}),"projection_confirmed");assert.equal(contract.commercialSyncStageCandidate({...evidence,projectedVersion:12}),"receiver_accepted");
  const cartMarkup=read("src/components/ui/CartModal.tsx");assert.ok(cartMarkup.indexOf('className={styles.summary}')<cartMarkup.indexOf('className={styles.loginCard}'));
  assert.match(cartMarkup,/<CartToast placement="cart"\/>/);
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");

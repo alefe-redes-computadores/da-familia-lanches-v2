@@ -89,8 +89,8 @@ function CommerceShell({ children }: Props) {
     if(isAdmin&&assistOpen)closeAssist();
   }, [isAdmin, activeModal, closeModal,assistOpen,closeAssist]);
 
-  // R107: cada camada gerencia sua própria rolagem (ModalBase, MobileDrawerMenu, DFLAssist).
-  // Evita locks aninhados com restauração de overflow fora de ordem ao navegar repetidamente.
+  // R107: cada camada possui token de rolagem compartilhado; AppShell não toma outro lock.
+  // A ordem de desmontagem não pode liberar uma janela ainda aberta.
 
   if (isAdmin) {
     return <div className={`${styles.shell} ${styles.adminShell}`}><main className={`${styles.main} ${styles.adminMain}`}>{children}</main></div>;
