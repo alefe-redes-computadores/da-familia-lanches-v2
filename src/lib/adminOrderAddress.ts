@@ -14,11 +14,13 @@ export function adminOrderAddress(orderValue: unknown) {
   const district=text(delivery.district,delivery.bairro,address.district,address.bairro,order.bairro);
   const complement=text(delivery.complement,delivery.complemento,address.complement,address.complemento,order.complemento);
   const reference=text(delivery.reference,delivery.referencia,address.reference,address.referencia,order.referencia);
+  const city=text(delivery.city,delivery.cidade,address.city,address.cidade,order.city,order.cidade);
+  const cep=text(delivery.cep,address.cep,order.cep);
   const legacy=text(order.endereco,order.address);
   const location=[street,number].filter(Boolean).join(street&&number?", ":"");
   const primary=[location,complement&&`(${complement})`,district&&`— ${district}`].filter(Boolean).join(" ");
   // Sem rua estruturada, endereço legado completo prevalece sobre bairro/número isolados.
   const summary=street ? (primary||legacy) : (legacy||primary);
   const full=[summary,reference&&`Ref.: ${reference}`].filter(Boolean).join(" · ");
-  return {street,number,district,complement,reference,summary,full};
+  return {street,number,district,complement,reference,city,cep,summary,full};
 }

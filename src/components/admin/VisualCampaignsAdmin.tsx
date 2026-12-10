@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { prepareCampaignDraft } from "@/lib/campaignRevision";
 import { auth } from "@/lib/firebase";
 import { useCatalog } from "@/hooks/useCatalog";
 import { prepareCampaignBanner } from "@/lib/campaignImageClient";
@@ -64,6 +65,11 @@ export function VisualCampaignsAdmin(){
  const [selectedId,setSelectedId]=useState(DEFAULT_VISUAL_CAMPAIGNS[0].id);
  const [loaded,setLoaded]=useState(false);
  const [savedHash,setSavedHash]=useState("");
+ const [revision,setRevision]=useState("");
+ const [previous,setPrevious]=useState<VisualCampaign[]|null>(null);
+ const [conflict,setConflict]=useState(false);
+ const [reloadEpoch,setReloadEpoch]=useState(0);
+ const saving=useRef(false);
  const [busy,setBusy]=useState(false);
  const [uploading,setUploading]=useState<"desktop"|"mobile"|null>(null);
  const [notice,setNotice]=useState("");
@@ -74,35 +80,38 @@ export function VisualCampaignsAdmin(){
  const selected=items.find(i=>i.id===selectedId)||items[0];
  const active=useMemo(()=>chooseVisualCampaign(items),[items]);
  const dirty=JSON.stringify(items)!==savedHash;
- const patch=(p:Partial<VisualCampaign>)=>setItems(prev=>prev.map(i=>i.id===selectedId?{...i,...p}:i));
+ const patch=(p:Partial<VisualCampaign>)=>{if(saving.current)return;setItems(prev=>prev.map(i=>i.id===selectedId?{...i,...p}:i))};
  useEffect(()=>{
   let mounted=true;
   const load=async()=>{
    try{
     await auth.authStateReady();const u=auth.currentUser;if(!u)throw Error("AUTH_REQUIRED");
     const token=await u.getIdToken();const response=await fetch("/api/admin/visual-campaigns",{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
-    const payload=await response.json() as {items?:unknown;ok?:boolean};
-    if(!response.ok||!payload.ok)throw Error("CAMPAIGN_READ_FAILED");
+    const payload=await response.json() as {items?:unknown;ok?:boolean;revision?:string;previous?:unknown};
+    if(!response.ok||!payload.ok||!payload.revision||!(/^[a-f0-9]{64}$/).test(payload.revision))throw Error("CAMPAIGN_READ_FAILED");
     const loadedItems=normalizeCampaignList(payload.items);
-    if(mounted){setItems(loadedItems);setSavedHash(JSON.stringify(loadedItems));setSelectedId(loadedItems[0]?.id||"");setLoaded(true);}
+    if(mounted){setItems(loadedItems);setSavedHash(JSON.stringify(loadedItems));setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));setSelectedId(loadedItems[0]?.id||"");setConflict(false);setLoaded(true);setNotice("");}
    }catch{if(mounted){setNotice("Não foi possível carregar as campanhas da nuvem. Publicação bloqueada; confira a conexão.");setLoaded(false);}}
   };
   void load();return()=>{mounted=false};
- },[]);
+ },[reloadEpoch]);
  const save=async()=>{
-  if(!loaded||busy)return;
-  setBusy(true);setNotice("");
+  if(!loaded||busy||saving.current||conflict||!revision)return;
+  saving.current=true;setBusy(true);setNotice("");
   try{
-    const safe=normalizeCampaignList(items);
+    const safe=prepareCampaignDraft(items);
     await auth.authStateReady();const u=auth.currentUser;if(!u)throw Error("AUTH_REQUIRED");
     const token=await u.getIdToken();
-    const response=await fetch("/api/admin/visual-campaigns",{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({items:safe})});
-    const payload=await response.json() as {ok?:boolean;error?:string};
-    if(!response.ok||!payload.ok)throw Error(payload.error||"CAMPAIGN_SAVE_FAILED");
-    setSavedHash(JSON.stringify(safe));
-    setNotice("Campanhas publicadas na nuvem. A vitrine pode usar cache por até 2 minutos; não altera preços nem pedidos.");
-  }catch(error){setNotice(`Não foi possível publicar: ${error instanceof Error?error.message:"erro inesperado"}. Nada foi gravado por este envio.`);}
-  finally{setBusy(false)};
+    const response=await fetch("/api/admin/visual-campaigns",{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({items:safe,expectedRevision:revision})});
+    const payload=await response.json() as {ok?:boolean;error?:string;revision?:string;items?:unknown;previous?:unknown;cacheInvalidated?:boolean};
+    if(response.status===409){setConflict(true);setNotice("Outra edição foi confirmada. Seu rascunho continua aqui; revise e recarregue antes de publicar.");return;}
+    if(!response.ok||!payload.ok||!payload.revision)throw Error(payload.error||"CAMPAIGN_SAVE_FAILED");
+    const saved=normalizeCampaignList(payload.items);
+    setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));
+    setSavedHash(JSON.stringify(saved));setItems(current=>JSON.stringify(prepareCampaignDraft(current))===JSON.stringify(safe)?saved:current);
+    setNotice(payload.cacheInvalidated===false?"Configuração confirmada. A atualização da vitrine aguarda expiração do cache.":"Configuração confirmada na nuvem. A vitrine atualiza conforme seu cache; preços e pedidos não mudaram.");
+  }catch{setNotice("Não foi possível confirmar o salvamento. Seu rascunho foi preservado; confira a versão antes de tentar novamente.");}
+  finally{saving.current=false;setBusy(false)};
  };
  const upload=async(file:File,variant:"desktop"|"mobile")=>{
   if(!selected||!loaded||uploading||busy)return;
@@ -192,8 +201,8 @@ export function VisualCampaignsAdmin(){
          <label>Fim (exclusivo)<input type="date" value={variant.endsBefore} onChange={e=>update({endsBefore:e.target.value})}/></label>
          <label>Prioridade<input type="number" min={0} max={999} value={variant.priority} onChange={e=>update({priority:Number(e.target.value)})}/></label>
          <div className={styles.variantWide}><strong>Dias da semana (vazio = todo o período, se não houver datas especiais)</strong><div className={styles.variantDays}>{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((day,n)=><button key={day} type="button" aria-pressed={variant.weekdays.includes(n)} onClick={()=>update({weekdays:variant.weekdays.includes(n)?variant.weekdays.filter(d=>d!==n):[...variant.weekdays,n]})}>{day}</button>)}</div></div>
-         <label className={styles.variantWide}>Datas especiais / feriados (AAAA-MM-DD, uma por linha)<textarea rows={2} defaultValue={variant.specialDates.join("\n")} onBlur={e=>update({specialDates:e.target.value.split(/\s+/).filter(Boolean)})}/></label>
-         <label className={styles.variantWide}>Até 4 referências de mídia aprovadas (uma por linha; primeira = manual)<textarea rows={3} defaultValue={variant.images.join("\n")} onBlur={e=>update({images:e.target.value.split(/\s+/).filter(Boolean)})}/></label>
+         <label className={styles.variantWide}>Datas especiais / feriados (AAAA-MM-DD, uma por linha)<textarea rows={2} value={variant.specialDates.join("\n")} onChange={e=>update({specialDates:e.target.value.split("\n")})}/></label>
+         <label className={styles.variantWide}>Até 4 referências de mídia aprovadas (uma por linha; primeira = manual)<textarea rows={3} value={variant.images.join("\n")} onChange={e=>update({images:e.target.value.split("\n")})}/></label>
          <label>Seleção de imagem<select value={variant.rotation} onChange={e=>update({rotation:e.target.value==="daily"?"daily":"manual"})}><option value="manual">Primeira imagem</option><option value="daily">Rotação diária</option></select></label>
          <label>Preço gravado na arte (opcional)<input type="number" min={0} step=".01" value={variant.expectedPrice??""} onChange={e=>update({expectedPrice:e.target.value===""?null:Number(e.target.value)})}/></label>
          <div className={styles.variantPreview}><small>Prévia mobile · catálogo original preservado</small>{previewImage&&<img src={previewImage} alt={product?.name||"Produto"} onError={e=>{if(product?.image&&e.currentTarget.getAttribute("src")!==product.image)e.currentTarget.src=product.image;else e.currentTarget.hidden=true}}/>}<strong>{product?.name||"Produto não localizado"}</strong><span>{variant.title}</span><small>{variant.subtitle}</small><b>{product?"R$ "+product.price.toFixed(2).replace(".",","):"—"}</b><small>{projection?"Elegível na data inicial":"Verifique período, dias e preço para ativação"}</small></div>
@@ -218,8 +227,10 @@ export function VisualCampaignsAdmin(){
      <label>Preço exigido (R$)<input type="number" min={0} step="0.01" value={selected.requiredOfferPrice??""} onChange={e=>patch({requiredOfferPrice:e.target.value===""?null:Number(e.target.value)})}/></label>
      <button type="button" className={styles.restore} onClick={()=>{const preset=DEFAULT_VISUAL_CAMPAIGNS.find(x=>x.id===selected.id);if(preset)patch({...preset,palette:{...preset.palette},scopes:[...preset.scopes]})}} disabled={!DEFAULT_VISUAL_CAMPAIGNS.some(x=>x.id===selected.id)}><RotateCcw size={16}/> Restaurar modelo original desta campanha</button>
    </div>}
+   {previous&&<section className={styles.section}><div><strong>Versão anterior</strong><small>Recupere como rascunho, confira a prévia e salve somente se desejar republicar. As imagens continuam referenciadas.</small></div><button type="button" className={styles.advancedToggle} disabled={busy||!loaded||conflict||dirty} onClick={()=>{setItems(previous);setSelectedId(previous[0]?.id||"");setNotice("Versão anterior carregada como rascunho. Nada foi publicado ainda.")}}><RotateCcw size={16}/> Recuperar versão anterior</button>{dirty&&<small>Salve ou descarte as alterações atuais antes de recuperar uma versão.</small>}</section>}
+   {conflict&&<div className={styles.section}><strong>Revisão necessária</strong><button type="button" className={styles.advancedToggle} disabled={busy} onClick={()=>{if(!window.confirm("Descartar o rascunho local e carregar a versão confirmada?"))return;setLoaded(false);setReloadEpoch(x=>x+1)}}>Descartar rascunho e recarregar</button></div>}
    {notice&&<p className={styles.notice} role="status">{notice}</p>}
-   <div className={styles.publishBar}><div><strong>{loaded?"Publicação segura":"Carregamento pendente"}</strong><small>{items.length} campanha(s) · nenhuma alteração em pedidos, preços ou regras comerciais</small></div><button type="button" disabled={!loaded||busy||!!uploading||!contrastOk||!isDateISO(selected.startsOn)||!isDateISO(selected.endsOn)||selected.endsOn<selected.startsOn} onClick={()=>void save()}><Save size={18}/>{busy?"Salvando na nuvem…":"Salvar e publicar"}</button></div>
+   <div className={styles.publishBar}><div><strong>{loaded?"Publicação segura":"Carregamento pendente"}</strong><small>{items.length} campanha(s) · nenhuma alteração em pedidos, preços ou regras comerciais</small></div><button type="button" disabled={!loaded||busy||conflict||!!uploading||!contrastOk||!isDateISO(selected.startsOn)||!isDateISO(selected.endsOn)||selected.endsOn<selected.startsOn} onClick={()=>void save()}><Save size={18}/>{busy?"Salvando na nuvem…":"Salvar e publicar"}</button></div>
    {datePicker&&<DateDialog key={`${datePicker}-${selectedId}`} value={selected[datePicker]} label={datePicker==="startsOn"?"Data de início":"Data de término"} onPick={v=>patch({[datePicker]:v})} onClose={()=>setDatePicker(null)}/>}
    {colorPicker&&<ColorDialog key={`${colorPicker}-${selectedId}`} name={COLOR_FIELDS.find(c=>c.key===colorPicker)?.title||"Cor"} value={selected.palette[colorPicker]} onPick={v=>setPalette(colorPicker,v)} onClose={()=>setColorPicker(null)}/>}
  </section>;

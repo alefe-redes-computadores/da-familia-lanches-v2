@@ -7,15 +7,34 @@ export function productRetirement(id:string,previous:unknown,next:unknown):Retir
  const old=keyOf(previous),current=keyOf(next);
  return old&&old!==current?[{key:old,referenceType:"product",referenceId:id}]:[];
 }
-export function campaignRetirement(previous:unknown,next:unknown):RetirementCandidate[]{
- if(!Array.isArray(previous)||!Array.isArray(next)||previous.length>100||next.length>100)return [];
- const read=(value:unknown)=>value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:null;
- const active=new Map<string,Record<string,unknown>>();
- for(const item of next){const r=read(item);if(r&&typeof r.id==="string")active.set(r.id,r)}
- const out:RetirementCandidate[]=[];
- for(const item of previous){const r=read(item);if(!r||typeof r.id!=="string"||!/^[a-z0-9][a-z0-9_-]{2,69}$/.test(r.id))continue;
-  const current=active.get(r.id);
-  for(const field of ["bannerDesktop","bannerMobile"]){const old=keyOf(r[field]),now=keyOf(current?.[field]);if(old&&old!==now)out.push({key:old,referenceType:"campaign",referenceId:r.id+":"+field})}
+/** Collect current references without treating paused/draft variants as unused. */
+export function campaignMediaReferences(raw:unknown):{references:string[];complete:boolean}{
+ const references:string[]=[];
+ if(!Array.isArray(raw)||raw.length>100)return{references,complete:false};
+ let complete=true;
+ const read=(v:unknown)=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
+ for(const item of raw){
+  const r=read(item);if(!r||typeof r.id!=="string"){complete=false;continue;}
+  for(const field of ["bannerDesktop","bannerMobile"]){const value=r[field];if(typeof value==="string"&&value)references.push(value);else if(value!=null&&typeof value!=="string")complete=false;}
+  if(r.showcaseVariants===undefined)continue;
+  if(!Array.isArray(r.showcaseVariants)||r.showcaseVariants.length>12){complete=false;continue;}
+  for(const variant of r.showcaseVariants){
+   const v=read(variant);
+   if(!v||!Array.isArray(v.images)||v.images.length>4){complete=false;continue;}
+   for(const image of v.images){if(typeof image==="string"&&image)references.push(image);else complete=false;}
+  }
  }
- return out;
+ return{references,complete};
+}
+export function campaignRetirement(previous:unknown,next:unknown):RetirementCandidate[]{
+ const prior=campaignMediaReferences(previous),current=campaignMediaReferences(next);
+ if(!prior.complete||!current.complete)return[];
+ const nextKeys=new Set(current.references.map(keyOf).filter(Boolean));
+ const out:RetirementCandidate[]=[];
+ for(const item of previous as Record<string,unknown>[]){
+  if(typeof item.id!=="string"||!/^[a-z0-9][a-z0-9_-]{2,69}$/.test(item.id))continue;
+  const refs=campaignMediaReferences([item]);
+  for(const ref of refs.references){const key=keyOf(ref);if(key&&!nextKeys.has(key))out.push({key,referenceType:"campaign",referenceId:item.id});}
+ }
+ return [...new Map(out.map(c=>[c.key,c])).values()];
 }

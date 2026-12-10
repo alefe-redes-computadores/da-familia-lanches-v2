@@ -42,6 +42,7 @@ for(const count of [1,3,4,20]){
 assert.match(modal,/trackingKey:order.trackingKey/);
 assert.doesNotMatch(modal,/statusProgress\(/);
 assert.match(card,/generalNote/);assert.match(card,/notedItems/);assert.match(card,/Recebimento não confirmado/);
+assert.match(card,/Ver observação geral/);assert.match(card,/toggleDetails\("itens"\)/);assert.match(card,/Concluir retirada/);assert.match(card,/addressFields/);assert.match(page,/initialTab=\{inspectorSelection/);
 assert.match(page,/setScheduledOverdueOnly\(true\)[^\n]+setSearch\(""\)/);
 console.log("Guardian XXXVIII: paginação sintética, cobertura e contratos estruturais OK");
 })().catch(e=>{console.error(e);process.exitCode=1});

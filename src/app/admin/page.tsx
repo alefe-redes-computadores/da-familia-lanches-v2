@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
 import { useAdminOrders } from "@/hooks/useAdminOrders";
-import { OrderCard } from "@/components/layout/OrderCard";
+import { OrderCard,type OrderInspectorTab } from "@/components/layout/OrderCard";
 import { prepareOrderSummaryTransition } from "@/lib/rewards";
 import { updateOrderStatus } from "@/lib/orderRepository";
 import { evaluateStoreStatus } from "@/lib/storeSchedule";
@@ -153,6 +153,7 @@ function AdminPageContent() {
   const [optimisticStatuses, setOptimisticStatuses] = useState<Record<string, string>>({});
   const actionLocksRef = useRef<Set<string>>(new Set());
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [inspectorSelection,setInspectorSelection]=useState<{id:string;tab:OrderInspectorTab}>({id:"",tab:"resumo"});
   const [unreadStages, setUnreadStages] = useState({ cozinha: false, expedicao: false });
   const previousStageCounts = useRef<{ cozinha: number; expedicao: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -1209,7 +1210,7 @@ function AdminPageContent() {
                         selected={selectedOrderId === pedido.id}
                         updating={updatingOrderId === pedido.id}
                         density={queueDensity}
-                        onSelect={() => setSelectedOrderId(pedido.id)}
+                        onSelect={(requestedTab:OrderInspectorTab="resumo")=>{setInspectorSelection({id:String(pedido.id),tab:requestedTab});setSelectedOrderId(pedido.id)}}
                       />
                     ))
                   : <div className={styles.empty} data-tab={tab}>
@@ -1228,6 +1229,8 @@ function AdminPageContent() {
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
                     </div>
                     <OrderCard
+                      key={String(selectedOrder.id)+":"+(inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.tab:"resumo")}
+                      initialTab={inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.tab:"resumo"}
                       pedido={selectedOrder}
                       updateStatus={updateStatus}
                       imprimirPedido={imprimirPedido}

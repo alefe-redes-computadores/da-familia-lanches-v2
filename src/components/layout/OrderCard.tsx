@@ -18,12 +18,15 @@ import { inspectDistrict } from "@/lib/addressIntelligence";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { AdminPixConfirmation } from "./AdminPixConfirmation";
 
+export type OrderInspectorTab="resumo"|"itens"|"cliente"|"entrega"|"pagamento";
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = false, onSelect, forceExpanded = false, inspector = false, updating = false, density = "comfortable" }: any) {
+export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = false, onSelect, forceExpanded = false, inspector = false, updating = false, density = "comfortable", initialTab="resumo" }: any) {
   const [expanded, setExpanded] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<"resumo" | "itens" | "cliente" | "entrega" | "pagamento">("resumo");
+  const [inspectorTab, setInspectorTab] = useState<OrderInspectorTab>(initialTab);
+  useEffect(()=>{setInspectorTab(initialTab)},[pedido.id,initialTab]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copyFailed,setCopyFailed]=useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const cancelCloseRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {if (cancelConfirm) cancelCloseRef.current?.focus();},[cancelConfirm]);
@@ -126,6 +129,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const copyValue = async (key: string, value: string) => {
     const text = String(value || "").trim();
     if (!text) return;
+    setCopyFailed(false);
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
@@ -137,15 +141,14 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         document.body.appendChild(area);
         area.focus();
         area.select();
-        document.execCommand("copy");
-        area.remove();
+        try{if(!document.execCommand("copy"))throw Error("COPY_UNAVAILABLE")}finally{area.remove()}
       }
       setCopiedKey(key);
       haptic("success");
       window.setTimeout(() => setCopiedKey((current) => current === key ? null : current), 1400);
     } catch (error) {
       console.error("[admin/order-copy]", error);
-      haptic("error");
+      setCopyFailed(true);haptic("error");
     }
   };
 
@@ -173,7 +176,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     statusAtual === "Pendente" || statusAtual === "Agendado" ? (accepted ? ["Em Produção", "Iniciar preparo", "warm"] : ["Aceito", "Aceitar pedido", "warm"]) :
     statusAtual === "Em Produção" ? ["Pronto", "Marcar pronto", "green"] :
     statusAtual === "Pronto" && !pickup ? ["Saiu para Entrega", "Despachar", "blue"] :
-    (statusAtual === "Saiu para Entrega" || (statusAtual === "Pronto" && pickup)) ? ["Finalizado", "Concluir entrega", "green"] :
+    (statusAtual === "Saiu para Entrega" || (statusAtual === "Pronto" && pickup)) ? ["Finalizado", pickup?"Concluir retirada":"Concluir entrega", "green"] :
     null;
 
   const canCancel = !["Finalizado", "Cancelado"].includes(statusAtual)
@@ -217,9 +220,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     }
   };
 
-  const toggleDetails = () => {
+  const toggleDetails = (tab:OrderInspectorTab="resumo") => {
     if (onSelect) {
-      onSelect();
+      onSelect(tab);
       return;
     }
     if (!forceExpanded) setExpanded((value) => !value);
@@ -235,12 +238,12 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       data-stage={stageTone}
       data-updating={updating}
       data-density={inspector ? "inspector" : density}
-      onClick={terminal && onSelect ? onSelect : undefined}
+      onClick={terminal && onSelect ? ()=>onSelect("resumo") : undefined}
       style={{ "--status-color": getColorByStatus(pedido.status) } as React.CSSProperties}
     >
       <div className={styles.top}>
         <div>
-          <div className={styles.status}><span className={styles.statusDot} aria-hidden="true" />{statusAtual === "Finalizado" ? "Pedido entregue" : statusAtual === "Cancelado" ? "Pedido cancelado" : accepted ? (statusAtual === "Agendado" ? "Agendado e aceito" : "Aceito · aguardando preparo") : statusTitle(pedido.status, pickup)}</div>
+          <div className={styles.status}><span className={styles.statusDot} aria-hidden="true" />{statusAtual === "Finalizado" ? (pickup?"Pedido retirado":"Pedido entregue") : statusAtual === "Cancelado" ? "Pedido cancelado" : accepted ? (statusAtual === "Agendado" ? "Agendado e aceito" : "Aceito · aguardando preparo") : statusTitle(pedido.status, pickup)}</div>
           <div className={styles.orderIdRow}>
             <div className={styles.orderId}>#{shortOrderId}</div>
             {inspector && <button
@@ -309,7 +312,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       >
         <div className={styles.summaryMain}>
           <div className={styles.summaryMeta}>
-            <span>{fulfillmentLabel}</span>
+            <span>{statusAtual==="Agendado"?`${fulfillmentLabel} AGENDADA`:fulfillmentLabel}</span>
             <i aria-hidden="true" />
             <b>{itemCount} {itemCount === 1 ? "item" : "itens"}</b>
           </div>
@@ -329,7 +332,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {!inspector && !terminal && (generalNote || notedItems.length > 0) && (
             <div className={styles.queueObservation}>
               <TriangleAlert size={13} aria-hidden="true" />
-              <span>{[generalNote ? "Observação geral" : "", notedItems.length ? itemNoteLabel : ""].filter(Boolean).join(" · ")}</span>
+              <span>{[generalNote ? "Observação geral" : "", notedItems.length ? itemNoteLabel : ""].filter(Boolean).join(" · ")}{generalNote&&<small className={styles.notePreview}>{generalNote}</small>}</span>
             </div>
           )}
           <span className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
@@ -343,6 +346,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </div>
       </button>
 
+      {!inspector&&(generalNote||notedItems.length>0)&&<div className={styles.noteShortcuts}>{generalNote&&<button type="button" onClick={()=>toggleDetails("resumo")}><MessageSquareText size={15}/> Ver observação geral</button>}{notedItems.length>0&&<button type="button" onClick={()=>toggleDetails("itens")}><ReceiptText size={15}/> {itemNoteLabel}</button>}</div>}
+      {copyFailed&&<p className={styles.copyFailure} role="alert">Não foi possível copiar. Selecione o texto ou tente novamente.</p>}
       {isPixOrder(pedido)&&<AdminPixConfirmation key={pedido.id} order={pedido}/>}
       {isExpanded && (
         <div className={styles.details}>
@@ -490,6 +495,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div className={styles.deliveryCopy}>
                 <b>{pickup ? "RETIRADA NO BALCÃO" : "ENTREGA"}</b>
                 <span>{addressLabel || "Endereço não informado"}</span>
+                {!pickup&&<dl className={styles.addressFields}>{[["Rua",normalizedAddress.street],["Número",normalizedAddress.number],["Bairro",normalizedAddress.district],["Complemento",normalizedAddress.complement],["Referência",normalizedAddress.reference],["Cidade",normalizedAddress.city],["CEP",normalizedAddress.cep]].filter(([,value])=>Boolean(value)).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
                 {!pickup && !inspectDistrict(normalizedAddress.district).valid && (
                   <small role="alert" style={{color:"#b45309",fontWeight:850}}><TriangleAlert size={13} style={{verticalAlign:"middle"}} /> Bairro ausente ou incompleto: confirme com o cliente antes de despachar.</small>
                 )}
@@ -514,7 +520,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <div className={styles.item} key={`${item.name}-${i}`}>
                   <b>{item.quantity}x {item.name}</b>
                   {item.selectedAddons.map((a) => <div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.name}</div>)}
-                  {item.observation && <div className={styles.obs}>Obs.: {item.observation}</div>}
+                  {item.observation && <div className={styles.obs}><strong>Observação deste item</strong><span>{item.observation}</span></div>}
                 </div>
               )) : <span>Pedido antigo sem itens reconhecíveis.</span>}
             </div>
@@ -526,8 +532,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div>
                 <small>Pagamento</small>
                 <b>{paymentLabel(pedido.metodoPagamento)}</b>
-                <span className={styles.paymentState}>{paymentState}</span>
+                <span className={styles.paymentState} data-confirmed={pixPaid(pedido)&&statusAtual!=="Cancelado"}>{paymentState}</span>
                 <strong>{formatBRL(total)}</strong>
+                {pixPaid(pedido)&&statusAtual!=="Cancelado"&&<small>Recebimento confirmado; valor recebido não informado separadamente.</small>}
                 {inspector && (
                   <div className={styles.paymentBreakdown}>
                     {Number.isFinite(Number(pedido.subtotal)) && Number(pedido.subtotal) > 0 &&
