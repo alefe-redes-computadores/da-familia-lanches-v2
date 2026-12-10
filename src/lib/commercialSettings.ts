@@ -42,7 +42,7 @@ export async function getCommercialSettings(forceFresh = false) {
 
   const request = getDoc(doc(db, "settings", "commercial"))
     .then((snap) => {
-      if(snap.metadata?.fromCache)throw Error("COMMERCIAL_SETTINGS_NOT_CONFIRMED");
+      if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error("COMMERCIAL_SETTINGS_NOT_CONFIRMED");
       const value = snap.exists()
         ? normalizeCommercialSettings(snap.data())
         : DEFAULT_COMMERCIAL_SETTINGS;

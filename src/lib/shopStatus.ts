@@ -49,7 +49,7 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
   const request = getDoc(doc(db, "settings", "loja"))
     .then((snapshot) => {
       // getDoc can return cached data while offline; never certify it as a fresh authority.
-      if (snapshot.metadata?.fromCache) throw Error("STORE_STATUS_NOT_CONFIRMED");
+      if (snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites) throw Error("STORE_STATUS_NOT_CONFIRMED");
       const settings = snapshot.exists()
         ? normalizeStoreSettings(snapshot.data())
         : DEFAULT_STORE_SETTINGS;

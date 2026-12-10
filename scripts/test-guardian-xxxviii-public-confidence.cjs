@@ -2,13 +2,16 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const read=p=>fs.readFileSync(p,"utf8");
 function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console});return mod.exports;}
 (async()=>{
- let fromCache=true,fail=false,calls=0;
- const firestore={doc:(_db,...path)=>path.join("/"),getDoc:async(path)=>{calls++;if(fail)throw Error("OFFLINE");return{metadata:{fromCache},exists:()=>true,data:()=>path==="settings/commercial"?{freeDeliveryEnabled:true,globalMinimum:70}:{defaultFee:7}}}};
+ let fromCache=true,pending=false,fail=false,calls=0;
+ const firestore={doc:(_db,...path)=>path.join("/"),getDoc:async(path)=>{calls++;if(fail)throw Error("OFFLINE");return{metadata:{fromCache,hasPendingWrites:pending},exists:()=>true,data:()=>path==="settings/commercial"?{freeDeliveryEnabled:true,globalMinimum:70}:{defaultFee:7}}}};
  const modules={"firebase/firestore":firestore,"@/lib/firebase":{db:{}}};
  const commercial=load("src/lib/commercialSettings.ts",modules),rates=load("src/lib/deliveryRates.ts",modules);
  await assert.rejects(()=>commercial.getCommercialSettings(),/NOT_CONFIRMED/);
  await assert.rejects(()=>rates.getDefaultDeliveryFee(true),/NOT_CONFIRMED/);
- fromCache=false;
+ fromCache=false;pending=true;
+ await assert.rejects(()=>commercial.getCommercialSettings(),/NOT_CONFIRMED/);
+ await assert.rejects(()=>rates.getDefaultDeliveryFee(true),/NOT_CONFIRMED/);
+ pending=false;
  const confirmed=await commercial.getCommercialSettings();
  assert.equal(commercial.freeDeliveryThreshold(confirmed,"Bairro"),70);
  const count=calls;assert.equal((await commercial.getCommercialSettings()).globalMinimum,70);assert.equal(calls,count);
@@ -40,10 +43,10 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(store.resolveOperationalNotice({...open,operationalNotice:{...notice,startsAt:now+1000}},now),null);
  const base=store.normalizeStoreSettings({mode:"auto"}),sundayAfter= new Date("2026-12-07T02:30:00Z");
  const next=store.evaluateStoreStatus(base,sundayAfter);
- assert.match(next.nextOpenLabel,/quinta-feira/);
+ assert.equal(next.nextOpenLabel,"quinta às 18:00");
  const exception=store.normalizeStoreSettings({...base,exceptions:[{date:"2026-12-07",closed:false,open:"18:00",close:"22:00"}]});
- assert.match(store.evaluateStoreStatus(exception,sundayAfter).nextOpenLabel,/amanhã/);
+ assert.equal(store.evaluateStoreStatus(exception,sundayAfter).nextOpenLabel,"amanhã às 18:00");
  const customerHook=read("src/hooks/useCustomerOrders.ts");assert.match(customerHook,/activeStale:true/);assert.match(customerHook,/preserveCursor/);assert.match(customerHook,/current\.generation\+\+/);
- assert.match(orders,/Última posição registrada/);
+ assert.match(orders,/Última posição registrada/);assert.match(customerHook,/page.some\(/);assert.match(customerHook,/historyRefreshPending/);
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");
 })().catch(error=>{console.error(error);process.exitCode=1});

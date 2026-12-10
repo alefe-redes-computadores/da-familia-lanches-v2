@@ -63,7 +63,7 @@ async function getDeliveryTableCached() {
     getDoc(doc(db, "TaxasDeEntrega", "bairros", "lista", "tabela")),
     getDefaultDeliveryFee(true),
   ]).then(([snap, defaultFee]) => {
-    if(snap.metadata?.fromCache)throw Error("DELIVERY_TABLE_NOT_CONFIRMED");
+    if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error("DELIVERY_TABLE_NOT_CONFIRMED");
     const list = snap.exists() && Array.isArray(snap.data()?.data) ? snap.data().data as DeliveryRate[] : [];
     deliveryTableCache = { at: Date.now(), list, defaultFee };
     return deliveryTableCache;

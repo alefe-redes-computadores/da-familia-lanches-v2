@@ -6,7 +6,7 @@ import { db } from "@/lib/firebase";
 import { orderDateToMillis } from "@/lib/orderCompat";
 export type CustomerOrder=Record<string,any>&{id:string};
 type State={activeOrders:CustomerOrder[];pastOrders:CustomerOrder[];activeLoading:boolean;historyLoading:boolean;historyReady:boolean;hasMore:boolean;error:string;activeStale:boolean;lastConfirmedAt:number|null};
-type Entry={state:State;listeners:Set<(state:State)=>void>;stop?:Unsubscribe;refs:number;cleanupTimer?:ReturnType<typeof setTimeout>;cursor?:QueryDocumentSnapshot;historyRequest?:Promise<void>;activeInitialized:boolean;generation:number};
+type Entry={state:State;listeners:Set<(state:State)=>void>;stop?:Unsubscribe;refs:number;cleanupTimer?:ReturnType<typeof setTimeout>;cursor?:QueryDocumentSnapshot;historyRequest?:Promise<void>;historyRefreshPending?:boolean;activeInitialized:boolean;generation:number};
 const entries=new Map<string,Entry>(),LISTENER_GRACE_MS=90_000,HISTORY_PAGE_SIZE=12;
 const ACTIVE_STATUSES=["Agendado","Pendente","Em Produção","Pronto","Saiu para Entrega"],TERMINAL_STATUSES=["Finalizado","Cancelado"];
 const newestFirst=(a:CustomerOrder,b:CustomerOrder)=>orderDateToMillis(b.data??b.createdAt??b.statusUpdatedAt)-orderDateToMillis(a.data??a.createdAt??a.statusUpdatedAt);
@@ -14,7 +14,7 @@ const fresh=():Entry=>({state:{activeOrders:[],pastOrders:[],activeLoading:true,
 function entry(uid:string){const old=entries.get(uid);if(old)return old;const made=fresh();entries.set(uid,made);return made}
 function emit(current:Entry){current.listeners.forEach(listener=>listener(current.state))}
 async function loadHistory(uid:string,current:Entry,reset=false){
- if(current.historyRequest)return current.historyRequest;if(!reset&&current.state.historyReady&&!current.state.hasMore)return;
+ if(current.historyRequest){if(reset)current.historyRefreshPending=true;return current.historyRequest;}if(!reset&&current.state.historyReady&&!current.state.hasMore)return;
  current.state={...current.state,historyLoading:true,error:""};emit(current);
  current.historyRequest=(async()=>{try{
   const filters=[where("userId","==",uid),where("status","in",TERMINAL_STATUSES),orderBy("data","desc"),limit(HISTORY_PAGE_SIZE)] as const;
@@ -22,15 +22,17 @@ async function loadHistory(uid:string,current:Entry,reset=false){
   const snapshot=await getDocs(request);if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("HISTORY_NOT_CONFIRMED");
   const page=snapshot.docs.map(document=>({id:document.id,...document.data()} as CustomerOrder));
   // Atualizar a primeira página não descarta páginas antigas já confirmadas.
-  const preserveCursor=reset&&Boolean(current.cursor)&&current.state.pastOrders.length>=HISTORY_PAGE_SIZE;
+  const knownIds=new Set(current.state.pastOrders.map(order=>order.id));
+  const preserveCursor=reset&&Boolean(current.cursor)&&current.state.pastOrders.length>=HISTORY_PAGE_SIZE&&page.some(order=>knownIds.has(order.id));
   const merged=new Map(current.state.pastOrders.map(order=>[order.id,order]));page.forEach(order=>merged.set(order.id,order));
   if(!preserveCursor)current.cursor=snapshot.docs[snapshot.docs.length-1];current.state={...current.state,pastOrders:[...merged.values()].sort(newestFirst),historyLoading:false,historyReady:true,hasMore:preserveCursor?current.state.hasMore:snapshot.size===HISTORY_PAGE_SIZE};
  }catch(reason){console.error(reason);current.state={...current.state,historyLoading:false,historyReady:true,error:"Não foi possível carregar seu histórico agora."}}
- finally{current.historyRequest=undefined;emit(current)}})();return current.historyRequest;
+ finally{current.historyRequest=undefined;emit(current);if(current.historyRefreshPending){current.historyRefreshPending=false;void loadHistory(uid,current,true)}}})();return current.historyRequest;
 }
 function start(uid:string,current:Entry){
  if(current.stop)return;
  const generation=++current.generation;
+ current.state={...current.state,activeStale:true};
  const activeQuery=query(collection(db,"Pedidos"),where("userId","==",uid),where("status","in",ACTIVE_STATUSES),orderBy("data","desc"));
  current.stop=onSnapshot(activeQuery,{includeMetadataChanges:true},snapshot=>{
   if(generation!==current.generation)return;
