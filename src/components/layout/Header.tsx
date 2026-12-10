@@ -53,7 +53,8 @@ export function Header() {
   const menuRef = useRef<HTMLDivElement>(null);
   // R77: manter o input compacto montado enquanto o teclado Android esta aberto.
   const compactSearchEditingRef = useRef(false);
-  useEffect(() => { setShowMenu(false); }, [pathname,activeModal,assistOpen]);
+  useEffect(() => { setShowMenu(false); }, [pathname]);
+  useEffect(()=>{if(activeModal||assistOpen)setShowMenu(false)},[activeModal,assistOpen]);
   useEffect(() => {
     if (!showMenu) return;
     const onEscape = (event: KeyboardEvent) => {

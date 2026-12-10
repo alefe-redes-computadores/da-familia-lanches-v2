@@ -80,6 +80,10 @@ function CommerceShell({ children }: Props) {
   }, []);
 
   useEffect(() => onAuthStateChanged(auth, (user) => {
+    const previous=useAuthStore.getState();
+    if(!previous.loading&&(previous.currentUser?.uid??null)!==(user?.uid??null)){
+      const ui=useUIStore.getState();if(["order-success","account","rewards"].includes(ui.activeModal??""))ui.closeModal();
+    }
     setCurrentUser(user);
     setLoading(false);
   }), [setCurrentUser, setLoading]);

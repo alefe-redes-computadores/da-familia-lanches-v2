@@ -43,6 +43,7 @@ import {
   readCheckoutDraft,
   saveCheckoutDraft,
   checkoutDraftAgeMinutes,
+  type CheckoutDraft,
 } from "@/lib/checkoutDraft";
 
 type PaymentMethod = "pix" | "cartao" | "dinheiro";
@@ -77,10 +78,17 @@ const money = (value: number) =>
 const normalizeText = (value: string) =>
   value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
-export function CheckoutModal() {
+export function CheckoutModal(){
+  const user=useAuthStore(s=>s.currentUser),authLoading=useAuthStore(s=>s.loading);
+  const closeModal=useUIStore(s=>s.closeModal);
+  if(authLoading)return <ModalBase title="Preparando seu pedido" onClose={closeModal}><div className={styles.body} role="status">Conferindo sua sessão. Seu carrinho continua salvo.</div></ModalBase>;
+  return <CheckoutScoped key={user?`account:${user.uid}`:"guest"}/>;
+}
+function CheckoutScoped() {
   const { closeModal, openModal } = useUIStore();
   const { items, getCartTotal, clearCart } = useCartStore();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const scopeMatches=()=>!useAuthStore.getState().loading&&(useAuthStore.getState().currentUser?.uid??null)===(currentUser?.uid??null);
   const { profile, loading: profileLoading } = useUserProfile(currentUser);
   const hydratedProfileRef = useRef<string>("");
   const customerEditingRef = useRef(false);
@@ -103,7 +111,7 @@ export function CheckoutModal() {
 
   const orderAttemptStorageKey = currentUser?.uid
     ? `dfl:pending-order:${currentUser.uid}`
-    : "";
+    : "dfl:pending-order:guest";
 
   const rememberOrderAttempt = (value: string) => {
     orderAttemptRef.current = value;
@@ -191,6 +199,8 @@ export function CheckoutModal() {
   const [draftRecovered, setDraftRecovered] = useState(false);
   const [draftRecoveredAge, setDraftRecoveredAge] = useState<number | null>(null);
   const draftHydratedRef = useRef(false);
+  const [guestDraftOffer,setGuestDraftOffer]=useState(false);
+  const [guestDraftError,setGuestDraftError]=useState("");
 
   const subtotal = getCartTotal();
   const isPickup = deliveryMode === "pickup";
@@ -277,29 +287,7 @@ export function CheckoutModal() {
   }, [currentUser, nameReady, phoneReady, addressReady, customerName, userPhone, deliveryMode, method, cep, rua, numero, bairro, complemento, referencia]);
 
   useEffect(() => { let alive=true;void getCommercialSettings().then(value=>{if(alive)setCommercialSettings(value)}).catch(()=>{});return()=>{alive=false}; }, []);
-  useEffect(() => {
-    if (draftHydratedRef.current) return;
-
-    if (currentUser?.uid) {
-      migrateGuestCheckoutDraft(currentUser.uid);
-    }
-
-    const draft = readCheckoutDraft(currentUser?.uid || null);
-    if (!currentUser) {
-      const local = readGuestIdentity();
-      if (local) {
-        setCustomerName(local.name || ""); setUserPhone(local.phone || "");
-        setDeliveryMode(local.lastDeliveryMode || "delivery"); if (local.paymentPreference) setMethod(local.paymentPreference);
-        if (local.street && local.number && local.district) {
-          setCep(local.cep || ""); setRua(local.street); setNumero(local.number); setBairro(local.district);
-          setComplemento(local.complement || ""); setReferencia(local.reference || ""); setManualMode(true); setAddressEditorOpen(!inspectDistrict(local.district).valid);
-        }
-      }
-    }
-    draftHydratedRef.current = true;
-
-    if (!draft || items.length === 0) return;
-
+  const hydrateDraft=(draft:CheckoutDraft)=>{
     customerEditingRef.current = true;
 
     setStep(draft.step === 2 && (draft.deliveryMode === "pickup" || inspectDistrict(draft.bairro).valid) ? 2 : 1);
@@ -331,12 +319,42 @@ export function CheckoutModal() {
 
     setDraftRecoveredAge(checkoutDraftAgeMinutes(draft));
     setDraftRecovered(true);
+  };
+  const importGuestDraft=()=>{
+    if(!currentUser||!scopeMatches())return;
+    const result=migrateGuestCheckoutDraft(currentUser.uid,true);
+    if(result!=="imported"){setGuestDraftError(result==="conflict"?"Sua conta já tem um rascunho. O rascunho convidado foi preservado.":"Não foi possível recuperar o rascunho. Nada foi descartado.");return;}
+    const imported=readCheckoutDraft(currentUser.uid);
+    if(!imported){setGuestDraftError("Não conseguimos conferir o rascunho recuperado.");return;}
+    setGuestDraftOffer(false);setGuestDraftError("");hydrateDraft(imported);
+  };
+  useEffect(() => {
+    if (draftHydratedRef.current) return;
+
+    const draft = readCheckoutDraft(currentUser?.uid || null);
+    if(currentUser?.uid&&!draft&&readCheckoutDraft(null))setGuestDraftOffer(true);
+    if (!currentUser) {
+      const local = readGuestIdentity();
+      if (local) {
+        setCustomerName(local.name || ""); setUserPhone(local.phone || "");
+        setDeliveryMode(local.lastDeliveryMode || "delivery"); if (local.paymentPreference) setMethod(local.paymentPreference);
+        if (local.street && local.number && local.district) {
+          setCep(local.cep || ""); setRua(local.street); setNumero(local.number); setBairro(local.district);
+          setComplemento(local.complement || ""); setReferencia(local.reference || ""); setManualMode(true); setAddressEditorOpen(!inspectDistrict(local.district).valid);
+        }
+      }
+    }
+    draftHydratedRef.current = true;
+
+    if (!draft || items.length === 0) return;
+
+    hydrateDraft(draft);
   // O draft deve ser hidratado uma única vez por abertura.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.uid]);
 
   useEffect(() => {
-    if (!draftHydratedRef.current || items.length === 0) return;
+    if (!draftHydratedRef.current || items.length === 0 || guestDraftOffer) return;
 
     const timer = window.setTimeout(() => {
       saveCheckoutDraft(currentUser?.uid || null, {
@@ -362,6 +380,7 @@ export function CheckoutModal() {
   }, [
     currentUser?.uid,
     items.length,
+    guestDraftOffer,
     step,
     deliveryMode,
     customerName,
@@ -827,7 +846,8 @@ export function CheckoutModal() {
   useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
   const finishOrder = async (consentChoice: boolean) => {
-    if(submittingRef.current) return;
+    if(submittingRef.current||!scopeMatches()) return;
+    if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
     if (!freightConfirmed) {setErrorMessage("Confira a taxa de entrega antes de confirmar. Seu carrinho foi preservado.");void retryFreight();return;}
     if (linked.code && currentUser && (linked.loading || linked.error)) { setErrorMessage("Aguarde a validação do benefício ou remova-o antes de finalizar."); return; }
     // R239: inspeção do carrinho BRUTO, antes de criar tentativa ou chamar a API.
@@ -924,6 +944,7 @@ export function CheckoutModal() {
         }
       }
       if (isScheduledOrder && !selectedSchedule) { setStep(1); setErrorMessage("Escolha o dia e o horário do seu pedido."); focusCheckoutIssue("schedule"); submittingRef.current=false; setLoading(false); return; }
+      if(!scopeMatches())return;
       const finalAddress = isPickup
         ? "RETIRADA NO LOCAL"
         : `${rua.trim()}, ${numero.trim()} - ${bairro.trim()}${complemento.trim() ? ` (${complemento.trim()})` : ""}${referencia.trim() ? ` · Ref.: ${referencia.trim()}` : ""}`;
@@ -947,6 +968,7 @@ export function CheckoutModal() {
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:deliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
+        if(!scopeMatches())return;
         const cartCleared = clearConfirmedCart(); clearOrderAttempt(); clearCheckoutDraft(null);
         openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
@@ -1022,6 +1044,7 @@ export function CheckoutModal() {
         } : null,
       });
       confirmedOrderId = created.id;
+      if(!scopeMatches())return;
 
       // O perfil e apenas conveniencia. Nao segurar confirmacao esperando Firestore.
       const persistProfileAfterSuccess = async () => {
@@ -1078,7 +1101,6 @@ export function CheckoutModal() {
       clearOrderAttempt();
       if (linked.reward && appliedRewardId === linked.reward.id && safeDiscount > 0) setRetentionIntent("");
       clearCheckoutDraft(currentUser.uid);
-      clearCheckoutDraft(null);
 
       openModal("order-success", {
         orderId: created.id,
@@ -1094,6 +1116,7 @@ export function CheckoutModal() {
       // Perfil atualizado depois de exibir o comprovante. Rejeicoes ja tratadas no helper.
       void persistProfileAfterSuccess();
     } catch (error) {
+      if(!scopeMatches())return;
       if (confirmedOrderId) {
         // Pode falhar um formatador, localStorage ou o WhatsApp DEPOIS do HTTP 201.
         // Nunca dizer que o pedido nao foi salvo nem oferecer um pedido paralelo.
@@ -1122,8 +1145,10 @@ export function CheckoutModal() {
       const code = error instanceof Error ? error.message : "";
       // R5: antes de alegar falha, consultar a MESMA tentativa. Nunca enviar outro POST.
       if (orderOutcomeNeedsReview(code) && orderAttemptRef.current) {
-        const resolved = await resolveCheckoutAttempt(orderAttemptRef.current, currentUser ? "google" : "guest");
+        const resolved = await resolveCheckoutAttempt(orderAttemptRef.current, currentUser ? "google" : "guest",currentUser?.uid??null);
+        if(!scopeMatches())return;
         if (resolved.outcome === "found") {
+          if(!currentUser)rememberGuestOrder({id:resolved.orderId,trackingKey:orderAttemptRef.current,status:(shopClosed||wantsSchedule)&&scheduledFor?"Agendado":"Pendente",total,deliveryMode,scheduledFor:scheduledFor||null,scheduledLabel:scheduledFor?scheduleHumanLabel(scheduledFor):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
           setOrderOutcomeUncertain(false);
           setFallbackWhatsAppUrl("");
           setErrorMessage("");
@@ -1240,6 +1265,7 @@ export function CheckoutModal() {
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {checkoutBlocked&&<section className={styles.offlineBanner} role="alert"><strong>Estamos em manutenção</strong><span>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</span><button type="button" onClick={()=>openModal("cart")}>Voltar ao carrinho</button></section>}
         {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
+        {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Há um rascunho de convidado neste aparelho</strong><span>Use somente se os dados forem seus. Recuperar não vincula pedidos anteriores à conta.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu rascunho</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {errorMessage && orderOutcomeUncertain && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
           <strong>Seu pedido pode ter chegado à loja.</strong>

@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript");
 const read=p=>fs.readFileSync(p,"utf8");
-function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console});return mod.exports;}
+function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console,...(modules.window?{window:modules.window}:{})});return mod.exports;}
 (async()=>{
  let fromCache=true,pending=false,fail=false,calls=0;
  const firestore={doc:(_db,...path)=>path.join("/"),getDoc:async(path)=>{calls++;if(fail)throw Error("OFFLINE");return{metadata:{fromCache,hasPendingWrites:pending},exists:()=>true,data:()=>path==="settings/commercial"?{freeDeliveryEnabled:true,globalMinimum:70}:{defaultFee:7}}}};
@@ -82,5 +82,16 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(contract.commercialSyncStageCandidate(evidence),"receiver_accepted");assert.equal(contract.commercialSyncStageCandidate({...evidence,projectedVersion:13}),"projection_confirmed");assert.equal(contract.commercialSyncStageCandidate({...evidence,projectedVersion:12}),"receiver_accepted");
  const cartMarkup=read("src/components/ui/CartModal.tsx");assert.ok(cartMarkup.indexOf('className={styles.summary}')<cartMarkup.indexOf('className={styles.loginCard}'));
  assert.match(cartMarkup,/<CartToast placement="cart"\/>/);
+ const storage=new Map(),localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
+ const draftModule=load("src/lib/checkoutDraft.ts",{window:{localStorage}});
+ const guestDraft={step:1,deliveryMode:"pickup",customerName:"Guest",userPhone:"34999999999",cep:"",rua:"",bairro:"",numero:"",complemento:"",referencia:"",method:"pix",troco:"",orderObservation:"",couponCode:"",scheduledFor:""};
+ draftModule.saveCheckoutDraft(null,guestDraft);
+ assert.equal(draftModule.migrateGuestCheckoutDraft("accountA"),"not_authorized");assert.equal(draftModule.readCheckoutDraft("accountA"),null);assert.equal(draftModule.readCheckoutDraft(null).customerName,"Guest");
+ draftModule.saveCheckoutDraft("accountA",{...guestDraft,customerName:"Account A"});
+ assert.equal(draftModule.migrateGuestCheckoutDraft("accountA",true),"conflict");assert.equal(draftModule.readCheckoutDraft(null).customerName,"Guest");assert.equal(draftModule.readCheckoutDraft("accountA").customerName,"Account A");
+ assert.equal(draftModule.migrateGuestCheckoutDraft("accountB",true),"imported");assert.equal(draftModule.readCheckoutDraft("accountB").customerName,"Guest");assert.equal(draftModule.readCheckoutDraft(null),null);
+ assert.equal(draftModule.migrateGuestCheckoutDraft("accountB",true),"unavailable");
+ assert.match(checkout,/CheckoutScoped key=/);assert.match(checkout,/migrateGuestCheckoutDraft\(currentUser.uid,true\)/);assert.doesNotMatch(checkout,/clearCheckoutDraft\(currentUser.uid\);\s*clearCheckoutDraft\(null\)/);
+ assert.match(read("src/lib/orderRepository.ts"),/\(user\?\.uid\?\?null\)!==input.userId/);
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");
 })().catch(error=>{console.error(error);process.exitCode=1});

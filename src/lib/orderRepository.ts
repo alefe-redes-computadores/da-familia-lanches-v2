@@ -38,8 +38,9 @@ const cents = (value: number) => Math.round(value * 100);
 
 export async function createCustomerOrder(input: CreateCustomerOrderInput) {
   const user = auth.currentUser;
-  if (input.userId && (!user || user.uid !== input.userId)) throw new Error("AUTH_REQUIRED");
+  if ((user?.uid??null)!==input.userId) throw new Error("AUTH_REQUIRED");
   const token = user ? await user.getIdToken() : "";
+  if((auth.currentUser?.uid??null)!==input.userId)throw new Error("AUTH_REQUIRED");
 
   const controller = new AbortController();
   const timeout = window.setTimeout(
