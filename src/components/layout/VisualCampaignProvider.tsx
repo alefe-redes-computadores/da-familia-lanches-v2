@@ -55,7 +55,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
      setToday(brazilDate());clearStale();void refresh();
    }};
    document.addEventListener("visibilitychange",visible);
-   const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},120000);
+   const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){setToday(brazilDate());clearStale();void refresh();}},120000);
    return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible)};
  },[]);
  useEffect(()=>{

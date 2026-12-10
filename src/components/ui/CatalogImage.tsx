@@ -31,7 +31,8 @@ export function CatalogImage({
   const preferred = resilientMediaSource(backup);
   const directRemote = /^https:\/\/raw\.githubusercontent\.com\//i.test(source) || preferred !== source;
   const originalCandidates = cdnReadCandidates(mediaFallbacks(preferred,backup,source), backup);
-  const fallback=String(fallbackSrc||"").trim();
+  const requestedFallback=String(fallbackSrc||"").trim();
+  const fallback=requestedFallback===source?"":requestedFallback;
   const fallbackBackup=legacyMediaBackup(fallback);
   const candidates = [...new Set([...originalCandidates,...(fallback?cdnReadCandidates(mediaFallbacks(resilientMediaSource(fallbackBackup),fallbackBackup,fallback),fallbackBackup):[])])];
   const sourceKey=source+"|"+fallback;
