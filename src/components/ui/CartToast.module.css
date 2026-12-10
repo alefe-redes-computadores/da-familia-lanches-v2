@@ -104,3 +104,5 @@
  .copy span{font-size:10px;line-height:1.35}
  .action{min-height:42px;font-size:11px;padding:7px 9px}
 }
+
+.inlineHost{display:flex;justify-content:center;width:100%;margin:0 0 8px}.inlineHost .toast{width:100%;box-sizing:border-box;box-shadow:none;backdrop-filter:none}.host{z-index:900}

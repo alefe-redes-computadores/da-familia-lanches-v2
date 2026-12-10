@@ -1251,7 +1251,6 @@ export function CheckoutModal() {
           <span aria-hidden="true">/</span>
           <span data-active={step === 2}>2 · Revisão e pagamento</span>
         </div>
-        <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
          {step === 1 && !readiness.ready && readiness.next && (
            <div className={styles.r55CheckoutHint} role="status" aria-label="Proximo campo do pedido">
              <span>{readiness.next.hint}</span>
@@ -1474,6 +1473,7 @@ export function CheckoutModal() {
                   onChange={event => setOrderObservation(event.target.value.slice(0, 300))} />
               </label>
             </details>
+            <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.checkoutBottomAction}>
             <button className={styles.primary} type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</button>
             </div>
@@ -1549,6 +1549,7 @@ export function CheckoutModal() {
               </div>
               <p className={styles.r35NotificationFootnote}>Os avisos podem incluir confirmação, preparo, prontidão, saída e conclusão, conforme a modalidade do pedido e a disponibilidade do serviço. A opção vem marcada, mas os avisos só serão autorizados ao confirmar pelo botão que menciona WhatsApp. A escolha vale somente para este pedido. O acompanhamento no Site continua disponível nos dois casos.</p>
             </section>
+            <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><button className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</button></div>
           </div>
         ))}

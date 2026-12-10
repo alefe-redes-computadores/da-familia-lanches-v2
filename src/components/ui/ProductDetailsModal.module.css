@@ -220,3 +220,5 @@
 .r63MoreAddons{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #d7c29b;border-radius:12px;background:#fff9ea;color:#5b4215;font:inherit;font-size:12px;font-weight:850;text-align:center;cursor:pointer}
 .r63MoreAddons:focus-visible{outline:3px solid #c79a20;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.r63MoreAddons{scroll-behavior:auto;transition:none}}
+
+.addons,.bundleList{max-height:none;overflow:visible}

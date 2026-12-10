@@ -953,3 +953,5 @@
 /* ModalBase owns the scroll container; no second scroll area in checkout. */
 .body{max-height:none;overflow:visible;scrollbar-gutter:auto}
 .checkoutBottomAction{scroll-margin-bottom:16px}
+
+.r63FlowHeading{margin:4px 0 10px}.profileHint{padding:0;background:transparent;border:0;box-shadow:none}.r55CheckoutHint{margin:0 0 8px;box-shadow:none}.checkoutBottomAction{position:static;background:none;padding:6px 0 max(10px,env(safe-area-inset-bottom,0px))}

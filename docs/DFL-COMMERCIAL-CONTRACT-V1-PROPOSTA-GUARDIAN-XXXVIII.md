@@ -17,3 +17,6 @@ Campos permitidos por papel/estado, limpeza explícita, conflito, repetição, e
 
 ## Situação
 Proposta não é implementação, ACK ou homologação. Nenhum endpoint ou evento genérico foi habilitado. Contato/Pix específicos existentes continuam independentes. Guardião MASTER deve coordenar a aprovação dos nomes, schema, allowlist e testes com executor Entregas; não abrir engenharia concorrente.
+
+## Candidato executável — não ativado
+O módulo `src/lib/integration/commercialCommandCandidate.ts` materializa somente a negociação: valida envelope, campos explícitos, limpeza, vínculo, actor, allowlist fornecida por autoridade, CAS, repetição, estados terminais, restrições conservadoras de pagamento/logística, lacuna de versão e estágio de ACK. Retorna **requires_authoritative_validation**, nunca "aplicado". Não é importado por produtor/consumidor ativo. Não armazena fingerprint em log (a representação canônica pode incluir dados pessoais; o backend futuro deve armazenar apenas digest). Falta acordo bilateral sobre nomes e campos, autenticação, política real por papel/estado, recálculo, transação, auditoria, outbox, consumidor e readback. Não constitui ativação de P0.1–P0.5.
