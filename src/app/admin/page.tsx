@@ -1146,8 +1146,16 @@ function AdminPageContent() {
                 type="button"
                 className={styles.searchTrigger}
                 data-active={searchOpen || Boolean(search)}
-                onClick={() => setSearchOpen((value) => !value)}
-                aria-label={searchOpen ? "Fechar busca" : "Buscar pedido"}
+                onClick={() => {
+                  if (searchOpen || search) {
+                    setSearch("");
+                    setSearchOpen(false);
+                    return;
+                  }
+                  setSearchOpen(true);
+                }}
+                aria-expanded={searchOpen || Boolean(search)}
+                aria-label={searchOpen || search ? "Fechar busca" : "Buscar pedido"}
                 title="Buscar pedido"
               >
                 <AdminIcon name="search" /><b>Buscar</b>
