@@ -146,7 +146,7 @@
 /* V55 FINAL POLISH */
 .recoveryBanner{position:relative;overflow:hidden;border:1px solid #e5dccb;background:linear-gradient(135deg,#fffdf8 0%,#f8f2e6 100%);box-shadow:0 12px 32px rgba(46,36,18,.08)}
 .recoveryBanner:before{content:"↻";display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:12px;background:#111;color:#ffca28;font-weight:950}
-.recoveryBanner:after{content:"SALVO NESTE APARELHO";position:absolute;right:12px;top:9px;font-size:8px;font-weight:950;letter-spacing:.1em;color:#9b8b6b}
+.recoveryBanner:after{content:none}
 
 /* V56.1 Checkout Integrity */
 
