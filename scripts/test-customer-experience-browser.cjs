@@ -21,7 +21,7 @@ const fixtures={
 "@/components/home/CustomerExperiencePrompt":'export const CustomerExperiencePrompt=()=>null;',
 "@/components/home/CustomerPwaInvite":'export const CustomerPwaInvite=()=>null;',
 "@/components/ui/CatalogImage":'export const CatalogImage=({src,alt})=><img src={src} alt={alt} style={{width:"100%",height:"100%",objectFit:"cover"}}/>;',
-"@/components/layout/VisualCampaignProvider":'export const useVisualCampaign=()=>null;export const campaignMatchesCatalogOffer=()=>true;',
+"@/components/layout/VisualCampaignProvider":'import {useSyncExternalStore} from "react";let value=null;const listeners=new Set();globalThis.setCampaign=x=>{value=x;listeners.forEach(f=>f())};export const useVisualCampaign=()=>useSyncExternalStore(f=>{listeners.add(f);return()=>listeners.delete(f)},()=>value);export const useVisualCampaignDate=()=>"2026-12-10";export const campaignMatchesCatalogOffer=()=>true;',
 "@/components/layout/VisualCampaignBanner":'export const VisualCampaignBanner=()=>null;',
 };
 (async()=>{
@@ -29,7 +29,7 @@ const fixtures={
  const js=b.outputFiles.find(f=>f.path.endsWith('.js')).text,css=b.outputFiles.find(f=>f.path.endsWith('.css')).text,globals=fs.readFileSync('src/app/globals.css','utf8');
  fs.mkdirSync('platform-browser-evidence',{recursive:true});
  const browser=await chromium.launch({headless:true});
- try{for(const width of [360,390,430]){
+ try{for(const width of [360,390,412,430]){
  const page=await browser.newPage({viewport:{width,height:850},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.route('https://fixture.invalid/**',r=>r.request().url().endsWith('/img/bitela.webp')?r.fulfill({path:'public/img/bitela.webp',contentType:'image/webp'}):r.fulfill({body:'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+globals+css+'</style><body><div id="root"></div></body></html>',contentType:'text/html; charset=utf-8'}));
@@ -40,6 +40,29 @@ const fixtures={
  const rail=page.locator('#dfl-offers-products');assert.equal(await rail.locator(':scope > *').count(),6);
  assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
  assert.equal(await page.locator('#promocoes h3').count(),2);
+ const singleCard=page.locator('article[data-dfl-campaign-product="true"]').first();
+ await singleCard.waitFor();assert.equal(await singleCard.locator('a[href],button').count(),1,'one actionable catalog surface');
+ const singleAction=singleCard.getByRole('link',{name:/Ver opções de/});await singleAction.click();assert.equal(await page.evaluate(()=>globalThis.opened?.kind),'product-details');
+ await page.evaluate(()=>{const now=Date.now();globalThis.setShopStatus({confirmed:true,isOpen:true,mode:"auto",operationalNotice:{kind:"extended",startsAt:now-1000,expiresAt:now+60000,title:"Atenção ao prazo de preparo",support:"Aqui o sabor é de casa."}})});
+ await page.getByText("Atenção ao prazo de preparo",{exact:true}).waitFor();
+ assert.ok(await page.getByText(/prazo acima do habitual/).isVisible());
+ await page.evaluate(()=>globalThis.setShopStatus({confirmed:true,isOpen:false,mode:"auto",source:"exception",nextOpenLabel:"amanhã às 17:30"}));
+ await page.getByText(/Abertura prevista amanhã às 17:30/).waitFor();
+ assert.equal(await page.getByText("Atenção ao prazo de preparo",{exact:true}).count(),0);
+ await page.evaluate(()=>globalThis.setShopStatus({confirmed:true,isOpen:true,mode:"auto"}));
+ await page.evaluate(()=>globalThis.setCampaign({id:'fixture',status:'active',startsOn:'2026-12-01',endsOn:'2026-12-31',scopes:['offers','catalog'],offerProductIds:[],offersTitle:'Campanha de teste',showcaseVariants:[{id:'var-a',productId:'p0',name:'Teste',title:'Chamada contextual',subtitle:'Texto sintético',enabled:true,priority:1,startsOn:'2026-12-01',endsBefore:'2026-12-31',weekdays:[],specialDates:['2026-12-10'],images:[],rotation:'manual',expectedPrice:20}]}));
+ await rail.getByText('Chamada contextual',{exact:true}).waitFor();
+ assert.equal(await rail.getByText('Combo teste 1',{exact:true}).count(),1);
+ assert.equal(await rail.getByText('R$ 20,00',{exact:true}).count(),1);
+ await page.evaluate(()=>globalThis.setCampaign(null));
+ await page.waitForFunction(()=>!document.body.textContent.includes('Chamada contextual'));
+ const mainSearch=page.locator('input[aria-keyshortcuts="Control+K Meta+K"]');
+ await mainSearch.fill('Trem');
+ await page.locator('#dfl-search-preview').getByRole('button',{name:/Trem especial/}).click();
+ assert.equal(await page.evaluate(()=>globalThis.opened?.product?.id),'p8');
+ assert.equal(await mainSearch.inputValue(),'Trem');
+ await mainSearch.fill('');await mainSearch.blur();
+ await rail.waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.screenshot({path:'platform-browser-evidence/customer-home-'+width+'.png',fullPage:true});
  await page.getByRole('button',{name:'Ver oferta 6 de 6'}).click();

@@ -67,7 +67,7 @@ check('confirmacao exige atualizacao remota forte',siteSettings.includes('getChe
 check('backend usa status operacional autoritativo',api.includes('tx.get(adminDb.doc("settings/loja"))')&&api.includes('SCHEDULE_REQUIRED'));
 check('pedido permanece transacional e idempotente',api.includes('tx.create(orderRef, canonicalOrder)')&&api.includes('requestFingerprint')&&api.includes('clientRequestId'));
 check('checkout conserva tratamento de confirmacao incerta',checkout.includes('orderOutcomeUncertain')&&orderRepository.includes('ORDER_TIMEOUT'));
-check('etiqueta OFERTA e somente fallback quando campanha nao carregou',home.includes('campaign.badgeLabel')&&home.includes('||"OFERTA"'));
+check('campanha tem chamada na seção; etiquetas preservam desconto real sem repetir o slogan',home.includes('campaign.offersTitle')&&home.includes('{"OFERTA"}{pct>0?')&&home.includes('{`-${discount}%`}')&&!home.includes('campaign.badgeLabel')&&home.includes('product.oldPrice>product.price'));
 check('campanha e lida pelo browser, sem prometer identidade antes de carregar',provider.includes('useState<VisualCampaign[]>([])')&&provider.includes('fetch("/api/public/visual-campaigns"'));
 check('campanha nao cria leituras Firestore no componente',!/(?:getDoc|onSnapshot|runTransaction)\s*\(/.test(provider));
 check('vitrine conserva seis ofertas e preview compacto',home.includes('.slice(0, 6)')&&home.includes('showcaseProducts.map((product,index)=>renderShowcaseOffer'));

@@ -205,3 +205,5 @@
 
 /* R77 P2 — vazio usa o mesmo sistema Lucide do restante do Site. */
 .empty>svg{display:block;color:#947120;margin:0 auto}
+
+.body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}.summary{position:static;margin:0;border-radius:15px}.loginCard,.smartSuggestions{margin-top:0}

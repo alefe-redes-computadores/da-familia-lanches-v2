@@ -1,0 +1,61 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const deps=path.join(process.env.RUNNER_TEMP,"dfl-platform-browser","node_modules"),{chromium}=require(path.join(deps,"playwright")),esbuild=require(path.join(deps,"esbuild"));
+const fixtures={"./SiteMessagingRecovery":"export const SiteMessagingRecovery=()=>null","./AdminPixConfirmation":"export const AdminPixConfirmation=()=>null"};
+const entry=`
+import React,{useState} from "react";
+import {createRoot} from "react-dom/client";
+import {OrderCard} from "./src/components/layout/OrderCard";
+import {Footer} from "./src/components/layout/Footer";
+const general="Observação sintética geral: entregar somente na entrada.\\n"+"Texto longo sem corte. ".repeat(12);
+const perItem="Observação sintética do item: sem cebola. "+"Complemento longo. ".repeat(10);
+const order={id:"fixture-order-000001",status:"Pendente",data:Date.now(),sourceSystem:"dfl_site",checkoutChannel:"site",userName:"Cliente sintético de nome muito longo",tipoEntrega:"delivery",total:67.5,metodoPagamento:"dinheiro",trocoPara:100,observacao:general,deliverySnapshot:{street:"Rua de teste "+"muito longa ".repeat(8),number:"123",district:"Centro",complement:"Fundos",reference:"Portão de teste",city:"Patos de Minas",cep:"00000-000"},itens:[{id:"p1",name:"Combo sintético",quantity:2,price:20,observation:perItem,selectedAddons:[{id:"a1",name:"Adicional de teste",price:2}]},{id:"p2",name:"Segundo item",quantity:1,price:20,observation:"Observação do segundo item"}]};
+globalThis.general=general;globalThis.perItem=perItem;globalThis.calls=0;globalThis.confirmResult=false;
+function Fixture(){const [tab,setTab]=useState(null),[pickup,setPickup]=useState(false);globalThis.setPickup=setPickup;const pedido=pickup?{...order,tipoEntrega:"pickup",status:"Pronto"}:order;const props={pedido,updateStatus:async()=>{globalThis.calls++;await new Promise(r=>setTimeout(r,200));return globalThis.confirmResult},imprimirPedido:()=>{}};return <main><div id="queue"><OrderCard {...props} density="rush" onSelect={t=>setTab(t)}/></div>{tab&&<div id="inspector"><button onClick={()=>setTab(null)}>Fechar ficha</button><OrderCard key={tab} {...props} forceExpanded inspector initialTab={tab}/></div>}<Footer/></main>}
+createRoot(document.getElementById("root")).render(<Fixture/>);
+`;
+(async()=>{
+ const bundle=await esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:entry,resolveDir:process.cwd(),loader:"tsx"},plugins:[{name:"no-network-admin",setup(build){build.onResolve({filter:/.*/},a=>Object.hasOwn(fixtures,a.path)?{path:a.path,namespace:"fixture"}:null);build.onLoad({filter:/.*/,namespace:"fixture"},a=>({contents:fixtures[a.path],loader:"tsx"}))}}],bundle:true,write:false,outfile:"fixture.js",platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'}});
+ const js=bundle.outputFiles.find(f=>f.path.endsWith(".js")).text,css=bundle.outputFiles.find(f=>f.path.endsWith(".css")).text;
+ fs.mkdirSync("platform-browser-evidence",{recursive:true});
+ const browser=await chromium.launch({headless:true});
+ try{for(const width of [360,390,412,1024]){
+  const page=await browser.newPage({viewport:{width,height:850},reducedMotion:"reduce"});
+  const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+  await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;background:#10161b;font-family:Arial,sans-serif;color:#fff}main{padding:8px}#queue,#inspector{max-width:640px;margin:0 auto 12px}'+css+'</style><div id="root"></div>');
+  await page.addScriptTag({content:js});
+  const queue=page.locator("#queue"),inspector=page.locator("#inspector");
+  await queue.getByRole("button",{name:/Ver observação geral/}).waitFor();
+  assert.ok(await queue.getByText("R$ 67,50",{exact:true}).isVisible());
+  assert.ok(await queue.getByText(/Centro/).isVisible());
+  await queue.getByRole("button",{name:/Ver observação geral/}).click();
+  const note=inspector.getByRole("region",{name:"Observação geral do pedido"});await note.waitFor();
+  assert.equal(await note.locator("p").textContent(),(await page.evaluate(()=>general)).trim());
+  assert.ok(await inspector.getByText("Recebimento não confirmado",{exact:true}).first().isVisible());
+  await page.screenshot({path:"platform-browser-evidence/admin-summary-"+width+".png"});
+  await inspector.getByRole("button",{name:/2 itens com observação · Ver itens/}).click();
+  assert.equal(await inspector.getByText((await page.evaluate(()=>perItem)).trim(),{exact:true}).count(),1);
+  await inspector.getByRole("button",{name:/Abrir aba Entrega/}).click();
+  assert.ok(await inspector.getByText("Portão de teste",{exact:true}).isVisible());
+  await inspector.getByRole("button",{name:/Abrir aba Pagamento/}).click();
+  assert.ok(await inspector.getByText(/Troco para/).isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await inspector.getByRole("button",{name:"Cancelar",exact:true}).click();
+  const dialog=inspector.getByRole("dialog",{name:"Cancelar pedido"});await dialog.waitFor();
+  await dialog.getByRole("button",{name:"Loja fechada",exact:true}).click();
+  const confirm=dialog.getByRole("button",{name:"Confirmar cancelamento"});
+  await confirm.evaluate(el=>{el.click();el.click()});
+  await page.waitForFunction(()=>globalThis.calls===1);
+  await dialog.getByRole("button",{name:"Confirmar cancelamento"}).waitFor();
+  assert.equal(await page.evaluate(()=>calls),1);
+  await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+  await inspector.getByRole("button",{name:"Fechar ficha"}).click();
+  await page.evaluate(()=>setPickup(true));
+  await queue.getByRole("button",{name:"Concluir retirada"}).waitFor();
+  const footer=page.locator("footer");assert.equal(await footer.getByRole("link").count(),9);
+  const links=await footer.getByRole("link").evaluateAll(els=>els.map(a=>a.getAttribute("href")));
+  assert.equal(new Set(links).size,links.length);assert.ok(links.every(h=>h.startsWith("https://")||h==="/termos"||h==="/privacidade"));
+  assert.deepEqual(errors,[]);
+  console.log("GUARDIAN_XXXVIII_ADMIN_BROWSER_PASS",width,"queue, notes, address, payment, cancel lock, pickup and footer");await page.close();
+ }}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

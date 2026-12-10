@@ -14,7 +14,7 @@ export function updateGuestOrderStatus(id:string, status:string, details:{cancel
  const orders=readGuestOrders();const index=orders.findIndex(x=>x.id===id && Boolean(x.trackingKey));
  if(index<0)return false;
  const item=orders[index];
- orders[index]={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:details.cancelPublicMessage?.slice(0,300),deliveryTrackingEvent:details.deliveryTrackingEvent?.slice(0,80),...(typeof details.pixConfirmed==='boolean'?{pixConfirmed:details.pixConfirmed}:{})};
+ orders[index]={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:details.cancelPublicMessage?.slice(0,300),deliveryTrackingEvent:details.deliveryTrackingEvent?.slice(0,80),...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==='boolean'?{pixConfirmed:false}:{})};
  try{localStorage.setItem(ORDERS,JSON.stringify(orders));window.dispatchEvent(new Event("dfl:guest-continuity"));return true}catch{return false}
 }
 export function readGuestPrompt():GuestPromptState{if(typeof window==="undefined")return{dismissals:0,stage:0};return safeParse<GuestPromptState>(localStorage.getItem(PROMPT),{dismissals:0,stage:0})}

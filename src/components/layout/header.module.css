@@ -93,3 +93,6 @@
 /* Restore certified brand; one contextual help entry point. */
 .header .assistLauncher{display:grid;align-content:center;justify-items:center;gap:1px;min-width:38px;min-height:44px;padding:3px}.assistLauncher small{font-size:8px;font-weight:800;line-height:1}
 @media(max-width:760px){.header[data-compact=true] .assistLauncher{display:grid;min-width:38px;min-height:44px}.header[data-assist-floating=true] .assistLauncher{display:none}.header[data-compact=true] .brandBlock{flex:0 0 42px;max-width:42px}.header[data-compact=true] .compactSearch{min-width:0}.header[data-compact=true] .compactSearch input{font-size:14px}}
+
+/* Estado informativo neutro até a confirmação remota. */
+.status .pending{background:#a3a3a3;box-shadow:none}

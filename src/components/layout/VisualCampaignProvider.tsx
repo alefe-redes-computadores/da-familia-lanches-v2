@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { brazilDate, chooseVisualCampaign, normalizeCampaignList, type VisualCampaign } from "@/lib/visualCampaigns";
 
 const Context=createContext<VisualCampaign|null>(null);
+const DateContext=createContext("");
 const CACHE_KEY="dfl-visual-campaigns-r103";
 import { SITE_TITLE } from "@/lib/publicSiteIdentity";
 const BASE_TITLE=SITE_TITLE;
@@ -35,6 +36,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    let mounted=true;
    const cache=readCached();if(cache)setItems(cache);
    let inflight=false;
+   const clearStale=()=>{if(!mounted)return;const valid=readCached();if(!valid)setItems([]);};
    const refresh=async()=>{
      if(!mounted||inflight)return;
      inflight=true;
@@ -46,14 +48,14 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
        if(!mounted)return;
        setItems(list);
        sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:Date.now()+120000,items:list}));
-     }catch{/* Identidade visual é opcional: mantém versão local ou padrão. */}finally{inflight=false;}
+     }catch{clearStale();}finally{inflight=false;}
    };
    void refresh();
    const visible=()=>{if(document.visibilityState==="visible"){
-     setToday(brazilDate());void refresh();
+     setToday(brazilDate());clearStale();void refresh();
    }};
    document.addEventListener("visibilitychange",visible);
-   const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},120000);
+   const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){setToday(brazilDate());clearStale();void refresh();}},120000);
    return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible)};
  },[]);
  useEffect(()=>{
@@ -89,9 +91,10 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    if(meta&&active?.seoDescription)meta.content=active.seoDescription;
    return()=>{if(document.title===title)document.title=BASE_TITLE;if(meta&&oldDescription!==undefined)meta.content=oldDescription};
  },[pathname,active]);
- return <Context.Provider value={active}>{children}</Context.Provider>;
+ return <DateContext.Provider value={today}><Context.Provider value={active}>{children}</Context.Provider></DateContext.Provider>;
 }
 export function useVisualCampaign(){return useContext(Context);}
+export function useVisualCampaignDate(){return useContext(DateContext)||brazilDate();}
 
 export function campaignMatchesCatalogOffer(c:VisualCampaign, products:ReadonlyArray<{name:string;price:number;disponivel?:boolean}>):boolean{
  if(!c.requiredOfferName)return true;

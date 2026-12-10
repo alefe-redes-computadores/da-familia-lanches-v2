@@ -18,6 +18,7 @@ import { useCartStore } from "@/store/cart.store";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { useUIStore } from "@/store/ui";
 import { ModalBase } from "./ModalBase";
+import { CartToast } from "./CartToast";
 import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { productHref } from "@/lib/productRoutes";
@@ -183,6 +184,7 @@ export function ProductDetailsModal() {
           </label>
         </section>
 
+        <CartToast placement="product-details"/>
         {addonNotice && <div className={styles.addonNoticeV86} role="alert">{addonNotice}</div>}
         {!addOk && !addonNotice && <div className={styles.addonHintV86} role="status">{inspectProductSelections(product,selectedAddons.map(item=>item.id)).reason||addonPolicyHint(product)}</div>}
         <div className={styles.bottom}>

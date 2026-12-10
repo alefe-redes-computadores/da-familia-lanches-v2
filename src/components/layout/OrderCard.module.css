@@ -1104,3 +1104,32 @@
 .pixConfirmation label input{width:18px;height:18px;accent-color:#34d399;flex-shrink:0}
 @media(max-width:520px){.card:not([data-inspector="true"]) .summaryMain h3{font-size:18px!important}.card:not([data-inspector="true"]) .summaryTotal strong{font-size:19px!important}.card:not([data-inspector="true"]) .actions button{font-size:12px!important}}
 @media(max-width:360px){.card:not([data-inspector="true"]) .summary{grid-template-columns:minmax(0,1fr)!important}.card:not([data-inspector="true"]) .summaryTotal{text-align:left}.card:not([data-inspector="true"]) .summaryTotal strong{font-size:18px!important}}
+
+/* Guardian XXXVIII — leitura operacional: notas não truncadas na ficha. */
+.priorityNote,.summaryAddress{display:grid;gap:8px;margin:8px 0;padding:12px;border:1px solid rgba(148,163,184,.22);border-radius:12px;min-width:0}
+.priorityNote{border-color:rgba(246,190,79,.48);background:rgba(246,190,79,.075)}
+.priorityNote strong,.summaryAddress strong{display:flex;align-items:center;gap:7px;font-size:13px}
+.priorityNote p,.summaryAddress p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.inlineItemNote{display:block;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit!important}
+.paymentState{display:block;font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.obs,.deliveryNote{white-space:pre-wrap;overflow-wrap:anywhere}
+.summaryAddress button,.r70QuickOrder button{min-height:44px;justify-self:start;text-align:left}
+.card[data-density="rush"]:not([data-inspector=true]) .queueAddress{display:block}
+
+/* Guardian XXXVIII — operational note paths and structured address */
+.notePreview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;font-size:12px;margin-top:4px}
+.noteShortcuts{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.noteShortcuts button{display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 10px;border:1px solid #9e7940;border-radius:10px;background:transparent;color:inherit;text-align:left;font:inherit;font-size:12px}
+.addressFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:10px 0}.addressFields div{min-width:0}.addressFields dt{font-size:11px;opacity:.8}.addressFields dd{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.obs{white-space:pre-wrap;overflow-wrap:anywhere}.obs strong,.obs span{display:block}.obs strong{font-size:11px;margin-bottom:4px}.copyFailure{font-size:12px;color:#f7b879;margin:5px 0}.paymentState[data-confirmed=true]{color:#65c98d}
+@media(max-width:412px){.noteShortcuts button{flex:1 1 130px}.addressFields{grid-template-columns:1fr 1fr}}
+
+/* Compact density must retain commercial facts, and notes must wrap without clipping. */
+.card[data-density="rush"]:not([data-inspector=true]) .queueAddress{display:block;line-height:1.35}
+.card[data-density="rush"]:not([data-inspector=true]) .summaryTotal strong{display:block;font-size:17px}
+.card[data-density="rush"]:not([data-inspector=true]) .actions button{min-height:44px}
+.card .queueObservation span{white-space:normal;overflow-wrap:anywhere}
+.card .noteShortcuts button{max-width:100%;overflow-wrap:anywhere}
+.card .summaryTotal{min-width:0;max-width:135px}
+.card .summaryTotal .paymentState{white-space:normal;text-align:right;overflow-wrap:anywhere}
+.card .priorityNote p,.card .inlineItemNote,.card .obs{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:412px){.card .summary{gap:8px}.card .summaryTotal strong{font-size:18px}.card .summaryTotal{max-width:112px}}

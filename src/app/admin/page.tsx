@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
 import { useAdminOrders } from "@/hooks/useAdminOrders";
-import { OrderCard } from "@/components/layout/OrderCard";
+import { OrderCard,type OrderInspectorTab } from "@/components/layout/OrderCard";
 import { prepareOrderSummaryTransition } from "@/lib/rewards";
 import { updateOrderStatus } from "@/lib/orderRepository";
 import { evaluateStoreStatus } from "@/lib/storeSchedule";
@@ -153,6 +153,7 @@ function AdminPageContent() {
   const [optimisticStatuses, setOptimisticStatuses] = useState<Record<string, string>>({});
   const actionLocksRef = useRef<Set<string>>(new Set());
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [inspectorSelection,setInspectorSelection]=useState<{id:string;tab:OrderInspectorTab;request:number}>({id:"",tab:"resumo",request:0});
   const [unreadStages, setUnreadStages] = useState({ cozinha: false, expedicao: false });
   const previousStageCounts = useRef<{ cozinha: number; expedicao: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -895,12 +896,12 @@ function AdminPageContent() {
 
         {/* R21: painel montado em todas as abas para nao perder os avisos internos. */}
         <ScheduledReminderSettings orders={operationalPedidos} onOpenSchedules={() => {
-          setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false);
+          setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setSelectedOrderId(null);
         }} />
         {overdueScheduledCount > 0 && (
           <section className={styles.scheduledPriorityBanner} role="status" aria-label="Agendamentos que chegaram ao horário">
             <div><strong>{overdueScheduledCount} {overdueScheduledCount === 1 ? "agendamento precisa de conferência" : "agendamentos precisam de conferência"}</strong><span>O horário previsto chegou. Confira a fila para iniciar o preparo quando apropriado.</span></div>
-            <button type="button" onClick={() => { setTab("agendados"); setScheduledOverdueOnly(true); setAttentionOnly(false); setServiceFilter("todos"); setStageFocus("all"); }}>
+            <button type="button" onClick={() => { setTab("agendados"); setScheduledOverdueOnly(true); setAttentionOnly(false); setServiceFilter("todos"); setStageFocus("all"); setSearch(""); setSearchOpen(false); setSelectedOrderId(null); }}>
               Ver agendamentos
             </button>
           </section>
@@ -1146,8 +1147,16 @@ function AdminPageContent() {
                 type="button"
                 className={styles.searchTrigger}
                 data-active={searchOpen || Boolean(search)}
-                onClick={() => setSearchOpen((value) => !value)}
-                aria-label={searchOpen ? "Fechar busca" : "Buscar pedido"}
+                onClick={() => {
+                  if (searchOpen || search) {
+                    setSearch("");
+                    setSearchOpen(false);
+                    return;
+                  }
+                  setSearchOpen(true);
+                }}
+                aria-expanded={searchOpen || Boolean(search)}
+                aria-label={searchOpen || search ? "Fechar busca" : "Buscar pedido"}
                 title="Buscar pedido"
               >
                 <AdminIcon name="search" /><b>Buscar</b>
@@ -1201,7 +1210,7 @@ function AdminPageContent() {
                         selected={selectedOrderId === pedido.id}
                         updating={updatingOrderId === pedido.id}
                         density={queueDensity}
-                        onSelect={() => setSelectedOrderId(pedido.id)}
+                        onSelect={(requestedTab:OrderInspectorTab="resumo")=>{setInspectorSelection(prev=>({id:String(pedido.id),tab:requestedTab,request:prev.request+1}));setSelectedOrderId(pedido.id)}}
                       />
                     ))
                   : <div className={styles.empty} data-tab={tab}>
@@ -1220,6 +1229,8 @@ function AdminPageContent() {
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
                     </div>
                     <OrderCard
+                      key={String(selectedOrder.id)+":"+(inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.request:0)}
+                      initialTab={inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.tab:"resumo"}
                       pedido={selectedOrder}
                       updateStatus={updateStatus}
                       imprimirPedido={imprimirPedido}

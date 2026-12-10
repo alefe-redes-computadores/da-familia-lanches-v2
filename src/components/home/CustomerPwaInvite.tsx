@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { customerIsInstalled,takeCustomerInstallPrompt,isCustomerNative } from "@/lib/customerPwaRuntime";
 import styles from "./CustomerPwaInvite.module.css";
+import { useUIStore } from "@/store/ui";
 
 const COUNT_KEY = "dfl:customer-pwa-count-v1";
 const COOLDOWN_KEY = "dfl:customer-pwa-next-invite-v1";
@@ -12,6 +13,7 @@ const VISITS_KEY="dfl:customer-pwa-visits-v2",SESSION_KEY="dfl:customer-pwa-visi
 /** Convite PWA: nenhum pedido/WhatsApp, nenhum prompt automatico, sem telemetria pessoal. */
 export function CustomerPwaInvite({permanent=false,orderConfirmed=false}:{permanent?:boolean;orderConfirmed?:boolean}={}) {
   const [eligible, setEligible] = useState(false);
+  const blocking=useUIStore(s=>Boolean(s.assistOpen||s.activeModal&&!(orderConfirmed&&s.activeModal==="order-success")));
   const [howTo, setHowTo] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [ios,setIos]=useState(false);
@@ -43,7 +45,7 @@ export function CustomerPwaInvite({permanent=false,orderConfirmed=false}:{perman
     };
   }, [permanent,orderConfirmed]);
   if (installed) return permanent?<section className={styles.invite}><strong>Da Família já está instalada neste aparelho.</strong></section>:null;
-  if (!eligible&&!permanent) return null;
+  if (blocking||!eligible&&!permanent) return null;
   const dismiss = () => {
     try { localStorage.setItem(COOLDOWN_KEY, String(Date.now() + COOLDOWN_MS)); } catch {}
     setEligible(false);

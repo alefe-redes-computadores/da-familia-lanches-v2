@@ -75,7 +75,8 @@ const successCalls = [...checkout.matchAll(/openModal\s*\(\s*["']order-success["
 // R3: existem duas confirmacoes normais e uma recuperacao quando o
 // servidor JA confirmou o pedido, mas o processamento no celular falhou.
 // A terceira confirmacao NAO pode limpar o carrinho nem oferecer novo pedido.
-const recoveryCatch = checkout.indexOf('    } catch (error) {\n      if (confirmedOrderId) {');
+// A recuperação também deve descartar uma resposta de sessão anterior.
+const recoveryCatch = checkout.search(/}\s*catch\s*\(error\)\s*{\s*if\s*\(!scopeMatches\(\)\)\s*return;\s*if\s*\(confirmedOrderId\)\s*{/);
 const recoverySuccess = successCalls[2] ?? -1;
 const recoveryGuard = recoveryCatch >= 0 && recoverySuccess > recoveryCatch
   ? checkout.slice(recoveryCatch, recoverySuccess) : "";

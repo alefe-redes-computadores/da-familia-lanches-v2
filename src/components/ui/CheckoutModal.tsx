@@ -33,7 +33,7 @@ import styles from "./CheckoutModal.module.css";
 import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
 import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
-import { DEFAULT_COMMERCIAL_SETTINGS, freeDeliveryThreshold, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { freeDeliveryThreshold, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
 import { buildOrderWhatsAppMessage } from "@/lib/orderWhatsApp";
 import { haptic } from "@/lib/haptics";
@@ -43,6 +43,7 @@ import {
   readCheckoutDraft,
   saveCheckoutDraft,
   checkoutDraftAgeMinutes,
+  type CheckoutDraft,
 } from "@/lib/checkoutDraft";
 
 type PaymentMethod = "pix" | "cartao" | "dinheiro";
@@ -61,8 +62,9 @@ async function getDeliveryTableCached() {
   if (deliveryTableInflight) return deliveryTableInflight;
   deliveryTableInflight = Promise.all([
     getDoc(doc(db, "TaxasDeEntrega", "bairros", "lista", "tabela")),
-    getDefaultDeliveryFee(),
+    getDefaultDeliveryFee(true),
   ]).then(([snap, defaultFee]) => {
+    if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error("DELIVERY_TABLE_NOT_CONFIRMED");
     const list = snap.exists() && Array.isArray(snap.data()?.data) ? snap.data().data as DeliveryRate[] : [];
     deliveryTableCache = { at: Date.now(), list, defaultFee };
     return deliveryTableCache;
@@ -76,10 +78,17 @@ const money = (value: number) =>
 const normalizeText = (value: string) =>
   value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
-export function CheckoutModal() {
+export function CheckoutModal(){
+  const user=useAuthStore(s=>s.currentUser),authLoading=useAuthStore(s=>s.loading);
+  const closeModal=useUIStore(s=>s.closeModal);
+  if(authLoading)return <ModalBase title="Preparando seu pedido" onClose={closeModal}><div className={styles.body} role="status">Conferindo sua sessão. Seu carrinho continua salvo.</div></ModalBase>;
+  return <CheckoutScoped key={user?`account:${user.uid}`:"guest"}/>;
+}
+function CheckoutScoped() {
   const { closeModal, openModal } = useUIStore();
   const { items, getCartTotal, clearCart } = useCartStore();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const scopeMatches=()=>!useAuthStore.getState().loading&&(useAuthStore.getState().currentUser?.uid??null)===(currentUser?.uid??null);
   const { profile, loading: profileLoading } = useUserProfile(currentUser);
   const hydratedProfileRef = useRef<string>("");
   const customerEditingRef = useRef(false);
@@ -102,7 +111,7 @@ export function CheckoutModal() {
 
   const orderAttemptStorageKey = currentUser?.uid
     ? `dfl:pending-order:${currentUser.uid}`
-    : "";
+    : "dfl:pending-order:guest";
 
   const rememberOrderAttempt = (value: string) => {
     orderAttemptRef.current = value;
@@ -153,6 +162,7 @@ export function CheckoutModal() {
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [deliveryFee, setDeliveryFee] = useState(DEFAULT_DELIVERY_FEE);
   const [deliveryStatus, setDeliveryStatus] = useState("");
+  const [confirmedFeeDistrict,setConfirmedFeeDistrict]=useState("");
   const [configuredDistricts, setConfiguredDistricts] = useState<string[]>(() => deliveryTableCache?.list.map(item => String(item.nome ?? "")) ?? []); // DFL-R38-REACTIVE-DISTRICTS
   const [method, setMethod] = useState<PaymentMethod>("pix");
   const [troco, setTroco] = useState("");
@@ -168,7 +178,7 @@ export function CheckoutModal() {
   const linked = useLinkedReward(currentUser?.uid);
   const [couponMessage, setCouponMessage] = useState("");
   const [couponChecking, setCouponChecking] = useState(false);
-  const [commercialSettings, setCommercialSettings] = useState<CommercialSettings>(DEFAULT_COMMERCIAL_SETTINGS);
+  const [commercialSettings, setCommercialSettings] = useState<CommercialSettings|null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [fallbackWhatsAppUrl, setFallbackWhatsAppUrl] = useState("");
   const [orderOutcomeUncertain, setOrderOutcomeUncertain] = useState(false);
@@ -189,10 +199,13 @@ export function CheckoutModal() {
   const [draftRecovered, setDraftRecovered] = useState(false);
   const [draftRecoveredAge, setDraftRecoveredAge] = useState<number | null>(null);
   const draftHydratedRef = useRef(false);
+  const [guestDraftOffer,setGuestDraftOffer]=useState(false);
+  const [guestDraftError,setGuestDraftError]=useState("");
 
   const subtotal = getCartTotal();
   const isPickup = deliveryMode === "pickup";
-  const freeThreshold = freeDeliveryThreshold(commercialSettings, bairro);
+  const freeThreshold = commercialSettings ? freeDeliveryThreshold(commercialSettings, bairro) : null;
+  const freightConfirmed=isPickup||Boolean(commercialSettings&&confirmedFeeDistrict&&confirmedFeeDistrict===normalizeDistrict(bairro));
   const hasFreeDelivery = !isPickup && freeThreshold !== null && subtotal >= freeThreshold;
   const missingForFreeDelivery = freeThreshold === null ? 0 : Math.max(0, freeThreshold - subtotal);
   const finalFee = isPickup || hasFreeDelivery ? 0 : deliveryFee;
@@ -273,30 +286,8 @@ export function CheckoutModal() {
     return () => window.clearTimeout(timer);
   }, [currentUser, nameReady, phoneReady, addressReady, customerName, userPhone, deliveryMode, method, cep, rua, numero, bairro, complemento, referencia]);
 
-  useEffect(() => { void getCommercialSettings().then(setCommercialSettings).catch(() => setCommercialSettings(DEFAULT_COMMERCIAL_SETTINGS)); }, []);
-  useEffect(() => {
-    if (draftHydratedRef.current) return;
-
-    if (currentUser?.uid) {
-      migrateGuestCheckoutDraft(currentUser.uid);
-    }
-
-    const draft = readCheckoutDraft(currentUser?.uid || null);
-    if (!currentUser) {
-      const local = readGuestIdentity();
-      if (local) {
-        setCustomerName(local.name || ""); setUserPhone(local.phone || "");
-        setDeliveryMode(local.lastDeliveryMode || "delivery"); if (local.paymentPreference) setMethod(local.paymentPreference);
-        if (local.street && local.number && local.district) {
-          setCep(local.cep || ""); setRua(local.street); setNumero(local.number); setBairro(local.district);
-          setComplemento(local.complement || ""); setReferencia(local.reference || ""); setManualMode(true); setAddressEditorOpen(!inspectDistrict(local.district).valid);
-        }
-      }
-    }
-    draftHydratedRef.current = true;
-
-    if (!draft || items.length === 0) return;
-
+  useEffect(() => { let alive=true;void getCommercialSettings().then(value=>{if(alive)setCommercialSettings(value)}).catch(()=>{});return()=>{alive=false}; }, []);
+  const hydrateDraft=(draft:CheckoutDraft)=>{
     customerEditingRef.current = true;
 
     setStep(draft.step === 2 && (draft.deliveryMode === "pickup" || inspectDistrict(draft.bairro).valid) ? 2 : 1);
@@ -328,12 +319,42 @@ export function CheckoutModal() {
 
     setDraftRecoveredAge(checkoutDraftAgeMinutes(draft));
     setDraftRecovered(true);
+  };
+  const importGuestDraft=()=>{
+    if(!currentUser||!scopeMatches())return;
+    const result=migrateGuestCheckoutDraft(currentUser.uid,true);
+    if(result!=="imported"){setGuestDraftError(result==="conflict"?"Sua conta já tem um rascunho. O rascunho convidado foi preservado.":"Não foi possível recuperar o rascunho. Nada foi descartado.");return;}
+    const imported=readCheckoutDraft(currentUser.uid);
+    if(!imported){setGuestDraftError("Não conseguimos conferir o rascunho recuperado.");return;}
+    setGuestDraftOffer(false);setGuestDraftError("");hydrateDraft(imported);
+  };
+  useEffect(() => {
+    if (draftHydratedRef.current) return;
+
+    const draft = readCheckoutDraft(currentUser?.uid || null);
+    if(currentUser?.uid&&!draft&&readCheckoutDraft(null))setGuestDraftOffer(true);
+    if (!currentUser) {
+      const local = readGuestIdentity();
+      if (local) {
+        setCustomerName(local.name || ""); setUserPhone(local.phone || "");
+        setDeliveryMode(local.lastDeliveryMode || "delivery"); if (local.paymentPreference) setMethod(local.paymentPreference);
+        if (local.street && local.number && local.district) {
+          setCep(local.cep || ""); setRua(local.street); setNumero(local.number); setBairro(local.district);
+          setComplemento(local.complement || ""); setReferencia(local.reference || ""); setManualMode(true); setAddressEditorOpen(!inspectDistrict(local.district).valid);
+        }
+      }
+    }
+    draftHydratedRef.current = true;
+
+    if (!draft || items.length === 0) return;
+
+    hydrateDraft(draft);
   // O draft deve ser hidratado uma única vez por abertura.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.uid]);
 
   useEffect(() => {
-    if (!draftHydratedRef.current || items.length === 0) return;
+    if (!draftHydratedRef.current || items.length === 0 || guestDraftOffer) return;
 
     const timer = window.setTimeout(() => {
       saveCheckoutDraft(currentUser?.uid || null, {
@@ -359,6 +380,7 @@ export function CheckoutModal() {
   }, [
     currentUser?.uid,
     items.length,
+    guestDraftOffer,
     step,
     deliveryMode,
     customerName,
@@ -592,6 +614,7 @@ export function CheckoutModal() {
   // DFL-R24-SAFE-WHATSAPP
   const calculateDeliveryFee = async (district: string) => {
     const requestId = ++deliveryFeeRequestRef.current;
+    setConfirmedFeeDistrict("");
     if (!inspectDistrict(district).valid) {
       setDeliveryStatus("Bairro incompleto. Selecione a sugestão ou informe o nome completo.");
       return;
@@ -601,6 +624,7 @@ export function CheckoutModal() {
       const { list, defaultFee: configuredDefaultFee } = await getDeliveryTableCached();
       if (requestId !== deliveryFeeRequestRef.current) return;
       setConfiguredDistricts(list.map(item => String(item.nome ?? "")).filter(Boolean));
+      setConfirmedFeeDistrict(normalizeDistrict(district));
       if (!list.length) {
         setDeliveryFee(configuredDefaultFee);
         setDeliveryStatus("Não há bairros configurados na tabela. A taxa será validada antes de registrar o pedido.");
@@ -619,10 +643,12 @@ export function CheckoutModal() {
     } catch (error) {
       if (requestId !== deliveryFeeRequestRef.current) return;
       console.error("Erro ao buscar taxas", error);
-      setDeliveryFee(DEFAULT_DELIVERY_FEE);
+      setConfirmedFeeDistrict("");
       setDeliveryStatus("Não conseguimos consultar as taxas agora. Seu endereço foi preservado; tente novamente antes de confirmar.");
     }
   };
+
+  const retryFreight=async()=>{if(isPickup)return;await Promise.allSettled([getCommercialSettings().then(setCommercialSettings),calculateDeliveryFee(bairro)]);};
 
   const handleSearchCep = async () => {
     const digits = cep.replace(/\D/g, "");
@@ -820,7 +846,9 @@ export function CheckoutModal() {
   useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
   const finishOrder = async (consentChoice: boolean) => {
-    if(submittingRef.current) return;
+    if(submittingRef.current||!scopeMatches()) return;
+    if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
+    if (!freightConfirmed) {setErrorMessage("Confira a taxa de entrega antes de confirmar. Seu carrinho foi preservado.");void retryFreight();return;}
     if (linked.code && currentUser && (linked.loading || linked.error)) { setErrorMessage("Aguarde a validação do benefício ou remova-o antes de finalizar."); return; }
     // R239: inspeção do carrinho BRUTO, antes de criar tentativa ou chamar a API.
     if (!inspectLegacyCartForUnitDraft(items).safe ||
@@ -916,6 +944,7 @@ export function CheckoutModal() {
         }
       }
       if (isScheduledOrder && !selectedSchedule) { setStep(1); setErrorMessage("Escolha o dia e o horário do seu pedido."); focusCheckoutIssue("schedule"); submittingRef.current=false; setLoading(false); return; }
+      if(!scopeMatches())return;
       const finalAddress = isPickup
         ? "RETIRADA NO LOCAL"
         : `${rua.trim()}, ${numero.trim()} - ${bairro.trim()}${complemento.trim() ? ` (${complemento.trim()})` : ""}${referencia.trim() ? ` · Ref.: ${referencia.trim()}` : ""}`;
@@ -939,6 +968,7 @@ export function CheckoutModal() {
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:deliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
+        if(!scopeMatches())return;
         const cartCleared = clearConfirmedCart(); clearOrderAttempt(); clearCheckoutDraft(null);
         openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
@@ -1014,6 +1044,7 @@ export function CheckoutModal() {
         } : null,
       });
       confirmedOrderId = created.id;
+      if(!scopeMatches())return;
 
       // O perfil e apenas conveniencia. Nao segurar confirmacao esperando Firestore.
       const persistProfileAfterSuccess = async () => {
@@ -1070,7 +1101,6 @@ export function CheckoutModal() {
       clearOrderAttempt();
       if (linked.reward && appliedRewardId === linked.reward.id && safeDiscount > 0) setRetentionIntent("");
       clearCheckoutDraft(currentUser.uid);
-      clearCheckoutDraft(null);
 
       openModal("order-success", {
         orderId: created.id,
@@ -1086,6 +1116,7 @@ export function CheckoutModal() {
       // Perfil atualizado depois de exibir o comprovante. Rejeicoes ja tratadas no helper.
       void persistProfileAfterSuccess();
     } catch (error) {
+      if(!scopeMatches())return;
       if (confirmedOrderId) {
         // Pode falhar um formatador, localStorage ou o WhatsApp DEPOIS do HTTP 201.
         // Nunca dizer que o pedido nao foi salvo nem oferecer um pedido paralelo.
@@ -1114,8 +1145,10 @@ export function CheckoutModal() {
       const code = error instanceof Error ? error.message : "";
       // R5: antes de alegar falha, consultar a MESMA tentativa. Nunca enviar outro POST.
       if (orderOutcomeNeedsReview(code) && orderAttemptRef.current) {
-        const resolved = await resolveCheckoutAttempt(orderAttemptRef.current, currentUser ? "google" : "guest");
+        const resolved = await resolveCheckoutAttempt(orderAttemptRef.current, currentUser ? "google" : "guest",currentUser?.uid??null);
+        if(!scopeMatches())return;
         if (resolved.outcome === "found") {
+          if(!currentUser)rememberGuestOrder({id:resolved.orderId,trackingKey:orderAttemptRef.current,status:(shopClosed||wantsSchedule)&&scheduledFor?"Agendado":"Pendente",total,deliveryMode,scheduledFor:scheduledFor||null,scheduledLabel:scheduledFor?scheduleHumanLabel(scheduledFor):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
           setOrderOutcomeUncertain(false);
           setFallbackWhatsAppUrl("");
           setErrorMessage("");
@@ -1232,6 +1265,7 @@ export function CheckoutModal() {
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {checkoutBlocked&&<section className={styles.offlineBanner} role="alert"><strong>Estamos em manutenção</strong><span>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</span><button type="button" onClick={()=>openModal("cart")}>Voltar ao carrinho</button></section>}
         {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
+        {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Há um rascunho de convidado neste aparelho</strong><span>Use somente se os dados forem seus. Recuperar não vincula pedidos anteriores à conta.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu rascunho</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {errorMessage && orderOutcomeUncertain && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
           <strong>Seu pedido pode ter chegado à loja.</strong>
@@ -1243,7 +1277,6 @@ export function CheckoutModal() {
           <span aria-hidden="true">/</span>
           <span data-active={step === 2}>2 · Revisão e pagamento</span>
         </div>
-        <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
          {step === 1 && !readiness.ready && readiness.next && (
            <div className={styles.r55CheckoutHint} role="status" aria-label="Proximo campo do pedido">
              <span>{readiness.next.hint}</span>
@@ -1296,7 +1329,7 @@ export function CheckoutModal() {
                 {(!addressReady || addressEditorOpen) && <div className={styles.addressForm}>
                   <div className={styles.newAddressIntro}><strong>{rua.trim() && numero.trim() && !bairro.trim() ? "Complete o endereço" : savedAddresses.length ? "Novo endereço" : "Seu primeiro endereço"}</strong><span>Escolha o bairro, informe a rua e o número. O CEP é opcional.</span></div>
                   {cepExpanded&&<div className={styles.cepAuto}><label><span>CEP</span><input className={styles.input} placeholder="00000-000" value={cep} onChange={e=>{customerEditingRef.current=true;cepRequestRef.current+=1;cepLookupRef.current="";setCep(formatCEPBR(e.target.value));if(!submittingRef.current)setLoading(false)}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();cepLookupRef.current="";void handleSearchCep()}}} inputMode="numeric" autoComplete="postal-code"/></label><small>{loading?"Buscando endereço…":"O CEP é opcional. Consulte para preencher automaticamente."}</small><button className={styles.cepSearchAction} type="button" onClick={()=>void handleSearchCep()} disabled={loading || cep.replace(/\D/g,"").length!==8}>Buscar endereço pelo CEP</button></div>}
-                  <label className={styles.addressFirstField}><span>1 · Bairro</span><input ref={districtInputRef} className={styles.input} placeholder="Ex.: Quebec, América, São José" aria-label="Bairro da entrega" aria-invalid={!isPickup && !districtInspection.valid && Boolean(rua.trim() && numero.trim())} value={bairro} onChange={e=>{customerEditingRef.current=true;districtManuallyEditedRef.current=true;setBairro(e.target.value);deliveryFeeRequestRef.current += 1;setDeliveryStatus("")}} onBlur={()=>{if(manualMode&&bairro.trim()&&districtInspection.valid&&districtSuggestions.length===0)void calculateDeliveryFee(bairro);}} /></label>
+                  <label className={styles.addressFirstField}><span>1 · Bairro</span><input ref={districtInputRef} className={styles.input} placeholder="Ex.: Quebec, América, São José" aria-label="Bairro da entrega" aria-invalid={!isPickup && !districtInspection.valid && Boolean(rua.trim() && numero.trim())} value={bairro} onChange={e=>{customerEditingRef.current=true;districtManuallyEditedRef.current=true;setBairro(e.target.value);deliveryFeeRequestRef.current += 1;setConfirmedFeeDistrict("");setDeliveryStatus("")}} onBlur={()=>{if(manualMode&&bairro.trim()&&districtInspection.valid&&districtSuggestions.length===0)void calculateDeliveryFee(bairro);}} /></label>
                    <small className={styles.districtExample}>Pode digitar só parte do nome. Exemplo: “Quebec” → selecione “Jardim Quebec” na lista. Também funciona com “América”, “São José” e “Nossa Senhora”.</small>
                     {/* DFL-R38-ADDRESS-CATALOG: fonte cadastrada quando disponivel, sem alterar calculo de frete */}
                    <DistrictQuickPicker query={bairro} configured={configuredDistricts} onOpen={openDistrictCatalog} onSelect={name => {
@@ -1339,7 +1372,7 @@ export function CheckoutModal() {
                     {bairro.trim().length >= 4 && districtInspection.valid && configuredDistricts.length > 0 && !districtKnownToTable && districtSuggestions.length === 0 && <small className={styles.districtMatchNote}>Bairro não encontrado na tabela carregada. Confira a escrita; você pode continuar preenchendo, mas a taxa será confirmada na finalização.</small>}
                     {districtSuggestions.length > 0 && manualMode && <div className={styles.districtSuggestions} aria-label="Sugestões de bairros"><small>Você quis dizer:</small>{districtSuggestions.map(name=><button type="button" key={name} onClick={()=>{setBairro(name);setDeliveryStatus(`Bairro escolhido: ${name}. Confira rua e número.`);void calculateDeliveryFee(name);}}>{name}</button>)}</div>}
                   </div>
-                  <input className={styles.input} placeholder="Complemento (opcional)" value={complemento} onChange={e=>{customerEditingRef.current=true;setComplemento(e.target.value)}} autoComplete="address-line2"/><input className={styles.input} placeholder="Referência (opcional)" value={referencia} onChange={e=>{customerEditingRef.current=true;setReferencia(e.target.value)}}/>{matchingSavedAddress && addressEditorOpen && <div className={styles.info} role="status">Esse endereço já está salvo. Ao finalizar, usaremos o cadastro existente em vez de duplicá-lo. <button type="button" onClick={() => selectSavedAddress(matchingSavedAddress)}>Usar endereço salvo</button></div>}{deliveryStatus&&<div className={styles.info} role="status" aria-live="polite">{deliveryStatus}</div>}
+                  <input className={styles.input} placeholder="Complemento (opcional)" aria-label="Complemento (opcional)" value={complemento} onChange={e=>{customerEditingRef.current=true;setComplemento(e.target.value)}} autoComplete="address-line2"/><input className={styles.input} placeholder="Referência (opcional)" aria-label="Referência (opcional)" value={referencia} onChange={e=>{customerEditingRef.current=true;setReferencia(e.target.value)}}/>{matchingSavedAddress && addressEditorOpen && <div className={styles.info} role="status">Esse endereço já está salvo. Ao finalizar, usaremos o cadastro existente em vez de duplicá-lo. <button type="button" onClick={() => selectSavedAddress(matchingSavedAddress)}>Usar endereço salvo</button></div>}{deliveryStatus&&<div className={styles.info} role="status" aria-live="polite">{deliveryStatus}</div>}
                    <details className={styles.addressHelpDisclosure}>
                      <summary>Precisa de ajuda com o endereço?</summary>
                      <div className={styles.addressHelpActions}>
@@ -1364,7 +1397,7 @@ export function CheckoutModal() {
                    <div className={styles.addressFormActions}><button className={styles.cepToggle} type="button" aria-expanded={cepExpanded} onClick={()=>{setCepExpanded(v=>!v);setManualMode(true);}}>{cepExpanded?"Ocultar busca pelo CEP":"Prefiro buscar pelo CEP (opcional)"}</button>{savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}</div>
                 </div>}
               </section>
-              {!isPickup && freeThreshold !== null && !hasFreeDelivery && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
+              {freightConfirmed && !isPickup && freeThreshold !== null && !hasFreeDelivery && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{freightConfirmed && hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
             </> : <div className={styles.pickupCard}><strong>Retirada no balcão</strong><span>Sem taxa de entrega. O pedido ficará identificado pelo seu nome e referência.</span></div>}
             {!maintenance&&(shopClosed || wantsSchedule) && (
               <section ref={scheduleSectionRef} className={styles.scheduleCard}>
@@ -1466,8 +1499,9 @@ export function CheckoutModal() {
                   onChange={event => setOrderObservation(event.target.value.slice(0, 300))} />
               </label>
             </details>
+            <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.checkoutBottomAction}>
-            <button className={styles.primary} type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) setStep(2); else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</button>
+            <button className={styles.primary} type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</button>
             </div>
           </div>
         ) : (
@@ -1499,7 +1533,7 @@ export function CheckoutModal() {
               <summary>Tem cupom ou benefício? <span>Adicionar código</span></summary>
             <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || couponMessage}</span>}{linked.code && <button type="button" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</button>}</section>
             </details>
-            <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={finalFee === 0}>{isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{money(total)}</strong></div>{!isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
+            <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
             <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{(["pix", "cartao", "dinheiro"] as PaymentMethod[]).map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>
             {method === "pix" && <div className={styles.pixCard}><div><strong>Pagamento via PIX</strong><span>Primeiro registraremos o pedido. Na tela seguinte você poderá copiar a chave, conferir o valor e enviar o comprovante.</span></div></div>}
             {method === "dinheiro" && <label className={styles.label}>Troco para quanto? <span>(opcional)</span><input className={styles.input} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></label>}
@@ -1541,6 +1575,7 @@ export function CheckoutModal() {
               </div>
               <p className={styles.r35NotificationFootnote}>Os avisos podem incluir confirmação, preparo, prontidão, saída e conclusão, conforme a modalidade do pedido e a disponibilidade do serviço. A opção vem marcada, mas os avisos só serão autorizados ao confirmar pelo botão que menciona WhatsApp. A escolha vale somente para este pedido. O acompanhamento no Site continua disponível nos dois casos.</p>
             </section>
+            <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><button className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</button></div>
           </div>
         ))}

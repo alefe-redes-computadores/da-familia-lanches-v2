@@ -17,8 +17,7 @@ const ACTIVE_STATUSES = [
   "Em rota",
 ] as const;
 
-const ACTIVE_LIMIT_PER_STATUS = 40;
-const ACTIVE_RESULT_LIMIT = 100;
+const ACTIVE_PAGE_SIZE = 40;
 const HISTORY_PAGE_SIZE = 20;
 const TERMINAL_STATUS_ALIASES = [
   "Finalizado", "Cancelado", "Concluído", "Concluido",
@@ -139,25 +138,23 @@ async function authenticate(request: NextRequest) {
 }
 
 async function readActiveOrders() {
-  const snapshots = await Promise.all(
-    ACTIVE_STATUSES.map((status) =>
-      adminDb
-        .collection("Pedidos")
-        .where("status", "==", status)
-        .limit(ACTIVE_LIMIT_PER_STATUS)
-        .get(),
-    ),
-  );
-
-  const merged =
-    new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
-
-  for (const snapshot of snapshots) {
-    for (const doc of snapshot.docs) merged.set(doc.id, doc);
-  }
-
+  // Uma consulta por estado, paginada por ID (sem excluir registros sem data).
+  // A janela de 40 limita a página, nunca o total da fila.
+  const pages = await Promise.all(ACTIVE_STATUSES.map(async (status) => {
+    const base = adminDb.collection("Pedidos").where("status", "==", status)
+      .orderBy(FieldPath.documentId()).limit(ACTIVE_PAGE_SIZE);
+    const docs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+    let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    for (;;) {
+      const snapshot = await (cursor ? base.startAfter(cursor) : base).get();
+      docs.push(...snapshot.docs);
+      if (snapshot.size < ACTIVE_PAGE_SIZE) return docs;
+      cursor = snapshot.docs[snapshot.docs.length - 1];
+    }
+  }));
+  const merged = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+  for (const page of pages) for (const doc of page) merged.set(doc.id, doc);
   return sortDocs([...merged.values()])
-    .slice(0, ACTIVE_RESULT_LIMIT)
     .map((doc) => ({
       id: doc.id,
       ...(serialize(doc.data()) as Raw),

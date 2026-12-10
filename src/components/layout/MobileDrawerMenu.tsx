@@ -17,6 +17,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import { useUIStore } from "@/store/ui";
+import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { readGuestIdentity, readGuestOrders } from "@/lib/guestContinuity";
@@ -74,10 +75,10 @@ export function MobileDrawerMenu() {
   useEffect(() => {
     if (!isOpen) return;
     const prior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const lock=acquireCommerceScrollLock(document);
     const frame = window.requestAnimationFrame(() => drawerRef.current?.focus({ preventScroll: true }));
     const onKey = (event: KeyboardEvent) => {
+      if(!lock.isTop())return;
       if (event.key === "Escape") { event.preventDefault(); closeModal(); return; }
       if (event.key !== "Tab") return;
       const nodes = drawerRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]');
@@ -93,8 +94,8 @@ export function MobileDrawerMenu() {
     return () => {
       document.removeEventListener("keydown", onKey);
       window.cancelAnimationFrame(frame);
-      document.body.style.overflow = overflow;
-      if (prior?.isConnected && (document.activeElement === document.body || drawerRef.current?.contains(document.activeElement))) prior.focus({ preventScroll: true });
+      const released=lock.release();
+      if (released&&prior?.isConnected && (document.activeElement === document.body || drawerRef.current?.contains(document.activeElement))) prior.focus({ preventScroll: true });
     };
   }, [closeModal, isOpen]);
 
@@ -140,10 +141,10 @@ export function MobileDrawerMenu() {
         <section className={styles.welcome}>
           <div className={styles.welcomeTop}>
             <div><span>{currentUser ? `Olá, ${firstName}` : guestSummary.firstName ? `Olá, ${guestSummary.firstName}` : "Bem-vindo"}</span><strong>{currentUser ? "Tudo pronto para pedir de novo." : guestSummary.count ? `${guestSummary.count} pedido(s) salvo(s) neste aparelho.` : "Você pode pedir sem criar conta."}</strong></div>
-            <i data-open={shopStatus.isOpen}>{shopStatus.mode === "test_open" ? "MANUTENÇÃO"  : shopStatus.mode === "platforms_pickup_only" ? (shopStatus.isOpen?"ABERTO PARA RETIRADA":"FECHADO") : shopStatus.isOpen ? "ABERTO" : "FECHADO"}</i>
+            <i data-open={shopStatus.confirmed!==false&&shopStatus.isOpen} data-pending={shopStatus.confirmed===false}>{shopStatus.confirmed===false?"HORÁRIO A CONFIRMAR":shopStatus.mode === "test_open" ? "MANUTENÇÃO"  : shopStatus.mode === "platforms_pickup_only" ? (shopStatus.isOpen?"ABERTO PARA RETIRADA":"FECHADO") : shopStatus.isOpen ? "ABERTO" : "FECHADO"}</i>
           </div>
           <small className={styles.r77OperationInfo}>
-            {shopStatus.mode === "test_open" ? "Em manutenção · Pedidos temporariamente indisponíveis" :
+            {shopStatus.confirmed===false?"Consultando horário de atendimento":shopStatus.mode === "test_open" ? "Em manutenção · Pedidos temporariamente indisponíveis" :
               shopStatus.mode === "platforms_pickup_only" ? "Site somente retirada · Entregas nas plataformas" :
               shopStatus.mode === "force_closed" ? "Pausa temporária · Aguarde a reabertura" :
               shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora") :

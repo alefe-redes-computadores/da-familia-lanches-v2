@@ -34,6 +34,8 @@ export function Header() {
   const [editing,setEditing]=useState(false);
   const [footerNear,setFooterNear]=useState(false);
   const activeModal=useUIStore(state=>state.activeModal);
+  const assistOpen=useUIStore(state=>state.assistOpen);
+  const toast=useUIStore(state=>state.cartToast);
   useEffect(()=>{const media=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(media.matches);sync();media.addEventListener("change",sync);return()=>media.removeEventListener("change",sync);},[]);
   useEffect(()=>{setFooterNear(false);if(pathname!=="/"||typeof IntersectionObserver==="undefined")return;const footer=document.querySelector("footer[data-dfl-campaign-footer=true]");if(!footer)return;const observer=new IntersectionObserver(([entry])=>setFooterNear(Boolean(entry?.isIntersecting)),{rootMargin:"0px 0px 130px 0px"});observer.observe(footer);return()=>observer.disconnect();},[pathname]);
   // Single owner for the mobile handoff: header OR floating shortcut, never both.
@@ -41,7 +43,7 @@ export function Header() {
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
-  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!footerNear;
+  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!assistOpen&&!toast&&!footerNear;
   const [hintIndex,setHintIndex]=useState(0);
   const [hintLength,setHintLength]=useState(6);
   const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
@@ -52,6 +54,7 @@ export function Header() {
   // R77: manter o input compacto montado enquanto o teclado Android esta aberto.
   const compactSearchEditingRef = useRef(false);
   useEffect(() => { setShowMenu(false); }, [pathname]);
+  useEffect(()=>{if(activeModal||assistOpen)setShowMenu(false)},[activeModal,assistOpen]);
   useEffect(() => {
     if (!showMenu) return;
     const onEscape = (event: KeyboardEvent) => {
@@ -119,13 +122,14 @@ export function Header() {
   const userName = profile?.name?.split(" ")[0] || currentUser?.displayName?.split(" ")[0] || currentUser?.email?.split("@")[0] || "Conta";
   const initials = userName.slice(0, 1).toUpperCase();
   // R77: exibir proxima abertura / fechamento com dados reais do expediente.
-  const operationLabel=shopStatus.mode==="test_open" ? "Em manutenção"
+  const operationPending=shopStatus.confirmed===false;
+  const operationLabel=operationPending ? "Consultando horários" : shopStatus.mode==="test_open" ? "Em manutenção"
     : shopStatus.mode==="platforms_pickup_only" ? (shopStatus.isOpen ? "Aberto para retirada" : "Fechado")
     : shopStatus.mode==="force_closed" ? "Pausa temporária"
     : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora")
     : shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}`
     : shopStatus.source==="exception" ? "Fechado excepcionalmente" : "Fechado agora";
-  const operationAccessible=shopStatus.mode==="test_open" ? "Loja em manutenção"
+  const operationAccessible=operationPending ? "Horário de atendimento em confirmação" : shopStatus.mode==="test_open" ? "Loja em manutenção"
     : shopStatus.mode==="force_closed" ? "Loja temporariamente pausada"
     : `${shopStatus.isOpen ? "Loja aberta" : "Loja fechada"}. ${operationLabel}`;
   const goHome = () => { if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" }); else router.push("/"); };
@@ -137,8 +141,8 @@ export function Header() {
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
         <strong className={styles.logo}>Da Família <span>Lanches</span></strong><strong className={styles.monogram} aria-hidden="true">DFL</strong>
         <span className={styles.status} aria-label={operationAccessible}>
-          <i className={shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
-          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
+          <i className={operationPending ? styles.pending : shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
+          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{operationPending?"HORÁRIO":shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
         </span>
       </button>
 

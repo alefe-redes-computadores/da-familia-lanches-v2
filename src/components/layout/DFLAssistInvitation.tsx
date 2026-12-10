@@ -17,6 +17,8 @@ export function DFLAssistInvitation() {
   const [atTop, setAtTop] = useState(true);
   const pathname = usePathname();
   const activeModal = useUIStore(state => state.activeModal);
+  const assistOpen=useUIStore(state=>state.assistOpen);
+  const toast=useUIStore(state=>state.cartToast);
 
   useEffect(() => {
     try { setEligible(!localStorage.getItem(inviteKey) && !localStorage.getItem(tourKey)); }
@@ -29,7 +31,7 @@ export function DFLAssistInvitation() {
     return () => { window.removeEventListener("scroll", update); window.removeEventListener("dfl:assist-open", onOpened); };
   }, []);
 
-  if (!eligible || !atTop || pathname !== "/" || activeModal || mobile) return null;
+  if (!eligible || !atTop || pathname !== "/" || activeModal || assistOpen || toast || mobile) return null;
   const dismiss = () => { setEligible(false); try { localStorage.setItem(inviteKey, "1"); } catch {} };
   const launch = () => { dismiss(); window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { mode: "guide" } })); };
 

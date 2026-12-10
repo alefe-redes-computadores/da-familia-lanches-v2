@@ -2,7 +2,20 @@ export type StoreMode="auto"|"force_open"|"force_closed"|"test_open"|"platforms_
 export type DayKey="sun"|"mon"|"tue"|"wed"|"thu"|"fri"|"sat";
 export type DaySchedule={enabled:boolean;open:string;close:string};
 export type StoreException={date:string;closed:boolean;open?:string;close?:string;label?:string};
-export type StoreSettings={mode:StoreMode;timezone:string;schedule:Record<DayKey,DaySchedule>;exceptions:StoreException[];testAllowedEmails:string[];platformReplyEnabled?:boolean;platformReplyDelaySeconds?:0|10|30};
+export type OperationalNoticeKind="reduced"|"extended"|"last_route"|"pickup"|"return"|"neutral";
+export type OperationalNotice={kind:OperationalNoticeKind;startsAt:number;expiresAt:number;mode?:StoreMode;title?:string;support?:string;image?:string;neutralImageApproved?:true};
+/** Only safe editorial phrases can override the title. Operational facts always remain visible. */
+export const OPERATIONAL_EDITORIAL_TITLES:Record<OperationalNoticeKind,readonly string[]>={
+ reduced:["Preparo com previsão reduzida","Menor previsão de preparo"],
+ extended:["Prazo de preparo maior","Atenção ao prazo de preparo"],
+ last_route:["Última rota de entregas","Janela final de entregas confirmada"],
+ pickup:["Retirada no balcão","Prefere retirar seu pedido?"],
+ return:["Próximo atendimento","Nosso próximo expediente"],
+ neutral:["Da Família Lanches","Aqui o sabor é de casa"]
+};
+export const OPERATIONAL_EDITORIAL_SUPPORT=["","Obrigado pela compreensão.","Aqui o sabor é de casa.","Estamos à disposição para atender você."] as const;
+export function operationalNoticeMaxMinutes(kind:OperationalNoticeKind){return kind==="last_route"?15:kind==="reduced"?30:60;}
+export type StoreSettings={mode:StoreMode;timezone:string;schedule:Record<DayKey,DaySchedule>;exceptions:StoreException[];testAllowedEmails:string[];platformReplyEnabled?:boolean;platformReplyDelaySeconds?:0|10|30;operationalNotice?:OperationalNotice|null};
 
 export const DAYS:Array<{key:DayKey;label:string}>=[
  {key:"sun",label:"Domingo"},{key:"mon",label:"Segunda"},{key:"tue",label:"Terça"},
@@ -17,6 +30,51 @@ export const DEFAULT_STORE_SETTINGS:StoreSettings={mode:"auto",timezone:"America
 const time=(v:unknown):v is string=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const mins=(v:string)=>{const [h,m]=v.split(":").map(Number);return h*60+m};
 
+export function normalizeOperationalNotice(raw:unknown):OperationalNotice|null{
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const r=raw as Record<string,unknown>;
+ if(typeof r.kind!=="string"||!Object.prototype.hasOwnProperty.call(OPERATIONAL_EDITORIAL_TITLES,r.kind))return null;
+ const kind=r.kind as OperationalNoticeKind;
+ if(typeof r.startsAt!=="number"||typeof r.expiresAt!=="number"||!Number.isSafeInteger(r.startsAt)||!Number.isSafeInteger(r.expiresAt)||r.startsAt<=0||r.expiresAt<=r.startsAt)return null;
+ const max=operationalNoticeMaxMinutes(kind)*60000;
+ if(r.expiresAt-r.startsAt>max)return null;
+ return{kind,startsAt:r.startsAt,expiresAt:r.expiresAt,...(r.mode==="auto"||r.mode==="force_open"||r.mode==="platforms_pickup_only"?{mode:r.mode}:{}),...(typeof r.title==="string"&&OPERATIONAL_EDITORIAL_TITLES[kind].includes(r.title)?{title:r.title}:{}),...(typeof r.support==="string"&&r.support&&OPERATIONAL_EDITORIAL_SUPPORT.some(text=>text===r.support)?{support:r.support}:{}),...(r.neutralImageApproved===true&&typeof r.image==="string"&&r.image.length>0&&r.image.length<=420?{image:r.image,neutralImageApproved:true as const}:{})};
+}
+type NoticeStatus={confirmed?:boolean;isOpen:boolean;mode?:string;source?:string;nextOpenLabel?:string;operationalNotice?:OperationalNotice|null;publicSchedule?:Pick<StoreSettings,"schedule"|"exceptions">&{timezone?:string}};
+type ResolvedOperationalNotice={kind:OperationalNoticeKind;title:string;description:string;support?:string;image?:string};
+/** Presentation only; the commercial/checkout authority is unchanged. */
+export function resolveOperationalNotice(status:NoticeStatus,now=Date.now()):ResolvedOperationalNotice|null{
+ if(status.confirmed!==true||status.mode==="test_open"||status.mode==="force_closed"||status.mode==="platforms_pickup_only")return null;
+ // Re-evaluate the SAME confirmed agenda at local time; no new reader or calendar.
+ if(status.publicSchedule&&status.mode==="auto"){
+  const settings=normalizeStoreSettings({...status.publicSchedule,mode:status.mode});
+  status={...status,...evaluateStoreStatus(settings,new Date(now))};
+ }
+ const notice=normalizeOperationalNotice(status.operationalNotice);
+ const live=notice&&now>=notice.startsAt&&now<notice.expiresAt&&(!notice.mode||notice.mode===status.mode)?notice:null;
+ const resolve=(kind:OperationalNoticeKind,description:string):ResolvedOperationalNotice=>{
+  const editorial=live?.kind===kind?live:null;
+  return{kind,title:editorial?.title??OPERATIONAL_EDITORIAL_TITLES[kind][0],description,...(editorial?.support?{support:editorial.support}:{}),...(editorial?.neutralImageApproved&&editorial.image?{image:editorial.image}:{})};
+ };
+ if(!status.isOpen)return status.nextOpenLabel?resolve("return",`Abertura prevista ${status.nextOpenLabel}. Confira os horários disponíveis ao montar seu pedido.`):null;
+ if(!live)return null;
+ switch(live.kind){
+  case "last_route":return resolve(live.kind,"A equipe confirmou a janela final de entregas. Confira a disponibilidade ao fazer seu pedido.");
+  case "reduced":return resolve(live.kind,"A cozinha informou um prazo de preparo menor que o habitual. O tempo final depende do seu pedido.");
+  case "extended":return resolve(live.kind,"A cozinha informou um prazo acima do habitual. Obrigado pela compreensão.");
+  case "pickup":return resolve(live.kind,"Você também pode retirar seu pedido na loja, sem taxa de entrega.");
+  case "neutral":return resolve(live.kind,"Confira o cardápio e as modalidades disponíveis para seu pedido.");
+  default:return null;
+ }
+}
+/** Validate a new announcement against the actual store state at commit time. */
+export function prepareOperationalNotice(settings:StoreSettings,input:{kind:OperationalNoticeKind;minutes:number;title?:string;support?:string;image?:string;neutralImageApproved?:boolean},now=Date.now()){
+ if(!Number.isInteger(input.minutes)||input.minutes<1||input.minutes>operationalNoticeMaxMinutes(input.kind))return null;
+ const notice=normalizeOperationalNotice({kind:input.kind,startsAt:now,expiresAt:now+input.minutes*60000,mode:settings.mode,title:input.title,support:input.support,image:input.image,neutralImageApproved:input.neutralImageApproved});
+ if(!notice)return null;
+ const view=resolveOperationalNotice({...evaluateStoreStatus(settings,new Date(now)),confirmed:true,operationalNotice:notice},now);
+ return view?.kind===input.kind?notice:null;
+}
 export function normalizeStoreSettings(raw:unknown):StoreSettings{
  const o=raw&&typeof raw==="object"?raw as Record<string,unknown>:{};
  const rs=o.schedule&&typeof o.schedule==="object"?o.schedule as Record<string,unknown>:{};
@@ -28,14 +86,14 @@ export function normalizeStoreSettings(raw:unknown):StoreSettings{
   return[{date:e.date,closed:e.closed===true,...(time(e.open)?{open:e.open}:{}),...(time(e.close)?{close:e.close}:{}),...(typeof e.label==="string"?{label:e.label.trim()}:{})}]}):[];
  const mode: StoreMode = o.mode==="force_open"||o.mode==="force_closed"||o.mode==="test_open"||o.mode==="platforms_pickup_only"||o.mode==="auto"?o.mode:(typeof o.isOpen==="boolean"?(o.isOpen?"force_open":"force_closed"):"auto");
  const testAllowedEmails=Array.isArray(o.testAllowedEmails)?[...new Set(o.testAllowedEmails.map(v=>String(v??"").trim().toLowerCase()).filter(v=>v&&v.includes("@")))]:[];
- return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails,platformReplyEnabled:o.platformReplyEnabled!==false,platformReplyDelaySeconds:o.platformReplyDelaySeconds===0||o.platformReplyDelaySeconds===30?o.platformReplyDelaySeconds:10};
+ return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails,platformReplyEnabled:o.platformReplyEnabled!==false,platformReplyDelaySeconds:o.platformReplyDelaySeconds===0||o.platformReplyDelaySeconds===30?o.platformReplyDelaySeconds:10,...(o.operationalNotice!==undefined?{operationalNotice:normalizeOperationalNotice(o.operationalNotice)}:{})};
 }
 function parts(date:Date,tz:string){const f=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
  const p=Object.fromEntries(f.formatToParts(date).map(x=>[x.type,x.value]));const map:Record<string,DayKey>={Sun:"sun",Mon:"mon",Tue:"tue",Wed:"wed",Thu:"thu",Fri:"fri",Sat:"sat"};
  return{date:`${p.year}-${p.month}-${p.day}`,day:map[p.weekday]??"sun",minutes:Number(p.hour)*60+Number(p.minute)};}
-function nextOpen(s:StoreSettings,now:Date){const current=parts(now,s.timezone);for(let i=0;i<=7;i++){const p=parts(new Date(now.getTime()+i*86400000),s.timezone);const ex=s.exceptions.find(e=>e.date===p.date);if(ex?.closed)continue;
+function nextOpen(s:StoreSettings,now:Date){const current=parts(now,s.timezone);for(let i=0;i<=31;i++){const p=parts(new Date(now.getTime()+i*86400000),s.timezone);const ex=s.exceptions.find(e=>e.date===p.date);if(ex?.closed)continue;
  const d=s.schedule[p.day],open=ex?.open??d.open,enabled=ex?.open&&ex?.close?true:d.enabled;if(!enabled)continue;if(i===0&&current.minutes>=mins(open))continue;
- if(i===0)return`hoje às ${open}`;if(i===1)return`amanhã às ${open}`;return`${DAYS.find(x=>x.key===p.day)?.label.toLowerCase()} às ${open}`;}return undefined;}
+ if(i===0)return`hoje às ${open}`;if(i===1)return`amanhã às ${open}`;if(i>=7)return`${p.date.slice(8,10)}/${p.date.slice(5,7)} às ${open}`;return`${DAYS.find(x=>x.key===p.day)?.label.toLowerCase()} às ${open}`;}return undefined;}
 export function evaluateStoreStatus(s:StoreSettings,now=new Date()){
  if(s.mode==="force_open")return{isOpen:true,message:"Aberto agora",mode:s.mode,source:"manual" as const};
  if(s.mode==="force_closed")return{isOpen:false,message:"Fechado temporariamente",mode:s.mode,source:"manual" as const};

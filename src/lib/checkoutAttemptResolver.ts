@@ -5,13 +5,15 @@ export type AttemptResolution =
   | { outcome: "not_found" | "unknown" };
 
 /** A consulta não cria pedidos. 'not_found' não autoriza nova tentativa paralela. */
-export async function resolveCheckoutAttempt(clientRequestId: string, mode: "guest" | "google"): Promise<AttemptResolution> {
+export async function resolveCheckoutAttempt(clientRequestId: string, mode: "guest" | "google",expectedUid?:string|null): Promise<AttemptResolution> {
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(clientRequestId)) return { outcome: "unknown" };
   const user = auth.currentUser;
+  if(expectedUid!==undefined&&(user?.uid??null)!==expectedUid)return {outcome:"unknown"};
   if (mode === "google" && !user) return { outcome: "unknown" };
   if (mode === "guest" && user) return { outcome: "unknown" };
   try {
     const token = mode === "google" ? await user!.getIdToken() : "";
+    if((auth.currentUser?.uid??null)!==(user?.uid??null))return{outcome:"unknown"};
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 7000);
     try {

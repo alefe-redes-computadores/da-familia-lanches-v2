@@ -98,19 +98,26 @@ export function clearCheckoutDraft(uid?: string | null) {
   } catch {}
 }
 
-export function migrateGuestCheckoutDraft(uid: string) {
-  if (typeof window === "undefined" || !uid) return;
-
-  try {
-    const guestKey = storageKey(null);
-    const userKey = storageKey(uid);
-
-    // Migrar somente rascunhos válidos, sem sobrepor pedido do usuário logado.
-    const guest = readCheckoutDraft(null);
-    const current = readCheckoutDraft(uid);
-    if (!current && guest) window.localStorage.setItem(userKey, JSON.stringify(guest));
-    window.localStorage.removeItem(guestKey);
-  } catch {}
+/** Explicit local recovery only. Never overwrites a valid account draft or transfers order ownership. */
+export function migrateGuestCheckoutDraft(uid:string,authorized=false):"imported"|"conflict"|"unavailable"|"not_authorized"{
+  if(!authorized||!uid)return"not_authorized";
+  if(typeof window==="undefined")return"unavailable";
+  try{
+    const guest=readCheckoutDraft(null);
+    if(!guest)return"unavailable";
+    if(readCheckoutDraft(uid))return"conflict";
+    const guestKey=storageKey(null),userKey=storageKey(uid);
+    const raw=window.localStorage.getItem(guestKey);
+    const serialized=JSON.stringify(guest);
+    if(!raw||JSON.stringify(JSON.parse(raw))!==serialized)return"unavailable";
+    window.localStorage.setItem(userKey,serialized);
+    // Only discard the source after exact readback; another tab's new draft wins.
+    if(window.localStorage.getItem(userKey)!==serialized)return"unavailable";
+    if(window.localStorage.getItem(guestKey)===raw){
+      try{window.localStorage.removeItem(guestKey)}catch{/* copy already confirmed; keep source */}
+    }
+    return"imported";
+  }catch{return"unavailable"}
 }
 
 export function checkoutDraftAgeMinutes(draft: { updatedAt?: number } | null | undefined): number | null {

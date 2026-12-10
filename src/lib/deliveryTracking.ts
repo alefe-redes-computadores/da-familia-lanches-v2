@@ -19,7 +19,7 @@ export function paymentGuidance(order:OrderLike){
   }
   if(raw.includes("debito")||raw.includes("débito")) return "Pagamento no débito · deixe o cartão preparado.";
   if(raw.includes("credito")||raw.includes("crédito")||raw.includes("cartao")||raw.includes("cartão")) return "Pagamento no cartão · deixe o cartão preparado.";
-  return raw?`Pagamento: ${s(order.metodoPagamento)}.`:null;
+  return null; // Unknown internal payment strings are not public guidance.
 }
 export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPresentation{
   const status=normalizarStatus(typeof order.status === 'string' ? order.status : undefined);
@@ -36,7 +36,7 @@ export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPr
   const validStopsAhead=positionVerified?stopsAhead:null;
   if(pickup||status==="Cancelado"||(status==="Finalizado"&&!operationalCompleted)||(!event&&!operationalCompleted)) return {visible:false,terminal:false,tone:"route",eyebrow:"",title:"",description:"",detail:null,stopsAhead,totalStops,isNext:false};
   if(operationalCompleted) return {visible:true,terminal:true,tone:"done",eyebrow:"ENTREGA CONCLUÍDA",title:"Pedido entregue ✓",description:"A operação marcou esta entrega como concluída.",detail:null,stopsAhead,totalStops,isNext:false};
-  if(event==="delivery.failed") return {visible:true,terminal:false,tone:"issue",eyebrow:"ATENÇÃO NA ENTREGA",title:"A entrega precisa de atenção",description:s(order.deliveryFailedReason)||"A equipe registrou uma ocorrência na entrega.",detail:null,stopsAhead,totalStops,isNext:false};
+  if(event==="delivery.failed") return {visible:true,terminal:false,tone:"issue",eyebrow:"ATENÇÃO NA ENTREGA",title:"A entrega precisa de atenção",description:"A equipe registrou uma ocorrência na entrega.",detail:null,stopsAhead,totalStops,isNext:false};
   if(isNext) return {visible:true,terminal:false,tone:"next",eyebrow:"VOCÊ É O PRÓXIMO",title:"Prepare-se para receber seu pedido",description:"Sua parada é a próxima pendente na rota de entrega.",detail:paymentGuidance(order),stopsAhead,totalStops,isNext:true};
   if(validStopsAhead!==null) return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:validStopsAhead===1?"1 parada antes da sua":`${validStopsAhead} paradas antes da sua`,description:"A posição considera paradas físicas pendentes, não a quantidade de pedidos.",detail:paymentGuidance(order),stopsAhead:validStopsAhead,totalStops,isNext:false};
   return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:"Sua entrega já está na operação",description:"A equipe de entregas já recebeu seu pedido e o acompanhamento atualiza automaticamente.",detail:null,stopsAhead,totalStops,isNext:false};

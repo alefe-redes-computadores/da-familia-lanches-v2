@@ -7,6 +7,13 @@ export type CampaignPalette = {
   accent: string; accentText: string; button: string; buttonText: string;
   badge: string; badgeText: string;
 };
+/** Variações estritamente editoriais. Nenhuma propriedade é aplicada ao produto comercial. */
+export type ShowcaseVariant = {
+  id:string; productId:string; name:string; title:string; subtitle:string;
+  enabled:boolean; priority:number; startsOn:string; endsBefore:string;
+  weekdays:number[]; specialDates:string[]; images:string[];
+  rotation:"manual"|"daily"; expectedPrice:number|null;
+};
 export type VisualCampaign = {
   id: string; name: string; publicName: string; slogan: string;
   headline: string; subtitle: string; bannerDesktop: string; bannerMobile: string;
@@ -18,6 +25,7 @@ export type VisualCampaign = {
   requiredOfferName: string; requiredOfferPrice: number | null;
   /** R104: seleção por IDs reais e exclusividade APENAS na vitrine, não na busca/compra. */
   offerProductIds: string[]; exclusiveShowcase: boolean;
+  showcaseVariants?: ShowcaseVariant[];
 };
 
 export const BRAZIL_ZONE = "America/Sao_Paulo";
@@ -115,6 +123,40 @@ export function validCampaignImage(value:unknown):boolean {
       /^\/alefe-redes-computadores\/da-familia-lanches-v2\/[\w-]+\/public\/img\/campaign\/[\w-]+\.webp$/.test(u.pathname);
   }catch {return false;}
 }
+export function normalizeShowcaseVariants(raw:unknown):ShowcaseVariant[] {
+  if(raw===undefined)return [];
+  if(!Array.isArray(raw)||raw.length>12)throw Error("CAMPAIGN_VARIANT_LIST_INVALID");
+  const seen=new Set<string>();
+  return raw.map(value=>{
+    if(!value||typeof value!=="object"||Array.isArray(value))throw Error("CAMPAIGN_VARIANT_INVALID");
+    const r=value as Record<string,unknown>;
+    const id=text(r.id,70),productId=text(r.productId,100),name=text(r.name,90);
+    const title=text(r.title,90),subtitle=text(r.subtitle,140);
+    const startsOn=text(r.startsOn,10),endsBefore=text(r.endsBefore,10);
+    if(!/^[a-z0-9][a-z0-9_-]{2,69}$/.test(id)||seen.has(id)||!/^[a-z0-9_-]{1,100}$/i.test(productId)||!name)throw Error("CAMPAIGN_VARIANT_ID_INVALID");
+    seen.add(id);
+    if(!isDateISO(startsOn)||!isDateISO(endsBefore)||startsOn>=endsBefore)throw Error("CAMPAIGN_VARIANT_DATE_INVALID");
+    if(typeof r.enabled!=="boolean"||typeof r.priority!=="number"||!Number.isInteger(r.priority)||r.priority<0||r.priority>999)throw Error("CAMPAIGN_VARIANT_STATUS_INVALID");
+    if(!Array.isArray(r.weekdays)||r.weekdays.length>7||r.weekdays.some(x=>!Number.isInteger(x)||x<0||x>6)||new Set(r.weekdays).size!==r.weekdays.length)throw Error("CAMPAIGN_VARIANT_WEEKDAYS_INVALID");
+    if(!Array.isArray(r.specialDates)||r.specialDates.length>31||r.specialDates.some(x=>typeof x!=="string"||!isDateISO(x)||x<startsOn||x>=endsBefore)||new Set(r.specialDates).size!==r.specialDates.length)throw Error("CAMPAIGN_VARIANT_SPECIAL_DATES_INVALID");
+    if(!Array.isArray(r.images)||r.images.length>4||r.images.some(x=>typeof x!=="string"||!x||!validCampaignImage(x))||new Set(r.images).size!==r.images.length)throw Error("CAMPAIGN_VARIANT_IMAGES_INVALID");
+    if(r.rotation!=="manual"&&r.rotation!=="daily")throw Error("CAMPAIGN_VARIANT_ROTATION_INVALID");
+    const price=r.expectedPrice??null;
+    if(price!==null&&(typeof price!=="number"||!Number.isFinite(price)||price<0||price>100000))throw Error("CAMPAIGN_VARIANT_PRICE_INVALID");
+    return {id,productId,name,title,subtitle,enabled:r.enabled,priority:r.priority,startsOn,endsBefore,weekdays:r.weekdays as number[],specialDates:r.specialDates as string[],images:r.images as string[],rotation:r.rotation,expectedPrice:price as number|null};
+  });
+}
+/** A data é a mesma projeção diária da campanha, em São Paulo. */
+export function resolveShowcaseVariant(campaign:VisualCampaign|null, product:{id:string;price:number;disponivel?:boolean},today:string=brazilDate()){
+  if(!campaign||!isCampaignInPeriod(campaign,today)||!isDateISO(today)||product.disponivel===false)return null;
+  const day=new Date(today+"T12:00:00Z").getUTCDay();
+  const rank=(v:ShowcaseVariant)=>v.specialDates.includes(today)?3:v.weekdays.includes(day)?1:!v.specialDates.length&&!v.weekdays.length?2:0;
+  const variant=(campaign.showcaseVariants??[]).filter(v=>v.enabled&&v.productId===product.id&&v.startsOn<=today&&today<v.endsBefore&&rank(v)>0&&(v.expectedPrice===null||(Number.isFinite(product.price)&&Math.abs(product.price-v.expectedPrice)<.005))).sort((a,b)=>rank(b)-rank(a)||b.priority-a.priority||a.id.localeCompare(b.id))[0];
+  if(!variant)return null;
+  const dayIndex=Math.floor(Date.parse(today+"T00:00:00Z")/86400000);
+  const image=variant.images.length?variant.images[variant.rotation==="daily"?dayIndex%variant.images.length:0]:"";
+  return {id:variant.id,title:variant.title,subtitle:variant.subtitle,image};
+}
 export function normalizeVisualCampaign(raw:unknown):VisualCampaign {
   if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("CAMPAIGN_OBJECT_INVALID");
   const r=raw as Record<string,unknown>;
@@ -156,7 +198,7 @@ export function normalizeVisualCampaign(raw:unknown):VisualCampaign {
     destination:destination as CampaignDestination,destinationUrl:destination==="url"?destinationUrl:"",cta:text(r.cta,45),
     offersTitle:text(r.offersTitle,100),badgeLabel:text(r.badgeLabel,36),seoTitle:text(r.seoTitle,130),seoDescription:text(r.seoDescription,200),
     requiredOfferName,requiredOfferPrice:requiredOfferPrice as number|null,
-    offerProductIds:offerProductIds as string[],
+    offerProductIds:offerProductIds as string[],showcaseVariants:normalizeShowcaseVariants(r.showcaseVariants),
     exclusiveShowcase: r.exclusiveShowcase===undefined ? id==="black-friday-da-familia-2026" : r.exclusiveShowcase};
 }
 export function normalizeCampaignList(raw:unknown):VisualCampaign[] {

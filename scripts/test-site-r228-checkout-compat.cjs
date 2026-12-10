@@ -14,7 +14,7 @@ for (const code of ["SERVICE_CONFIG","ADDRESS_INVALID","PRICE_CHANGED","IDEMPOTE
   assert.equal(needsReview(code), false, `rejeicao explicita: ${code}`);
 const checkout = fs.readFileSync("src/components/ui/CheckoutModal.tsx", "utf8");
 assert.ok(checkout.includes('if (orderOutcomeNeedsReview(code) && orderAttemptRef.current)'), "erro incerto precisa verificar mesma tentativa");
-assert.ok(checkout.includes('const resolved = await resolveCheckoutAttempt(orderAttemptRef.current, currentUser ? "google" : "guest")'), "consulta read-only por chave da tentativa");
+assert.match(checkout, /const resolved = await resolveCheckoutAttempt\(orderAttemptRef\.current,\s*currentUser \? "google" : "guest",\s*currentUser\?\.uid\s*\?\?\s*null\);\s*if\s*\(!scopeMatches\(\)\)\s*return;/, "consulta read-only pela mesma tentativa, identidade original e descarte de resultado obsoleto");
 assert.ok(checkout.includes('if (resolved.outcome === "found")'), "recuperacao de pedido ja criado");
 assert.ok(checkout.includes('openModal("order-success", {'), "reconciliacao para sucesso");
 assert.ok(checkout.includes('setOrderOutcomeUncertain(true)'), "mesmo not_found ainda e incerto");

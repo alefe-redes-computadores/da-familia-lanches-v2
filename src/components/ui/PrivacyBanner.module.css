@@ -46,3 +46,7 @@
 @media(max-width:340px){
   .actions{grid-template-columns:1fr}
 }
+
+/* Acknowledgement stays in page flow; never sits above product or checkout actions. */
+.banner{position:relative;inset:auto;z-index:auto;margin:12px auto;width:calc(100% - 24px);max-width:620px;box-sizing:border-box;box-shadow:none;animation:none}
+.actions button{min-height:44px}

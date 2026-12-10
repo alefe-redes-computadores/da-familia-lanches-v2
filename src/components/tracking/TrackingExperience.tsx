@@ -4,9 +4,9 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, Clock3, LockKeyhole, PackageCheck, RefreshCw, ShieldAlert, Truck, WifiOff, ChefHat, Bike, House, CalendarClock, ClipboardCheck, CircleAlert, XCircle, Route, ShoppingBag, Store } from 'lucide-react';
 import Link from 'next/link';
 import styles from './TrackingExperience.module.css';
+import {publicOrderPresentation} from '@/lib/publicOrderProjection';
 
 type State = {contract:'dfl.tracking.public';version:1;order:{label:string;origin_label:string;fulfillment:'delivery'|'pickup'};status:string;as_of:string;freshness:string;timeline:{id:string;kind:string;title:string;at:string}[];progress:null|{status:'verified';current_stop_number:number|null;planned_customer_stop_number:number|null;total_physical_stops:number;stops_ahead:number|null;is_next_stop:boolean};courier:{first_name:string}|null;terminal:boolean};
-const titles:Record<string,string>={received:'Pedido recebido',scheduled:'Pedido agendado',confirmed:'Pedido confirmado',preparing:'Em preparação',ready:'Pedido pronto',assigned:'Organizado para entrega',out_for_delivery:'Seu pedido saiu para entrega',next_stop:'Você é a próxima parada',delivered:'Pedido entregue',delivery_issue:'Precisamos verificar sua entrega',cancelled:'Pedido cancelado'};
 const humanTime=(v:string)=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
 // Never invent a commercial order number, leak a long technical ID, or truncate one.
 // Short verified labels pass through unchanged; otherwise show a neutral label.
@@ -142,6 +142,8 @@ export function TrackingExperience(){
     }
   };
   const stale=state?.freshness!=='fresh';
+  const pickup=state?.order.fulfillment==='pickup';
+  const publicState=publicOrderPresentation(state?.status??'unknown',pickup?'pickup':'delivery',!stale);
   const origin=state?r74Origin(state.order.origin_label):null;
   const OriginIcon=origin?.Icon;
   const r48Timeline=state?r48VisibleTimeline(state.timeline):[];
@@ -151,26 +153,27 @@ export function TrackingExperience(){
     <header className={styles.header}><span className={styles.brand}>DFL <span>DA FAMÍLIA LANCHES</span></span><span className={styles.private}><LockKeyhole size={14}/> Acesso protegido</span></header>
     <div className={styles.title}><p>ACOMPANHAMENTO</p><h1>Seu pedido, passo a passo</h1><span>Acompanhe cada etapa do seu pedido, diretamente da Da Família Lanches.</span></div>
     {phase==='ready'&&state?<>
-      <section className={styles.hero} data-r74-origin={origin?.key} aria-live="polite"><div className={styles.orderIdentity}><span className={styles.label}>{friendlyOrderLabel(state.order.label)}</span><span className={styles.originBadge}>{OriginIcon&&<OriginIcon size={15} aria-hidden="true"/>}{origin?.label}</span></div><div className={styles.heroTitle}><span className={styles.circle}>{(()=>{const Icon=eventIcons[state.status]||PackageCheck;return <Icon size={26}/>})()}</span><h2>{titles[state.status]||'Acompanhamento do pedido'}</h2></div><p>{stale?(r48RouteStatus(state.status)?'Estamos confirmando as informações da rota.':'Aguardando uma nova atualização da loja. Confira as etapas confirmadas.'):state.status==='out_for_delivery'?'Sua entrega foi despachada e está seguindo o percurso confirmado.':state.status==='assigned'?'Seu pedido está organizado para uma rota. Isso ainda não significa que saiu da loja.':'Acompanhe os próximos acontecimentos confirmados.'}</p>{state.courier&&!state.terminal&&<p className={styles.courier}>Entregador: {state.courier.first_name}</p>}</section>
+      <section className={styles.hero} data-r74-origin={origin?.key} aria-live="polite"><div className={styles.orderIdentity}><span className={styles.label}>{friendlyOrderLabel(state.order.label)}</span><span className={styles.originBadge}>{OriginIcon&&<OriginIcon size={15} aria-hidden="true"/>}{origin?.label}</span></div><div className={styles.heroTitle}><span className={styles.circle}>{(()=>{const Icon=eventIcons[state.status]||PackageCheck;return <Icon size={26}/>})()}</span><h2>{publicState.title}</h2></div><p>{stale&&!r48RouteStatus(state.status)?'Aguardando uma nova atualização da loja. Confira as etapas confirmadas.':publicState.description}</p>{state.courier&&!state.terminal&&!pickup&&!stale&&<p className={styles.courier}>Entregador: {state.courier.first_name}</p>}</section>
       <section className={styles.journey} aria-label="Etapas do pedido">
         <div className={styles.journeyHeading}><h2>Etapas do pedido</h2><span>Atualizado conforme eventos confirmados</span></div>
         <ol className={styles.journeyGrid}>
           {R48_STEPS.map((step,i)=>{
-            const observed=step.kinds.some(k=>r48Observed.has(k));
+            if(pickup&&i===4)return null;
+            const observed=step.kinds.some(k=>r48Observed.has(k))||(i===5&&state.status==='delivered');
             const current=i===r48Active&&state.status!=='delivered';
             const mode=current?'current':observed?'done':'waiting';
             return <li key={step.label} data-step-state={mode} aria-current={current?'step':undefined}>
-              <span className={styles.stageSymbol}>{mode==='done'?<CheckCircle2 size={17}/>:<span>{i+1}</span>}</span>
-              <strong>{step.label}</strong>
+              <span className={styles.stageSymbol}>{mode==='done'?<CheckCircle2 size={17}/>:<span>{pickup&&i>4?i:i+1}</span>}</span>
+              <strong>{pickup&&i===3?'Pronto para retirada':pickup&&i===5?'Retirado':step.label}</strong>
               <small>{current?'Etapa atual':mode==='done'?'Confirmado':'Aguardando'}</small>
             </li>;
           })}
         </ol>
       </section>
-      {state.progress&&state.status==='out_for_delivery'&&!stale&&<section className={styles.progress}><div><span className={styles.label}>PARADAS ANTES DA SUA</span><strong>{state.progress.stops_ahead}</strong><small>{state.progress.is_next_stop?'Sua parada é a próxima pendente.':'Posição verificada pela operação, sujeita a alterações.'}</small></div><span className={styles.circle}><Truck size={22}/></span></section>}
+      {!pickup&&state.progress&&state.status==='out_for_delivery'&&!stale&&Number.isInteger(state.progress.stops_ahead)&&<section className={styles.progress}><div><span className={styles.label}>PARADAS ANTES DA SUA</span><strong>{state.progress.stops_ahead}</strong><small>{state.progress.is_next_stop?'Sua parada é a próxima pendente.':'Posição verificada pela operação, sujeita a alterações.'}</small></div><span className={styles.circle}><Truck size={22}/></span></section>}
       <CommunicationNotice context="tracking"/>
       {stale&&<div className={styles.warning}><Clock3 size={18}/>{r48RouteStatus(state.status)?'Informações da rota em atualização. A posição pode mudar.':'Última informação da loja ainda sem atualização recente.'}</div>}
-      <section className={styles.timeline}><h2>Histórico confirmado</h2><ol>{r48Timeline.map((item)=><li key={item.id} data-kind={item.kind} data-current={item.kind===state.status?'true':'false'}><span className={styles.dot}>{(()=>{const Icon=eventIcons[item.kind]||CheckCircle2;return <Icon size={16}/>})()}</span><div><strong>{item.title}</strong><time dateTime={item.at}>{humanTime(item.at)}</time></div></li>)}</ol>{!state.timeline.length&&<p>Aguardando o primeiro acontecimento confirmado.</p>}</section>
+      <section className={styles.timeline}><h2>Histórico confirmado</h2><ol>{r48Timeline.map((item)=><li key={item.id} data-kind={item.kind} data-current={item.kind===state.status?'true':'false'}><span className={styles.dot}>{(()=>{const Icon=eventIcons[item.kind]||CheckCircle2;return <Icon size={16}/>})()}</span><div><strong>{pickup&&item.kind==='delivered'?'Pedido retirado':pickup&&item.kind==='ready'?'Pronto para retirada':item.title}</strong><time dateTime={item.at}>{humanTime(item.at)}</time></div></li>)}</ol>{!state.timeline.length&&<p>Aguardando o primeiro acontecimento confirmado.</p>}</section>
       <div className={styles.footline}><Clock3 size={15}/> Última atualização confirmada: {humanTime(state.as_of)}</div>
       <div className={styles.actions}><button onClick={()=>void refresh()} disabled={busy}><RefreshCw size={17}/>{busy?'Atualizando…':'Atualizar'}</button><button onClick={()=>void close()} className={styles.secondary}>Encerrar acesso</button></div>
     </>:<section className={styles.empty} aria-live="polite"><span className={styles.circle}>{phase==='offline'?<WifiOff size={25}/>:phase==='denied'?<ShieldAlert size={25}/>:phase==='no-link'?<LockKeyhole size={25}/>:<Clock3 size={25}/>}</span><h2>{phase==='loading'?'Conectando com segurança…':phase==='denied'?'Link inválido ou acesso encerrado':phase==='no-link'?'Como acompanhar seu pedido':phase==='logout-error'?'Encerramento não confirmado':'Acompanhamento indisponível'}</h2><p>{phase==='loading'?'Conferindo sua sessão.':phase==='denied'?'Se já abriu este link em outro aparelho ou sua sessão de até 30 minutos terminou, solicite um novo acesso à loja.':phase==='no-link'?'Para acompanhar, abra o link completo recebido pelo WhatsApp. Se ainda não recebeu, consulte Meus pedidos pelo cardápio.':phase==='logout-error'?'Não foi possível confirmar o encerramento. Seus dados estão ocultos; tente novamente quando a conexão voltar.':'Não foi possível atualizar agora. Sua compra não foi alterada.'}</p>{phase==='no-link'&&<button onClick={()=>window.location.assign('/')}><ShoppingBag size={17}/>Ver cardápio e pedidos</button>}{phase!=='loading'&&phase!=='no-link'&&<button onClick={()=>void (phase==='logout-error'?close():refresh())} disabled={busy||closingRequest.current}><RefreshCw size={17}/>{busy?'Tentando…':phase==='logout-error'?'Tentar encerrar novamente':'Tentar novamente'}</button>}</section>}

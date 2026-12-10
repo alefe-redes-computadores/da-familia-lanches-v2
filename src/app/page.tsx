@@ -6,8 +6,11 @@ import { normalizarStatus } from "@/lib/orderUtils";
 import { readGuestIdentity, readGuestOrders, type GuestIdentity, type GuestOrderMemory } from "@/lib/guestContinuity";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
+import { resolveOperationalNotice } from "@/lib/storeSchedule";
+import { OperationalNoticeArt } from "@/components/ui/OperationalNoticeArt";
 import { VisualCampaignBanner } from "@/components/layout/VisualCampaignBanner";
-import { campaignMatchesCatalogOffer, useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
+import { campaignMatchesCatalogOffer, useVisualCampaign, useVisualCampaignDate } from "@/components/layout/VisualCampaignProvider";
+import { resolveShowcaseVariant } from "@/lib/visualCampaigns";
 import { getOrderScheduleSlots } from "@/lib/orderScheduling";
 import { restaurantSchema,jsonLd } from "@/lib/publicRestaurantSchema";
 import type { Product } from "@/data/products";
@@ -42,14 +45,25 @@ const R20_SEARCH_HINTS = ["Buscar lanche…", "Buscar combo…", "Buscar bebida�
 
 export default function Home() {
   const campaign = useVisualCampaign();
+  const campaignDate = useVisualCampaignDate();
   const openModal = useUIStore((s) => s.openModal);
   useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("pedidos")==="1"){url.searchParams.delete("pedidos");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);openModal("orders");}},[openModal]);
   const activeModal = useUIStore((s) => s.activeModal);
+  const assistOpen=useUIStore(s=>s.assistOpen);
   const mobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen);
   const [catalogSearchFocused, setCatalogSearchFocused] = useState(false);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
   const shopStatus = useShopStatus();
+  const [operationNow,setOperationNow]=useState(()=>Date.now());
+  useEffect(()=>{
+    const sync=()=>{if(document.visibilityState==="visible")setOperationNow(Date.now())};
+    sync();const timer=window.setInterval(sync,15000);
+    const boundaryTimers=[shopStatus.operationalNotice?.startsAt,shopStatus.operationalNotice?.expiresAt].filter((value):value is number=>typeof value==="number"&&value>Date.now()).map(value=>window.setTimeout(sync,Math.min(2147483647,value-Date.now())));
+    document.addEventListener("visibilitychange",sync);
+    return()=>{window.clearInterval(timer);boundaryTimers.forEach(id=>window.clearTimeout(id));document.removeEventListener("visibilitychange",sync)}
+  },[shopStatus.operationalNotice]);
+  const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
   const { products, source: catalogSource, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
@@ -265,15 +279,17 @@ export default function Home() {
       .map(product=>[product.id,product]));
     return ids.map(id=>indexed.get(id)).filter((product):product is Product=>Boolean(product)).sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id)).slice(0,12);
   },[campaign,products,promoProducts,visibleCategoryIds]);
+  const editorial=(product:Product,scope:"offers"|"catalog")=>catalogSource==="hybrid"&&!catalogError&&campaign?.scopes.includes(scope)?resolveShowcaseVariant(campaign,product,campaignDate):null;
   const renderShowcaseOffer=(product:Product,promoIndex:number,expanded:boolean)=>{
+    const variant=editorial(product,"offers");
     const validDiscount=typeof product.oldPrice==="number"&&Number.isFinite(product.oldPrice)&&product.oldPrice>product.price;
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`}
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
-      <div className={styles.r104OfferImage}><CatalogImage src={product.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
+      <div className={styles.r104OfferImage}><CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
-        <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{(campaign?.scopes.includes("offers") && campaign.badgeLabel)||"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
-        <strong className={styles.r104OfferName}>{product.name}</strong>
+        <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
+        <strong className={styles.r104OfferName}>{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b>{money(product.price)}</b></div>
         <small>Ver e personalizar <span aria-hidden="true">›</span></small>
       </div>
@@ -335,7 +351,7 @@ export default function Home() {
                 <span>Toque em um produto ou veja todos os resultados</span>
               </div>
               {liveSearchMatches.slice(0, 4).map(product => (
-                <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => submitCatalogSearch(product.name)}>
+                <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => { setSearchSuggestionsOpen(false); searchInputRef.current?.blur(); openProduct(product); }}>
                   <span>{product.name}</span><b>{money(product.price)}</b>
                 </button>
               ))}
@@ -365,6 +381,7 @@ export default function Home() {
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Cardápio em modo de contingência</strong><span>Mostrando a base disponível enquanto tentamos buscar a versão mais recente.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
+        {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
@@ -374,7 +391,7 @@ export default function Home() {
         </div>
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
-        {!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
+        {shopStatus.confirmed!==false&&!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
           <div className={styles.closedNotice}>
             <strong>{shopStatus.message || "A loja está fechada agora."}</strong>
             <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
@@ -401,7 +418,7 @@ export default function Home() {
 
 
 
-        {!activeModal&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
+        {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
         {(Boolean(search.trim()) || activeCategory !== "todos") && !catalogLoading && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           <div className={styles.searchSummary} role="status" aria-live="polite">
@@ -452,36 +469,34 @@ export default function Home() {
             <section className={styles.section} key={category.id} id={category.id}>
               <div className={styles.sectionHeader}>
                 <div><span className={styles.sectionKicker}>{category.id === "promocoes" ? "OFERTAS DO CARDÁPIO" : "ESCOLHA O SEU"}</span><h2>{category.label}</h2></div>
-                <span className={styles.count}>{categoryProducts.length} itens</span>
+                <span className={styles.count}>{categoryProducts.length} {categoryProducts.length===1?"item":"itens"}</span>
               </div>
               <div className={styles.grid}>
                 {categoryProducts.map((product) => {
                   const available = product.disponivel !== false;
+                  const variant=available?editorial(product,"catalog"):null;
                   const hasDiscount = typeof product.oldPrice === "number" && product.oldPrice > product.price;
                   const discount = hasDiscount ? Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100) : 0;
                   return (
                     <article className={`${styles.card} ${!available ? styles.unavailable : ""}`} key={product.id} data-dfl-campaign-product={hasDiscount && available ? "true" : undefined}>
-                      {available && <button type="button" className={styles.cardActionArea} onClick={() => openProduct(product)} aria-label={`Ver detalhes e personalizar ${product.name}`} />}
                       <div className={styles.media}>
-                        <CatalogImage src={product.image} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
+                        <CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
                         <div className={styles.badges}>
                           {product.isSuggestion && available && <span className={styles.featured}>Sugestão da casa</span>}
-                          {hasDiscount && available && <span className={styles.discount} data-dfl-campaign-badge="true">{campaign?.scopes.includes("catalog") && campaign.badgeLabel ? `${campaign.badgeLabel} · -${discount}%` : `-${discount}%`}</span>}
+                          {hasDiscount && available && <span className={styles.discount} data-dfl-campaign-badge="true">{`-${discount}%`}</span>}
                         </div>
                         {!available && <span className={styles.soldOut}>Indisponível</span>}
                       </div>
                       <div className={styles.cardBody}>
-                        <h3><a href={productHref(product)} onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}}>{product.name}</a></h3>
-                        <p className={styles.cardDescription}>{product.description}</p>
+                        <h3>{product.name}</h3>
+                        {variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}<p className={styles.cardDescription}>{product.description}</p>
 
                         <div className={styles.cardFooter}>
                           <div className={styles.priceBlock}>
                             {hasDiscount && <span className={styles.oldPrice}>{money(product.oldPrice!)}</span>}
                             <strong>{money(product.price)}</strong>
                           </div>
-                          <button type="button" className={styles.addButton} data-dfl-campaign-add="true" disabled={!available} onClick={(event) => { event.stopPropagation(); openProduct(product); }} aria-label={available ? `Ver opções de ${product.name}` : `${product.name} indisponível`}>
-                            {available ? "+" : "—"}
-                          </button>
+                          {available?<a href={productHref(product)} className={styles.addButton} data-dfl-campaign-add="true" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}} aria-label={`Ver opções de ${product.name}`}>+</a>:<span className={styles.addButton} aria-hidden="true" data-unavailable="true">—</span>}
                         </div>
                       </div>
                     </article>
