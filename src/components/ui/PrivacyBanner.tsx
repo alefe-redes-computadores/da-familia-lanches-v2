@@ -11,6 +11,7 @@ export function PrivacyBanner() {
   const openModal = useUIStore((state) => state.openModal);
   const activeModal=useUIStore(state=>state.activeModal);
   const menuOpen=useUIStore(state=>state.isMobileMenuOpen);
+  const assistOpen=useUIStore(state=>state.assistOpen);
 
   useEffect(() => {
     try{if (localStorage.getItem(STORAGE_KEY)) return;}catch{}
@@ -18,7 +19,7 @@ export function PrivacyBanner() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (!visible||activeModal||menuOpen) return null;
+  if (!visible||activeModal||menuOpen||assistOpen) return null;
 
   return (
     <aside className={styles.banner} aria-label="Aviso de privacidade">

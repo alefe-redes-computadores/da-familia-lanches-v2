@@ -40,6 +40,9 @@ const fixtures={
  const rail=page.locator('#dfl-offers-products');assert.equal(await rail.locator(':scope > *').count(),6);
  assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
  assert.equal(await page.locator('#promocoes h3').count(),2);
+ const singleCard=page.locator('article[data-dfl-campaign-product="true"]').first();
+ await singleCard.waitFor();assert.equal(await singleCard.locator('a[href],button').count(),1,'one actionable catalog surface');
+ const singleAction=singleCard.getByRole('link',{name:/Ver opções de/});await singleAction.click();assert.equal(await page.evaluate(()=>globalThis.opened?.kind),'product-details');
  await page.evaluate(()=>globalThis.setCampaign({id:'fixture',status:'active',startsOn:'2026-12-01',endsOn:'2026-12-31',scopes:['offers','catalog'],offerProductIds:[],offersTitle:'Campanha de teste',showcaseVariants:[{id:'var-a',productId:'p0',name:'Teste',title:'Chamada contextual',subtitle:'Texto sintético',enabled:true,priority:1,startsOn:'2026-12-01',endsBefore:'2026-12-31',weekdays:[],specialDates:['2026-12-10'],images:[],rotation:'manual',expectedPrice:20}]}));
  await rail.getByText('Chamada contextual',{exact:true}).waitFor();
  assert.equal(await rail.getByText('Combo teste 1',{exact:true}).count(),1);

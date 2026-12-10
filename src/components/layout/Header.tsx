@@ -34,6 +34,8 @@ export function Header() {
   const [editing,setEditing]=useState(false);
   const [footerNear,setFooterNear]=useState(false);
   const activeModal=useUIStore(state=>state.activeModal);
+  const assistOpen=useUIStore(state=>state.assistOpen);
+  const toast=useUIStore(state=>state.cartToast);
   useEffect(()=>{const media=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(media.matches);sync();media.addEventListener("change",sync);return()=>media.removeEventListener("change",sync);},[]);
   useEffect(()=>{setFooterNear(false);if(pathname!=="/"||typeof IntersectionObserver==="undefined")return;const footer=document.querySelector("footer[data-dfl-campaign-footer=true]");if(!footer)return;const observer=new IntersectionObserver(([entry])=>setFooterNear(Boolean(entry?.isIntersecting)),{rootMargin:"0px 0px 130px 0px"});observer.observe(footer);return()=>observer.disconnect();},[pathname]);
   // Single owner for the mobile handoff: header OR floating shortcut, never both.
@@ -41,7 +43,7 @@ export function Header() {
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
-  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!footerNear;
+  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!assistOpen&&!toast&&!footerNear;
   const [hintIndex,setHintIndex]=useState(0);
   const [hintLength,setHintLength]=useState(6);
   const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
@@ -51,7 +53,7 @@ export function Header() {
   const menuRef = useRef<HTMLDivElement>(null);
   // R77: manter o input compacto montado enquanto o teclado Android esta aberto.
   const compactSearchEditingRef = useRef(false);
-  useEffect(() => { setShowMenu(false); }, [pathname]);
+  useEffect(() => { setShowMenu(false); }, [pathname,activeModal,assistOpen]);
   useEffect(() => {
     if (!showMenu) return;
     const onEscape = (event: KeyboardEvent) => {

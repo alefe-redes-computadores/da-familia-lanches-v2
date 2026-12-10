@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import styles from "./ModalBase.module.css";
+import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 
 type Props = {
   title: string;
@@ -16,17 +17,17 @@ export function ModalBase({ title, children, onClose }: Props) {
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const priorOverflow = document.body.style.overflow;
+    const lock=acquireCommerceScrollLock(document);
     const dialog = dialogRef.current;
-    document.body.style.overflow = "hidden";
     dialog?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
+      if(!lock.isTop())return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current();
       } else if (event.key === "Tab" && dialog) {
         const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(
-          'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+          'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
         )).filter(el => el.getClientRects().length > 0);
         if (!focusables.length) { event.preventDefault(); dialog.focus(); return; }
         const first = focusables[0];
@@ -44,8 +45,8 @@ export function ModalBase({ title, children, onClose }: Props) {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = priorOverflow;
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      const released=lock.release();
+      if (released&&previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   return (

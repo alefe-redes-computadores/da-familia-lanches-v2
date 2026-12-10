@@ -67,6 +67,8 @@ function CommerceShell({ children }: Props) {
       (state) => state.activeModal
     );
   const closeModal = useUIStore((state) => state.closeModal);
+  const assistOpen=useUIStore(state=>state.assistOpen);
+  const closeAssist=useUIStore(state=>state.closeAssist);
   const setCurrentUser = useAuthStore((state) => state.setCurrentUser);
   const setLoading = useAuthStore((state) => state.setLoading);
 
@@ -84,7 +86,8 @@ function CommerceShell({ children }: Props) {
 
   useEffect(() => {
     if (isAdmin && activeModal) closeModal();
-  }, [isAdmin, activeModal, closeModal]);
+    if(isAdmin&&assistOpen)closeAssist();
+  }, [isAdmin, activeModal, closeModal,assistOpen,closeAssist]);
 
   // R107: cada camada gerencia sua própria rolagem (ModalBase, MobileDrawerMenu, DFLAssist).
   // Evita locks aninhados com restauração de overflow fora de ordem ao navegar repetidamente.

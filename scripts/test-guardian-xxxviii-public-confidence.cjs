@@ -25,7 +25,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.match(cart,/useState<CommercialSettings\|null>\(null\)/);
  assert.match(header,/operationPending=shopStatus\.confirmed===false/);
  assert.match(orders,/publicOrderSummary/);assert.match(orders,/clean\(order\.observacao\)/);
- const privacy=read("src/components/ui/PrivacyBanner.tsx");assert.match(privacy,/!visible\|\|activeModal\|\|menuOpen/);
+ const privacy=read("src/components/ui/PrivacyBanner.tsx");assert.match(privacy,/!visible\|\|activeModal\|\|menuOpen\|\|assistOpen/);
  const store=load("src/lib/storeSchedule.ts",{}),now=Date.parse("2026-12-10T22:00:00Z");
  const notice={kind:"last_route",startsAt:now,expiresAt:now+15*60000};
  const open={confirmed:true,isOpen:true,mode:"auto",operationalNotice:notice};
@@ -48,5 +48,16 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(store.evaluateStoreStatus(exception,sundayAfter).nextOpenLabel,"amanhã às 18:00");
  const customerHook=read("src/hooks/useCustomerOrders.ts");assert.match(customerHook,/activeStale:true/);assert.match(customerHook,/preserveCursor/);assert.match(customerHook,/current\.generation\+\+/);
  assert.match(orders,/Última posição registrada/);assert.match(customerHook,/page.some\(/);assert.match(customerHook,/historyRefreshPending/);
+ const lockModule=load("src/lib/commerceScrollLock.ts",{});const doc={body:{style:{overflow:"auto"}}};
+ const first=lockModule.acquireCommerceScrollLock(doc),second=lockModule.acquireCommerceScrollLock(doc);
+ assert.equal(first.isTop(),false);assert.equal(second.isTop(),true);assert.equal(doc.body.style.overflow,"hidden");
+ assert.equal(first.release(),false);assert.equal(doc.body.style.overflow,"hidden");assert.equal(second.release(),true);assert.equal(doc.body.style.overflow,"auto");assert.equal(second.release(),false);
+ const a=lockModule.acquireCommerceScrollLock(doc),b=lockModule.acquireCommerceScrollLock(doc);assert.equal(b.release(),false);assert.equal(a.isTop(),true);assert.equal(a.release(),true);
+ const storeUI=load("src/store/ui.ts",{zustand:{create:factory=>{let state;const get=()=>state;const set=update=>{state={...state,...(typeof update==="function"?update(state):update)}};state=factory(set,get);return {getState:get}}}});
+ const ui=storeUI.useUIStore.getState;
+ ui().openModal("menu");assert.equal(ui().openAssist(),true);assert.equal(ui().activeModal,null);assert.equal(ui().assistOpen,true);
+ ui().openModal("checkout");assert.equal(ui().assistOpen,false);assert.equal(ui().openAssist(),false);assert.equal(ui().activeModal,"checkout");
+ ui().closeModal();assert.equal(ui().openAssist(),true);ui().closeAssist();assert.equal(ui().assistOpen,false);
+ const home=read("src/app/page.tsx");assert.doesNotMatch(home,/className=\{styles\.cardActionArea\}/);assert.match(home,/<a href=\{productHref\(product\)\} className=\{styles\.addButton\}/);
  console.log("Guardian XXXVIII public confidence: remote-only fee, recovery, neutral status, public summary and unobstructed privacy PASS");
 })().catch(error=>{console.error(error);process.exitCode=1});

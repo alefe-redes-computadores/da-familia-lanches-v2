@@ -48,6 +48,7 @@ export default function Home() {
   const openModal = useUIStore((s) => s.openModal);
   useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("pedidos")==="1"){url.searchParams.delete("pedidos");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);openModal("orders");}},[openModal]);
   const activeModal = useUIStore((s) => s.activeModal);
+  const assistOpen=useUIStore(s=>s.assistOpen);
   const mobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen);
   const [catalogSearchFocused, setCatalogSearchFocused] = useState(false);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
@@ -410,7 +411,7 @@ export default function Home() {
 
 
 
-        {!activeModal&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
+        {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
         {(Boolean(search.trim()) || activeCategory !== "todos") && !catalogLoading && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           <div className={styles.searchSummary} role="status" aria-live="polite">
@@ -471,7 +472,6 @@ export default function Home() {
                   const discount = hasDiscount ? Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100) : 0;
                   return (
                     <article className={`${styles.card} ${!available ? styles.unavailable : ""}`} key={product.id} data-dfl-campaign-product={hasDiscount && available ? "true" : undefined}>
-                      {available && <button type="button" className={styles.cardActionArea} onClick={() => openProduct(product)} aria-label={`Ver detalhes e personalizar ${product.name}`} />}
                       <div className={styles.media}>
                         <CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
                         <div className={styles.badges}>
@@ -481,7 +481,7 @@ export default function Home() {
                         {!available && <span className={styles.soldOut}>Indisponível</span>}
                       </div>
                       <div className={styles.cardBody}>
-                        <h3><a href={productHref(product)} onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}}>{product.name}</a></h3>
+                        <h3>{product.name}</h3>
                         {variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}<p className={styles.cardDescription}>{product.description}</p>
 
                         <div className={styles.cardFooter}>
@@ -489,9 +489,7 @@ export default function Home() {
                             {hasDiscount && <span className={styles.oldPrice}>{money(product.oldPrice!)}</span>}
                             <strong>{money(product.price)}</strong>
                           </div>
-                          <button type="button" className={styles.addButton} data-dfl-campaign-add="true" disabled={!available} onClick={(event) => { event.stopPropagation(); openProduct(product); }} aria-label={available ? `Ver opções de ${product.name}` : `${product.name} indisponível`}>
-                            {available ? "+" : "—"}
-                          </button>
+                          {available?<a href={productHref(product)} className={styles.addButton} data-dfl-campaign-add="true" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}} aria-label={`Ver opções de ${product.name}`}>+</a>:<span className={styles.addButton} aria-hidden="true" data-unavailable="true">—</span>}
                         </div>
                       </div>
                     </article>
