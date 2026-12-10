@@ -27,8 +27,9 @@ async function loadHistory(uid:string,current:Entry,reset=false){
 }
 function start(uid:string,current:Entry){
  if(current.stop)return;
- const activeQuery=query(collection(db,"Pedidos"),where("userId","==",uid),where("status","in",ACTIVE_STATUSES),orderBy("data","desc"),limit(20));
- current.stop=onSnapshot(activeQuery,snapshot=>{
+ const activeQuery=query(collection(db,"Pedidos"),where("userId","==",uid),where("status","in",ACTIVE_STATUSES),orderBy("data","desc"));
+ current.stop=onSnapshot(activeQuery,{includeMetadataChanges:true},snapshot=>{
+  if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
   const refresh=current.activeInitialized&&snapshot.docChanges().some(change=>change.type==="removed");current.activeInitialized=true;
   current.state={...current.state,activeOrders:snapshot.docs.map(document=>({id:document.id,...document.data()} as CustomerOrder)).sort(newestFirst),activeLoading:false,error:""};emit(current);
   if(refresh){

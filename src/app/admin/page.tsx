@@ -895,12 +895,12 @@ function AdminPageContent() {
 
         {/* R21: painel montado em todas as abas para nao perder os avisos internos. */}
         <ScheduledReminderSettings orders={operationalPedidos} onOpenSchedules={() => {
-          setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false);
+          setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setSelectedOrderId(null);
         }} />
         {overdueScheduledCount > 0 && (
           <section className={styles.scheduledPriorityBanner} role="status" aria-label="Agendamentos que chegaram ao horário">
             <div><strong>{overdueScheduledCount} {overdueScheduledCount === 1 ? "agendamento precisa de conferência" : "agendamentos precisam de conferência"}</strong><span>O horário previsto chegou. Confira a fila para iniciar o preparo quando apropriado.</span></div>
-            <button type="button" onClick={() => { setTab("agendados"); setScheduledOverdueOnly(true); setAttentionOnly(false); setServiceFilter("todos"); setStageFocus("all"); }}>
+            <button type="button" onClick={() => { setTab("agendados"); setScheduledOverdueOnly(true); setAttentionOnly(false); setServiceFilter("todos"); setStageFocus("all"); setSearch(""); setSearchOpen(false); setSelectedOrderId(null); }}>
               Ver agendamentos
             </button>
           </section>

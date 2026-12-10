@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import {
   collection,
-  limit,
   onSnapshot,
   query,
   where,
@@ -294,6 +293,8 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
     setHistoryHasMore(false);
     setLoading(true);
 
+    let subscriptionActive = true;
+    let serverSnapshotSeen = false;
     const bootstrap = async () => {
       try {
         const token = await currentUser.getIdToken();
@@ -317,13 +318,13 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
         };
 
         if (
-          cancelledRef.current ||
+          !subscriptionActive || cancelledRef.current ||
           !payload.ok ||
           !Array.isArray(payload.orders)
         ) return;
 
         authoritativeOrdersRef.current = new Map(
-          payload.orders.map((order) => [String(order.id), order]),
+          payload.orders.filter(order => !serverSnapshotSeen || !ACTIVE_CANONICAL.has(normalizarStatus(order.status))).map((order) => [String(order.id), order]),
         );
 
         historyCursorRef.current =
@@ -337,6 +338,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
           setHistoryHasMore(historyVisibleRef.current<payload.historyCatalog.length);
         } else setHistoryHasMore(payload.historyHasMore===true);
 
+        if (!serverSnapshotSeen) {
         knownActiveStatusRef.current = new Map(
           payload.orders
             .filter((order) => ACTIVE_CANONICAL.has(normalizarStatus(order.status)))
@@ -349,6 +351,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
             .map(alarmCandidate),
         );
 
+        }
         initializedRef.current = true;
         publish();
         setLoading(false);
@@ -358,7 +361,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
           error,
         );
 
-        if (!cancelledRef.current) setLoading(false);
+        if (subscriptionActive && !cancelledRef.current) setLoading(false);
       }
     };
 
@@ -372,12 +375,15 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
     const activeQuery = query(
       collection(db, "Pedidos"),
       where("status", "in", [...ACTIVE_QUERY_STATUSES]),
-      limit(100),
     );
 
     const unsubscribe = onSnapshot(
       activeQuery,
+      { includeMetadataChanges: true },
       (snapshot) => {
+        // Cache parcial ou gravação pendente não pode substituir a fila confirmada.
+        if (!subscriptionActive || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        serverSnapshotSeen = true;
         recordFirestoreReadEstimate(
           "admin.orders.active",
           snapshot.size,
@@ -482,6 +488,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
     window.addEventListener("dfl:admin-push-foreground", onForegroundPush);
 
     return () => {
+      subscriptionActive = false;
       cancelledRef.current = true;
       window.removeEventListener("dfl:admin-push-foreground", onForegroundPush);
       unsubscribe();
