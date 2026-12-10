@@ -29,7 +29,14 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const [copyFailed,setCopyFailed]=useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const cancelCloseRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {if (cancelConfirm) cancelCloseRef.current?.focus();},[cancelConfirm]);
+  const cancelDialogRef=useRef<HTMLElement>(null);
+  const cancelLock=useRef(false);
+  useEffect(()=>{
+    if(!cancelConfirm)return;
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    cancelCloseRef.current?.focus();
+    return()=>{if(previous?.isConnected)previous.focus()};
+  },[cancelConfirm]);
   const [cancelReasonCode, setCancelReasonCode] = useState<OrderCancellationReasonCode | null>(null);
   const [cancelNote, setCancelNote] = useState("");
   const [cancelPublicNote, setCancelPublicNote] = useState("");
@@ -183,11 +190,11 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     && canTransitionOrderStatus(statusAtual, "Cancelado", pickup);
 
   const confirmCancellation = async () => {
-    if (!cancelReasonCode || cancelBusy) return;
+    if (!cancelReasonCode || cancelBusy || cancelLock.current || updating) return;
     const reason = ORDER_CANCELLATION_REASONS.find((item) => item.code === cancelReasonCode);
     if (!reason) return;
 
-    setCancelBusy(true);
+    cancelLock.current=true;setCancelBusy(true);
     try {
       const confirmed = await updateStatus(pedido.id, "Cancelado", pedido, {
         reasonCode: reason.code,
@@ -216,7 +223,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       setCancelNote("");
       setCancelPublicNote("");
     } finally {
-      setCancelBusy(false);
+      cancelLock.current=false;setCancelBusy(false);
     }
   };
 
@@ -325,7 +332,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 </b>
               ))}
               {itens.length > queuePreviewItems.length && (
-                <small>+{itens.length - queuePreviewItems.length} item(ns)</small>
+                <small>+{itens.length - queuePreviewItems.length} {itens.length-queuePreviewItems.length===1?"item":"itens"}</small>
               )}
             </div>
           )}
@@ -593,8 +600,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       )}
 
       {cancelConfirm && (
-        <div className={styles.cancelIntelligence} onClick={(event) => { event.stopPropagation(); if(!cancelBusy) setCancelConfirm(false); }} onKeyDown={(event) => {if(event.key==="Escape"&&!cancelBusy){event.stopPropagation();setCancelConfirm(false);}}}>
-          <section className={styles.cancelSheet} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cancelar pedido">
+        <div className={styles.cancelIntelligence} onClick={(event) => { event.stopPropagation(); if(!cancelLock.current) setCancelConfirm(false); }} onKeyDown={(event) => {if(event.key==="Escape"){event.preventDefault();event.stopPropagation();if(!cancelLock.current)setCancelConfirm(false);}if(event.key==="Tab"){const controls=Array.from(cancelDialogRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled),textarea:not(:disabled),input:not(:disabled),[tabindex=\"0\"]")??[]);const first=controls[0],last=controls.at(-1);if(first&&last&&((event.shiftKey&&document.activeElement===first)||(!event.shiftKey&&document.activeElement===last))){event.preventDefault();(event.shiftKey?last:first).focus();}}}}>
+          <section ref={cancelDialogRef} className={styles.cancelSheet} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cancelar pedido">
             <header>
               <div><TriangleAlert size={20}/><div><strong>Cancelar pedido</strong><small>Informe o motivo para manter o histórico da operação.</small></div></div>
               <button type="button" ref={cancelCloseRef} disabled={cancelBusy} onClick={() => setCancelConfirm(false)} aria-label="Fechar cancelamento"><X size={18}/></button>
@@ -627,7 +634,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               </div>
             )}
             <footer>
-              <button type="button" onClick={() => setCancelConfirm(false)}>Voltar</button>
+              <button type="button" disabled={cancelBusy} onClick={() => {if(!cancelLock.current)setCancelConfirm(false)}}>Voltar</button>
               <button type="button" disabled={!cancelReasonCode || cancelBusy || updating} onClick={() => void confirmCancellation()}>
                 {cancelBusy ? "Cancelando…" : "Confirmar cancelamento"}
               </button>

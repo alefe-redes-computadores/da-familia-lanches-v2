@@ -113,7 +113,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
       <div className={styles.noticeActions}><button type="button" disabled={busy||!!storeError||!previewNotice} onClick={()=>void publishNotice()}>Publicar aviso</button><button type="button" disabled={busy||!!storeError||!liveSettings.operationalNotice} onClick={()=>void publishNotice(true)}>Restaurar automático</button></div>
     </div>
   </div>
-  <div className={styles.r97SchedulePulse} role="status"><strong>Conferência da semana</strong><span>{DAYS.filter(({key})=>s.schedule[key].enabled).length} dia(s) com atendimento previsto · {s.exceptions.length} exceção(ões) cadastrada(s)</span><small>{scheduleDirty ? "Você está vendo alterações locais ainda não publicadas." : "Agenda exibida sincronizada com a configuração atual."}</small></div>
+  <div className={styles.r97SchedulePulse} role="status"><strong>Conferência da semana</strong><span>{DAYS.filter(({key})=>s.schedule[key].enabled).length} {DAYS.filter(({key})=>s.schedule[key].enabled).length===1?"dia":"dias"} com atendimento previsto · {s.exceptions.length} {s.exceptions.length===1?"exceção cadastrada":"exceções cadastradas"}</span><small>{scheduleDirty ? "Você está vendo alterações locais ainda não publicadas." : "Agenda exibida sincronizada com a configuração atual."}</small></div>
   {/* DFL-R98-MACRO-FINAL: atalho de padronizacao, altera apenas rascunho local. */}
   <div className={styles.r98ScheduleTools}>
     <strong>Horários em lote</strong>
