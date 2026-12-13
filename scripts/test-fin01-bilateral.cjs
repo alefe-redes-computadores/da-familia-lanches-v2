@@ -82,7 +82,8 @@ const fake=(body,headers={},status=200)=>new Response(body===null?null:JSON.stri
  }
  for(const [body,header,status] of [[{ok:true,accepted:true},event.event_id,200],[expected,'wrong',200],[{...expected,already_processed:undefined},event.event_id,200],[null,event.event_id,204]]){
   global.fetch=async()=>fake(body,{'x-dfl-event-id':header},status);
-  await assert.rejects(()=>entRelay.sendOne(event,config),/FIN01_CASH_PIX_ACK_UNCONFIRMED/);
+  // A response claiming JSON with an empty body is rejected during JSON decoding, before the ACK-field check.
+  await assert.rejects(()=>entRelay.sendOne(event,config),status===204?/Site respondeu JSON inválido/:/FIN01_CASH_PIX_ACK_UNCONFIRMED/);
  }
  // Replay the original signed request, with the original persisted mirror.
  global.fetch=actualFetch;
