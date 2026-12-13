@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     if(event.event_type==="delivery.payment_confirmed"){
       const result=await consumePixConfirmation(event);
-      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store"}});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
     }
     if(event.event_type==="delivery.contact_correction_requested"){
       const result=await consumeContactCorrection(event);

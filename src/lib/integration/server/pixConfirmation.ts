@@ -30,7 +30,7 @@ export async function consumePixConfirmation(event:IntegrationEventEnvelope){
     if(seen.exists){
       const proof=o.dflCashPixConversionV1;
       if(seen.data()?.local_entity_id!==p.orderId||proof?.eventId!==event.event_id||proof?.confirmedAt!==p.confirmedAt||proof?.amountCents!==p.amountCents||norm(o.metodoPagamento)!=="pix"||!pixPaid(o))throw Error("Recibo de conversão conflitante.");
-      return {already_processed:true};
+      return {already_processed:true,cash_to_pix_confirmed:true};
     }
     // A commercial cash order must still be unpaid, with no prior Pix proof.
     // Never convert card, split payments, or an independently settled order.
@@ -52,7 +52,7 @@ export async function consumePixConfirmation(event:IntegrationEventEnvelope){
   const mirror=buildIntegrationEvent({event_id:mirrorId,event_type:"order.payment_confirmed",occurred_at:now,source_system:"dfl_site",entity_type:"order",entity_id:p.orderId,causation_id:event.event_id,correlation_id:p.orderId,payload:{...p,method:"pix",paid:true}});
   tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(mirrorId)),buildOutboxRecord(mirror,now));
   tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});
-  return {already_processed:false};
+  return {already_processed:false,...(conversion?{cash_to_pix_confirmed:true}:{})};
  });
  const ack=await drainIntegrationOutboxEvent(mirrorId).catch(()=>null);
  return {...result,mirrored:ack?.sent===1};

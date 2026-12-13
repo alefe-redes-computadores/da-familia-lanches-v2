@@ -31,11 +31,11 @@ async function rejected(e){const before=JSON.stringify([...rows]),calls=relayCal
  env.DFL_SITE_CASH_PIX_V1_ENABLED='true';
  for(const patch of [{isPaid:true},{pago:true},{paymentStatus:'paid'},{metodoPagamento:'cartao'},{metodoPagamento:'pix'},{status:'Cancelado'},{total:64},{paymentSplits:[{}]},{dflPixConfirmationAt:at},{dflPixConfirmationEventId:'old'}]){reset(patch);await rejected(event());}
  reset();await rejected(event(false));await rejected({...event(),payload:{...event().payload,cashToPixV1:false}});await rejected(event(true,6400));
- const e=event();assert.equal((await receiver.consumePixConfirmation(e)).already_processed,false);
+ const e=event();assert.equal((await receiver.consumePixConfirmation(e)).cash_to_pix_confirmed,true);
  const paid=rows.get(ref);assert.equal(paid.metodoPagamento,'pix');assert.equal(paid.isPaid,true);assert.equal(paid.total,63);assert.equal(paid.trocoPara,null);assert.equal(paid.dflCashPixConversionV1.previousChangeFor,'100');assert.equal(paid.dflPixNotifyRequested,true);
  assert.equal([...rows.keys()].filter(k=>k.startsWith('integration_outbox/')).length,1);
  const mirror=[...rows.entries()].find(([k])=>k.startsWith('integration_outbox/'))[1];assert.equal(mirror.payload.cashToPixV1,true);assert.equal(mirror.causation_id,e.event_id);
- assert.equal((await receiver.consumePixConfirmation(e)).already_processed,true);assert.equal(rows.size,3);
+ const replay=await receiver.consumePixConfirmation(e);assert.equal(replay.already_processed,true);assert.equal(replay.cash_to_pix_confirmed,true);assert.equal(rows.size,3);
  reset({whatsappNotificationsConsent:false});await receiver.consumePixConfirmation(event());assert.equal(rows.get(ref).dflPixNotifyRequested,false);
  reset({metodoPagamento:'pix'});await receiver.consumePixConfirmation(event(false));assert.equal(rows.get(ref).isPaid,true);assert.equal(rows.get(ref).dflCashPixConversionV1,undefined);
  console.log('FIN01 SITE RECEIVER: flag OFF, exact identity/amount, prior settlement, consent, atomic conversion and replay PASS (synthetic transaction).');
