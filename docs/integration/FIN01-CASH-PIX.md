@@ -1,0 +1,5 @@
+# FIN01 — bilateral cash-to-Pix (candidate, OFF)
+
+Coordinated residual closure of Entregas PR #23 G3, not a production release. Site receiver first. Existing Pix V1 remains unchanged. New event delivery.payment_confirmed uses cashToPixV1:true and the deterministic event id pix-entregas-v1- plus SHA-256(JSON.stringify([orderId, confirmedAt, amountCents, "cash_to_pix_v1"])). The Site validates canonical unpaid cash, real order identity and amount, flags, prior proof, and cancellation. Site commits paid Pix, previous cash/change evidence, inbox and mirror in the same transaction. Mirror retains cashToPixV1 and causation. Consent uses existing authority. Do not deploy or enable DFL_SITE_CASH_PIX_V1_ENABLED until Entregas producer, recovery, mirror, stale commercial updates, workers, concurrency/replay tests and both release gates are certified. Flag absent means OFF. No production data migration. No permission or cutover-control changes. Synthetic test is not an emulator or production proof.
+
+Run: node scripts/test-fin01-cash-pix-receiver.cjs
