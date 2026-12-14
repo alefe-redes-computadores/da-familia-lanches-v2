@@ -1,5 +1,6 @@
 import "server-only";
 import { FieldPath, Timestamp } from "firebase-admin/firestore";
+import { createHash } from "node:crypto";
 import { adminDb } from "@/lib/integration/server/admin";
 
 const STATE="analytics_order_state_v2",DAILY="analytics_daily_v2",CHECKPOINTS="analytics_projector_checkpoints";
@@ -68,18 +69,39 @@ function normalizeContribution(raw:unknown,fallbackDateKey:string):Contribution|
 function apply(a:Contribution,b:Contribution,sign:number):Contribution{return{...a,sales:a.sales+b.sales*sign,revenue:a.revenue+b.revenue*sign,subtotal:a.subtotal+b.subtotal*sign,deliveryFees:a.deliveryFees+b.deliveryFees*sign,discounts:a.discounts+b.discounts*sign,delivery:a.delivery+b.delivery*sign,pickup:a.pickup+b.pickup*sign,scheduled:a.scheduled+b.scheduled*sign,immediate:a.immediate+b.immediate*sign,logisticsCompleted:a.logisticsCompleted+b.logisticsCompleted*sign,payments:addMap(a.payments,b.payments,sign),products:addMap(a.products,b.products,sign),origins:addMap(a.origins,b.origins,sign)}}
 const same=(a:Contribution,b:Contribution)=>JSON.stringify(a)===JSON.stringify(b);
 
-async function persistState(stateRef:FirebaseFirestore.DocumentReference,next:Contribution,state:Record<string,unknown>){
+type NativeFence={eventId:string;revision:string|null};
+const revisionValid=(v:unknown):v is string=>typeof v==="string"&&/^\d{12}\.\d{9}$/.test(v)&&Number(v.slice(0,12))>0;
+async function persistState(stateRef:FirebaseFirestore.DocumentReference,next:Contribution,state:Record<string,unknown>,native?:NativeFence){
  return adminDb.runTransaction(async tx=>{
   const ss=await tx.get(stateRef);
-  const prev=ss.exists?normalizeContribution(ss.data()?.contribution,next.dateKey):null;
-  if(prev&&same(prev,next)){tx.set(stateRef,{...state,updatedAt:new Date().toISOString()},{merge:true});return{projected:false,reason:"unchanged",dateKey:next.dateKey}}
+  const old=ss.data()||{};
+  const prev=ss.exists?normalizeContribution(old.contribution,next.dateKey):null;
+  const ack=native?.revision?{analytics_ack:true as const,analytics_source_revision:native.revision}:{};
+  if(native){
+   const revision=native.revision,previous=old.sourceRevision;
+   // Existing unfenced history is not proof that another legacy snapshot is newer.
+   // An exact, unchanged legacy replay may be acknowledged without modifying state.
+   if(!revision){
+    if(!prev||old.lastSourceEventId!==native.eventId||!same(prev,next))throw Error("ANALYTICS_SOURCE_REVISION_REQUIRED");
+    return {projected:false,reason:"unchanged",dateKey:next.dateKey};
+   }
+   if(previous!==undefined&&previous!==null&&!revisionValid(previous))throw Error("ANALYTICS_PREVIOUS_REVISION_INVALID");
+   if(revisionValid(previous)){
+    if(revision<previous)throw Error("ANALYTICS_STALE_REVISION");
+    if(revision===previous){
+     if(!prev||old.lastSourceEventId!==native.eventId||!same(prev,next))throw Error("ANALYTICS_REVISION_CONFLICT");
+     return {projected:false,reason:"unchanged",dateKey:next.dateKey,...ack};
+    }
+   }
+  }
+  if(prev&&same(prev,next)){tx.set(stateRef,{...state,updatedAt:new Date().toISOString()},{merge:true});return{projected:false,reason:"unchanged",dateKey:next.dateKey,...ack}}
   const keys=[...new Set([prev?.dateKey,next.dateKey].filter(Boolean) as string[])],refs=keys.map(k=>adminDb.collection(DAILY).doc(k)),snaps=await Promise.all(refs.map(r=>tx.get(r))),map=new Map<string,Contribution>();
   keys.forEach((k,i)=>map.set(k,daily(snaps[i].exists?snaps[i].data():undefined,k)));
   if(prev)map.set(prev.dateKey,apply(map.get(prev.dateKey)||empty(prev.dateKey),prev,-1));
   map.set(next.dateKey,apply(map.get(next.dateKey)||empty(next.dateKey),next,1));
   const now=new Date().toISOString();for(const[k,v]of map)tx.set(adminDb.collection(DAILY).doc(k),{...v,projectorVersion:PROJECTOR_VERSION,updatedAt:now},{merge:false});
   tx.set(stateRef,{...state,contribution:next,projectorVersion:PROJECTOR_VERSION,updatedAt:now},{merge:false});
-  return{projected:true,dateKey:next.dateKey};
+  return{projected:true,dateKey:next.dateKey,...ack};
  });
 }
 
@@ -89,8 +111,17 @@ export async function projectOrderById(orderId:string,sourceEventId?:string){
  return persistState(adminDb.collection(STATE).doc(encodeURIComponent(orderId)),next,{orderId,authority:"dfl_site",businessKey:`dfl_site:order:${orderId}`,lastSourceEventId:sourceEventId||null});
 }
 
-export async function projectEntregasNativeDeliveryEvent(event:{entity_id?:unknown;event_id?:unknown;occurred_at?:unknown;payload?:Record<string,unknown>;}){
- const deliveryId=text(event.entity_id),p=(event.payload&&typeof event.payload==="object"?event.payload:{}) as Record<string,unknown>;if(!deliveryId)return{projected:false,reason:"missing_delivery_id"};if(p.analyticsNativeDelivery!==true)return{projected:false,reason:"not_native_analytics"};
+export async function projectEntregasNativeDeliveryEvent(event:{entity_id?:unknown;event_id?:unknown;event_type?:unknown;occurred_at?:unknown;payload?:Record<string,unknown>;}){
+ const deliveryId=text(event.entity_id),eventId=text(event.event_id),p=(event.payload&&typeof event.payload==="object"?event.payload:{}) as Record<string,unknown>;
+ if(!deliveryId||!eventId||deliveryId.includes("/")||p.analyticsNativeDelivery!==true||typeof p.completed!=="boolean"||event.event_type!==(p.completed?"delivery.completed":"delivery.created"))throw Error("ANALYTICS_INVALID_IDENTITY");
+ const rawRevision=p.analyticsSourceRevision;
+ let revision:string|null=null;
+ if(rawRevision!==undefined){
+  if(!revisionValid(rawRevision)||Number(rawRevision.slice(0,12))>Math.floor(Date.now()/1000)+30)throw Error("ANALYTICS_INVALID_REVISION");
+  revision=rawRevision;
+  const fingerprint=createHash("sha256").update(JSON.stringify({deliveryId,revision})).digest("hex").slice(0,24);
+  if(eventId!==`evt-v1__${event.event_type}__${encodeURIComponent(deliveryId)}__analytics-v3-${fingerprint}`)throw Error("ANALYTICS_INVALID_EVENT_ID");
+ }
  const next=empty(dateKey(asDate(p.completedAt)||asDate(p.createdAt)||asDate(event.occurred_at)||asDate(p.updatedAt)||new Date()));
  const siteOwned=Boolean(text(p.externalOrderId)||text(p.external_order_id)||key(p.externalOrderSource)==="dfl_site"||key(p.sourceSystem)==="dfl_site");
  if(!siteOwned&&p.completed===true){
@@ -98,7 +129,7 @@ export async function projectEntregasNativeDeliveryEvent(event:{entity_id?:unkno
   const fulfillment=key(p.fulfillmentMode);if(fulfillment==="pickup"||fulfillment==="retirada")next.pickup=1;else next.delivery=1;
   next.immediate=1;next.payments[key(p.paymentMethod)]=revenue;next.origins[key(p.origin)||"manual"]=1;
  }
- return persistState(adminDb.collection(STATE).doc(encodeURIComponent(`dfl_entregas:delivery:${deliveryId}`)),next,{orderId:null,deliveryId,authority:"dfl_entregas",businessKey:`dfl_entregas:delivery:${deliveryId}`,lastSourceEventId:text(event.event_id)||null});
+ return persistState(adminDb.collection(STATE).doc(encodeURIComponent(`dfl_entregas:delivery:${deliveryId}`)),next,{orderId:null,deliveryId,authority:"dfl_entregas",businessKey:`dfl_entregas:delivery:${deliveryId}`,lastSourceEventId:eventId,...(revision?{sourceRevision:revision}:{})},{eventId,revision});
 }
 
 export async function projectOrderEvent(event:{entity_id?:unknown;event_id?:unknown}){const id=text(event.entity_id);return id?projectOrderById(id,text(event.event_id)||undefined):{projected:false,reason:"missing_order_id"}}
