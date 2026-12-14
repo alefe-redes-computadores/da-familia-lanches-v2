@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (event.source_system === "dfl_entregas" && event.entity_type === "delivery" && payload.analyticsNativeDelivery === true) {
       const result = await projectEntregasNativeDeliveryEvent(event);
       finishRouteTrace(trace,"ok",{eventType:event.event_type,analytics:true,status:201});
-      return NextResponse.json({ ok:true, accepted:true, analytics:"native_delivery", ...result }, { status:201,headers:{"x-dfl-trace-id":trace.id} });
+      return NextResponse.json({ ok:true, accepted:true, analytics:"native_delivery", ...result }, { status:201,headers:{"x-dfl-trace-id":trace.id,"x-dfl-event-id":event.event_id,"cache-control":"private, no-store"} });
     }
     assertReverseIntegrationEvent(event);
     const result = await consumeDflEntregasEvent(event);

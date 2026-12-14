@@ -53,6 +53,8 @@ jobs:
           node scripts/test-guardian-xxxviii-public-confidence.cjs
       - name: Guardian XXXVIII — fila e leitura operacional
         run: node scripts/test-guardian-xxxviii-orders.cjs
+      - name: Analytics R1 — revision fence and idempotent projection
+        run: node scripts/test-analytics-revision-r1.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Diff whitespace
