@@ -6,7 +6,16 @@ const m={exports:{}};new Function("module","exports","window","localStorage","Ev
 const g=m.exports,k="dfl:guest-orders:v1",o={id:"site_"+"a".repeat(40),status:"Pendente",total:25,deliveryMode:"pickup",createdAt:Date.now(),customerName:"Synthetic",items:[{name:"Synthetic",quantity:1}],trackingKey:"a".repeat(24)};
 rows.set(k,"{broken");assert.deepEqual(g.readGuestOrders(),[]);assert.equal(g.rememberGuestOrder(o),true);assert.equal(rows.get(k),"{broken");assert.equal(g.readGuestOrders()[0].id,o.id);assert.equal(g.updateGuestOrderStatus(o.id,"Pronto",{pixConfirmed:true}),true);assert.equal(g.readGuestOrders()[0].status,"Pronto");assert.equal(g.updateGuestOrderStatus(o.id,"Pronto",{pixConfirmed:false}),true);assert.equal(g.readGuestOrders()[0].pixConfirmed,true);
 rows.set("dfl:guest-profile:v1",JSON.stringify({name:123}));assert.equal(g.readGuestIdentity(),null);rows.set("dfl:guest-google-prompt:v1","null");assert.deepEqual(g.readGuestPrompt(),{dismissals:0,stage:0});blocked=true;assert.deepEqual(g.readGuestOrders(),[]);assert.equal(g.readGuestIdentity(),null);assert.doesNotThrow(()=>g.markGooglePromptShown("menu"));blocked=false;
-console.log("DFL_SYSTEMIC_CONTINUITY_PASS: corrupt storage, sidecar, monotonic PIX, storage denied");
+// A recovered receipt intentionally omits the name; an idempotent creation retry may still say Pendente.
+assert.equal(g.rememberGuestOrder({...o,customerName:""}),true);
+assert.equal(g.readGuestOrders()[0].status,"Pronto");assert.equal(g.readGuestOrders()[0].pixConfirmed,true);assert.equal(g.readGuestOrders()[0].customerName,"Synthetic");
+const side=k+":recovery",checked=g.readGuestOrders()[0];
+rows.set(k,JSON.stringify([checked]));rows.set(side,JSON.stringify([{...o,customerName:"",pixConfirmed:false}]));
+assert.equal(g.readGuestOrders()[0].status,"Pronto");assert.equal(g.readGuestOrders()[0].pixConfirmed,true);
+assert.equal(g.rememberGuestOrder({...o,trackingKey:"b".repeat(24)}),false);
+assert.equal(g.updateGuestOrderStatus(o.id,"Finalizado",{pixConfirmed:false}),true);
+assert.equal(g.readGuestOrders()[0].status,"Finalizado");assert.equal(g.readGuestOrders()[0].pixConfirmed,true);
+console.log("DFL_SYSTEMIC_CONTINUITY_PASS: corrupt storage, sidecar, monotonic PIX, storage denied, replay and capability mismatch");
 
 const patchModule={exports:{}};new Function("module","exports",ts.transpileModule(fs.readFileSync("src/lib/storeSettingsPatch.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(patchModule,patchModule.exports);
 const patch=patchModule.exports.storeSettingsPatch,old={mode:"auto",schedule:{mon:{enabled:true}},exceptions:[]},draft={...old,schedule:{mon:{enabled:false}}},remote={...old,mode:"force_closed",exceptions:[{date:"2026-12-25"}]};

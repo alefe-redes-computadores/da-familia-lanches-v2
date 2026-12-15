@@ -30,14 +30,39 @@ export function readGuestIdentity():GuestIdentity|null{
  return v as GuestIdentity
 }
 export function saveGuestIdentity(input:Omit<GuestIdentity,"updatedAt">){const s=read(PROFILE);if(s.ok)write(PROFILE,{...input,updatedAt:Date.now()},s.raw)}
-export function readGuestOrders():GuestOrderMemory[]{const a=collection(ORDERS),b=collection(RECOVERY);return [...new Map([...a.valid,...b.valid].map(x=>[x.id,x])).values()].sort((x,y)=>y.createdAt-x.createdAt).slice(0,MAX)}
+// A replay of create/resolve can contain an older status and an intentionally empty name.
+function mergeGuestOrder(previous:GuestOrderMemory,next:GuestOrderMemory):GuestOrderMemory{
+ const keepPrevious=previous.lastCheckedAt!==undefined&&(next.lastCheckedAt===undefined||previous.lastCheckedAt>=next.lastCheckedAt);
+ const latest=keepPrevious?previous:next;
+ return {...latest,customerName:latest.customerName.trim()?latest.customerName:previous.customerName||next.customerName,trackingKey:previous.trackingKey??next.trackingKey,...(previous.pixConfirmed===true||next.pixConfirmed===true?{pixConfirmed:true}:{})};
+}
+function conflictingKeys(rows:GuestOrderMemory[]){
+ return new Set(rows.flatMap(row=>row.trackingKey?[row.trackingKey]:[])).size>1;
+}
+function mergedOrders(rows:GuestOrderMemory[]){
+ const map=new Map<string,GuestOrderMemory>();
+ for(const row of rows){
+  const prior=map.get(row.id);
+  // Never merge capabilities or financial evidence belonging to conflicting identities.
+  if(prior&&conflictingKeys([prior,row]))continue;
+  map.set(row.id,prior?mergeGuestOrder(prior,row):row);
+ }
+ return [...map.values()];
+}
+export function readGuestOrders():GuestOrderMemory[]{const a=collection(ORDERS),b=collection(RECOVERY);return mergedOrders([...a.valid,...b.valid]).sort((x,y)=>y.createdAt-x.createdAt).slice(0,MAX)}
 export function rememberGuestOrder(order:GuestOrderMemory){
  if(!validOrder(order))return false;const a=collection(ORDERS),b=collection(RECOVERY),key=a.complete&&b.raw===null?ORDERS:RECOVERY,s=key===ORDERS?a:b;
- if(!s.complete)return false;return write(key,[order,...s.valid.filter(x=>x.id!==order.id)].slice(0,MAX),s.raw)
+ if(!s.complete)return false;
+ const prior=[...a.valid,...b.valid].filter(x=>x.id===order.id);
+ if(conflictingKeys([...prior,order]))return false;
+ const merged=mergedOrders([...prior,order])[0];
+ return write(key,[merged,...s.valid.filter(x=>x.id!==order.id)].slice(0,MAX),s.raw)
 }
 export function updateGuestOrderStatus(id:string,status:string,details:{cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean}={}){
- const a=collection(ORDERS),b=collection(RECOVERY),item=[...b.valid,...a.valid].find(x=>x.id===id&&Boolean(x.trackingKey));
- if(!item||!string(status))return false;
+ const a=collection(ORDERS),b=collection(RECOVERY),matches=[...a.valid,...b.valid].filter(x=>x.id===id);
+ if(conflictingKeys(matches))return false;
+ const item=mergedOrders(matches)[0];
+ if(!item?.trackingKey||!string(status))return false;
  const next={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:string(details.cancelPublicMessage)?details.cancelPublicMessage.slice(0,300):undefined,deliveryTrackingEvent:string(details.deliveryTrackingEvent)?details.deliveryTrackingEvent.slice(0,80):undefined,...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==="boolean"?{pixConfirmed:false}:{})};
  const key=a.complete&&b.raw===null?ORDERS:RECOVERY,s=key===ORDERS?a:b;if(!s.complete)return false;
  return write(key,s.valid.some(x=>x.id===id)?s.valid.map(x=>x.id===id?next:x):[next,...s.valid].slice(0,MAX),s.raw)
