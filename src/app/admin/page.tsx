@@ -136,7 +136,8 @@ function AdminPageContent() {
     }
   }, [authLoading, currentUser, loading]);
   const authorized = Boolean(currentUser?.email && ADMINS.includes(currentUser.email));
-  const { settings: adminStoreSettings } = useAdminStoreSettings(authorized);
+  const { settings: adminStoreSettings,ready:storeReady,error:storeError } = useAdminStoreSettings(authorized);
+  const storeConfirmed=storeReady&&!storeError;
   const storeStatus = useMemo(() => evaluateStoreStatus(adminStoreSettings), [adminStoreSettings]);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -607,7 +608,7 @@ function AdminPageContent() {
       ? `Abre ${nextOpenLabel}`
       : storeStatus.message;
 
-  const storeState = storeStatus.mode === "test_open"
+  const storeState = !storeConfirmed?{label:"Não confirmada",tone:"maintenance",detail:"Aguardando confirmação do funcionamento na nuvem."}:storeStatus.mode === "test_open"
     ? { label: "Manutenção", tone: "maintenance", detail: storeStatus.message }
     : storeStatus.mode === "platforms_pickup_only"
       ? { label: "Modo Plataformas", tone: storeStatus.isOpen ? "open" : "closed", detail: storeStatus.message }
@@ -1280,6 +1281,7 @@ function AdminPageContent() {
       <AdminQuickStoreControl
         open={storeQuickOpen}
         settings={adminStoreSettings}
+        confirmed={storeConfirmed}
         stateLabel={storeState.label}
         stateDetail={storeState.detail}
         onClose={() => setStoreQuickOpen(false)}

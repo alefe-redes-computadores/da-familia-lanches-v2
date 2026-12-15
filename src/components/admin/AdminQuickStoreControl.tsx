@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { useEffect, useRef, useState } from "react";
+import { doc, serverTimestamp, runTransaction } from "firebase/firestore";
 import { Bot, DoorOpen, DoorClosed, FlaskConical, X, Store, CheckCircle2, ShoppingBag } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
-import type { StoreMode, StoreSettings } from "@/lib/storeSchedule";
+import {normalizeStoreSettings,type StoreMode,type StoreSettings} from "@/lib/storeSchedule";
 import styles from "./AdminQuickStoreControl.module.css";
 import { useAdminConfirm } from "@/components/admin/ui/AdminExperienceProvider";
 
@@ -17,12 +17,13 @@ const MODES: Array<{ mode: StoreMode; title: string; description: string; icon: 
   { mode: "platforms_pickup_only", title: "Modo Plataformas", description: "Site só retirada · segue a agenda", icon: ShoppingBag },
 ];
 
-export function AdminQuickStoreControl({ open, settings, stateLabel, stateDetail, onClose, onOpenFull }:{
-  open:boolean; settings:StoreSettings; stateLabel:string; stateDetail:string; onClose:()=>void; onOpenFull:()=>void;
+export function AdminQuickStoreControl({ open, settings, confirmed, stateLabel, stateDetail, onClose, onOpenFull }:{
+  open:boolean; settings:StoreSettings; confirmed:boolean; stateLabel:string; stateDetail:string; onClose:()=>void; onOpenFull:()=>void;
 }) {
   const confirm = useAdminConfirm();
   const [busy,setBusy]=useState<StoreMode|null>(null);
   const [message,setMessage]=useState("");
+  const lock=useRef(false);
 
   useEffect(()=>{
     if(!open)return;
@@ -36,7 +37,9 @@ export function AdminQuickStoreControl({ open, settings, stateLabel, stateDetail
   if(!open)return null;
 
   const choose=async(mode:StoreMode)=>{
-    if(busy||settings.mode===mode)return;
+    if(busy||lock.current||!confirmed||settings.mode===mode)return;
+    lock.current=true;
+    try{
     if(mode==="force_open"||mode==="force_closed"){
       const approved=await confirm({
         title:mode==="force_open"?"Abrir a loja agora?":"Fechar a loja agora?",
@@ -51,7 +54,7 @@ export function AdminQuickStoreControl({ open, settings, stateLabel, stateDetail
 
     setBusy(mode);setMessage("");haptic("step");
     try{
-      await setDoc(doc(db,"settings","loja"),{mode,updatedAt:serverTimestamp()},{merge:true});
+      await runTransaction(db,async tx=>{const ref=doc(db,"settings","loja"),snap=await tx.get(ref);if(!snap.exists())throw Error("OPERATION_UNCONFIRMED");const current=normalizeStoreSettings(snap.data());if(current.mode!==settings.mode&&current.mode!==mode)throw Error("STORE_SETTINGS_CONFLICT");if(current.mode!==mode)tx.set(ref,{mode,updatedAt:serverTimestamp()},{merge:true});});
       setMessage("Modo atualizado.");haptic("success");
       // R101: a escrita ja foi confirmada; sem espera artificial apos o commit.
       onClose();
@@ -60,6 +63,7 @@ export function AdminQuickStoreControl({ open, settings, stateLabel, stateDetail
       setMessage("Não foi possível alterar o funcionamento.");
       haptic("error");
     }finally{setBusy(null)}
+    }finally{lock.current=false}
   };
 
   return <div className={styles.backdrop} onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}>
@@ -73,7 +77,7 @@ export function AdminQuickStoreControl({ open, settings, stateLabel, stateDetail
       <div className={styles.modes}>
         {MODES.map(({mode,title,description,icon:Icon})=>{
           const active=settings.mode===mode;
-          return <button type="button" key={mode} data-active={active} disabled={Boolean(busy)} onClick={()=>void choose(mode)}>
+          return <button type="button" key={mode} data-active={active} disabled={Boolean(busy)||!confirmed} onClick={()=>void choose(mode)}>
             <span className={styles.modeIcon}><Icon size={18}/></span>
             <span className={styles.modeCopy}><strong>{title}</strong><small>{description}</small></span>
             {active&&<CheckCircle2 size={17} className={styles.check}/>}
