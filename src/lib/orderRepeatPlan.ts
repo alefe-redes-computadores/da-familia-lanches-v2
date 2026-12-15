@@ -4,7 +4,7 @@ import type {CartItem} from "@/store/cart.store";
 import {getOrderItems,normalizeText} from "@/lib/orderCompat";
 import {availableAddonsForProduct} from "@/lib/catalog";
 import {inspectProductSelections} from "@/lib/catalogModifierGroups";
-export const cartSignature=(items:readonly CartItem[])=>JSON.stringify(items.map(i=>[i.cartId,i.quantity,i.price,i.observation,i.selectedAddons.map(a=>[a.id,a.price])]));
+export const cartSignature=(items:readonly CartItem[])=>JSON.stringify(items);
 const uniqueByName=<T extends {name:string}>(rows:readonly T[],name:string)=>{const matches=rows.filter(row=>normalizeText(row.name)===normalizeText(name));return matches.length===1?matches[0]:undefined};
 export function planOrderRepeat(order:unknown,products:Product[],addons:Addon[]){
  const source=getOrderItems(order),rows=new Map<string,CartItem>(),omitted:string[]=[],changed:string[]=[];

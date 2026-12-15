@@ -102,7 +102,7 @@ export function TrackingExperience(){
         if(cancelled)return;
         if(!/^[A-Za-z0-9_-]{43}$/.test(token)){setPhase('denied');return;}
         try{
-          const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({token})});
+          const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),body:JSON.stringify({token})});
           if(!result.ok){if(!cancelled){setState(null);setPhase('denied')}return;}
         }catch{if(!cancelled){setState(null);setPhase('offline')}return;}
       }
@@ -114,7 +114,7 @@ export function TrackingExperience(){
   },[check]);
   useEffect(()=>{
     const visible=()=>{if(closing.current)return;if(document.visibilityState==='visible')void check();else{epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('loading')}};
-    const online=()=>{void check()};
+    const online=()=>{if(closing.current)return;if(!navigator.onLine){epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('offline');return;}void check()};
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)void check()},30000);
     document.addEventListener('visibilitychange',visible);window.addEventListener('online',online);window.addEventListener('offline',online);
     const pageshow=()=>{if(closing.current)return;epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('loading');void check()};

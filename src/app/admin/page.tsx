@@ -111,6 +111,9 @@ function AdminPageContent() {
   const {
     pedidos,
     loading,
+    activeConfirmed,
+    activeError,
+    retryActive,
     historyLoading,
     historyHasMore,
     historyError,
@@ -123,6 +126,7 @@ function AdminPageContent() {
     reconhecerPedido,
     desfazerReconhecimentoPedido,
   } = useAdminOrders(currentUser, ADMINS);
+  const ordersReady = !loading && activeConfirmed;
   const [tab, setTab] = useState<Tab>("cozinha");
   const [managementToolsOpen, setManagementToolsOpen] = useState(false);
   useEffect(() => {
@@ -712,17 +716,17 @@ function AdminPageContent() {
           <button type="button" data-stage-active={tab === "cozinha"} data-unread={unreadStages.cozinha} onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="kitchen" /></span>
             <span>Cozinha</span>
-            {counts.cozinha > 0 && <b>{loading?"—":counts.cozinha}</b>}
+            {counts.cozinha > 0 && <b>{!ordersReady?"—":counts.cozinha}</b>}
           </button>
           <button type="button" data-stage-active={tab === "agendados"} onClick={() => { setTab("agendados"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="calendar" /></span>
             <span>Agendados</span>
-            {counts.agendados > 0 && <b>{loading?"—":counts.agendados}</b>}
+            {counts.agendados > 0 && <b>{!ordersReady?"—":counts.agendados}</b>}
           </button>
           <button type="button" data-stage-active={tab === "expedicao"} data-unread={unreadStages.expedicao} onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="dispatch" /></span>
             <span>Expedição</span>
-            {counts.expedicao > 0 && <b>{loading?"—":counts.expedicao}</b>}
+            {counts.expedicao > 0 && <b>{!ordersReady?"—":counts.expedicao}</b>}
           </button>
           <button type="button" data-stage-active={tab === "concluidos"} onClick={() => { setTab("concluidos"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="history" /></span>
@@ -825,7 +829,7 @@ function AdminPageContent() {
         </header>
 
         {/* O painel de gestao deve abrir diretamente nas ferramentas, sem repetir cards da cozinha. */}
-        {isOrderTab && !loading && <>
+        {isOrderTab && ordersReady && <>
         <section
           className={styles.operationHero}
           data-tone={storeState.tone}
@@ -940,7 +944,7 @@ function AdminPageContent() {
 
           <button type="button" className={styles.metricCard} onClick={() => { setTab("agendados"); setAttentionOnly(false); }}>
             <span className={styles.metricIcon}><AdminIcon name="calendar" /></span>
-            <b>{counts.agendados}</b>
+            <b>{ordersReady?counts.agendados:"—"}</b>
             <strong>Agendados</strong>
             <small>{counts.agendados > 0 ? "Pedidos futuros" : "Agenda livre"}</small>
           </button>
@@ -973,7 +977,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="kitchen" />
               <span>Cozinha</span>
-              <b>{counts.cozinha}</b>
+              <b>{ordersReady?counts.cozinha:"—"}</b>
             </button>
             <button
               type="button"
@@ -982,7 +986,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="calendar" />
               <span>Agendados</span>
-              <b>{counts.agendados}</b>
+              <b>{ordersReady?counts.agendados:"—"}</b>
             </button>
             <button
               type="button"
@@ -992,7 +996,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="dispatch" />
               <span>Expedição</span>
-              <b>{counts.expedicao}</b>
+              <b>{ordersReady?counts.expedicao:"—"}</b>
             </button>
             <button
               type="button"
@@ -1001,7 +1005,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="history" />
               <span>Histórico</span>
-              <b>{loading?"—":counts.concluidos}</b>
+              <b>{!ordersReady?"—":counts.concluidos}</b>
             </button>
             <button
               type="button"
@@ -1094,16 +1098,16 @@ function AdminPageContent() {
         ) : tab === "gestao" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>SAÚDE DA OPERAÇÃO</span><h2>Saúde da loja</h2></div><p>Exceções operacionais, pressão de leituras e indicadores comerciais sem novas assinaturas em tempo real.</p></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
             <AdminSectionBoundary
-                section={"Saúde da operação"} onBack={() => setTab("cozinha")}><OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} /></AdminSectionBoundary>
+                section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Experiência dos clientes"} onBack={() => setTab("cozinha")}><CustomerExperienceAdmin /></AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary>
             <AdminSectionBoundary
-                section={"Relatórios"} onBack={() => setTab("cozinha")}><RelatoriosAdmin pedidos={pedidos} /></AdminSectionBoundary>
+                section={"Relatórios"} onBack={() => setTab("cozinha")}>{ordersReady?<RelatoriosAdmin pedidos={pedidos} />:<p>Relatórios aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
           </AdminSectionBoundary></section>
-        ) : isOrderTab && loading ? (
-          <section className={styles.management} role="status" aria-busy="true"><AdminLoadingState label="Sincronizando pedidos da operação…" /></section>
+        ) : isOrderTab && !ordersReady ? (
+          <section className={styles.management} role="status" aria-busy={loading}>{loading ? <AdminLoadingState label="Sincronizando pedidos da operação…" /> : <><h2>Pedidos ainda não confirmados</h2><p>{activeError ?? "Aguardando conexão com a loja."}</p><button type="button" onClick={retryActive}>Tentar novamente</button></>}</section>
         ) : isOrderTab ? (
           <>
             <div id="dfl-admin-order-queue" className={styles.queueHead}>
@@ -1278,7 +1282,7 @@ function AdminPageContent() {
       <AdminNotificationCenter
         open={notificationCenterOpen}
         onClose={() => setNotificationCenterOpen(false)}
-        attentionCount={counts.attention}
+        attentionCount={ordersReady?counts.attention:0}
       />
       <AdminQuickStoreControl
         open={storeQuickOpen}
