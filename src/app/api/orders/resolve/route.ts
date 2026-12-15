@@ -49,7 +49,18 @@ export async function POST(request: NextRequest) {
     if (!safeEqual(String(saved.userId ?? ""), actorId) ||
         !safeEqual(String(saved.clientRequestId ?? ""), key) ||
         saved.customerMode !== record.mode || saved.checkoutChannel !== "site") return reject();
-    return NextResponse.json({ ok: true, outcome: "found", orderId }, { headers: responseHeaders });
+    // Opt-in receipt projection, after proof of original owner/key. No contact, address, notes or capability.
+    const date=saved.data;
+    const createdAt=typeof date?.toMillis==="function"?date.toMillis():typeof date==="string"?Date.parse(date):null;
+    const total=typeof saved.total==="number"&&Number.isFinite(saved.total)&&saved.total>=0?saved.total:null;
+    const items=Array.isArray(saved.itens)?saved.itens.flatMap((item:unknown)=>{
+      if(!item||typeof item!=="object")return[];const r=item as Record<string,unknown>;
+      return typeof r.name==="string"&&typeof r.quantity==="number"&&Number.isSafeInteger(r.quantity)&&r.quantity>0?[{name:r.name.slice(0,180),quantity:r.quantity}]:[];
+    }):[];
+    const receipt=record.includeReceipt===true&&total!==null&&typeof createdAt==="number"&&Number.isFinite(createdAt)&&(saved.tipoEntrega==="pickup"||saved.tipoEntrega==="delivery")&&typeof saved.status==="string"?{
+      total,createdAt,deliveryMode:saved.tipoEntrega,status:saved.status.slice(0,70),customerName:"",items,scheduledFor:typeof saved.scheduledFor==="string"?saved.scheduledFor:null,scheduledLabel:typeof saved.scheduledLabel==="string"?saved.scheduledLabel:null
+    }:undefined;
+    return NextResponse.json({ ok: true, outcome: "found", orderId,...(receipt?{receipt}:{}) }, { headers: responseHeaders });
   } catch (error) {
     // Never put tokens, private addresses, request bodies or Firestore error messages in logs.
     if (error instanceof SyntaxError) return reject();
