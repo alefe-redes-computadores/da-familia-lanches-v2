@@ -32,7 +32,7 @@ export function readGuestIdentity():GuestIdentity|null{
 export function saveGuestIdentity(input:Omit<GuestIdentity,"updatedAt">){const s=read(PROFILE);if(s.ok)write(PROFILE,{...input,updatedAt:Date.now()},s.raw)}
 // A replay of create/resolve can contain an older status and an intentionally empty name.
 function mergeGuestOrder(previous:GuestOrderMemory,next:GuestOrderMemory):GuestOrderMemory{
- const keepPrevious=previous.lastCheckedAt!==undefined&&(next.lastCheckedAt===undefined||previous.lastCheckedAt>=next.lastCheckedAt);
+ const keepPrevious=previous.lastCheckedAt!==undefined&&(next.lastCheckedAt===undefined||previous.lastCheckedAt>next.lastCheckedAt);
  const latest=keepPrevious?previous:next;
  return {...latest,customerName:latest.customerName.trim()?latest.customerName:previous.customerName||next.customerName,trackingKey:previous.trackingKey??next.trackingKey,...(previous.pixConfirmed===true||next.pixConfirmed===true?{pixConfirmed:true}:{})};
 }
