@@ -8,13 +8,13 @@ const jobs=adminDb.collection("customer_email_jobs_v1");
 const prefs=adminDb.collection("customer_email_preferences_v1");
 const digest=(s:string)=>createHash("sha256").update(s).digest("hex");
 const nowMs=()=>Date.now();
-export function recordCustomerEmail(tx:FirebaseFirestore.Transaction,orderId:string,uid:string,email:unknown,verified:boolean){
+export function recordCustomerEmail(tx:FirebaseFirestore.Transaction,orderId:string,uid:string,email:unknown,verified:boolean,requested=true){
  const address=emailAddress(email);if(!verified||!address)return;
  const now=nowMs();
  // Private records: no Firestore client access; no implicit marketing consent.
  const retention=retentionConfig(process.env);
  if(retention)tx.set(prefs.doc(uid),{lastOrderAt:now},{merge:true});
- if(orderMailEnabled(process.env))tx.create(jobs.doc(digest("order:"+orderId)),{kind:"order",orderId,uid,email:address,state:"pending",createdAt:now});
+ if(requested&&orderMailEnabled(process.env))tx.create(jobs.doc(digest("order:"+orderId)),{kind:"order",orderId,uid,email:address,state:"pending",createdAt:now});
 }
 export async function getEmailPreference(uid:string){
  const snap=await prefs.doc(uid).get();return snap.data()?.optIn===true;
@@ -76,7 +76,7 @@ async function send(id:string){
   let mailHeaders:Record<string,string>|undefined;
   if(data.kind==="order"){
    const order=(await adminDb.doc("Pedidos/"+data.orderId).get()).data();
-   if(!order||order.userId!==data.uid||emailAddress(order.userEmail)!==data.email){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
+   if(!order||order.userId!==data.uid||emailAddress(order.userEmail)!==data.email||order.orderEmailRequested===false){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
    payload=orderEmail(data.orderId,order);
   }else if(data.kind==="retention"){
    const cfg=retentionConfig(process.env),current=(await prefs.doc(data.uid).get()).data();

@@ -221,6 +221,7 @@ export async function POST(request: NextRequest) {
           eventId: null,
           reused: true,
           adminPush: null,
+          emailRequested: false,
         };
       }
       // SALES-GATE-R2: autoridade final da abertura pertence ao servidor.
@@ -410,6 +411,7 @@ export async function POST(request: NextRequest) {
         handoffChannel: decoded ? null : "whatsapp",
         recoveredCheckout: incoming.recoveredCheckout === true,
         // R12: somente aceitação EXPLICITA no pedido; timestamp do servidor.
+        orderEmailRequested: Boolean(decoded?.email_verified===true&&decoded.email&&incoming.orderEmailRequested!==false),
         whatsappNotificationsConsent: incoming.whatsappNotificationsConsent === true,
         whatsappNotificationsConsentAt: incoming.whatsappNotificationsConsent === true ? occurredAt : null,
         whatsappNotificationsConsentSource: incoming.whatsappNotificationsConsent === true ? "checkout_r12_explicit" : null,
@@ -419,7 +421,7 @@ export async function POST(request: NextRequest) {
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
       tx.create(orderRef, canonicalOrder);
-      if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true);
+      if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true,incoming.orderEmailRequested!==false);
       // R291: fila termica nasce atomicamente com o pedido, somente se TODOS os gates estiverem ON.
       // Checkout reusado e agendado nao criam jobs; nenhuma impressao ocorre nesta API.
       for (const job of planSitePrintJobs(orderRef.id, isScheduled, process.env)) {
@@ -473,6 +475,7 @@ export async function POST(request: NextRequest) {
         id: orderRef.id,
         eventId: event.event_id,
         reused: false,
+        emailRequested: canonicalOrder.orderEmailRequested===true,
         adminPush: {
           orderId: orderRef.id,
           customerName: text(customer.name, 120) || text(incoming.userName, 120) || "Cliente",
@@ -503,7 +506,7 @@ export async function POST(request: NextRequest) {
           }
         })());
         if (result.adminPush) jobs.push(sendAdminNewOrderPush(result.adminPush));
-        if(!result.reused)jobs.push(sendCustomerOrderEmail(result.id));
+        if(!result.reused&&result.emailRequested)jobs.push(sendCustomerOrderEmail(result.id));
         const outcomes = await Promise.allSettled(jobs);
         for (const outcome of outcomes) if (outcome.status === "rejected")
           console.error("[orders/create] tarefa pos-resposta falhou; filas persistidas", outcome.reason);

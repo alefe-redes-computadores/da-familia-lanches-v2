@@ -90,7 +90,7 @@ const r291SalesPolicy={...r291PolicyModule.exports,planSitePrintJobs:(orderId,sc
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
-  '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,_id,_uid,_email,verified)=>{assert.equal(verified,false,'unverified auth cannot send email');},sendCustomerOrderEmail:async()=>{}},
+  '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,_id,_uid,_email,verified,requested)=>{assert.equal(verified,false,'unverified auth cannot send email');assert.equal(typeof requested,'boolean');},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
   'next/server':{
     after(callback){actions.after.push(callback);},
@@ -165,7 +165,7 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
   assert([...docs.keys()].some(k=>k.startsWith('AdminPushDispatches/')));
   assert.equal(actions.after.length,before+1);
   assert.equal(actions.relay,0);assert.equal(actions.push,0);
-  const order=docs.get('Pedidos/'+result.body.id);checkFirestoreValue(order);
+  const order=docs.get('Pedidos/'+result.body.id);checkFirestoreValue(order);assert.equal(order.orderEmailRequested,false,'guest cannot request email without verified authority');
   assert.equal(order.itens[0].price,20);assert.equal(order.total,20);
   const nested=order.itens[0];assert(!Object.hasOwn(nested,'addonGroups'),'Campos opcionais undefined proibidos');
   await actions.after.pop()();assert.equal(actions.relay,1);assert.equal(actions.push,1);

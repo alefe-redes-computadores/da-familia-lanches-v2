@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("typescript");
+const load=(file,imports)=>{const m={exports:{}};new Function("module","exports","require","process",ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,k=>{assert.ok(Object.hasOwn(imports,k),k);return imports[k]},{env:{}});return m.exports};
+let cfg={pilotOnly:true},mail=true;
+const route=load("src/app/api/customer/checkout-notices/route.ts",{"next/server":{NextResponse:{json:(body,options)=>({body,status:options.status,headers:options.headers})}},"@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async token=>{if(token==="bad")throw Error("invalid");return {uid:token,email:token==="admin"?"admin@example.invalid":"buyer@example.invalid",email_verified:token!=="unverified"}}}},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},"@/lib/customerEmail/policy":{emailAddress:v=>v||"",orderMailEnabled:()=>mail},"@/lib/customerPush/policy":{pushConfig:()=>cfg}});
+const get=(token,host="dafamilialanches.com.br")=>route.GET({nextUrl:{hostname:host},headers:new Headers(token?{Authorization:"Bearer "+token}:{})});
+(async()=>{
+ assert.equal((await get(null)).status,401);assert.equal((await get("bad")).status,401);assert.equal((await get("admin","preview.invalid")).status,503);
+ let r=await get("buyer");assert.deepEqual(r.body,{ok:true,emailEligible:true,emailAvailable:true,pickupPushAvailable:false});assert.equal(r.headers["Cache-Control"],"private, no-store");
+ assert.equal((await get("admin")).body.pickupPushAvailable,true);assert.equal((await get("unverified")).body.emailAvailable,false);
+ cfg={pilotOnly:false};assert.equal((await get("buyer")).body.pickupPushAvailable,true);cfg=null;mail=false;
+ assert.deepEqual((await get("buyer")).body,{ok:true,emailEligible:true,emailAvailable:false,pickupPushAvailable:false});
+ const checkout=fs.readFileSync("src/components/ui/CheckoutModal.tsx","utf8"),server=fs.readFileSync("src/app/api/orders/route.ts","utf8"),success=fs.readFileSync("src/components/ui/OrderSuccessModal.tsx","utf8"),channels=fs.readFileSync("src/components/ui/CheckoutNoticeChannels.tsx","utf8");
+ assert.match(checkout,/receiveOrderEmail,setReceiveOrderEmail\]=useState\(true\)/);assert.match(checkout,/orderEmailRequested: false/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);assert.match(server,/recordCustomerEmail\(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true,incoming.orderEmailRequested!==false\)/);assert.match(server,/!result.reused&&result.emailRequested/);assert.match(success,/data.deliveryMode==="pickup"&&<CustomerPushPreference/);
+ assert.match(channels,/permission!=="default"\|\|!cap\?\.pickupPushAvailable/);assert.equal((channels.match(/Notification.requestPermission\(/g)||[]).length,1);assert.match(channels,/onClick=\{\(\)=>void allow\(\)\}/);
+ console.log("DFL_CHECKOUT_NOTICES_PASS: verified identity, pilot/general capability, unavailable/preview/opt-out, explicit permission and pickup scope");
+})().catch(e=>{console.error(e);process.exitCode=1});
