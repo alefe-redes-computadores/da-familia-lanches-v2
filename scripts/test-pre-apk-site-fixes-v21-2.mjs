@@ -66,7 +66,7 @@ ok(
 const createCalls = [...checkout.matchAll(/(?:const created\s*=\s*await createCustomerOrder\s*\()/g)]
   .map(match => match.index);
 
-const clearCalls = [...checkout.matchAll(/const cartCleared\s*=\s*clearConfirmedCart\s*\(\s*\)/g)]
+const clearCalls = [...checkout.matchAll(/const cartCleared\s*=\s*(?:guestSaved\s*\?\s*)?clearConfirmedCart\s*\(\s*\)/g)]
   .map(match => match.index);
 
 const successCalls = [...checkout.matchAll(/openModal\s*\(\s*["']order-success["']/g)]
@@ -81,6 +81,7 @@ const recoverySuccess = successCalls[2] ?? -1;
 const recoveryGuard = recoveryCatch >= 0 && recoverySuccess > recoveryCatch
   ? checkout.slice(recoveryCatch, recoverySuccess) : "";
 ok(
+  /const cartCleared\s*=\s*guestSaved\s*\?\s*clearConfirmedCart\(\)\s*:\s*false/.test(checkout) &&
   createCalls.length === 2 &&
   clearCalls.length === 2 &&
   successCalls.length === 4 &&

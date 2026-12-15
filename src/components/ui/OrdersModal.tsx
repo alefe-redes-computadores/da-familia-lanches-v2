@@ -8,8 +8,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useCustomerOrders, type CustomerOrder } from "@/hooks/useCustomerOrders";
-import { availableAddonsForProduct } from "@/lib/catalog";
-import { inspectProductSelections } from "@/lib/catalogModifierGroups";
+import {planOrderRepeat,repeatPlanDescription,cartSignature} from "@/lib/orderRepeatPlan";
 import { getOrderItems, normalizeText, orderDateToDate, normalizePaymentMethod } from "@/lib/orderCompat";
 import { formatarData, normalizarStatus } from "@/lib/orderUtils";
 import { nextCustomerMessage, statusDescription, statusReached, statusTitle, timelineSteps } from "@/lib/orderStatus";
@@ -47,9 +46,9 @@ export function OrdersModal(){
  return <OrdersScoped key={user?.uid??"guest"}/>;
 }
 function OrdersScoped(){
- const {closeModal,openModal,modalData}=useUIStore(); const {currentUser}=useAuthStore(); const {addItem,clearCart}=useCartStore(); const {products,addons}=useCatalog();
+ const {closeModal,openModal,modalData}=useUIStore(); const {currentUser}=useAuthStore(); const {items:cartItems,replaceItems}=useCartStore(); const {products,addons}=useCatalog();
  const modalTarget=(modalData&&typeof modalData==="object"&&!Array.isArray(modalData)?modalData:null) as {orderId?:string;tab?:"active"|"history"}|null;
- const {orders,activeOrders,pastOrders,loading,error,historyLoading,historyReady,hasMore,loadMore,activeStale,lastConfirmedAt,retry}=useCustomerOrders(currentUser); const [guestOrders,setGuestOrders]=useState<GuestOrderMemory[]>([]); const [notice,setNotice]=useState(""); const [repeatTarget,setRepeatTarget]=useState<string|null>(null); const [tab,setTab]=useState<"active"|"history">("active"); const [scheduleTarget,setScheduleTarget]=useState<string|null>(null); const [scheduleSlots,setScheduleSlots]=useState<OrderScheduleSlot[]>([]); const [scheduleBusy,setScheduleBusy]=useState(false); const [cancelTarget,setCancelTarget]=useState<string|null>(null); // DFL-R57-CANCEL-DIALOG
+ const {orders,activeOrders,pastOrders,loading,error,historyLoading,historyReady,hasMore,loadMore,activeStale,lastConfirmedAt,retry}=useCustomerOrders(currentUser); const [guestOrders,setGuestOrders]=useState<GuestOrderMemory[]>([]); const [notice,setNotice]=useState(""); const [repeatTarget,setRepeatTarget]=useState<{id:string;cart:string;plan:string}|null>(null); const [tab,setTab]=useState<"active"|"history">("active"); const [scheduleTarget,setScheduleTarget]=useState<string|null>(null); const [scheduleSlots,setScheduleSlots]=useState<OrderScheduleSlot[]>([]); const [scheduleBusy,setScheduleBusy]=useState(false); const [cancelTarget,setCancelTarget]=useState<string|null>(null); // DFL-R57-CANCEL-DIALOG
  const visible=useMemo(()=>tab==="active"?activeOrders:pastOrders,[activeOrders,pastOrders,tab]);
  const [routeNow,setRouteNow]=useState(()=>Date.now());
  const [guestRefreshFailed,setGuestRefreshFailed]=useState(false);
@@ -108,18 +107,17 @@ function OrdersScoped(){
    document.addEventListener("visibilitychange",onResume);
    return()=>{alive=false;guestRetry.current=()=>{};stopPolling();window.removeEventListener("online",onResume);window.removeEventListener("offline",onResume);document.removeEventListener("visibilitychange",onResume)};
  },[currentUser]);
- // R33: indice somente em memoria para repetir pedidos, preservando o primeiro produto por nome.
- const repeatIndex=useMemo(()=>{
-   const byId=new Map<string,(typeof products)[number]>();
-   const byName=new Map<string,(typeof products)[number]>();
-   for(const product of products){
-     byId.set(product.id,product);
-     const key=normalizeText(product.name);
-     if(!byName.has(key))byName.set(key,product);
-   }
-   return {byId,byName};
- },[products]);
- const repeat=(order:CustomerOrder)=>{const old=getOrderItems(order); if(!old.length){setNotice("Esse pedido antigo não possui itens reconhecíveis para repetir.");return;} const resolved=old.flatMap(item=>{const p=(item.id ? repeatIndex.byId.get(item.id) : undefined)??repeatIndex.byName.get(normalizeText(item.name)); if(!p||!p.disponivel)return[]; const allowedAddons=availableAddonsForProduct(p,addons); const resolvedAddons=item.selectedAddons.flatMap(a=>{const n=allowedAddons.find(x=>x.id===a.id)??allowedAddons.find(x=>normalizeText(x.name)===normalizeText(a.name));return n?[n]:[]});if(!inspectProductSelections(p,resolvedAddons.map(addon=>addon.id)).valid)return[];return[{item,product:p,addons:resolvedAddons}]}); if(!resolved.length){setNotice("Os produtos desse pedido não estão disponíveis no cardápio atual.");setRepeatTarget(null);return;} const skipped=old.length-resolved.length;clearCart();resolved.forEach(({item,product,addons})=>addItem(product,item.quantity,addons,item.observation));setNotice(skipped?`${skipped} ${skipped===1?"item não foi incluído":"itens não foram incluídos"} por indisponibilidade ou opções obrigatórias alteradas. Confira o restante com preços atuais.`:"");setRepeatTarget(null);closeModal();openModal("cart")};
+ const requestRepeat=(order:CustomerOrder)=>{
+  const plan=planOrderRepeat(order,products,addons);
+  if(!plan.items.length){setNotice("Os itens desse pedido não estão disponíveis no cardápio atual.");return;}
+  setRepeatTarget({id:order.id,cart:cartSignature(useCartStore.getState().items),plan:plan.signature});
+ };
+ const repeat=(order:CustomerOrder)=>{
+  if(!repeatTarget||repeatTarget.id!==order.id||useAuthStore.getState().currentUser?.uid!==currentUser?.uid)return;
+  const plan=planOrderRepeat(order,products,addons);
+  if(!plan.items.length||repeatTarget.plan!==plan.signature||repeatTarget.cart!==cartSignature(useCartStore.getState().items)){setNotice("O cardápio ou o carrinho mudou. Confira novamente antes de repetir.");setRepeatTarget(null);return;}
+  replaceItems(plan.items);setRepeatTarget(null);closeModal();openModal("cart");
+ };
  return <ModalBase title="Meus pedidos" onClose={closeModal}><div className={styles.body}>
    <TrackingLinkEntry />
    {currentUser&&<LinkedGuestOrders key={currentUser.uid} user={currentUser}/>}
@@ -139,7 +137,7 @@ function OrdersScoped(){
     {currentUser&&active&&!activeStale&&pickup&&status!=="Pronto"&&<CustomerPushPreference key={currentUser.uid+":"+order.id} user={currentUser} orderId={order.id}/>}
     {status==="Agendado"&&!activeStale&&<div className={styles.scheduled}><strong>{order.scheduledFor?`Agendado para ${scheduleHumanLabel(order.scheduledFor)}`:"Pedido agendado"}</strong><span>Você pode reagendar ou cancelar enquanto a produção ainda não começou.</span><div className={styles.scheduleActions}><button type="button" onClick={()=>{setScheduleTarget(order.id);void getOrderScheduleSlots().then(setScheduleSlots)}}>Reagendar</button><button type="button" disabled={scheduleBusy} onClick={()=>{if(currentUser&&!scheduleBusy)setCancelTarget(order.id)}}>Cancelar agendamento</button></div>{scheduleTarget===order.id&&<div className={styles.reschedule}><select defaultValue="" disabled={scheduleBusy} onChange={event=>{const value=event.target.value;if(!value||!currentUser)return;setScheduleBusy(true);void rescheduleCustomerOrder({orderId:order.id,userId:currentUser.uid,scheduledFor:value,scheduledLabel:scheduleHumanLabel(value)}).then(()=>{setNotice("Agendamento alterado.");setScheduleTarget(null)}).catch(error=>setNotice(String(error?.message||"").includes("FULL")?"Esse horário acabou de lotar. Escolha outro.":"Não foi possível reagendar.")).finally(()=>setScheduleBusy(false))}}><option value="">Escolha o novo horário</option>{scheduleSlots.map(slot=><option key={slot.value} value={slot.value} disabled={slot.disabled}>{slot.label}</option>)}</select><button type="button" onClick={()=>setScheduleTarget(null)}>Fechar</button></div>}</div>}
     <details className={styles.details} open={!active || modalTarget?.orderId===order.id}><summary>{items.length} {items.length===1?"item":"itens"} · Ver detalhes</summary><div className={styles.items}>{summary.note&&<div className={styles.publicNote}><strong>Observação do pedido</strong><span>{summary.note}</span></div>}{items.length?items.map((item,i)=><div key={`${item.name}-${i}`}><div>{item.quantity}x {item.name}</div>{item.selectedAddons.map(a=><div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.name}</div>)}{item.observation&&<div className={styles.observation}>Obs.: {item.observation}</div>}</div>):<div>Itens não disponíveis neste registro antigo.</div>}</div></details>
-    {!active&&(repeatTarget===order.id?<div className={styles.repeatConfirm}><strong>Substituir o carrinho por este pedido?</strong><span>Usaremos preços, adicionais e disponibilidade atuais.</span><div><button type="button" onClick={()=>setRepeatTarget(null)}>Cancelar</button><button type="button" onClick={()=>repeat(order)}>Sim, montar carrinho</button></div></div>:<button className={styles.repeat} disabled={!items.length} onClick={()=>setRepeatTarget(order.id)}>Pedir novamente</button>)}
+    {!active&&(repeatTarget?.id===order.id?<div className={styles.repeatConfirm}><strong>Revisar a recompra</strong><span>{repeatPlanDescription(planOrderRepeat(order,products,addons),cartItems.length)}</span><div><button type="button" onClick={()=>setRepeatTarget(null)}>Cancelar</button><button type="button" onClick={()=>repeat(order)}>Sim, montar carrinho</button></div></div>:<button className={styles.repeat} disabled={!items.length} onClick={()=>requestRepeat(order)}>Pedir novamente</button>)}
     {!active&&<div className={styles.warning}>A recompra sempre confere o cardápio atual.</div>}
    </article>})}</div>
    {tab==="history"&&hasMore&&<button className={styles.loadMore} type="button" disabled={historyLoading} onClick={()=>void loadMore()}>{historyLoading?"Carregando…":"Carregar pedidos anteriores"}</button>}

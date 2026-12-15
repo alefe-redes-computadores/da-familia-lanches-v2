@@ -575,7 +575,7 @@ function AdminPageContent() {
     );
   }
   // DFL-R84-ADMIN-STARTUP: usa o estado existente, sem consultas ou temporizadores extras.
-  if (loading) return <div className={styles.statePage} role="status" aria-live="polite" aria-busy="true"><AdminLoadingState label="Sincronizando pedidos da operação…" /></div>;
+  // Shell and independent management tools remain available during order bootstrap.
 
   const tabItems: Array<[Tab, string, number | null]> = [
     ["cozinha", "Cozinha", counts.cozinha],
@@ -712,17 +712,17 @@ function AdminPageContent() {
           <button type="button" data-stage-active={tab === "cozinha"} data-unread={unreadStages.cozinha} onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="kitchen" /></span>
             <span>Cozinha</span>
-            {counts.cozinha > 0 && <b>{counts.cozinha}</b>}
+            {counts.cozinha > 0 && <b>{loading?"—":counts.cozinha}</b>}
           </button>
           <button type="button" data-stage-active={tab === "agendados"} onClick={() => { setTab("agendados"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="calendar" /></span>
             <span>Agendados</span>
-            {counts.agendados > 0 && <b>{counts.agendados}</b>}
+            {counts.agendados > 0 && <b>{loading?"—":counts.agendados}</b>}
           </button>
           <button type="button" data-stage-active={tab === "expedicao"} data-unread={unreadStages.expedicao} onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="dispatch" /></span>
             <span>Expedição</span>
-            {counts.expedicao > 0 && <b>{counts.expedicao}</b>}
+            {counts.expedicao > 0 && <b>{loading?"—":counts.expedicao}</b>}
           </button>
           <button type="button" data-stage-active={tab === "concluidos"} onClick={() => { setTab("concluidos"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="history" /></span>
@@ -819,13 +819,13 @@ function AdminPageContent() {
             aria-label={`Loja ${storeState.label}. ${storeState.detail}`}
           >
             <i />
-            <span><b>{storeState.label}</b><small>{storeStatus.mode === "test_open" ? "teste" : storeStatus.source === "manual" ? "manual" : "agenda"}</small></span>
+            <span><b>{storeState.label}</b><small>{!storeConfirmed?"conferindo":storeStatus.mode === "test_open" ? "teste" : storeStatus.source === "manual" ? "manual" : "agenda"}</small></span>
           </button>
           </div>
         </header>
 
         {/* O painel de gestao deve abrir diretamente nas ferramentas, sem repetir cards da cozinha. */}
-        {isOrderTab && <>
+        {isOrderTab && !loading && <>
         <section
           className={styles.operationHero}
           data-tone={storeState.tone}
@@ -1001,7 +1001,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="history" />
               <span>Histórico</span>
-              <b>{counts.concluidos}</b>
+              <b>{loading?"—":counts.concluidos}</b>
             </button>
             <button
               type="button"
@@ -1102,6 +1102,8 @@ function AdminPageContent() {
             <AdminSectionBoundary
                 section={"Relatórios"} onBack={() => setTab("cozinha")}><RelatoriosAdmin pedidos={pedidos} /></AdminSectionBoundary>
           </AdminSectionBoundary></section>
+        ) : isOrderTab && loading ? (
+          <section className={styles.management} role="status" aria-busy="true"><AdminLoadingState label="Sincronizando pedidos da operação…" /></section>
         ) : isOrderTab ? (
           <>
             <div id="dfl-admin-order-queue" className={styles.queueHead}>

@@ -34,7 +34,7 @@ export function MobileBottomNav() {
       <button type="button" onClick={openRewards} aria-label="Abrir fidelidade">
         <span aria-hidden="true"><Gift size={20} strokeWidth={1.9}/></span><b>Fidelidade</b>
       </button>
-      <button className={styles.cart} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} item(ns)`}>
+      <button className={styles.cart} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} ${totalItems===1?"item":"itens"}`}>
         <span aria-hidden="true"><ShoppingCart size={20} strokeWidth={1.9}/></span><b>Carrinho</b>
         {totalItems > 0 && <i>{totalItems > 99 ? "99+" : totalItems}</i>}
       </button>
