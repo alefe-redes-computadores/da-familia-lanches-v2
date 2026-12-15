@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
+import { CustomerPushPreference } from "@/components/home/CustomerPushPreference";
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
@@ -239,6 +240,8 @@ export function OrderSuccessModal() {
           Acompanhar meu pedido
         </button>
 
+        {currentUser&&data.orderId&&data.deliveryMode==="pickup"&&<CustomerPushPreference key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId}/>}
+
         {data.whatsappUrl && !isPix && (
           <button
             className={styles.support}
@@ -305,8 +308,7 @@ export function OrderSuccessModal() {
 
         {data.orderId&&<CustomerPwaInvite orderConfirmed/>}
         <small className={styles.deliveryNote}>
-          As atualizações importantes também podem
-          chegar pelo WhatsApp.
+          Confira o andamento em Meus pedidos. Os avisos dependem das suas escolhas e da disponibilidade de cada canal.
         </small>
       </div>
     </ModalBase>

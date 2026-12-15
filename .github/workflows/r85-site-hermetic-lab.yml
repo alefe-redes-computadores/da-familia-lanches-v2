@@ -37,6 +37,7 @@ jobs:
           node scripts/test-platform-reply-20261205.cjs
           node scripts/test-christmas-launch-20261205.cjs
           node scripts/test-customer-email-policy.cjs
+          node scripts/test-dfl-checkout-notices.cjs
           node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
           node scripts/test-admin-index-isolation.cjs
@@ -78,6 +79,8 @@ jobs:
           node scripts/test-site-platform-pickup-browser.cjs
           node scripts/test-christmas-platforms-browser.cjs
           node scripts/test-customer-experience-browser.cjs
+          node scripts/test-dfl-email-visual-browser.cjs
+          node scripts/test-dfl-checkout-notices-browser.cjs
           node scripts/test-guardian-xxxviii-admin-browser.cjs
           node scripts/test-customer-pwa-browser.cjs
           node scripts/test-customer-reward-intent-browser.cjs

@@ -99,5 +99,7 @@ jobs:
         run: node scripts/test-dfl-infrastructure-r3.cjs
       - name: Guardian XXXVIII - Vínculo privado de pedidos convidados
         run: node scripts/test-guest-order-claims.cjs
+      - name: DFL Email - autoridade visual, consentimento e idempotencia
+        run: node scripts/test-customer-email-policy.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
