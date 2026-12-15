@@ -1,6 +1,6 @@
 "use client";
 import { CustomerPushPreference } from "@/components/home/CustomerPushPreference";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShoppingBag, ChefHat, PackageCheck, Bike, Clock3, CheckCircle2, XCircle } from "lucide-react";
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
@@ -52,6 +52,8 @@ function OrdersScoped(){
  const {orders,activeOrders,pastOrders,loading,error,historyLoading,historyReady,hasMore,loadMore,activeStale,lastConfirmedAt,retry}=useCustomerOrders(currentUser); const [guestOrders,setGuestOrders]=useState<GuestOrderMemory[]>([]); const [notice,setNotice]=useState(""); const [repeatTarget,setRepeatTarget]=useState<string|null>(null); const [tab,setTab]=useState<"active"|"history">("active"); const [scheduleTarget,setScheduleTarget]=useState<string|null>(null); const [scheduleSlots,setScheduleSlots]=useState<OrderScheduleSlot[]>([]); const [scheduleBusy,setScheduleBusy]=useState(false); const [cancelTarget,setCancelTarget]=useState<string|null>(null); // DFL-R57-CANCEL-DIALOG
  const visible=useMemo(()=>tab==="active"?activeOrders:pastOrders,[activeOrders,pastOrders,tab]);
  const [routeNow,setRouteNow]=useState(()=>Date.now());
+ const [guestRefreshFailed,setGuestRefreshFailed]=useState(false);
+ const guestRetry=useRef<()=>void>(()=>{});
  useEffect(()=>{if(!currentUser||!activeOrders.length)return;const update=()=>{if(document.visibilityState==="visible")setRouteNow(Date.now())};update();const timer=window.setInterval(update,30000);document.addEventListener("visibilitychange",update);return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",update)}},[currentUser,activeOrders.length]);
  useEffect(()=>{if(modalTarget?.tab)setTab(modalTarget.tab)},[modalTarget?.tab]);
  useEffect(()=>{const sync=()=>setGuestOrders(readGuestOrders());sync();window.addEventListener("dfl:guest-continuity",sync);return()=>window.removeEventListener("dfl:guest-continuity",sync)},[]);
@@ -80,13 +82,14 @@ function OrdersScoped(){
              body:JSON.stringify({orderId:order.id,trackingKey:order.trackingKey}),
              signal:controller.signal,cache:"no-store"
            });
-           if(!response.ok)return;
+           if(!response.ok)throw Error("STATUS_NOT_CONFIRMED");
            const data=await response.json() as {ok?:boolean;status?:string;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean};
-           if(alive&&data.ok&&typeof data.status==="string")updateGuestOrderStatus(order.id,data.status,{cancelPublicMessage:data.cancelPublicMessage,deliveryTrackingEvent:data.deliveryTrackingEvent,pixConfirmed:data.pixConfirmed});
+           if(!data.ok||typeof data.status!=="string")throw Error("STATUS_NOT_CONFIRMED");
+           if(alive&&!updateGuestOrderStatus(order.id,data.status,{cancelPublicMessage:data.cancelPublicMessage,deliveryTrackingEvent:data.deliveryTrackingEvent,pixConfirmed:data.pixConfirmed}))throw Error("LOCAL_STATUS_NOT_CONFIRMED");
          } finally {window.clearTimeout(timer)}
        }));
        // Falhas de rede não substituem status conhecido nem marcam pedido como entregue.
-       void outcomes;
+       if(alive)setGuestRefreshFailed(outcomes.some(o=>o.status==="rejected"));
      } finally {working=false}
    };
    let timer: number | undefined;
@@ -95,7 +98,7 @@ function OrdersScoped(){
      if(timer!==undefined||document.visibilityState!=="visible"||navigator.onLine===false)return;
      timer=window.setInterval(()=>{void refresh()},90000);
    };
-   void refresh();startPolling();
+   guestRetry.current=()=>{void refresh()};void refresh();startPolling();
    const onResume=()=>{
      if(document.visibilityState!=="visible"||navigator.onLine===false){stopPolling();return;}
      startPolling();void refresh();
@@ -103,7 +106,7 @@ function OrdersScoped(){
    window.addEventListener("online",onResume);
    window.addEventListener("offline",onResume);
    document.addEventListener("visibilitychange",onResume);
-   return()=>{alive=false;stopPolling();window.removeEventListener("online",onResume);window.removeEventListener("offline",onResume);document.removeEventListener("visibilitychange",onResume)};
+   return()=>{alive=false;guestRetry.current=()=>{};stopPolling();window.removeEventListener("online",onResume);window.removeEventListener("offline",onResume);document.removeEventListener("visibilitychange",onResume)};
  },[currentUser]);
  // R33: indice somente em memoria para repetir pedidos, preservando o primeiro produto por nome.
  const repeatIndex=useMemo(()=>{
@@ -122,7 +125,7 @@ function OrdersScoped(){
    {currentUser&&<LinkedGuestOrders key={currentUser.uid} user={currentUser}/>}
    {error&&<div className={styles.error} role="alert">{error}<button type="button" onClick={retry}>Tentar novamente</button></div>}{currentUser&&activeStale&&!loading&&<div className={styles.notice} role="status">Mostrando apenas informações já confirmadas. {lastConfirmedAt?`Última consulta confirmada: ${new Date(lastConfirmedAt).toLocaleString("pt-BR")}.`:"Aguardando conexão com seus pedidos."}<button type="button" onClick={retry}>Atualizar</button></div>}{notice&&<div className={styles.notice}>{notice}</div>}
    {loading&&<div className={styles.loading}>Conectando aos seus pedidos…</div>}
-   {!currentUser&&guestOrders.length>0&&<><div className={styles.guestIntro}><strong>Pedidos deste aparelho</strong><span>Até 20 pedidos deste aparelho ficam salvos. Pedidos recentes com comprovante privado são consultados em grupos de até três por vez enquanto esta tela estiver aberta; confira o horário da última atualização. Os mais antigos mostram o último estado salvo.</span></div><div className={styles.list}>{guestOrders.map(order=><article className={styles.card} key={order.id}><div className={styles.head}><div><span className={styles.date}>{new Date(order.createdAt).toLocaleDateString("pt-BR")}</span><div className={styles.orderId}>#{String(order.id).slice(-8).toUpperCase()}</div></div><span className={styles.total}>{money(order.total)}</span></div><div className={styles.statusBox}><div className={styles.statusTop}><div><span>STATUS NESTE APARELHO</span><div className={styles.statusTitle}>{statusTitle(order.status,order.deliveryMode==="pickup")}</div></div></div><div className={styles.statusDesc}>{order.cancelPublicMessage || (order.scheduledLabel?`Agendado para ${order.scheduledLabel}`:statusDescription(normalizarStatus(order.status),order.deliveryMode==="pickup"))}</div>{order.trackingKey&&<small className={styles.guestStatusMeta}>{order.lastCheckedAt?`Atualizado às ${new Date(order.lastCheckedAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`:"Aguardando atualização"}</small>}{!order.trackingKey&&<small className={styles.guestStatusMeta}>Registro local antigo · sem atualização automática</small>}</div>{order.pixConfirmed===true&&normalizarStatus(order.status)!=="Cancelado"&&<div className={styles.pixPaid}><CheckCircle2 size={17}/><span><strong>Pix confirmado</strong>{!TERMINAL.has(normalizarStatus(order.status))&&<small>Não será necessário pagar na {order.deliveryMode==="pickup"?"retirada":"entrega"}.</small>}</span></div>}<details className={styles.details}><summary>{order.items.length} {order.items.length===1?"item":"itens"} · Ver detalhes</summary><div className={styles.items}>{order.items.map((item,i)=><div key={`${item.name}-${i}`}>{item.quantity}x {item.name}</div>)}</div></details></article>)}</div></>}
+   {!currentUser&&guestOrders.length>0&&<>{guestRefreshFailed&&<div className={styles.notice} role="status">Alguns pedidos não puderam ser atualizados. Os últimos dados salvos foram preservados. <button type="button" onClick={()=>guestRetry.current()}>Tentar novamente</button></div>}<div className={styles.guestIntro}><strong>Pedidos deste aparelho</strong><span>Até 20 pedidos deste aparelho ficam salvos. Pedidos recentes com comprovante privado são consultados em grupos de até três por vez enquanto esta tela estiver aberta; confira o horário da última atualização. Os mais antigos mostram o último estado salvo.</span></div><div className={styles.list}>{guestOrders.map(order=><article className={styles.card} key={order.id}><div className={styles.head}><div><span className={styles.date}>{new Date(order.createdAt).toLocaleDateString("pt-BR")}</span><div className={styles.orderId}>#{String(order.id).slice(-8).toUpperCase()}</div></div><span className={styles.total}>{money(order.total)}</span></div><div className={styles.statusBox}><div className={styles.statusTop}><div><span>STATUS NESTE APARELHO</span><div className={styles.statusTitle}>{statusTitle(order.status,order.deliveryMode==="pickup")}</div></div></div><div className={styles.statusDesc}>{order.cancelPublicMessage || (order.scheduledLabel?`Agendado para ${order.scheduledLabel}`:statusDescription(normalizarStatus(order.status),order.deliveryMode==="pickup"))}</div>{order.trackingKey&&<small className={styles.guestStatusMeta}>{order.lastCheckedAt?`Atualizado às ${new Date(order.lastCheckedAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`:"Aguardando atualização"}</small>}{!order.trackingKey&&<small className={styles.guestStatusMeta}>Registro local antigo · sem atualização automática</small>}</div>{order.pixConfirmed===true&&normalizarStatus(order.status)!=="Cancelado"&&<div className={styles.pixPaid}><CheckCircle2 size={17}/><span><strong>Pix confirmado</strong>{!TERMINAL.has(normalizarStatus(order.status))&&<small>Não será necessário pagar na {order.deliveryMode==="pickup"?"retirada":"entrega"}.</small>}</span></div>}<details className={styles.details}><summary>{order.items.length} {order.items.length===1?"item":"itens"} · Ver detalhes</summary><div className={styles.items}>{order.items.map((item,i)=><div key={`${item.name}-${i}`}>{item.quantity}x {item.name}</div>)}</div></details></article>)}</div></>}
    {!loading&&!error&&!activeStale&&!orders.length&&(currentUser||!guestOrders.length)&&<div className={styles.empty}><div className={styles.emptyIcon} aria-hidden="true"><ShoppingBag size={27} strokeWidth={1.7}/></div><strong>Seu histórico começa no primeiro pedido.</strong><p>Quando você pedir, o acompanhamento aparece aqui.</p><button className={styles.primaryGhost} onClick={closeModal}>Ver cardápio</button></div>}
    {orders.length>0&&<><div className={styles.live}>Acompanhamento dos seus pedidos</div><div className={styles.tabs}><button data-active={tab==="active"} onClick={()=>setTab("active")}>Em andamento <b>{activeOrders.length}</b></button><button data-active={tab==="history"} onClick={()=>setTab("history")}>Histórico <b>{pastOrders.length}</b></button></div></>}
    {!loading&&orders.length>0&&!visible.length&&<div className={styles.tabEmpty}>{tab==="active"?"Nenhum pedido em andamento agora.":"Seu histórico ainda está vazio."}</div>}

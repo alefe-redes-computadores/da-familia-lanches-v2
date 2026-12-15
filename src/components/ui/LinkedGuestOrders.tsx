@@ -12,7 +12,7 @@ const idOk=(id:string)=>/^site_[a-f0-9]{40}$/.test(id);
 const money=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 export function LinkedGuestOrders({user}:{user:User}){
  const [open,setOpen]=useState(false),[items,setItems]=useState<Linked[]>([]),[local,setLocal]=useState<GuestOrderMemory[]>([]),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[cursor,setCursor]=useState<string|null>(null),[missing,setMissing]=useState(0),[confirm,setConfirm]=useState<string|null>(null);
- const alive=useRef(true),request=useRef<AbortController|null>(null),lock=useRef(false),loadedRef=useRef(false);
+ const alive=useRef(true),request=useRef<AbortController|null>(null),lock=useRef(false),loadedRef=useRef(false),pagesLoaded=useRef(1);
  const current=()=>alive.current&&auth.currentUser?.uid===user.uid;
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;request.current?.abort()}},[]);
  const run=async(method:"GET"|"POST",next:string|null=null,order?:GuestOrderMemory)=>{
@@ -31,8 +31,17 @@ export function LinkedGuestOrders({user}:{user:User}){
     setConfirm(null);setNotice("Vínculo de consulta confirmado. O pedido original permanece intacto.");
    }else{
     if(!Array.isArray(data.items))throw Error("NOT_CONFIRMED");
-    setItems(old=>[...new Map([...(next?old:[]),...(data.items as Linked[])].map(o=>[o.id,o])).values()]);
-    setCursor(typeof data.nextCursor==="string"&&idOk(data.nextCursor)?data.nextCursor:null);setMissing(old=>(next?old:0)+(Number.isSafeInteger(data.unavailableCount)?data.unavailableCount:0));setLoaded(true);loadedRef.current=true;
+    let pageItems=data.items as Linked[],nextCursor=typeof data.nextCursor==="string"&&idOk(data.nextCursor)?data.nextCursor:null,unavailable=Number.isSafeInteger(data.unavailableCount)?data.unavailableCount:0;
+    // Refresh the same window of pages that the customer explicitly opened.
+    const seen=new Set<string>();let count=1;
+    while(!next&&count<pagesLoaded.current&&nextCursor){
+     if(seen.has(nextCursor))throw Error("CURSOR_LOOP");seen.add(nextCursor);
+     const r=await fetch("/api/customer/guest-order-claims?cursor="+encodeURIComponent(nextCursor),{headers:{Authorization:"Bearer "+token},cache:"no-store",signal:controller.signal});const v=await r.json();
+     if(!current())return;if(!r.ok||v.ok!==true||!Array.isArray(v.items))throw Error("NOT_CONFIRMED");
+     pageItems.push(...v.items);unavailable+=Number.isSafeInteger(v.unavailableCount)?v.unavailableCount:0;nextCursor=typeof v.nextCursor==="string"&&idOk(v.nextCursor)?v.nextCursor:null;count++;
+    }
+    setItems(old=>[...new Map([...(next?old:[]),...pageItems].map(o=>[o.id,o])).values()]);
+    setCursor(nextCursor);setMissing(old=>(next?old:0)+unavailable);pagesLoaded.current=next?pagesLoaded.current+1:count;setLoaded(true);loadedRef.current=true;
    }
   }catch{if(current())setError(method==="POST"?"Não foi possível confirmar o vínculo. Confira se o pedido é seu; uma tentativa repetida não duplica o vínculo.":"Não foi possível atualizar os pedidos vinculados. Os dados anteriores foram mantidos.")}
   finally{window.clearTimeout(timer);lock.current=false;if(current())setBusy(false)}

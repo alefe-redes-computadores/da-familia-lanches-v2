@@ -1004,8 +1004,8 @@ function CheckoutScoped() {
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:deliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
-        const cartCleared = clearConfirmedCart(); if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,rescueMessage:guestMessage});
+        const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }
 

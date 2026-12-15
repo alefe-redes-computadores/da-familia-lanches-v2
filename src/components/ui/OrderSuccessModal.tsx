@@ -21,6 +21,7 @@ type SuccessData = {
   paymentMethod?: "pix" | "cartao" | "dinheiro";
   pixKey?: string;
   cartPreserved?: boolean;
+  localReceiptUnavailable?: boolean;
   rescueMessage?: string;
 };
 
@@ -253,6 +254,7 @@ export function OrderSuccessModal() {
           </button>
         )}
 
+        {data.localReceiptUnavailable&&<div className={styles.cartDecision} role="status"><strong>Guarde a referência {ref}</strong><p>O pedido foi registrado, mas o comprovante não pôde ser salvo neste aparelho. Sua tentativa foi mantida. Confira antes de fazer outro pedido.</p></div>}
         {data.cartPreserved &&
           !cartCleared && (
             <section className={styles.cartDecision}>

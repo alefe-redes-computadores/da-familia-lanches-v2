@@ -131,7 +131,7 @@ ok(ui.includes('inspectLegacyCartForUnitDraft(items)'),'cart inspects full state
 ok(ui.includes('disabled={!comboDraftSafety.safe || Boolean(reconciliation)'),'cart disables checkout for staged drafts');
 ok(ui.includes('!comboDraftSafety.safe &&')&&ui.includes('role="alert"'),'cart exposes clear warning');
 ok(checkout.includes('inspectLegacyCartForUnitDraft(items)')&&checkout.includes('inspectLegacyCartForUnitDraft(useCartStore.getState().items)'),'checkout checks snapshot and live store');
-ok(checkout.indexOf('inspectLegacyCartForUnitDraft(items)')<checkout.indexOf('rememberOrderAttempt(typeof crypto'),'checkout guard before registering attempt');
+const guard=checkout.indexOf('inspectLegacyCartForUnitDraft(items)'),reservation=checkout.indexOf('const fence=reserveCheckoutFence('),remember=checkout.indexOf('rememberOrderAttempt(key)'),submit=checkout.indexOf('await createCustomerOrder(');ok(guard>=0&&reservation>guard&&remember>reservation&&submit>remember,'checkout guard before reserving/registering attempt and POST');
 ok(checkout.includes('if (!inspectLegacyCartForUnitDraft(useCartStore.getState().items).safe) return false;'),'post-confirmation cart not wrongly cleared');
 ok(api.includes('raw.comboUnitPlan !== undefined')&&api.includes('raw.comboUnitCartDraft !== undefined')&&api.includes('raw.unitSelections !== undefined'),'server fail closed for staged fields');
 ok(api.includes('tx.create(orderRef, canonicalOrder)'),'orders remain transactional');
