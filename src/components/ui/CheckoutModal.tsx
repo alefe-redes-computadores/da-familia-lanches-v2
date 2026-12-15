@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import {CheckoutNoticeChannels} from "./CheckoutNoticeChannels";
+import {MessageCircle,Check} from "lucide-react";
 import { readGuestIdentity, saveGuestIdentity, rememberGuestOrder } from "@/lib/guestContinuity";
 import { doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { ModalBase } from "./ModalBase";
@@ -1554,7 +1555,7 @@ function CheckoutScoped() {
                 <strong>Avisos sobre meu pedido</strong>
                 <p>Acompanhe pelo Site mesmo sem ativar o WhatsApp. Os avisos não incluem promoções.</p>
               </div>
-              <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={setReceiveOrderEmail} disabled={loading||orderOutcomeUncertain} online={isOnline}/>
+              <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={setReceiveOrderEmail} disabled={loading||orderOutcomeUncertain} online={isOnline}>
               <button
                 type="button"
                 role="switch"
@@ -1562,27 +1563,29 @@ function CheckoutScoped() {
                 aria-label="Receber avisos deste pedido pelo WhatsApp"
                 className={styles.r39NotificationSwitch}
                 onClick={() => setReceiveWhatsappUpdates(previous => !previous)}
-                disabled={loading}
+                disabled={loading||orderOutcomeUncertain}
               >
-                <span className={styles.r39NotificationIndicator} aria-hidden="true">{receiveWhatsappUpdates ? '✓' : '−'}</span>
+                <span className={styles.channelIcon}><MessageCircle size={20} aria-hidden="true"/></span>
                 <span className={styles.r39NotificationSwitchCopy}>
-                  <strong>{receiveWhatsappUpdates ? 'Receber avisos no WhatsApp' : 'Avisos no WhatsApp desativados'}</strong>
-                  <small>{receiveWhatsappUpdates ? 'Escolha a confirmar no botão abaixo' : 'Desmarcado · toque para ativar'}</small>
+                  <strong>WhatsApp</strong>
+                  <small>{receiveWhatsappUpdates ? 'Atualizações do pedido, mediante sua confirmação.' : 'Não receber atualizações por WhatsApp.'}</small>
                 </span>
+                <span className={styles.r39NotificationIndicator} aria-hidden="true">{receiveWhatsappUpdates&&<Check size={13} strokeWidth={3}/>}</span>
               </button>
+              </CheckoutNoticeChannels>
               <div className={styles.r35NotificationActions}>
                 {receiveWhatsappUpdates ? (
                   <button className={styles.r35NotificationConfirm} type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Registrando pedido… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : `Confirmar pedido + receber avisos no WhatsApp · ${money(total)}`}
+                    {loading ? 'Registrando pedido… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido + receber avisos no WhatsApp</span><b>{money(total)}</b></>}
                     {!loading && isOnline && <small>Autorizo a Da Família Lanches a me avisar sobre este pedido pelo WhatsApp.</small>}
                   </button>
                 ) : (
                   <button className={styles.r35NotificationWithout} type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {!isOnline ? 'Reconecte para confirmar' : `Confirmar pedido sem avisos no WhatsApp · ${money(total)}`}
+                    {loading ? 'Registrando pedido…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido sem avisos no WhatsApp</span><b>{money(total)}</b></>}
                   </button>
                 )}
               </div>
-              <p className={styles.r35NotificationFootnote}>Pelo WhatsApp, os avisos podem incluir confirmação, preparo, prontidão, saída e conclusão, conforme a modalidade e a disponibilidade do serviço. A autorização é registrada apenas pelo botão que menciona WhatsApp. A escolha vale somente para este pedido. O e-mail é a confirmação de registro; notificações do aparelho, quando disponíveis, podem ser vinculadas após confirmar a retirada.</p>
+              <p className={styles.r35NotificationFootnote}>A escolha vale somente para este pedido. O WhatsApp depende da sua confirmação e da disponibilidade do serviço. O e-mail contém o resumo da compra. Você poderá acompanhar tudo em Meus pedidos.</p>
             </section>
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><button className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</button></div>

@@ -411,7 +411,7 @@ export async function POST(request: NextRequest) {
         handoffChannel: decoded ? null : "whatsapp",
         recoveredCheckout: incoming.recoveredCheckout === true,
         // R12: somente aceitação EXPLICITA no pedido; timestamp do servidor.
-        orderEmailRequested: Boolean(decoded?.email_verified===true&&decoded.email&&incoming.orderEmailRequested!==false),
+        orderEmailRequested: Boolean(decoded?.email_verified===true&&decoded.email&&(incoming.orderEmailRequested===undefined||incoming.orderEmailRequested===true)),
         whatsappNotificationsConsent: incoming.whatsappNotificationsConsent === true,
         whatsappNotificationsConsentAt: incoming.whatsappNotificationsConsent === true ? occurredAt : null,
         whatsappNotificationsConsentSource: incoming.whatsappNotificationsConsent === true ? "checkout_r12_explicit" : null,
@@ -421,7 +421,7 @@ export async function POST(request: NextRequest) {
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
       tx.create(orderRef, canonicalOrder);
-      if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true,incoming.orderEmailRequested!==false);
+      if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true,canonicalOrder.orderEmailRequested===true);
       // R291: fila termica nasce atomicamente com o pedido, somente se TODOS os gates estiverem ON.
       // Checkout reusado e agendado nao criam jobs; nenhuma impressao ocorre nesta API.
       for (const job of planSitePrintJobs(orderRef.id, isScheduled, process.env)) {

@@ -38,6 +38,7 @@ function checkFirestoreValue(x, path='document') {
 const docs = new Map();
 const actions = {after:[], relay:0, push:0, traces:[], transactions:0, failures:0};
 let injectedFailure = null;
+let verifiedEmail=false;const emailIntents=[];
 const snapshot=(ref)=>{const data=docs.get(ref.path);return {id:ref.id,ref,exists:data!==undefined,data:()=>data};};
 const ref=(path)=>({path,id:path.split('/').pop()});
 const firestore={
@@ -90,14 +91,14 @@ const r291SalesPolicy={...r291PolicyModule.exports,planSitePrintJobs:(orderId,sc
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
-  '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,_id,_uid,_email,verified,requested)=>{assert.equal(verified,false,'unverified auth cannot send email');assert.equal(typeof requested,'boolean');},sendCustomerOrderEmail:async()=>{}},
+  '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,id,uid,_email,verified,requested)=>{assert.equal(verified,verifiedEmail);assert.equal(typeof requested,'boolean');if(verified&&requested)emailIntents.push({id,uid});},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
   'next/server':{
     after(callback){actions.after.push(callback);},
     NextResponse:{json(payload,opts={}){return {status:opts.status||200,body:payload,headers:opts.headers||{}}}}
   },
   '@ctrl/crypto':crypto,
-  '@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async()=>({uid:'client-uid',email:'buyer@example.invalid',name:'Cliente'})}},
+  '@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async()=>({uid:'client-uid',email:'buyer@example.invalid',name:'Cliente',email_verified:verifiedEmail})}},
   'firebase-admin/firestore':{FieldValue:fieldValue,Timestamp},
   '@/lib/integration/server/admin':{adminDb:firestore},
   '@/lib/adminPush/server':{sendAdminNewOrderPush:async()=>{actions.push++;return {sent:1}}},
@@ -200,6 +201,15 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
   const p=input();const r=await call(p,true);assert.equal(r.status,201,JSON.stringify(r.body));
   assert.equal(docs.get('Pedidos/'+r.body.id).userId,'client-uid');
   assert(docs.has('Usuarios/client-uid'));assert(docs.has('Usuarios/client-uid/Loyalty/state'));
+ });
+ await check('Email: verified default, opt-out and replay preserve original preference',async()=>{
+  verifiedEmail=true;try{
+   const no=input();no.order.orderEmailRequested=false;const before=emailIntents.length;
+   const first=await call(no,true);assert.equal(first.status,201);assert.equal(docs.get('Pedidos/'+first.body.id).orderEmailRequested,false);assert.equal(emailIntents.length,before);
+   no.order.orderEmailRequested=true;const replay=await call(no,true);assert.equal(replay.status,200);assert.equal(replay.body.id,first.body.id);assert.equal(docs.get('Pedidos/'+first.body.id).orderEmailRequested,false);assert.equal(emailIntents.length,before);
+   const yes=input();const next=await call(yes,true);assert.equal(next.status,201);assert.equal(docs.get('Pedidos/'+next.body.id).orderEmailRequested,true);assert.equal(emailIntents.length,before+1);
+   const malformed=input();malformed.order.orderEmailRequested="true";const invalid=await call(malformed,true);assert.equal(invalid.status,201);assert.equal(docs.get('Pedidos/'+invalid.body.id).orderEmailRequested,false);assert.equal(emailIntents.length,before+1);
+  }finally{verifiedEmail=false}
  });
  await check('Delivery: endereco correto e taxa autoritativa',async()=>{
   const p=input({deliveryMode:'delivery'});const r=await call(p);assert.equal(r.status,201,JSON.stringify(r.body));
