@@ -3,24 +3,48 @@ export type GuestIdentity={name:string;phone:string;cep?:string;street?:string;n
 export type GuestOrderMemory={id:string;status:string;total:number;deliveryMode:"delivery"|"pickup";scheduledFor?:string|null;scheduledLabel?:string|null;createdAt:number;customerName:string;items:Array<{name:string;quantity:number}>;trackingKey?:string;lastCheckedAt?:number;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;};
 const PROFILE="dfl:guest-profile:v1", ORDERS="dfl:guest-orders:v1", PROMPT="dfl:guest-google-prompt:v1", MAX=20;
 export type GuestPromptState={lastShownAt?:number;dismissals:number;stage:number;lastContext?:string};
-const safeParse=<T,>(raw:string|null,fallback:T):T=>{try{return raw?JSON.parse(raw) as T:fallback}catch{return fallback}};
-export function readGuestIdentity():GuestIdentity|null{if(typeof window==="undefined")return null;const v=safeParse<GuestIdentity|null>(localStorage.getItem(PROFILE),null);return v&&v.name? v:null}
-export function saveGuestIdentity(input:Omit<GuestIdentity,"updatedAt">){if(typeof window==="undefined")return;try{localStorage.setItem(PROFILE,JSON.stringify({...input,updatedAt:Date.now()}));window.dispatchEvent(new Event("dfl:guest-continuity"))}catch{}}
-export function readGuestOrders():GuestOrderMemory[]{if(typeof window==="undefined")return[];return safeParse<GuestOrderMemory[]>(localStorage.getItem(ORDERS),[]).filter(x=>x&&x.id).slice(0,MAX)}
-export function rememberGuestOrder(order:GuestOrderMemory){if(typeof window==="undefined")return;try{const next=[order,...readGuestOrders().filter(x=>x.id!==order.id)].slice(0,MAX);localStorage.setItem(ORDERS,JSON.stringify(next));window.dispatchEvent(new Event("dfl:guest-continuity"))}catch{}}
-/** Atualiza só o estado local previamente autorizado — nunca cria ou revela pedidos de terceiros. */
-export function updateGuestOrderStatus(id:string, status:string, details:{cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean}={}){
- if(typeof window==="undefined")return false;
- const orders=readGuestOrders();const index=orders.findIndex(x=>x.id===id && Boolean(x.trackingKey));
- if(index<0)return false;
- const item=orders[index];
- orders[index]={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:details.cancelPublicMessage?.slice(0,300),deliveryTrackingEvent:details.deliveryTrackingEvent?.slice(0,80),...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==='boolean'?{pixConfirmed:false}:{})};
- try{localStorage.setItem(ORDERS,JSON.stringify(orders));window.dispatchEvent(new Event("dfl:guest-continuity"));return true}catch{return false}
+const RECOVERY=ORDERS+":recovery";
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
+const string=(v:unknown):v is string=>typeof v==="string";
+const number=(v:unknown):v is number=>typeof v==="number"&&Number.isFinite(v);
+function read(key:string):{ok:boolean;raw:string|null;value:unknown}{
+ if(typeof window==="undefined")return{ok:false,raw:null,value:null};
+ try{const raw=localStorage.getItem(key);try{return{ok:true,raw,value:raw===null?null:JSON.parse(raw)}}catch{return{ok:false,raw,value:null}}}catch{return{ok:false,raw:null,value:null}}
 }
-export function readGuestPrompt():GuestPromptState{if(typeof window==="undefined")return{dismissals:0,stage:0};return safeParse<GuestPromptState>(localStorage.getItem(PROMPT),{dismissals:0,stage:0})}
+function write(key:string,value:unknown,expected:string|null){
+ try{if(localStorage.getItem(key)!==expected)return false;const raw=JSON.stringify(value);localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)return false;window.dispatchEvent(new Event("dfl:guest-continuity"));return true}catch{return false}
+}
+function validOrder(v:unknown):v is GuestOrderMemory{
+ if(!object(v)||!string(v.id)||!v.id||!string(v.status)||!number(v.total)||v.total<0||!number(v.createdAt)||!string(v.customerName)||!(v.deliveryMode==="delivery"||v.deliveryMode==="pickup")||!Array.isArray(v.items))return false;
+ if(!v.items.every(i=>object(i)&&string(i.name)&&number(i.quantity)&&i.quantity>0))return false;
+ if(v.trackingKey!==undefined&&(!string(v.trackingKey)||!/^[A-Za-z0-9_-]{16,80}$/.test(v.trackingKey)))return false;
+ for(const field of ["scheduledFor","scheduledLabel","cancelPublicMessage","deliveryTrackingEvent"])if(v[field]!==undefined&&v[field]!==null&&!string(v[field]))return false;
+ return (v.lastCheckedAt===undefined||number(v.lastCheckedAt))&&(v.pixConfirmed===undefined||typeof v.pixConfirmed==="boolean");
+}
+function collection(key:string){const s=read(key),a=Array.isArray(s.value)?s.value:s.ok&&s.raw===null?[]:null;const valid=(a??[]).filter(validOrder);return{...s,valid,complete:s.ok&&a!==null&&a.length===valid.length}}
+export function readGuestIdentity():GuestIdentity|null{
+ const v=read(PROFILE).value;if(!object(v)||!string(v.name)||!v.name.trim()||!string(v.phone)||!number(v.updatedAt))return null;
+ for(const field of ["cep","street","number","district","complement","reference"])if(v[field]!==undefined&&!string(v[field]))return null;
+ if(v.lastDeliveryMode!==undefined&&v.lastDeliveryMode!=="delivery"&&v.lastDeliveryMode!=="pickup")return null;
+ if(v.paymentPreference!==undefined&&!["pix","cartao","dinheiro"].includes(String(v.paymentPreference)))return null;
+ return v as GuestIdentity
+}
+export function saveGuestIdentity(input:Omit<GuestIdentity,"updatedAt">){const s=read(PROFILE);if(s.ok)write(PROFILE,{...input,updatedAt:Date.now()},s.raw)}
+export function readGuestOrders():GuestOrderMemory[]{const a=collection(ORDERS),b=collection(RECOVERY);return [...new Map([...a.valid,...b.valid].map(x=>[x.id,x])).values()].sort((x,y)=>y.createdAt-x.createdAt).slice(0,MAX)}
+export function rememberGuestOrder(order:GuestOrderMemory){
+ if(!validOrder(order))return false;const a=collection(ORDERS),b=collection(RECOVERY),key=a.complete&&b.raw===null?ORDERS:RECOVERY,s=key===ORDERS?a:b;
+ if(!s.complete)return false;return write(key,[order,...s.valid.filter(x=>x.id!==order.id)].slice(0,MAX),s.raw)
+}
+export function updateGuestOrderStatus(id:string,status:string,details:{cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean}={}){
+ const a=collection(ORDERS),b=collection(RECOVERY),item=[...b.valid,...a.valid].find(x=>x.id===id&&Boolean(x.trackingKey));
+ if(!item||!string(status))return false;
+ const next={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:string(details.cancelPublicMessage)?details.cancelPublicMessage.slice(0,300):undefined,deliveryTrackingEvent:string(details.deliveryTrackingEvent)?details.deliveryTrackingEvent.slice(0,80):undefined,...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==="boolean"?{pixConfirmed:false}:{})};
+ const key=a.complete&&b.raw===null?ORDERS:RECOVERY,s=key===ORDERS?a:b;if(!s.complete)return false;
+ return write(key,s.valid.some(x=>x.id===id)?s.valid.map(x=>x.id===id?next:x):[next,...s.valid].slice(0,MAX),s.raw)
+}
+export function readGuestPrompt():GuestPromptState{const v=read(PROMPT).value;if(!object(v))return{dismissals:0,stage:0};return{dismissals:number(v.dismissals)?Math.max(0,Math.floor(v.dismissals)):0,stage:number(v.stage)?Math.max(0,Math.floor(v.stage)):0,...(number(v.lastShownAt)?{lastShownAt:v.lastShownAt}:{}),...(string(v.lastContext)?{lastContext:v.lastContext}:{})}}
 export function shouldSuggestGoogle(context="profile"){const count=readGuestOrders().length;if(count<2)return false;const p=readGuestPrompt(),now=Date.now(),cooldown=p.dismissals>=2?7*86400000:p.dismissals===1?3*86400000:86400000;return context==="menu"||!p.lastShownAt||now-p.lastShownAt>=cooldown}
-export function markGooglePromptShown(context:string){if(typeof window==="undefined")return;const p=readGuestPrompt();localStorage.setItem(PROMPT,JSON.stringify({...p,lastShownAt:Date.now(),stage:Math.max(p.stage,readGuestOrders().length),lastContext:context}))}
-export function dismissGooglePrompt(){if(typeof window==="undefined")return;const p=readGuestPrompt();localStorage.setItem(PROMPT,JSON.stringify({...p,lastShownAt:Date.now(),dismissals:p.dismissals+1}))}
-export function clearGuestContinuity(){if(typeof window==="undefined")return;localStorage.removeItem(PROFILE);localStorage.removeItem(ORDERS);localStorage.removeItem(PROMPT);window.dispatchEvent(new Event("dfl:guest-continuity"))}
-
+export function markGooglePromptShown(context:string){const s=read(PROMPT);if(s.ok){const p=readGuestPrompt();write(PROMPT,{...p,lastShownAt:Date.now(),stage:Math.max(p.stage,readGuestOrders().length),lastContext:context},s.raw)}}
+export function dismissGooglePrompt(){const s=read(PROMPT);if(s.ok){const p=readGuestPrompt();write(PROMPT,{...p,lastShownAt:Date.now(),dismissals:p.dismissals+1},s.raw)}}
+export function clearGuestContinuity(){if(typeof window==="undefined")return;try{for(const key of [PROFILE,ORDERS,PROMPT,RECOVERY])localStorage.removeItem(key);window.dispatchEvent(new Event("dfl:guest-continuity"))}catch{}}
 export function guestContinuitySummary(){const profile=readGuestIdentity(),orders=readGuestOrders();return{profile,orders,count:orders.length,firstName:profile?.name?.trim().split(/\s+/)[0]||"",latest:orders[0]||null}}
