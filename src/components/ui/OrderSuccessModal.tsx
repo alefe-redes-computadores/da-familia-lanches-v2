@@ -241,7 +241,7 @@ export function OrderSuccessModal() {
           Acompanhar meu pedido
         </button>
 
-        {currentUser&&data.orderId&&data.deliveryMode==="pickup"&&<CustomerPushPreference key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId}/>}
+        {currentUser&&data.orderId&&data.deliveryMode==="pickup"&&<CustomerPushPreference key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId} tone="light"/>}
 
         {data.whatsappUrl && !isPix && (
           <button
