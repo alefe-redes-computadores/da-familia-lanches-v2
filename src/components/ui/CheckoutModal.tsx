@@ -35,7 +35,7 @@ import styles from "./CheckoutModal.module.css";
 import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
 import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
-import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey} from "@/lib/checkoutAttemptFence";
+import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt} from "@/lib/checkoutAttemptFence";
 import { freeDeliveryThreshold, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
 import { buildOrderWhatsAppMessage } from "@/lib/orderWhatsApp";
@@ -421,18 +421,11 @@ function CheckoutScoped() {
 
     try {
       const journal=listCheckoutFences(orderAttemptStorageKey);setPendingAttempts(journal);
-      if(journal.length){setOrderOutcomeUncertain(true);setErrorMessage("Há uma tentativa de compra aguardando conferência neste aparelho.");}
-      const pending =
-        window.sessionStorage.getItem(
-          orderAttemptStorageKey,
-        );
-
-      if (
-        pending &&
-        /^[A-Za-z0-9_-]{16,80}$/.test(pending)
-      ) {
-        orderAttemptRef.current = pending;
-        if(existingCheckoutFence(orderAttemptStorageKey)){setOrderOutcomeUncertain(true);setErrorMessage("Uma tentativa anterior precisa ser conferida. Use Conferir tentativa ou repita somente com os dados originais.");}
+      const pending=readLegacyCheckoutAttempt(orderAttemptStorageKey);
+      orderAttemptRef.current=pending??journal.at(-1)?.key??"";
+      if(journal.length||pending){
+        setOrderOutcomeUncertain(true);
+        setErrorMessage("Uma tentativa anterior precisa ser conferida. Use Conferir tentativa ou repita somente com os dados originais.");
       }
     } catch {}
   }, [orderAttemptStorageKey]);
@@ -1210,7 +1203,7 @@ function CheckoutScoped() {
       } else {
         if(newFence)clearOrderAttempt();
         setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));
-        setOrderOutcomeUncertain(Boolean(existingCheckoutFence(orderAttemptStorageKey)));
+        setOrderOutcomeUncertain(Boolean(orderAttemptRef.current||existingCheckoutFence(orderAttemptStorageKey)));
       }
       const fallbackMessage = buildOrderWhatsAppMessage({
         registered: false,
@@ -1247,7 +1240,7 @@ function CheckoutScoped() {
       if (addonRuleRejected) {
         setFallbackWhatsAppUrl("");
       } else {
-      setFallbackWhatsAppUrl(canOfferManualOrderFallback(code) ? businessWhatsAppUrl(fallbackMessage) : "");
+      setFallbackWhatsAppUrl(canOfferManualOrderFallback(code) && !orderAttemptRef.current && !readLegacyCheckoutAttempt(orderAttemptStorageKey) && !hasUnresolvedCheckoutFence() ? businessWhatsAppUrl(fallbackMessage) : "");
       }
       haptic("error");
       if(code==="STORE_MAINTENANCE"){setOperationMode("test_open");setTestOrderAccess(false);setStep(1);setScheduledFor("");setFallbackWhatsAppUrl("");setErrorMessage("Estamos em manutenção. Pedidos e agendamentos indisponíveis. Seu carrinho foi preservado.");}
@@ -1327,7 +1320,7 @@ function CheckoutScoped() {
              <button type="button" onClick={focusNextCheckoutField}>Ir ao campo</button>
            </div>
          )}
-        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
+        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>

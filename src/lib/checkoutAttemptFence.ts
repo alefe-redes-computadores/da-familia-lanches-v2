@@ -7,6 +7,11 @@ function read():Entry[]{try{const raw=sessionStorage.getItem(STORAGE);if(raw){co
 function persist(rows:Entry[]){memory=rows;try{sessionStorage.setItem(STORAGE,JSON.stringify(rows))}catch{}}
 export async function checkoutCartDigest(cart:string){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(cart));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
 export function listCheckoutFences(scope:string){return read().filter(e=>e.scope===scope)}
+/** A manual parallel channel has no shared idempotency key. Fail closed while this session has any unresolved fence. */
+export function hasUnresolvedCheckoutFence(){return read().length>0}
+export function readLegacyCheckoutAttempt(scope:string):string|null{
+ try{const key=sessionStorage.getItem(scope);return key&&/^[A-Za-z0-9_-]{16,80}$/.test(key)?key:null}catch{return null}
+}
 export function reserveCheckoutFence(scope:string,key:string,cart:string,independent=false):"reserved"|"other_scope"|"original_cart"{
  const rows=read(),own=rows.filter(e=>e.scope===scope),sameKey=own.find(e=>e.key===key),sameCart=own.find(e=>e.cart===cart);
  if(sameKey&&sameKey.cart!==cart||sameCart&&sameCart.key!==key)return "original_cart";
