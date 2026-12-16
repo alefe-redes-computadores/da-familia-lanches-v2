@@ -533,3 +533,6 @@
 
 /* Offer rail: direct selection and arrows use accessible hit areas. */
 .offerPagination button{width:44px;min-height:44px;height:44px}.offerPagination{gap:0}.offerControls{margin:0}.offerPagination i{transition:width .15s ease}@media(prefers-reduced-motion:reduce){.offerPagination i{transition:none}}
+
+/* CTA is not secondary copy. Its contrast is independent of card text. */
+.page .r104OfferContent>small.offerCta{color:#211a0e;min-height:44px;font-size:12px;line-height:1.3;gap:6px}.page .r104OfferContent>small.offerCta span{color:inherit}
