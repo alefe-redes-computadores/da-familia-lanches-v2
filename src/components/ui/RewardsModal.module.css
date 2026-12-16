@@ -14,3 +14,5 @@
 .hero>strong{color:#fff;font-variant-numeric:tabular-nums}.hero>span{color:#ffda64}.hero>p{color:#d4d4d4}
 .campaign>div:first-child>span,.pending>span{color:#75540f;font-size:10px;letter-spacing:.06em}
 .rewardCard p,.code small,.stats span{color:#51584f}
+
+.body .hero{background-color:#111;color:#fff}.body .hero>strong{color:#fff;background-color:#111}.body .campaign>div:first-child>span{color:#75540f;background-color:#fffaf0}

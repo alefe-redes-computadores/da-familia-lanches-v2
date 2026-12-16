@@ -107,3 +107,5 @@ Visual follow-up: Home offer CTA color was overridden by a more specific seconda
 
 ### Visual gate follow-up
 HEAD f153e670: Sales 49881943914 and infrastructure 49881944258 SUCCESS; R85 49881944055 phone/types and next-build SUCCESS, browser FAIL on Assist action geometry at 768px after passing Home 360/390/412/430 and Assist 320/390. Product CTA now uses a single inline text run rather than competing flex items; scoped layout overrides shared button wrapping. Browser explicitly brings the content-visibility:auto card into view before measuring, retains 44–70px height and minimum width, adds unclipped width assertion and reports measured geometry on failure. Cause of exact failed measurement was not logged in previous run; new gate must confirm correction. No production change.
+
+HEAD b4335ce0: sales and infra PASS, Assist browser PASS including 768px; R85 browser subsequently failed pending loyalty count contrast. Explicit scoped foreground/background pairs on loyalty count and campaign label; test retains 4.5 threshold and logs computed colors. Exact cause not yet proven by prior log. No deployment.
