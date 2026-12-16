@@ -106,3 +106,11 @@
 .publicSummary{display:grid;gap:4px;padding:10px 12px;margin:8px 0;border:1px solid #333;border-radius:12px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.publicSummary span{color:#d2d2d2}.publicNote{display:grid;gap:4px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:8px}.body{max-height:none;overflow:visible}
 
 .error button,.notice button{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;text-decoration:underline;color:inherit;font-weight:750}
+
+/* CX02 — compact historical orders, active tracking unchanged. */
+.historyCard{padding:12px;display:grid;gap:8px}
+.historyCard .head{align-items:center}.historyCard .statusBox{margin:0;padding:7px 9px;background:transparent;border:0;display:grid;gap:2px}
+.historyCard .statusTitle{font-size:13px}.historyCard .statusTop>div>span{font-size:9px}.historyCard .statusDesc{font-size:11px;line-height:1.4;margin-top:3px}.historyCard .updated{margin-top:2px}
+.historyPreview{display:grid;gap:6px}.previewRow{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:9px}.previewRow strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.thumbnail{width:52px;height:52px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:#292c25;color:#a99e79}.historyPreview small{color:#c0c8bc;font-size:11px}
+.historyCard .details{padding-top:0}.historyCard .details summary{min-height:44px}.historyCard .repeat{margin-top:0;min-height:44px}.historyCard .warning{margin-top:0}
