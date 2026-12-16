@@ -59,13 +59,13 @@ async function readSummaryDocument(uid: string) {
   const snapshot = await getDoc(doc(db, "Usuarios", uid, "Loyalty", "state"));
   if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("SUMMARY_NOT_CONFIRMED");
   const data = snapshot.data() ?? {};
-  const count=(value:unknown)=>{const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:0;};
+  const count=(value:unknown,optional=false)=>{if(optional&&value===undefined)return 0;if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw Error("SUMMARY_INVALID_COUNT");return value;};
+  const initialized=data.initialized===true;
+  const total=initialized?count(data.totalOrders):0,completed=initialized?count(data.completedOrders):0,cancelled=initialized?count(data.cancelledOrders,true):0;
+  if(completed+cancelled>total)throw Error("SUMMARY_INVALID_COUNTS");
 
   return {
-    total: count(data.totalOrders),
-    completed: count(data.completedOrders),
-    cancelled: count(data.cancelledOrders),
-    initialized: data.initialized === true,
+    total, completed, cancelled, initialized,
     loading: false,
     error: "",
   } satisfies Summary;
@@ -109,6 +109,7 @@ async function loadSummary(
       emit(entry);
     } catch (reason) {
       console.error(reason);
+      entry.loadedAt=0;
       entry.summary = {
         ...entry.summary,
         loading: false,

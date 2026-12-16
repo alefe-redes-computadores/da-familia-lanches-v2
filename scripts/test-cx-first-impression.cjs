@@ -34,3 +34,6 @@ assert(!engine.recommendDFLProducts(items,{query:'sem bacon e queijo'}).some(x=>
 const unavailable=[...items,p('bad','Combo indisponível',10,{bundleItems:[{productId:'paused',quantity:1}]}),p('cycle','Combo circular',10,{bundleItems:[{productId:'cycle',quantity:1}]})];
 assert(!engine.recommendDFLProducts(unavailable,{query:'combo'}).some(x=>['bad','cycle'].includes(x.product.id)));
 console.log('CX ASSIST PASS — recovery before commerce, contextual payment and address, compound exclusions and unavailable components');
+
+for(const [file,min] of [['CheckoutModal',5],['ProductDetailsModal',1],['CartModal',3],['RewardsModal',2],['AccountModal',4],['OrderSuccessModal',4]]){const source=read('src/components/ui/'+file+'.tsx');const tree=ts.createSourceFile(file+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(tree.parseDiagnostics.length,0,file);assert((source.match(/<DflButton\b/g)||[]).length>=min,file+' shared action coverage');}
+console.log('CX ONE DESIGN — native action migration and syntax coverage');
