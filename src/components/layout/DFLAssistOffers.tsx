@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 import { useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
@@ -79,9 +80,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
         placeholder="Escolher lanche ou tirar dúvida" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
-      {!help&&<button type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</button>}
+      {!help&&<DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</DflButton>}
     </div>
-    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<button type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</button>}</section>:<>
+    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
       <button type="button" aria-pressed={query === "frango"} onClick={()=>{setQuery("frango");setOnlyCombos(false);}}>Frango</button>
       <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>{setQuery("sem bacon");setOnlyCombos(false);}}>Sem bacon</button>
@@ -164,7 +165,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
               {product.includedExtras && <p className={styles.r77BundleExtras}>Acompanha: {product.includedExtras}</p>}
               <p className={styles.r90AssistComposition}>Confira os ingredientes e adicionais ao escolher o lanche.</p>
             </details>}</div>
-        <button type="button" data-dfl-theme-primary="true" onClick={()=>onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>Ver <span className={styles.offerButtonLabel}>produto</span></button>
+        <DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" onClick={()=>onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>Ver <span className={styles.offerButtonLabel}>produto</span></DflButton>
       </li>)}</ul>{offers.length > 2 && <button type="button" aria-expanded={showAllOffers}
         onClick={()=>setShowAllOffers(value=>!value)}
         style={{width:"100%",minHeight:44,marginTop:8,border:"1px solid #ddcba9",borderRadius:12,background:"#fffaf0",color:"#45331c",fontSize:13,fontWeight:850,cursor:"pointer"}}>

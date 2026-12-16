@@ -57,12 +57,14 @@ function emit(entry: SharedEntry) {
 
 async function readSummaryDocument(uid: string) {
   const snapshot = await getDoc(doc(db, "Usuarios", uid, "Loyalty", "state"));
+  if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("SUMMARY_NOT_CONFIRMED");
   const data = snapshot.data() ?? {};
+  const count=(value:unknown)=>{const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:0;};
 
   return {
-    total: Math.max(0, Number(data.totalOrders) || 0),
-    completed: Math.max(0, Number(data.completedOrders) || 0),
-    cancelled: Math.max(0, Number(data.cancelledOrders) || 0),
+    total: count(data.totalOrders),
+    completed: count(data.completedOrders),
+    cancelled: count(data.cancelledOrders),
     initialized: data.initialized === true,
     loading: false,
     error: "",
@@ -163,6 +165,7 @@ export function useCustomerOrderStats() {
 
   return useMemo(
     () => ({
+      retry:()=>{if(currentUser)void loadSummary(currentUser,true);},
       total: summary.total,
       completed: summary.completed,
       cancelled: summary.cancelled,
@@ -171,6 +174,6 @@ export function useCustomerOrderStats() {
       error: summary.error,
       initialized: summary.initialized,
     }),
-    [summary, activeOrders.length],
+    [summary, activeOrders.length, currentUser],
   );
 }

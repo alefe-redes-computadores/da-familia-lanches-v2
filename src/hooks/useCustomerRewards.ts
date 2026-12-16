@@ -80,7 +80,7 @@ async function loadConfig(force = false) {
     ),
   )
     .then((snapshot) => {
-      if (snapshot.metadata.fromCache) throw Error("CONFIG_OFFLINE");
+      if (snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites) throw Error("CONFIG_OFFLINE");
       configState = {
         config: snapshot.exists()
           ? normalizeRewardsConfig(snapshot.data())
@@ -185,6 +185,7 @@ function startRewards(
   current: RewardsEntry,
 ) {
   if (current.stop) return;
+  if(!current.state.loading){current.state={...current.state,error:"Conferindo seus benefícios novamente."};emitRewards(current);}
 
   current.stop = onSnapshot(
     collection(

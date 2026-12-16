@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
@@ -199,7 +200,7 @@ export function ProductDetailsModal() {
             <strong>Total {money(total)}</strong>
           </div>
           <div className={styles.quantity} aria-label="Quantidade de unidades"><button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Aumentar quantidade" disabled={quantity >= 30} onClick={() => setQuantity((q) => Math.min(30, q + 1))}>+</button></div>
-          <button type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}><span>Adicionar</span><strong>{money(total)}</strong></button>
+          <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}><span>Adicionar</span><strong>{money(total)}</strong></DflButton>
         </div>
       </div>
     </ModalBase>

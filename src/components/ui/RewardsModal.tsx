@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
@@ -44,7 +45,7 @@ export function RewardsModal() {
           <div className={styles.empty}><p>Carregando seus benefícios…</p></div>
         ) : (
           <>
-            {stats.loading||stats.error||!stats.initialized ? <section className={styles.pending}><strong>Histórico {stats.loading?"em consulta":"a confirmar"}</strong><p>{stats.error||"Estamos confirmando seus pedidos finalizados."}</p></section> : <section className={styles.hero}><span>PEDIDOS FINALIZADOS</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>}
+            {stats.loading||stats.error||!stats.initialized ? <section className={styles.pending}><strong>Histórico {stats.loading?"em consulta":"a confirmar"}</strong><p>{stats.error||"Estamos confirmando seus pedidos finalizados."}</p>{stats.error&&<DflButton variant="secondary" surface="light" onClick={stats.retry}>Atualizar histórico</DflButton>}</section> : <section className={styles.hero}><span>PEDIDOS FINALIZADOS</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>}
 
             {rewards.configLoading||rewards.configError ? <section className={styles.pending}><strong>Campanha {rewards.configLoading?"em consulta":"a confirmar"}</strong><p>{rewards.configError||"Carregando as condições atuais."} Seus benefícios já recebidos continuam na carteira.</p></section> : rewards.config.active ? (
               <section className={styles.campaign}>
@@ -55,7 +56,7 @@ export function RewardsModal() {
               <section className={styles.pending}><span>FIDELIDADE</span><strong>Nenhuma campanha ativa no momento</strong><p>Seus pedidos e benefícios continuam na sua conta.</p></section>
             )}
 
-            {rewards.error && <section className={styles.pending} role="status"><strong>Carteira a confirmar</strong><p>{rewards.error} Confira novamente antes de usar um benefício.</p><button type="button" className={styles.useBenefit} onClick={rewards.retry}>Atualizar benefícios</button></section>}
+            {rewards.error && <section className={styles.pending} role="status"><strong>Benefícios a confirmar</strong><p>{rewards.error} Confira novamente antes de usar um benefício.</p><DflButton variant="primary" surface="light" type="button" className={styles.useBenefit} onClick={rewards.retry}>Atualizar benefícios</DflButton></section>}
             {!rewards.error&&rewards.available.length===0&&<section className={styles.info}><strong>Nenhum benefício disponível agora</strong><p>Continue acompanhando sua fidelidade. Novos benefícios aparecem aqui quando forem liberados.</p></section>}
             {rewards.available.length > 0 && (
               <section className={styles.rewardSection}>
@@ -65,8 +66,8 @@ export function RewardsModal() {
                     <article className={styles.rewardCard} key={reward.id}>
                       <div><span>{benefit(reward)}</span><strong>{reward.title}</strong><p>{reward.description}</p></div>
                       <div className={styles.code}><small>BENEFÍCIO PESSOAL</small><b>{reward.code}</b></div>
-                      <button type="button" className={styles.useBenefit} disabled={Boolean(rewards.error)} onClick={()=>{setRetentionIntent(reward.code);closeModal();showCartToast({title:"Benefício selecionado",message:"Continue escolhendo seus lanches. O desconto será validado no checkout."});}}>{selection===reward.code?<Check size={16}/>:<Tag size={16}/>} {selection===reward.code?"Selecionado nesta sessão":"Usar benefício"}</button>
-                      <footer><span>Válido até {expiry(reward)}</span>{reward.minOrder > 0 && <span>Pedido mínimo {money(reward.minOrder)}</span>}</footer>
+                      <DflButton variant="primary" surface="light" type="button" className={styles.useBenefit} disabled={Boolean(rewards.error)} onClick={()=>{setRetentionIntent(reward.code);closeModal();showCartToast({title:"Benefício selecionado",message:"Continue escolhendo seus lanches. O desconto será validado no checkout."});}}>{selection===reward.code?<Check size={16}/>:<Tag size={16}/>} {selection===reward.code?"Selecionado":"Usar benefício"}</DflButton>
+                      <footer><span>{reward.expiresAt?`Válido até ${expiry(reward)}`:"Sem vencimento"}</span>{reward.minOrder > 0 && <span>Pedido mínimo {money(reward.minOrder)}</span>}</footer>
                     </article>
                   ))}
                 </div>

@@ -14,3 +14,6 @@
 .button[data-dfl-action]:active:not(:disabled){transform:translateY(1px)}
 @media(hover:hover){.button[data-dfl-action]:hover:not(:disabled){filter:brightness(1.07)}}
 @media(prefers-reduced-motion:reduce){.button[data-dfl-action]{transition:none}.button[data-dfl-action]:active:not(:disabled){transform:none}}
+
+/* The same primary action is the theme contract, while operational actions remain semantic. */
+:global(html[data-dfl-campaign-appearance=theme]) :global([data-dfl-site-shell]) .button[data-dfl-action=primary]{--action-bg:var(--dfl-campaign-button);--action-border:var(--dfl-campaign-button);--action-text:var(--dfl-campaign-buttonText)}

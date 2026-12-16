@@ -973,3 +973,7 @@
 .r35NotificationConfirm,.r35NotificationWithout{background:#ffca28;color:#191713;border-color:#ffca28;font-size:15px;min-height:54px;padding:12px 13px}
 .r35NotificationConfirm b,.r35NotificationWithout b{color:#191713;font-size:16px}
 .r35NotificationConfirm small{color:#4b390a;font-size:11px}.r35NotificationFootnote{font-size:11px}
+
+/* ONE DESIGN: preserve the two-column total and full-width consent inside the shared action. */
+.r35NotificationActions :is(.r35NotificationConfirm,.r35NotificationWithout)[data-dfl-action]{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch;text-align:left;min-height:54px;font-size:15px;border-radius:10px}
+.r35NotificationActions .r35NotificationConfirm[data-dfl-action] small{grid-column:1/-1;font-size:11px;line-height:1.4;font-weight:500}

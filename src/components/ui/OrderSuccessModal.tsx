@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useState } from "react";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
@@ -217,13 +218,13 @@ export function OrderSuccessModal() {
             </div>
 
             {data.whatsappUrl && (
-              <button
+              <DflButton variant="secondary" surface="light"
                 className={styles.proof}
                 type="button"
                 onClick={openWhatsAppSupport}
               >
                 Enviar comprovante pelo WhatsApp
-              </button>
+              </DflButton>
             )}
 
             <small>
@@ -233,13 +234,13 @@ export function OrderSuccessModal() {
           </section>
         )}
 
-        <button
+        <DflButton variant="primary" surface="light"
           className={styles.primary}
           type="button"
           onClick={openOrders}
         >
           Acompanhar meu pedido
-        </button>
+        </DflButton>
 
         {currentUser&&data.orderId&&(data.deliveryMode==="pickup"||(data.deliveryMode==="delivery"&&process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED==="true"))&&<CustomerPushPreference deliveryMode={data.deliveryMode} key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId} tone="light"/>}
 
@@ -271,21 +272,21 @@ export function OrderSuccessModal() {
               </div>
 
               <div className={styles.cartActions}>
-                <button
+                <DflButton variant="danger" surface="light"
                   type="button"
                   className={styles.clearConfirmed}
                   onClick={confirmClear}
                 >
                   {clearArmed ? "Confirmar limpeza" : "Limpar carrinho"}
-                </button>
+                </DflButton>
 
-                <button
+                <DflButton variant="secondary" surface="light"
                   type="button"
                   className={styles.keepCart}
                   onClick={() => { setClearArmed(false); closeModal(); }}
                 >
                   Manter itens
-                </button>
+                </DflButton>
               </div>
             </section>
           )}
