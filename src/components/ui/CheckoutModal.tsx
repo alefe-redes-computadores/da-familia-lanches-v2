@@ -6,7 +6,8 @@ import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import {CheckoutNoticeChannels} from "./CheckoutNoticeChannels";
 import {MessageCircle,Check} from "lucide-react";
 import { readGuestIdentity, saveGuestIdentity, rememberGuestOrder } from "@/lib/guestContinuity";
-import { doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocFromServer, serverTimestamp } from "firebase/firestore";
+import {couponEvidenceMatches,type CouponEvidence} from "@/lib/cartCommercialEvidence";
 import { ModalBase } from "./ModalBase";
 import { CheckoutAssistHelp } from "./CheckoutAssistHelp";
 import { StreetSuggestions } from "./StreetSuggestions";
@@ -186,6 +187,7 @@ function CheckoutScoped() {
   const [manualAppliedCouponCode, setAppliedCouponCode] = useState("");
   const [manualAppliedRewardId, setAppliedRewardId] = useState("");
   const [manualDiscount, setDiscount] = useState(0);
+  const [manualEvidence,setManualEvidence]=useState<CouponEvidence|null>(null);
   const linked = useLinkedReward(currentUser?.uid);
   const [couponMessage, setCouponMessage] = useState("");
   const [couponChecking, setCouponChecking] = useState(false);
@@ -221,7 +223,10 @@ function CheckoutScoped() {
   const missingForFreeDelivery = freeThreshold === null ? 0 : Math.max(0, freeThreshold - subtotal);
   const finalFee = isPickup || hasFreeDelivery ? 0 : deliveryFee;
   const linkedDiscount = linked.reward ? rewardDiscount(linked.reward, subtotal) : 0;
-  const manualOwnerValid = !manualAppliedRewardId || manualRewardOwnerRef.current === currentUser?.uid;
+  const manualOwnerValid = (!manualAppliedRewardId || manualRewardOwnerRef.current === currentUser?.uid)&&couponEvidenceMatches(manualEvidence,currentUser?.uid??"",subtotal);
+  const manualReviewNeeded=Boolean(manualAppliedCouponCode&&!manualOwnerValid&&!linked.reward);
+  useEffect(()=>{couponRequestRef.current++;setCouponChecking(false);},[currentUser?.uid,subtotal]);
+  useEffect(()=>()=>{couponRequestRef.current++;},[]);
   const appliedCouponCode = linked.reward ? (linkedDiscount > 0 ? linked.reward.code : "") : manualOwnerValid ? manualAppliedCouponCode : "";
   const appliedRewardId = linked.reward ? (linkedDiscount > 0 ? linked.reward.id : "") : manualOwnerValid ? manualAppliedRewardId : "";
   const discount = linked.reward ? linkedDiscount : manualOwnerValid ? manualDiscount : 0;
@@ -734,11 +739,13 @@ function CheckoutScoped() {
     if (couponChecking || submittingRef.current || linked.reward) return;
     const code = couponCodeRef.current.trim().toUpperCase() || couponCode.trim().toUpperCase();
     const requestId = ++couponRequestRef.current;
-    const stillCurrent = () => requestId === couponRequestRef.current && couponCodeRef.current.trim().toUpperCase() === code;
+    const evidence={uid:currentUser?.uid??"",subtotal};
+    const stillCurrent = () => requestId === couponRequestRef.current && couponCodeRef.current.trim().toUpperCase() === code && scopeMatches() && couponEvidenceMatches(evidence,useAuthStore.getState().currentUser?.uid??"",useCartStore.getState().getCartTotal());
     setCouponMessage("");
     setAppliedCouponCode("");
     setAppliedRewardId("");
     setDiscount(0);
+    setManualEvidence(null);
     if (!code) {
       setCouponMessage("Digite um cupom antes de validar.");
       return;
@@ -766,8 +773,9 @@ function CheckoutScoped() {
       }
     };
     try {
-      const publicCoupon = await couponTimeout(getDoc(doc(db, "Cupons", code)));
+      const publicCoupon = await couponTimeout(getDocFromServer(doc(db, "Cupons", code)));
       if (!stillCurrent()) return;
+      if(publicCoupon.metadata.fromCache||publicCoupon.metadata.hasPendingWrites)throw Error("COUPON_UNCONFIRMED");
       if (publicCoupon.exists()) {
         const coupon = normalizeCoupon(publicCoupon.id, publicCoupon.data());
         const availability = couponAvailability(coupon, subtotal);
@@ -777,6 +785,7 @@ function CheckoutScoped() {
             setCouponCode(code);
             setAppliedCouponCode(code);
             setDiscount(bounded);
+            setManualEvidence(evidence);
             setCouponMessage(`${money(bounded)} de desconto aplicado.`);
             return;
           }
@@ -788,7 +797,7 @@ function CheckoutScoped() {
         if (availability.reason === "invalid") return setCouponMessage("Este cupom está configurado de forma inválida.");
       }
       if (currentUser) {
-        const reward = await couponTimeout(findCustomerRewardByCode(currentUser.uid, code));
+        const reward = await couponTimeout(findCustomerRewardByCode(currentUser.uid, code, true));
         if (!stillCurrent()) return;
         if (reward) {
           if (reward.used) return setCouponMessage("Este benefício já foi utilizado.");
@@ -801,6 +810,7 @@ function CheckoutScoped() {
             manualRewardOwnerRef.current = currentUser.uid;
             setAppliedRewardId(reward.id);
             setDiscount(bounded);
+            setManualEvidence(evidence);
             setCouponMessage(`${money(bounded)} de benefício aplicado.`);
             return;
           }
@@ -817,7 +827,7 @@ function CheckoutScoped() {
         ? "A consulta demorou demais. Confira a conexão e tente novamente."
         : "Não foi possível consultar o cupom agora. Tente novamente.");
     } finally {
-      if (stillCurrent()) setCouponChecking(false);
+      if (requestId===couponRequestRef.current) setCouponChecking(false);
     }
   };
 
@@ -878,6 +888,7 @@ function CheckoutScoped() {
     if(submittingRef.current||!scopeMatches()) return;
     if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
     if (!freightConfirmed) {setErrorMessage("Confira a taxa de entrega antes de confirmar. Seu carrinho foi preservado.");void retryFreight();return;}
+    if(couponChecking||manualReviewNeeded){setErrorMessage("Confira novamente o cupom ou remova-o antes de finalizar.");return;}
     if (linked.code && currentUser && (linked.loading || linked.error)) { setErrorMessage("Aguarde a validação do benefício ou remova-o antes de finalizar."); return; }
     // R239: inspeção do carrinho BRUTO, antes de criar tentativa ou chamar a API.
     if (!inspectLegacyCartForUnitDraft(items).safe ||
@@ -1569,7 +1580,7 @@ function CheckoutScoped() {
             </section>
             <details className={styles.r63CouponDisclosure} open={linked.code ? true : undefined}>
               <summary>Tem cupom ou benefício? <span>Adicionar código</span></summary>
-            <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || couponMessage}</span>}{linked.error&&<DflButton variant="secondary" surface="light" onClick={linked.retry}>Atualizar benefício</DflButton>}{linked.code && <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</DflButton>}</section>
+            <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage || manualReviewNeeded) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || (manualReviewNeeded?"O pedido ou a conta mudou. Valide o cupom novamente.":couponMessage)}</span>}{manualReviewNeeded&&<DflButton variant="secondary" surface="light" onClick={()=>{changeCouponCode("");setAppliedCouponCode("");setAppliedRewardId("");setDiscount(0);setManualEvidence(null);setCouponMessage("");}}>Remover cupom</DflButton>}{linked.error&&<DflButton variant="secondary" surface="light" onClick={linked.retry}>Atualizar benefício</DflButton>}{linked.code && <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</DflButton>}</section>
             </details>
             <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
             <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{(["pix", "cartao", "dinheiro"] as PaymentMethod[]).map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>

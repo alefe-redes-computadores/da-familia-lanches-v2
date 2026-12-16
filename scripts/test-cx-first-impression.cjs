@@ -48,3 +48,12 @@ const nested=[p("leaf","Bacon",10),...Array.from({length:8},(_,i)=>p("nest"+i,"C
 
 const compat=load("src/lib/orderCompat.ts");
 assert.equal(compat.historicalOrderTotal({total:0}),0);assert.equal(compat.historicalOrderTotal({valorTotal:"42.50"}),42.5);assert.equal(compat.historicalOrderTotal({totalPrice:19}),19);for(const total of [null,undefined,"",false,-1,Infinity,NaN,"not a number"])assert.equal(compat.historicalOrderTotal({total}),null);assert.equal(compat.formatHistoricalOrderTotal({}),"Valor não informado");console.log("CX HISTORICAL TOTAL — preserve confirmed zero, legacy aliases and unknown value");
+
+const commercial=load("src/lib/cartCommercialEvidence.ts");
+const refs=new Map([["a",{oldPrice:20,disponivel:true}],["b",{oldPrice:30,disponivel:false}]]);
+const line={id:"a",price:17,quantity:2,selectedAddons:[{price:2}]};
+assert.equal(commercial.confirmedCartSavings([line],refs,true),10);assert.equal(commercial.confirmedCartSavings([line],refs,false),0);assert.equal(commercial.confirmedCartSavings([{...line,price:22}],refs,true),0);assert.equal(commercial.confirmedCartSavings([{...line,id:"b"}],refs,true),0);assert.equal(commercial.confirmedCartSavings([{...line,selectedAddons:[{price:NaN}]}],refs,true),0);
+const history={loading:false,error:"",initialized:true,total:0};assert(commercial.confirmedFirstPurchase(true,history));for(const patch of [{loading:true},{error:"offline"},{initialized:false},{total:1}])assert(!commercial.confirmedFirstPurchase(true,{...history,...patch}));assert(!commercial.confirmedFirstPurchase(false,history));
+const evidence={uid:"alice",subtotal:40};assert(commercial.couponEvidenceMatches(evidence,"alice",40));assert(!commercial.couponEvidenceMatches(evidence,"alice",41));assert(!commercial.couponEvidenceMatches(evidence,"bob",40));assert(!commercial.couponEvidenceMatches(null,"alice",40));assert(!commercial.couponEvidenceMatches(evidence,"alice",NaN));
+assert.match(checkout,/getDocFromServer\(doc\(db, "Cupons", code\)\)/);assert.match(checkout,/findCustomerRewardByCode\(currentUser.uid, code, true\)/);assert.match(checkout,/if\(couponChecking\|\|manualReviewNeeded\)/);
+console.log("CX COMMERCIAL EVIDENCE PASS — actual cart price, confirmed first order, scoped coupon evidence");

@@ -72,7 +72,7 @@ export async function getPublicPromotions(): Promise<PublicPromotion[]> {
     })
     .catch((error) => {
       console.warn("[promotions] API pública indisponível.", error);
-      return memory?.items ?? [];
+      return memory&&memory.expiresAt>Date.now()?memory.items:[];
     })
     .finally(() => { inflight = null; });
 
