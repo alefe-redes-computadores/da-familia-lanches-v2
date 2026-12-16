@@ -8,9 +8,9 @@ const exportsHolder = {exports:{}};
 new Function("module","exports",js)(exportsHolder,exportsHolder.exports);
 const needsReview = exportsHolder.exports.orderOutcomeNeedsReview;
 assert.equal(typeof needsReview, "function");
-for (const code of ["ORDER_TIMEOUT","ORDER_NETWORK","SERVICE_BUSY","SERVICE_UNAVAILABLE","ORDER_FAILED","","UNKNOWN_RESPONSE"])
+for (const code of ["ORDER_TIMEOUT","ORDER_NETWORK","SERVICE_BUSY","SERVICE_UNAVAILABLE","ORDER_FAILED","","UNKNOWN_RESPONSE","IDEMPOTENCY_CONFLICT"])
   assert.equal(needsReview(code), true, `resposta incerta: ${code}`);
-for (const code of ["SERVICE_CONFIG","ADDRESS_INVALID","PRICE_CHANGED","IDEMPOTENCY_CONFLICT","COUPON_EXPIRED","ADDON_GROUP_INVALID","SCHEDULE_REQUIRED"])
+for (const code of ["SERVICE_CONFIG","ADDRESS_INVALID","PRICE_CHANGED","COUPON_EXPIRED","ADDON_GROUP_INVALID","SCHEDULE_REQUIRED"])
   assert.equal(needsReview(code), false, `rejeicao explicita: ${code}`);
 const checkout = fs.readFileSync("src/components/ui/CheckoutModal.tsx", "utf8");
 assert.ok(checkout.includes('if (orderOutcomeNeedsReview(code) && orderAttemptRef.current)'), "erro incerto precisa verificar mesma tentativa");

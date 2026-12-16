@@ -9,12 +9,20 @@ const devices=adminDb.collection("customer_push_devices_v1");
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 const refFor=(id:string)=>orders.doc(hash("order:"+id));
 const clean={subscription:FieldValue.delete(),nextCheckAt:FieldValue.delete(),deviceId:FieldValue.delete(),claimedAt:FieldValue.delete(),claim:FieldValue.delete()};
-export async function customerPushInfo(id:string,uid:string,pilotAuthorized=false){
+export async function customerPushInfo(id:string,uid:string,pilotAuthorized=false,deviceFingerprint?:string){
  const [order,record]=await Promise.all([adminDb.doc("Pedidos/"+id).get(),refFor(id).get()]);
  const value=order.data();
  if(!value||value.userId!==uid||value.tipoEntrega!=="pickup")return null;
  const data=record.data(),cfg=pushConfig(process.env);
- return {available:Boolean(cfg&&(!cfg.pilotOnly||pilotAuthorized))&&orderPushState(value,uid)==="waiting",enabled:data?.uid===uid&&data?.state==="pending"&&data.expiresAt>Date.now(),publicKey:cfg&&(!cfg.pilotOnly||pilotAuthorized)?cfg.publicKey:undefined};
+ const enabled=data?.uid===uid&&data?.state==="pending"&&data.expiresAt>Date.now();
+ const authorized=Boolean(cfg&&(!cfg.pilotOnly||pilotAuthorized));
+ const available=authorized&&orderPushState(value,uid)==="waiting"&&!["claimed","accepted","uncertain"].includes(String(data?.state));
+ let deviceLinked=false;
+ if(enabled&&deviceFingerprint&&/^[a-f0-9]{64}$/.test(deviceFingerprint)&&data?.deviceId===deviceFingerprint){
+  const owner=(await devices.doc(deviceFingerprint).get()).data();
+  deviceLinked=owner?.uid===uid&&owner?.generation===data.generation&&Boolean(parseSubscription(data.subscription));
+ }
+ return {available,enabled,deviceLinked,publicKey:authorized?cfg?.publicKey:undefined};
 }
 export async function enableCustomerPush(id:string,uid:string,subscription:CustomerSubscription,pilotAuthorized=false){
  const cfg=pushConfig(process.env);if(!cfg||(cfg.pilotOnly&&!pilotAuthorized))return false;

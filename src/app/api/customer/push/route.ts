@@ -13,7 +13,7 @@ export async function GET(req:NextRequest){
  if(!official(req))return reply({ok:false,available:false},503);
  const auth=await authenticate(req),id=req.nextUrl.searchParams.get("orderId");
  if(!auth)return reply({ok:false},401);if(!validOrderId(id))return reply({ok:false},400);
- try{const data=await customerPushInfo(id,auth.uid,pilotAllowed(auth));return data?reply({ok:true,...data}):reply({ok:false},404);}catch{return reply({ok:false},503);}
+ try{const data=await customerPushInfo(id,auth.uid,pilotAllowed(auth),req.nextUrl.searchParams.get("device")??undefined);return data?reply({ok:true,...data}):reply({ok:false},404);}catch{return reply({ok:false},503);}
 }
 export async function POST(req:NextRequest){
  if(!official(req))return reply({ok:false},503);

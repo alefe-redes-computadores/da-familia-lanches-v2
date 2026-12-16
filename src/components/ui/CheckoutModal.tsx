@@ -35,6 +35,7 @@ import styles from "./CheckoutModal.module.css";
 import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
 import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
+import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt} from "@/lib/checkoutAttemptFence";
 import { freeDeliveryThreshold, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
 import { buildOrderWhatsAppMessage } from "@/lib/orderWhatsApp";
@@ -96,6 +97,9 @@ function CheckoutScoped() {
   const customerEditingRef = useRef(false);
   const submittingRef = useRef(false);
   const orderAttemptRef = useRef<string>("");
+  const independentCartRef=useRef<string>("");
+  const [pendingAttempts,setPendingAttempts]=useState<ReturnType<typeof listCheckoutFences>>([]);
+  const [separatePurchaseOffer,setSeparatePurchaseOffer]=useState<string|null>(null);
   const couponRequestRef = useRef(0);
   const statusRefreshBusyRef = useRef(false);
   const couponCodeRef = useRef("");
@@ -132,6 +136,8 @@ function CheckoutScoped() {
   };
 
   const clearOrderAttempt = () => {
+    releaseCheckoutFence(orderAttemptStorageKey,orderAttemptRef.current);
+    setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));
     orderAttemptRef.current = "";
 
     if (
@@ -414,16 +420,12 @@ function CheckoutScoped() {
     }
 
     try {
-      const pending =
-        window.sessionStorage.getItem(
-          orderAttemptStorageKey,
-        );
-
-      if (
-        pending &&
-        /^[A-Za-z0-9_-]{16,80}$/.test(pending)
-      ) {
-        orderAttemptRef.current = pending;
+      const journal=listCheckoutFences(orderAttemptStorageKey);setPendingAttempts(journal);
+      const pending=readLegacyCheckoutAttempt(orderAttemptStorageKey);
+      orderAttemptRef.current=pending??journal.at(-1)?.key??"";
+      if(journal.length||pending){
+        setOrderOutcomeUncertain(true);
+        setErrorMessage("Uma tentativa anterior precisa ser conferida. Use Conferir tentativa ou repita somente com os dados originais.");
       }
     } catch {}
   }, [orderAttemptStorageKey]);
@@ -852,6 +854,25 @@ function CheckoutScoped() {
 
   useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
+  const recoverAttempt=async(selectedKey?:string)=>{
+    if(submittingRef.current||!scopeMatches())return;
+    const key=selectedKey||orderAttemptRef.current||existingCheckoutFence(orderAttemptStorageKey)?.key;
+    if(selectedKey&&!listCheckoutFences(orderAttemptStorageKey).some(e=>e.key===selectedKey))return;
+    if(!key){setErrorMessage("Volte à sessão original para conferir esta tentativa.");return;}
+    submittingRef.current=true;setLoading(true);
+    try{
+      const result=await resolveCheckoutAttempt(key,currentUser?"google":"guest",currentUser?.uid??null);
+      if(!scopeMatches())return;
+      if(result.outcome!=="found"){setOrderOutcomeUncertain(true);setErrorMessage("Ainda não foi possível confirmar esta tentativa. Você pode tentar novamente com os dados originais, sem gerar outro pedido.");return;}
+      if(!currentUser){
+        if(!result.receipt||!rememberGuestOrder({...result.receipt,id:result.orderId,trackingKey:key})){setErrorMessage("Pedido #"+result.orderId.slice(-8).toUpperCase()+" confirmado. Não foi possível salvar o comprovante neste aparelho. Guarde a referência; sua tentativa foi preservada.");return;}
+      }
+      if(orderAttemptRef.current===key){clearOrderAttempt();}else{releaseCheckoutFence(orderAttemptStorageKey,key);setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));}
+      // A consulta de uma compra anterior não apaga o rascunho da compra atual.
+      setOrderOutcomeUncertain(false);setErrorMessage("");
+      openModal("orders",{orderId:result.orderId,tab:"active"});
+    }finally{submittingRef.current=false;setLoading(false)}
+  };
   const finishOrder = async (consentChoice: boolean) => {
     if(submittingRef.current||!scopeMatches()) return;
     if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
@@ -922,6 +943,7 @@ function CheckoutScoped() {
     // R3: um HTTP 201/200 ja e compromisso confirmado. Erros locais posteriores
     // nunca podem virar uma mensagem de "pedido nao registrado".
     let confirmedOrderId: string | null = null;
+    let newFence=false;
     setLoading(true);
     try {
       const { status: shopStatus, testAccess } = await getCheckoutStoreAccess(currentUser?.email, true);
@@ -956,8 +978,22 @@ function CheckoutScoped() {
         ? "RETIRADA NO LOCAL"
         : `${rua.trim()}, ${numero.trim()} - ${bairro.trim()}${complemento.trim() ? ` (${complemento.trim()})` : ""}${referencia.trim() ? ` · Ref.: ${referencia.trim()}` : ""}`;
 
+      const cartDigest=await checkoutCartDigest(submittedCart);if(!scopeMatches())return;
+      const journal=listCheckoutFences(orderAttemptStorageKey);
+      const matching=journal.find(e=>e.cart===cartDigest);
+      const legacyKey=journal.length===0?orderAttemptRef.current:"";
+      const key=matching?.key||legacyKey||createCheckoutAttemptKey();
+      const independent=independentCartRef.current===cartDigest;
+      const fence=reserveCheckoutFence(orderAttemptStorageKey,key,cartDigest,independent);
+      if(fence!=="reserved"){
+        setSeparatePurchaseOffer(fence==="original_cart"&&!matching?cartDigest:null);
+        setOrderOutcomeUncertain(true);setErrorMessage(fence==="other_scope"?"Este carrinho tem uma tentativa em outra sessão. Volte à sessão original e confira o pedido antes de confirmar novamente.":"O carrinho mudou. Confira a compra anterior ou confirme que deseja fazer uma compra diferente.");return;
+      }
+      independentCartRef.current="";setSeparatePurchaseOffer(null);
+      newFence=!matching&&!legacyKey;
+      if(orderAttemptRef.current!==key)rememberOrderAttempt(key);
+      setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));
       if (!currentUser) {
-        if (!orderAttemptRef.current) rememberOrderAttempt(typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `guest-${Date.now()}-${Math.random().toString(36).slice(2,12)}`);
         const guestOrder = {
           clientRequestId: orderAttemptRef.current, userId: null, userName: customerName.trim() || "Cliente", userEmail: "", userPhone: userPhone.trim(),
           itens: items, subtotal, taxaEntrega: finalFee, desconto: safeDiscount, cupom: safeDiscount > 0 && appliedCouponCode ? appliedCouponCode : null, rewardId: null, total,
@@ -975,22 +1011,11 @@ function CheckoutScoped() {
         const guestMessage=buildOrderWhatsAppMessage({registered:true,orderId:created.id,customerName:customerName.trim()||"Cliente",phone:userPhone.trim(),items:items.map((item)=>({quantity:item.quantity,name:item.name,price:item.price,addons:item.selectedAddons?.map((addon)=>addon.name)??[],observation:item.observation})),deliveryMode,address:isPickup?"Retirada no balcão":finalAddress,district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),subtotal,deliveryFee:finalFee,discount:safeDiscount,couponCode:appliedCouponCode,total,paymentMethod:method,changeFor:troco,orderObservation,scheduledLabel:isClosed?scheduleHumanLabel(selectedSchedule):undefined});
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:deliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
-        rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
+        const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
-        const cartCleared = clearConfirmedCart(); clearOrderAttempt(); clearCheckoutDraft(null);
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,rescueMessage:guestMessage});
+        const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
-      }
-
-      if (!orderAttemptRef.current) {
-        rememberOrderAttempt(
-          typeof crypto !== "undefined" &&
-          typeof crypto.randomUUID === "function"
-            ? crypto.randomUUID()
-            : `site-${Date.now()}-${Math.random()
-                .toString(36)
-                .slice(2, 12)}`,
-        );
       }
 
       const orderData = {
@@ -1133,7 +1158,8 @@ function CheckoutScoped() {
         setOrderOutcomeUncertain(false);
         setFallbackWhatsAppUrl("");
         setErrorMessage("");
-        try { clearOrderAttempt(); clearCheckoutDraft(currentUser?.uid ?? null); } catch {}
+        // Sem recibo local de convidado, preserve a chave para consulta posterior.
+        try { if(currentUser){clearOrderAttempt(); clearCheckoutDraft(currentUser.uid);} } catch {}
         try {
           openModal("order-success", {
             orderId: confirmedOrderId,
@@ -1157,19 +1183,17 @@ function CheckoutScoped() {
         const resolved = await resolveCheckoutAttempt(orderAttemptRef.current, currentUser ? "google" : "guest",currentUser?.uid??null);
         if(!scopeMatches())return;
         if (resolved.outcome === "found") {
-          if(!currentUser)rememberGuestOrder({id:resolved.orderId,trackingKey:orderAttemptRef.current,status:(shopClosed||wantsSchedule)&&scheduledFor?"Agendado":"Pendente",total,deliveryMode,scheduledFor:scheduledFor||null,scheduledLabel:scheduledFor?scheduleHumanLabel(scheduledFor):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
+          if(!currentUser&&(!resolved.receipt||!rememberGuestOrder({...resolved.receipt,id:resolved.orderId,trackingKey:orderAttemptRef.current}))){setOrderOutcomeUncertain(true);setErrorMessage("Pedido #"+resolved.orderId.slice(-8).toUpperCase()+" confirmado. Não foi possível guardar o comprovante neste aparelho. A tentativa foi preservada.");return;}
           setOrderOutcomeUncertain(false);
           setFallbackWhatsAppUrl("");
           setErrorMessage("");
           try { clearOrderAttempt(); clearCheckoutDraft(currentUser?.uid ?? null); } catch {}
           openModal("order-success", {
             orderId: resolved.orderId,
-            isScheduled: (shopClosed || wantsSchedule) && Boolean(scheduledFor),
-            deliveryMode,
-            total,
+            isScheduled: Boolean(resolved.receipt?.scheduledFor),
+            deliveryMode: resolved.receipt?.deliveryMode,
+            total: resolved.receipt?.total,
             whatsappUrl: "",
-            paymentMethod: method,
-            pixKey: method === "pix" ? BUSINESS_CONTACT.pixKey : undefined,
             cartPreserved: true,
           });
           return;
@@ -1177,7 +1201,9 @@ function CheckoutScoped() {
         // Mesmo not_found e incerto devido a corrida com POST original.
         setOrderOutcomeUncertain(true);
       } else {
-        setOrderOutcomeUncertain(false);
+        if(newFence)clearOrderAttempt();
+        setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));
+        setOrderOutcomeUncertain(Boolean(orderAttemptRef.current||existingCheckoutFence(orderAttemptStorageKey)));
       }
       const fallbackMessage = buildOrderWhatsAppMessage({
         registered: false,
@@ -1214,7 +1240,7 @@ function CheckoutScoped() {
       if (addonRuleRejected) {
         setFallbackWhatsAppUrl("");
       } else {
-      setFallbackWhatsAppUrl(canOfferManualOrderFallback(code) ? businessWhatsAppUrl(fallbackMessage) : "");
+      setFallbackWhatsAppUrl(canOfferManualOrderFallback(code) && !orderAttemptRef.current && !readLegacyCheckoutAttempt(orderAttemptStorageKey) && !hasUnresolvedCheckoutFence() ? businessWhatsAppUrl(fallbackMessage) : "");
       }
       haptic("error");
       if(code==="STORE_MAINTENANCE"){setOperationMode("test_open");setTestOrderAccess(false);setStep(1);setScheduledFor("");setFallbackWhatsAppUrl("");setErrorMessage("Estamos em manutenção. Pedidos e agendamentos indisponíveis. Seu carrinho foi preservado.");}
@@ -1276,9 +1302,11 @@ function CheckoutScoped() {
         {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
         {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Há um rascunho de convidado neste aparelho</strong><span>Use somente se os dados forem seus. Recuperar não vincula pedidos anteriores à conta.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu rascunho</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
-        {errorMessage && orderOutcomeUncertain && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
+        {(errorMessage && orderOutcomeUncertain || pendingAttempts.length>0) && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
           <strong>Seu pedido pode ter chegado à loja.</strong>
           <p>Não envie novamente nem finalize pelo WhatsApp enquanto esta tentativa não for esclarecida. Confira Meus Pedidos e, se necessário, confirme diretamente com a loja antes de fazer outra compra.</p>
+          {pendingAttempts.length>0?pendingAttempts.map((entry,index)=><button key={entry.key} type="button" disabled={loading} onClick={()=>void recoverAttempt(entry.key)}>Conferir tentativa {pendingAttempts.length>1?index+1:""}</button>):<button type="button" disabled={loading} onClick={()=>void recoverAttempt()}>Conferir tentativa</button>}
+          {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se este carrinho for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
           <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
         </section>}
         <div className={styles.r63FlowHeading} role="status" aria-label={`Etapa ${step} de 2`}>
@@ -1292,7 +1320,7 @@ function CheckoutScoped() {
              <button type="button" onClick={focusNextCheckoutField}>Ir ao campo</button>
            </div>
          )}
-        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
+        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>

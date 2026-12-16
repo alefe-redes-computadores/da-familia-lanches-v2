@@ -1,7 +1,9 @@
 import { auth } from "@/lib/firebase";
+import type {GuestOrderMemory} from "@/lib/guestContinuity";
+export type AttemptReceipt=Omit<GuestOrderMemory,"id"|"trackingKey">;
 
 export type AttemptResolution =
-  | { outcome: "found"; orderId: string }
+  | { outcome: "found"; orderId: string;receipt?:AttemptReceipt }
   | { outcome: "not_found" | "unknown" };
 
 /** A consulta não cria pedidos. 'not_found' não autoriza nova tentativa paralela. */
@@ -20,7 +22,7 @@ export async function resolveCheckoutAttempt(clientRequestId: string, mode: "gue
       const response = await fetch("/api/orders/resolve", {
         method: "POST",
         headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ clientRequestId, mode }),
+        body: JSON.stringify({ clientRequestId, mode, includeReceipt:true }),
         cache: "no-store",
         signal: controller.signal,
       });
@@ -29,7 +31,7 @@ export async function resolveCheckoutAttempt(clientRequestId: string, mode: "gue
       if (!data || typeof data !== "object") return { outcome: "unknown" };
       const result = data as Record<string, unknown>;
       if (result.outcome === "found" && typeof result.orderId === "string" && /^site_[a-f0-9]{40}$/.test(result.orderId)) {
-        return { outcome: "found", orderId: result.orderId };
+        return { outcome: "found", orderId: result.orderId,...(result.receipt&&typeof result.receipt==="object"?{receipt:result.receipt as AttemptReceipt}:{}) };
       }
       return result.outcome === "not_found" ? { outcome: "not_found" } : { outcome: "unknown" };
     } finally { window.clearTimeout(timeout); }

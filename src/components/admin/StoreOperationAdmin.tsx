@@ -1,7 +1,8 @@
 "use client";
-import{useEffect,useMemo,useRef,useState}from"react";import{Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,setDoc,runTransaction}from"firebase/firestore";import{db}from"@/lib/firebase";
+import{useEffect,useMemo,useRef,useState}from"react";import{Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{db}from"@/lib/firebase";
 import{DAYS,evaluateStoreStatus,resolveOperationalNotice,normalizeOperationalNotice,normalizeStoreSettings,prepareOperationalNotice,operationalNoticeMaxMinutes,OPERATIONAL_EDITORIAL_TITLES,OPERATIONAL_EDITORIAL_SUPPORT,type OperationalNoticeKind,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
 import styles from"./StoreOperationAdmin.module.css";
+import {storeSettingsPatch,type StoreEditField} from "@/lib/storeSettingsPatch";
 import {validCampaignImage} from "@/lib/visualCampaigns";
 import {OperationalNoticeArt} from "@/components/ui/OperationalNoticeArt";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
@@ -22,7 +23,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
  const candidate=imageValid?prepareOperationalNotice(liveSettings,noticeInput,noticeNow):null;
  const previewNotice=candidate&&ready&&!storeError?resolveOperationalNotice({...evaluateStoreStatus(liveSettings,new Date(noticeNow)),confirmed:true,operationalNotice:candidate},noticeNow):null;
  const publishNotice=async(clear=false)=>{
-  if(busy||noticeLock.current||!ready||storeError)return;
+  if(busy||noticeLock.current||saveLock.current||!ready||storeError)return;
   if(!clear&&(!candidate||!previewNotice)){setMsg("Não foi possível publicar este aviso com o funcionamento atual.");return;}
   noticeLock.current=true;
   const expected=JSON.stringify(liveSettings.operationalNotice??null);
@@ -48,15 +49,33 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
  // DFL-R100-FINAL-POLISH: fonte explicita para replicar somente horas em dias abertos.
  const[copySourceDay,setCopySourceDay]=useState<DayKey>("fri");
  const editingSchedule = useRef(false);
- useEffect(()=>{if(ready&&!editingSchedule.current)setS(liveSettings)},[ready,liveSettings]);
+ const scheduleBase=useRef(liveSettings.schedule),saveLock=useRef(false);
+ useEffect(()=>{if(ready&&!storeError&&!editingSchedule.current){scheduleBase.current=liveSettings.schedule;setS(liveSettings)}},[ready,liveSettings,storeError]);
  // Estado efetivo vem da nuvem; edicoes locais de horario nao simulam loja aberta.
- const current=useMemo(()=>evaluateStoreStatus(liveSettings),[liveSettings]);
- const scheduleDirty=JSON.stringify(s.schedule)!==JSON.stringify(liveSettings.schedule);
+ const current=useMemo(()=>evaluateStoreStatus(liveSettings,new Date(noticeNow)),[liveSettings,noticeNow]);
+ const scheduleDirty=JSON.stringify(s.schedule)!==JSON.stringify(scheduleBase.current);
  const scheduleSource: DayKey | undefined = s.schedule[copySourceDay].enabled ? copySourceDay : DAYS.find(({key})=>s.schedule[key].enabled)?.key;
  useEffect(()=>{if(!scheduleDirty)editingSchedule.current=false},[scheduleDirty]);
- const save=async(next:StoreSettings,text:string)=>{if(busy)return;setBusy(true);try{const {operationalNotice:_notice,...scheduleSettings}=next;await setDoc(doc(db,"settings","loja"),{...scheduleSettings,updatedAt:serverTimestamp()},{merge:true});setS(next);editingSchedule.current=false;setMsg(text);haptic("success")}catch(e){console.error(e);setMsg("Falha ao salvar funcionamento.");haptic("error")}finally{setBusy(false)}};
+ const save=async(next:StoreSettings,text:string,fields:readonly StoreEditField[])=>{
+  if(busy||saveLock.current||noticeLock.current||!ready||storeError)return false;
+  saveLock.current=true;setBusy(true);
+  const expected={...s,schedule:scheduleBase.current};
+  try{
+   const merged=await runTransaction(db,async tx=>{
+    const ref=doc(db,"settings","loja"),snap=await tx.get(ref);
+    if(!snap.exists())throw Error("OPERATION_UNCONFIRMED");
+    const actual=normalizeStoreSettings(snap.data()),patch=storeSettingsPatch(expected,next,actual,fields);
+    if(Object.keys(patch).length)tx.set(ref,{...patch,updatedAt:serverTimestamp()},{merge:true});
+    return {...actual,...patch};
+   });
+   if(fields.includes("schedule")||!scheduleDirty){scheduleBase.current=merged.schedule;setS(merged);editingSchedule.current=false;}
+   else setS({...merged,schedule:s.schedule});
+   setMsg(text);haptic("success");return true;
+  }catch(e){setMsg(e instanceof Error&&e.message==="STORE_SETTINGS_CONFLICT"?"Outra alteração foi publicada. Confira a configuração atual; suas edições foram preservadas.":"Falha ao salvar funcionamento.");haptic("error");return false}
+  finally{saveLock.current=false;setBusy(false)}
+ };
  const mode=async(m:StoreMode)=>{
-  if(m===s.mode)return;
+  if(m===s.mode||busy||storeError||!ready)return;
   if(scheduleDirty){
    const approved=await confirm({title:"Horários ainda não salvos",message:"Ao mudar o modo, suas alterações de horários também serão salvas. Deseja continuar?",tone:"warning",confirmLabel:"Salvar tudo e continuar"});
    if(!approved)return;
@@ -71,29 +90,30 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
    });
    if(!approved)return;
   }
-  void save({...s,mode:m},m==="auto"?"Modo automático ativado.":m==="force_open"?"Loja forçada como aberta.":m==="test_open"?"Manutenção ativada. Agendamentos bloqueados; somente testes imediatos autorizados.":m==="platforms_pickup_only"?"Modo Plataformas ativado. Site somente retirada; entregas pelas plataformas.":"Loja forçada como fechada.");
+  void save({...s,mode:m},m==="auto"?"Modo automático ativado.":m==="force_open"?"Loja forçada como aberta.":m==="test_open"?"Manutenção ativada. Agendamentos bloqueados; somente testes imediatos autorizados.":m==="platforms_pickup_only"?"Modo Plataformas ativado. Site somente retirada; entregas pelas plataformas.":"Loja forçada como fechada.",scheduleDirty?["mode","schedule"]:["mode"]);
  };
  const[testEmail,setTestEmail]=useState("");
  // R58: o feedback global nao fica preso no container transformado da pagina.
- useEffect(()=>{if(!msg)return;showFeedback({tone:/falha|erro|inválid|não foi possível/i.test(msg)?"error":"success",title:"Funcionamento da loja",message:msg,key:"dfl-store-operation"});setMsg("")},[msg,showFeedback]);
- const addTestEmail=()=>{const email=testEmail.trim().toLowerCase();if(!email||!email.includes("@"))return setMsg("Informe um e-mail válido.");if(s.testAllowedEmails.includes(email))return setMsg("Esse e-mail já está liberado.");setTestEmail("");void save({...s,testAllowedEmails:[...s.testAllowedEmails,email]},"E-mail liberado para teste.")};
- const removeTestEmail=(email:string)=>void save({...s,testAllowedEmails:s.testAllowedEmails.filter(x=>x!==email)},"E-mail removido do teste.");
- const addEx=()=>{if(!ex.date)return setMsg("Escolha a data.");if(!ex.closed&&(!ex.open||!ex.close))return setMsg("Informe abertura e fechamento.");void save({...s,exceptions:[...s.exceptions.filter(x=>x.date!==ex.date),ex].sort((a,b)=>a.date.localeCompare(b.date))},"Exceção salva.");setEx({date:"",closed:true,label:""})};
+ useEffect(()=>{if(!msg)return;showFeedback({tone:/falha|erro|inválid|não foi possível|outra alteração/i.test(msg)?"error":"success",title:"Funcionamento da loja",message:msg,key:"dfl-store-operation"});setMsg("")},[msg,showFeedback]);
+ const addTestEmail=()=>{const email=testEmail.trim().toLowerCase();if(!email||!email.includes("@"))return setMsg("Informe um e-mail válido.");if(s.testAllowedEmails.includes(email))return setMsg("Esse e-mail já está liberado.");setTestEmail("");void save({...s,testAllowedEmails:[...s.testAllowedEmails,email]},"E-mail liberado para teste.",["testAllowedEmails"])};
+ const removeTestEmail=(email:string)=>void save({...s,testAllowedEmails:s.testAllowedEmails.filter(x=>x!==email)},"E-mail removido do teste.",["testAllowedEmails"]);
+ const addEx=()=>{if(!ex.date)return setMsg("Escolha a data.");if(!ex.closed&&(!ex.open||!ex.close))return setMsg("Informe abertura e fechamento.");void save({...s,exceptions:[...s.exceptions.filter(x=>x.date!==ex.date),ex].sort((a,b)=>a.date.localeCompare(b.date))},"Exceção salva.",["exceptions"]).then(ok=>{if(ok)setEx({date:"",closed:true,label:""})})};
  if(!ready)return<div className={styles.state}>Carregando funcionamento...</div>;
  return<section className={styles.root}>
-  {scheduleDirty && <div className={styles.r35DirtyNotice} role="status"><div><strong>Horários alterados, mas ainda não salvos</strong><small>O funcionamento público continua usando a agenda publicada. Salve a agenda ou descarte as edições.</small></div><button type="button" disabled={busy} onClick={()=>{setS(liveSettings);editingSchedule.current=false;setMsg("Edições locais descartadas. A configuração publicada não mudou.");haptic("step")}}>Descartar edições</button></div>}
+  {storeError&&<div className={styles.state} role="status">{storeError} As alterações locais foram mantidas; publicação indisponível até confirmar a configuração.</div>}
+  {scheduleDirty && <div className={styles.r35DirtyNotice} role="status"><div><strong>Horários alterados, mas ainda não salvos</strong><small>O funcionamento público continua usando a agenda publicada. Salve a agenda ou descarte as edições.</small></div><button type="button" disabled={busy} onClick={()=>{scheduleBase.current=liveSettings.schedule;setS(liveSettings);editingSchedule.current=false;setMsg("Edições locais descartadas. A configuração publicada não mudou.");haptic("step")}}>Descartar edições</button></div>}
   {/* DFL-R93-OPERACAO-MACRO — situacao operacional sem leitura extra do Firebase. */}
   <div className={styles.r93OpPulse} aria-label="Resumo operacional">
-    <div><small>SITUACAO PUBLICADA</small><strong>{current.isOpen ? "Aceitando pedidos conforme a operacao" : "Loja indisponivel para pedidos imediatos"}</strong></div>
+    <div><small>SITUACAO PUBLICADA</small><strong>{storeError?"Situação não confirmada":current.isOpen ? "Aceitando pedidos conforme a operacao" : "Loja indisponivel para pedidos imediatos"}</strong></div>
     <div><small>MODO DA LOJA</small><strong>{s.mode === "auto" ? "Automatico" : s.mode === "force_open" ? "Abertura manual" : s.mode === "force_closed" ? "Fechamento manual" : s.mode === "platforms_pickup_only" ? "Modo Plataformas" : "Teste controlado"}</strong></div>
     <div><small>AGENDA</small><strong>{scheduleDirty ? "Alteracoes nao salvas" : "Sem edicoes pendentes"}</strong></div>
   </div>
   {/* DFL-R95-MACRO: confianca operacional, sem alterar modo ou agenda. */}
   <div className={styles.r95CloudNotice} role="note"><strong>Estado publicado na nuvem</strong><span>O painel abaixo reflete o funcionamento efetivo. Alterações de horário só entram em vigor depois de salvar.</span></div>
-  <div className={styles.current} data-open={current.isOpen}><div><span>ESTADO EFETIVO</span><strong>{current.isOpen?"Loja aberta":"Loja fechada"}</strong><small>{current.message}</small></div><b>{current.source==="manual"?"MANUAL":current.source==="exception"?"EXCEÇÃO":"AUTOMÁTICO"}</b></div>
+  <div className={styles.current} data-open={current.isOpen}><div><span>ESTADO EFETIVO</span><strong>{storeError?"Estado não confirmado":current.isOpen?"Loja aberta":"Loja fechada"}</strong><small>{current.message}</small></div><b>{current.source==="manual"?"MANUAL":current.source==="exception"?"EXCEÇÃO":"AUTOMÁTICO"}</b></div>
   <div className={styles.block}><header><div><span>CONTROLE</span><strong>Modo de funcionamento</strong></div><p>O modo manual tem prioridade sobre a agenda.</p></header><div className={styles.modes}>
    {([["auto","Automático","Segue os horários",Bot],["force_open","Forçar aberto","Ignora a agenda",DoorOpen],["force_closed","Forçar fechado","Fecha temporariamente",DoorClosed],["test_open","Manutenção","Somente testes autorizados",FlaskConical],["platforms_pickup_only","Modo Plataformas","Site só retirada · segue a agenda",ShoppingBag]]as const).map(([m,t,c,Icon])=><button key={m} data-active={s.mode===m} disabled={busy} onClick={()=>{haptic("step");void mode(m)}}><i><Icon size={17}/></i><span><strong>{t}</strong><small>{c}</small></span></button>)}
-  </div>{s.mode==="platforms_pickup_only"&&<div className={styles.testAccess}><strong>Retirada no Site · entrega nas plataformas</strong><p>A agenda continua válida. Pedidos imediatos e agendados no Site serão exclusivamente para retirada. Para voltar a oferecer entrega própria, selecione Automático.</p><div className={styles.platformBot}><div className={styles.platformBotHead}><MessageCircle size={21}/><div><strong>Assistente de atendimento</strong><small>WhatsApp · Modo Plataformas e horário de funcionamento</small></div><button type="button" role="switch" aria-label="Resposta automática do Modo Plataformas" aria-checked={s.platformReplyEnabled!==false} disabled={busy} data-on={s.platformReplyEnabled!==false} onClick={()=>void save({...s,platformReplyEnabled:s.platformReplyEnabled===false},"Preferência de resposta automática salva.")}><i/></button></div><p>Responde apenas dentro da agenda cadastrada, inclusive exceções. Envia os links uma vez por cliente a cada expediente, se você ainda não respondeu.</p><AdminChoiceSelect label="Tempo antes de responder" value={String(s.platformReplyDelaySeconds??10) as "0"|"10"|"30"} disabled={busy||s.platformReplyEnabled===false} options={[{value:"0",label:"Imediatamente"},{value:"10",label:"10 segundos (recomendado)"},{value:"30",label:"30 segundos"}]} onChange={(v:"0"|"10"|"30")=>void save({...s,platformReplyDelaySeconds:Number(v) as 0|10|30},"Tempo de resposta atualizado.")}/><small className={styles.platformBotSafety}><ShieldCheck size={15}/> Sem duplicação · cancela após resposta humana · sem prévia de links</small><small>Preferência publicada; o envio depende da conexão certificada do WhatsApp.</small></div></div>}{s.mode==="test_open"&&<div className={styles.testAccess}>
+  </div>{s.mode==="platforms_pickup_only"&&<div className={styles.testAccess}><strong>Retirada no Site · entrega nas plataformas</strong><p>A agenda continua válida. Pedidos imediatos e agendados no Site serão exclusivamente para retirada. Para voltar a oferecer entrega própria, selecione Automático.</p><div className={styles.platformBot}><div className={styles.platformBotHead}><MessageCircle size={21}/><div><strong>Assistente de atendimento</strong><small>WhatsApp · Modo Plataformas e horário de funcionamento</small></div><button type="button" role="switch" aria-label="Resposta automática do Modo Plataformas" aria-checked={s.platformReplyEnabled!==false} disabled={busy} data-on={s.platformReplyEnabled!==false} onClick={()=>void save({...s,platformReplyEnabled:s.platformReplyEnabled===false},"Preferência de resposta automática salva.",["platformReplyEnabled"])}><i/></button></div><p>Responde apenas dentro da agenda cadastrada, inclusive exceções. Envia os links uma vez por cliente a cada expediente, se você ainda não respondeu.</p><AdminChoiceSelect label="Tempo antes de responder" value={String(s.platformReplyDelaySeconds??10) as "0"|"10"|"30"} disabled={busy||s.platformReplyEnabled===false} options={[{value:"0",label:"Imediatamente"},{value:"10",label:"10 segundos (recomendado)"},{value:"30",label:"30 segundos"}]} onChange={(v:"0"|"10"|"30")=>void save({...s,platformReplyDelaySeconds:Number(v) as 0|10|30},"Tempo de resposta atualizado.",["platformReplyDelaySeconds"])}/><small className={styles.platformBotSafety}><ShieldCheck size={15}/> Sem duplicação · cancela após resposta humana · sem prévia de links</small><small>Preferência publicada; o envio depende da conexão certificada do WhatsApp.</small></div></div>}{s.mode==="test_open"&&<div className={styles.testAccess}>
    <div className={styles.testTitle}>E-mails liberados para pedido imediato</div>
    <div className={styles.testForm}><input type="email" value={testEmail} onChange={e=>setTestEmail(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addTestEmail()}}} placeholder="email@exemplo.com" className={styles.testInput}/><button disabled={busy} onClick={addTestEmail} className={styles.testAdd}>Liberar</button></div>
    <div className={styles.testList}>{s.testAllowedEmails.length?s.testAllowedEmails.map(email=><div key={email} className={styles.testRow}><span className={styles.testEmail}>{email}</span><button disabled={busy} onClick={()=>removeTestEmail(email)} className={styles.testRemove}>Remover</button></div>):<small>Nenhum e-mail liberado.</small>}</div>
@@ -135,12 +155,12 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
   <div className={styles.block}><header><div><span>AGENDA SEMANAL</span><strong>Dias e horários</strong></div><p>Horário de Brasília.</p></header>{scheduleDirty&&<p className={styles.scheduleNotice} role="status">Você tem horários editados que ainda não foram publicados.</p>}<div className={styles.week}>{DAYS.map(({key,label})=>{const d=s.schedule[key];return<div className={styles.day} data-enabled={d.enabled} key={key}>
    <label className={styles.toggle}><input type="checkbox" checked={d.enabled} onChange={e=>{editingSchedule.current=true;setS({...s,schedule:{...s.schedule,[key]:{...d,enabled:e.target.checked}}})}}/><strong>{label}</strong><b>{d.enabled?"Aberto":"Fechado"}</b></label>
    {d.enabled&&<div className={styles.times}><label>Abre<input type="time" value={d.open} onChange={e=>{editingSchedule.current=true;setS({...s,schedule:{...s.schedule,[key]:{...d,open:e.target.value}}})}}/></label><label>Fecha<input type="time" value={d.close} onChange={e=>{editingSchedule.current=true;setS({...s,schedule:{...s.schedule,[key]:{...d,close:e.target.value}}})}}/></label></div>}
-  </div>})}</div><button className={styles.save} disabled={busy||!scheduleDirty} onClick={()=>void save(s,"Horários atualizados.")}>{busy?"Salvando...":scheduleDirty?<><Save size={15}/>Salvar horários</>:"Horários salvos"}</button></div>
+  </div>})}</div><button className={styles.save} disabled={busy||!!storeError||!scheduleDirty} onClick={()=>void save(s,"Horários atualizados.",["schedule"])}>{busy?"Salvando...":scheduleDirty?<><Save size={15}/>Salvar horários</>:"Horários salvos"}</button></div>
   <div className={styles.block}><header><div><span>EXCEÇÕES</span><strong>Feriados e dias especiais</strong></div><p>A exceção vence a agenda daquele dia.</p></header><div className={styles.exform}>
    <label>Data<input type="date" value={ex.date} onChange={e=>setEx({...ex,date:e.target.value})}/></label><label className={styles.closed}><input type="checkbox" checked={ex.closed} onChange={e=>setEx({...ex,closed:e.target.checked,...(!e.target.checked?{open:ex.open||"18:00",close:ex.close||"23:00"}:{})})}/>Fechado o dia todo</label>
    {!ex.closed&&<><label>Abre<input type="time" value={ex.open??"18:00"} onChange={e=>setEx({...ex,open:e.target.value})}/></label><label>Fecha<input type="time" value={ex.close??"23:00"} onChange={e=>setEx({...ex,close:e.target.value})}/></label></>}
    <label className={styles.note}>Observação<input value={ex.label??""} onChange={e=>setEx({...ex,label:e.target.value})} placeholder="Ex.: feriado"/></label><button disabled={busy} onClick={addEx}><Plus size={15}/>Adicionar</button>
-  </div>{s.exceptions.length>0&&<div className={styles.exceptions}>{s.exceptions.map(x=><div key={x.date}><span><strong>{x.date.split("-").reverse().join("/")}</strong><small>{x.label||"Exceção"}</small></span><b>{x.closed?"FECHADO":`${x.open}–${x.close}`}</b><button onClick={()=>void save({...s,exceptions:s.exceptions.filter(y=>y.date!==x.date)},"Exceção removida.")}><Trash2 size={14}/></button></div>)}</div>}</div>
+  </div>{s.exceptions.length>0&&<div className={styles.exceptions}>{s.exceptions.map(x=><div key={x.date}><span><strong>{x.date.split("-").reverse().join("/")}</strong><small>{x.label||"Exceção"}</small></span><b>{x.closed?"FECHADO":`${x.open}–${x.close}`}</b><button onClick={()=>void save({...s,exceptions:s.exceptions.filter(y=>y.date!==x.date)},"Exceção removida.",["exceptions"])}><Trash2 size={14}/></button></div>)}</div>}</div>
 
  </section>}
 // DFL-R35-OPERATION-DRAFT

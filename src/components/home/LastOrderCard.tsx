@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
-import { availableAddonsForProduct } from "@/lib/catalog";
+import {planOrderRepeat,repeatPlanDescription,cartSignature} from "@/lib/orderRepeatPlan";
 import { getOrderItems, normalizeText } from "@/lib/orderCompat";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { useLastCustomerOrder } from "@/hooks/useLastCustomerOrder";
@@ -26,10 +26,11 @@ const normalize = (value: unknown) =>
     .toLowerCase()
     .trim();
 
-export function LastOrderCard() {
+export function LastOrderCard(){const user=useAuthStore(s=>s.currentUser);return <LastOrderScoped key={user?.uid??"guest"}/>}
+function LastOrderScoped() {
   const user = useAuthStore((state) => state.currentUser);
   const openModal = useUIStore((state) => state.openModal);
-  const { addItem, clearCart } = useCartStore();
+  const { replaceItems } = useCartStore();
   const cartItems = useCartStore((state) => state.items);
   const [repeatError, setRepeatError] = useState("");
   const [repeatConfirmation, setRepeatConfirmation] = useState<{ message: string; proceed: () => void } | null>(null); // DFL-R56-REPEAT-DIALOG
@@ -44,6 +45,7 @@ export function LastOrderCard() {
   );
 
   const { products, addons } = useCatalog();
+  const catalogRef=useRef({products,addons});catalogRef.current={products,addons};
 
   const data = useMemo(() => {
     if (!order) return null;
@@ -137,67 +139,18 @@ export function LastOrderCard() {
 
   const repeatLastOrder = () => {
     setRepeatError("");
-    const previous = getOrderItems(order);
-    const resolved = previous.flatMap((item) => {
-      const product = products.find((candidate) => candidate.id === item.id) ?? products.find((candidate) => normalizeText(candidate.name) === normalizeText(item.name));
-      if (!product || product.disponivel === false) return [];
-      const allowed = availableAddonsForProduct(product, addons);
-      const selected = item.selectedAddons.flatMap((oldAddon) => {
-        const addon = allowed.find((candidate) => candidate.id === oldAddon.id) ?? allowed.find((candidate) => normalizeText(candidate.name) === normalizeText(oldAddon.name));
-        return addon ? [addon] : [];
-      });
-      return [{ item, product, selected }];
-    });
-    if (!resolved.length) {
-      haptic("error");
-      setRepeatError("Esse pedido usa itens que não estão disponíveis agora. Abra os detalhes para escolher novamente.");
-      return;
-    }
-
-    const changedItems = previous.length - resolved.length;
-    const changedAddons = resolved.reduce(
-      (sum, entry) =>
-        sum + Math.max(0, entry.item.selectedAddons.length - entry.selected.length),
-      0,
-    );
-
-    // V84 R1: confirmacao explicita de pedido parcial
-    // Nunca substitua o carrinho sem consentimento quando o pedido antigo mudou.
-    if (changedItems > 0 || changedAddons > 0 || cartItems.length > 0) {
-      const parts = [
-        changedItems > 0
-          ? `${changedItems} produto(s) indisponível(is)`
-          : "",
-        changedAddons > 0
-          ? `${changedAddons} adicional(is) indisponível(is)`
-          : "",
-        cartItems.length > 0 ? `seu carrinho atual contém ${cartItems.length} item(ns)` : "",
-      ].filter(Boolean);
-      setRepeatConfirmation({
-        message: `Antes de repetir: ${parts.join(" e ")}. Vamos usar somente itens disponíveis. Você poderá revisar antes de finalizar.`,
-        proceed: () => {
-          const latest = useCartStore.getState().items;
-          if (latest.length !== cartItems.length || latest.some((entry,index) => entry.cartId !== cartItems[index]?.cartId)) {
-            setRepeatError("O carrinho mudou enquanto você conferia. Toque em Pedir novamente para revisar.");
-            setRepeatConfirmation(null);
-            return;
-          }
-          clearCart();
-          resolved.forEach(({item, product, selected}) => addItem(product,item.quantity,selected,item.observation));
-          setRepeatConfirmation(null);
-          haptic("restore");
-          openModal("cart");
-        },
-      });
-      return;
-    }
-
-    clearCart();
-    resolved.forEach(({ item, product, selected }) =>
-      addItem(product, item.quantity, selected, item.observation)
-    );
-    haptic("restore");
-    openModal("cart");
+    const plan=planOrderRepeat(order,products,addons);
+    if(!plan.items.length){haptic("error");setRepeatError("Esse pedido usa itens que não estão disponíveis agora. Abra os detalhes para escolher novamente.");return;}
+    const initialCart=cartSignature(useCartStore.getState().items);
+    // V84 R1: explicit preview when content changed or replacing an existing cart.
+    const proceed=()=>{
+      if(useAuthStore.getState().currentUser?.uid!==user.uid)return;
+      const latest=planOrderRepeat(order,catalogRef.current.products,catalogRef.current.addons);
+      if(latest.signature!==plan.signature||cartSignature(useCartStore.getState().items)!==initialCart){setRepeatError("O cardápio ou o carrinho mudou. Toque em Pedir novamente para revisar.");setRepeatConfirmation(null);return;}
+      replaceItems(latest.items);setRepeatConfirmation(null);haptic("restore");openModal("cart");
+    };
+    if(plan.omitted.length||plan.changed.length||cartItems.length > 0){setRepeatConfirmation({message:repeatPlanDescription(plan,cartItems.length),proceed});return;}
+    proceed();
   };
 
   return (

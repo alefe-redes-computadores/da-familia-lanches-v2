@@ -75,6 +75,11 @@ function alarmCandidate(order: AdminOrder): AdminAlarmCandidate {
 export function useAdminOrders(currentUser: User | null, admins: string[]) {
   const [pedidos, setPedidos] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmedUid, setConfirmedUid] = useState<string | null>(null);
+  const [activeError, setActiveError] = useState<string | null>(null);
+  const [retryVersion, setRetryVersion] = useState(0);
+  const alarmOwnerRef = useRef<string | null>(null);
+  const retryActive = useCallback(() => setRetryVersion(v=>v+1), []);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyHasMore, setHistoryHasMore] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -276,14 +281,22 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
     const email = currentUser?.email;
 
     if (!email || !admins.includes(email)) {
+      setConfirmedUid(null);
       setLoading(false);
       return;
     }
 
+    setConfirmedUid(null);
+    setActiveError(null);
     cancelledRef.current = false;
     initializedRef.current = false;
-    alertedPendingIdsRef.current = new Set();
-    acknowledgedPendingIdsRef.current = new Set();
+    if(alarmOwnerRef.current!==currentUser.uid){
+      alarmOwnerRef.current=currentUser.uid;
+      alertedPendingIdsRef.current = new Set();
+      acknowledgedPendingIdsRef.current = new Set();
+      setPedidos([]);
+      silenceAlarm();
+    }
     knownActiveStatusRef.current = new Map();
     authoritativeOrdersRef.current = new Map();
     realtimeOrdersRef.current = new Map();
@@ -295,6 +308,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
 
     let subscriptionActive = true;
     let serverSnapshotSeen = false;
+    let listenerFailed = false;
     const bootstrap = async () => {
       try {
         const token = await currentUser.getIdToken();
@@ -303,6 +317,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
             Authorization: `Bearer ${token}`,
           },
           cache: "no-store",
+          signal: AbortSignal.timeout(12000),
         });
 
         if (!response.ok) {
@@ -317,11 +332,8 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
           historyCatalog?: AdminOrder[];
         };
 
-        if (
-          !subscriptionActive || cancelledRef.current ||
-          !payload.ok ||
-          !Array.isArray(payload.orders)
-        ) return;
+        if (!subscriptionActive || cancelledRef.current) return;
+        if (!payload.ok || !Array.isArray(payload.orders)) throw new Error('ADMIN_ORDERS_INVALID');
 
         authoritativeOrdersRef.current = new Map(
           payload.orders.filter(order => !serverSnapshotSeen || !ACTIVE_CANONICAL.has(normalizarStatus(order.status))).map((order) => [String(order.id), order]),
@@ -354,6 +366,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
         }
         initializedRef.current = true;
         publish();
+        if(!listenerFailed){setConfirmedUid(currentUser.uid);setActiveError(null);}
         setLoading(false);
       } catch (error) {
         console.error(
@@ -361,7 +374,10 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
           error,
         );
 
-        if (subscriptionActive && !cancelledRef.current) setLoading(false);
+        if (subscriptionActive && !cancelledRef.current) {
+          if(!serverSnapshotSeen){setConfirmedUid(null);setActiveError('Não foi possível confirmar os pedidos.');}
+          setLoading(false);
+        }
       }
     };
 
@@ -382,7 +398,10 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       { includeMetadataChanges: true },
       (snapshot) => {
         // Cache parcial ou gravação pendente não pode substituir a fila confirmada.
-        if (!subscriptionActive || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        if (!subscriptionActive) return;
+        if(snapshot.metadata.fromCache){setConfirmedUid(null);setActiveError('Aguardando conexão para confirmar os pedidos.');return;}
+        if(snapshot.metadata.hasPendingWrites)return;
+        listenerFailed=false;
         serverSnapshotSeen = true;
         recordFirestoreReadEstimate(
           "admin.orders.active",
@@ -453,9 +472,16 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
         initializedRef.current = true;
 
         publish();
+        setConfirmedUid(currentUser.uid);
+        setActiveError(null);
         setLoading(false);
       },
       (error) => {
+        if(!subscriptionActive)return;
+        listenerFailed=true;
+        setConfirmedUid(null);
+        setActiveError("Não foi possível atualizar a operação.");
+        setLoading(false);
         console.error("[admin/orders] realtime ativo", error);
       },
     );
@@ -493,7 +519,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       window.removeEventListener("dfl:admin-push-foreground", onForegroundPush);
       unsubscribe();
     };
-  }, [currentUser, admins, publish, raiseAdminAlarm]);
+  }, [currentUser, admins, publish, raiseAdminAlarm, silenceAlarm, retryVersion]);
 
   const refreshHistory = useCallback(async () => {
     if (!currentUser || cancelledRef.current || historyBusyRef.current) return;
@@ -578,8 +604,11 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   },[currentUser,publish]);
 
   return {
-    pedidos,
+    pedidos: alarmOwnerRef.current===currentUser?.uid?pedidos:[],
     loading,
+    activeConfirmed: Boolean(currentUser && confirmedUid===currentUser.uid),
+    activeError,
+    retryActive,
     historyLoading,
     historyHasMore,
     historyError,

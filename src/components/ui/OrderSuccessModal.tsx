@@ -21,6 +21,7 @@ type SuccessData = {
   paymentMethod?: "pix" | "cartao" | "dinheiro";
   pixKey?: string;
   cartPreserved?: boolean;
+  localReceiptUnavailable?: boolean;
   rescueMessage?: string;
 };
 
@@ -240,7 +241,7 @@ export function OrderSuccessModal() {
           Acompanhar meu pedido
         </button>
 
-        {currentUser&&data.orderId&&data.deliveryMode==="pickup"&&<CustomerPushPreference key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId}/>}
+        {currentUser&&data.orderId&&data.deliveryMode==="pickup"&&<CustomerPushPreference key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId} tone="light"/>}
 
         {data.whatsappUrl && !isPix && (
           <button
@@ -253,6 +254,7 @@ export function OrderSuccessModal() {
           </button>
         )}
 
+        {data.localReceiptUnavailable&&<div className={styles.cartDecision} role="status"><strong>Guarde a referência {ref}</strong><p>O pedido foi registrado, mas o comprovante não pôde ser salvo neste aparelho. Sua tentativa foi mantida. Confira antes de fazer outro pedido.</p></div>}
         {data.cartPreserved &&
           !cartCleared && (
             <section className={styles.cartDecision}>

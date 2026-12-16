@@ -18,7 +18,11 @@ function start() {
   if (stop) return;
   stop = onSnapshot(
     doc(db, "settings", "loja"),
+    {includeMetadataChanges:true},
     (snapshot) => {
+      if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites||!snapshot.exists()){
+        state={...state,ready:true,error:"Funcionamento ainda não confirmado na nuvem."};emit();return;
+      }
       recordFirestoreReadEstimate("admin.settings.loja", snapshot.exists() ? 1 : 0);
       state = {
         settings: snapshot.exists() ? normalizeStoreSettings(snapshot.data()) : DEFAULT_STORE_SETTINGS,
@@ -49,6 +53,7 @@ function subscribe(listener: (value: State) => void) {
       if (refs > 0) return;
       stop?.();
       stop = undefined;
+      state={...state,ready:false,error:"Funcionamento ainda não confirmado na nuvem."};
       cleanupTimer = undefined;
     }, 90_000);
   };

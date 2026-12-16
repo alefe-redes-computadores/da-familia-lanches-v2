@@ -72,12 +72,14 @@ export function TrackingExperience(){
   const epoch = useRef(0);
   const closing = useRef(false);
   const closingRequest = useRef(false);
+  const statusRequest=useRef<AbortController|null>(null);
   const check=useCallback(async()=>{
-    if(initializing.current || closing.current) return;
+    if(initializing.current || closing.current || statusRequest.current) return;
     const currentEpoch = ++epoch.current;
     if(document.visibilityState!=='visible'||!navigator.onLine){setState(null);setPhase('offline');return;}
+    const controller=new AbortController();statusRequest.current=controller;const timeout=window.setTimeout(()=>controller.abort(),8000);
     try{
-      const response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin'});
+      const response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
       if(currentEpoch !== epoch.current) return;
       if(!response.ok){setState(null);setPhase(response.status===401||response.status===404?(noTokenAtEntry.current&&!hasOpenedSession.current?'no-link':'denied'):'offline');return;}
       const data: State = await response.json();
@@ -85,7 +87,7 @@ export function TrackingExperience(){
       if(data.contract!=='dfl.tracking.public'||data.version!==1){setState(null);setPhase('offline');return;}
       hasOpenedSession.current=true;
       setState(data);setPhase('ready');
-    }catch{if(currentEpoch===epoch.current){setState(null);setPhase('offline')}}
+    }catch{if(currentEpoch===epoch.current){setState(null);setPhase('offline')}}finally{window.clearTimeout(timeout);if(statusRequest.current===controller)statusRequest.current=null;}
   },[]);
   useEffect(()=>{
     let cancelled=false;
@@ -100,7 +102,7 @@ export function TrackingExperience(){
         if(cancelled)return;
         if(!/^[A-Za-z0-9_-]{43}$/.test(token)){setPhase('denied');return;}
         try{
-          const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({token})});
+          const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),body:JSON.stringify({token})});
           if(!result.ok){if(!cancelled){setState(null);setPhase('denied')}return;}
         }catch{if(!cancelled){setState(null);setPhase('offline')}return;}
       }
@@ -111,20 +113,20 @@ export function TrackingExperience(){
     return()=>{cancelled=true};
   },[check]);
   useEffect(()=>{
-    const visible=()=>{if(closing.current)return;if(document.visibilityState==='visible')void check();else{epoch.current++;setState(null);setPhase('loading')}};
-    const online=()=>{void check()};
+    const visible=()=>{if(closing.current)return;if(document.visibilityState==='visible')void check();else{epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('loading')}};
+    const online=()=>{if(closing.current)return;if(!navigator.onLine){epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('offline');return;}void check()};
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)void check()},30000);
     document.addEventListener('visibilitychange',visible);window.addEventListener('online',online);window.addEventListener('offline',online);
-    const pageshow=()=>{if(closing.current)return;epoch.current++;setState(null);setPhase('loading');void check()};
+    const pageshow=()=>{if(closing.current)return;epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('loading');void check()};
     window.addEventListener('pageshow',pageshow);
-    return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',online);window.removeEventListener('offline',online);window.removeEventListener('pageshow',pageshow)};
+    return()=>{epoch.current++;statusRequest.current?.abort();statusRequest.current=null;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',online);window.removeEventListener('offline',online);window.removeEventListener('pageshow',pageshow)};
   },[check]);
   const refresh=async()=>{if(busy)return;setBusy(true);await check();setBusy(false)};
   const close=async()=>{
     if(closingRequest.current)return;
     closingRequest.current=true;
     closing.current=true;
-    epoch.current++;
+    epoch.current++;statusRequest.current?.abort();statusRequest.current=null;
     setState(null);setPhase('loading');
     try{
       const response=await fetch('/acompanhar/api/session/revoke',{

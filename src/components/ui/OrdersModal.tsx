@@ -1,6 +1,6 @@
 "use client";
 import { CustomerPushPreference } from "@/components/home/CustomerPushPreference";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ShoppingBag, ChefHat, PackageCheck, Bike, Clock3, CheckCircle2, XCircle } from "lucide-react";
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
@@ -8,8 +8,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useCustomerOrders, type CustomerOrder } from "@/hooks/useCustomerOrders";
-import { availableAddonsForProduct } from "@/lib/catalog";
-import { inspectProductSelections } from "@/lib/catalogModifierGroups";
+import {planOrderRepeat,repeatPlanDescription,cartSignature} from "@/lib/orderRepeatPlan";
 import { getOrderItems, normalizeText, orderDateToDate, normalizePaymentMethod } from "@/lib/orderCompat";
 import { formatarData, normalizarStatus } from "@/lib/orderUtils";
 import { nextCustomerMessage, statusDescription, statusReached, statusTitle, timelineSteps } from "@/lib/orderStatus";
@@ -42,11 +41,18 @@ function publicOrderSummary(order:CustomerOrder){
 }
 
 export function OrdersModal(){
- const {closeModal,openModal,modalData}=useUIStore(); const {currentUser}=useAuthStore(); const {addItem,clearCart}=useCartStore(); const {products,addons}=useCatalog();
+ const user=useAuthStore(s=>s.currentUser),loading=useAuthStore(s=>s.loading),close=useUIStore(s=>s.closeModal);
+ if(loading)return <ModalBase title="Meus pedidos" onClose={close}><div className={styles.body} role="status">Conferindo sua sessão…</div></ModalBase>;
+ return <OrdersScoped key={user?.uid??"guest"}/>;
+}
+function OrdersScoped(){
+ const {closeModal,openModal,modalData}=useUIStore(); const {currentUser}=useAuthStore(); const {items:cartItems,replaceItems}=useCartStore(); const {products,addons}=useCatalog();
  const modalTarget=(modalData&&typeof modalData==="object"&&!Array.isArray(modalData)?modalData:null) as {orderId?:string;tab?:"active"|"history"}|null;
- const {orders,activeOrders,pastOrders,loading,error,historyLoading,historyReady,hasMore,loadMore,activeStale,lastConfirmedAt,retry}=useCustomerOrders(currentUser); const [guestOrders,setGuestOrders]=useState<GuestOrderMemory[]>([]); const [notice,setNotice]=useState(""); const [repeatTarget,setRepeatTarget]=useState<string|null>(null); const [tab,setTab]=useState<"active"|"history">("active"); const [scheduleTarget,setScheduleTarget]=useState<string|null>(null); const [scheduleSlots,setScheduleSlots]=useState<OrderScheduleSlot[]>([]); const [scheduleBusy,setScheduleBusy]=useState(false); const [cancelTarget,setCancelTarget]=useState<string|null>(null); // DFL-R57-CANCEL-DIALOG
+ const {orders,activeOrders,pastOrders,loading,error,historyLoading,historyReady,hasMore,loadMore,activeStale,lastConfirmedAt,retry}=useCustomerOrders(currentUser); const [guestOrders,setGuestOrders]=useState<GuestOrderMemory[]>([]); const [notice,setNotice]=useState(""); const [repeatTarget,setRepeatTarget]=useState<{id:string;cart:string;plan:string}|null>(null); const [tab,setTab]=useState<"active"|"history">("active"); const [scheduleTarget,setScheduleTarget]=useState<string|null>(null); const [scheduleSlots,setScheduleSlots]=useState<OrderScheduleSlot[]>([]); const [scheduleBusy,setScheduleBusy]=useState(false); const [cancelTarget,setCancelTarget]=useState<string|null>(null); // DFL-R57-CANCEL-DIALOG
  const visible=useMemo(()=>tab==="active"?activeOrders:pastOrders,[activeOrders,pastOrders,tab]);
  const [routeNow,setRouteNow]=useState(()=>Date.now());
+ const [guestRefreshFailed,setGuestRefreshFailed]=useState(false);
+ const guestRetry=useRef<()=>void>(()=>{});
  useEffect(()=>{if(!currentUser||!activeOrders.length)return;const update=()=>{if(document.visibilityState==="visible")setRouteNow(Date.now())};update();const timer=window.setInterval(update,30000);document.addEventListener("visibilitychange",update);return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",update)}},[currentUser,activeOrders.length]);
  useEffect(()=>{if(modalTarget?.tab)setTab(modalTarget.tab)},[modalTarget?.tab]);
  useEffect(()=>{const sync=()=>setGuestOrders(readGuestOrders());sync();window.addEventListener("dfl:guest-continuity",sync);return()=>window.removeEventListener("dfl:guest-continuity",sync)},[]);
@@ -75,13 +81,14 @@ export function OrdersModal(){
              body:JSON.stringify({orderId:order.id,trackingKey:order.trackingKey}),
              signal:controller.signal,cache:"no-store"
            });
-           if(!response.ok)return;
+           if(!response.ok)throw Error("STATUS_NOT_CONFIRMED");
            const data=await response.json() as {ok?:boolean;status?:string;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean};
-           if(alive&&data.ok&&typeof data.status==="string")updateGuestOrderStatus(order.id,data.status,{cancelPublicMessage:data.cancelPublicMessage,deliveryTrackingEvent:data.deliveryTrackingEvent,pixConfirmed:data.pixConfirmed});
+           if(!data.ok||typeof data.status!=="string")throw Error("STATUS_NOT_CONFIRMED");
+           if(alive&&!updateGuestOrderStatus(order.id,data.status,{cancelPublicMessage:data.cancelPublicMessage,deliveryTrackingEvent:data.deliveryTrackingEvent,pixConfirmed:data.pixConfirmed}))throw Error("LOCAL_STATUS_NOT_CONFIRMED");
          } finally {window.clearTimeout(timer)}
        }));
        // Falhas de rede não substituem status conhecido nem marcam pedido como entregue.
-       void outcomes;
+       if(alive)setGuestRefreshFailed(outcomes.some(o=>o.status==="rejected"));
      } finally {working=false}
    };
    let timer: number | undefined;
@@ -90,7 +97,7 @@ export function OrdersModal(){
      if(timer!==undefined||document.visibilityState!=="visible"||navigator.onLine===false)return;
      timer=window.setInterval(()=>{void refresh()},90000);
    };
-   void refresh();startPolling();
+   guestRetry.current=()=>{void refresh()};void refresh();startPolling();
    const onResume=()=>{
      if(document.visibilityState!=="visible"||navigator.onLine===false){stopPolling();return;}
      startPolling();void refresh();
@@ -98,26 +105,25 @@ export function OrdersModal(){
    window.addEventListener("online",onResume);
    window.addEventListener("offline",onResume);
    document.addEventListener("visibilitychange",onResume);
-   return()=>{alive=false;stopPolling();window.removeEventListener("online",onResume);window.removeEventListener("offline",onResume);document.removeEventListener("visibilitychange",onResume)};
+   return()=>{alive=false;guestRetry.current=()=>{};stopPolling();window.removeEventListener("online",onResume);window.removeEventListener("offline",onResume);document.removeEventListener("visibilitychange",onResume)};
  },[currentUser]);
- // R33: indice somente em memoria para repetir pedidos, preservando o primeiro produto por nome.
- const repeatIndex=useMemo(()=>{
-   const byId=new Map<string,(typeof products)[number]>();
-   const byName=new Map<string,(typeof products)[number]>();
-   for(const product of products){
-     byId.set(product.id,product);
-     const key=normalizeText(product.name);
-     if(!byName.has(key))byName.set(key,product);
-   }
-   return {byId,byName};
- },[products]);
- const repeat=(order:CustomerOrder)=>{const old=getOrderItems(order); if(!old.length){setNotice("Esse pedido antigo não possui itens reconhecíveis para repetir.");return;} const resolved=old.flatMap(item=>{const p=(item.id ? repeatIndex.byId.get(item.id) : undefined)??repeatIndex.byName.get(normalizeText(item.name)); if(!p||!p.disponivel)return[]; const allowedAddons=availableAddonsForProduct(p,addons); const resolvedAddons=item.selectedAddons.flatMap(a=>{const n=allowedAddons.find(x=>x.id===a.id)??allowedAddons.find(x=>normalizeText(x.name)===normalizeText(a.name));return n?[n]:[]});if(!inspectProductSelections(p,resolvedAddons.map(addon=>addon.id)).valid)return[];return[{item,product:p,addons:resolvedAddons}]}); if(!resolved.length){setNotice("Os produtos desse pedido não estão disponíveis no cardápio atual.");setRepeatTarget(null);return;} const skipped=old.length-resolved.length;clearCart();resolved.forEach(({item,product,addons})=>addItem(product,item.quantity,addons,item.observation));setNotice(skipped?`${skipped} ${skipped===1?"item não foi incluído":"itens não foram incluídos"} por indisponibilidade ou opções obrigatórias alteradas. Confira o restante com preços atuais.`:"");setRepeatTarget(null);closeModal();openModal("cart")};
+ const requestRepeat=(order:CustomerOrder)=>{
+  const plan=planOrderRepeat(order,products,addons);
+  if(!plan.items.length){setNotice("Os itens desse pedido não estão disponíveis no cardápio atual.");return;}
+  setRepeatTarget({id:order.id,cart:cartSignature(useCartStore.getState().items),plan:plan.signature});
+ };
+ const repeat=(order:CustomerOrder)=>{
+  if(!repeatTarget||repeatTarget.id!==order.id||useAuthStore.getState().currentUser?.uid!==currentUser?.uid)return;
+  const plan=planOrderRepeat(order,products,addons);
+  if(!plan.items.length||repeatTarget.plan!==plan.signature||repeatTarget.cart!==cartSignature(useCartStore.getState().items)){setNotice("O cardápio ou o carrinho mudou. Confira novamente antes de repetir.");setRepeatTarget(null);return;}
+  replaceItems(plan.items);setRepeatTarget(null);closeModal();openModal("cart");
+ };
  return <ModalBase title="Meus pedidos" onClose={closeModal}><div className={styles.body}>
    <TrackingLinkEntry />
    {currentUser&&<LinkedGuestOrders key={currentUser.uid} user={currentUser}/>}
    {error&&<div className={styles.error} role="alert">{error}<button type="button" onClick={retry}>Tentar novamente</button></div>}{currentUser&&activeStale&&!loading&&<div className={styles.notice} role="status">Mostrando apenas informações já confirmadas. {lastConfirmedAt?`Última consulta confirmada: ${new Date(lastConfirmedAt).toLocaleString("pt-BR")}.`:"Aguardando conexão com seus pedidos."}<button type="button" onClick={retry}>Atualizar</button></div>}{notice&&<div className={styles.notice}>{notice}</div>}
    {loading&&<div className={styles.loading}>Conectando aos seus pedidos…</div>}
-   {!currentUser&&guestOrders.length>0&&<><div className={styles.guestIntro}><strong>Pedidos deste aparelho</strong><span>Até 20 pedidos deste aparelho ficam salvos. Pedidos recentes com comprovante privado são consultados em grupos de até três por vez enquanto esta tela estiver aberta; confira o horário da última atualização. Os mais antigos mostram o último estado salvo.</span></div><div className={styles.list}>{guestOrders.map(order=><article className={styles.card} key={order.id}><div className={styles.head}><div><span className={styles.date}>{new Date(order.createdAt).toLocaleDateString("pt-BR")}</span><div className={styles.orderId}>#{String(order.id).slice(-8).toUpperCase()}</div></div><span className={styles.total}>{money(order.total)}</span></div><div className={styles.statusBox}><div className={styles.statusTop}><div><span>STATUS NESTE APARELHO</span><div className={styles.statusTitle}>{statusTitle(order.status,order.deliveryMode==="pickup")}</div></div></div><div className={styles.statusDesc}>{order.cancelPublicMessage || (order.scheduledLabel?`Agendado para ${order.scheduledLabel}`:statusDescription(normalizarStatus(order.status),order.deliveryMode==="pickup"))}</div>{order.trackingKey&&<small className={styles.guestStatusMeta}>{order.lastCheckedAt?`Atualizado às ${new Date(order.lastCheckedAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`:"Aguardando atualização"}</small>}{!order.trackingKey&&<small className={styles.guestStatusMeta}>Registro local antigo · sem atualização automática</small>}</div>{order.pixConfirmed===true&&normalizarStatus(order.status)!=="Cancelado"&&<div className={styles.pixPaid}><CheckCircle2 size={17}/><span><strong>Pix confirmado</strong>{!TERMINAL.has(normalizarStatus(order.status))&&<small>Não será necessário pagar na {order.deliveryMode==="pickup"?"retirada":"entrega"}.</small>}</span></div>}<details className={styles.details}><summary>{order.items.length} {order.items.length===1?"item":"itens"} · Ver detalhes</summary><div className={styles.items}>{order.items.map((item,i)=><div key={`${item.name}-${i}`}>{item.quantity}x {item.name}</div>)}</div></details></article>)}</div></>}
+   {!currentUser&&guestOrders.length>0&&<>{guestRefreshFailed&&<div className={styles.notice} role="status">Alguns pedidos não puderam ser atualizados. Os últimos dados salvos foram preservados. <button type="button" onClick={()=>guestRetry.current()}>Tentar novamente</button></div>}<div className={styles.guestIntro}><strong>Pedidos deste aparelho</strong><span>Até 20 pedidos deste aparelho ficam salvos. Pedidos recentes com comprovante privado são consultados em grupos de até três por vez enquanto esta tela estiver aberta; confira o horário da última atualização. Os mais antigos mostram o último estado salvo.</span></div><div className={styles.list}>{guestOrders.map(order=><article className={styles.card} key={order.id}><div className={styles.head}><div><span className={styles.date}>{new Date(order.createdAt).toLocaleDateString("pt-BR")}</span><div className={styles.orderId}>#{String(order.id).slice(-8).toUpperCase()}</div></div><span className={styles.total}>{money(order.total)}</span></div><div className={styles.statusBox}><div className={styles.statusTop}><div><span>STATUS NESTE APARELHO</span><div className={styles.statusTitle}>{statusTitle(order.status,order.deliveryMode==="pickup")}</div></div></div><div className={styles.statusDesc}>{order.cancelPublicMessage || (order.scheduledLabel?`Agendado para ${order.scheduledLabel}`:statusDescription(normalizarStatus(order.status),order.deliveryMode==="pickup"))}</div>{order.trackingKey&&<small className={styles.guestStatusMeta}>{order.lastCheckedAt?`Atualizado às ${new Date(order.lastCheckedAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`:"Aguardando atualização"}</small>}{!order.trackingKey&&<small className={styles.guestStatusMeta}>Registro local antigo · sem atualização automática</small>}</div>{order.pixConfirmed===true&&normalizarStatus(order.status)!=="Cancelado"&&<div className={styles.pixPaid}><CheckCircle2 size={17}/><span><strong>Pix confirmado</strong>{!TERMINAL.has(normalizarStatus(order.status))&&<small>Não será necessário pagar na {order.deliveryMode==="pickup"?"retirada":"entrega"}.</small>}</span></div>}<details className={styles.details}><summary>{order.items.length} {order.items.length===1?"item":"itens"} · Ver detalhes</summary><div className={styles.items}>{order.items.map((item,i)=><div key={`${item.name}-${i}`}>{item.quantity}x {item.name}</div>)}</div></details></article>)}</div></>}
    {!loading&&!error&&!activeStale&&!orders.length&&(currentUser||!guestOrders.length)&&<div className={styles.empty}><div className={styles.emptyIcon} aria-hidden="true"><ShoppingBag size={27} strokeWidth={1.7}/></div><strong>Seu histórico começa no primeiro pedido.</strong><p>Quando você pedir, o acompanhamento aparece aqui.</p><button className={styles.primaryGhost} onClick={closeModal}>Ver cardápio</button></div>}
    {orders.length>0&&<><div className={styles.live}>Acompanhamento dos seus pedidos</div><div className={styles.tabs}><button data-active={tab==="active"} onClick={()=>setTab("active")}>Em andamento <b>{activeOrders.length}</b></button><button data-active={tab==="history"} onClick={()=>setTab("history")}>Histórico <b>{pastOrders.length}</b></button></div></>}
    {!loading&&orders.length>0&&!visible.length&&<div className={styles.tabEmpty}>{tab==="active"?"Nenhum pedido em andamento agora.":"Seu histórico ainda está vazio."}</div>}
@@ -126,12 +132,12 @@ export function OrdersModal(){
     <div className={styles.publicSummary}><strong>{pickup?"Retirada":"Entrega"}</strong>{summary.address&&<span>{summary.address}</span>}{summary.payment&&<span>Pagamento: {summary.payment}</span>}{order.scheduledLabel&&<span>Agendamento: {String(order.scheduledLabel)}</span>}</div>
     {isPixOrder(order)&&pixPaid(order)&&status!=="Cancelado"&&<div className={styles.pixPaid}><CheckCircle2 size={17}/><span><strong>Pix confirmado</strong>{active&&<small>Não será necessário pagar na {pickup?"retirada":"entrega"}.</small>}</span></div>}
     {tracking.visible&&(!routeFresh&&(tracking.tone==="route"||tracking.tone==="next")?<div className={styles.deliveryTracking} data-tone="route"><strong>Última posição registrada</strong><p>A rota ainda precisa de uma nova atualização. A posição pode ter mudado.</p>{routeTime&&<small>{routeTime.toLocaleString("pt-BR")}</small>}</div>:<div className={styles.deliveryTracking} data-tone={tracking.tone}><div className={styles.deliveryEyebrow}>{tracking.eyebrow}</div><strong>{tracking.title}</strong><p>{tracking.description}</p>{tracking.detail&&<div className={styles.deliveryPayment}>{tracking.detail}</div>}{tracking.totalStops!==null&&<small>Rota com {tracking.totalStops} {tracking.totalStops===1?"parada":"paradas"} físicas.</small>}</div>)}
-    <div className={styles.statusBox}><div className={styles.statusTop}><div><span>{active?"AGORA":"STATUS FINAL"}</span><div className={styles.statusTitle}><StatusIcon size={16} aria-hidden="true" style={{display:"inline-block",marginRight:7,verticalAlign:"-2px"}}/>{publicState.title}</div></div></div><div className={styles.statusDesc}>{status === "Cancelado" ? (typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage : cancellationPublicMessage(order.cancelReasonCode)) : publicState.description}</div>{active&&<div className={styles.next}>{nextCustomerMessage(status,pickup)}</div>}{updated&&<small className={styles.updated}>Última atualização: {updated.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small>}</div>
+    <div className={styles.statusBox}><div className={styles.statusTop}><div><span>{active?(activeStale?"ÚLTIMA INFORMAÇÃO":"AGORA"):"STATUS FINAL"}</span><div className={styles.statusTitle}><StatusIcon size={16} aria-hidden="true" style={{display:"inline-block",marginRight:7,verticalAlign:"-2px"}}/>{publicState.title}</div></div></div><div className={styles.statusDesc}>{status === "Cancelado" ? (typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage : cancellationPublicMessage(order.cancelReasonCode)) : publicState.description}</div>{active&&!activeStale&&<div className={styles.next}>{nextCustomerMessage(status,pickup)}</div>}{updated&&<small className={styles.updated}>Última atualização: {updated.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small>}</div>
     {active&&status!=="Agendado"&&<div className={styles.timeline}>{steps.map(step=><div className={styles.step} data-current={normalizarStatus(step)===status} data-reached={statusReached(status,step,pickup)} key={step}><i/><span>{statusTitle(step,pickup).replace("Pedido ","")}</span></div>)}</div>}
-    {currentUser&&active&&pickup&&status!=="Pronto"&&<CustomerPushPreference user={currentUser} orderId={order.id}/>}
-    {status==="Agendado"&&<div className={styles.scheduled}><strong>{order.scheduledFor?`Agendado para ${scheduleHumanLabel(order.scheduledFor)}`:"Pedido agendado"}</strong><span>Você pode reagendar ou cancelar enquanto a produção ainda não começou.</span><div className={styles.scheduleActions}><button type="button" onClick={()=>{setScheduleTarget(order.id);void getOrderScheduleSlots().then(setScheduleSlots)}}>Reagendar</button><button type="button" disabled={scheduleBusy} onClick={()=>{if(currentUser&&!scheduleBusy)setCancelTarget(order.id)}}>Cancelar agendamento</button></div>{scheduleTarget===order.id&&<div className={styles.reschedule}><select defaultValue="" disabled={scheduleBusy} onChange={event=>{const value=event.target.value;if(!value||!currentUser)return;setScheduleBusy(true);void rescheduleCustomerOrder({orderId:order.id,userId:currentUser.uid,scheduledFor:value,scheduledLabel:scheduleHumanLabel(value)}).then(()=>{setNotice("Agendamento alterado.");setScheduleTarget(null)}).catch(error=>setNotice(String(error?.message||"").includes("FULL")?"Esse horário acabou de lotar. Escolha outro.":"Não foi possível reagendar.")).finally(()=>setScheduleBusy(false))}}><option value="">Escolha o novo horário</option>{scheduleSlots.map(slot=><option key={slot.value} value={slot.value} disabled={slot.disabled}>{slot.label}</option>)}</select><button type="button" onClick={()=>setScheduleTarget(null)}>Fechar</button></div>}</div>}
+    {currentUser&&active&&!activeStale&&pickup&&status!=="Pronto"&&<CustomerPushPreference key={currentUser.uid+":"+order.id} user={currentUser} orderId={order.id}/>}
+    {status==="Agendado"&&!activeStale&&<div className={styles.scheduled}><strong>{order.scheduledFor?`Agendado para ${scheduleHumanLabel(order.scheduledFor)}`:"Pedido agendado"}</strong><span>Você pode reagendar ou cancelar enquanto a produção ainda não começou.</span><div className={styles.scheduleActions}><button type="button" onClick={()=>{setScheduleTarget(order.id);void getOrderScheduleSlots().then(setScheduleSlots)}}>Reagendar</button><button type="button" disabled={scheduleBusy} onClick={()=>{if(currentUser&&!scheduleBusy)setCancelTarget(order.id)}}>Cancelar agendamento</button></div>{scheduleTarget===order.id&&<div className={styles.reschedule}><select defaultValue="" disabled={scheduleBusy} onChange={event=>{const value=event.target.value;if(!value||!currentUser)return;setScheduleBusy(true);void rescheduleCustomerOrder({orderId:order.id,userId:currentUser.uid,scheduledFor:value,scheduledLabel:scheduleHumanLabel(value)}).then(()=>{setNotice("Agendamento alterado.");setScheduleTarget(null)}).catch(error=>setNotice(String(error?.message||"").includes("FULL")?"Esse horário acabou de lotar. Escolha outro.":"Não foi possível reagendar.")).finally(()=>setScheduleBusy(false))}}><option value="">Escolha o novo horário</option>{scheduleSlots.map(slot=><option key={slot.value} value={slot.value} disabled={slot.disabled}>{slot.label}</option>)}</select><button type="button" onClick={()=>setScheduleTarget(null)}>Fechar</button></div>}</div>}
     <details className={styles.details} open={!active || modalTarget?.orderId===order.id}><summary>{items.length} {items.length===1?"item":"itens"} · Ver detalhes</summary><div className={styles.items}>{summary.note&&<div className={styles.publicNote}><strong>Observação do pedido</strong><span>{summary.note}</span></div>}{items.length?items.map((item,i)=><div key={`${item.name}-${i}`}><div>{item.quantity}x {item.name}</div>{item.selectedAddons.map(a=><div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.name}</div>)}{item.observation&&<div className={styles.observation}>Obs.: {item.observation}</div>}</div>):<div>Itens não disponíveis neste registro antigo.</div>}</div></details>
-    {!active&&(repeatTarget===order.id?<div className={styles.repeatConfirm}><strong>Substituir o carrinho por este pedido?</strong><span>Usaremos preços, adicionais e disponibilidade atuais.</span><div><button type="button" onClick={()=>setRepeatTarget(null)}>Cancelar</button><button type="button" onClick={()=>repeat(order)}>Sim, montar carrinho</button></div></div>:<button className={styles.repeat} disabled={!items.length} onClick={()=>setRepeatTarget(order.id)}>Pedir novamente</button>)}
+    {!active&&(repeatTarget?.id===order.id?<div className={styles.repeatConfirm}><strong>Revisar a recompra</strong><span>{repeatPlanDescription(planOrderRepeat(order,products,addons),cartItems.length)}</span><div><button type="button" onClick={()=>setRepeatTarget(null)}>Cancelar</button><button type="button" onClick={()=>repeat(order)}>Sim, montar carrinho</button></div></div>:<button className={styles.repeat} disabled={!items.length} onClick={()=>requestRepeat(order)}>Pedir novamente</button>)}
     {!active&&<div className={styles.warning}>A recompra sempre confere o cardápio atual.</div>}
    </article>})}</div>
    {tab==="history"&&hasMore&&<button className={styles.loadMore} type="button" disabled={historyLoading} onClick={()=>void loadMore()}>{historyLoading?"Carregando…":"Carregar pedidos anteriores"}</button>}
