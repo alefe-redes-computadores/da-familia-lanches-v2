@@ -11,9 +11,10 @@ import styles from "./VisualCampaignBanner.module.css";
 export function VisualCampaignBanner({show=true}:{show?:boolean}){
  const campaign=useVisualCampaign();
  // R77: visitante pode recolher arte sazonal; CTA e campanha permanecem acessiveis.
- const [collapsed,setCollapsed]=useState(false);
+ const [collapsedCampaign,setCollapsedCampaign]=useState<string|null>(null);
  const [failedPair,setFailedPair]=useState({pair:"",step:0});
- if(!campaign||!show||(!campaign.bannerDesktop&&!campaign.bannerMobile&&campaign.id!=="natal-da-familia-2026"))return null;
+ if(!campaign||!show||(!campaign.bannerDesktop&&!campaign.bannerMobile&&campaign.id!=="natal-da-familia-2026"&&campaign.appearance!=="banner"))return null;
+ const collapsed=collapsedCampaign===campaign.id;
  const christmas=campaign.id==="natal-da-familia-2026";
  const scrollBehavior=():ScrollBehavior=>window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
  const activate=()=>{
@@ -66,7 +67,7 @@ export function VisualCampaignBanner({show=true}:{show?:boolean}){
    {!collapsed && (campaign.destination==="none"?<div className={styles.media}>{image}</div>:<button type="button" className={styles.media} onClick={activate} aria-label={`${ctaText}: ${campaign.publicName}`}>{image}</button>)}
    <div className={styles.caption}>
      <div><span><Sparkles size={15} aria-hidden="true"/>{campaign.slogan||campaign.publicName}</span></div>
-     <div className={styles.captionActions}><button type="button" className={styles.collapseToggle} aria-expanded={!collapsed} aria-label={collapsed?"Mostrar arte":"Recolher arte"} onClick={()=>setCollapsed(v=>!v)}>{collapsed?<ChevronDown size={17}/>:<ChevronUp size={17}/>}</button>{campaign.destination!=="none"&&<button type="button" onClick={activate}>{ctaText}<ArrowRight size={17}/></button>}</div>
+     <div className={styles.captionActions}><button type="button" className={styles.collapseToggle} aria-expanded={!collapsed} aria-label={collapsed?"Mostrar arte":"Recolher arte"} onClick={()=>setCollapsedCampaign(collapsed?null:campaign.id)}>{collapsed?<ChevronDown size={17}/>:<ChevronUp size={17}/>}</button>{campaign.destination!=="none"&&<button type="button" onClick={activate}>{ctaText}<ArrowRight size={17}/></button>}</div>
    </div>
  </section>;
 }

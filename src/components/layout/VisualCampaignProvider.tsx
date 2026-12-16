@@ -15,7 +15,7 @@ function readCached(){
   const raw=sessionStorage.getItem(CACHE_KEY);
   if(!raw)return null;
   const data=JSON.parse(raw) as {until?:number;items?:unknown};
-  return data.until && data.until>Date.now()?normalizeCampaignList(data.items):null;
+  return typeof data.until==="number"&&Number.isFinite(data.until)&&data.until>Date.now()&&data.until<=Date.now()+120000?{until:data.until,items:normalizeCampaignList(data.items)}:null;
  }catch{return null;}
 }
 function millisecondsToNextBrazilMidnight(){
@@ -34,9 +34,13 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  const active=useMemo(()=>campaignForDisplay(chooseVisualCampaign(items,today)),[items,today]);
  useEffect(()=>{
    let mounted=true;
-   const cache=readCached();if(cache)setItems(cache);
+   const cache=readCached();
+   let validUntil=cache?.until??0;
+   let expiryTimer:number|undefined;
    let inflight=false;
-   const clearStale=()=>{if(!mounted)return;const valid=readCached();if(!valid)setItems([]);};
+   const clearStale=()=>{if(mounted&&Date.now()>=validUntil)setItems([]);};
+   const armExpiry=()=>{if(expiryTimer!==undefined)window.clearTimeout(expiryTimer);expiryTimer=window.setTimeout(clearStale,Math.max(0,validUntil-Date.now())+5);};
+   if(cache){setItems(cache.items);armExpiry();}
    const refresh=async()=>{
      if(!mounted||inflight)return;
      inflight=true;
@@ -46,8 +50,9 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
        const data=await response.json() as {items?:unknown};
        const list=normalizeCampaignList(data.items);
        if(!mounted)return;
-       setItems(list);
-       try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:Date.now()+120000,items:list}));}catch{/* valid response remains authoritative */}
+       validUntil=Date.now()+120000;
+       setItems(list);armExpiry();
+       try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:validUntil,items:list}));}catch{/* valid response remains authoritative */}
      }catch{clearStale();}finally{inflight=false;}
    };
    void refresh();
@@ -56,7 +61,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    }};
    document.addEventListener("visibilitychange",visible);
    const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){setToday(brazilDate());clearStale();void refresh();}},120000);
-   return()=>{mounted=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",visible)};
+   return()=>{mounted=false;window.clearInterval(timer);if(expiryTimer!==undefined)window.clearTimeout(expiryTimer);document.removeEventListener("visibilitychange",visible)};
  },[]);
  useEffect(()=>{
    const timeout=window.setTimeout(()=>setToday(brazilDate()),millisecondsToNextBrazilMidnight());
