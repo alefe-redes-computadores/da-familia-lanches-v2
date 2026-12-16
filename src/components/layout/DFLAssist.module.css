@@ -247,3 +247,6 @@
 
 /* CX cognition — compact contextual answer; no competing recommendation during support. */
 .contextAnswer{display:grid;gap:8px;padding:12px;border:1px solid #ded2b6;border-radius:12px;background:#fff;color:#231f18}.contextAnswer strong{font-size:15px}.contextAnswer p,.contextAnswer small{margin:0;line-height:1.5;font-size:13px;color:#514a3e}.contextAnswer small{background:#fff4d6;padding:8px;border-radius:7px}.contextAnswer button,.contextAnswer a{display:grid;place-items:center;min-height:44px;border:0;background:#ffca28;color:#201a0e;font-size:13px;font-weight:750;text-decoration:none;border-radius:9px;padding:8px}
+
+/* CX Assist: one contextual action, recognizable support shortcuts. */
+.offerSearchRow[data-help=true]{grid-template-columns:minmax(0,1fr)}.contextAnswer button,.contextAnswer a{min-height:44px}.quickSearch button{white-space:nowrap}

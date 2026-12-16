@@ -35,9 +35,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   const offers = useMemo(() => !help && catalogReady && validBudget
     ? recommendDFLProducts(products, { people, budget, onlyCombos, query }, 4)
     : [], [help, catalogReady, validBudget, products, people, budget, onlyCombos, query]);
-  const discoveryHints = useMemo(() => !help && !intent.hasExclusion && catalogReady && validBudget && !offers.length && query.trim()
+  const discoveryHints = useMemo(() => !help && !intent.hasExclusion && intent.terms.length===1 && intent.budget===null && budget===undefined && !onlyCombos && !intent.comboOnly && catalogReady && validBudget && !offers.length && query.trim()
     ? suggestCatalogQueries(products, query, 3)
-    : [], [help, intent.hasExclusion, catalogReady, validBudget, offers.length, products, query]);
+    : [], [help, intent, budget, onlyCombos, catalogReady, validBudget, offers.length, products, query]);
   // DFL-R100-FINAL-POLISH: limpeza inclui ordenacao, mesmo sem filtros textuais.
   const clearFilters = () => { setQuery(""); setPeople(2); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
   const orderedOffers = useMemo(() => {
@@ -74,12 +74,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “combo para quatro até R$ 60” ou “cadê meu pedido?”.</p>}
     {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
     {query.trim() && <div className={styles.r95QueryTools}><span>Buscando por: <strong>{query.trim()}</strong></span><button type="button" onClick={() => { setQuery(""); setShowAllOffers(false); }}>Limpar texto</button></div>}
-    <div className={styles.offerSearchRow}>
+    <div className={styles.offerSearchRow} data-help={Boolean(help)}>
       <input id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
         placeholder="Escolher lanche ou tirar dúvida" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
-      <button type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={help?help.actionLabel:offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{help?"Abrir":offers.length ? "Ver" : "Buscar"}</button>
+      {!help&&<button type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</button>}
     </div>
     {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<button type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</button>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
@@ -87,6 +87,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
       <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>{setQuery("sem bacon");setOnlyCombos(false);}}>Sem bacon</button>
       <button type="button" aria-pressed={query === "bacon"} onClick={()=>{setQuery("bacon");setOnlyCombos(false);}}>Bacon</button>
       <button type="button" aria-pressed={onlyCombos} onClick={()=>{setQuery("combo");setOnlyCombos(true);}}>Combos</button>
+      <button type="button" onClick={()=>setQuery("Cadê meu pedido?")}>Meu pedido</button>
+      <button type="button" onClick={()=>setQuery("Formas de pagamento")}>Pagamento</button>
       {/* R102: orcamentos ficam unificados nos atalhos logo abaixo do campo de valor;
           quantidade de pessoas ja possui seletor proprio. Menos botoes repetidos. */}
     </div>
