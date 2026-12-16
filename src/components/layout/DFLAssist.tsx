@@ -102,7 +102,7 @@ export function DFLAssist() {
         <details className={styles.assistMore}>
           <summary>Ajuda e passo a passo</summary>
           <div className={styles.assistMoreBody}>
-            <p className={styles.assistHint}>Sugestões do cardápio real. Não é atendimento por IA generativa e não cria pedidos. {/* DFL-R43-ASSIST */}</p>
+            <p className={styles.assistHint}>Encontre lanches, tire dúvidas ou acompanhe seu pedido. {/* DFL-R43-ASSIST */}</p>
             <button type="button" className={styles.openTour} onClick={()=>setTour(true)}><BookOpen size={17} aria-hidden="true"/> Como fazer meu pedido? Ver passo a passo</button>
             <DFLAssistHelpDesk onTour={() => setTour(true)} onOpenCart={() => { hideAssist(); openModal("cart"); }} onOpenOrders={() => { hideAssist(); openModal("orders"); }} />
           </div>

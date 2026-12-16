@@ -43,13 +43,14 @@ export function extractDFLIntent(query: string): {
   const budget = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : null;
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
-  const excludedTerms = [...new Set([...raw.matchAll(/\bsem\s+([a-zA-ZÀ-ÿ]{3,})/gi)]
-    .map(match => normalize(match[1]))
+  const exclusionPattern = /\bsem\s+([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
+    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
   const hasExclusion = excludedTerms.length > 0;
   const words = raw.replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
-    .replace(/\bsem\s+\S+/gi, " ");
+    .replace(exclusionPattern, " ");
   const aliases: Record<string, string> = {
     franguinho: "frango", frangos: "frango", frnago: "frango", hamburgueres: "hamburguer",
     hambuguer: "hamburguer", burgers: "burger", bacons: "bacon", queijos: "queijo",
@@ -85,15 +86,21 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
     const visit=(item:Product,depth:number)=>{if(seen.has(item.id)||depth>4)return;seen.add(item.id);parts.push([item.name,item.description,item.category,item.detailsItems?.join(" "),item.includedExtras].filter(Boolean).join(" "));for(const part of item.bundleItems??[]){const child=byId.get(part.productId);if(child)visit(child,depth+1);}};
     visit(p,0);return normalize(parts.join(" "));
   };
+  const hasUnavailableComponent=(product:Product,visited=new Set<string>()):boolean=>{
+    if(visited.has(product.id))return true;
+    const next=new Set(visited).add(product.id);
+    return (product.bundleItems??[]).some(part=>{const child=byId.get(part.productId);return Boolean(child&&(child.disponivel===false||hasUnavailableComponent(child,next)));});
+  };
   const results = products.flatMap(product => {
     if (product.disponivel === false || !Number.isFinite(product.price) || product.price < 0 || !product.id || !product.name) return [];
+    if (hasUnavailableComponent(product)) return [];
     if (budget !== null && product.price > budget) return [];
     if (combos && !isCombo(product)) return [];
     const name = normalize(product.name);
     const full = fullText(product);
     // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
     // Ausencia do termo nao comprova ausencia do ingrediente, sobretudo em alergias.
-    if (intent.excludedTerms.some(word => full.split(" ").includes(word))) return [];
+    if (intent.excludedTerms.some(word => full.split(" ").includes(word)||full.split(" ").includes(word+"s"))) return [];
     const hits = words.filter(w => full.includes(w));
     if (words.length && hits.length!==words.length) return [];
     let score = hits.reduce((a,w) => a + (name.includes(w) ? 8 : 3), 0);
@@ -112,9 +119,9 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
       if (!names.has(normalize(product.name)) || product.disponivel === false ||
           !Number.isFinite(product.price) || product.price < 0 ||
           !product.id || !product.name ||
-          (budget !== null && product.price > budget) ||
+          hasUnavailableComponent(product) || (budget !== null && product.price > budget) ||
           (combos && !isCombo(product)) ||
-          intent.excludedTerms.some(word => fullText(product).split(" ").includes(word))) continue;
+          intent.excludedTerms.some(word => fullText(product).split(" ").includes(word)||fullText(product).split(" ").includes(word+"s"))) continue;
       results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: servings(product)});
     }
   }

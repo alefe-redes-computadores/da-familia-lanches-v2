@@ -23,3 +23,14 @@ assert.equal(guidance.resolveDFLAssistHelp('não consigo finalizar')?.topic,'che
 assert.equal(guidance.resolveDFLAssistHelp('falar com atendente')?.topic,'human');
 for(const phrase of ['combo com desconto','frango queijo','combo para quatro até R$ 60','sem bacon'])assert.equal(guidance.resolveDFLAssistHelp(phrase),null,phrase);
 console.log('CX COGNITION PASS: optional onboarding, explicit help intent, no product suggestions on order recovery');
+
+// Negative cases: payment uncertainty is recovery, not a new commercial suggestion.
+for(const phrase of ['já paguei no Pix','confirmei e travou','pix enviado','pedido não apareceu'])assert.equal(guidance.resolveDFLAssistHelp(phrase)?.action,'orders',phrase);
+for(const phrase of ['aceita cartão?','formas de pagamento','cupom não funciona'])assert.equal(guidance.resolveDFLAssistHelp(phrase)?.topic,'payment',phrase);
+assert.equal(guidance.resolveDFLAssistHelp('quanto custa a entrega?')?.topic,'address');
+assert.deepEqual(engine.extractDFLIntent('frango sem bacon e queijo').excludedTerms,['bacon','queijo']);
+assert.deepEqual(engine.extractDFLIntent('sem bacon e com queijo').terms,['queijo']);
+assert(!engine.recommendDFLProducts(items,{query:'sem bacon e queijo'}).some(x=>['b','both','combo'].includes(x.product.id)));
+const unavailable=[...items,p('bad','Combo indisponível',10,{bundleItems:[{productId:'paused',quantity:1}]}),p('cycle','Combo circular',10,{bundleItems:[{productId:'cycle',quantity:1}]})];
+assert(!engine.recommendDFLProducts(unavailable,{query:'combo'}).some(x=>['bad','cycle'].includes(x.product.id)));
+console.log('CX ASSIST PASS — recovery before commerce, contextual payment and address, compound exclusions and unavailable components');

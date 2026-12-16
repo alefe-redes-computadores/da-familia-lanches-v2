@@ -76,7 +76,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {query.trim() && <div className={styles.r95QueryTools}><span>Buscando por: <strong>{query.trim()}</strong></span><button type="button" onClick={() => { setQuery(""); setShowAllOffers(false); }}>Limpar texto</button></div>}
     <div className={styles.offerSearchRow}>
       <input id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
-        placeholder="O que você quer comer?" value={query}
+        placeholder="Escolher lanche ou tirar dúvida" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
       <button type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={help?help.actionLabel:offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{help?"Abrir":offers.length ? "Ver" : "Buscar"}</button>
@@ -91,7 +91,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
           quantidade de pessoas ja possui seletor proprio. Menos botoes repetidos. */}
     </div>
     {(intent.budget !== null || intent.people !== null) && <p className={styles.offerIntent} role="status">
-      Entendi: {intent.people !== null ? `${intent.people} pessoa(s)` : ""}{intent.people !== null && intent.budget !== null ? " · " : ""}{intent.budget !== null ? `até ${currency(intent.budget)}` : ""}.
+      Entendi: {intent.people !== null ? `${intent.people} ${intent.people===1?"pessoa":"pessoas"}` : ""}{intent.people !== null && intent.budget !== null ? " · " : ""}{intent.budget !== null ? `até ${currency(intent.budget)}` : ""}.
     </p>}
     {/* DFL-R60-ASSIST-UX: transparencia sobre filtros reais, nunca promessa de porcao ou ingrediente */}
     {catalogReady && (query.trim() || budgetInput || onlyCombos) && <div className={styles.activeAssistFilters} role="status" aria-live="polite">
@@ -144,7 +144,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
      offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason})=><li key={product.id}>
         <div className={styles.offerImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span aria-hidden="true">DFL</span>}</div>
         <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
-          {effectiveBudget != null && Number.isFinite(effectiveBudget) && effectiveBudget >= product.price && <small className={styles.r89BudgetRemaining}>Dentro do orçamento · sobra {currency(Math.max(0, effectiveBudget - product.price))}</small>}
+          {effectiveBudget != null && Number.isFinite(effectiveBudget) && effectiveBudget >= product.price && <small className={styles.r89BudgetRemaining}>Até {currency(effectiveBudget)} · produto {currency(product.price)}</small>}
           {/* DFL-R91-GESTAO-COMERCIAL: desconto apenas quando preco anterior valido. */}
           {typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price &&
             <small className={styles.r91AssistDiscount}>De {currency(product.oldPrice)} · economia de {currency(product.oldPrice - product.price)}</small>}
