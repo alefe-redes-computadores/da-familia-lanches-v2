@@ -98,3 +98,6 @@
 .adminConfirmDialog{box-sizing:border-box;max-width:100%;min-width:0;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .adminConfirmCopy{min-width:0;overflow-wrap:anywhere}
 @media(max-width:479px){.adminConfirmBackdrop{padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}.adminConfirmDialog{max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:15px;border-radius:18px}}
+
+/* ONE TOAST uses shared presentation. Keep only host/legacy compatibility here. */
+.adminGlobalToast[data-dfl-toast]{justify-self:end;min-height:66px}.adminGlobalToast[data-dfl-toast] .adminGlobalToastClose{min-width:44px!important;max-width:44px!important;width:44px!important;height:44px!important;min-height:44px!important}

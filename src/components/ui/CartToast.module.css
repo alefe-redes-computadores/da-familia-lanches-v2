@@ -118,3 +118,6 @@
 @media(prefers-reduced-motion:reduce){.toast{animation:none!important}}
 
 :global(html[data-dfl-campaign-appearance=theme]) .toast .copy span,:global(html[data-dfl-campaign-appearance=theme]) .toast .close{color:var(--dfl-campaign-text)}
+
+/* ONE TOAST presentation is shared with Admin; this file owns commerce placement. */
+.inlineHost .toast[data-dfl-toast]{max-width:100%;box-shadow:none}
