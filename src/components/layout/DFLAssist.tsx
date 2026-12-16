@@ -94,7 +94,7 @@ export function DFLAssist() {
     <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} role="dialog" aria-modal="true" aria-label="DFL Assist">
       <header className={styles.header}><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
       {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
-        
+
         <DFLAssistOffers onFindProduct={search} onOpenProduct={(product: Product) => {
           // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
           hideAssist();

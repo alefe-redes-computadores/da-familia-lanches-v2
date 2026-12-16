@@ -23,7 +23,12 @@ ok(!admin.includes("return <svg {...common}>"),"SVG artesanal do Admin ainda pre
 ok(!drawer.includes("return <svg aria-hidden"),"SVG artesanal do menu ainda presente");
 
 // Logos oficiais do Google são marca, não devem virar ícone Lucide.
-ok(auth.includes("<svg"),"logo Google do login público foi removido");
-ok(adminAuth.includes("<svg"),"logo Google do login Admin foi removido");
+const mark=read("src/components/auth/GoogleMark.tsx");
+for(const [name,source] of [["publico",auth],["admin",adminAuth],["drawer",drawer],["header",read("src/components/layout/Header.tsx")],["intent",read("src/components/auth/LoginIntentModal.tsx")]]){
+ ok(source.includes('import { GoogleMark } from "@/components/auth/GoogleMark"')&&/<GoogleMark\b[^>]*\/>/.test(source),"marca Google ausente: "+name);
+}
+ok(mark.includes('<svg')&&mark.includes('viewBox="0 0 24 24"')&&mark.includes('aria-hidden="true"'),"SVG compartilhado invalido");
+ok(["#4285F4","#34A853","#FBBC05","#EA4335"].every(color=>mark.includes('fill="'+color+'"')),"cores originais Google ausentes");
+ok((mark.match(/<path\b/g)||[]).length===4,"geometria Google incompleta");
 
 console.log("DFL V32.2 — LUCIDE STANDARD — ZERO ERROS");
