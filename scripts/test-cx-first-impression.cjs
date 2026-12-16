@@ -15,3 +15,11 @@ const order=read('src/components/ui/OrdersModal.tsx'),checkout=read('src/compone
 assert.match(order,/catalogById\.get\(item.id\)/);assert.match(order,/open=\{modalTarget\?\.orderId===order.id\}/);assert.match(order,/repeatTarget.plan!==plan.signature/);
 assert.match(checkout,/void finishOrder\(true\)/);assert.match(checkout,/void finishOrder\(false\)/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);
 console.log('CX FIRST IMPRESSION — local intent, exclusion through bundle components, budget, syntax, order identity and consent contracts PASS');
+
+const guidance=load('src/lib/dflAssistGuidance.ts');
+assert.equal(guidance.shouldOpenAssistGuide(undefined),false);assert.equal(guidance.shouldOpenAssistGuide('guide'),true);
+for(const phrase of ['meu pedido não chegou','cadê meu pedido','acompanhar pedido','status do pedido'])assert.equal(guidance.resolveDFLAssistHelp(phrase)?.topic,'order',phrase);
+assert.equal(guidance.resolveDFLAssistHelp('não consigo finalizar')?.topic,'checkout');
+assert.equal(guidance.resolveDFLAssistHelp('falar com atendente')?.topic,'human');
+for(const phrase of ['combo com desconto','frango queijo','combo para quatro até R$ 60','sem bacon'])assert.equal(guidance.resolveDFLAssistHelp(phrase),null,phrase);
+console.log('CX COGNITION PASS: optional onboarding, explicit help intent, no product suggestions on order recovery');

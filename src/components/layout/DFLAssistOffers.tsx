@@ -6,12 +6,14 @@ import { useCatalog } from "@/hooks/useCatalog";
 import type { Product } from "@/data/products";
 import { extractDFLIntent, recommendDFLProducts } from "@/lib/dflAssistRecommendations";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
+import { resolveDFLAssistHelp,type DFLHelpAction } from "@/lib/dflAssistGuidance";
+import { businessWhatsAppUrl } from "@/lib/businessContact";
 import styles from "./DFLAssist.module.css";
 
-type Props = { onFindProduct: (name: string) => void; onOpenProduct: (product: Product) => void };
+type Props = { onFindProduct: (name: string) => void; onOpenProduct: (product: Product) => void; onHelpAction?: (action: DFLHelpAction) => void };
 const currency = (value: number) => value.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 /** Recomenda apenas itens do catalogo atual; nunca cria ou altera pedido. */
-export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
+export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: Props) {
   // DFL-R64-DIRECT-PRODUCT: nunca cria pedido ou muda precos.
   const { products, loading, error, source } = useCatalog();
   const [people, setPeople] = useState(2);
@@ -28,13 +30,14 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
   const formatBudget = (cents: string) => cents ? currency(Number(cents) / 100) : "";
   const validBudget = budget === undefined || (Number.isFinite(budget) && budget >= 0);
   const intent = useMemo(() => extractDFLIntent(query), [query]);
+  const help = useMemo(()=>resolveDFLAssistHelp(query),[query]);
   const catalogReady = !loading && !error && source === "hybrid";
-  const offers = useMemo(() => catalogReady && validBudget
+  const offers = useMemo(() => !help && catalogReady && validBudget
     ? recommendDFLProducts(products, { people, budget, onlyCombos, query }, 4)
-    : [], [catalogReady, validBudget, products, people, budget, onlyCombos, query]);
-  const discoveryHints = useMemo(() => !intent.hasExclusion && catalogReady && validBudget && !offers.length && query.trim()
+    : [], [help, catalogReady, validBudget, products, people, budget, onlyCombos, query]);
+  const discoveryHints = useMemo(() => !help && !intent.hasExclusion && catalogReady && validBudget && !offers.length && query.trim()
     ? suggestCatalogQueries(products, query, 3)
-    : [], [intent.hasExclusion, catalogReady, validBudget, offers.length, products, query]);
+    : [], [help, intent.hasExclusion, catalogReady, validBudget, offers.length, products, query]);
   // DFL-R100-FINAL-POLISH: limpeza inclui ordenacao, mesmo sem filtros textuais.
   const clearFilters = () => { setQuery(""); setPeople(2); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
   const orderedOffers = useMemo(() => {
@@ -50,6 +53,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
   // DFL-R61-ASSIST-NAVIGATION: texto conversacional nunca vira busca literal por frase inteira.
   // Prioriza produto realmente recomendado, respeitando orcamento e disponibilidade do catalogo.
   const findFromIntent = () => {
+    if(help){if(help.action!=="human")onHelpAction?.(help.action);return;}
     if (orderedOffers.length > 0) {
       // DFL-R74-ASSIST-PURCHASE: produto confirmado, sem pesquisa intermediaria.
       onOpenProduct(orderedOffers[0].product);
@@ -61,13 +65,13 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
     }
     // Sem resultado valido: manter o usuario no assistente para ajustar os filtros.
   };
-  const canFindFromIntent = catalogReady && validBudget && (offers.length > 0 || discoveryHints.length > 0);
+  const canFindFromIntent = help ? help.action!=="human"&&Boolean(onHelpAction) : catalogReady && validBudget && (offers.length > 0 || discoveryHints.length > 0);
 
   return <section className={styles.offers} aria-label="Sugestões do DFL Assist">
     <h3 className={styles.offerTitle}>Como posso ajudar?</h3>
     <label className={styles.offerQueryLabel} htmlFor="dfl-assist-ingredients">O que você está procurando?</label>
     {/* DFL-R88-CATALOG-CHECK: orientação de uso sem inventar produtos. */}
-    {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “combo para quatro até R$ 60” ou “sem bacon”.</p>}
+    {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “combo para quatro até R$ 60” ou “cadê meu pedido?”.</p>}
     {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
     {query.trim() && <div className={styles.r95QueryTools}><span>Buscando por: <strong>{query.trim()}</strong></span><button type="button" onClick={() => { setQuery(""); setShowAllOffers(false); }}>Limpar texto</button></div>}
     <div className={styles.offerSearchRow}>
@@ -75,8 +79,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
         placeholder="O que você quer comer?" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
-      <button type="button" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</button>
+      <button type="button" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={help?help.actionLabel:offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{help?"Abrir":offers.length ? "Ver" : "Buscar"}</button>
     </div>
+    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<button type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</button>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
       <button type="button" aria-pressed={query === "frango"} onClick={()=>{setQuery("frango");setOnlyCombos(false);}}>Frango</button>
       <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>{setQuery("sem bacon");setOnlyCombos(false);}}>Sem bacon</button>
@@ -178,7 +183,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
      </div>}
     {/* DFL-R72-ASSIST-INTELIGENTE: transparencia sobre restricoes e resultados. */}
     {catalogReady && validBudget && <p className={styles.offerCount} role="status">{offers.length} {offers.length===1 ? "sugestão" : "sugestões"} do catálogo confirmado</p>}
-    <p className={styles.offerNotice}>Sugestões não reservam itens. Confira os ingredientes, o preço e a disponibilidade na finalização.</p>
+    <p className={styles.offerNotice}>Confira ingredientes e disponibilidade antes de confirmar.</p>
+    </>}
   </section>;
 }
 // DFL-R33-ASSIST-RECOVERY

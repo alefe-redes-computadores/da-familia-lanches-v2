@@ -56,3 +56,15 @@ const answers: Record<DFLHelpTopic, DFLHelpAnswer> = {
 };
 
 export function getDFLHelpAnswer(query: string): DFLHelpAnswer { return answers[classifyDFLHelp(query)]; }
+
+/** One input: support is selected only by explicit service intent, not generic product words. */
+export function resolveDFLAssistHelp(query:string):DFLHelpAnswer|null{
+ const text=clean(query);
+ if(!text)return null;
+ if(/(?:\b(?:meus pedidos|meu pedido|pedido (?:sumiu|atrasado|nao chegou|duplicado)|rastrear|acompanhar pedido|status do pedido|ja pedi|ja fiz o pedido|nao recebi|nao consigo|nao consegui|travou|erro ao|como (?:finalizar|pedir|comprar|pagar)|falar com|atendente|suporte|qual (?:o|a) (?:frete|taxa de entrega))\b)/.test(text)){
+  const answer=getDFLHelpAnswer(query);
+  return answer.topic==="catalog"?answers.checkout:answer;
+ }
+ return null;
+}
+export function shouldOpenAssistGuide(mode:unknown){return mode==="guide";}

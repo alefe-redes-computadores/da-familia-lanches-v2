@@ -244,3 +244,6 @@
 /* CX05: compact, single scroll surface; guide remains explicit. */
 .panel[data-tour=false]{max-height:min(76dvh,650px);gap:8px}.panel .header{z-index:3}.offers{gap:7px}.offerList li{box-shadow:none}.offerCopy .r91AssistDiscount{background:#eaf7e9;color:#225b39;border-radius:6px}.offerCopy .r94AssistProductType{font-size:10px}.offerQueryLabel{font-size:12px}.r88AssistHint{font-size:11px;line-height:1.35;margin:0}.assistMore>summary{min-height:44px}.panel .quickSearch button{min-height:44px}
 @media(max-height:560px){.panel[data-tour=false]{max-height:calc(100dvh - 16px - env(safe-area-inset-bottom,0px))}}
+
+/* CX cognition — compact contextual answer; no competing recommendation during support. */
+.contextAnswer{display:grid;gap:8px;padding:12px;border:1px solid #ded2b6;border-radius:12px;background:#fff;color:#231f18}.contextAnswer strong{font-size:15px}.contextAnswer p,.contextAnswer small{margin:0;line-height:1.5;font-size:13px;color:#514a3e}.contextAnswer small{background:#fff4d6;padding:8px;border-radius:7px}.contextAnswer button,.contextAnswer a{display:grid;place-items:center;min-height:44px;border:0;background:#ffca28;color:#201a0e;font-size:13px;font-weight:750;text-decoration:none;border-radius:9px;padding:8px}

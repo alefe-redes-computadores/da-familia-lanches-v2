@@ -193,7 +193,9 @@ function startRewards(
       uid,
       "RecompensasRecebidas",
     ),
+    {includeMetadataChanges:true},
     (snapshot) => {
+      if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){current.state={...current.state,loading:false,error:"Não foi possível confirmar seus benefícios agora."};emitRewards(current);return;}
       const rewards = snapshot.docs
         .map((document) =>
           normalizeReward(
@@ -218,6 +220,7 @@ function startRewards(
       emitRewards(current);
     },
     (reason) => {
+      current.stop=undefined;
       console.error(reason);
 
       /*
@@ -320,6 +323,7 @@ export function useCustomerRewards() {
       );
 
     return {
+      retry:()=>{void loadConfig(true);if(uid){const current=rewardsEntry(uid);if(!current.stop)startRewards(uid,current);}},
       config: configSnapshot.config,
       rewards: rewardSnapshot.rewards,
       available,
@@ -336,5 +340,6 @@ export function useCustomerRewards() {
   }, [
     configSnapshot,
     rewardSnapshot,
+    uid,
   ]);
 }

@@ -10,6 +10,7 @@ import styles from "./DFLAssist.module.css";
 import { DFLAssistOffers } from "./DFLAssistOffers";
 import { DFLAssistWalkthrough } from "./DFLAssistWalkthrough";
 import { DFLAssistHelpDesk } from "./DFLAssistHelpDesk";
+import { shouldOpenAssistGuide } from "@/lib/dflAssistGuidance";
 import type { Product } from "@/data/products";
 
 const tourKey = "dfl:assist-tour-v1";
@@ -28,10 +29,8 @@ export function DFLAssist() {
   useEffect(() => {
     const show = (event: Event) => {
       if(!openAssist())return;
-      let shouldTour = false;
-      try { shouldTour = !window.localStorage.getItem(tourKey); } catch { /* storage bloqueado */ }
-      if (event instanceof CustomEvent && event.detail?.mode === "guide") shouldTour = true;
-      setTour(shouldTour);
+      // First contact starts with the useful task, not a compulsory presentation.
+      setTour(shouldOpenAssistGuide(event instanceof CustomEvent ? event.detail?.mode : null));
     };
     window.addEventListener("dfl:assist-open", show);
     return () => window.removeEventListener("dfl:assist-open", show);
@@ -95,7 +94,7 @@ export function DFLAssist() {
       <header className={styles.header}><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
       {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
 
-        <DFLAssistOffers onFindProduct={search} onOpenProduct={(product: Product) => {
+        <DFLAssistOffers onFindProduct={search} onHelpAction={action=>{if(action==="orders"){hideAssist();openModal("orders");}else if(action==="cart"){hideAssist();openModal("cart");}else if(action==="tour"){setTour(true);}}} onOpenProduct={(product: Product) => {
           // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
           hideAssist();
           openModal("product-details", product);

@@ -26,7 +26,7 @@ for (const s of ['window.addEventListener("dfl:assist-open"','window.removeEvent
   assert(assist.includes(s),`regressao Assist: ${s}`);
 }
 assert(assist.includes('if (!visible) return null;'), 'assistente nao monta catalogo sem abrir');
-assert(assist.includes('!window.localStorage.getItem(tourKey)') && assist.includes('setItem(tourKey'), 'primeiro acesso persistido');
+assert(assist.includes('shouldOpenAssistGuide(event instanceof CustomEvent ? event.detail?.mode : null)') && assist.includes('setItem(tourKey'), 'guia opt-in, conclusao persistida');
 assert(assist.includes('DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour}'), 'tour integrado');
 assert(assist.includes('Não é atendimento por IA generativa'), 'nao apresentar como bot generativo');
 assert(tour.includes('tourSteps.map') && tour.includes('Avançar') && tour.includes('Voltar') && tour.includes('Pular apresentação'), 'navegacao tour');
