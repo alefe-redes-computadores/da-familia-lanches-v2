@@ -113,6 +113,7 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState<string>("todos");
   const [showAllOffers, setShowAllOffers] = useState(false);
   const [offerIndex,setOfferIndex]=useState(0);
+  const [offerOverflow,setOfferOverflow]=useState(false);
   const offerRail=useRef<HTMLDivElement>(null);
   const [offersOpenRequest,setOffersOpenRequest] = useState(0);
   const [highlightOffers,setHighlightOffers] = useState(false);
@@ -280,7 +281,22 @@ export default function Home() {
       .map(product=>[product.id,product]));
     return ids.map(id=>indexed.get(id)).filter((product):product is Product=>Boolean(product)).sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id)).slice(0,12);
   },[campaign,products,promoProducts,visibleCategoryIds]);
+  const offerKey=JSON.stringify(showcaseProducts.map(product=>product.id));
+  const offerSectionVisible=activeCategory==="todos"&&!search.trim()&&showcaseProducts.length>0;
+  useEffect(()=>{
+    const rail=offerRail.current;
+    if(!rail||showAllOffers||!offerSectionVisible){setOfferOverflow(false);setOfferIndex(0);return;}
+    rail.scrollLeft=0;setOfferIndex(0);
+    const measure=()=>{const hasOverflow=rail.scrollWidth>rail.clientWidth+2;setOfferOverflow(hasOverflow);if(!hasOverflow)setOfferIndex(0);};
+    measure();
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+    observer?.observe(rail);
+    for(const child of Array.from(rail.children))observer?.observe(child);
+    window.addEventListener("resize",measure);
+    return()=>{observer?.disconnect();window.removeEventListener("resize",measure);};
+  },[offerKey,showAllOffers,offerSectionVisible]);
   const moveOffer=(delta:number)=>{const rail=offerRail.current;if(!rail)return;const index=Math.max(0,Math.min(showcaseProducts.length-1,offerIndex+delta));const el=rail.children[index] as HTMLElement|undefined;const first=rail.children[0] as HTMLElement|undefined;if(el&&first)rail.scrollTo({left:el.offsetLeft-first.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
+
   const editorial=(product:Product,scope:"offers"|"catalog")=>catalogSource==="hybrid"&&!catalogError&&campaign?.scopes.includes(scope)?resolveShowcaseVariant(campaign,product,campaignDate):null;
   const renderShowcaseOffer=(product:Product,promoIndex:number,expanded:boolean)=>{
     const variant=editorial(product,"offers");
@@ -412,8 +428,8 @@ export default function Home() {
             <div id="dfl-offers-products" ref={offerRail} onScroll={()=>{const rail=offerRail.current;if(!rail||showAllOffers)return;const children=Array.from(rail.children) as HTMLElement[];if(rail.scrollWidth>rail.clientWidth+1&&rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2){setOfferIndex(Math.max(0,children.length-1));return;}let best=0;let distance=Infinity;for(let i=0;i<children.length;i++){const d=Math.abs(children[i].offsetLeft-children[0].offsetLeft-rail.scrollLeft);if(d<distance){distance=d;best=i;}}setOfferIndex(best);}} className={showAllOffers?styles.r104OffersExpanded:styles.r104OffersPreview}>
               {showcaseProducts.map((product,index)=>renderShowcaseOffer(product,index,showAllOffers))}
             </div>
-            {!showAllOffers && showcaseProducts.length>1 && <div className={styles.offerPagination} aria-label="Posição das ofertas">{showcaseProducts.map((offer,i)=><button key={offer.id} type="button" aria-label={`Ver oferta ${i+1} de ${showcaseProducts.length}`} aria-current={offerIndex===i?"true":undefined} onClick={()=>{const rail=offerRail.current;const el=rail?.children[i] as HTMLElement|undefined;const first=rail?.children[0] as HTMLElement|undefined;if(rail&&el&&first)rail.scrollTo({left:el.offsetLeft-first.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}}><i/></button>)}</div>}
-            {!showAllOffers && showcaseProducts.length>1 && <div className={styles.offerControls}><button type="button" aria-label="Oferta anterior" disabled={offerIndex===0} onClick={()=>moveOffer(-1)}><ChevronLeft size={20} aria-hidden="true"/></button><span data-dfl-theme-muted="true">{Math.min(offerIndex+1,showcaseProducts.length)} de {showcaseProducts.length}</span><button type="button" aria-label="Próxima oferta" disabled={offerIndex>=showcaseProducts.length-1} onClick={()=>moveOffer(1)}><ChevronRight size={20} aria-hidden="true"/></button></div>}
+            {!showAllOffers && offerOverflow && showcaseProducts.length>1 && <div className={styles.offerPagination} aria-label="Posição das ofertas">{showcaseProducts.map((offer,i)=><button key={offer.id} type="button" aria-label={`Ver oferta ${i+1} de ${showcaseProducts.length}`} aria-current={offerIndex===i?"true":undefined} onClick={()=>{const rail=offerRail.current;const el=rail?.children[i] as HTMLElement|undefined;const first=rail?.children[0] as HTMLElement|undefined;if(rail&&el&&first)rail.scrollTo({left:el.offsetLeft-first.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}}><i/></button>)}</div>}
+            {!showAllOffers && offerOverflow && showcaseProducts.length>1 && <div className={styles.offerControls}><button type="button" aria-label="Oferta anterior" disabled={offerIndex===0} onClick={()=>moveOffer(-1)}><ChevronLeft size={20} aria-hidden="true"/></button><span data-dfl-theme-muted="true" aria-live="polite">{Math.min(offerIndex+1,showcaseProducts.length)} de {showcaseProducts.length}</span><button type="button" aria-label="Próxima oferta" disabled={offerIndex>=showcaseProducts.length-1} onClick={()=>moveOffer(1)}><ChevronRight size={20} aria-hidden="true"/></button></div>}
           </section>
         )}
 

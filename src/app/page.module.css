@@ -530,3 +530,6 @@
 :global(html[data-dfl-campaign-appearance=theme]) .page .sectionHeader h2{color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .card .catalogSavings,:global(html[data-dfl-campaign-appearance=theme]) .page .card .editorialTitle,:global(html[data-dfl-campaign-appearance=theme]) .page .card .editorialText{color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .offerControls button{border-color:var(--dfl-campaign-muted);color:var(--dfl-campaign-text)}
+
+/* Offer rail: direct selection and arrows use accessible hit areas. */
+.offerPagination button{width:44px;min-height:44px;height:44px}.offerPagination{gap:0}.offerControls{margin:0}.offerPagination i{transition:width .15s ease}@media(prefers-reduced-motion:reduce){.offerPagination i{transition:none}}
