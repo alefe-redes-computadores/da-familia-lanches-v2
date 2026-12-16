@@ -51,7 +51,7 @@ function CatalogImageResolved({
     <Image
       key={displaySource}
       src={displaySource}
-      onError={()=>setStep(current=>current===step?current+1:current)}
+      onError={()=>setStep(current=>current===step&&current<candidates.length?current+1:current)}
       alt={alt}
       className={className}
       width={720}
