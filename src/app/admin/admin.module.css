@@ -2867,3 +2867,6 @@
   .workspace[data-r37-stage] .r55StatsDisclosure .metricCard { min-height:96px!important; }
   .workspace[data-r37-stage] .r55StatsDisclosure .metricCard>strong { white-space:normal; line-height:1.25; overflow-wrap:anywhere; }
 }
+
+/* CX print: one clear action, no fake orders. */
+.printTools{margin:14px 0;display:grid;gap:12px;padding:16px;border:1px solid #454135;border-radius:14px;background:#1b1e20;color:#f5f3ee}.printTools>div{display:flex;gap:10px;align-items:flex-start}.printTools>div>svg{color:#ffca28;flex:none}.printTools h3{margin:0;font-size:16px}.printTools p{margin:5px 0 0;font-size:13px;color:#c2c2bd;line-height:1.5}.printTools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;background:#ffca28;color:#171713;font:inherit;font-weight:750;border:1px solid #d6a518;border-radius:10px}.printTools button:focus-visible{outline:3px solid #ffca28;outline-offset:3px}

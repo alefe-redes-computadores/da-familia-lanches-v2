@@ -10,6 +10,7 @@ import {
   ChefHat,
   ClipboardList,
   History,
+  Printer,
   Search,
   SlidersHorizontal,
   Store,
@@ -23,7 +24,7 @@ import { updateOrderStatus } from "@/lib/orderRepository";
 import { evaluateStoreStatus } from "@/lib/storeSchedule";
 import { useAdminStoreSettings } from "@/hooks/useAdminStoreSettings";
 import { normalizarStatus } from "@/lib/orderUtils";
-import { imprimirPedido } from "@/lib/printOrder";
+import { imprimirPedido, imprimirPedidoExemplo } from "@/lib/printOrder";
 import { adminOrderSearchText, compareOperationalOrders, ageLabel, operationalAttention, orderAgeMinutes, isAwaitingCommercialAcceptance } from "@/lib/adminOrders";
 import { orderMatchesStageFocus, stageFocusForTab, type StageFocus } from "@/lib/adminOrderStageFocus";
 import { isOverdueScheduledOrder } from "@/lib/scheduledOrderFocus";
@@ -1080,7 +1081,7 @@ function AdminPageContent() {
         {tab === "catalogo" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>CATÁLOGO</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
         ) : tab === "operacao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>FUNCIONAMENTO</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>FUNCIONAMENTO</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><button type="button" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</button></section></AdminSectionBoundary></section>
         ) : tab === "agendamentos" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>AGENDAMENTOS</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
         ) : tab === "frete" ? (

@@ -14,6 +14,7 @@ const module = { exports: {} };
 const sandbox = {
   module, exports: module.exports,
   require(name) {
+    if(name==="./integration/pixCustomerPolicy"){const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/integration/pixCustomerPolicy.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports});return m.exports;}
     if (name === "./adminOrderAddress") return { adminOrderAddress(order) {
       return { full: order.deliverySnapshot ? `${order.deliverySnapshot.street}, ${order.deliverySnapshot.number} — ${order.deliverySnapshot.district} · Ref.: ${order.deliverySnapshot.reference}` : "" };
     }};
@@ -51,7 +52,7 @@ checks("preview exige toque explícito para imprimir", html.includes("addEventLi
 checks("não fecha popup sozinho nem tem print temporizado", !print.includes("window.close") && !print.includes("setTimeout") && !print.includes("window.print"));
 checks("pode alternar bobina sem gerar outro pedido", html.includes("data-set-paper=\"58\"") && html.includes("data-set-paper=\"80\""));
 checks("pickup não inventa endereço", buildThermalReceiptHtml({...order,tipoEntrega:"pickup"},"58").includes("RETIRADA NO LOCAL"));
-checks("largura desconhecida não vira impressão silenciosa", print.includes('buildThermalReceiptHtml(pedido, "58")') && print.includes('window.open'));
+checks("largura desconhecida não vira impressão silenciosa", print.includes('let paper: ThermalPaperProfile = "58"') && print.includes('buildThermalReceiptHtml(pedido, paper, {example,rememberPaper:true})') && print.includes('window.open'));
 checks("HTML conserva conteúdo de pedidos antigos", buildThermalReceiptHtml({id:"legacy",itens:[],total:10},"58").includes("Itens não disponíveis"));
 checks("escape literal de caracteres especiais", escapeThermalText(`'&<>`).includes("&amp;&lt;&gt;"));
 console.log("DFL SITE V85.1 R4 — TICKET TERMICO SEGURO: 17 TESTES APROVADOS");
