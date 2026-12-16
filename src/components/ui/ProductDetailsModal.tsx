@@ -61,7 +61,7 @@ export function ProductDetailsModal() {
   const featured = featuredCampaignProduct(campaign, product, products, new Set(activeCategories.map(c=>c.id)));
 
   const total = (product.price + addonsTotal) * quantity;
-  const hasDiscount = typeof product.oldPrice === "number" && product.oldPrice > product.price;
+  const hasDiscount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && Number.isFinite(product.price) && product.price>=0 && product.oldPrice > product.price;
   const savings = hasDiscount ? product.oldPrice! - product.price : 0;
   const productAddons = availableAddonsForProduct(product, addons);
   const allowAddons = productAddons.length > 0;
@@ -130,7 +130,7 @@ export function ProductDetailsModal() {
           <CatalogImage src={product.image} alt={product.name} sizes="(max-width: 480px) 82px, 92px" priority quality={72} />
           <div><div className={styles.productTopline}>{featured ? <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
               {featured.label}{featured.percent>0?` · -${featured.percent}%`:""}
-            </span> : <span className={styles.kicker}>{product.isSuggestion ? "SUGESTÃO DA CASA" : "PERSONALIZE"}</span>}<Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}>Página completa ↗</Link></div><h3>{product.name}</h3>{leadDescription && <p>{leadDescription}</p>}<div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && !featured && <small className={styles.savings}>Economize {money(savings)}</small>}</div></div>
+            </span> : <span className={styles.kicker}>{product.isSuggestion ? "SUGESTÃO DA CASA" : "PERSONALIZE"}</span>}<Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}>Página completa ↗</Link></div><h3>{product.name}</h3>{leadDescription && <p>{leadDescription}</p>}<div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} por unidade</small>}</div></div>
         </div>
 
         {(hasBundle || product.detailsItems?.length || product.includedExtras) && <section className={hasBundle ? styles.composition : styles.ingredients}>

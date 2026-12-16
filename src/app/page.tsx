@@ -282,7 +282,7 @@ export default function Home() {
   const editorial=(product:Product,scope:"offers"|"catalog")=>catalogSource==="hybrid"&&!catalogError&&campaign?.scopes.includes(scope)?resolveShowcaseVariant(campaign,product,campaignDate):null;
   const renderShowcaseOffer=(product:Product,promoIndex:number,expanded:boolean)=>{
     const variant=editorial(product,"offers");
-    const validDiscount=typeof product.oldPrice==="number"&&Number.isFinite(product.oldPrice)&&product.oldPrice>product.price;
+    const validDiscount=typeof product.oldPrice==="number"&&Number.isFinite(product.oldPrice)&&Number.isFinite(product.price)&&product.price>=0&&product.oldPrice>product.price;
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`}
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
@@ -291,6 +291,7 @@ export default function Home() {
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
         <strong className={styles.r104OfferName}>{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b>{money(product.price)}</b></div>
+        {validDiscount&&<span className={styles.offerSavings}>Economize {money(product.oldPrice!-product.price)}</span>}
         <small>Ver e personalizar <span aria-hidden="true">›</span></small>
       </div>
     </button>;
@@ -475,14 +476,14 @@ export default function Home() {
                 {categoryProducts.map((product) => {
                   const available = product.disponivel !== false;
                   const variant=available?editorial(product,"catalog"):null;
-                  const hasDiscount = typeof product.oldPrice === "number" && product.oldPrice > product.price;
+                  const hasDiscount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && Number.isFinite(product.price) && product.price>=0 && product.oldPrice > product.price;
                   const discount = hasDiscount ? Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100) : 0;
                   return (
                     <article className={`${styles.card} ${!available ? styles.unavailable : ""}`} key={product.id} data-dfl-campaign-product={hasDiscount && available ? "true" : undefined}>
                       <div className={styles.media}>
                         <CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
                         <div className={styles.badges}>
-                          {product.isSuggestion && available && <span className={styles.featured}>Sugestão da casa</span>}
+                          {product.isSuggestion && available && !hasDiscount && <span className={styles.featured}>Sugestão da casa</span>}
                           {hasDiscount && available && <span className={styles.discount} data-dfl-campaign-badge="true">{`-${discount}%`}</span>}
                         </div>
                         {!available && <span className={styles.soldOut}>Indisponível</span>}
@@ -495,6 +496,7 @@ export default function Home() {
                           <div className={styles.priceBlock}>
                             {hasDiscount && <span className={styles.oldPrice}>{money(product.oldPrice!)}</span>}
                             <strong>{money(product.price)}</strong>
+                            {hasDiscount&&available&&<small className={styles.catalogSavings}>Economize {money(product.oldPrice!-product.price)}</small>}
                           </div>
                           {available?<a href={productHref(product)} className={styles.addButton} data-dfl-campaign-add="true" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}} aria-label={`Ver opções de ${product.name}`}>+</a>:<span className={styles.addButton} aria-hidden="true" data-unavailable="true">—</span>}
                         </div>

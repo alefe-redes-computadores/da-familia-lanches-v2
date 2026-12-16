@@ -502,3 +502,11 @@
 .card .addButton[data-unavailable=true]{background:#eee;color:#aaa;cursor:default}
 
 .operationalNotice{display:flex;align-items:center;gap:12px;min-width:0}.operationalNotice>div{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.operationalNotice img{width:76px;height:76px;flex:none;object-fit:contain;border-radius:10px}.operationalNotice small{font-size:12px;color:#514836}@media(max-width:360px){.operationalNotice img{width:58px;height:58px}}
+
+/* CX06 — commercial hierarchy; actual prices stay authoritative. */
+.page .r104OfferBadge{font-size:10px;letter-spacing:.035em;font-weight:850;border-radius:6px;padding:4px 7px;background:#ffca28;color:#241c08;border:0}
+.page .r104OfferPrices{gap:5px;flex-wrap:wrap;align-items:baseline}.page .r104OfferPrices b{font-size:21px;line-height:1.1;color:#fff5d6;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.page .r104OfferPrices s{font-size:11px;color:#bbb5aa}
+.offerSavings{display:block;font-size:11px;line-height:1.35;font-weight:750;color:#a7e6b9}.catalogSavings{font-size:11px;color:#24663c;line-height:1.35;font-weight:750;overflow-wrap:anywhere}
+.page .discount,.page .featured,.page .soldOut{border-radius:7px;font-size:10px;line-height:1.2;letter-spacing:.015em;padding:5px 7px;box-shadow:none}.page .discount{background:#201d18;color:#ffdf82}.page .featured{background:#ffca28;color:#211b11}
+.page .card .oldPrice{font-size:11px;color:#6e685f}.page .card .priceBlock strong{font-size:17px;line-height:1.15}.page .cardFooter{align-items:center;gap:5px}.page .card .addButton{box-shadow:none}
+@media(max-width:360px){.page .card .priceBlock strong{font-size:15px}.catalogSavings{font-size:10px}.page .r104OfferPrices b{font-size:18px}.page .r104OfferBadge{font-size:9px}}
