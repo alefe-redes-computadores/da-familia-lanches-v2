@@ -32,9 +32,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
   const offers = useMemo(() => catalogReady && validBudget
     ? recommendDFLProducts(products, { people, budget, onlyCombos, query }, 4)
     : [], [catalogReady, validBudget, products, people, budget, onlyCombos, query]);
-  const discoveryHints = useMemo(() => catalogReady && validBudget && !offers.length && query.trim()
+  const discoveryHints = useMemo(() => !intent.hasExclusion && catalogReady && validBudget && !offers.length && query.trim()
     ? suggestCatalogQueries(products, query, 3)
-    : [], [catalogReady, validBudget, offers.length, products, query]);
+    : [], [intent.hasExclusion, catalogReady, validBudget, offers.length, products, query]);
   // DFL-R100-FINAL-POLISH: limpeza inclui ordenacao, mesmo sem filtros textuais.
   const clearFilters = () => { setQuery(""); setPeople(2); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
   const orderedOffers = useMemo(() => {
@@ -64,10 +64,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
   const canFindFromIntent = catalogReady && validBudget && (offers.length > 0 || discoveryHints.length > 0);
 
   return <section className={styles.offers} aria-label="Sugestões do DFL Assist">
-    <h3 className={styles.offerTitle}>Encontre seu lanche</h3>
+    <h3 className={styles.offerTitle}>Como posso ajudar?</h3>
     <label className={styles.offerQueryLabel} htmlFor="dfl-assist-ingredients">O que você está procurando?</label>
     {/* DFL-R88-CATALOG-CHECK: orientação de uso sem inventar produtos. */}
-    {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “frango”, “sem bacon” ou um orçamento rápido. Sugestões vêm do cardápio disponível.</p>}
+    {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “combo para quatro até R$ 60” ou “sem bacon”.</p>}
     {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
     {query.trim() && <div className={styles.r95QueryTools}><span>Buscando por: <strong>{query.trim()}</strong></span><button type="button" onClick={() => { setQuery(""); setShowAllOffers(false); }}>Limpar texto</button></div>}
     <div className={styles.offerSearchRow}>
@@ -86,7 +86,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
           quantidade de pessoas ja possui seletor proprio. Menos botoes repetidos. */}
     </div>
     {(intent.budget !== null || intent.people !== null) && <p className={styles.offerIntent} role="status">
-      Entendi na frase: {intent.people !== null ? `${intent.people} pessoa(s)` : ""}{intent.people !== null && intent.budget !== null ? " · " : ""}{intent.budget !== null ? `até ${currency(intent.budget)}` : ""}. A frase tem prioridade sobre esses filtros.
+      Entendi: {intent.people !== null ? `${intent.people} pessoa(s)` : ""}{intent.people !== null && intent.budget !== null ? " · " : ""}{intent.budget !== null ? `até ${currency(intent.budget)}` : ""}.
     </p>}
     {/* DFL-R60-ASSIST-UX: transparencia sobre filtros reais, nunca promessa de porcao ou ingrediente */}
     {catalogReady && (query.trim() || budgetInput || onlyCombos) && <div className={styles.activeAssistFilters} role="status" aria-live="polite">
@@ -138,8 +138,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct }: Props) {
      !catalogReady ? <p className={styles.offerNotice} role="status">Cardápio online indisponível. Você ainda pode pesquisar ou falar com a equipe; não vou apresentar preços sem confirmação.</p> :
      offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason})=><li key={product.id}>
         <div className={styles.offerImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span aria-hidden="true">DFL</span>}</div>
-        <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo com componentes cadastrados" : "Produto do cardápio"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
-          {effectiveBudget != null && Number.isFinite(effectiveBudget) && effectiveBudget >= product.price && <small className={styles.r89BudgetRemaining}>Dentro do limite · sobra {currency(Math.max(0, effectiveBudget - product.price))}</small>}
+        <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
+          {effectiveBudget != null && Number.isFinite(effectiveBudget) && effectiveBudget >= product.price && <small className={styles.r89BudgetRemaining}>Dentro do orçamento · sobra {currency(Math.max(0, effectiveBudget - product.price))}</small>}
           {/* DFL-R91-GESTAO-COMERCIAL: desconto apenas quando preco anterior valido. */}
           {typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price &&
             <small className={styles.r91AssistDiscount}>De {currency(product.oldPrice)} · economia de {currency(product.oldPrice - product.price)}</small>}

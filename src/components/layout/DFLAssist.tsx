@@ -46,7 +46,7 @@ export function DFLAssist() {
       if(!lock.isTop())return;
       if (event.key === "Escape") { event.preventDefault(); closeAssist(); return; }
       if (event.key !== "Tab") return;
-      const nodes = panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex]:not([tabindex="-1"])');
+      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex]:not([tabindex="-1"])')??[]).filter(node=>node.getClientRects().length>0);
       if (!nodes?.length) return;
       const first = nodes[0], last = nodes[nodes.length - 1];
       if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
@@ -91,10 +91,10 @@ export function DFLAssist() {
   };
   if (!visible) return null;
   return <div className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
-    <section ref={panelRef} tabIndex={-1} className={styles.panel} role="dialog" aria-modal="true" aria-label="DFL Assist">
+    <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} role="dialog" aria-modal="true" aria-label="DFL Assist">
       <header className={styles.header}><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
       {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
-        <p className={styles.message}>Encontre seu lanche usando ingredientes, orçamento ou sugestões do cardápio.</p>
+        
         <DFLAssistOffers onFindProduct={search} onOpenProduct={(product: Product) => {
           // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
           hideAssist();

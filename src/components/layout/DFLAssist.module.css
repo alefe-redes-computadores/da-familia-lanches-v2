@@ -240,3 +240,7 @@
 .r77BundleParts li span{font-size:11px;line-height:1.5;color:#695843;overflow-wrap:anywhere}
 .r77BundleExtras{margin:6px 0;font-size:11px;line-height:1.45;color:#624b2e}
 .assistComposition .r90AssistComposition{display:block;font-size:10px;line-height:1.45;color:#7a6851;margin:6px 0}
+
+/* CX05: compact, single scroll surface; guide remains explicit. */
+.panel[data-tour=false]{max-height:min(76dvh,650px);gap:8px}.panel .header{z-index:3}.offers{gap:7px}.offerList li{box-shadow:none}.offerCopy .r91AssistDiscount{background:#eaf7e9;color:#225b39;border-radius:6px}.offerCopy .r94AssistProductType{font-size:10px}.offerQueryLabel{font-size:12px}.r88AssistHint{font-size:11px;line-height:1.35;margin:0}.assistMore>summary{min-height:44px}.panel .quickSearch button{min-height:44px}
+@media(max-height:560px){.panel[data-tour=false]{max-height:calc(100dvh - 16px - env(safe-area-inset-bottom,0px))}}

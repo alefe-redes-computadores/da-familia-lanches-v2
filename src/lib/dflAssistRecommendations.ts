@@ -30,7 +30,8 @@ export function extractDFLIntent(query: string): {
   terms: string[]; people: number | null; budget: number | null;
   comboOnly: boolean; hasExclusion: boolean; excludedTerms: string[];
 } {
-  const raw = String(query ?? "").slice(0, 180);
+  const numberWords:Record<string,string>={um:"1",uma:"1",dois:"2",duas:"2","três":"3",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8"};
+  const raw = String(query ?? "").slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
@@ -78,17 +79,23 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
   const budget = intent.budget ?? (Number.isFinite(request.budget) && (request.budget ?? -1) >= 0 ? Number(request.budget) : null);
   const people = intent.people ?? (Number.isInteger(request.people) && Number(request.people) >= 1 && Number(request.people) <= 30 ? Number(request.people) : null);
   const combos = request.onlyCombos === true || intent.comboOnly;
+  const byId=new Map(products.map(p=>[p.id,p]));
+  const fullText=(p:Product)=>{
+    const seen=new Set<string>(),parts:string[]=[];
+    const visit=(item:Product,depth:number)=>{if(seen.has(item.id)||depth>4)return;seen.add(item.id);parts.push([item.name,item.description,item.category,item.detailsItems?.join(" "),item.includedExtras].filter(Boolean).join(" "));for(const part of item.bundleItems??[]){const child=byId.get(part.productId);if(child)visit(child,depth+1);}};
+    visit(p,0);return normalize(parts.join(" "));
+  };
   const results = products.flatMap(product => {
     if (product.disponivel === false || !Number.isFinite(product.price) || product.price < 0 || !product.id || !product.name) return [];
     if (budget !== null && product.price > budget) return [];
     if (combos && !isCombo(product)) return [];
     const name = normalize(product.name);
-    const full = normalize([product.name, product.description, product.category, product.detailsItems?.join(" "), product.includedExtras].filter(Boolean).join(" "));
+    const full = fullText(product);
     // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
     // Ausencia do termo nao comprova ausencia do ingrediente, sobretudo em alergias.
     if (intent.excludedTerms.some(word => full.split(" ").includes(word))) return [];
     const hits = words.filter(w => full.includes(w));
-    if (words.length && !hits.length) return [];
+    if (words.length && hits.length!==words.length) return [];
     let score = hits.reduce((a,w) => a + (name.includes(w) ? 8 : 3), 0);
     const portions = servings(product);
     if (people !== null && portions !== null) score += portions >= people ? 9 - Math.min(5, portions - people) : -10;
@@ -99,7 +106,7 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
   });
   // DFL-R46-SEARCH-RECOVERY: alternativas somente sem resultados diretos.
   // A disponibilidade, o orcamento e o filtro de combos permanecem obrigatorios.
-  if (!results.length && words.length && query.trim()) {
+  if (!results.length && words.length===1 && !intent.hasExclusion && query.trim()) {
     const names = new Set(suggestCatalogQueries(products, query, 5).map(normalize));
     for (const product of products) {
       if (!names.has(normalize(product.name)) || product.disponivel === false ||
@@ -107,7 +114,7 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
           !product.id || !product.name ||
           (budget !== null && product.price > budget) ||
           (combos && !isCombo(product)) ||
-          intent.excludedTerms.some(word => normalize([product.name, product.description, product.category, product.detailsItems?.join(" "), product.includedExtras].filter(Boolean).join(" ")).split(" ").includes(word))) continue;
+          intent.excludedTerms.some(word => fullText(product).split(" ").includes(word))) continue;
       results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: servings(product)});
     }
   }
