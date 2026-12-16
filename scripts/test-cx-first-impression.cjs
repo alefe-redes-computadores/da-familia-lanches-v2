@@ -57,3 +57,22 @@ const history={loading:false,error:"",initialized:true,total:0};assert(commercia
 const evidence={uid:"alice",subtotal:40};assert(commercial.couponEvidenceMatches(evidence,"alice",40));assert(!commercial.couponEvidenceMatches(evidence,"alice",41));assert(!commercial.couponEvidenceMatches(evidence,"bob",40));assert(!commercial.couponEvidenceMatches(null,"alice",40));assert(!commercial.couponEvidenceMatches(evidence,"alice",NaN));
 assert.match(checkout,/getDocFromServer\(doc\(db, "Cupons", code\)\)/);assert.match(checkout,/findCustomerRewardByCode\(currentUser.uid, code, true\)/);assert.match(checkout,/if\(couponChecking\|\|manualReviewNeeded\)/);
 console.log("CX COMMERCIAL EVIDENCE PASS — actual cart price, confirmed first order, scoped coupon evidence");
+
+const compositionLib=load("src/lib/catalogComposition.ts"),entitlementLib=load("src/lib/upsellEntitlement.ts"),smart=load("src/lib/smartCart.ts",{"@/lib/catalogComposition":compositionLib,"@/lib/upsellEntitlement":entitlementLib});
+const regular=(product,quantity=1,patch={})=>({...product,cartId:product.id+"-line",quantity,selectedAddons:[],observation:"",...patch});
+const main=p("main","Lanche",20),drink=p("drink","Refrigerante",8),combo=p("cb","Combo",32,{bundleItems:[{productId:"main",quantity:1},{productId:"main",quantity:1}]}),missing=p("missing","Combo ausente",1,{bundleItems:[{productId:"main",quantity:1},{productId:"ghost",quantity:1}]}),paused=p("paused","Pausado",5,{disponivel:false}),broken=p("broken","Combo pausado",1,{bundleItems:[{productId:"main",quantity:1},{productId:"paused",quantity:1,note:"Brinde"}]}),cycle=p("cycle","Combo circular",1,{bundleItems:[{productId:"cycle",quantity:1}]}),catalog=[main,drink,combo,missing,paused,broken,cycle];
+const suggest=(lines,products=catalog)=>smart.selectSmartCartSuggestions(lines,products,10);
+assert(!suggest([regular(main)]).some(x=>x.kind==="combo"));
+assert.equal(suggest([regular(main,2)]).find(x=>x.kind==="combo")?.saving,8);
+assert(!suggest([regular(main,2,{price:15})]).some(x=>x.kind==="combo"));
+assert(!suggest([regular(main,2,{selectedAddons:[{id:"extra",price:2}]})]).some(x=>x.kind==="combo"));
+assert(!suggest([regular(main,2,{observation:"sem molho"})]).some(x=>x.kind==="combo"));
+assert(!suggest([regular(main,2,{upsellSourceId:"other"})]).some(x=>x.kind==="combo"));
+assert(!suggest([regular(main,2)]).some(x=>["missing","broken","cycle"].includes(x.product.id)));
+const inside=p("inside","Combo interno",25,{bundleItems:[{productId:"drink",quantity:1}]}),outside=p("outside","Combo externo",30,{bundleItems:[{productId:"inside",quantity:1}]});
+assert(!suggest([regular(outside)],[main,drink,inside,outside]).some(x=>x.kind==="drink"||x.product.id==="drink"));
+assert(!suggest([regular(missing)],catalog).some(x=>x.kind==="drink"));
+const source=p("source","Combo especial",30,{upsellProductId:"drink",upsellUnitPrice:4});
+assert(suggest([regular(source),regular(source,1,{cartId:"source-alt"}),regular(drink,1,{upsellSourceId:"source",price:4})],[source,drink]).some(x=>x.kind==="upsell"));
+assert(!suggest([regular(source,1,{upsellSourceId:"other"})],[source,drink]).some(x=>x.kind==="upsell"));
+console.log("CX SMART CART PASS — quantities, actual subtotal, customizations, missing/paused/cyclic composition, nested drinks and shared upsell entitlement");
