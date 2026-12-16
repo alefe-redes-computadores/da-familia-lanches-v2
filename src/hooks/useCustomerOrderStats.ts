@@ -19,6 +19,7 @@ type SharedEntry = {
   summary: Summary;
   loadedAt: number;
   inflight: Promise<void> | null;
+  terminalPending:boolean;
   listeners: Set<(summary: Summary) => void>;
 };
 
@@ -43,6 +44,7 @@ function entryFor(uid: string): SharedEntry {
       summary: { ...empty, loading: true },
       loadedAt: 0,
       inflight: null,
+      terminalPending:false,
       listeners: new Set(),
     };
     entries.set(uid, entry);
@@ -104,10 +106,13 @@ async function loadSummary(
 
       if (!response.ok) throw new Error("SUMMARY_FAILED");
 
-      entry.summary = await readSummaryDocument(uid);
+      const confirmed=await readSummaryDocument(uid);
+      if(entry.terminalPending)return;
+      entry.summary = confirmed;
       entry.loadedAt = Date.now();
       emit(entry);
     } catch (reason) {
+      if(entry.terminalPending)return;
       console.error(reason);
       entry.loadedAt=0;
       entry.summary = {
@@ -118,6 +123,10 @@ async function loadSummary(
       emit(entry);
     } finally {
       entry.inflight = null;
+      if(entry.terminalPending){
+        entry.terminalPending=false;entry.loadedAt=0;
+        if(entry.listeners.size&&useAuthStore.getState().currentUser?.uid===uid)void loadSummary(user,true);
+      }
     }
   })();
 
@@ -151,8 +160,11 @@ export function useCustomerOrderStats() {
     publish(entry.summary);
     void loadSummary(user);
 
-    const refresh = () => {
+    const refresh = (event:Event) => {
+      const owner=(event as CustomEvent<{uid?:string}>).detail?.uid;
+      if(owner&&owner!==user.uid)return;
       invalidate(user.uid);
+      if(entry.inflight){entry.terminalPending=true;return;}
       void loadSummary(user, true);
     };
 

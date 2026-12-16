@@ -6,7 +6,8 @@ import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
 import { useCustomerRewards } from "@/hooks/useCustomerRewards";
-import type { CustomerReward } from "@/lib/rewards";
+import { rewardIsExpired, type CustomerReward } from "@/lib/rewards";
+import {useState} from "react";
 import { setRetentionIntent,useRetentionIntent } from "@/lib/customerEmail/retentionIntent";
 import { Check,Tag } from "lucide-react";
 import styles from "./RewardsModal.module.css";
@@ -27,6 +28,12 @@ export function RewardsModal() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const stats = useCustomerOrderStats();
   const rewards = useCustomerRewards();
+  const [selectionNotice,setSelectionNotice]=useState("");
+  const choose=(reward:CustomerReward)=>{
+    if(useAuthStore.getState().currentUser?.uid!==currentUser?.uid||rewards.walletLoading||rewards.error)return;
+    if(reward.used||rewardIsExpired(reward)){setSelectionNotice("Este benefício precisa ser conferido novamente.");return;}
+    setRetentionIntent(reward.code);closeModal();showCartToast({title:"Benefício selecionado",message:"Continue escolhendo seus lanches. O desconto será validado no checkout."});
+  };
 
   const progress = rewards.config.everyOrders > 0 ? stats.completed % rewards.config.everyOrders : 0;
   const remaining = progress === 0 && stats.completed > 0
@@ -41,8 +48,6 @@ export function RewardsModal() {
       <div className={styles.body}>
         {!currentUser ? (
           <div className={styles.empty}><strong>Entre para ver sua fidelidade</strong><p>Seus benefícios ficam vinculados à sua conta.</p></div>
-        ) : rewards.walletLoading ? (
-          <div className={styles.empty}><p>Carregando seus benefícios…</p></div>
         ) : (
           <>
             {stats.loading||stats.error||!stats.initialized ? <section className={styles.pending}><strong>Histórico {stats.loading?"em consulta":"a confirmar"}</strong><p>{stats.error||"Estamos confirmando seus pedidos finalizados."}</p>{stats.error&&<DflButton variant="secondary" surface="light" onClick={stats.retry}>Atualizar histórico</DflButton>}</section> : <section className={styles.hero}><span>PEDIDOS FINALIZADOS</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>}
@@ -56,9 +61,11 @@ export function RewardsModal() {
               <section className={styles.pending}><span>FIDELIDADE</span><strong>Nenhuma campanha ativa no momento</strong><p>Seus pedidos e benefícios continuam na sua conta.</p></section>
             )}
 
+            {rewards.walletLoading&&<section className={styles.pending} role="status" aria-busy="true"><strong>Carregando seus benefícios…</strong><p>Seu histórico e as condições da campanha podem ser consultados enquanto isso.</p></section>}
+            {selectionNotice&&<p className={styles.selectionNotice} role="status">{selectionNotice}</p>}
             {rewards.error && <section className={styles.pending} role="status"><strong>Benefícios a confirmar</strong><p>{rewards.error} Confira novamente antes de usar um benefício.</p><DflButton variant="primary" surface="light" type="button" className={styles.useBenefit} onClick={rewards.retry}>Atualizar benefícios</DflButton></section>}
-            {!rewards.error&&rewards.available.length===0&&<section className={styles.info}><strong>Nenhum benefício disponível agora</strong><p>Continue acompanhando sua fidelidade. Novos benefícios aparecem aqui quando forem liberados.</p></section>}
-            {rewards.available.length > 0 && (
+            {!rewards.walletLoading&&!rewards.error&&rewards.available.length===0&&<section className={styles.info}><strong>Nenhum benefício disponível agora</strong><p>Continue acompanhando sua fidelidade. Novos benefícios aparecem aqui quando forem liberados.</p></section>}
+            {!rewards.walletLoading&&rewards.available.length > 0 && (
               <section className={styles.rewardSection}>
                 <div className={styles.sectionTitle}><strong>{rewards.error?"Últimos benefícios conhecidos":"Benefícios disponíveis"}</strong><span>{rewards.available.length}</span></div>
                 <div className={styles.rewardList}>
@@ -66,7 +73,7 @@ export function RewardsModal() {
                     <article className={styles.rewardCard} key={reward.id}>
                       <div><span>{benefit(reward)}</span><strong>{reward.title}</strong><p>{reward.description}</p></div>
                       <div className={styles.code}><small>BENEFÍCIO PESSOAL</small><b>{reward.code}</b></div>
-                      <DflButton variant="primary" surface="light" type="button" className={styles.useBenefit} disabled={Boolean(rewards.error)} onClick={()=>{setRetentionIntent(reward.code);closeModal();showCartToast({title:"Benefício selecionado",message:"Continue escolhendo seus lanches. O desconto será validado no checkout."});}}>{selection===reward.code?<Check size={16}/>:<Tag size={16}/>} {selection===reward.code?"Selecionado":"Usar benefício"}</DflButton>
+                      <DflButton variant="primary" surface="light" type="button" className={styles.useBenefit} disabled={Boolean(rewards.error)} onClick={()=>choose(reward)}>{selection===reward.code?<Check size={16}/>:<Tag size={16}/>} {selection===reward.code?"Selecionado":"Usar benefício"}</DflButton>
                       <footer><span>{reward.expiresAt?`Válido até ${expiry(reward)}`:"Sem vencimento"}</span>{reward.minOrder > 0 && <span>Pedido mínimo {money(reward.minOrder)}</span>}</footer>
                     </article>
                   ))}
@@ -76,8 +83,8 @@ export function RewardsModal() {
 
             <div className={styles.stats}>
               <div><strong>{stats.loading||stats.error||!stats.initialized?"—":stats.total}</strong><span>registrados</span></div>
-              <div><strong>{rewards.error?"—":rewards.used.length}</strong><span>benefícios usados</span></div>
-              <div><strong>{rewards.error?"—":rewards.expired.length}</strong><span>benefícios vencidos</span></div>
+              <div><strong>{rewards.walletLoading||rewards.error?"—":rewards.used.length}</strong><span>benefícios usados</span></div>
+              <div><strong>{rewards.walletLoading||rewards.error?"—":rewards.expired.length}</strong><span>benefícios vencidos</span></div>
             </div>
 
             <details className={styles.info}><summary>Como funciona</summary><p>Benefícios de frequência são liberados pelos pedidos finalizados. Ofertas de retorno recebidas por e-mail também ficam nesta carteira, vinculadas à sua conta. Escolha um benefício para usar no checkout; não são cumulativos.</p></details>

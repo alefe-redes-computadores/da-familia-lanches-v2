@@ -6,3 +6,6 @@
 .hero{padding:16px}.hero>span{font-size:11px;letter-spacing:.05em}.hero>strong{font-size:36px}.hero>p{font-size:12px}.campaign p,.info p,.pending p{font-size:13px;color:#514b41}.campaign small,.rewardCard footer{font-size:12px}.campaign strong,.info strong,.pending strong{font-size:15px}.rewardCard>div:first-child>span{font-size:16px;color:#24663c}.rewardCard p{font-size:12px}.useBenefit{min-height:44px;margin-top:8px;background:#ffca28;color:#221a0e;border-color:#d4a51b}.useBenefit:disabled{opacity:.55;cursor:not-allowed}.info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:750}.stats span{font-size:11px}.code small{font-size:10px}
 
 .pending button{margin-top:10px}.rewardCard,.pending,.info{min-width:0;overflow-wrap:anywhere}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats span{overflow-wrap:anywhere}.code b{overflow-wrap:anywhere}
+
+/* Independent surfaces: loading wallet must not obscure confirmed history or campaign. */
+.body{padding:12px 14px 18px;gap:12px}.selectionNotice{margin:0;padding:10px 12px;border-radius:10px;background:#fff1cc;color:#61440d;font-size:13px;line-height:1.5}.rewardCard footer{color:#4a5c4b}.empty p{font-size:13px}.stats>div{min-width:0}@media(max-width:340px){.body{padding:10px}.stats{gap:5px}.stats>div{padding:10px 5px}}
