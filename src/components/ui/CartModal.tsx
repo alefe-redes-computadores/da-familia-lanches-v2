@@ -13,7 +13,7 @@ import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCatalog } from "@/hooks/useCatalog";
 import { CatalogImage } from "@/components/ui/CatalogImage";
-import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
+import { remainingUpsellUnits, allocateUpsellLines } from "@/lib/upsellEntitlement";
 import { canRestoreClearedCart } from "@/lib/cartRestoreSafety";
 import { Trash2, ShoppingCart, X } from "lucide-react";
 import {confirmedCartSavings} from "@/lib/cartCommercialEvidence";
@@ -74,7 +74,7 @@ export function CartModal() {
       const addonsId = selectedAddons.map((addon) => addon.id).sort().join("-");
       const observation = (item.observation ?? "").trim();
       const source = item.upsellSourceId ? byId.get(item.upsellSourceId) : undefined;
-      const validUpsell = Boolean(source && source.upsellProductId === product.id &&
+      const validUpsell = Boolean(source && source.disponivel !== false && source.upsellProductId === product.id &&
         source.upsellUnitPrice != null && source.upsellUnitPrice >= 0 && source.upsellUnitPrice < product.price);
       const basePrice = validUpsell ? Number(source!.upsellUnitPrice) : Number(product.price);
       const commercialKey = validUpsell ? `upsell:${source!.id}` : "regular";
@@ -88,13 +88,7 @@ export function CartModal() {
       map.set(item.cartId, previous ? { ...item, quantity: Math.min(30,previous.quantity + item.quantity) } : item);
       return map;
     }, new Map<string, (typeof next)[number]>()).values());
-    const compacted = compactedRaw.flatMap((item) => {
-      if (!item.upsellSourceId) return [item];
-      const entitlement = compactedRaw.filter((other) => other.id === item.upsellSourceId && !other.upsellSourceId)
-        .reduce((sum, other) => sum + other.quantity, 0);
-      if (entitlement <= 0) return [];
-      return [{ ...item, quantity: Math.min(item.quantity, entitlement) }];
-    });
+    const compacted = allocateUpsellLines(compactedRaw);
     const signature = (entries: typeof items) => JSON.stringify(entries.map((item) => ({
       id: item.id, cartId: item.cartId, name: item.name, quantity: item.quantity, price: item.price,
       upsellSourceId: item.upsellSourceId ?? "", observation: item.observation ?? "",

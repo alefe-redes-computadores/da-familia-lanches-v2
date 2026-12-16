@@ -13,3 +13,15 @@ export function remainingUpsellUnits(lines: readonly UpsellLine[], sourceId: str
   }
   return Math.max(0, main - used);
 }
+
+/** Allocate in stable cart order, sharing the remaining balance across variants. */
+export function allocateUpsellLines<T extends UpsellLine>(lines:readonly T[]):T[]{
+ const balances=new Map<string,Map<string,number>>();
+ return lines.flatMap(line=>{
+  if(!line.upsellSourceId)return [line];
+  let targets=balances.get(line.upsellSourceId);if(!targets){targets=new Map();balances.set(line.upsellSourceId,targets);}
+  const remaining=targets.get(line.id)??remainingUpsellUnits(lines.filter(other=>!other.upsellSourceId),line.upsellSourceId,line.id);
+  const quantity=Math.min(remaining,Number.isFinite(line.quantity)?Math.max(0,Math.trunc(line.quantity)):0);
+  targets.set(line.id,remaining-quantity);return quantity>0?[{...line,quantity}]:[];
+ });
+}
