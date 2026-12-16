@@ -7,7 +7,7 @@ const model=rd('src/lib/visualCampaigns.ts');
 const emitted=ts.transpileModule(model,{fileName:'visualCampaigns.ts',reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
 assert.equal((emitted.diagnostics||[]).filter(x=>x.category===ts.DiagnosticCategory.Error).length,0);
 const moduleObj={exports:{}};new Function('module','exports',emitted.outputText)(moduleObj,moduleObj.exports);
-const {DEFAULT_VISUAL_CAMPAIGNS,normalizeCampaignList,chooseVisualCampaign}=moduleObj.exports;
+const {DEFAULT_VISUAL_CAMPAIGNS,normalizeCampaignList,chooseVisualCampaign,campaignForDisplay,campaignAppearance,fullThemeContrast}=moduleObj.exports;
 const bf=DEFAULT_VISUAL_CAMPAIGNS[0];
 check('Black Friday: etiqueta grafite/dourado contrastante',()=>{assert.equal(bf.palette.badge,'#18181B');assert.equal(bf.palette.badgeText,'#FACC15')});
 check('Black Friday opt-in para vitrine exclusiva',()=>assert.equal(bf.exclusiveShowcase,true));
@@ -60,9 +60,16 @@ check('Seleção controlada no Admin e não adiciona listeners Firebase',()=>{
  assert(admin.includes('offerProductIds'));assert(admin.includes('exclusiveShowcase'));assert(admin.includes('useCatalog()'));
  assert(!/onSnapshot\s*\(|getDocs\s*\(/.test(admin));
 });
-check('Editor mostra prévia preservando fundo e textos da identidade original',()=>{
- assert(admin.includes('style={{background:"#f5f3ef",color:"#171717"}}'));
- assert(admin.includes('sem alterar o fundo')||admin.includes('fundo padrão'));
+check('Legacy remains scoped, full theme requires explicit mode and contrast',()=>{
+ const natal=DEFAULT_VISUAL_CAMPAIGNS[1];
+ assert.equal(campaignAppearance(normalizeCampaignList([natal])[0]),"details");
+ const full=normalizeCampaignList([{...natal,appearance:"theme",scopes:[]}])[0];assert.equal(campaignForDisplay(full).scopes.length,6);
+ assert(fullThemeContrast(full.palette));assert.throws(()=>normalizeCampaignList([{...full,palette:{...full.palette,muted:full.palette.surface}}]));
+ assert.throws(()=>normalizeCampaignList([{...natal,appearance:"unknown"}]));
+ const banner=campaignForDisplay(normalizeCampaignList([{...natal,appearance:"banner",offerProductIds:["combo-4-uai"],exclusiveShowcase:true}])[0]);
+ assert.deepEqual(banner.scopes,["home"]);assert.deepEqual(banner.offerProductIds,[]);assert.equal(banner.exclusiveShowcase,false);
+ assert(global.includes('html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell]'));
+ assert(admin.includes('appearance==="theme"?selected.palette.background:"#f5f3ef"'));
 });
 check('R103 ainda protege preços, checkout e publicação das campanhas',()=>{
  assert(rd('scripts/test-visual-campaign-r103.cjs').includes('showcaseProducts.map((product,index)=>renderShowcaseOffer'));

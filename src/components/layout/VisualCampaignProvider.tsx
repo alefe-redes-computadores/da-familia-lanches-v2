@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { brazilDate, chooseVisualCampaign, normalizeCampaignList, type VisualCampaign } from "@/lib/visualCampaigns";
+import { brazilDate, chooseVisualCampaign, normalizeCampaignList, campaignForDisplay,campaignAppearance, type VisualCampaign } from "@/lib/visualCampaigns";
 
 const Context=createContext<VisualCampaign|null>(null);
 const DateContext=createContext("");
@@ -31,7 +31,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  // Nunca ativar campanha antes de ler a configuração real: evita exibir uma promoção pausada.
  const [items,setItems]=useState<VisualCampaign[]>([]);
  const [today,setToday]=useState(()=>brazilDate());
- const active=useMemo(()=>chooseVisualCampaign(items,today),[items,today]);
+ const active=useMemo(()=>campaignForDisplay(chooseVisualCampaign(items,today)),[items,today]);
  useEffect(()=>{
    let mounted=true;
    const cache=readCached();if(cache)setItems(cache);
@@ -47,7 +47,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
        const list=normalizeCampaignList(data.items);
        if(!mounted)return;
        setItems(list);
-       sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:Date.now()+120000,items:list}));
+       try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:Date.now()+120000,items:list}));}catch{/* valid response remains authoritative */}
      }catch{clearStale();}finally{inflight=false;}
    };
    void refresh();
@@ -68,14 +68,16 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    const scopes=["header","home","offers","catalog","checkout","footer"] as const;
    if(active){
      root.dataset.dflCampaign=active.id;
+     root.dataset.dflCampaignAppearance=campaignAppearance(active);
      for(const key of keys)root.style.setProperty(`--dfl-campaign-${key}`,active.palette[key]);
-   }else delete root.dataset.dflCampaign;
+   }else {delete root.dataset.dflCampaign;delete root.dataset.dflCampaignAppearance;}
    for(const scope of scopes){
      const attr=`dflCampaign${scope.charAt(0).toUpperCase()}${scope.slice(1)}` as keyof DOMStringMap;
-     if(active?.scopes.includes(scope))root.dataset[attr]="true";else delete root.dataset[attr];
+     if(active?.scopes.includes(scope)&&campaignAppearance(active)!=="banner")root.dataset[attr]="true";else delete root.dataset[attr];
    }
    return()=>{
      delete root.dataset.dflCampaign;
+     delete root.dataset.dflCampaignAppearance;
      for(const scope of scopes)delete root.dataset[`dflCampaign${scope.charAt(0).toUpperCase()}${scope.slice(1)}` as keyof DOMStringMap];
      for(const key of keys)root.style.removeProperty(`--dfl-campaign-${key}`);
    };
@@ -83,12 +85,12 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  useEffect(()=>{
    if(pathname!=="/")return;
    // Apenas o título da Home; páginas de produto continuam com seus metadados.
-   const title=active?.seoTitle||BASE_TITLE;
+   const title=campaignAppearance(active)==="banner"?BASE_TITLE:active?.seoTitle||BASE_TITLE;
    document.title=title;
    // Espelho apenas no navegador; a metadata SSR padrão segue preservada.
    const meta=document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
    const oldDescription=meta?.content;
-   if(meta&&active?.seoDescription)meta.content=active.seoDescription;
+   if(meta&&active?.seoDescription&&campaignAppearance(active)!=="banner")meta.content=active.seoDescription;
    return()=>{if(document.title===title)document.title=BASE_TITLE;if(meta&&oldDescription!==undefined)meta.content=oldDescription};
  },[pathname,active]);
  return <DateContext.Provider value={today}><Context.Provider value={active}>{children}</Context.Provider></DateContext.Provider>;
