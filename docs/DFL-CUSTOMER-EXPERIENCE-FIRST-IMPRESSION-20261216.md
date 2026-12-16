@@ -48,3 +48,5 @@ Research continuation: Baymard https://baymard.com/research-articles/ecommerce-s
 
 ## ONE TOAST shared presentation
 Certified checkpoint d615d88a: Sales 49837528481 and R85 49837528571 SUCCESS. Shared DflToast now used by commerce/cart and Admin feedback, one icon/action layout, 44px controls, reduced motion, campaign surface only on commerce, preserved undo and pause. Admin keyed completion no longer clears unrelated progress, dedup by operation identity and clears evicted timers. Three-visible-item bound retained; business state/receipts untouched. Other producers require inventory before declaring global completion.
+
+Added actual shared-toast browser evidence: commerce action, keyboard focus plus pointer leave, independently keyed Admin operation outcomes, reduced motion, native touch controls and same geometry at 320/390/1024. Cart resets stale interaction when toast identity or placement changes. No network or order writes in fixture.

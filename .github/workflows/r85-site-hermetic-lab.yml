@@ -87,6 +87,7 @@ jobs:
           node scripts/test-dfl-checkout-notices-browser.cjs
           node scripts/test-cx-thermal-browser.cjs
           node scripts/test-guardian-xxxviii-admin-browser.cjs
+          node scripts/test-cx-toast-browser.cjs
           node scripts/test-customer-pwa-browser.cjs
           node scripts/test-customer-reward-intent-browser.cjs
           node scripts/test-customer-owner-isolation-browser.cjs
