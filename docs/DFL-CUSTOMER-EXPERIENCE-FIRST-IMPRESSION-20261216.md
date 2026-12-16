@@ -85,3 +85,8 @@ Checkpoint d3f8f0c1: Sales 49873402236, R85 49873401685 (Chromium, types, Next),
 - HEAD `080c5c8a`: R85 (browser, TypeScript e build) e infraestrutura aprovados; Sales Critical reprovado na asserção textual V40, ainda vinculada ao antigo `step+1 < candidates.length`.
 - Correção sem regressão: limite explícito no avanço funcional do índice, placeholder terminal após esgotamento e reinício por identidade; gate V40 exige os três contratos e mantém as verificações históricas. Browser passa a exercitar também CDN → rota local → raw da imagem editorial e a cadeia equivalente da imagem canônica, até o placeholder.
 - Certificação depende dos workflows do novo HEAD, não dos anteriores.
+
+### Continuidade da fidelidade e certificação V87
+- HEAD 77adfe6f: R85 e infraestrutura PASS; Sales FAIL na suíte 66/70, V87 R4, devido à asserção textual antiga de ready. O teste agora verifica preservação do snapshot, revisão e erro e o gate Sales executa também a suíte comportamental de catálogo (incluindo ready, payload e timeout), sem remover cobertura anterior.
+- Fidelidade: recuperação de configuração independente da carteira; retry explícito pode substituir listener com cache/falha, cooldown de 1,5s e geração para rejeitar callbacks antigos; registros não normalizáveis mantêm a carteira anterior como incerta. Intenção de benefício com revisão compartilhada e single-flight por conta/código/revisão, retry na Home/checkout e remoção em memória mesmo quando a escrita no sessionStorage falha. A falha de remoção persistente não é garantia após recarregar a página. Sem mudança nas regras de emissão ou desconto do backend.
+- Laboratórios de conta e intenção ampliados. O erro físico original no APK continua não reproduzido. Candidato sujeito aos gates do HEAD.
