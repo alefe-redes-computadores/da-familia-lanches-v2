@@ -30,3 +30,5 @@ References consulted: NN/g https://www.nngroup.com/articles/ten-usability-heuris
 
 ## CX print — owner correction and extension
 Owner confirmed nominal 58 mm, not 78 mm. Keep 48 mm useful profile and optional 80 mm/68 mm profile; explicit selection remembered locally only, no automatic hardware configuration. Admin > Loja e horários > Impressão provides local example, marked TESTE, no database/order/finance/messages/queue. Three manual views: full, kitchen, courier; courier only explicit delivery and nonblocked status. Canonical payment authority reused, unconfirmed receipt never presented as debt or settled. No automatic jobs changed. Browser lab exercises 6 real HTML/CSS previews and explicit print only; physical driver and paper test remain required. Placement reuses existing store tools, no new tab. 
+
+Print regression checks actual sample action, restored/invalid/blocked storage, and captures both UI and actual print media for every view. Printing tools have an isolated Admin boundary so a store-settings rendering failure does not remove the local printer test.

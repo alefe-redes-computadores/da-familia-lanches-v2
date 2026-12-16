@@ -88,7 +88,7 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const method = paymentLabel(order.metodoPagamento);
   const paymentNotice = settlement ? "Pagamento confirmado — não cobrar novamente" : "Recebimento não confirmado — conferir com a loja antes de cobrar";
   const courierAddress = [address.full,address.city,address.cep && `CEP ${address.cep}`].filter(Boolean).join(" · ") || "Endereço não informado — conferir antes de sair";
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Ticket DFL #${escapeThermalText(ref)}</title>
 <style>
 @page { size: auto; margin: 0; }
