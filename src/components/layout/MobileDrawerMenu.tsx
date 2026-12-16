@@ -1,4 +1,5 @@
 "use client";
+import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -151,13 +152,13 @@ export function MobileDrawerMenu() {
               (shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}` : "Fechado agora")}
           </small>
           {!currentUser && guestSummary.count > 0 && <small className={styles.guestLocalHint}>Histórico deste aparelho. Entre para sincronizar em outros dispositivos.</small>}
-          {!currentUser && <button type="button" onClick={() => modal("account")}>Entrar com Google <b>›</b></button>}
+          {!currentUser && <button type="button" onClick={() => modal("account")}><GoogleMark size={19}/><span>Entrar com Google</span><b aria-hidden="true">›</b></button>}
         </section>
 
         <nav className={styles.actionGrid} aria-label="Atalhos">
           <button type="button" onClick={home}><span><Icon name="home" /></span><div><b>Cardápio</b><small>Voltar ao início</small></div></button>
           <button type="button" onClick={() => modal("orders")}><span><Icon name="orders" /></span><div><b>Meus pedidos</b><small>{!currentUser && guestSummary.count ? `${guestSummary.count} salvo(s) neste aparelho` : "Acompanhar e repetir"}</small></div></button>
-          <button type="button" onClick={() => modal("rewards")}><span><Icon name="star" /></span><div><b>Recompensas</b><small>Progresso e benefícios</small></div></button>
+          <button type="button" onClick={() => modal("rewards")}><span><Icon name="star" /></span><div><b>Fidelidade</b><small>Progresso e benefícios</small></div></button>
           <button className={styles.cartAction} type="button" onClick={() => modal("cart")}><span><Icon name="cart" /></span><div><b>Carrinho {itemCount > 0 ? `· ${itemCount}` : ""}</b><small>{itemCount ? cartTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Comece seu pedido"}</small></div></button>
         </nav>
 
