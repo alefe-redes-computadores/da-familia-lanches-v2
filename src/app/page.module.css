@@ -524,3 +524,9 @@
 :global(html[data-dfl-campaign-appearance=theme]) .page .categoryActive{background:var(--dfl-campaign-button);color:var(--dfl-campaign-buttonText)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .promoShowcaseHead span,:global(html[data-dfl-campaign-appearance=theme]) .page .offerSavings,:global(html[data-dfl-campaign-appearance=theme]) .page .r104OfferPrices s{color:var(--dfl-campaign-text)}
 @media(max-width:360px){.page .r104OfferCardPreview{flex-basis:calc(100% - 14px);min-height:158px}.page .r104OfferImage{flex-basis:39%;width:39%;height:112px;min-height:112px}.page .r104OfferPrices b{font-size:19px}.page .r104OfferName{font-size:14px}}
+
+/* CX theme: explicit text pairs for catalog, avoid changing neutral semantic notices. */
+:global(html[data-dfl-campaign-appearance=theme]) .page .category{background:var(--dfl-campaign-surface);color:var(--dfl-campaign-text);border-color:var(--dfl-campaign-muted)}
+:global(html[data-dfl-campaign-appearance=theme]) .page .sectionHeader h2{color:var(--dfl-campaign-text)}
+:global(html[data-dfl-campaign-appearance=theme]) .page .card .catalogSavings,:global(html[data-dfl-campaign-appearance=theme]) .page .card .editorialTitle,:global(html[data-dfl-campaign-appearance=theme]) .page .card .editorialText{color:var(--dfl-campaign-text)}
+:global(html[data-dfl-campaign-appearance=theme]) .page .offerControls button{border-color:var(--dfl-campaign-muted);color:var(--dfl-campaign-text)}

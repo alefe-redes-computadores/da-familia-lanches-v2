@@ -116,3 +116,5 @@
 @keyframes dflToastIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.host{top:calc(84px + env(safe-area-inset-top,0px));bottom:auto!important;z-index:1200}.toast{backdrop-filter:none}.copy span{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none!important}}
+
+:global(html[data-dfl-campaign-appearance=theme]) .toast .copy span,:global(html[data-dfl-campaign-appearance=theme]) .toast .close{color:var(--dfl-campaign-text)}

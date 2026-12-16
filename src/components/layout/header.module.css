@@ -100,3 +100,7 @@
 .badge[data-added=true]{animation:dflCartBadgeIn .24s ease-out;background:#171713;border-color:#ffca28;color:#fff;font-size:10px;min-width:19px;height:19px}
 @keyframes dflCartBadgeIn{0%{transform:scale(.78)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.badge[data-added=true]{animation:none}}
+
+/* Theme text must stay readable in both light and dark palettes. */
+:global(html[data-dfl-campaign-appearance=theme]) .header .logo span,:global(html[data-dfl-campaign-appearance=theme]) .header .status,:global(html[data-dfl-campaign-appearance=theme]) .header .accountText b,:global(html[data-dfl-campaign-appearance=theme]) .header .accountText small{color:var(--dfl-campaign-text)}
+:global(html[data-dfl-campaign-appearance=theme]) .header .monogram{background:var(--dfl-campaign-button);color:var(--dfl-campaign-buttonText)!important}

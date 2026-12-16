@@ -409,7 +409,7 @@ export default function Home() {
               <button type="button" data-dfl-campaign-expand="true" aria-expanded={showAllOffers} aria-controls="dfl-offers-products" className={styles.allOffersButton}
                 onClick={()=>setShowAllOffers(value=>!value)}>{showAllOffers?"Mostrar menos":`Ver todas (${showcaseProducts.length})`}</button>
             </div>
-            <div id="dfl-offers-products" ref={offerRail} onScroll={()=>{const rail=offerRail.current;if(!rail||showAllOffers)return;const children=Array.from(rail.children) as HTMLElement[];let best=0;let distance=Infinity;for(let i=0;i<children.length;i++){const d=Math.abs(children[i].offsetLeft-children[0].offsetLeft-rail.scrollLeft);if(d<distance){distance=d;best=i;}}setOfferIndex(best);}} className={showAllOffers?styles.r104OffersExpanded:styles.r104OffersPreview}>
+            <div id="dfl-offers-products" ref={offerRail} onScroll={()=>{const rail=offerRail.current;if(!rail||showAllOffers)return;const children=Array.from(rail.children) as HTMLElement[];if(rail.scrollWidth>rail.clientWidth+1&&rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2){setOfferIndex(Math.max(0,children.length-1));return;}let best=0;let distance=Infinity;for(let i=0;i<children.length;i++){const d=Math.abs(children[i].offsetLeft-children[0].offsetLeft-rail.scrollLeft);if(d<distance){distance=d;best=i;}}setOfferIndex(best);}} className={showAllOffers?styles.r104OffersExpanded:styles.r104OffersPreview}>
               {showcaseProducts.map((product,index)=>renderShowcaseOffer(product,index,showAllOffers))}
             </div>
             {!showAllOffers && showcaseProducts.length>1 && <div className={styles.offerPagination} aria-label="Posição das ofertas">{showcaseProducts.map((offer,i)=><button key={offer.id} type="button" aria-label={`Ver oferta ${i+1} de ${showcaseProducts.length}`} aria-current={offerIndex===i?"true":undefined} onClick={()=>{const rail=offerRail.current;const el=rail?.children[i] as HTMLElement|undefined;const first=rail?.children[0] as HTMLElement|undefined;if(rail&&el&&first)rail.scrollTo({left:el.offsetLeft-first.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}}><i/></button>)}</div>}
@@ -481,7 +481,7 @@ export default function Home() {
                   const hasDiscount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && Number.isFinite(product.price) && product.price>=0 && product.oldPrice > product.price;
                   const discount = hasDiscount ? Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100) : 0;
                   return (
-                    <article className={`${styles.card} ${!available ? styles.unavailable : ""}`} key={product.id} data-dfl-campaign-product={hasDiscount && available ? "true" : undefined}>
+                    <article className={`${styles.card} ${!available ? styles.unavailable : ""}`} key={product.id} data-dfl-campaign-product={hasDiscount && available ? "true" : undefined} data-dfl-theme-surface="true">
                       <div className={styles.media}>
                         <CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
                         <div className={styles.badges}>
@@ -491,13 +491,13 @@ export default function Home() {
                         {!available && <span className={styles.soldOut}>Indisponível</span>}
                       </div>
                       <div className={styles.cardBody}>
-                        <h3>{product.name}</h3>
-                        {variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}<p className={styles.cardDescription}>{product.description}</p>
+                        <h3 data-dfl-theme-text="true">{product.name}</h3>
+                        {variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}<p className={styles.cardDescription} data-dfl-theme-muted="true">{product.description}</p>
 
                         <div className={styles.cardFooter}>
                           <div className={styles.priceBlock}>
-                            {hasDiscount && <span className={styles.oldPrice}>{money(product.oldPrice!)}</span>}
-                            <strong>{money(product.price)}</strong>
+                            {hasDiscount && <span className={styles.oldPrice} data-dfl-theme-muted="true">{money(product.oldPrice!)}</span>}
+                            <strong data-dfl-theme-text="true">{money(product.price)}</strong>
                             {hasDiscount&&available&&<small className={styles.catalogSavings}>Economize {money(product.oldPrice!-product.price)}</small>}
                           </div>
                           {available?<a href={productHref(product)} className={styles.addButton} data-dfl-campaign-add="true" data-dfl-theme-primary="true" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}} aria-label={`Ver opções de ${product.name}`}>+</a>:<span className={styles.addButton} aria-hidden="true" data-unavailable="true">—</span>}

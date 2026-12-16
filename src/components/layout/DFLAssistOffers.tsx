@@ -79,7 +79,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
         placeholder="O que você quer comer?" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
-      <button type="button" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={help?help.actionLabel:offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{help?"Abrir":offers.length ? "Ver" : "Buscar"}</button>
+      <button type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={help?help.actionLabel:offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{help?"Abrir":offers.length ? "Ver" : "Buscar"}</button>
     </div>
     {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<button type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</button>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
