@@ -1,6 +1,6 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -19,6 +19,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   const { products, loading, error, source } = useCatalog();
   const [people, setPeople] = useState(2);
   const [query, setQuery] = useState("");
+  const queryRef=useRef<HTMLInputElement>(null);
   const [budgetInput, setBudgetInput] = useState("");
   const [onlyCombos, setOnlyCombos] = useState(false);
   // DFL-R45-ASSIST: exibicao progressiva, sem remover resultados.
@@ -47,6 +48,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   // R102: indice somente em memoria; evita varrer o catalogo para cada componente do combo.
   const productLookup = useMemo(() => new Map(products.map(product => [product.id, product])), [products]);
   const effectiveBudget = intent.budget ?? budget;
+  const effectivePeople = intent.people ?? people;
+  const effectiveCombos = onlyCombos || intent.comboOnly;
+  const editQuery=()=>queryRef.current?.focus();
+  const quickQuery=(value:string)=>{setQuery(value);setOnlyCombos(false);setShowAllOffers(false);};
   // DFL-R61-ASSIST-NAVIGATION: texto conversacional nunca vira busca literal por frase inteira.
   // Prioriza produto realmente recomendado, respeitando orcamento e disponibilidade do catalogo.
   const findFromIntent = () => {
@@ -72,7 +77,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
     {query.trim() && <div className={styles.r95QueryTools}><span>Buscando por: <strong>{query.trim()}</strong></span><button type="button" onClick={() => { setQuery(""); setShowAllOffers(false); }}>Limpar texto</button></div>}
     <div className={styles.offerSearchRow} data-help={Boolean(help)}>
-      <input id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
+      <input ref={queryRef} id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
         placeholder="Escolher lanche ou tirar dúvida" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
@@ -80,12 +85,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     </div>
     {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
-      <button type="button" aria-pressed={query === "frango"} onClick={()=>{setQuery("frango");setOnlyCombos(false);}}>Frango</button>
-      <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>{setQuery("sem bacon");setOnlyCombos(false);}}>Sem bacon</button>
-      <button type="button" aria-pressed={query === "bacon"} onClick={()=>{setQuery("bacon");setOnlyCombos(false);}}>Bacon</button>
-      <button type="button" aria-pressed={onlyCombos} onClick={()=>{setQuery("combo");setOnlyCombos(true);}}>Combos</button>
-      <button type="button" onClick={()=>setQuery("Cadê meu pedido?")}>Meu pedido</button>
-      <button type="button" onClick={()=>setQuery("Formas de pagamento")}>Pagamento</button>
+      <button type="button" aria-pressed={query === "frango"} onClick={()=>quickQuery("frango")}>Frango</button>
+      <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>quickQuery("sem bacon")}>Sem bacon</button>
+      <button type="button" aria-pressed={query === "bacon"} onClick={()=>quickQuery("bacon")}>Bacon</button>
+      <button type="button" aria-pressed={effectiveCombos} onClick={()=>quickQuery("combo")}>Combos</button>
+      <button type="button" onClick={()=>{setQuery("Cadê meu pedido?");setShowAllOffers(false);}}>Meu pedido</button>
+      <button type="button" onClick={()=>{setQuery("Formas de pagamento");setShowAllOffers(false);}}>Pagamento</button>
       {/* R102: orcamentos ficam unificados nos atalhos logo abaixo do campo de valor;
           quantidade de pessoas ja possui seletor proprio. Menos botoes repetidos. */}
     </div>
@@ -98,17 +103,18 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {intent.hasExclusion && <p className={styles.offerSafety}>Evitar: {intent.excludedTerms.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
     <button type="button" className={styles.advancedToggle} aria-expanded={showAdvanced} aria-controls="dfl-assist-advanced" onClick={()=>setShowAdvanced(value=>!value)}>{showAdvanced ? "Ocultar filtros" : "Refinar minha escolha"}</button>
     <div id="dfl-assist-advanced" className={styles.advancedSection} hidden={!showAdvanced}>
+    {(intent.people!==null||intent.budget!==null||intent.comboOnly)&&<div className={styles.queryFilterAuthority} id="dfl-assist-query-authority"><span>As escolhas escritas na busca têm prioridade. Edite o texto para alterá-las.</span><DflButton variant="secondary" surface="light" onClick={editQuery}>Editar busca</DflButton></div>}
     <div className={styles.offerFilters}>
       <div className={styles.peopleFilter} role="group" aria-label="Quantidade de pessoas">
         <span>Quantas pessoas?</span>
         <div className={styles.peopleStepper}>
-          <button type="button" aria-label="Diminuir pessoas" disabled={people === 1} onClick={() => setPeople(n => Math.max(1,n-1))}><Minus size={18}/></button>
-          <strong aria-live="polite">{people} {people === 1 ? "pessoa" : "pessoas"}</strong>
-          <button type="button" aria-label="Aumentar pessoas" disabled={people === 8} onClick={() => setPeople(n => Math.min(8,n+1))}><Plus size={18}/></button>
+          <button type="button" aria-label="Diminuir pessoas" disabled={intent.people!==null || people === 1} onClick={() => setPeople(n => Math.max(1,n-1))}><Minus size={18}/></button>
+          <strong aria-live="polite">{effectivePeople} {effectivePeople === 1 ? "pessoa" : "pessoas"}</strong>
+          <button type="button" aria-label="Aumentar pessoas" disabled={intent.people!==null || people === 8} onClick={() => setPeople(n => Math.min(8,n+1))}><Plus size={18}/></button>
         </div>
       </div>
       <label className={styles.budgetFilter}>Orçamento (R$)
-        <input inputMode="numeric" type="text" value={formatBudget(budgetInput)}
+        <input inputMode="numeric" type="text" value={intent.budget!==null ? currency(intent.budget) : formatBudget(budgetInput)} disabled={intent.budget!==null} aria-describedby={intent.budget!==null?"dfl-assist-query-authority":undefined}
           onChange={e => setBudgetInput(e.target.value.replace(/\D/g, "").slice(0, 8))}
           placeholder="Sem limite" aria-label="Orçamento em reais, opcional" autoComplete="off" />
       </label>
@@ -119,11 +125,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {/* DFL-R98-MACRO-FINAL: orçamento rápido sem apagar pesquisa ou tipo de oferta. */}
     <div className={styles.r98BudgetPresets} role="group" aria-label="Limites rapidos de orcamento">
       <span>Orçamento rápido</span>
-      {([3000, 4000, 5000, 6000, 8000, 10000] as const).map((cents) => <button type="button" key={cents} aria-pressed={budgetInput === String(cents)} data-active={budgetInput === String(cents)} onClick={() => { setBudgetInput(String(cents)); setShowAllOffers(false); }}>{currency(cents / 100)}</button>)}
-      {budgetInput && <button type="button" onClick={() => { setBudgetInput(""); setShowAllOffers(false); }}>Sem limite</button>}
+      {([3000, 4000, 5000, 6000, 8000, 10000] as const).map((cents) => <button type="button" key={cents} disabled={intent.budget!==null} aria-pressed={effectiveBudget === cents/100} data-active={effectiveBudget === cents/100} onClick={() => { setBudgetInput(String(cents)); setShowAllOffers(false); }}>{currency(cents / 100)}</button>)}
+      {budgetInput && intent.budget===null && <button type="button" onClick={() => { setBudgetInput(""); setShowAllOffers(false); }}>Sem limite</button>}
     </div>
     <div className={styles.offerFilterFooter}>
-      <label className={styles.offerToggle}><input type="checkbox" checked={onlyCombos} onChange={e=>setOnlyCombos(e.target.checked)}/> Mostrar somente combos</label>
+      <label className={styles.offerToggle}><input type="checkbox" checked={effectiveCombos} disabled={intent.comboOnly} onChange={e=>{setOnlyCombos(e.target.checked);setShowAllOffers(false);}}/> Mostrar somente combos</label>
       <button type="button" className={styles.offerClearFilters} onClick={clearFilters} disabled={!query && !budgetInput && !onlyCombos && people === 2 && offerSort === "relevance"}>Limpar filtros</button>
     </div>
     {catalogReady && offers.length > 1 && <div className={styles.r89OfferSort} role="group" aria-label="Ordenar sugestões">
@@ -167,8 +173,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
      <div className={styles.offerRecovery}>
        <p className={styles.offerNotice}>Não encontrei opções com esses filtros. Quer tentar de outra forma?</p>
        <div className={styles.r74RecoveryActions} role="group" aria-label="Ajustar busca sem resultados">
-         {onlyCombos && <button type="button" onClick={() => setOnlyCombos(false)}>Ver também avulsos</button>}
-         {budgetInput && <button type="button" onClick={() => setBudgetInput("")}>Retirar limite de preço</button>}
+         {onlyCombos && !intent.comboOnly && <button type="button" onClick={() => setOnlyCombos(false)}>Ver também avulsos</button>}
+         {budgetInput && intent.budget===null && <button type="button" onClick={() => setBudgetInput("")}>Retirar limite de preço</button>}
+         {(intent.comboOnly||intent.budget!==null||intent.people!==null)&&<button type="button" onClick={editQuery}>Editar busca e limites</button>}
          {query.trim() && <button type="button" onClick={() => setQuery("")}>Limpar texto da busca</button>}
          <button type="button" onClick={clearFilters}>Recomeçar sugestões</button>
        </div>

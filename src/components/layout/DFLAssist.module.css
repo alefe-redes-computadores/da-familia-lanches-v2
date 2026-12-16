@@ -250,3 +250,6 @@
 
 /* CX Assist: one contextual action, recognizable support shortcuts. */
 .offerSearchRow[data-help=true]{grid-template-columns:minmax(0,1fr)}.contextAnswer button,.contextAnswer a{min-height:44px}.quickSearch button{white-space:nowrap}
+
+/* CX: controls derived from the typed intent must not appear editable. */
+.queryFilterAuthority{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #decda8;border-radius:12px;background:#fffaf0;color:#534126;font-size:12px;line-height:1.4}.queryFilterAuthority span{flex:1 1 160px}.queryFilterAuthority button{min-height:44px}.offers :is(.peopleStepper,.budgetFilter,.r98BudgetPresets,.offerToggle) :disabled{opacity:.65;cursor:not-allowed}
