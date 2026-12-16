@@ -37,3 +37,6 @@ console.log('CX ASSIST PASS — recovery before commerce, contextual payment and
 
 for(const [file,min] of [['CheckoutModal',5],['ProductDetailsModal',1],['CartModal',3],['RewardsModal',2],['AccountModal',4],['OrderSuccessModal',4]]){const source=read('src/components/ui/'+file+'.tsx');const tree=ts.createSourceFile(file+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(tree.parseDiagnostics.length,0,file);assert((source.match(/<DflButton\b/g)||[]).length>=min,file+' shared action coverage');}
 console.log('CX ONE DESIGN — native action migration and syntax coverage');
+
+// Guest history explains continuity progressively; no polling budget or repeat warning on every card.
+assert.match(order,/<details className=\{styles\.guestHelp\}>/);assert.match(order,/Até 20 pedidos ficam salvos neste aparelho/);assert.match(order,/Última informação salva neste aparelho/);assert.match(order,/Vamos conferir preços e disponibilidade no cardápio atual/);assert.match(order,/repeatTarget\.cart!==cartSignature/);assert.match(order,/Math\.min\(3,pending\.length\)/);assert.match(order,/trackingKey:order\.trackingKey/);assert(!order.includes('consultados em grupos de até três'));console.log('CX ORDERS — simplified guest history, unchanged bounded polling and repeat guards');

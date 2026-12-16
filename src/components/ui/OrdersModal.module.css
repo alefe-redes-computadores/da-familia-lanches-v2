@@ -114,3 +114,6 @@
 .historyPreview{display:grid;gap:6px}.previewRow{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:9px}.previewRow strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
 .thumbnail{width:52px;height:52px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:#292c25;color:#a99e79}.historyPreview small{color:#c0c8bc;font-size:11px}
 .historyCard .details{padding-top:0}.historyCard .details summary{min-height:44px}.historyCard .repeat{margin-top:0;min-height:44px}.historyCard .warning{margin-top:0}
+
+/* Progressive disclosure: guest continuity without internal polling terminology. */
+.guestHelp{margin-top:4px;border-top:1px solid #52462a;padding-top:2px}.guestHelp summary{cursor:pointer;min-height:44px;display:list-item;padding:12px 0;color:#edcf85;font-size:12px;line-height:1.45}.guestHelp p{margin:0 0 6px;color:#bdc6bb;font-size:12px;line-height:1.55}.repeatConfirm>small{color:#d1c6a7;line-height:1.5;font-size:12px}.repeatConfirm button[data-dfl-action]{min-height:44px;border-radius:10px}.repeatConfirm button[data-dfl-action=primary]{background:var(--action-bg);color:var(--action-text);border-color:var(--action-border)}
