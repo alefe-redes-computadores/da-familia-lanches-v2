@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 import { useEffect, useState } from "react";
 import { Check, Minus, Undo2, AlertCircle, X, Info } from "lucide-react";
 import { useUIStore } from "@/store/ui";
@@ -16,6 +17,6 @@ export function CartToast({placement="global"}:{placement?:"global"|"cart"|"prod
   return <div className={placement==="global"?styles.host:styles.inlineHost}><div className={styles.toast} data-tone={toast.kind ?? "info"}
     onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)}
     onFocusCapture={() => setInteracting(true)}
-    onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false); }}><div className={styles.icon} aria-hidden="true"><Icon size={19} strokeWidth={2.3}/></div><div className={styles.copy} role="status" aria-atomic="true"><strong>{toast.title}</strong>{toast.message && <span>{toast.message}</span>}</div>{toast.actionLabel && toast.onAction && <button type="button" className={styles.action} onClick={() => { const fn = toast.onAction; hide(); fn?.(); }}>{toast.actionLabel}</button>}<button type="button" className={styles.close} aria-label="Fechar aviso" onClick={hide}><X size={19} aria-hidden="true"/></button></div></div>;
+    onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false); }}><div className={styles.icon} aria-hidden="true"><Icon size={19} strokeWidth={2.3}/></div><div className={styles.copy} role="status" aria-atomic="true"><strong>{toast.title}</strong>{toast.message && <span>{toast.message}</span>}</div>{toast.actionLabel && toast.onAction && <DflButton variant="primary" className={styles.action} onClick={() => { const fn = toast.onAction; hide(); fn?.(); }}>{toast.actionLabel}</DflButton>}<DflButton variant="icon" className={styles.close} aria-label="Fechar aviso" onClick={hide}><X size={19} aria-hidden="true"/></DflButton></div></div>;
 }
 // DFL-R32-TOAST-TIMER

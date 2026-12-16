@@ -1,6 +1,8 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useId, useRef } from "react";
+import { X } from "lucide-react";
 import styles from "./ModalBase.module.css";
 import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 
@@ -60,9 +62,7 @@ export function ModalBase({ title, children, onClose }: Props) {
       <section ref={dialogRef} tabIndex={-1} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={styles.header}>
           <strong className={styles.title} id={titleId}>{title}</strong>
-          <button className={styles.close} type="button" onClick={onClose} aria-label="Fechar janela">
-            ✕
-          </button>
+          <DflButton variant="icon" surface="gold" className={styles.close} onClick={onClose} aria-label="Fechar janela"><X size={22} aria-hidden="true"/></DflButton>
         </header>
         <div className={styles.body}>{children}</div>
       </section>

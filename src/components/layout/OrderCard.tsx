@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
 import { UserRound, MapPin, CreditCard, ShoppingBag, ReceiptText, MessageCircle, Printer, Info, PackageCheck, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle } from "lucide-react";
@@ -298,7 +299,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             <strong>{logisticsSummary}</strong>
             {pedido.deliveryMotoboyName && <small>{String(pedido.deliveryMotoboyName)}</small>}
           </div>
-          <button type="button" className={styles.bridgeAction} onClick={(event) => { event.stopPropagation(); handleOpenDflEntregas(); }}>Abrir no Entregas</button>
+          <DflButton variant="route" className={styles.bridgeAction} onClick={(event) => { event.stopPropagation(); handleOpenDflEntregas(); }}>Abrir no Entregas</DflButton>
         </div>
       )}
 
@@ -339,7 +340,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {!inspector && !terminal && (generalNote || notedItems.length > 0) && (
             <div className={styles.queueObservation}>
               <TriangleAlert size={13} aria-hidden="true" />
-              <span>{[generalNote ? "Observação geral" : "", notedItems.length ? itemNoteLabel : ""].filter(Boolean).join(" · ")}{generalNote&&<small className={styles.notePreview}>{generalNote}</small>}</span>
+              <span>{[generalNote ? "Observação geral" : "", notedItems.length ? itemNoteLabel : ""].filter(Boolean).join(" · ")}{generalNote&&<small className={styles.notePreview}>{generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
             </div>
           )}
           <span className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
@@ -348,7 +349,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </div>
         <div className={styles.summaryTotal}>
           <strong>{formatBRL(total)}</strong>
-          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span><small className={styles.paymentState}>{paymentState}</small></>}
+          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span><small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small></>}
           <span>{isExpanded ? (inspector ? "Em foco" : "Fechar") : "Detalhes"}</span>
         </div>
       </button>
@@ -491,7 +492,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); void copyValue("phone", telefone); }} title="Copiar telefone">{copiedKey === "phone" ? <Check size={14}/> : <Copy size={14}/>}Copiar</button>}
                 {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); openWhatsApp(); }} title="Abrir WhatsApp"><MessageCircle size={14} />WhatsApp</button>}
                 {pedido.sourceSystem==="dfl_site"&&phoneCanonicalE164BR(telefone)&&<SiteMessagingRecovery key={pedido.id+"|"+telefone} orderId={pedido.id}/>}
-                <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); imprimirPedido(pedido); }} title="Imprimir pedido"><Printer size={14} />Imprimir</button>
+                <DflButton variant="secondary" className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); imprimirPedido(pedido); }} title="Imprimir pedido"><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>
               </div>
             </div>
           )}
@@ -565,13 +566,14 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {(next || canCancel || !inspector) && (
         <div className={styles.actions}>
-          {next && <button type="button" disabled={updating} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido); }}>{updating ? "Atualizando…" : next[1]}</button>}
-          {!inspector && !terminal && <button className={styles.detailsAction} type="button" disabled={updating} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</button>}
-          {canCancel && !cancelConfirm && <button type="button" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {
+          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido); }}>{updating ? "Atualizando…" : next[1]}</DflButton>}
+          {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
+          {!inspector&&!terminal&&<DflButton variant="secondary" className={styles.queuePrint} onClick={event=>{event.stopPropagation();haptic("step");imprimirPedido(pedido);}}><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>}
+          {canCancel && !cancelConfirm && <DflButton variant="danger" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {
             event.stopPropagation();
             haptic("step");
             setCancelConfirm(true);
-          }}>Cancelar</button>}
+          }}>Cancelar</DflButton>}
         </div>
       )}
 
@@ -635,9 +637,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             )}
             <footer>
               <button type="button" disabled={cancelBusy} onClick={() => {if(!cancelLock.current)setCancelConfirm(false)}}>Voltar</button>
-              <button type="button" disabled={!cancelReasonCode || cancelBusy || updating} onClick={() => void confirmCancellation()}>
+              <DflButton variant="danger" disabled={!cancelReasonCode || cancelBusy || updating} onClick={() => void confirmCancellation()}>
                 {cancelBusy ? "Cancelando…" : "Confirmar cancelamento"}
-              </button>
+              </DflButton>
             </footer>
           </section>
         </div>

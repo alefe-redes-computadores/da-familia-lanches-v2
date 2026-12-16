@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { AlertTriangle, CircleCheck, Info, LoaderCircle, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -110,8 +111,8 @@ export function AdminExperienceProvider({children}:{children:ReactNode}) {
         <div className="adminConfirmIcon"><AlertTriangle size={20}/></div>
         <div className="adminConfirmCopy"><strong id="admin-confirm-title">{confirmState.title}</strong><p id="admin-confirm-message">{confirmState.message}</p></div>
         <div className="adminConfirmActions">
-          <button type="button" data-admin-action="secondary" autoFocus={confirmState.tone==="danger"||confirmState.tone==="warning"} onClick={()=>finishConfirm(false)}>{confirmState.cancelLabel||"Cancelar"}</button>
-          <button type="button" data-admin-action={confirmState.tone==="danger"?"danger":"primary"} autoFocus={confirmState.tone!=="danger"&&confirmState.tone!=="warning"} onClick={()=>finishConfirm(true)}>{confirmState.confirmLabel||"Confirmar"}</button>
+          <DflButton variant="secondary" data-admin-action="secondary" autoFocus={confirmState.tone==="danger"||confirmState.tone==="warning"} onClick={()=>finishConfirm(false)}>{confirmState.cancelLabel||"Cancelar"}</DflButton>
+          <DflButton variant={confirmState.tone==="danger"?"danger":"primary"} data-admin-action={confirmState.tone==="danger"?"danger":"primary"} autoFocus={confirmState.tone!=="danger"&&confirmState.tone!=="warning"} onClick={()=>finishConfirm(true)}>{confirmState.confirmLabel||"Confirmar"}</DflButton>
         </div>
       </section>
     </div>:null}
