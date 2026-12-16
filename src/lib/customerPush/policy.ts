@@ -20,10 +20,16 @@ export function pushConfig(env:Record<string,string|undefined>){
  return {publicKey:pub!,privateKey:priv!,subject:"mailto:contato@dafamilialanches.com.br",pilotOnly:!general};
 }
 export const validOrderId=(v:unknown):v is string=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
-export function orderPushState(order:Record<string,unknown>|undefined,uid:string){
- if(!order||order.userId!==uid||order.tipoEntrega!=="pickup")return "invalid";
+export type CustomerPushEvent="ready"|"dispatched";
+export function deliveryPushEnabled(env:Record<string,string|undefined>){return env.VERCEL_ENV==="production"&&env.DFL_CUSTOMER_DELIVERY_PUSH_ENABLED==="true";}
+export function orderPushEvent(order:Record<string,unknown>|undefined,uid:string,deliveryEnabled=false):CustomerPushEvent|null{
+ if(!order||order.userId!==uid)return null;
+ return order.tipoEntrega==="pickup"?"ready":order.tipoEntrega==="delivery"&&deliveryEnabled?"dispatched":null;
+}
+export function orderPushState(order:Record<string,unknown>|undefined,uid:string,event:CustomerPushEvent="ready"){
+ if(!order||order.userId!==uid||order.tipoEntrega!==(event==="ready"?"pickup":"delivery"))return "invalid";
  const s=String(order.status||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
- return s==="pronto"?"ready":["agendado","pendente","em producao"].includes(s)?"waiting":"terminal";
+ return s===(event==="ready"?"pronto":"saiu para entrega")?"ready":(["agendado","pendente","em producao"].includes(s)||(event==="dispatched"&&s==="pronto"))?"waiting":"terminal";
 }
 export function subscriptionExpiry(order:Record<string,unknown>,now:number){
  const scheduled=typeof order.scheduledFor==="string"?Date.parse(order.scheduledFor):NaN;
