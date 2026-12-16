@@ -39,6 +39,7 @@ jobs:
           node scripts/test-customer-email-policy.cjs
           node scripts/test-dfl-checkout-notices.cjs
           node scripts/test-dfl-systemic-continuity.cjs
+          node scripts/test-cx-first-impression.cjs
           node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
           node scripts/test-admin-index-isolation.cjs
