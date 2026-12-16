@@ -1538,7 +1538,7 @@ function CheckoutScoped() {
             </details>
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.checkoutBottomAction}>
-            <button className={styles.primary} type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</button>
+            <button className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</button>
             </div>
           </div>
         ) : (
@@ -1602,12 +1602,12 @@ function CheckoutScoped() {
               </CheckoutNoticeChannels>
               <div className={styles.r35NotificationActions}>
                 {receiveWhatsappUpdates ? (
-                  <button className={styles.r35NotificationConfirm} type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
+                  <button className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
                     {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
                     {!loading && isOnline && <small>Ao confirmar, autorizo avisos deste pedido pelo WhatsApp.</small>}
                   </button>
                 ) : (
-                  <button className={styles.r35NotificationWithout} type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
+                  <button className={styles.r35NotificationWithout} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
                     {loading ? 'Confirmando…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
                   </button>
                 )}

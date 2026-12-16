@@ -133,7 +133,7 @@ export function MobileDrawerMenu() {
     <div className={styles.root} role="dialog" aria-modal="true" aria-label="Menu rápido">
       <button className={styles.backdrop} type="button" onClick={closeModal} aria-label="Fechar menu" />
       <aside ref={drawerRef} tabIndex={-1} className={styles.drawer}>
-        <header className={styles.drawerHeader}>
+        <header className={styles.drawerHeader} data-dfl-theme-modal-header="true">
           <div className={styles.brandMark}>DFL</div>
           <div className={styles.brandCopy}><span>DA FAMÍLIA LANCHES</span><strong>Seu pedido começa aqui</strong></div>
           <button className={styles.closeBtn} type="button" onClick={closeModal} aria-label="Fechar"><Icon name="close" /></button>

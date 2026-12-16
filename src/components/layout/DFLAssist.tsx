@@ -91,7 +91,7 @@ export function DFLAssist() {
   if (!visible) return null;
   return <div className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
     <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} role="dialog" aria-modal="true" aria-label="DFL Assist">
-      <header className={styles.header}><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
+      <header className={styles.header} data-dfl-theme-modal-header="true"><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
       {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
 
         <DFLAssistOffers onFindProduct={search} onHelpAction={action=>{if(action==="orders"){hideAssist();openModal("orders");}else if(action==="cart"){hideAssist();openModal("cart");}else if(action==="tour"){setTour(true);}}} onOpenProduct={(product: Product) => {

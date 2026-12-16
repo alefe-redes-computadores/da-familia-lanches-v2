@@ -140,7 +140,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     </div>
     {!validBudget ? <p className={styles.offerNotice}>Confira o orçamento informado.</p> :
      loading ? <p className={styles.offerNotice} role="status">Carregando sugestões do cardápio…</p> :
-     !catalogReady ? <p className={styles.offerNotice} role="status">Cardápio online indisponível. Você ainda pode pesquisar ou falar com a equipe; não vou apresentar preços sem confirmação.</p> :
+     !catalogReady ? <p className={styles.offerNotice} role="status">Não consegui atualizar o cardápio agora. Você pode pesquisar ou falar com a equipe.</p> :
      offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason})=><li key={product.id}>
         <div className={styles.offerImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span aria-hidden="true">DFL</span>}</div>
         <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
@@ -155,21 +155,21 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
                 {product.bundleItems!.map((component,index)=>{
                   const item=productLookup.get(component.productId);
                   return <li key={`${component.productId}-${index}`}><strong>{component.quantity}× {item?.name ?? "Item não identificado"}</strong>
-                    <span>{item?.detailsItems?.filter(Boolean).join(" · ") || item?.description?.trim() || "Ingredientes não detalhados no cadastro."}</span>
+                    <span>{item?.detailsItems?.filter(Boolean).join(" · ") || item?.description?.trim() || "Consulte os ingredientes com a loja."}</span>
                   </li>;
                 })}
               </ul>
               {product.includedExtras && <p className={styles.r77BundleExtras}>Acompanha: {product.includedExtras}</p>}
-              <p className={styles.r90AssistComposition}>Descrições cadastradas no cardápio. Confira alterações e adicionais no detalhe do produto.</p>
+              <p className={styles.r90AssistComposition}>Confira os ingredientes e adicionais ao escolher o lanche.</p>
             </details>}</div>
-        <button type="button" onClick={()=>onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>Ver <span className={styles.offerButtonLabel}>produto</span></button>
+        <button type="button" data-dfl-theme-primary="true" onClick={()=>onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>Ver <span className={styles.offerButtonLabel}>produto</span></button>
       </li>)}</ul>{offers.length > 2 && <button type="button" aria-expanded={showAllOffers}
         onClick={()=>setShowAllOffers(value=>!value)}
         style={{width:"100%",minHeight:44,marginTop:8,border:"1px solid #ddcba9",borderRadius:12,background:"#fffaf0",color:"#45331c",fontSize:13,fontWeight:850,cursor:"pointer"}}>
         {showAllOffers ? "Mostrar menos sugestões" : `Ver mais ${offers.length-2} sugestões`}
       </button>}</> :
      <div className={styles.offerRecovery}>
-       <p className={styles.offerNotice}>Não encontrei opções confirmadas. Ajuste os filtros para explorar o cardápio real.</p>
+       <p className={styles.offerNotice}>Não encontrei opções com esses filtros. Quer tentar de outra forma?</p>
        <div className={styles.r74RecoveryActions} role="group" aria-label="Ajustar busca sem resultados">
          {onlyCombos && <button type="button" onClick={() => setOnlyCombos(false)}>Ver também avulsos</button>}
          {budgetInput && <button type="button" onClick={() => setBudgetInput("")}>Retirar limite de preço</button>}
