@@ -136,12 +136,12 @@ export function CartModal() {
     const item=items.find(current=>current.cartId===cartId);
     if(!item) return;
     if(item.quantity >= 30){
-      showCartToast({title:"Limite de unidades",message:"Cada produto permite até 30 unidades por linha.",kind:"restore"});
+      showCartToast({title:"Limite de unidades",message:"Cada produto permite até 30 unidades por linha.",kind:"warning"});
       haptic("step"); return;
     }
     if(item.upsellSourceId){
       if(remainingUpsellUnits(items, item.upsellSourceId, item.id)<=0){
-        showCartToast({title:"Limite da oferta atingido",message:"Cada unidade do produto principal libera uma unidade neste preço especial.",kind:"restore"});
+        showCartToast({title:"Limite da oferta atingido",message:"Cada unidade do produto principal libera uma unidade neste preço especial.",kind:"warning"});
         haptic("step"); return;
       }
     }
@@ -162,7 +162,7 @@ export function CartModal() {
       onAction: () => {
         const state = useCartStore.getState();
         if (!canRestoreClearedCart(state.items, snapshot)) {
-          showCartToast({ title: "Seu carrinho já mudou", message: "Não restauramos a lista antiga para preservar os itens atuais.", kind: "restore" });
+          showCartToast({ title: "Seu carrinho já mudou", message: "Não restauramos a lista antiga para preservar os itens atuais.", kind: "warning" });
           return;
         }
         state.replaceItems(snapshot);
@@ -178,8 +178,10 @@ export function CartModal() {
         openModal("product-details",suggestion.product);
         setCatalogNotice("Este item exige escolha de adicionais. Personalize antes de incluir.");return;
       }
-      if(remainingUpsellUnits(items, suggestion.upsellSourceId, suggestion.product.id)<=0){showCartToast({title:"Oferta já aproveitada",message:"A quantidade promocional acompanha a quantidade do combo.",kind:"restore"});return;}
+      if(remainingUpsellUnits(items, suggestion.upsellSourceId, suggestion.product.id)<=0){showCartToast({title:"Oferta já aproveitada",message:"A quantidade promocional acompanha a quantidade do combo.",kind:"warning"});return;}
+      const before=useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
       useCartStore.getState().addItem(suggestion.product,1,[],"",{upsellSourceId:suggestion.upsellSourceId,unitPrice:suggestion.explicitUnitPrice});
+      if(useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)<=before){showCartToast({title:"Limite do carrinho atingido",kind:"warning"});return;}
       haptic("add"); showCartToast({title:suggestion.product.name+" adicionado",message:"Preço especial de "+money(suggestion.explicitUnitPrice)+" aplicado.",kind:"add"}); return;
     }
     haptic("step");

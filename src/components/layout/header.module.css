@@ -96,3 +96,7 @@
 
 /* Estado informativo neutro até a confirmação remota. */
 .status .pending{background:#a3a3a3;box-shadow:none}
+
+.badge[data-added=true]{animation:dflCartBadgeIn .24s ease-out;background:#171713;border-color:#ffca28;color:#fff;font-size:10px;min-width:19px;height:19px}
+@keyframes dflCartBadgeIn{0%{transform:scale(.78)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.badge[data-added=true]{animation:none}}

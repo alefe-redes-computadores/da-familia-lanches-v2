@@ -13,6 +13,7 @@ export function MobileBottomNav() {
   const openModal = useUIStore((state) => state.openModal);
   const currentUser = useAuthStore((state) => state.currentUser);
   const items = useCartStore((state) => state.items);
+  const cartFeedback = useUIStore(state=>state.cartToast?.kind === "add");
   const totalItems = items.reduce((total, item) => total + (item.quantity || 0), 0);
 
   // DFL-R100-FINAL-POLISH: pedidos de convidados ja existem no OrdersModal.
@@ -36,7 +37,7 @@ export function MobileBottomNav() {
       </button>
       <button className={styles.cart} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} ${totalItems===1?"item":"itens"}`}>
         <span aria-hidden="true"><ShoppingCart size={20} strokeWidth={1.9}/></span><b>Carrinho</b>
-        {totalItems > 0 && <i>{totalItems > 99 ? "99+" : totalItems}</i>}
+        {totalItems > 0 && <i key={totalItems} data-added={cartFeedback} aria-hidden="true">{totalItems > 99 ? "99+" : totalItems}</i>}
       </button>
     </nav>
   );
