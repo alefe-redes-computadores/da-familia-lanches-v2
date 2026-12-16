@@ -142,3 +142,17 @@ export function normalizeText(value: unknown): string {
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
+
+/** Preserve a real zero; missing/invalid historical totals are not a zero-price order. */
+export function historicalOrderTotal(order:unknown):number|null {
+  if(!order||typeof order!=="object")return null;
+  const row=order as Record<string,unknown>;
+  const raw=row.total??row.valorTotal??row.totalPrice;
+  if(typeof raw!=="number"&&(typeof raw!=="string"||!raw.trim()))return null;
+  const value=Number(raw);
+  return Number.isFinite(value)&&value>=0?value:null;
+}
+export function formatHistoricalOrderTotal(order:unknown):string {
+  const value=historicalOrderTotal(order);
+  return value===null?"Valor não informado":value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}

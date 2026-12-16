@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useState } from "react";
+import { DflButton } from "@/components/ui/DflButton";
 import { useAuthStore } from "@/store/auth.store";
 import { useUIStore } from "@/store/ui";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
@@ -13,7 +14,7 @@ export function ActiveOrderBanner(){
  const [now,setNow]=useState(()=>Date.now());
  useEffect(()=>{if(!currentUser||!activeOrders.length)return;const sync=()=>{if(document.visibilityState==="visible")setNow(Date.now())};sync();const timer=window.setInterval(sync,30000);document.addEventListener("visibilitychange",sync);return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",sync)}},[currentUser,activeOrders.length]);
  if(!currentUser||loading)return null;
- if(error&&!activeOrders.length)return <section className={styles.banner} aria-label="Acompanhamento temporariamente indisponível"><div className={styles.top}><div><span className={styles.eyebrow}>ACOMPANHAMENTO</span><strong>Não conseguimos atualizar seus pedidos agora</strong></div></div><p>{error}</p><div className={styles.bottom}><span>Seu pedido não foi alterado.</span><button type="button" onClick={()=>openModal("orders")}>Ver pedidos</button></div></section>;
+ if(error&&!activeOrders.length)return <section className={styles.banner} aria-label="Acompanhamento temporariamente indisponível"><div className={styles.top}><div><span className={styles.eyebrow}>ACOMPANHAMENTO</span><strong>Não conseguimos atualizar seus pedidos agora</strong></div></div><p>Não foi possível consultar a situação atual. Tente novamente em Meus pedidos.</p><div className={styles.bottom}><span>Seu pedido não foi alterado.</span><DflButton variant="secondary" onClick={()=>openModal("orders")}>Ver pedidos</DflButton></div></section>;
  if(!activeOrders.length)return null; const order=activeOrders[0],pickup=order.tipoEntrega==="pickup",status=normalizarStatus(order.status),extra=activeOrders.length-1,tracking=deliveryTrackingPresentation(order);
  const routeFresh=isPublicRouteFresh(orderDateToDate(order.deliveryTrackingLastEventAt)?.getTime(),activeStale,now);
  const routeStale=tracking.visible&&(tracking.tone==="next"||tracking.tone==="route")&&!routeFresh;
@@ -21,6 +22,6 @@ export function ActiveOrderBanner(){
  return <section className={`${styles.banner} ${tracking.visible?styles.tracking:""}`} data-tone={routeStale?"commercial":tracking.visible?tracking.tone:"commercial"} aria-label="Pedido em andamento">
   <div className={styles.top}><div><span className={styles.eyebrow}>{routeStale?"ROTA EM ATUALIZAÇÃO":tracking.visible?tracking.eyebrow:(status==="Agendado"?"PEDIDO AGENDADO":"PEDIDO EM ANDAMENTO")}</span><strong>{routeStale?"Última posição registrada":tracking.visible?tracking.title:publicState.title}</strong></div><span className={styles.id}>#{String(order.id).slice(-8).toUpperCase()}</span></div>
   <p>{routeStale?"A rota ainda precisa de uma nova atualização. A posição pode ter mudado.":tracking.visible?tracking.description:publicState.description}</p>{tracking.detail&&!routeStale&&<div className={styles.deliveryDetail}>{tracking.detail}</div>}
-  <div className={styles.bottom}><span>{activeStale?"Última informação confirmada":extra>0?`+ ${extra} outro${extra>1?"s":""} em andamento`:"Atualiza automaticamente"}</span><button type="button" onClick={()=>openModal("orders")}>Acompanhar</button></div>
+  <div className={styles.bottom}><span>{activeStale?"Última informação confirmada":extra>0?`+ ${extra} outro${extra>1?"s":""} em andamento`:"Atualiza automaticamente"}</span><DflButton variant="primary" onClick={()=>openModal("orders",{orderId:order.id,tab:"active"})}>Acompanhar</DflButton></div>
  </section>;
 }

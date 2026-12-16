@@ -205,3 +205,6 @@
 .repeatApprove{background:#ffca28;border:0;color:#161616}
 .repeatActions button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:350px){.repeatActions{grid-template-columns:1fr}}
+
+/* CX continuity: shared modal and readable authority labels, no private data in decoration. */
+.repeatContent{padding:16px;color:#30291d;background:#fff}.repeatContent p{margin:0 0 16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}.meta{display:block;margin-top:5px;color:#6e5a31;font-size:11px;line-height:1.4}.actions{min-width:0}.actions button:disabled{cursor:not-allowed}

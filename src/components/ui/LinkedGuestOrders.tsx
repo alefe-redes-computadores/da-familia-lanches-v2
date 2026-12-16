@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {DflButton} from "@/components/ui/DflButton";
 import type {User} from "firebase/auth";
 import {auth} from "@/lib/firebase";
 import {readGuestOrders,type GuestOrderMemory} from "@/lib/guestContinuity";
@@ -53,13 +54,13 @@ export function LinkedGuestOrders({user}:{user:User}){
   <summary><Link2 size={18} aria-hidden="true"/> Pedidos de convidado vinculados</summary>
   {open&&<div className={styles.content}>
    <p>Consulte compras feitas como convidado em outros aparelhos depois de vinculá-las à sua conta. O vínculo é somente de consulta: não altera o pedido, fidelidade, pagamento ou mensagens.</p>
-   <button type="button" disabled={busy} onClick={()=>void run("GET")}><RefreshCw size={16}/>{busy?"Consultando…":"Atualizar pedidos vinculados"}</button>
+   <DflButton variant="secondary" disabled={busy} onClick={()=>void run("GET")}><RefreshCw size={16} aria-hidden="true"/>{busy?"Consultando…":"Atualizar pedidos vinculados"}</DflButton>
    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
    {loaded&&!items.length&&!missing&&<p>Nenhum pedido vinculado nesta conta.</p>}
    {missing>0&&<p role="status">{missing} {missing===1?"registro indisponível":"registros indisponíveis"}. Atualize para consultar novamente.</p>}
    {sorted.map(order=>{const stage=order.status==="unknown"?"unknown":sitePublicStage(normalizarStatus(order.status));const view=publicOrderPresentation(stage,order.deliveryMode==="pickup"?"pickup":"delivery",false);return <article key={order.id}><header><strong>#{order.id.slice(-8).toUpperCase()}</strong><b>{order.total===null?"Valor não informado":money(order.total)}</b></header><small>{order.createdAt?new Date(order.createdAt).toLocaleDateString("pt-BR"):"Data não informada"} · {order.deliveryMode==="pickup"?"Retirada":order.deliveryMode==="delivery"?"Entrega":"Modalidade não informada"}</small><strong>{view.title}</strong>{order.scheduledLabel&&<span>Agendamento: {order.scheduledLabel}</span>}{order.pixConfirmed&&<span>Pix confirmado</span>}{order.updatedAt&&<small>Última atualização do pedido: {new Date(order.updatedAt).toLocaleString("pt-BR")}</small>}<details><summary>{order.itemLines} {order.itemLines===1?"item":"itens"}</summary>{order.items.map((item,i)=><span key={i}>{item.quantity}× {item.name}</span>)}{order.itemLines>order.items.length&&<small>Exibindo os primeiros {order.items.length} itens.</small>}</details></article>})}
-   {cursor&&<button type="button" disabled={busy} onClick={()=>void run("GET",cursor)}>Carregar mais pedidos vinculados</button>}
-   {candidates.length>0&&<section><strong>Vincular compra deste aparelho</strong><p>Selecione apenas um pedido feito por você. Nenhum pedido é vinculado automaticamente ao entrar.</p>{candidates.map(order=><div key={order.id} className={styles.candidate}><span>#{order.id.slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString("pt-BR")}</span>{confirm===order.id?<><small>Confirma que este pedido é seu e deseja consultá-lo por esta conta?</small><button type="button" disabled={busy} onClick={()=>void run("POST",null,order)}>Confirmar vínculo</button><button type="button" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</button></>:<button type="button" disabled={busy} onClick={()=>setConfirm(order.id)}>Vincular este pedido</button>}</div>)}</section>}
+   {cursor&&<DflButton variant="secondary" disabled={busy} onClick={()=>void run("GET",cursor)}>Carregar mais pedidos vinculados</DflButton>}
+   {candidates.length>0&&<section><strong>Vincular compra deste aparelho</strong><p>Selecione apenas um pedido feito por você. Nenhum pedido é vinculado automaticamente ao entrar.</p>{candidates.map(order=><div key={order.id} className={styles.candidate}><span>#{order.id.slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString("pt-BR")}</span>{confirm===order.id?<><small>Confirma que este pedido é seu e deseja consultá-lo por esta conta?</small><DflButton variant="primary" disabled={busy} onClick={()=>void run("POST",null,order)}>Confirmar vínculo</DflButton><DflButton variant="secondary" disabled={busy} onClick={()=>setConfirm(null)}>Cancelar</DflButton></>:<DflButton variant="secondary" disabled={busy} onClick={()=>setConfirm(order.id)}>Vincular este pedido</DflButton>}</div>)}</section>}
   </div>}
  </details>
 }

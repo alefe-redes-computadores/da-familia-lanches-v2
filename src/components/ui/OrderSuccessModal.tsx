@@ -1,7 +1,9 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { copyConfirmedText } from "@/lib/copyConfirmedText";
+import { historicalOrderTotal } from "@/lib/orderCompat";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { CustomerPushPreference } from "@/components/home/CustomerPushPreference";
@@ -40,8 +42,14 @@ export function OrderSuccessModal() {
 
   const [copied, setCopied] = useState(false);
   const currentUser=useAuthStore(s=>s.currentUser);
-  const [copyRecorded,setCopyRecorded]=useState(false);
-  useEffect(()=>setCopyRecorded(false),[data.orderId]);
+  const [copyError,setCopyError]=useState(false);
+  const [copyBusy,setCopyBusy]=useState(false);
+  const copying=useRef(false),receipt=useRef<string|null>(null),copyTimer=useRef<number|undefined>(undefined);
+  const identity=useRef(data.orderId);identity.current=data.orderId;
+  const mounted=useRef(false);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;window.clearTimeout(copyTimer.current);};},[]);
+  useEffect(()=>{window.clearTimeout(copyTimer.current);setCopied(false);setCopyError(false);},[data.orderId,data.pixKey]);
+  const total=historicalOrderTotal(data);
   const [cartCleared, setCartCleared] = useState(false);
   const [clearArmed, setClearArmed] = useState(false);
   // R20: o convite de PWA so aparece apos dois pedidos realmente registrados
@@ -69,39 +77,35 @@ export function OrderSuccessModal() {
     Boolean(data.pixKey);
 
   const copyPix = async () => {
-    if (!data.pixKey) return;
-
-    try { await navigator.clipboard.writeText(data.pixKey); } catch { return; }
-    setCopied(true);
-    haptic("step");
-    if(data.orderId&&!copyRecorded){
-      try {
-        const guestKey=readGuestOrders().find(o=>o.id===data.orderId)?.trackingKey;
-        const token=guestKey?null:await currentUser?.getIdToken();
-        if(guestKey||token){const res=await fetch("/api/customer/pix-key-copied",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({orderId:data.orderId,...(guestKey?{trackingKey:guestKey}:{})}),cache:"no-store",keepalive:true});if(res.ok)setCopyRecorded(true);}
-      }catch{/* Copiar a chave continua funcionando sem telemetria. */}
-    }
-
-    window.setTimeout(
-      () => setCopied(false),
-      1800,
-    );
+    if (!data.pixKey||copying.current) return;
+    copying.current=true;setCopyBusy(true);setCopyError(false);
+    const orderId=data.orderId;
+    const current=()=>mounted.current&&identity.current===orderId;
+    try {
+      if(!await copyConfirmedText(data.pixKey)){if(current()){setCopyError(true);haptic("error");}return;}
+      if(current()){
+        setCopied(true);haptic("step");
+        window.clearTimeout(copyTimer.current);
+        copyTimer.current=window.setTimeout(()=>{if(current())setCopied(false)},1800);
+      }
+      if(orderId&&receipt.current!==orderId){
+        try{
+          const guestKey=readGuestOrders().find(o=>o.id===orderId)?.trackingKey;
+          const token=guestKey?null:await currentUser?.getIdToken();
+          if(guestKey||token){
+            const res=await fetch("/api/customer/pix-key-copied",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({orderId,...(guestKey?{trackingKey:guestKey}:{})}),cache:"no-store",keepalive:true});
+            if(res.ok)receipt.current=orderId;
+          }
+        }catch{/* Copy result is independent from optional telemetry. */}
+      }
+    }finally{copying.current=false;if(mounted.current)setCopyBusy(false);}
   };
 
   const openWhatsAppSupport = () => {
     if (!data.whatsappUrl) return;
-
     haptic("step");
-
-    const opened = window.open(
-      data.whatsappUrl,
-      "_blank",
-      "noopener,noreferrer",
-    );
-
-    if (!opened) {
-      window.location.href = data.whatsappUrl;
-    }
+    // A noopener window may return null even when it opened. Navigate exactly once.
+    window.location.assign(data.whatsappUrl);
   };
 
   const confirmClear = () => {
@@ -118,7 +122,7 @@ export function OrderSuccessModal() {
 
   const openOrders = () => {
     haptic("step");
-    openModal("orders");
+    openModal("orders",data.orderId?{orderId:data.orderId,tab:"active"}:undefined);
   };
 
   return (
@@ -166,10 +170,10 @@ export function OrderSuccessModal() {
             <strong>{ref}</strong>
           </div>
 
-          {typeof data.total === "number" && (
+          {total!==null && (
             <div>
               <span>Total</span>
-              <strong>{money(data.total)}</strong>
+              <strong>{money(total)}</strong>
             </div>
           )}
 
@@ -189,8 +193,8 @@ export function OrderSuccessModal() {
 
             <strong>
               Faça o PIX de{" "}
-              {typeof data.total === "number"
-                ? money(data.total)
+              {total!==null
+                ? money(total)
                 : "valor do pedido"}
             </strong>
 
@@ -207,16 +211,13 @@ export function OrderSuccessModal() {
                 aria-label="Chave PIX"
               />
 
-              <button
-                type="button"
-                onClick={() => void copyPix()}
-              >
-                {copied
-                  ? "Copiado"
-                  : "Copiar chave"}
-              </button>
+              <DflButton variant="primary" surface="light" disabled={copyBusy} onClick={() => void copyPix()}>
+                {copied?"Copiado":copyBusy?"Copiando…":"Copiar chave"}
+              </DflButton>
             </div>
 
+            {copyError&&<p role="alert">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</p>}
+            {copied&&<small role="status">Chave copiada.</small>}
             {data.whatsappUrl && (
               <DflButton variant="secondary" surface="light"
                 className={styles.proof}

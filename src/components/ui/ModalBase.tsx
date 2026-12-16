@@ -10,9 +10,10 @@ type Props = {
   title: string;
   children: React.ReactNode;
   onClose: () => void;
+  initialFocus?: string;
 };
 
-export function ModalBase({ title, children, onClose }: Props) {
+export function ModalBase({ title, children, onClose, initialFocus }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
@@ -21,7 +22,8 @@ export function ModalBase({ title, children, onClose }: Props) {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const lock=acquireCommerceScrollLock(document);
     const dialog = dialogRef.current;
-    dialog?.focus({ preventScroll: true });
+    const preferred=initialFocus?dialog?.querySelector<HTMLElement>(initialFocus):null;
+    (preferred??dialog)?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if(!lock.isTop())return;
       if (event.key === "Escape") {
@@ -47,8 +49,9 @@ export function ModalBase({ title, children, onClose }: Props) {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      const released=lock.release();
-      if (released&&previous?.isConnected) previous.focus({ preventScroll: true });
+      const wasTop=lock.isTop();
+      lock.release();
+      if (wasTop&&previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   return (
@@ -57,6 +60,7 @@ export function ModalBase({ title, children, onClose }: Props) {
         className={styles.backdrop}
         type="button"
         aria-label="Fechar"
+        tabIndex={-1}
         onClick={onClose}
       />
       <section ref={dialogRef} tabIndex={-1} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby={titleId}>

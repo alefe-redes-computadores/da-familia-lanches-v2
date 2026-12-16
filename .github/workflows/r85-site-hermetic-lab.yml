@@ -91,6 +91,7 @@ jobs:
           node scripts/test-customer-pwa-browser.cjs
           node scripts/test-customer-reward-intent-browser.cjs
           node scripts/test-customer-owner-isolation-browser.cjs
+          node scripts/test-cx-order-continuity-browser.cjs
           node scripts/test-dfl-contingency-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

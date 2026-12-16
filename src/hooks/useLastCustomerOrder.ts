@@ -31,6 +31,7 @@ type State = {
 const TTL = 10 * 60_000;
 const cache = new Map<string, State>();
 const inflight = new Map<string, Promise<State>>();
+const refreshPending = new Set<string>();
 const listeners = new Map<string, Set<(state: State) => void>>();
 
 function emit(uid: string, state: State) {
@@ -49,6 +50,7 @@ async function readProjectedOrder(uid: string) {
     ),
   );
 
+  if(summary.metadata.fromCache||summary.metadata.hasPendingWrites)throw Error("LAST_ORDER_UNCONFIRMED");
   if (!summary.exists()) {
     return null;
   }
@@ -70,17 +72,18 @@ async function readProjectedOrder(uid: string) {
       doc(db, "Pedidos", orderId),
     );
 
+    if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)throw Error("LAST_ORDER_UNCONFIRMED");
     if (!snapshot.exists()) {
       continue;
     }
 
     const order = {
-      id: snapshot.id,
       ...snapshot.data(),
+      id: snapshot.id,
     } as CustomerOrder;
 
     if (
-      normalizarStatus(order.status) ===
+      order.userId===uid && normalizarStatus(order.status) ===
       "Finalizado"
     ) {
       return order;
@@ -100,17 +103,18 @@ async function readFallback(uid: string) {
     ),
   );
 
+  if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)throw Error("LAST_ORDER_UNCONFIRMED");
   // V79 R4: busca limitada por usuario e normalizacao de status.
   // O primeiro finalizado da lista ordenada e o ultimo concluido real.
   // Nunca filtramos por disponibilidade dos produtos atuais.
   const document = snapshot.docs.find((entry) =>
-    normalizarStatus(entry.data().status) === "Finalizado"
+    entry.data().userId===uid && normalizarStatus(entry.data().status) === "Finalizado"
   );
 
   return document
     ? ({
-        id: document.id,
         ...document.data(),
+        id: document.id,
       } as CustomerOrder)
     : null;
 }
@@ -128,7 +132,8 @@ async function load(uid: string, force = false) {
 
   const pending = inflight.get(uid);
 
-  if (!force && pending) {
+  if (pending) {
+    if(force)refreshPending.add(uid);
     return pending;
   }
 
@@ -138,18 +143,22 @@ async function load(uid: string, force = false) {
       // A consulta ordenada e a fonte de verdade para o ultimo concluido.
       // Caso a consulta esteja indisponivel, a projecao ainda oferece fallback.
       let order: CustomerOrder | null = null;
+      let error = "";
       try {
         order = await readFallback(uid);
       } catch (fallbackError) {
         console.warn("[last-order] consulta ordenada indisponivel; tentando projecao", fallbackError);
         order = await readProjectedOrder(uid);
+        // Projection can lag: do not claim that this is the latest completed order.
+        error = "Não conseguimos confirmar o pedido mais recente agora.";
+        if(!order)order=known?.order??null;
       }
 
       const state: State = {
         order,
         loading: false,
-        error: "",
-        at: Date.now(),
+        error,
+        at: error ? 0 : Date.now(),
       };
 
       emit(uid, state);
@@ -162,13 +171,14 @@ async function load(uid: string, force = false) {
         loading: false,
         error:
           "Não foi possível carregar seu último pedido agora.",
-        at: Date.now(),
+        at: 0,
       };
 
       emit(uid, state);
       return state;
     } finally {
       inflight.delete(uid);
+      if(refreshPending.delete(uid)&&listeners.get(uid)?.size)void load(uid,true);
     }
   })();
 
@@ -180,31 +190,14 @@ export function useLastCustomerOrder(
   user: User | null | undefined,
   enabled = true,
 ) {
-  const [state, setState] =
-    useState<State>(() =>
-      user
-        ? cache.get(user.uid) ?? {
-            order: null,
-            loading: true,
-            error: "",
-            at: 0,
-          }
-        : {
-            order: null,
-            loading: false,
-            error: "",
-            at: 0,
-          },
-    );
+  const uid=user?.uid??"";
+  const empty=(loading:boolean):State=>({order:null,loading,error:"",at:0});
+  const [owned,setOwned]=useState<{uid:string;value:State}>(()=>({uid,value:uid?cache.get(uid)??empty(true):empty(false)}));
+  const state=owned.uid===uid?owned.value:uid?empty(true):empty(false);
 
   useEffect(() => {
     if (!user) {
-      setState({
-        order: null,
-        loading: false,
-        error: "",
-        at: 0,
-      });
+      setOwned({uid:"",value:empty(false)});
       return;
     }
     // Nao consultar historico para montar card oculto por um pedido ativo.
@@ -218,14 +211,15 @@ export function useLastCustomerOrder(
       listeners.set(uid, bucket);
     }
 
-    bucket.add(setState);
+    const publish=(value:State)=>setOwned({uid,value});
+    bucket.add(publish);
 
     const known = cache.get(uid);
     if (known) {
-      setState(known);
+      publish(known);
     } else {
       // Uma troca de conta nao pode mostrar os dados anteriores.
-      setState({ order: null, loading: true, error: "", at: 0 });
+      publish({ order: null, loading: true, error: "", at: 0 });
     }
 
     void load(uid);
@@ -252,7 +246,7 @@ export function useLastCustomerOrder(
     );
 
     return () => {
-      bucket?.delete(setState);
+      bucket?.delete(publish);
 
       if (bucket?.size === 0) {
         listeners.delete(uid);
@@ -266,7 +260,7 @@ export function useLastCustomerOrder(
   }, [user?.uid, enabled]);
 
   return {
-    lastOrder: state.order,
+    lastOrder: enabled ? state.order : null,
     loading: state.loading,
     error: state.error,
     reload: () =>

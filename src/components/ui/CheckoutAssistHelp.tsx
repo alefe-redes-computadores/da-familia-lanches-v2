@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import {DflButton} from "@/components/ui/DflButton";
 import { BookOpen, ChevronDown, MessageCircle, ShieldAlert } from "lucide-react";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import styles from "./CheckoutAssistHelp.module.css";
@@ -15,11 +16,11 @@ export function CheckoutAssistHelp({ checkoutStep, hasError, uncertain }: {
   const helpId = useId();
   return (
     <section className={styles.help} data-attention={hasError} aria-label="Ajuda para finalizar pedido">
-      <button type="button" className={styles.trigger} aria-controls={helpId} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+      <DflButton variant="secondary" surface="light" className={styles.trigger} aria-controls={helpId} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
         <BookOpen size={18} aria-hidden="true"/>
         <span><strong>{hasError ? "Teve dificuldade? Podemos ajudar" : "Precisa de ajuda para finalizar?"}</strong><small>Veja o passo a passo, sem sair do pedido</small></span>
         <ChevronDown size={18} className={expanded ? styles.rotated : ""} aria-hidden="true"/>
-      </button>
+      </DflButton>
       {expanded && <div id={helpId} className={styles.content}>
         <ol>
           <li data-current={checkoutStep === 1}><b>Entrega ou retirada</b><span>Escolha como prefere receber e informe nome e WhatsApp. Para entrega, confira bairro, rua e número.</span></li>
