@@ -6,6 +6,7 @@ import { productHref } from "@/lib/productRoutes";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { readGuestIdentity, readGuestOrders, type GuestIdentity, type GuestOrderMemory } from "@/lib/guestContinuity";
 import { CatalogImage } from "@/components/ui/CatalogImage";
+import { DflButton } from "@/components/ui/DflButton";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { resolveOperationalNotice } from "@/lib/storeSchedule";
 import { OperationalNoticeArt } from "@/components/ui/OperationalNoticeArt";
@@ -67,7 +68,7 @@ export default function Home() {
   const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
-  const { products, source: catalogSource, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
+  const { products, source: catalogSource, loading: catalogLoading, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog } = useCatalog();
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
   const [search, setSearch] = useState("");
@@ -398,7 +399,7 @@ export default function Home() {
       <div className={styles.content} id="dfl-family-catalog">
         <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[],shopStatus.publicSchedule))}}/>
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
-        {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>Não foi possível atualizar o cardápio</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><button type="button" onClick={() => void reloadCatalog()}>Tentar atualizar</button></div>}
+        {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
         {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
         <VisualCampaignBanner show={bannerEligible} />

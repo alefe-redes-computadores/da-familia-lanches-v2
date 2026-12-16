@@ -40,6 +40,7 @@ jobs:
           node scripts/test-dfl-checkout-notices.cjs
           node scripts/test-dfl-systemic-continuity.cjs
           node scripts/test-cx-first-impression.cjs
+          node scripts/test-cx-catalog-authority.cjs
           node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
           node scripts/test-admin-index-isolation.cjs
@@ -92,6 +93,7 @@ jobs:
           node scripts/test-customer-reward-intent-browser.cjs
           node scripts/test-customer-owner-isolation-browser.cjs
           node scripts/test-cx-order-continuity-browser.cjs
+          node scripts/test-cx-media-continuity-browser.cjs
           node scripts/test-dfl-contingency-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

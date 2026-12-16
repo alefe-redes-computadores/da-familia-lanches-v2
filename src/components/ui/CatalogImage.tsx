@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
+import {ImageOff} from "lucide-react";
+import styles from "./CatalogImage.module.css";
 import { resilientMediaSource, cdnReadCandidates } from "@/lib/mediaReference";
 import { legacyMediaBackup, mediaFallbacks } from "@/lib/legacyMediaReference";
 
@@ -16,7 +18,13 @@ type Props = {
   style?: CSSProperties;
 };
 
-export function CatalogImage({
+export function CatalogImage(props:Props){
+  const source=String(props.src||"").trim();
+  const fallback=String(props.fallbackSrc||"").trim();
+  return source?<CatalogImageResolved key={JSON.stringify([source,fallback])} {...props}/>:null;
+}
+
+function CatalogImageResolved({
   src,
   alt,
   fallbackSrc,
@@ -35,16 +43,15 @@ export function CatalogImage({
   const fallback=requestedFallback===source?"":requestedFallback;
   const fallbackBackup=legacyMediaBackup(fallback);
   const candidates = [...new Set([...originalCandidates,...(fallback?cdnReadCandidates(mediaFallbacks(resilientMediaSource(fallbackBackup),fallbackBackup,fallback),fallbackBackup):[])])];
-  const sourceKey=source+"|"+fallback;
-  const [failedSource,setFailedSource] = useState({source:"",step:0});
-  const step = failedSource.source === sourceKey ? Math.min(failedSource.step,candidates.length-1) : 0;
-  const displaySource = candidates[step];
-  if (!source) return null;
+  const [step,setStep]=useState(0);
+  const displaySource=candidates[step];
+  if(!displaySource)return <span className={[styles.unavailable,className].filter(Boolean).join(" ")} style={style} role={alt?"img":undefined} aria-label={alt?alt+" — imagem indisponível":undefined} aria-hidden={alt?undefined:true}><ImageOff size={22} aria-hidden="true"/></span>;
 
   return (
     <Image
+      key={displaySource}
       src={displaySource}
-      onError={() => { if (step+1 < candidates.length) setFailedSource({source:sourceKey,step:step+1}); }}
+      onError={()=>setStep(current=>current===step?current+1:current)}
       alt={alt}
       className={className}
       width={720}

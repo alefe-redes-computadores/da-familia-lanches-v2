@@ -44,7 +44,7 @@ export function OrderSuccessModal() {
   const currentUser=useAuthStore(s=>s.currentUser);
   const [copyError,setCopyError]=useState(false);
   const [copyBusy,setCopyBusy]=useState(false);
-  const copying=useRef(false),receipt=useRef<string|null>(null),copyTimer=useRef<number|undefined>(undefined);
+  const copying=useRef(false),receipt=useRef<string|null>(null),telemetryPending=useRef(new Set<string>()),copyTimer=useRef<number|undefined>(undefined);
   const identity=useRef(data.orderId);identity.current=data.orderId;
   const mounted=useRef(false);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;window.clearTimeout(copyTimer.current);};},[]);
@@ -88,17 +88,25 @@ export function OrderSuccessModal() {
         window.clearTimeout(copyTimer.current);
         copyTimer.current=window.setTimeout(()=>{if(current())setCopied(false)},1800);
       }
-      if(orderId&&receipt.current!==orderId){
-        try{
-          const guestKey=readGuestOrders().find(o=>o.id===orderId)?.trackingKey;
-          const token=guestKey?null:await currentUser?.getIdToken();
-          if(guestKey||token){
-            const res=await fetch("/api/customer/pix-key-copied",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({orderId,...(guestKey?{trackingKey:guestKey}:{})}),cache:"no-store",keepalive:true});
-            if(res.ok)receipt.current=orderId;
-          }
-        }catch{/* Copy result is independent from optional telemetry. */}
+      if(orderId&&receipt.current!==orderId&&!telemetryPending.current.has(orderId)){
+        telemetryPending.current.add(orderId);
+        // Optional receipt must never hold the clipboard button hostage.
+        void (async()=>{
+          const controller=new AbortController();
+          const timeout=window.setTimeout(()=>controller.abort(),8000);
+          try{
+            const guestKey=readGuestOrders().find(o=>o.id===orderId)?.trackingKey;
+            const token=guestKey?null:await currentUser?.getIdToken();
+            if(!controller.signal.aborted&&(guestKey||token)){
+              const res=await fetch("/api/customer/pix-key-copied",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({orderId,...(guestKey?{trackingKey:guestKey}:{})}),cache:"no-store",keepalive:true,signal:controller.signal});
+              if(res.ok)receipt.current=orderId;
+            }
+          }catch{/* Copy result is independent from optional telemetry. */}
+          finally{window.clearTimeout(timeout);telemetryPending.current.delete(orderId);}
+        })();
       }
-    }finally{copying.current=false;if(mounted.current)setCopyBusy(false);}
+    }catch{if(current()){setCopyError(true);haptic("error");}}
+    finally{copying.current=false;if(mounted.current)setCopyBusy(false);}
   };
 
   const openWhatsAppSupport = () => {

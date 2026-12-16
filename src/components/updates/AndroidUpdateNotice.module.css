@@ -4,3 +4,5 @@
 .notice :is(a,button):focus-visible{outline:2px solid #ffca28;outline-offset:3px}
 @media(max-width:480px){.notice{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;top:calc(58px + env(safe-area-inset-top,0px));padding:12px}}
 @media(prefers-reduced-motion:reduce){.notice *{scroll-behavior:auto}}
+
+.notice{grid-template-columns:28px minmax(0,1fr) 44px}.notice button{width:44px;height:44px;min-height:44px}.notice a{min-height:44px;display:inline-flex;align-items:center}

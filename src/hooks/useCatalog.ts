@@ -69,6 +69,7 @@ export function useCatalog() {
     source,
     loading: !snapshot.ready,
     error: snapshot.error,
+    refreshing: snapshot.refreshing,
     reload: reloadCatalog,
     remoteProducts: remoteProducts.length,
     remoteAddons: remoteAddons.length,

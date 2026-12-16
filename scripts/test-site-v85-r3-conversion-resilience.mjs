@@ -97,7 +97,7 @@ const mockDocument = {
 };
 const catalogExports = {};
 vm.runInNewContext(compileCjs("src/lib/publicCatalogClient.ts"), {
-  exports: catalogExports, Promise, Date, console,
+  exports: catalogExports, Promise, Date, console, AbortController, setTimeout, clearTimeout,
   window: mockWindow, document: mockDocument,
   navigator: {onLine: true},
   fetch: () => {

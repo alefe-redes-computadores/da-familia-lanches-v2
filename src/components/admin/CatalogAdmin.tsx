@@ -146,7 +146,7 @@ const draftFromAddon = (addon: Addon): AddonDraft => ({
 });
 
 export function CatalogAdmin() {
-  const { products, addons, allAddons, source, remoteProducts, remoteAddons, loading } = useCatalog();
+  const { products, addons, allAddons, source, remoteProducts, remoteAddons, loading, error:catalogError, refreshing:catalogRefreshing } = useCatalog();
   const { categories, remoteCategories, loading: categoriesLoading } = useCatalogCategories();
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [comboLabId, setComboLabId] = useState<string | null>(null);
@@ -689,7 +689,7 @@ export function CatalogAdmin() {
       <div className={styles.summaryCopy}>
         <span>CATÁLOGO ATIVO</span>
         <strong>{products.length} produtos · {activeProducts} disponíveis</strong>
-        <small>{source === "hybrid" ? "Nuvem operacional" : "Fallback local"} · {remoteAddons} adicionais · {categories.length} categorias{remoteCategories > 0 ? " sincronizadas" : ""}</small>
+        <small>{catalogRefreshing?"Atualizando catálogo":catalogError?"Últimos dados disponíveis":source === "hybrid" ? "Catálogo sincronizado" : "Catálogo local"} · {remoteAddons} adicionais · {categories.length} categorias{remoteCategories > 0 ? " sincronizadas" : ""}</small>
       </div>
       <div className={styles.summaryActions}>
         <button className={styles.mainAction} onClick={openCreateProduct}><Plus size={16}/>Produto</button>
