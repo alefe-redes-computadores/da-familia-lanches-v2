@@ -101,17 +101,23 @@ export function ProductDetailsModal() {
       return;
     }
     const allowedQuantity = Math.min(quantity, upsellRemaining);
+    const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(upsellProduct, allowedQuantity, [], "", { upsellSourceId: product.id, unitPrice: product.upsellUnitPrice });
+    const added=useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
+    if(added<=0){showCartToast({title:"Limite do carrinho atingido",kind:"warning"});return;}
     haptic("add");
-    showCartToast({ title: `${upsellProduct.name} adicionado`, message: `${allowedQuantity} unidade(s) com preço especial de ${money(product.upsellUnitPrice)}.`, kind: "add" });
+    showCartToast({ title: `${upsellProduct.name} adicionado`, message: `${added} ${added===1?"unidade":"unidades"} com preço especial de ${money(product.upsellUnitPrice)}.`, kind: "add" });
   };
 
   const handleAdd = () => {
     if (quantity > 30) { setAddonNotice("Limite de 30 unidades por produto."); return; }
     if(!addOk){setAddonNotice(inspectProductSelections(product,selectedAddons.map(item=>item.id)).reason||addonPolicyHint(product));haptic("error");return;}
+    const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(product, quantity, selectedAddons, observation.trim());
+    const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
+    if(added<=0){showCartToast({ title: "Limite do carrinho atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
     haptic("add");
-    showCartToast({ title: `${product.name} adicionado`, message: quantity > 1 ? `${quantity} unidades entraram no carrinho.` : "Seu carrinho foi atualizado.", kind: "add", actionLabel: "Ver carrinho", onAction: () => openModal("cart") });
+    showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades adicionadas ao carrinho.` : "1 unidade adicionada ao carrinho.", kind: "add", actionLabel: "Ver carrinho", onAction: () => openModal("cart") });
     // R55: adicionar um item nao interrompe a compra com login.
     // Google continua opcional no carrinho e em Meus Pedidos.
     closeModal();

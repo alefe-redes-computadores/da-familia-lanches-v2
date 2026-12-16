@@ -106,3 +106,13 @@
 }
 
 .inlineHost{display:flex;justify-content:center;width:100%;margin:0 0 8px}.inlineHost .toast{width:100%;box-sizing:border-box;box-shadow:none;backdrop-filter:none}.host{z-index:900}
+
+/* CX01 — above header and nav, below modal layers. */
+.host{z-index:1200}
+.toast{box-sizing:border-box;animation:dflToastIn .19s cubic-bezier(.2,.75,.25,1);background:#191816;gap:10px}
+.icon{background:#33342e;color:#f4e7bd}.toast[data-tone=add] .icon,.toast[data-tone=restore] .icon{background:#21432d;color:#86efac}.toast[data-tone=warning] .icon{background:#483717;color:#ffda82}
+.copy strong{font-size:13px;line-height:1.35}.copy span{font-size:12px;line-height:1.4}
+.close{flex-basis:44px;width:44px}.action{min-height:44px}
+@keyframes dflToastIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.host{top:calc(84px + env(safe-area-inset-top,0px));bottom:auto!important;z-index:1200}.toast{backdrop-filter:none}.copy span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none!important}}

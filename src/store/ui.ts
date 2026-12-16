@@ -19,7 +19,7 @@ export type ModalType =
 export type CartToastState = {
   title: string;
   message?: string;
-  kind?: "add" | "remove" | "restore";
+  kind?: "add" | "remove" | "restore" | "warning" | "info";
   actionLabel?: string;
   onAction?: () => void;
 };
