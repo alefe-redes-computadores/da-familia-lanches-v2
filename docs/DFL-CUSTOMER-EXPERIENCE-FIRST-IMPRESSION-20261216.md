@@ -17,3 +17,13 @@ Base productive: 08f38fadcf20f203b86b5631c1cabd952ba6980d (PR34 integrated). Iso
 - Cloudflare: https://developers.cloudflare.com/cache/concepts/cache-control/ — respect private/no-store.
 ## Gates
 Exact-head Sales/R85, negative tests, visual/behavioral evidence, physical homologation. No production writes, customer messages, unilateral A11 activation or merge until approved. Zero false green. Legacy tests tied to implementation must be updated only with equivalent or stronger behavioral protection.
+
+## Cognitive experience contracts — execution delta
+References consulted: NN/g https://www.nngroup.com/articles/ten-usability-heuristics/ and https://www.nngroup.com/articles/aesthetic-minimalist-design/ ; Baymard https://baymard.com/research-articles/product-page-price-discounts ; W3C https://www.w3.org/TR/WCAG22/ . These are usability principles, not promises about subconscious behavior or sales uplift.
+- COG01 ordinary Assist opening goes directly to task; guide remains optional. Pure test distinguishes explicit guide from normal opening.
+- COG02 unified input distinguishes explicit support from food discovery; order uncertainty routes to My Orders, not a new purchase. Negative tests preserve commercial discount queries and dietary exclusions.
+- COG03 price and real savings adjacent; history details on demand; touch feedback and semantic colors remain grounded in actual state. Browser proof of all new surfaces remains outstanding.
+- COG04 fidelity displays confirmed benefits separately from uncertain cached data, prevents selecting unconfirmed benefits and offers retry. Original APK exception still needs actual stack/version reproduction.
+- COG05 thermal receipt prioritizes order reference, fulfillment, quantities and notes, preserving both paper profiles and manual print action. Hardware output still unverified.
+- CX04 delivery push implementation: distinct dispatch event, owner and consent validation, independent server/client switches OFF, legacy pickup records preserved, no provider calls outside synthetic tests. One dispatch notice per consent; not a general multi-stage push rollout. Browser fixture tests both feature states with explicit build-time flags.
+- CI checkpoint 1a58ed21b6175cf5656f6743981bba2f42f639cd: Sales 49823593326 and R85 49823593461 success. Push checkpoint 657433984a05931715198bb9b2a41ce6bbc1ab21: Sales 49824027500 passed, R85 49824027439 failed at browser delivery-off state; next-build and phone-and-types passed. Corrected hermetic browser flag definition and extended both states; new HEAD requires CI. No production change.

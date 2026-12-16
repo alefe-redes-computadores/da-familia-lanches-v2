@@ -70,7 +70,7 @@ async function loadConfig(force = false) {
     Date.now() - configFetchedAt < (configState.error ? 30_000 : CONFIG_TTL_MS);
 
   if (!force && fresh) return;
-  if (!force && configInflight) return configInflight;
+  if (configInflight) return configInflight;
 
   configInflight = getDoc(
     doc(

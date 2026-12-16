@@ -16,7 +16,7 @@ const clean = (raw: string) => String(raw ?? "").slice(0, 150)
 
 export function classifyDFLHelp(query: string): DFLHelpTopic {
   const text = clean(query);
-  if (/(meus pedidos|acompanhar|rastrear|status do pedido|pedido (sumiu|atrasad[oa]?|demorand[oa]?|nao chegou|chegou|confirmad[oa]?|duplicad[oa]?|foi)|nao recebi|ja pedi|ja fiz|deu certo o pedido)/.test(text)) return "order";
+  if (/(meus pedidos|cade meu pedido|onde (?:esta|ta) meu pedido|acompanhar|rastrear|status do pedido|pedido (sumiu|atrasad[oa]?|demorand[oa]?|nao chegou|chegou|confirmad[oa]?|duplicad[oa]?|foi)|nao recebi|ja pedi|ja fiz|deu certo o pedido)/.test(text)) return "order";
   if (/(whatsapp|atendente|atendimento|humano|falar com|suporte|equipe)/.test(text)) return "human";
   if (/\b(cep|bairro|endereco|rua|numero da casa|localizacao|taxa de entrega|frete|retirada|entregar)\b/.test(text)) return "address";
   if (/\b(pix|pagamento|pagar|cartao|troco|cupom|desconto|comprovante|valor final)\b/.test(text)) return "payment";
