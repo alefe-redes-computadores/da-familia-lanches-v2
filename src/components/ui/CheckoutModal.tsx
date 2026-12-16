@@ -1579,9 +1579,8 @@ function CheckoutScoped() {
             {/* R35: uma acao afirmativa para opt-in; a outra conclui sem WhatsApp. */}
             <section className={styles.r35NotificationChoice} aria-label="Escolha de avisos sobre este pedido">
               <div className={styles.r35NotificationIntro}>
-                <span>ATUALIZAÇÕES DO PEDIDO</span>
-                <strong>Avisos sobre meu pedido</strong>
-                <p>Acompanhe pelo Site mesmo sem ativar o WhatsApp. Os avisos não incluem promoções.</p>
+                <strong>Como deseja receber avisos?</strong>
+                <p>Somente sobre este pedido, sem promoções.</p>
               </div>
               <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={setReceiveOrderEmail} disabled={loading||orderOutcomeUncertain} online={isOnline}>
               <button
@@ -1596,7 +1595,7 @@ function CheckoutScoped() {
                 <span className={styles.channelIcon}><MessageCircle size={20} aria-hidden="true"/></span>
                 <span className={styles.r39NotificationSwitchCopy}>
                   <strong>WhatsApp</strong>
-                  <small>{receiveWhatsappUpdates ? 'Atualizações do pedido, mediante sua confirmação.' : 'Não receber atualizações por WhatsApp.'}</small>
+                  <small>{receiveWhatsappUpdates ? 'Receber atualizações do pedido.' : 'Desativado para este pedido.'}</small>
                 </span>
                 <span className={styles.r39NotificationIndicator} aria-hidden="true">{receiveWhatsappUpdates&&<Check size={13} strokeWidth={3}/>}</span>
               </button>
@@ -1604,16 +1603,16 @@ function CheckoutScoped() {
               <div className={styles.r35NotificationActions}>
                 {receiveWhatsappUpdates ? (
                   <button className={styles.r35NotificationConfirm} type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Registrando pedido… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido + receber avisos no WhatsApp</span><b>{money(total)}</b></>}
-                    {!loading && isOnline && <small>Autorizo a Da Família Lanches a me avisar sobre este pedido pelo WhatsApp.</small>}
+                    {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
+                    {!loading && isOnline && <small>Ao confirmar, autorizo avisos deste pedido pelo WhatsApp.</small>}
                   </button>
                 ) : (
                   <button className={styles.r35NotificationWithout} type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Registrando pedido…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido sem avisos no WhatsApp</span><b>{money(total)}</b></>}
+                    {loading ? 'Confirmando…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
                   </button>
                 )}
               </div>
-              <p className={styles.r35NotificationFootnote}>A escolha vale somente para este pedido. O WhatsApp depende da sua confirmação e da disponibilidade do serviço. O e-mail contém o resumo da compra. Você poderá acompanhar tudo em Meus pedidos.</p>
+              <p className={styles.r35NotificationFootnote}>Você também pode acompanhar em Meus pedidos.</p>
             </section>
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><button className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</button></div>
