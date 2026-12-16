@@ -1,7 +1,7 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
 import { useMemo, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useCatalog } from "@/hooks/useCatalog";
 import type { Product } from "@/data/products";
@@ -75,12 +75,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {/* DFL-R88-CATALOG-CHECK: orientação de uso sem inventar produtos. */}
     {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “combo para quatro até R$ 60” ou “cadê meu pedido?”.</p>}
     {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
-    {query.trim() && <div className={styles.r95QueryTools}><span>Buscando por: <strong>{query.trim()}</strong></span><button type="button" onClick={() => { setQuery(""); setShowAllOffers(false); }}>Limpar texto</button></div>}
     <div className={styles.offerSearchRow} data-help={Boolean(help)}>
-      <input ref={queryRef} id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
+      <div className={styles.offerQueryField} data-has-query={Boolean(query)}><input ref={queryRef} id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
         placeholder="Escolher lanche ou tirar dúvida" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
+      {query&&<DflButton variant="icon" surface="light" className={styles.offerQueryClear} aria-label="Limpar texto da busca" onClick={()=>{setQuery("");setShowAllOffers(false);editQuery();}}><X size={18} aria-hidden="true"/></DflButton>}</div>
       {!help&&<DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</DflButton>}
     </div>
     {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
@@ -176,7 +176,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
          {onlyCombos && !intent.comboOnly && <button type="button" onClick={() => setOnlyCombos(false)}>Ver também avulsos</button>}
          {budgetInput && intent.budget===null && <button type="button" onClick={() => setBudgetInput("")}>Retirar limite de preço</button>}
          {(intent.comboOnly||intent.budget!==null||intent.people!==null)&&<button type="button" onClick={editQuery}>Editar busca e limites</button>}
-         {query.trim() && <button type="button" onClick={() => setQuery("")}>Limpar texto da busca</button>}
+
          <button type="button" onClick={clearFilters}>Recomeçar sugestões</button>
        </div>
        {discoveryHints.length > 0 && <div className={styles.offerDiscovery} aria-label="Alternativas para explorar no cardápio">

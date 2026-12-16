@@ -9,3 +9,8 @@
 
 /* Independent surfaces: loading wallet must not obscure confirmed history or campaign. */
 .body{padding:12px 14px 18px;gap:12px}.selectionNotice{margin:0;padding:10px 12px;border-radius:10px;background:#fff1cc;color:#61440d;font-size:13px;line-height:1.5}.rewardCard footer{color:#4a5c4b}.empty p{font-size:13px}.stats>div{min-width:0}@media(max-width:340px){.body{padding:10px}.stats{gap:5px}.stats>div{padding:10px 5px}}
+
+/* Contrast verified in both independent loading and confirmed wallet states. */
+.hero>strong{color:#fff;font-variant-numeric:tabular-nums}.hero>span{color:#ffda64}.hero>p{color:#d4d4d4}
+.campaign>div:first-child>span,.pending>span{color:#75540f;font-size:10px;letter-spacing:.06em}
+.rewardCard p,.code small,.stats span{color:#51584f}

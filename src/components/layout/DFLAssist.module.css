@@ -253,3 +253,23 @@
 
 /* CX: controls derived from the typed intent must not appear editable. */
 .queryFilterAuthority{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #decda8;border-radius:12px;background:#fffaf0;color:#534126;font-size:12px;line-height:1.4}.queryFilterAuthority span{flex:1 1 160px}.queryFilterAuthority button{min-height:44px}.offers :is(.peopleStepper,.budgetFilter,.r98BudgetPresets,.offerToggle) :disabled{opacity:.65;cursor:not-allowed}
+
+/* CX visual evidence: narrow viewport, predictable touch geometry and a single query editor. */
+.offerSearchRow .offerQueryField{position:relative;min-width:0;width:100%}
+.offerQueryField[data-has-query=true] .offerQuery{padding-right:48px}
+.offerQueryField .offerQuery::-webkit-search-cancel-button{display:none}
+.offerQueryField .offerQueryClear{position:absolute;right:1px;top:1px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:transparent;border:0;color:#554126}
+.offers .quickSearch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;padding:0}
+.offers .quickSearch button{width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:normal;line-height:1.25;padding:7px 5px}
+.offerList>li>button{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.offerList>li>button .offerButtonLabel{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+@media(max-width:340px){
+ .offers .offerSearchRow{grid-template-columns:minmax(0,1fr)}
+ .offers .offerSearchAction{width:100%;max-width:none}
+ .offers .offerList>li{grid-template-columns:49px minmax(0,1fr);align-items:start}
+ .offers .offerList>li>button{grid-column:2;width:100%;min-width:0;max-width:none;min-height:44px;align-self:stretch}
+}
+@media(min-width:430px){
+ .offers .offerList>li{grid-template-columns:58px minmax(0,1fr) 98px}
+ .offers .offerList>li>button{width:98px;min-width:98px;max-width:98px}
+}
