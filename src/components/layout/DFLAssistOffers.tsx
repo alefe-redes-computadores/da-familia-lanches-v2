@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useCatalog } from "@/hooks/useCatalog";
 import type { Product } from "@/data/products";
-import { extractDFLIntent, recommendDFLProducts } from "@/lib/dflAssistRecommendations";
+import { extractDFLIntent, prepareDFLRecommendationCatalog, recommendDFLProducts } from "@/lib/dflAssistRecommendations";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { resolveDFLAssistHelp,type DFLHelpAction } from "@/lib/dflAssistGuidance";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
@@ -33,20 +33,16 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   const intent = useMemo(() => extractDFLIntent(query), [query]);
   const help = useMemo(()=>resolveDFLAssistHelp(query),[query]);
   const catalogReady = !loading && !error && source === "hybrid";
+  const recommendationCatalog=useMemo(()=>prepareDFLRecommendationCatalog(products),[products]);
   const offers = useMemo(() => !help && catalogReady && validBudget
-    ? recommendDFLProducts(products, { people, budget, onlyCombos, query }, 4)
-    : [], [help, catalogReady, validBudget, products, people, budget, onlyCombos, query]);
+    ? recommendDFLProducts(products, { people, budget, onlyCombos, query, sort:offerSort }, 4, recommendationCatalog)
+    : [], [help, catalogReady, validBudget, products, people, budget, onlyCombos, query, offerSort, recommendationCatalog]);
   const discoveryHints = useMemo(() => !help && !intent.hasExclusion && intent.terms.length===1 && intent.budget===null && budget===undefined && !onlyCombos && !intent.comboOnly && catalogReady && validBudget && !offers.length && query.trim()
     ? suggestCatalogQueries(products, query, 3)
     : [], [help, intent, budget, onlyCombos, catalogReady, validBudget, offers.length, products, query]);
   // DFL-R100-FINAL-POLISH: limpeza inclui ordenacao, mesmo sem filtros textuais.
   const clearFilters = () => { setQuery(""); setPeople(2); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
-  const orderedOffers = useMemo(() => {
-    if (offerSort === "relevance") return offers;
-    return [...offers].sort((a, b) => offerSort === "cheapest"
-      ? a.product.price - b.product.price || b.score - a.score
-      : b.product.price - a.product.price || b.score - a.score);
-  }, [offers, offerSort]);
+  const orderedOffers=offers;
   const visibleOffers = showAllOffers ? orderedOffers : orderedOffers.slice(0, 2);
   // R102: indice somente em memoria; evita varrer o catalogo para cada componente do combo.
   const productLookup = useMemo(() => new Map(products.map(product => [product.id, product])), [products]);
@@ -93,13 +89,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
       {/* R102: orcamentos ficam unificados nos atalhos logo abaixo do campo de valor;
           quantidade de pessoas ja possui seletor proprio. Menos botoes repetidos. */}
     </div>
-    {(intent.budget !== null || intent.people !== null) && <p className={styles.offerIntent} role="status">
-      Entendi: {intent.people !== null ? `${intent.people} ${intent.people===1?"pessoa":"pessoas"}` : ""}{intent.people !== null && intent.budget !== null ? " · " : ""}{intent.budget !== null ? `até ${currency(intent.budget)}` : ""}.
-    </p>}
     {/* DFL-R60-ASSIST-UX: transparencia sobre filtros reais, nunca promessa de porcao ou ingrediente */}
     {catalogReady && (query.trim() || budgetInput || onlyCombos) && <div className={styles.activeAssistFilters} role="status" aria-live="polite">
-      <strong>Busca personalizada</strong>
+      <strong>Considerando sua escolha</strong>
       <span>{intent.people ?? people} { (intent.people ?? people) === 1 ? "pessoa" : "pessoas"}{(intent.budget ?? budget) != null ? ` · até ${currency((intent.budget ?? budget)!)}` : " · sem limite de preço"}{(onlyCombos || intent.comboOnly) ? " · somente combos" : ""}</span>
+      {effectiveBudget!=null&&<small>Valores dos produtos, sem entrega ou adicionais.</small>}
     </div>}
     {intent.hasExclusion && <p className={styles.offerSafety}>Evitar: {intent.excludedTerms.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
     <button type="button" className={styles.advancedToggle} aria-expanded={showAdvanced} aria-controls="dfl-assist-advanced" onClick={()=>setShowAdvanced(value=>!value)}>{showAdvanced ? "Ocultar filtros" : "Refinar minha escolha"}</button>
@@ -147,7 +141,6 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
      offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason})=><li key={product.id}>
         <div className={styles.offerImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span aria-hidden="true">DFL</span>}</div>
         <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
-          {effectiveBudget != null && Number.isFinite(effectiveBudget) && effectiveBudget >= product.price && <small className={styles.r89BudgetRemaining}>Até {currency(effectiveBudget)} · produto {currency(product.price)}</small>}
           {/* DFL-R91-GESTAO-COMERCIAL: desconto apenas quando preco anterior valido. */}
           {typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price &&
             <small className={styles.r91AssistDiscount}>De {currency(product.oldPrice)} · economia de {currency(product.oldPrice - product.price)}</small>}
