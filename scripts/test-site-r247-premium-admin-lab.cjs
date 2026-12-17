@@ -41,9 +41,7 @@ const relay=read('src/lib/integration/orderEvents.ts');
 for(const [condition,name] of [
  [admin.includes('import { ComboUnitPremiumLabAdmin }'), 'admin imports premium isolated dialog'],
  [admin.includes('const [comboLabId, setComboLabId] = useState<string | null>(null);'), 'admin local state only'],
- [admin.includes('productMode === "edit" && productDraft.bundleItems.length > 0'), 'only existing saved combo editor shows launch'],
- [admin.includes('setComboLabId(productDraft.id)'), 'launch selects real catalog product'],
- [admin.includes('data-dfl-combo-preview="admin-only"'), 'visual lab marked admin-only'],
+ [!admin.includes('data-dfl-combo-preview="admin-only"')&&!admin.includes('setComboLabId(productDraft.id)'), 'banner da prévia removido do editor; laboratório preservado sem ponto de entrada visível'],
  [admin.includes('comboId={comboLabId} products={products} addons={addons}'), 'catalog source is existing hook'],
  [admin.includes('onClose={() => setComboLabId(null)}'), 'modal can close without mutations'],
  [!appShell.includes('ComboUnitPremiumLabAdmin'), 'public shell cannot mount lab'],
