@@ -542,3 +542,6 @@
 .page .savedHeadingActions button:hover{background:#fffaf0}
 .page .closedNotice[data-maintenance=true]{background:#fff1d0;color:#50350b;border:1px solid #e4b64b;margin-block:8px 12px;padding:12px 14px}
 .page .closedNotice[data-maintenance=true] strong,.page .closedNotice[data-maintenance=true] span{color:#50350b}
+
+/* VIS-CX03: em toque o swipe e os indicadores bastam; setas e contador permanecem para mouse/teclado. */
+@media(pointer:coarse){.offerControls{display:none}}
