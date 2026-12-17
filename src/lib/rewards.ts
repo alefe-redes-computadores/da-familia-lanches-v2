@@ -11,6 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { rewardIsExpired } from "@/lib/rewardExpiry";
 
 export const REWARDS_CONFIG_COLLECTION = "RecompensasConfig";
 export const REWARDS_CONFIG_ID = "loyalty";
@@ -101,9 +102,7 @@ export function normalizeReward(id: string, data: unknown): CustomerReward | nul
   };
 }
 
-export function rewardIsExpired(reward: CustomerReward, now = Date.now()) {
-  return Boolean(reward.expiresAt && reward.expiresAt.toMillis() < now);
-}
+export { rewardIsExpired };
 
 export function rewardDiscount(reward: CustomerReward, subtotal: number) {
   if (reward.used || rewardIsExpired(reward)) return 0;

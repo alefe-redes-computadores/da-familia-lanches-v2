@@ -1,6 +1,5 @@
 import type { User } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
 import { phoneLocalDigitsBR, phoneCanonicalE164BR } from "@/lib/phoneBR";
 
 export type SavedAddress = {
@@ -120,6 +119,7 @@ export function userProviders(user: User) {
 }
 
 export async function ensureUserBaseProfile(user: User) {
+  const { fs: { doc, getDoc, setDoc, serverTimestamp }, db } = await loadFirestore();
   const ref = doc(db, "Usuarios", user.uid);
   const existing = await getDoc(ref);
   const current = existing.exists() ? normalizeProfile(existing.data()) : null;
@@ -155,6 +155,7 @@ export async function saveUserProfile(
   input: UserProfileInput,
   source: ProfileSource = "checkout",
 ) {
+  const { fs: { doc, getDoc, setDoc, serverTimestamp }, db } = await loadFirestore();
   const ref = doc(db, "Usuarios", user.uid);
   const existing = await getDoc(ref);
   const current = existing.exists() ? normalizeProfile(existing.data()) : null;
@@ -190,5 +191,6 @@ export async function saveUserAddresses(user: User, input: SavedAddress[]) {
   let seen = false;
   addresses = addresses.map((a) => a.isDefault && !seen ? (seen = true, a) : ({ ...a, isDefault: false })).sort((a,b)=>Number(b.isDefault)-Number(a.isDefault));
   const address = addresses.find((a) => a.isDefault) || addresses[0] || { id:"",label:"Casa",cep:"",street:"",number:"",district:"",complement:"",reference:"",isDefault:false };
+  const { fs: { doc, setDoc, serverTimestamp }, db } = await loadFirestore();
   await setDoc(doc(db, "Usuarios", user.uid), { addresses, address, profileVersion: 4, updatedAt: serverTimestamp() }, { merge: true });
 }

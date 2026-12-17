@@ -24,7 +24,7 @@ import { PrivacyBanner } from "@/components/ui/PrivacyBanner";
 import { CartToast } from "@/components/ui/CartToast";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
-import { auth } from "@/lib/firebase";
+import { auth } from "@/lib/firebaseAuth";
 import { onAuthStateChanged } from "firebase/auth";
 
 // Carregados somente ao abrir a respectiva tela.

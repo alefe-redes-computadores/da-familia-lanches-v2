@@ -1,5 +1,4 @@
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
 import {
   DEFAULT_STORE_SETTINGS,
   canPlaceImmediateTestOrder,
@@ -46,7 +45,8 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
   if (!forceFresh && cache && Date.now() - cache.at < CACHE_TTL) return cache;
   if (!forceFresh && inflight) return inflight;
 
-  const request = getDoc(doc(db, "settings", "loja"))
+  const request = loadFirestore()
+    .then(({ fs, db }) => fs.getDoc(fs.doc(db, "settings", "loja")))
     .then((snapshot) => {
       // getDoc can return cached data while offline; never certify it as a fresh authority.
       if (snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites) throw Error("STORE_STATUS_NOT_CONFIRMED");

@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { Menu, Search, ShoppingCart, UserRound, X, Bot } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
-import { auth } from "@/lib/firebase";
+import { auth } from "@/lib/firebaseAuth";
 import { useCustomerOrderCount } from "@/hooks/useCustomerOrderCount";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useShopStatus } from "@/hooks/useShopStatus";
