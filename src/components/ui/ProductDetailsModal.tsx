@@ -165,11 +165,11 @@ export function ProductDetailsModal() {
 
         {allowAddons && (
           <section className={styles.section}>
-            <div className={styles.sectionTitle}><div><strong>{hasBundle ? "Adicionais do combo" : "Turbine seu lanche"}</strong><span>{addonPolicyHint(product)}</span></div><b>{selectedAddons.length}/{limits.max}</b></div>
+            <div className={styles.sectionTitle}><div><strong>{hasBundle ? "Adicionais do combo" : "Turbine seu lanche"}</strong><span>{addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
             <div className={styles.addons}>
               {product.addonGroups?.length ? <AddonGroupsChoices groups={product.addonGroups} addons={productAddons} selected={selectedAddons.map(item=>item.id)} onToggle={toggleAddon}/> : productAddons.filter((addon, index) => limits.min > 0 || showAllAddons || index < 4 || selectedAddons.some(item => item.id === addon.id)).map((addon) => {
                 const selected = selectedAddons.some((item) => item.id === addon.id);
-                return <button type="button" key={addon.id} className={selected ? styles.addonSelected : styles.addon} aria-pressed={selected} onClick={() => toggleAddon(addon)}><span className={styles.check}>{selected ? "✓" : "+"}</span><span className={styles.addonName}>{addon.name}</span><strong>+ {money(addon.price)}</strong></button>;
+                return <button type="button" key={addon.id} className={selected ? styles.addonSelected : styles.addon} aria-pressed={selected} onClick={() => toggleAddon(addon)}><span className={styles.check}>{selected ? "✓" : "+"}</span><span className={styles.addonName}>{addon.name}</span><strong>+ {money(addon.price)} / un.</strong></button>;
               })}
             </div>
             {!product.addonGroups?.length && limits.min === 0 && productAddons.length > 4 && (
@@ -177,6 +177,11 @@ export function ProductDetailsModal() {
                 {showAllAddons ? "Mostrar menos adicionais" : `Ver todos os ${productAddons.length} adicionais`}
               </button>
             )}
+            {selectedAddons.length > 0 && <dl className={styles.cx02Breakdown} aria-label="Resumo do valor">
+              <div><dt>{hasBundle ? "Combo" : "Lanche"}</dt><dd>{money(product.price)}</dd></div>
+              <div><dt>Adicionais</dt><dd>{money(addonsTotal)}</dd></div>
+              <div data-total="true"><dt>Total {hasBundle ? "por combo" : "por unidade"}</dt><dd>{money(product.price + addonsTotal)}</dd></div>
+            </dl>}
             {selectedAddons.length > 0 && <p className={styles.r235AddonBreakdown} role="status">
               Extras: {money(addonsTotal)} {hasBundle ? "por combo" : "por unidade"}. {quantity > 1 ? `Para ${quantity} unidade(s): ${money(addonsTotal * quantity)} em extras.` : ""}
             </p>}

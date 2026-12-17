@@ -234,3 +234,10 @@
 .productIdentity p{font-size:12px;line-height:1.4;color:#625951}.productIdentity .productPrice{gap:4px 9px}.productIdentity .productPrice strong{font-size:24px;line-height:1.1;color:#171717}
 .productIdentity .productPrice .savings{flex-basis:100%}.productIdentity .fullPageLink{margin-top:0;max-width:100%}
 @media(max-width:380px){.wrap .product{grid-template-columns:96px minmax(0,1fr);gap:10px}.productIdentity h3{font-size:18px}.productIdentity .productPrice strong{font-size:22px}}
+
+/* VIS-CX02 (parcial, sem alterar contrato): contador claro e resumo Lanche/Adicionais/Total */
+.cx02Count{font-size:12px;font-weight:800;color:#80621e;white-space:nowrap}
+.cx02Breakdown{display:grid;gap:4px;margin:12px 2px 0;padding-top:10px;border-top:1px solid #eee}
+.cx02Breakdown>div{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#5e544b}
+.cx02Breakdown dt,.cx02Breakdown dd{margin:0}.cx02Breakdown dd{font-variant-numeric:tabular-nums;font-weight:700}
+.cx02Breakdown>div[data-total="true"]{font-size:14px;color:#171717;font-weight:900}
