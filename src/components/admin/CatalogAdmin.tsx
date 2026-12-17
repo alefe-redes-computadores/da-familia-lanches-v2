@@ -807,7 +807,7 @@ export function CatalogAdmin() {
     </section>
 
     <section className={styles.r89ReviewBar} aria-label="Revisão e ordenação de produtos">
-      <div className={styles.r89ReviewTitle}><strong>Revisão rápida</strong><span>{filteredProducts.length} exibidos de {products.length}</span></div>
+      <div className={styles.r89ReviewTitle}><strong>Revisão rápida</strong><span>{filteredProducts.length === products.length ? `${products.length} produtos` : `${filteredProducts.length} de ${products.length} produtos`}</span>{(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all") && <button type="button" className={styles.r89Clear} onClick={() => { setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); setReviewFilter("all"); }}>Limpar filtros</button>}</div>
       <div className={styles.r89ReviewChips} role="group" aria-label="Filtrar pendências do produto">
         <button type="button" data-active={reviewFilter === "all"} aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>Todos</button>
         <button type="button" data-active={reviewFilter === "photo"} aria-pressed={reviewFilter === "photo"} onClick={() => { setReviewFilter("photo"); setOpenAllGroups(true); }}>Sem foto <b>{missingPhotos}</b></button>
@@ -830,17 +830,12 @@ export function CatalogAdmin() {
         <button type="button" onClick={() => {setPauseReview([]);setSearch("");}}>Concluir revisão</button>
       </section>
     )}
-    <div className={styles.sectionBar}>
-      <div><span>PRODUTOS</span><strong>Gerenciar cardápio</strong><small className={styles.sectionHint}>{filteredProducts.length} exibidos</small></div>
-      {(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all") && <button onClick={() => { setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); setReviewFilter("all"); }}>Limpar filtros</button>}
-    </div>
-
     {/* DFL-R94-MACRO-360 — orientacao contextual sem gravacao. */}
-    <div className={styles.r94CatalogContext} role="status">
+    {filteredProducts.length === 0 && <div className={styles.r94CatalogContext} role="status">
       <strong>{search.trim() ? "Busca no cardápio" : reviewFilter !== "all" ? "Revisão direcionada" : "Cardápio da loja"}</strong>
-      <span>{filteredProducts.length} de {products.length} produtos no resultado atual.</span>
-      {filteredProducts.length === 0 && <button type="button" onClick={() => {setSearch("");setCategoryFilter("all");setAvailabilityFilter("all");setReviewFilter("all");}}>Mostrar todos</button>}
-    </div>
+      <span>Nenhum produto neste resultado.</span>
+      <button type="button" onClick={() => {setSearch("");setCategoryFilter("all");setAvailabilityFilter("all");setReviewFilter("all");}}>Mostrar todos</button>
+    </div>}
     <div className={styles.productGroups}>
       {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
         <summary><div><span>CATEGORIA</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}</b><ChevronDown size={16}/></summary>

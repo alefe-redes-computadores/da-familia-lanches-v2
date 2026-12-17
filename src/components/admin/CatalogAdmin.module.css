@@ -945,3 +945,18 @@
 }
 @media(max-width:390px){.root .r294AdvancedBadge{font-size:9px}.editor .switches button{padding:10px}}
 @media(prefers-reduced-motion:reduce){.root .r294AdvancedTools>summary>svg{transition:none}}
+
+/* Admin R-compacto: Cardapio mais curto no celular (busca, filtros e revisao numa tela so). */
+.root .r89ReviewTitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}.root .r89ReviewTitle span{flex:1 1 auto}
+.root .r89Clear{min-height:36px;padding:5px 11px;border:1px solid #62552f;border-radius:10px;background:#292a22;color:#f9d582;font-size:12px;font-weight:800;cursor:pointer}
+@media(max-width:700px){
+ .root .catalogTools{grid-template-columns:1fr 1fr;gap:7px;padding:8px}
+ .root .catalogTools .searchWrap{grid-column:1/-1}
+ .root .catalogTools .searchWrap input,.root .catalogTools .choiceButton{height:46px}
+ .root .r89ReviewBar{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+ .root .r89ReviewTitle{grid-column:1/-1}
+ .root .r89ReviewChips{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+ .root .r89ReviewChips button{flex:0 0 auto;white-space:nowrap;min-height:40px;scroll-snap-align:start}
+ .root .r89Sort{grid-column:1}
+ .root .r89Expand{grid-column:2;justify-self:stretch;align-self:end;min-height:46px}
+}
