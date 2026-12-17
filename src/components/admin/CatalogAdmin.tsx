@@ -8,7 +8,7 @@ import { Plus, Search, ChevronDown, X, Pencil, Pause, Play } from "lucide-react"
 import { useAdminConfirm } from "@/components/admin/ui/AdminExperienceProvider";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { auth } from "@/lib/firebase";
-import { prepareCatalogImage } from "@/lib/catalogImageClient";
+import { prepareCatalogImage, prepareCatalogThumb } from "@/lib/catalogImageClient";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
 import { type Product, type ProductCategory } from "@/data/products";
 import { type Addon } from "@/data/addons";
@@ -41,6 +41,7 @@ type ProductDraft = {
   price: string;
   oldPrice: string;
   image: string;
+  thumbImage: string;
   category: ProductCategory;
   disponivel: boolean;
   isSuggestion: boolean;
@@ -116,6 +117,7 @@ const draftFromProduct = (product: Product): ProductDraft => ({
   price: moneyDraft(String(product.price)),
   oldPrice: product.oldPrice == null ? "" : moneyDraft(String(product.oldPrice)),
   image: product.image,
+  thumbImage: product.thumbImage ?? "",
   category: product.category,
   disponivel: product.disponivel,
   isSuggestion: Boolean(product.isSuggestion),
@@ -320,7 +322,7 @@ export function CatalogAdmin() {
     setAdvancedProduct(false);
     setShowAddonChoices(false);
     setProductStep("essencial");
-    const draft: ProductDraft = { id: "", name: "", description: "", price: "", oldPrice: "", image: "", category: categories.find((category) => category.active)?.id ?? "tradicionais", disponivel: true, isSuggestion: false, showInOffers: false, sortOrder: "", addonIds: undefined, minAddonSelections: "0", maxAddonSelections: "20", addonGroups: [], detailsTitle: "", detailsItems: "", removableIngredients: [], includedExtras: "", bundleItems: [], publicSlug: "", publicSection: "", upsellProductId: "", upsellUnitPrice: "" };
+    const draft: ProductDraft = { id: "", name: "", description: "", price: "", oldPrice: "", image: "", thumbImage: "", category: categories.find((category) => category.active)?.id ?? "tradicionais", disponivel: true, isSuggestion: false, showInOffers: false, sortOrder: "", addonIds: undefined, minAddonSelections: "0", maxAddonSelections: "20", addonGroups: [], detailsTitle: "", detailsItems: "", removableIngredients: [], includedExtras: "", bundleItems: [], publicSlug: "", publicSection: "", upsellProductId: "", upsellUnitPrice: "" };
     productBaseline.current = JSON.stringify(draft);
     setProductDraft(draft);
     setMessage("");
@@ -331,7 +333,7 @@ export function CatalogAdmin() {
   const openSimilarProduct = (product: Product) => {
     const base = draftFromProduct(product);
     const draft: ProductDraft = {
-      ...base, id: "", name: "", price: "", oldPrice: "", image: "", sortOrder: "",
+      ...base, id: "", name: "", price: "", oldPrice: "", image: "", thumbImage: "", sortOrder: "",
       disponivel: false, isSuggestion: false, showInOffers: false,
       bundleItems: [], detailsTitle: "", removableIngredients: [], publicSlug: "", publicSection: "",
       upsellProductId: "", upsellUnitPrice: "",
@@ -409,8 +411,20 @@ export function CatalogAdmin() {
         }
         throw new Error(payload?.error || "IMAGE_UPLOAD_FAILED");
       }
-      setProductDraft((current) => current ? { ...current, image: payload.path! } : current);
-      setMessage(payload.redundancy==="verified"?"Imagem enviada com duas cópias verificadas.":"Imagem enviada pelo armazenamento existente; cópia R2 ainda não certificada.");
+      // Miniatura opcional: se falhar, a foto principal segue valida e os cards usam a foto grande.
+      let thumbPath = "";
+      try {
+        const thumbForm = new FormData();
+        thumbForm.set("file", await prepareCatalogThumb(file));
+        thumbForm.set("productId", productDraft.id || slugify(productDraft.name) || "produto");
+        thumbForm.set("mediaCategory", productDraft.bundleItems.length ? "combos" : productDraft.category);
+        thumbForm.set("variant", "thumb");
+        const thumbResponse = await fetch("/api/admin/catalog-image", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: thumbForm });
+        const thumbPayload = await thumbResponse.json().catch(() => null) as { ok?: boolean; path?: string } | null;
+        if (thumbResponse.ok && thumbPayload?.ok && thumbPayload.path) thumbPath = thumbPayload.path;
+      } catch (thumbError) { console.error(thumbError); }
+      setProductDraft((current) => current ? { ...current, image: payload.path!, thumbImage: thumbPath } : current);
+      setMessage((payload.redundancy==="verified"?"Imagem enviada com duas cópias verificadas.":"Imagem enviada pelo armazenamento existente; cópia R2 ainda não certificada.")+(thumbPath?" Miniatura criada.":" Miniatura não criada; os cards usarão a foto grande."));
     } catch (error) {
       console.error(error);
       setMessage("Não foi possível enviar a imagem. Você ainda pode informar o caminho manualmente.");
@@ -494,6 +508,7 @@ export function CatalogAdmin() {
         price,
         oldPrice: oldPrice ?? null,
         image: productDraft.image.trim(),
+        thumbImage: productDraft.thumbImage.trim() || null,
         category: productDraft.category,
         disponivel: productDraft.disponivel,
         isSuggestion: productDraft.isSuggestion,
@@ -1032,7 +1047,7 @@ export function CatalogAdmin() {
             {(() => { const promo=promoMetrics(productDraft.price,productDraft.oldPrice); return promo ? <div className={styles.promoPreview}><div><span>CLIENTE ECONOMIZA</span><strong>{money(promo.saving)}</strong></div><b>-{promo.percent}%</b><small>De {money(promo.oldPrice)} por {money(promo.price)}</small></div> : <p className={styles.promoHint}>Informe um preço anterior maior que o atual para ativar a apresentação promocional no cardápio.</p>; })()}
           </div>
 
-            {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Imagem / caminho<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value })} placeholder="/img/produto.png ou URL https://..." /><small>Você também pode informar um caminho ou URL de imagem.</small></label>}
+            {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Imagem / caminho<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Você também pode informar um caminho ou URL de imagem.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
         <div className={styles.switches} data-editor-step="venda">

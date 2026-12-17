@@ -12,6 +12,7 @@ const REPO = process.env.DFL_GITHUB_REPO?.trim() || "da-familia-lanches-v2";
 const BRANCH = process.env.DFL_GITHUB_BRANCH?.trim() || "main";
 const TOKEN = process.env.DFL_GITHUB_TOKEN?.trim() || "";
 const MAX_BYTES = 640 * 1024;
+const MAX_THUMB_BYTES = 64 * 1024;
 const ALLOWED = new Set(["image/webp"]);
 
 function safeStem(value: string) {
@@ -55,10 +56,12 @@ export async function POST(request: NextRequest) {
 
     const form = await request.formData();
     const candidate = form.get("file");
-    const productId = safeStem(String(form.get("productId") || "produto"));
+    const isThumb = form.get("variant") === "thumb";
+    // Miniatura: sufixo "-t" dentro do limite de 56 caracteres da chave; o hash continua sendo o dos proprios bytes.
+    const productId = isThumb ? `${safeStem(String(form.get("productId") || "produto")).slice(0, 54).replace(/-+$/, "")}-t` : safeStem(String(form.get("productId") || "produto"));
     if (!(candidate instanceof File)) return NextResponse.json({ ok: false, error: "IMAGE_REQUIRED" }, { status: 400 });
     if (!ALLOWED.has(candidate.type)) return NextResponse.json({ ok: false, error: "IMAGE_TYPE_INVALID" }, { status: 415 });
-    if (!candidate.size || candidate.size > MAX_BYTES) return NextResponse.json({ ok: false, error: "IMAGE_SIZE_INVALID" }, { status: 413 });
+    if (!candidate.size || candidate.size > (isThumb ? MAX_THUMB_BYTES : MAX_BYTES)) return NextResponse.json({ ok: false, error: "IMAGE_SIZE_INVALID" }, { status: 413 });
 
     const bytes = Buffer.from(await candidate.arrayBuffer());
     const digest = createHash("sha256").update(bytes).digest("hex").slice(0, process.env.DFL_R2_MEDIA_ENABLED === "true" ? 64 : 12);
