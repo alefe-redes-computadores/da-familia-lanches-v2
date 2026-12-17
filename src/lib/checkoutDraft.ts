@@ -15,6 +15,8 @@ export type CheckoutDraft = {
   troco: string;
   orderObservation: string;
   receiveOrderEmail?: boolean;
+  /** true somente quando o cliente alterou o e-mail; rascunhos antigos (default true) não reativam o e-mail. */
+  receiveOrderEmailExplicit?: boolean;
   couponCode: string;
   scheduledFor: string;
 };
@@ -36,6 +38,7 @@ function isValidDraft(value: unknown): value is CheckoutDraft {
   if (draft.deliveryMode !== "delivery" && draft.deliveryMode !== "pickup") return false;
   if (draft.method !== "pix" && draft.method !== "cartao" && draft.method !== "dinheiro") return false;
   if(draft.receiveOrderEmail!==undefined&&typeof draft.receiveOrderEmail!=="boolean")return false;
+  if(draft.receiveOrderEmailExplicit!==undefined&&typeof draft.receiveOrderEmailExplicit!=="boolean")return false;
   return DRAFT_FIELDS.every((key) => typeof draft[key] === "string" && (draft[key] as string).length <= 1024);
 }
 

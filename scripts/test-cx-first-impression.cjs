@@ -13,7 +13,7 @@ assert(!engine.recommendDFLProducts(items,{query:'frango queijo',budget:25}).len
 for(const path of ['src/components/ui/CartToast.tsx','src/components/ui/OrdersModal.tsx','src/components/ui/RewardsBoundary.tsx','src/components/ui/CheckoutModal.tsx','src/components/layout/DFLAssist.tsx','src/components/auth/GoogleMark.tsx','src/app/page.tsx']){const ast=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(ast.parseDiagnostics.length,0,path);}
 const order=read('src/components/ui/OrdersModal.tsx'),checkout=read('src/components/ui/CheckoutModal.tsx');
 assert.match(order,/catalogById\.get\(item.id\)/);assert.match(order,/open=\{modalTarget\?\.orderId===order.id\}/);assert.match(order,/repeatTarget.plan!==plan.signature/);
-assert.match(checkout,/void finishOrder\(true\)/);assert.match(checkout,/void finishOrder\(false\)/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);
+assert.match(checkout,/void finishOrder\(receiveWhatsappUpdates\)/);assert.doesNotMatch(checkout,/finishOrder\((true|false)\)/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);
 console.log('CX FIRST IMPRESSION — local intent, exclusion through bundle components, budget, syntax, order identity and consent contracts PASS');
 
 const guidance=load('src/lib/dflAssistGuidance.ts');
