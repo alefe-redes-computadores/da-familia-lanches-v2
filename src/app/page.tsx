@@ -22,9 +22,12 @@ import { compareCatalogProducts } from "@/lib/catalog";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
-import { ActiveOrderBanner } from "@/components/ui/ActiveOrderBanner";
+import dynamic from "next/dynamic";
 import styles from "./page.module.css";
-import { LastOrderCard } from "@/components/home/LastOrderCard";
+
+// Só existem para cliente logado: não entram no JavaScript inicial do visitante.
+const ActiveOrderBanner = dynamic(() => import("@/components/ui/ActiveOrderBanner").then(m => m.ActiveOrderBanner), { ssr: false });
+const LastOrderCard = dynamic(() => import("@/components/home/LastOrderCard").then(m => m.LastOrderCard), { ssr: false });
 import { CustomerExperiencePrompt } from "@/components/home/CustomerExperiencePrompt";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 
@@ -412,8 +415,8 @@ export default function Home() {
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
-          <ActiveOrderBanner />
-          <LastOrderCard />
+          {currentUser && <ActiveOrderBanner />}
+          {currentUser && <LastOrderCard />}
           {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>SEU PEDIDO NESTE APARELHO</span><strong>{guestLastOrder.status === "Agendado" ? "Seu pedido está agendado" : `Seu pedido está ${guestLastOrder.status.toLowerCase()}`}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
