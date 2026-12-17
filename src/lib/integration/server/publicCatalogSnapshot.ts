@@ -15,6 +15,12 @@ import {
 const SNAPSHOT_COLLECTION = "public_materialized";
 const SNAPSHOT_DOCUMENT = "catalog_v1";
 const SNAPSHOT_MAX_AGE_MS = 60 * 60 * 1000;
+// SEO (robots/metadata) tolerates a snapshot that Next served from its own
+// cache: the materialized doc can already be up to 1h old when the cache entry
+// is filled, and the entry lives up to REVALIDATE_SECONDS more. Beyond this
+// bound the snapshot is still treated as unverified (noindex + static fallback).
+export const SEO_SNAPSHOT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const CATALOG_CACHE_REVALIDATE_SECONDS = 900;
 
 export type CatalogSnapshot = {
   products: Array<{ id: string; data: FirebaseFirestore.DocumentData }>;
@@ -23,7 +29,7 @@ export type CatalogSnapshot = {
   generatedAt: string;
 };
 
-export function isFreshCatalogSnapshot(value: unknown): value is CatalogSnapshot {
+export function isFreshCatalogSnapshot(value: unknown, maxAgeMs: number = SNAPSHOT_MAX_AGE_MS): value is CatalogSnapshot {
   if (!value || typeof value !== "object") return false;
   const snapshot = value as Partial<CatalogSnapshot>;
   if (
@@ -37,7 +43,7 @@ export function isFreshCatalogSnapshot(value: unknown): value is CatalogSnapshot
 
   const generatedAt = Date.parse(snapshot.generatedAt);
   const age = Date.now() - generatedAt;
-  return Number.isFinite(generatedAt) && age >= 0 && age < SNAPSHOT_MAX_AGE_MS;
+  return Number.isFinite(generatedAt) && age >= 0 && age < maxAgeMs;
 }
 
 async function rebuildCatalogSnapshot(): Promise<CatalogSnapshot> {
@@ -137,6 +143,6 @@ function readSharedCatalog(): Promise<CatalogSnapshot> {
 }
 
 export const getPublicCatalogSnapshot = unstable_cache(readSharedCatalog, ["public-catalog-v3-budget"], {
-  revalidate: 3600,
+  revalidate: CATALOG_CACHE_REVALIDATE_SECONDS,
   tags: ["public-catalog"],
 });
