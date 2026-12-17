@@ -551,3 +551,8 @@
 .promoShowcase{scroll-margin-top:calc(90px + var(--dfl-safe-top))}
 .searchResultsAnchor{scroll-margin-top:calc(142px + var(--dfl-safe-top))}
 @media(max-width:760px){.section{scroll-margin-top:calc(132px + var(--dfl-safe-top))}}
+
+/* CX14-AA: contraste >=4.5:1 na home (kicker 3,88; contador 3,66; descricao 4,48 antes). */
+.sectionKicker.sectionKicker{color:var(--dfl-gold-on-light,#7a5800)}
+.count.count{color:var(--dfl-muted-on-light,#5f5a52)}
+.cardDescription.cardDescription{color:var(--dfl-muted-on-light,#5f5a52)}
