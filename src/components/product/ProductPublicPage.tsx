@@ -107,7 +107,7 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
   };
 
   return <main className={styles.page}>
-    <PageTopbar title={sectionLabel} tone="dark">
+    <PageTopbar title="Cardápio" tone="dark">
         <button type="button" className={styles.iconBtn} data-saved={saved} aria-pressed={saved} aria-label={saved ? "Remover dos favoritos" : "Salvar nos favoritos"}
           onClick={() => { haptic("step"); setSaved(toggleSavedProductId(product.id)); }}>
           <Heart size={20} fill={saved ? "currentColor" : "none"} aria-hidden="true" />

@@ -199,3 +199,13 @@
 .iconBtn:hover{border-color:#d1a53a;background:#2a2926}
 .iconBtn[data-saved=true]{border-color:#7a3a30;background:#3a1d19;color:#ff9a8a}
 .iconBtn:focus-visible{outline:3px solid #ffca28;outline-offset:2px}
+
+/* Caderno visual 01: CTA principal amarelo DFL, combo em subtitulo + chips planos. */
+.primaryAction{background:#ffca28;color:#111}
+.primaryAction b{color:#111}
+.primaryAction:disabled{background:#d9d4c7;color:#4a463e}
+.primaryAction:disabled b{color:#4a463e}
+.bundle .bundleChip{flex:1 1 100%;padding:0;border:0;border-radius:0;background:transparent}
+.bundle .bundleChip>div>b{font-size:13px}
+.bundle .bundleChip>div>strong{font-weight:700;color:#5f5a52}
+.primaryAction:not(:disabled):hover{background:#ffd54f;color:#111}
