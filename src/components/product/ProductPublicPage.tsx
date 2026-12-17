@@ -13,6 +13,7 @@ import { resolveBundleItems } from "@/lib/catalogComposition";
 import { matchesProductRoute, productHref, PUBLIC_SECTION_LABELS, productPublicSection } from "@/lib/productRoutes";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
+import { PageTopbar } from "@/components/layout/PageTopbar";
 import styles from "./ProductPublicPage.module.css";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -29,7 +30,8 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
   const openModal = useUIStore((state) => state.openModal);
   const cartItems = useCartStore((state) => state.items);
   const [copied, setCopied] = useState(false);
-  const [shareFallback, setShareFallback] = useState(false);
+  const [shareMenu, setShareMenu] = useState(false);
+  const shareWrapRef = useRef<HTMLDivElement>(null);
   const [shareError, setShareError] = useState(false);
   const [saved, setSaved] = useState(false);
   const primaryActionRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +47,16 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener("dfl:saved-products-changed", sync); window.removeEventListener("storage", sync); };
   }, [product?.id]);
+
+  // CX01: menu de compartilhar fecha com Esc ou toque fora.
+  useEffect(() => {
+    if (!shareMenu) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setShareMenu(false); };
+    const onDown = (event: Event) => { if (shareWrapRef.current && !shareWrapRef.current.contains(event.target as Node)) setShareMenu(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
+  }, [shareMenu]);
 
   // Apenas um observer na rota individual, habilitado no mobile; sem scroll listener.
   useEffect(() => {
@@ -68,18 +80,18 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
   // URL canonica, independente de PWA, dominio alternativo ou parametros de navegacao.
   const shareUrl = `https://dafamilialanches.com.br${productHref(product)}`;
   const shareText = `Olha esse lanche da Da Família Lanches: ${product.name}`;
-  const share = async () => {
+  const whatsappHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
+  const nativeShareAvailable = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const toggleShareMenu = () => { haptic("step"); setShareMenu((current) => !current); };
+  const nativeShare = async () => {
     haptic("step");
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: `${product.name} | Da Família Lanches`, text: shareText, url: shareUrl });
-        return;
-      } catch (error) {
-        // Cancelar a folha nativa nao e falha; outras falhas recebem alternativas.
-        if (error instanceof DOMException && error.name === "AbortError") return;
-      }
+    try {
+      await navigator.share({ title: `${product.name} | Da Família Lanches`, text: shareText, url: shareUrl });
+      setShareMenu(false);
+    } catch (error) {
+      // Cancelar a folha nativa nao e falha; o menu continua com as demais opcoes.
+      if (error instanceof DOMException && error.name === "AbortError") return;
     }
-    setShareFallback((current) => !current);
   };
   const copyLink = async () => {
     setShareError(false);
@@ -87,7 +99,7 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
       if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      setShareFallback(false);
+      setShareMenu(false);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
       setShareError(true); // exibe campo selecionavel, sem dialogo nativo intrusivo.
@@ -95,33 +107,32 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
   };
 
   return <main className={styles.page}>
-    <nav className={styles.breadcrumb} aria-label="Navegação"><Link href="/"><ArrowLeft size={16} /> Cardápio</Link><span>•</span><strong>{sectionLabel}</strong></nav>
+    <PageTopbar title={sectionLabel} tone="dark">
+        <button type="button" className={styles.iconBtn} data-saved={saved} aria-pressed={saved} aria-label={saved ? "Remover dos favoritos" : "Salvar nos favoritos"}
+          onClick={() => { haptic("step"); setSaved(toggleSavedProductId(product.id)); }}>
+          <Heart size={20} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+        </button>
+        <div className={styles.shareWrap} ref={shareWrapRef}>
+          <button type="button" className={styles.iconBtn} aria-label="Compartilhar produto" aria-haspopup="true" aria-expanded={shareMenu} onClick={toggleShareMenu}><Share2 size={19} aria-hidden="true" /></button>
+          {shareMenu && <div className={styles.shareMenu} role="group" aria-label="Compartilhar produto">
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label={`Compartilhar ${product.name} pelo WhatsApp`} onClick={() => setShareMenu(false)}><MessageCircle size={18} aria-hidden="true" /> WhatsApp</a>
+            <button type="button" onClick={copyLink}><Copy size={18} aria-hidden="true" /> {copied ? "Link copiado" : "Copiar link"}</button>
+            {nativeShareAvailable && <button type="button" onClick={nativeShare}><Share2 size={18} aria-hidden="true" /> Mais opções</button>}
+            {shareError && <input aria-label="Selecione e copie o link do produto" readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} onClick={(event) => event.currentTarget.select()} />}
+          </div>}
+        </div>
+      </PageTopbar>
     <section className={styles.hero}>
       <div className={styles.media}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 760px) calc(100vw - 20px), (max-width: 1080px) 48vw, 520px" priority quality={76} style={{ height: "auto", objectFit: "contain" }} />{!featured && hasDiscount && <b>-{Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100)}%</b>}{!available && <span>INDISPONÍVEL</span>}</div>
       <div className={styles.summary} data-campaign-offer={featured ? "true" : undefined}>
         {featured && <span className={styles.campaignBadge}>{featured.label}{featured.percent>0?` · -${featured.percent}%`:""}</span>}<span className={styles.kicker}>{featured ? "OFERTAS DA FAMÍLIA" : sectionLabel}</span><h1>{product.name}</h1>{leadDescription && <p>{leadDescription}</p>}
-        <div className={styles.buyRow}><div className={styles.price}>{hasDiscount && <s>{money(product.oldPrice!)}</s>}<strong>{money(product.price)}</strong>{hasDiscount && !featured && <small>Economize {money(product.oldPrice! - product.price)}</small>}</div><button type="button" className={styles.share} onClick={share} aria-label="Compartilhar produto"><Share2 size={17} /><span>{copied ? "Link copiado" : "Compartilhar"}</span></button></div>
-        {/* DFL-R100-FINAL-POLISH: WhatsApp sempre acessivel; somente compartilha link, nunca cria pedido. */}
-        <div className={styles.socialActions}>
-          <button type="button" className={styles.saveFavorite} data-saved={saved} aria-pressed={saved}
-            onClick={() => { haptic("step"); setSaved(toggleSavedProductId(product.id)); }}>
-            <Heart size={17} fill={saved ? "currentColor" : "none"}/>{saved ? "Salvo nos favoritos" : "Salvar nos favoritos"}
-          </button>
-          <a className={styles.whatsappQuick} href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer" aria-label={`Compartilhar ${product.name} pelo WhatsApp`}>
-            <MessageCircle size={17}/> Enviar no WhatsApp
-          </a>
-        </div>
-        {shareFallback && <div className={styles.shareFallback} aria-label="Outras formas de compartilhar">
-          <button type="button" onClick={copyLink}><Copy size={16} /> Copiar link</button>
-          <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a>
-          {shareError && <input aria-label="Selecione e copie o link do produto" readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} onClick={(event) => event.currentTarget.select()} />}
-        </div>}
+        <div className={styles.buyRow}><div className={styles.price}>{hasDiscount && <s>{money(product.oldPrice!)}</s>}<strong>{money(product.price)}</strong>{hasDiscount && !featured && <small>Economize {money(product.oldPrice! - product.price)}</small>}</div></div>
         <button ref={primaryActionRef} type="button" className={styles.primaryAction} disabled={!available} onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingCart size={20} strokeWidth={2} /><span>{available ? "Personalizar e adicionar" : "Indisponível no momento"}</span><b>{available ? money(product.price) : ""}</b></button>
         {!available && related.length > 0 && <a className={styles.alternateAction} href="#opcoes-disponiveis">Ver outras opções disponíveis <ChevronRight size={16}/></a>}
         {inCart > 0 && <button className={styles.inCart} onClick={() => openModal("cart")}><span>{inCart} no carrinho</span><b>Ver pedido <ChevronRight size={15} /></b></button>}
         {hasComposition && <section className={styles.composition}>
           <div className={styles.compositionHead}><span>{bundle.length ? "POR DENTRO DO COMBO" : "INGREDIENTES"}</span><h2>{product.detailsTitle || `O que vem no ${product.name}?`}</h2></div>
-          {bundle.length ? <div className={styles.bundle}>{bundle.map((item) => <article key={item.key}><div><b>{item.quantity}×</b><strong>{item.product?.name || item.label}</strong>{item.note && <small>{item.note}</small>}</div>{item.product?.detailsItems?.length ? <ul>{item.product.detailsItems.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}</article>)}</div> : <ul className={styles.ingredients}>{product.detailsItems?.map((item) => <li key={item}>{item}</li>)}</ul>}
+          {bundle.length ? <div className={styles.bundle}>{bundle.map((item) => <article key={item.key} className={styles.bundleChip}><div><b>{item.quantity}×</b><strong>{item.product?.name || item.label}</strong>{item.note && <small>{item.note}</small>}</div>{item.product?.detailsItems?.length ? <ul>{item.product.detailsItems.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}</article>)}</div> : <ul className={styles.ingredients}>{product.detailsItems?.map((item) => <li key={item}>{item}</li>)}</ul>}
           {product.includedExtras && <p className={styles.included}><b>Acompanha:</b> {product.includedExtras}</p>}
         </section>}
       </div>
