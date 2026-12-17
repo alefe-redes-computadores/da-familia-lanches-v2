@@ -8,7 +8,7 @@ const db={collection(name){return name==='public_materialized'?{doc(id){assert.e
 const cat={CATALOG_ADDONS_COLLECTION:'addons',CATALOG_PRODUCTS_COLLECTION:'products',mergeProducts:rows=>rows,normalizeRemoteProductRecord:(id,d)=>({id,...d})};
 const cats={CATALOG_CATEGORIES_COLLECTION:'categories',mergeCategories:rows=>rows,normalizeRemoteCategoryRecord:(id,d)=>({id,...d})};
 let forceCache=null,cachedCalls=0;
-const mod=load('src/lib/integration/server/publicCatalogSnapshot.ts',{'server-only':{},'next/cache':{unstable_cache:(fn,keys,opts)=>{cachedCalls++;assert.deepEqual(keys,['public-catalog-v3-budget']);assert.equal(opts.revalidate,3600);assert.deepEqual(opts.tags,['public-catalog']);return()=>forceCache?Promise.resolve(forceCache):fn();}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/catalog':cat,'@/lib/catalogCategories':cats,'@/lib/server/observability':{errorCode:()=>'',finishRouteTrace:()=>{},startRouteTrace:()=>({id:'fixture'})}});
+const mod=load('src/lib/integration/server/publicCatalogSnapshot.ts',{'server-only':{},'next/cache':{unstable_cache:(fn,keys,opts)=>{cachedCalls++;assert.deepEqual(keys,['public-catalog-v3-budget']);assert.equal(opts.revalidate,900);assert.deepEqual(opts.tags,['public-catalog']);return()=>forceCache?Promise.resolve(forceCache):fn();}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/catalog':cat,'@/lib/catalogCategories':cats,'@/lib/server/observability':{errorCode:()=>'',finishRouteTrace:()=>{},startRouteTrace:()=>({id:'fixture'})}});
 const seo=load('src/lib/integration/server/publicSeoCatalog.ts',{'server-only':{},'./publicCatalogSnapshot':mod,'@/data/products':{products:[{id:'fallback',disponivel:true},{id:'hidden-fallback',disponivel:false}]},'@/lib/catalog':cat,'@/lib/catalogCategories':cats});
 (async()=>{
  assert.equal(cachedCalls,1);
@@ -16,7 +16,8 @@ const seo=load('src/lib/integration/server/publicSeoCatalog.ts',{'server-only':{
  snapshot={...data,generatedAt:new Date(Date.now()-3600001).toISOString()};
  const rebuilt=await Promise.all([mod.getPublicCatalogSnapshot(),seo.publicSeoCatalog(),seo.publicSeoCatalog()]);
  assert.equal(reads,2);assert.equal(scans,3);assert.equal(writes,1);assert.equal(rebuilt[1].verified,true);assert.deepEqual(rebuilt[2].products.map(p=>p.id),['good']);
- forceCache={...data,generatedAt:new Date(Date.now()-3600001).toISOString()};assert.equal((await seo.publicSeoCatalog()).verified,false);assert.equal(scans,3);
+ forceCache={...data,generatedAt:new Date(Date.now()-3600001).toISOString()};assert.equal((await seo.publicSeoCatalog()).verified,true,'cache servido com snapshot de 1h+ ainda é aceito pelo SEO');assert.equal(scans,3);
+ forceCache={...data,generatedAt:new Date(Date.now()-7200001).toISOString()};assert.equal((await seo.publicSeoCatalog()).verified,false);assert.equal(scans,3);
  forceCache={...data,generatedAt:new Date(Date.now()+600000).toISOString()};assert.equal((await seo.publicSeoCatalog()).verified,false);
  forceCache=null;fail=true;const unavailable=await seo.publicSeoCatalog();assert.equal(unavailable.verified,false);assert.deepEqual(unavailable.products.map(p=>p.id),['fallback']);
  fail=false;assert.equal((await seo.publicSeoCatalog()).verified,true);
