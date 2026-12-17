@@ -1,3 +1,4 @@
+import { groupAddonUnits } from "./addonQuantity";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { pixPaid } from "./integration/pixCustomerPolicy";
 import { getOrderItems, orderDateToDate, paymentLabel } from "./orderCompat";
@@ -66,7 +67,7 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const note = String(order.observacao || "").trim();
   const items = getOrderItems(order);
   const entries = items.map((item) => {
-    const additions = item.selectedAddons.map(addon => `<div class="subitem">+ ${escapeThermalText(addon.name)}</div>`).join("");
+    const additions = groupAddonUnits(item.selectedAddons).map(addon => `<div class="subitem">+ ${addon.quantity > 1 ? `${addon.quantity}× ` : ""}${escapeThermalText(addon.name)}</div>`).join("");
     return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;
   }).join("") || '<p class="notice">Itens não disponíveis no registro antigo.</p>';
   const discount = moneyInput(order.desconto);

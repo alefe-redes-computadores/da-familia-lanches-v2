@@ -22,6 +22,7 @@ import { inspectDistrict, matchDeliveryRate } from "@/lib/addressIntelligence";
 import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { drainIntegrationOutboxEvent } from "@/lib/integration/server/relay";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
+import { ADDON_QUANTITY_CONTRACT_VERSION, addonQuantityEnabled, addonUnitsHaveRepeats, groupAddonUnits } from "@/lib/addonQuantity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -101,7 +102,7 @@ function remoteAddon(id: string, raw: Raw, fallback?: Addon): Addon | null {
   if (!id || !name || price === null) return null;
   return { id, name, price, disponivel: bool(raw.disponivel ?? raw.available, fallback?.disponivel ?? true) };
 }
-function parseLines(value: unknown): CartLine[] {
+function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
   if (!Array.isArray(value) || value.length < 1 || value.length > 40) throw new Error("CART_INVALID");
   return value.map((entry) => {
     const raw = object(entry); const id = text(raw.id, 120);
@@ -113,7 +114,8 @@ function parseLines(value: unknown): CartLine[] {
     const quantity = Math.trunc(Number(raw.quantity));
     const selectedAddons = Array.isArray(raw.selectedAddons) ? raw.selectedAddons.map((v) => ({ id: text(object(v).id, 120) })).filter((v) => v.id) : [];
     if (!id || !Number.isFinite(quantity) || quantity < 1 || quantity > 30 || selectedAddons.length > 20) throw new Error("CART_INVALID");
-    if (new Set(selectedAddons.map((v) => v.id)).size !== selectedAddons.length) throw new Error("ADDON_DUPLICATE");
+    // addon-quantity v1: repetição = unidades; só aceita com a flag ON (caso contrário ADDON_DUPLICATE, como antes).
+    if (!allowRepeatedAddons && new Set(selectedAddons.map((v) => v.id)).size !== selectedAddons.length) throw new Error("ADDON_DUPLICATE");
     const upsellSourceId=text(raw.upsellSourceId,120)||undefined;
     return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}) };
   });
@@ -136,7 +138,7 @@ export async function POST(request: NextRequest) {
     if (!rawText || rawText.length > MAX_BODY) return fail("PAYLOAD_INVALID", 413);
     const body = object(JSON.parse(rawText));
     const incoming = object(body.order);
-    const lines = parseLines(incoming.itens);
+    const lines = parseLines(incoming.itens, addonQuantityEnabled(process.env));
     const clientRequestId = text(incoming.clientRequestId, 80);
 
     if (!/^[A-Za-z0-9_-]{16,80}$/.test(clientRequestId)) {
@@ -255,7 +257,7 @@ export async function POST(request: NextRequest) {
         if (!addonPolicy(product).valid) throw new Error("ADDON_POLICY_INVALID");
         if (!validAddonSelection(product,line.selectedAddons.length)) throw new Error("ADDON_SELECTION_INVALID");
         if (!productGroupConfiguration(product).valid) throw new Error("ADDON_GROUP_INVALID");
-        if (!inspectProductSelections(product,line.selectedAddons.map(item=>item.id)).valid) throw new Error("ADDON_GROUP_SELECTION_INVALID");
+        if (!inspectProductSelections(product,line.selectedAddons.map(item=>item.id),{allowRepeat:addonQuantityEnabled(process.env)}).valid) throw new Error("ADDON_GROUP_SELECTION_INVALID");
         const allowed = product.category === "bebidas" ? new Set<string>() : product.addonIds ? new Set(product.addonIds) : null;
         const selectedAddons = line.selectedAddons.map(({ id }) => {
           const base = addonFallback.get(id); const remoteRaw = remoteAddons.get(id);
@@ -303,6 +305,7 @@ export async function POST(request: NextRequest) {
           price: unitPrice,
           quantity: line.quantity,
           selectedAddons,
+          ...(addonUnitsHaveRepeats(selectedAddons) ? { addonSelections: groupAddonUnits(selectedAddons), addonContractVersion: ADDON_QUANTITY_CONTRACT_VERSION } : {}),
           observation: line.observation,
           pricingSnapshot,
           ...(line.upsellSourceId

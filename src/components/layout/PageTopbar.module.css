@@ -1,0 +1,8 @@
+/* VIS-CX10 cabecalho consolidado + VIS-CX14 pares de cor semanticos (claro/escuro). */
+.topbar{--tb-fg:#26231d;--tb-surface:#fff;--tb-border:#e3ded5;--tb-title:#7a5800;--tb-hover:#fffaf0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 0 12px}
+.topbar[data-tone=dark]{--tb-fg:#f6f2e9;--tb-surface:#1f1f1d;--tb-border:#3b3832;--tb-title:#ffca28;--tb-hover:#2a2926}
+.title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tb-title);font-size:16px;font-weight:800;text-align:left}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.topbar .iconBtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--tb-border);border-radius:999px;background:var(--tb-surface);color:var(--tb-fg);text-decoration:none;cursor:pointer;touch-action:manipulation}
+.topbar .iconBtn:hover{border-color:#d1a53a;background:var(--tb-hover)}
+.topbar .iconBtn:focus-visible{outline:3px solid #bb851d;outline-offset:2px}

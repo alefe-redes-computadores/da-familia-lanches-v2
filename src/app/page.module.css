@@ -536,3 +536,23 @@
 
 /* CTA is not secondary copy. Its contrast is independent of card text. */
 .page .r104OfferContent>small.offerCta{color:#211a0e;min-height:44px;font-size:12px;line-height:1.3;gap:6px}.page .r104OfferContent>small.offerCta span{color:inherit}
+
+/* CX12/CX16 — action secondary, operational state ahead of campaign. */
+.page .savedHeadingActions button{background:transparent;border-color:transparent;color:#80642c;font-weight:700;padding-inline:7px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.page .savedHeadingActions button:hover{background:#fffaf0}
+.page .closedNotice[data-maintenance=true]{background:#fff1d0;color:#50350b;border:1px solid #e4b64b;margin-block:8px 12px;padding:12px 14px}
+.page .closedNotice[data-maintenance=true] strong,.page .closedNotice[data-maintenance=true] span{color:#50350b}
+
+/* VIS-CX03: em toque o swipe e os indicadores bastam; setas e contador permanecem para mouse/teclado. */
+@media(pointer:coarse){.offerControls{display:none}}
+
+/* VIS-CX07: ancoras de scroll descontam a area segura do topo. */
+.section{scroll-margin-top:calc(145px + var(--dfl-safe-top))}
+.promoShowcase{scroll-margin-top:calc(90px + var(--dfl-safe-top))}
+.searchResultsAnchor{scroll-margin-top:calc(142px + var(--dfl-safe-top))}
+@media(max-width:760px){.section{scroll-margin-top:calc(132px + var(--dfl-safe-top))}}
+
+/* CX14-AA: contraste >=4.5:1 na home (kicker 3,88; contador 3,66; descricao 4,48 antes). */
+.sectionKicker.sectionKicker{color:var(--dfl-gold-on-light,#7a5800)}
+.count.count{color:var(--dfl-muted-on-light,#5f5a52)}
+.cardDescription.cardDescription{color:var(--dfl-muted-on-light,#5f5a52)}

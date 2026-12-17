@@ -50,10 +50,11 @@ export function productGroupConfiguration(product:GroupedProduct):GroupCheck{
   if(required>20||capacities>80)return {valid:false,reason:"Configuração excede limites operacionais.",groups:groups.groups};
   return groups;
 }
-export function inspectProductSelections(product:GroupedProduct,selectedIds:readonly string[]):GroupCheck{
+/** `allowRepeat` (addon-quantity v1) conta unidades repetidas; o padrão preserva o contrato legado. */
+export function inspectProductSelections(product:GroupedProduct,selectedIds:readonly string[],options:{allowRepeat?:boolean}={}):GroupCheck{
   const config=productGroupConfiguration(product);
   if(!config.valid)return config;
-  if(new Set(selectedIds).size!==selectedIds.length)return {valid:false,reason:"Não repita o mesmo adicional.",groups:config.groups};
+  if(!options.allowRepeat&&new Set(selectedIds).size!==selectedIds.length)return {valid:false,reason:"Não repita o mesmo adicional.",groups:config.groups};
   if(!validAddonSelection(product,selectedIds.length))return {valid:false,reason:"Revise a quantidade total de adicionais.",groups:config.groups};
   for(const group of config.groups){
     const count=selectedIds.filter(id=>group.addonIds.includes(id)).length;

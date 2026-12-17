@@ -31,3 +31,7 @@
 
 /* Public secondary routes share the footer's safe-area reservation. */
 .shell[data-dfl-site-shell=true][data-dfl-route=other] .main{padding-bottom:0;min-width:0}.shell[data-dfl-site-shell=true][data-dfl-route=other]{background:#111}
+
+/* VIS-CX07: o conteudo comeca abaixo do cabecalho + area segura do topo. */
+.main{padding-top:calc(84px + var(--dfl-safe-top))}
+@media(max-width:760px){.main{padding-top:calc(76px + var(--dfl-safe-top))}}

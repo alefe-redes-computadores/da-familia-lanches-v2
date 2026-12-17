@@ -34,6 +34,7 @@ export function Header() {
   const [deepScroll,setDeepScroll]=useState(false);
   const [editing,setEditing]=useState(false);
   const [footerNear,setFooterNear]=useState(false);
+  const [favoritesNear,setFavoritesNear]=useState(false);
   const activeModal=useUIStore(state=>state.activeModal);
   const assistOpen=useUIStore(state=>state.assistOpen);
   const toast=useUIStore(state=>state.cartToast);
@@ -44,7 +45,7 @@ export function Header() {
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
-  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!assistOpen&&!toast&&!footerNear;
+  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!assistOpen&&!toast&&!footerNear&&!favoritesNear;
   const [hintIndex,setHintIndex]=useState(0);
   const [hintLength,setHintLength]=useState(6);
   const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
@@ -78,6 +79,9 @@ export function Header() {
       frame = 0;
       const next = window.scrollY > 120 || compactSearchEditingRef.current;
       setDeepScroll(window.scrollY >= 240);
+      const favorites = document.querySelector<HTMLElement>("[data-dfl-favorites=true]");
+      const bounds = favorites?.getBoundingClientRect();
+      setFavoritesNear(Boolean(bounds && bounds.top < window.innerHeight && bounds.bottom > 0));
       if (next !== lastCompact) {
         lastCompact = next;
         setCompact(next);

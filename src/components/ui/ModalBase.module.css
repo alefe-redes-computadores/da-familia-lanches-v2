@@ -118,3 +118,17 @@
 
 /* R106-MOBILE-COMPOSITOR: modal usa escurecimento simples, evita blur durante screenshot. */
 @media(max-width:760px) and (pointer:coarse){.backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.64)}}
+
+/* CX07/CX08 — fixed controls retain a full target without squeezing the title. */
+.header .close{flex:0 0 44px;min-width:44px;min-height:44px;align-self:center}
+.header .title{flex:1 1 auto;min-width:0}
+
+/* VIS-CX08 (caderno 07): fechar discreto — X sem caixa, area de toque continua 44x44; cabecalho mais baixo. */
+.header{min-height:52px;padding:6px 6px 6px 18px}
+.header button.close[data-dfl-action=icon]{--action-bg:transparent;--action-border:transparent;background:transparent;border-color:transparent;border-radius:999px}
+.header .close svg{width:20px;height:20px;stroke-width:2.4}
+.header button.close[data-dfl-action=icon]:hover{background:rgba(17,17,17,.1)}
+.header .close:focus-visible{outline:3px solid #171717;outline-offset:-3px}
+
+/* CX17: titulo longo em uma linha; o nome completo continua no corpo e no aria-labelledby. */
+.header .title[data-compact=true]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}

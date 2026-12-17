@@ -225,3 +225,81 @@
 
 /* CX06 — promotion value adjacent to real price, no competing pills. */
 .productPrice{align-items:baseline;flex-wrap:wrap;gap:5px 9px}.productPrice strong{font-size:23px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}.productPrice>span{font-size:12px}.productPrice .savings{margin:0;font-size:12px;color:#24663c;font-weight:750;line-height:1.4}.campaignBadge,.kicker{border-radius:7px;letter-spacing:.035em}
+
+/* CX17 — commercial identity is legible before customization; no generated media. */
+.wrap .product{grid-template-columns:116px minmax(0,1fr);align-items:start;gap:12px;padding-block:8px 15px}
+.productMedia{width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#f5f3ef}
+.productMedia>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+.productIdentity{min-width:0}.productIdentity h3{font-size:clamp(17px,4.7vw,22px);line-height:1.18;letter-spacing:-.025em;font-weight:900;margin:7px 0 5px;color:#171717}
+.productIdentity p{font-size:12px;line-height:1.4;color:#625951}.productIdentity .productPrice{gap:4px 9px}.productIdentity .productPrice strong{font-size:24px;line-height:1.1;color:#171717}
+.productIdentity .productPrice .savings{flex-basis:100%}.productIdentity .fullPageLink{margin-top:0;max-width:100%}
+@media(max-width:380px){.wrap .product{grid-template-columns:96px minmax(0,1fr);gap:10px}.productIdentity h3{font-size:18px}.productIdentity .productPrice strong{font-size:22px}}
+
+/* VIS-CX02 (parcial, sem alterar contrato): contador claro e resumo Lanche/Adicionais/Total */
+.cx02Count{font-size:12px;font-weight:800;color:#80621e;white-space:nowrap}
+.cx02Breakdown{display:grid;gap:4px;margin:12px 2px 0;padding-top:10px;border-top:1px solid #eee}
+.cx02Breakdown>div{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#5e544b}
+.cx02Breakdown dt,.cx02Breakdown dd{margin:0}.cx02Breakdown dd{font-variant-numeric:tabular-nums;font-weight:700}
+.cx02Breakdown>div[data-total="true"]{font-size:14px;color:#171717;font-weight:900}
+
+/* addon-quantity v1 (flag): linha com seletor individual */
+.addon[data-addon-quantity],.addonSelected[data-addon-quantity]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px}
+.cx02UnitPrice{display:block;margin-top:2px;font-size:12px;font-weight:800;color:#16803a}
+.cx02Stepper{display:inline-flex;align-items:center;gap:8px}.cx02Stepper b{min-width:18px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.cx02Stepper button{width:44px;height:44px;border-radius:50%;border:1px solid #e5ddcf;background:#fff;color:#171717;font-size:20px;font-weight:800;cursor:pointer}
+.cx02Stepper button[data-on="true"]{background:#ffca28;border-color:#ffca28}.cx02Stepper button:disabled{opacity:.45;cursor:default}
+.cx02Stepper button:focus-visible{outline:3px solid #b18209;outline-offset:2px}
+
+/* ===== VIS-CX17 — Personalizacao GOLD (caderno: Personalize seu UAI) ===== */
+.wrap .product{grid-template-columns:84px minmax(0,1fr);align-items:center;gap:12px;padding:6px 0 12px}
+.wrap .productMedia{width:84px;border-radius:14px}
+.wrap .productIdentity h3{margin:0;font-size:18px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+.wrap .productIdentity .productPrice{margin-top:4px}
+.wrap .productIdentity .productPrice strong{font-size:20px;line-height:1.15}
+.cx17Links{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.cx17IngredientsToggle{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:transparent;color:#7a5800;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cx17IngredientsToggle svg{transition:transform .18s ease}
+.cx17IngredientsToggle svg[data-open=true]{transform:rotate(180deg)}
+.cx17Links .fullPageLink{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;border:0;border-radius:0;background:transparent;color:#5f5a52;font-size:12px;font-weight:700;text-decoration:none}
+.wrap .addons{display:grid;gap:6px}
+.wrap .addon,.wrap .addonSelected{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:60px;padding:6px 8px 6px 12px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer}
+.wrap .addon[data-addon-quantity],.wrap .addonSelected[data-addon-quantity]{cursor:default}
+.wrap .addon:hover{background:#faf9f6}
+.wrap .addonSelected{background:#fff6d9}
+.wrap .addonName{display:block;color:#171717;font-weight:700;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.cx17Toggle{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#f0eee9;color:#171717}
+.addonSelected .cx17Toggle{background:#ffca28;color:#111}
+.wrap .cx02Stepper button{border-radius:14px;border:0;background:#f0eee9;color:#171717}
+.wrap .cx02Stepper button[aria-label^="Remover"]{background:#fff;border:1px solid #e5ddcf}
+.wrap .cx02Stepper button[data-on="true"]{background:#ffca28}
+.wrap .cx02Stepper b{font-size:16px;font-weight:800}
+.wrap .cx02Breakdown{margin:10px 4px 0;padding-top:10px;border-top:1px solid #eee}
+.wrap .cx02Breakdown>div[data-total="true"]{font-size:16px}
+.wrap .r235PriceContext{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:12px;color:#5f5a52}
+.wrap .r235PriceContext strong{font-size:14px;color:#171717}
+
+.wrap .cx02Count{padding:0;background:transparent;color:#7a5800;font-size:13px;font-weight:700;white-space:nowrap}
+.wrap .cx17IngredientsToggle{white-space:nowrap}
+.cx17Links .fullPageLink{width:44px;justify-content:center;padding:0}
+.cx17ScopeMore{margin-top:6px}
+.cx17ScopeMore summary{min-height:44px;display:flex;align-items:center;color:#7a5800;font-size:13px;font-weight:700;cursor:pointer}
+.cx17ScopeMore span{display:block;margin:0 0 6px}
+.wrap .bottom{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center}
+.wrap .bottom .r235PriceContext{grid-column:1/-1;display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px;font-size:12px;color:#5f5a52}
+.wrap .bottom .r235PriceContext strong{font-size:14px;color:#171717}
+.wrap .bottom .quantity{display:inline-grid;grid-template-columns:44px minmax(24px,auto) 44px;align-items:center;width:auto;min-width:0}
+.wrap .bottom .quantity button{min-width:44px;min-height:44px}
+.wrap .bottom .confirm{min-width:0}
+.wrap .productMedia>img{object-fit:contain}
+.cx17Links .fullPageLink span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* CX17-AA: pares de contraste >=4.5:1 sobre fundo claro (tokens VIS-CX14). */
+.wrap .ingredients .compositionHead span{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .sectionTitle span,.wrap .observation>span{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .observation small{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .observation textarea::placeholder{color:var(--dfl-muted-on-light,#5f5a52);opacity:1}
+.wrap .productPrice>span{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .cx02UnitPrice{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .addon>strong,.wrap .addonSelected>strong{color:var(--dfl-green-on-light,#17683a)}
+/* CX17-AA: preco no CTA amarelo estava amarelo sobre amarelo (1.0:1). */
+.wrap .bottom .confirm strong{color:inherit}

@@ -1,4 +1,5 @@
 "use client";
+import { describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -180,8 +181,12 @@ function CheckoutScoped() {
   // R39: preferência de avisos inicialmente ligada na interface; NÃO concede autorização sozinha.
   // O opt-in só é gravado pelo clique na ação afirmativa específica de confirmação.
   const [receiveWhatsappUpdates, setReceiveWhatsappUpdates] = useState(true);
-  const [receiveOrderEmail,setReceiveOrderEmail]=useState(true);
+  // VIS-CX05: e-mail começa desmarcado e só vale por escolha explícita; preferência explícita anterior é restaurada do rascunho.
+  const [receiveOrderEmail,setReceiveOrderEmail]=useState(false);
+  const [emailChoiceExplicit,setEmailChoiceExplicit]=useState(false);
+  const [deviceNoticeActive,setDeviceNoticeActive]=useState(false);
   const emailEligible=Boolean(currentUser?.emailVerified&&currentUser.email);
+  const selectedNoticeLabels=[...(receiveWhatsappUpdates?["WhatsApp"]:[]),...(emailEligible&&receiveOrderEmail?["E-mail"]:[]),...(deviceNoticeActive?["Notificações do aparelho"]:[])];
   const [pixCopied, setPixCopied] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [manualAppliedCouponCode, setAppliedCouponCode] = useState("");
@@ -319,7 +324,9 @@ function CheckoutScoped() {
     setMethod(draft.method);
     setTroco(draft.troco || "");
     setOrderObservation(draft.orderObservation || "");
-    setReceiveOrderEmail(draft.receiveOrderEmail!==false);
+    // Rascunhos antigos gravavam o antigo default (true) sem escolha: só uma escolha explícita registrada reativa o e-mail.
+    const restoredEmail=draft.receiveOrderEmail===true&&draft.receiveOrderEmailExplicit===true;
+    setReceiveOrderEmail(restoredEmail);setEmailChoiceExplicit(draft.receiveOrderEmailExplicit===true);
     const recoveredCoupon = (draft.couponCode || "").toUpperCase();
     couponCodeRef.current = recoveredCoupon;
     setCouponCode(recoveredCoupon);
@@ -389,6 +396,7 @@ function CheckoutScoped() {
         troco,
         orderObservation,
         receiveOrderEmail,
+        receiveOrderEmailExplicit: emailChoiceExplicit,
         couponCode,
         scheduledFor,
       });
@@ -413,6 +421,7 @@ function CheckoutScoped() {
     troco,
     orderObservation,
     receiveOrderEmail,
+    emailChoiceExplicit,
     couponCode,
     scheduledFor,
   ]);
@@ -1570,7 +1579,7 @@ function CheckoutScoped() {
                 {items.map((item) => <li key={item.cartId}>
                   <div className={styles.r77ItemsReviewCopy}>
                     <strong>{item.quantity}× {item.name}</strong>
-                    {Boolean(item.selectedAddons?.length) && <small>Adicionais: {(item.selectedAddons ?? []).map((addon) => addon.name).join(", ")}</small>}
+                    {Boolean(item.selectedAddons?.length) && <small>Adicionais: {describeAddonUnits(item.selectedAddons ?? [])}</small>}
                     {Boolean(item.observation?.trim()) && <small>Observação: {item.observation?.trim()}</small>}
                   </div>
                   <b>{money(item.price * item.quantity)}</b>
@@ -1594,7 +1603,7 @@ function CheckoutScoped() {
                 <strong>Como deseja receber avisos?</strong>
                 <p>Somente sobre este pedido, sem promoções.</p>
               </div>
-              <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={setReceiveOrderEmail} disabled={loading||orderOutcomeUncertain} online={isOnline}>
+              <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={(value)=>{setEmailChoiceExplicit(true);setReceiveOrderEmail(value)}} onDeviceChange={setDeviceNoticeActive} disabled={loading||orderOutcomeUncertain} online={isOnline}>
               <button
                 type="button"
                 role="switch"
@@ -1606,23 +1615,22 @@ function CheckoutScoped() {
               >
                 <span className={styles.channelIcon}><MessageCircle size={20} aria-hidden="true"/></span>
                 <span className={styles.r39NotificationSwitchCopy}>
-                  <strong>WhatsApp</strong>
-                  <small>{receiveWhatsappUpdates ? 'Receber atualizações do pedido.' : 'Desativado para este pedido.'}</small>
+                  <strong>WhatsApp <em className={styles.channelOptional}>(opcional)</em></strong>
+                  <small>{receiveWhatsappUpdates ? 'Atualizações do pedido.' : 'Desativado para este pedido.'}</small>
                 </span>
                 <span className={styles.r39NotificationIndicator} aria-hidden="true">{receiveWhatsappUpdates&&<Check size={13} strokeWidth={3}/>}</span>
               </button>
               </CheckoutNoticeChannels>
+              <div className={styles.r35NoticeSummary} role="status" aria-live="polite" data-testid="checkout-summary">
+                <div><span>Total do pedido</span><b>{money(total)}</b></div>
+                <div><span>Pagamento</span><b>{method === "pix" ? "Pix" : method === "cartao" ? "Cartão" : "Dinheiro"}</b></div>
+                <div><span>Avisos selecionados</span><b>{selectedNoticeLabels.length ? selectedNoticeLabels.join(", ") : "Nenhum"}</b></div>
+              </div>
               <div className={styles.r35NotificationActions}>
-                {receiveWhatsappUpdates ? (
-                  <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
-                    {!loading && isOnline && <small>Ao confirmar, autorizo avisos deste pedido pelo WhatsApp.</small>}
-                  </DflButton>
-                ) : (
-                  <DflButton variant="primary" surface="light" className={styles.r35NotificationWithout} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Confirmando…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
-                  </DflButton>
-                )}
+                <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(receiveWhatsappUpdates)} disabled={loading || !isOnline} aria-busy={loading}>
+                  {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
+                </DflButton>
+                <p className={styles.r35NoticeConsent}>{selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."}</p>
               </div>
               <p className={styles.r35NotificationFootnote}>Você também pode acompanhar em Meus pedidos.</p>
             </section>

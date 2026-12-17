@@ -977,3 +977,11 @@
 /* ONE DESIGN: preserve the two-column total and full-width consent inside the shared action. */
 .r35NotificationActions :is(.r35NotificationConfirm,.r35NotificationWithout)[data-dfl-action]{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch;text-align:left;min-height:54px;font-size:15px;border-radius:10px}
 .r35NotificationActions .r35NotificationConfirm[data-dfl-action] small{grid-column:1/-1;font-size:11px;line-height:1.4;font-weight:500}
+
+/* VIS-CX05: resumo dinâmico, consentimento e rótulo opcional */
+.channelOptional{font-style:normal;font-weight:600;font-size:11px;color:#655d50}
+.r35NoticeSummary{display:grid;gap:6px;padding:11px 12px;border:1px solid #e5ddcf;border-radius:13px;background:#faf6ec;color:#25231d}
+.r35NoticeSummary>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px}
+.r35NoticeSummary>div>span{color:#625a4d}.r35NoticeSummary>div>b{text-align:right;font-weight:800;overflow-wrap:anywhere}
+.r35NoticeSummary>div:first-child>b{font-size:15px;font-variant-numeric:tabular-nums}
+.r35NoticeConsent{margin:0;text-align:center;font-size:11px;line-height:1.45;color:#625a4d}

@@ -34,3 +34,16 @@
 
 :global(html[data-dfl-campaign-appearance=theme]) .nav button:not(.cart){color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .nav button[aria-current=page]:not(.cart){background:var(--dfl-campaign-background);color:var(--dfl-campaign-text)}
+
+/* CX13 — retain safe-area and minimum touch geometry, improve label readability. */
+@media(max-width:760px){.nav button>b{font-size:10px;line-height:1.2}.nav button{gap:4px}}
+@media(max-width:360px){.nav button>b{font-size:9px}}
+
+/* VIS-CX13 (caderno 07): densidade menor e comportamento contextual. Alvos continuam >= 44px. */
+@media(max-width:760px){
+  .nav{min-height:0;padding:5px 6px max(5px,env(safe-area-inset-bottom))!important;border-radius:20px;bottom:max(8px,env(safe-area-inset-bottom));transition:transform .22s ease,visibility 0s}
+  .item,.button,.nav button,.nav a{min-height:44px!important}
+  .nav button{gap:2px}
+  .nav[data-hidden=true]{transform:translateY(calc(100% + 24px));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+}
+@media(prefers-reduced-motion:reduce){.nav,.nav[data-hidden=true]{transition:none}}

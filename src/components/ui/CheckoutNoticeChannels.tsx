@@ -11,7 +11,7 @@ function devicePermission():PermissionState{
  if(window.location.hostname!=="dafamilialanches.com.br"||!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator))return "unsupported";
  return Notification.permission;
 }
-export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,disabled,online,children}:{user:User|null;pickup:boolean;emailSelected:boolean;onEmailChange:(v:boolean)=>void;disabled:boolean;online:boolean;children?:ReactNode}){
+export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,onDeviceChange,disabled,online,children}:{user:User|null;pickup:boolean;emailSelected:boolean;onEmailChange:(v:boolean)=>void;onDeviceChange?:(active:boolean)=>void;disabled:boolean;online:boolean;children?:ReactNode}){
  const [cap,setCap]=useState<Cap|null>(null),[permission,setPermission]=useState<PermissionState>("checking"),[permissionBusy,setPermissionBusy]=useState(false);
  const eligible=Boolean(user?.email&&user.emailVerified);
  const permissionLock=useRef(false);
@@ -34,6 +34,9 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
  const emailAllowed=eligible&&cap?.emailEligible!==false;
  const emailDetail=!user?"Entre para receber o resumo.":!emailAllowed?"Confirme seu e-mail.":!emailSelected?"Desativado para este pedido.":cap?.emailAvailable===false?"Envio indisponível agora.":!cap?"Resumo do pedido, quando disponível.":"Receber o resumo da compra.";
  const pushAvailable=pickup?cap?.pickupPushAvailable:process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED==="true"&&cap?.deliveryPushAvailable===true;
+ // Aparelho só entra no resumo com autorização real concedida e disponibilidade confirmada pelo servidor.
+ const deviceActive=Boolean(user&&cap&&pushAvailable&&permission==="granted");
+ useEffect(()=>{onDeviceChange?.(deviceActive)},[deviceActive,onDeviceChange]);
  const permissionLabel=permission==="granted"?"Permitidas":permission==="denied"?"Bloqueadas":permission==="default"?"Não autorizadas":permission==="unsupported"?"Não suportadas":"Conferindo";
  const pushDetail=!user?"Entre para receber avisos do pedido.":!pickup&&process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED!=="true"?"Por enquanto, exclusivo de retirada.":permission==="unsupported"?"Indisponível neste aparelho.":permission==="denied"?"Altere a permissão nas configurações.":cap&&!pushAvailable?"Aviso indisponível agora.":!cap?"Consultando disponibilidade.":permission==="granted"?"Vincule o aviso deste pedido após confirmar.":permission==="default"?"Permita avisos neste aparelho, se desejar.":"Conferindo…";
  async function allow(){
