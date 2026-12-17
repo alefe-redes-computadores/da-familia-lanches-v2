@@ -545,3 +545,9 @@
 
 /* VIS-CX03: em toque o swipe e os indicadores bastam; setas e contador permanecem para mouse/teclado. */
 @media(pointer:coarse){.offerControls{display:none}}
+
+/* VIS-CX07: ancoras de scroll descontam a area segura do topo. */
+.section{scroll-margin-top:calc(145px + var(--dfl-safe-top))}
+.promoShowcase{scroll-margin-top:calc(90px + var(--dfl-safe-top))}
+.searchResultsAnchor{scroll-margin-top:calc(142px + var(--dfl-safe-top))}
+@media(max-width:760px){.section{scroll-margin-top:calc(132px + var(--dfl-safe-top))}}

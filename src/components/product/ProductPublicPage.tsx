@@ -13,6 +13,7 @@ import { resolveBundleItems } from "@/lib/catalogComposition";
 import { matchesProductRoute, productHref, PUBLIC_SECTION_LABELS, productPublicSection } from "@/lib/productRoutes";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
+import { ShopStatusNotice } from "@/components/ui/ShopStatusNotice";
 import { PageTopbar } from "@/components/layout/PageTopbar";
 import styles from "./ProductPublicPage.module.css";
 
@@ -122,6 +123,7 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
           </div>}
         </div>
       </PageTopbar>
+    <ShopStatusNotice />
     <section className={styles.hero}>
       <div className={styles.media}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 760px) calc(100vw - 20px), (max-width: 1080px) 48vw, 520px" priority quality={76} style={{ height: "auto", objectFit: "contain" }} />{!featured && hasDiscount && <b>-{Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100)}%</b>}{!available && <span>INDISPONÍVEL</span>}</div>
       <div className={styles.summary} data-campaign-offer={featured ? "true" : undefined}>

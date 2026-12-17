@@ -104,3 +104,7 @@
 /* Theme text must stay readable in both light and dark palettes. */
 :global(html[data-dfl-campaign-appearance=theme]) .header .logo span,:global(html[data-dfl-campaign-appearance=theme]) .header .status,:global(html[data-dfl-campaign-appearance=theme]) .header .accountText b,:global(html[data-dfl-campaign-appearance=theme]) .header .accountText small{color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .header .monogram{background:var(--dfl-campaign-button);color:var(--dfl-campaign-buttonText)!important}
+
+/* VIS-CX07: com viewport-fit=cover o cabecalho fixo nao pode ficar sob notch/barra de status.
+   content-box mantem as alturas existentes e soma a area segura por fora. */
+.header{box-sizing:content-box;padding-top:var(--dfl-safe-top)}

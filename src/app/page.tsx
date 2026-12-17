@@ -398,16 +398,17 @@ export default function Home() {
 
       <div className={styles.content} id="dfl-family-catalog">
         <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[],shopStatus.publicSchedule))}}/>
-        {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
-        {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
-        {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
-        {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
+        {/* CX16: o estado da loja e o aviso mais importante; vem antes de conexao/catalogo. */}
         {shopStatus.confirmed!==false&&!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
           <div className={styles.closedNotice} role="status" data-maintenance={shopStatus.mode==="test_open"}>
             <strong>{shopStatus.mode === "test_open" ? "Estamos em manutenção" : shopStatus.message || "A loja está fechada agora."}</strong>
             <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
           </div>
         )}
+        {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
+        {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
+        {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
+        {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
@@ -16,6 +17,30 @@ export function MobileBottomNav() {
   const cartFeedback = useUIStore(state=>state.cartToast?.kind === "add");
   const totalItems = items.reduce((total, item) => total + (item.quantity || 0), 0);
 
+  // VIS-CX13: a barra recolhe ao rolar para baixo e ao digitar; volta ao rolar para cima, ao focar nela ou no topo.
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY, frame = 0, typing = false;
+    const apply = (scrollHide: boolean) => setHidden(scrollHide || typing);
+    let scrollHide = false;
+    const measure = () => {
+      frame = 0;
+      const y = window.scrollY, delta = y - last;
+      if (y < 120) { scrollHide = false; last = y; }
+      else if (delta > 12) { scrollHide = true; last = y; }
+      else if (delta < -12) { scrollHide = false; last = y; }
+      apply(scrollHide);
+    };
+    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(measure); };
+    const isField = (node: EventTarget | null) => node instanceof HTMLElement && Boolean(node.closest("input,textarea,select,[contenteditable=true]"));
+    const onFocusIn = (event: FocusEvent) => { typing = isField(event.target); apply(scrollHide); };
+    const onFocusOut = () => { typing = false; apply(scrollHide); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => { window.removeEventListener("scroll", onScroll); document.removeEventListener("focusin", onFocusIn); document.removeEventListener("focusout", onFocusOut); if (frame) window.cancelAnimationFrame(frame); };
+  }, []);
+
   // DFL-R100-FINAL-POLISH: pedidos de convidados ja existem no OrdersModal.
   const openRewards = () => {
     if (currentUser) openModal("rewards");
@@ -25,7 +50,7 @@ export function MobileBottomNav() {
   const goHome = () => { if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" }); else router.push("/"); };
 
   return (
-    <nav className={styles.nav} data-dfl-theme-surface="true" aria-label="Ações principais">
+    <nav className={styles.nav} data-dfl-theme-surface="true" data-hidden={hidden ? "true" : undefined} aria-label="Ações principais" onFocusCapture={() => setHidden(false)}>
       <button type="button" onClick={goHome} aria-current={pathname === "/" ? "page" : undefined} aria-label="Ir ao cardápio">
         <span aria-hidden="true"><House size={20} strokeWidth={1.9}/></span><b>Cardápio</b>
       </button>
