@@ -22,6 +22,7 @@ import { CatalogOrganizerAdmin } from "./CatalogOrganizerAdmin";
 import { CatalogQualityPanel } from "./CatalogQualityPanel";
 import { CatalogConversionPulse } from "./CatalogConversionPulse";
 import { CatalogBulkOperations } from "./CatalogBulkOperations";
+import { CatalogThumbBackfill } from "./CatalogThumbBackfill";
 import { CatalogLaunchCenter } from "./CatalogLaunchCenter";
 import { productPublicSection, productPublicSlug } from "@/lib/productRoutes";
 import { validateBundleItems } from "@/lib/catalogComposition";
@@ -781,6 +782,7 @@ export function CatalogAdmin() {
     <CatalogConversionPulse products={products} categories={categories} source={source} />
     <CatalogQualityPanel products={products} categories={categories} />
     <CatalogBulkOperations products={products} categories={categories} source={source} />
+    <CatalogThumbBackfill products={products} source={source} />
     <CatalogLaunchCenter products={products} addons={allAddons} categories={categories} source={source} onEdit={openEditProduct} />
       </div>
     </details>

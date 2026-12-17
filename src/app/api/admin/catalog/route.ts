@@ -125,6 +125,20 @@ export async function POST(request:NextRequest){
       }
     });
   }
+  else if(action==="setThumbImage"){
+    // Preenchimento retroativo: toca SOMENTE em thumbImage, e so se a foto principal continua a esperada e ainda nao ha miniatura.
+    if(!id||!validId(id))throw new Error("ID_REQUIRED");
+    const thumb=validThumbImage(data.thumbImage),expected=cleanString(data.image,500);
+    if(!thumb||!expected)throw new Error("THUMB_INVALID");
+    const ref=products.doc(id);
+    await adminDb.runTransaction(async tx=>{
+      const snapshot=await tx.get(ref);
+      if(!snapshot.exists)throw new Error("PRODUCT_NOT_FOUND");
+      const current=snapshot.data() as Raw;
+      if(current.image!==expected||current.thumbImage)throw new Error("THUMB_STALE");
+      tx.update(ref,{thumbImage:thumb,updatedAt:FieldValue.serverTimestamp()});
+    });
+  }
   else if(action==="bulkAvailability"){
     const enabled=body.enabled;
     const rawItems=Array.isArray(body.items)?body.items as Array<Raw>:[];
@@ -192,7 +206,7 @@ export async function POST(request:NextRequest){
   const code=error instanceof Error?error.message:"CATALOG_MUTATION_FAILED";
   console.error("[api/admin/catalog]",error);
   const removalError=code.startsWith("REMOVABLE_");
-   const client=new Set(["BULK_AVAILABILITY_INVALID","BULK_AVAILABILITY_STALE","PRODUCT_INVALID","PROMOTION_INVALID","ADDON_INVALID","CATEGORY_INVALID","CATEGORY_IN_USE","ID_REQUIRED","ORDER_INVALID","PRODUCT_NOT_FOUND","BACKUP_ID_REQUIRED","BACKUP_NOT_FOUND","BACKUP_INVALID"]);
+   const client=new Set(["THUMB_INVALID","THUMB_STALE","BULK_AVAILABILITY_INVALID","BULK_AVAILABILITY_STALE","PRODUCT_INVALID","PROMOTION_INVALID","ADDON_INVALID","CATEGORY_INVALID","CATEGORY_IN_USE","ID_REQUIRED","ORDER_INVALID","PRODUCT_NOT_FOUND","BACKUP_ID_REQUIRED","BACKUP_NOT_FOUND","BACKUP_INVALID"]);
   return NextResponse.json({ok:false,error:(client.has(code)||removalError)?code:"CATALOG_MUTATION_FAILED"},{status:(client.has(code)||removalError)?400:500});
  }
 }
