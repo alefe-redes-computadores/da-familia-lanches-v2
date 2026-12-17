@@ -322,7 +322,7 @@ export const products: Product[] = [
   {
     id: "combo-casal-trad",
     name: "Combo Casal Tradicional",
-    description: "2 Burger Trem + 1 Fanta 1L.",
+    description: "2 Burgers Trem + 1 Fanta 1L.",
     price: 34.99,
     image: "/img/combo1.webp",
     category: "combos",
@@ -336,7 +336,7 @@ export const products: Product[] = [
   {
     id: "combo-casal-art",
     name: "Combo Casal Artesanal",
-    description: "2 Burger Peleja + 1 Fanta 1L.",
+    description: "2 Burgers Peleja + 1 Fanta 1L.",
     price: 49.99,
     image: "/img/combo2.webp",
     category: "combos",
@@ -349,7 +349,7 @@ export const products: Product[] = [
   {
     id: "combo-familia-trad",
     name: "Combo Família Tradicional",
-    description: "4 Burger Trem + 1 Kuat 2L.",
+    description: "4 Burgers Trem + 1 Kuat 2L.",
     price: 59.99,
     image: "/img/combo3.webp",
     category: "combos",
@@ -362,7 +362,7 @@ export const products: Product[] = [
   {
     id: "combo-familia-art",
     name: "Combo Família Artesanal",
-    description: "4 Burger Peleja + 1 Kuat 2L.",
+    description: "4 Burgers Peleja + 1 Kuat 2L.",
     price: 84.99,
     image: "/img/combo4.webp",
     category: "combos",
@@ -418,7 +418,7 @@ export const products: Product[] = [
   {
     id: "cadim",
     name: "Cadim",
-    description: "Pão, hambúrguer, 1 filé frango, bacon, milho, salsicha, alface, tomate, presunto e mussarela.",
+    description: "Pão, hambúrguer, 1 filé de frango, bacon, milho, salsicha, alface, tomate, presunto e mussarela.",
     price: 17.00,
     image: "/img/cadim.webp",
     category: "tradicionais",
@@ -427,7 +427,7 @@ export const products: Product[] = [
   {
     id: "armaria",
     name: "Armaria",
-    description: "Pão, 1 hambúrguer, 1 filé frango, bacon, milho, batata palha, alface, tomate, salsicha, presunto e mussarela.",
+    description: "Pão, 1 hambúrguer, 1 filé de frango, bacon, milho, batata palha, alface, tomate, salsicha, presunto e mussarela.",
     price: 18.00,
     image: "/img/armaria.webp",
     category: "tradicionais",
@@ -442,7 +442,7 @@ export const products: Product[] = [
   {
     id: "bitela",
     name: "Bitela",
-    description: "Pão, 2 hambúrgueres, filé frango, bacon, milho, batata palha, alface, salsicha, tomate, presunto e mussarela.",
+    description: "Pão, 2 hambúrgueres, filé de frango, bacon, milho, batata palha, alface, salsicha, tomate, presunto e mussarela.",
     price: 22.00,
     image: "/img/bitela.webp",
     category: "tradicionais",
@@ -457,7 +457,7 @@ export const products: Product[] = [
   {
     id: "apruma",
     name: "Apruma",
-    description: "Pão, 3 hambúrgueres, filé frango, bacon, salsicha, milho, batata palha, alface, tomate, 2 presuntos e 2 mussarelas.",
+    description: "Pão, 3 hambúrgueres, filé de frango, bacon, salsicha, milho, batata palha, alface, tomate, 2 presuntos e 2 mussarelas.",
     price: 25.00,
     image: "/img/apruma.webp",
     category: "tradicionais",
