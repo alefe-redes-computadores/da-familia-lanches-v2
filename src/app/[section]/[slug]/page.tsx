@@ -4,6 +4,8 @@ import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import { ProductPublicPage } from "@/components/product/ProductPublicPage";
 import { matchesProductRoute,productHref } from "@/lib/productRoutes";
 import { preloadableCatalogImage } from "@/lib/catalogImageSource";
+import { productSchema } from "@/lib/publicProductSchema";
+import { jsonLd } from "@/lib/publicRestaurantSchema";
 
 export const dynamic="force-dynamic";
 type Props = { params: Promise<{ section: string; slug: string }> };
@@ -28,12 +30,16 @@ export default async function ProductRoute({ params }: Props) {
   // pedida apos a hidratacao. O servidor ja conhece o produto (snapshot cacheado do catalogo): avisa o navegador
   // para baixar a imagem principal em paralelo ao JavaScript. So dica de rede; nada muda na tela.
   let image: string | null = null;
+  let schema: ReturnType<typeof productSchema> = null;
   try {
-    const { products } = await publicSeoCatalog();
+    const { products, verified } = await publicSeoCatalog();
     const product = products.find((item) => matchesProductRoute(item, section, slug));
     image = product ? preloadableCatalogImage(product.image) : null;
+    // Preço/disponibilidade só vão para os buscadores com catálogo confirmado (nunca do fallback local).
+    schema = product && verified ? productSchema(product) : null;
   } catch { /* sem preload: comportamento anterior */ }
   return <>
+    {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}
     {image && <link rel="preload" as="image" href={image} fetchPriority="high" />}
     <ProductPublicPage section={section} slug={slug} />
   </>;
