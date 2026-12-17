@@ -3,6 +3,7 @@ import { publicSeoCatalog } from "@/lib/integration/server/publicSeoCatalog";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import { ProductPublicPage } from "@/components/product/ProductPublicPage";
 import { matchesProductRoute,productHref } from "@/lib/productRoutes";
+import { preloadableCatalogImage } from "@/lib/catalogImageSource";
 
 export const dynamic="force-dynamic";
 type Props = { params: Promise<{ section: string; slug: string }> };
@@ -23,5 +24,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductRoute({ params }: Props) {
   const { section, slug } = await params;
-  return <ProductPublicPage section={section} slug={slug} />;
+  // LCP: a pagina e de cliente e so mostra o produto depois do catalogo carregar, entao a imagem so seria
+  // pedida apos a hidratacao. O servidor ja conhece o produto (snapshot cacheado do catalogo): avisa o navegador
+  // para baixar a imagem principal em paralelo ao JavaScript. So dica de rede; nada muda na tela.
+  let image: string | null = null;
+  try {
+    const { products } = await publicSeoCatalog();
+    const product = products.find((item) => matchesProductRoute(item, section, slug));
+    image = product ? preloadableCatalogImage(product.image) : null;
+  } catch { /* sem preload: comportamento anterior */ }
+  return <>
+    {image && <link rel="preload" as="image" href={image} fetchPriority="high" />}
+    <ProductPublicPage section={section} slug={slug} />
+  </>;
 }
