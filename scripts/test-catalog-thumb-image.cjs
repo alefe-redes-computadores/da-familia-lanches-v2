@@ -59,4 +59,20 @@ const home = fs.readFileSync('src/app/page.tsx', 'utf8');
 ok((home.match(/<CatalogThumb /g) || []).length === 4, 'home: 4 usos de CatalogThumb');
 ok(!/<CatalogImage /.test(home), 'home sem CatalogImage direto');
 ok(!/CatalogThumb/.test(fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8')), 'pagina de produto segue com a foto grande');
+
+// etapa 2: envio gera miniatura
+const up = fs.readFileSync('src/app/api/admin/catalog-image/route.ts', 'utf8');
+ok(/MAX_THUMB_BYTES = 64 \* 1024/.test(up) && /isThumb \? MAX_THUMB_BYTES : MAX_BYTES/.test(up), 'rota limita miniatura a 64 KB');
+ok(/\.slice\(0, 54\)[^;]*\}-t`/.test(up), 'chave da miniatura cabe no limite de 56 caracteres do stem');
+ok(/validWebpBytes\(bytes\)/.test(up), 'miniatura passa pela mesma validacao WebP');
+const cli = fs.readFileSync('src/lib/catalogImageClient.ts', 'utf8');
+ok(/export async function prepareCatalogThumb/.test(cli) && /CATALOG_THUMB_EDGE = 360/.test(cli) && /48 \* 1024/.test(cli), 'cliente gera miniatura de 360 px ate 48 KB');
+const adm = fs.readFileSync('src/components/admin/CatalogAdmin.tsx', 'utf8');
+ok(/thumbImage: thumbPath/.test(adm) && /variant", "thumb"/.test(adm), 'painel envia a miniatura junto da foto');
+ok(/thumbImage: productDraft\.thumbImage\.trim\(\) \|\| null/.test(adm), 'salvar produto envia thumbImage (declarado)');
+ok(/image: e\.target\.value, thumbImage: ""/.test(adm), 'trocar o caminho a mao limpa a miniatura');
+// a chave da miniatura e aceita como midia gerenciada
+const { managedMediaKey } = load('src/lib/mediaReference.ts');
+const stem = 'a'.repeat(54) + '-t';
+ok(managedMediaKey(`https://media.dafamilialanches.com.br/catalog/${stem}-${h('c')}.webp`) !== null, 'stem de 56 caracteres e valido');
 console.log(`test-catalog-thumb-image: ${n} checks PASS`);
