@@ -24,6 +24,7 @@ export function DFLAssistFloatingNudge() {
   const [dismissed, setDismissed] = useState(false);
   const [inputActive, setInputActive] = useState(false);
   const [footerNear, setFooterNear] = useState(false);
+  const [favoritesVisible, setFavoritesVisible] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [length, setLength] = useState(0);
   const started = useRef(false);
@@ -78,6 +79,22 @@ export function DFLAssistFloatingNudge() {
     return () => { observer.disconnect(); document.documentElement.removeAttribute("data-dfl-footer-near"); };
   }, [pathname]);
 
+  // CX09: a ajuda flutuante nunca cobre a secao de favoritos; reaparece ao sair dela.
+  useEffect(() => {
+    if (pathname !== "/" || typeof IntersectionObserver === "undefined") return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) { if (entry.isIntersecting) visible.add(entry.target); else visible.delete(entry.target); }
+      setFavoritesVisible(visible.size > 0);
+    }, { threshold: 0 });
+    const attach = () => document.querySelectorAll("[data-dfl-favorites]").forEach((node) => observer.observe(node));
+    attach();
+    // A secao so existe depois do catalogo/favoritos carregarem; observa quando ela aparecer.
+    const mutations = new MutationObserver(attach);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => { observer.disconnect(); mutations.disconnect(); };
+  }, [pathname]);
+
   useEffect(() => {
     if (!pastThreshold || pathname !== "/" || activeModal || dismissed || started.current) return;
     const introFrame = window.requestAnimationFrame(() => {
@@ -109,7 +126,7 @@ export function DFLAssistFloatingNudge() {
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  if (pathname !== "/" || !pastThreshold || Boolean(activeModal) || assistOpen || toast || dismissed || inputActive || footerNear || phase === "idle" || mobile) return null;
+  if (pathname !== "/" || !pastThreshold || Boolean(activeModal) || assistOpen || toast || dismissed || inputActive || footerNear || favoritesVisible || phase === "idle" || mobile) return null;
 
   const open = () => {
     try { sessionStorage.setItem(sessionKey, "1"); } catch { /* opcional */ }

@@ -86,7 +86,7 @@ const promo=load("src/lib/publicPromotions.ts",{"firebase/firestore":{Timestamp:
 // Post-PR35: structural checks only; browser and physical gates remain mandatory.
 const postHome=read("src/app/page.tsx"),postProduct=read("src/components/ui/ProductDetailsModal.tsx"),postHeader=read("src/components/layout/Header.tsx");
 for(const file of ["src/app/page.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
-assert.match(postHome,/savedProducts.length===1\?"salvo":"salvos"/);
+assert.match(postHome,/savedProducts.length===1\?"favorito":"favoritos"/);assert.doesNotMatch(postHome,/salvos? neste aparelho/);assert.match(postHome,/aria-label="Limpar todos os favoritos"/);
 assert(postHome.indexOf('data-maintenance=')<postHome.indexOf('<VisualCampaignBanner show='));
 assert.match(postHome,/data-dfl-favorites="true"/);assert.match(postHeader,/!footerNear&&!favoritesNear/);
 assert.match(postProduct,/styles.productMedia.*CatalogImage src=\{product.image\}/);assert.match(postProduct,/quantity===1\?"combo":"combos"/);

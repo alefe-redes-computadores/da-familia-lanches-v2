@@ -16,3 +16,7 @@
 
 /* The mobile handoff sits on the photo side, clear of price and add actions. */
 @media(max-width:760px){.floating.mobileHandoff{left:12px;right:auto;bottom:calc(100px + env(safe-area-inset-bottom,0px));max-width:130px}.mobileHandoff .trigger{min-height:44px;padding:4px 12px 4px 5px;gap:6px;font-size:12px}.mobileHandoff .avatar{width:32px;height:32px;flex-basis:32px}}
+
+/* CX08: area de toque de 44px sem aumentar o visual (32px). */
+.dismiss{position:relative}
+.dismiss::after{content:"";position:absolute;inset:-6px}

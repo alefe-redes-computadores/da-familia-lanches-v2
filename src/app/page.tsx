@@ -455,7 +455,7 @@ export default function Home() {
 
         {activeCategory === "todos" && !search.trim() && savedProducts.length > 0 && (
           <section className={`${styles.recentSection} ${styles.savedSection}`} aria-label="Seus produtos favoritos neste aparelho" data-dfl-favorites="true">
-            <div className={styles.recentHeading}><div><span>SUAS ESCOLHAS</span><h2>Favoritos</h2></div><div className={styles.savedHeadingActions}><small>{savedProducts.length} {savedProducts.length===1?"salvo":"salvos"} neste aparelho</small><button type="button" onClick={() => setClearFavoritesConfirm(true)}>Limpar favoritos</button></div></div>
+            <div className={styles.recentHeading}><div><span>SUAS ESCOLHAS</span><h2>Favoritos</h2></div><div className={styles.savedHeadingActions}><small>{savedProducts.length} {savedProducts.length===1?"favorito":"favoritos"}</small><button type="button" aria-label="Limpar todos os favoritos" onClick={() => setClearFavoritesConfirm(true)}>Limpar</button></div></div>
             {clearFavoritesConfirm && <div className={styles.savedConfirm} role="group" aria-label="Confirmação para limpar favoritos"><span>Remover todos os favoritos deste aparelho?</span><button type="button" onClick={() => { if (clearSavedProductIds()) setClearFavoritesConfirm(false); }}>Sim, remover</button><button type="button" onClick={() => setClearFavoritesConfirm(false)}>Cancelar</button></div>}
             <div className={styles.recentRail}>
               {savedProducts.map((product) => <button type="button" key={product.id} onClick={() => openProduct(product)} aria-label={`Abrir favorito ${product.name}`}>
