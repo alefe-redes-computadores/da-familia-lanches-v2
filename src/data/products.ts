@@ -476,7 +476,7 @@ export const products: Product[] = [
   {
     id: "peleja",
     name: "Peleja",
-    description: "Pão, hambúrguer artesanal, filé de frango, bacon, milho, batata palha.",
+    description: "Pão, hambúrguer artesanal, filé de frango, bacon, milho e batata palha.",
     price: 26.00,
     image: "/img/peleja.webp",
     category: "artesanais",
@@ -491,7 +491,7 @@ export const products: Product[] = [
   {
     id: "tudibom",
     name: "Tudibom",
-    description: "Pão, 2 hambúrgueres artesanais, 1 filé de frango, bacon, milho.",
+    description: "Pão, 2 hambúrgueres artesanais, 1 filé de frango, bacon e milho.",
     price: 28.50,
     image: "/img/tudibom.webp",
     category: "artesanais",
@@ -500,7 +500,7 @@ export const products: Product[] = [
   {
     id: "custoso",
     name: "Custoso",
-    description: "Pão, 2 hambúrgueres artesanais, 2 filés de frango, bacon, milho.",
+    description: "Pão, 2 hambúrgueres artesanais, 2 filés de frango, bacon e milho.",
     price: 31.00,
     image: "/img/custoso.webp",
     category: "artesanais",
@@ -549,7 +549,7 @@ export const products: Product[] = [
   {
     id: "purizin",
     name: "Purizin",
-    description: "Com Purê! Pão, molho, milho, purê de batata, 1 salsicha, batata palha.",
+    description: "Com purê! Pão, molho, milho, purê de batata, 1 salsicha e batata palha.",
     price: 14.00,
     image: "/img/purizin.webp",
     category: "hotdogs",
@@ -558,7 +558,7 @@ export const products: Product[] = [
   {
     id: "trembao",
     name: "Trembão",
-    description: "Com Purê! Pão, molho, milho, purê, 2 salsichas, bacon, mussarela, batata palha, vinagrete.",
+    description: "Com purê! Pão, molho, milho, purê de batata, 2 salsichas, bacon, mussarela, batata palha e vinagrete.",
     price: 17.00,
     image: "/img/trembao.webp",
     category: "hotdogs",
@@ -571,7 +571,7 @@ export const products: Product[] = [
   {
     id: "coca-200",
     name: "Coca-Cola 200ml",
-    description: "Garrafinha.",
+    description: "Garrafinha individual.",
     price: 4.00,
     image: "/img/coca.webp",
     category: "bebidas",
@@ -580,7 +580,7 @@ export const products: Product[] = [
   {
     id: "delvalle-uva",
     name: "Del Valle Uva 450ml",
-    description: "Suco de Uva.",
+    description: "Suco de uva, pra acompanhar o lanche.",
     price: 5.00,
     image: "/img/delvalle-uva.webp",
     category: "bebidas",
@@ -589,7 +589,7 @@ export const products: Product[] = [
   {
     id: "delvalle-laranja",
     name: "Del Valle Laranja 450ml",
-    description: "Suco de Laranja.",
+    description: "Suco de laranja, pra acompanhar o lanche.",
     price: 5.00,
     image: "/img/delvalle-laranja.webp",
     category: "bebidas",
@@ -598,7 +598,7 @@ export const products: Product[] = [
   {
     id: "coca-310",
     name: "Coca-Cola 310ml",
-    description: "Lata.",
+    description: "Lata individual.",
     price: 5.50,
     image: "/img/coca-lata.webp",
     category: "bebidas",
@@ -607,7 +607,7 @@ export const products: Product[] = [
   {
     id: "coca-310-zero",
     name: "Coca-Cola 310ml Zero",
-    description: "Lata Zero Açúcar.",
+    description: "Lata individual, sem açúcar.",
     price: 5.50,
     image: "/img/coca-lata-zero.webp",
     category: "bebidas",
@@ -616,7 +616,7 @@ export const products: Product[] = [
   {
     id: "fanta-1l",
     name: "Fanta 1L",
-    description: "Garrafa.",
+    description: "Garrafa de 1 litro, boa pra dividir em dois.",
     price: 8.00,
     image: "/img/fanta.webp",
     category: "bebidas",
@@ -626,7 +626,7 @@ export const products: Product[] = [
   {
     id: "coca-1l",
     name: "Coca-Cola 1L",
-    description: "Garrafa.",
+    description: "Garrafa de 1 litro, boa pra dividir em dois.",
     price: 9.00,
     image: "/img/coca-1l.webp",
     category: "bebidas",
@@ -636,7 +636,7 @@ export const products: Product[] = [
   {
     id: "coca-1l-zero",
     name: "Coca-Cola 1L Zero",
-    description: "Garrafa Zero.",
+    description: "Garrafa de 1 litro, sem açúcar.",
     price: 9.00,
     image: "/img/coca-1l-zero.webp",
     category: "bebidas",
@@ -645,7 +645,7 @@ export const products: Product[] = [
   {
     id: "kuat-2l",
     name: "Kuat Guaraná 2L",
-    description: "Garrafa Família.",
+    description: "Garrafa de 2 litros, pra dividir com a família.",
     price: 10.00,
     image: "/img/kuat.webp",
     category: "bebidas",
@@ -654,7 +654,7 @@ export const products: Product[] = [
   {
     id: "coca-2l",
     name: "Coca-Cola 2L",
-    description: "Garrafa Família.",
+    description: "Garrafa de 2 litros, pra dividir com a família.",
     price: 13.00,
     image: "/img/coca-2l.webp",
     category: "bebidas",
