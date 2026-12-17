@@ -7,10 +7,9 @@ import styles from "./AppShell.module.css";
 import { CustomerPwaRuntime } from "@/components/home/CustomerPwaRuntime";
 import { CustomerRewardIntent } from "@/components/home/CustomerRewardIntent";
 import { Header } from "@/components/layout/Header";
-import { DFLAssist } from "@/components/layout/DFLAssist";
+import { DFLAssist } from "@/components/layout/DFLAssistLazy";
 import { DFLAssistInvitation } from "@/components/layout/DFLAssistInvitation";
 import { DFLAssistFloatingNudge } from "@/components/layout/DFLAssistFloatingNudge";
-import { MobileDrawerMenu } from "@/components/layout/MobileDrawerMenu";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { VisualCampaignProvider } from "@/components/layout/VisualCampaignProvider";
@@ -20,19 +19,20 @@ import { PrivacyBanner } from "@/components/ui/PrivacyBanner";
 
 
 
-import { LoginModal } from "@/components/auth/LoginModal";
-import { LoginIntentModal } from "@/components/auth/LoginIntentModal";
 
 
-import { TermsModal } from "@/components/ui/TermsModal";
 import { CartToast } from "@/components/ui/CartToast";
-import { RewardsBoundary } from "@/components/ui/RewardsBoundary";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 
 // Carregados somente ao abrir a respectiva tela.
+const MobileDrawerMenu = dynamic(() => import("@/components/layout/MobileDrawerMenu").then(m => m.MobileDrawerMenu));
+const LoginModal = dynamic(() => import("@/components/auth/LoginModal").then(m => m.LoginModal));
+const LoginIntentModal = dynamic(() => import("@/components/auth/LoginIntentModal").then(m => m.LoginIntentModal));
+const TermsModal = dynamic(() => import("@/components/ui/TermsModal").then(m => m.TermsModal));
+const RewardsBoundary = dynamic(() => import("@/components/ui/RewardsBoundary").then(m => m.RewardsBoundary));
 const CartModal = dynamic(() => import("@/components/ui/CartModal").then(m => m.CartModal));
 const ProductDetailsModal = dynamic(() => import("@/components/ui/ProductDetailsModal").then(m => m.ProductDetailsModal));
 const OrdersModal = dynamic(() => import("@/components/ui/OrdersModal").then(m => m.OrdersModal));
@@ -123,7 +123,7 @@ function CommerceShell({ children }: Props) {
       <CustomerPwaRuntime/>
       <Header />
       <CustomerRewardIntent />
-      <MobileDrawerMenu />
+      {activeModal === "menu" && <MobileDrawerMenu />}
       <main className={styles.main}>{children}</main>
       <Footer />
       <MobileBottomNav />
