@@ -292,3 +292,14 @@
 .wrap .bottom .confirm{min-width:0}
 .wrap .productMedia>img{object-fit:contain}
 .cx17Links .fullPageLink span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* CX17-AA: pares de contraste >=4.5:1 sobre fundo claro (tokens VIS-CX14). */
+.wrap .ingredients .compositionHead span{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .sectionTitle span,.wrap .observation>span{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .observation small{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .observation textarea::placeholder{color:var(--dfl-muted-on-light,#5f5a52);opacity:1}
+.wrap .productPrice>span{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .cx02UnitPrice{color:var(--dfl-muted-on-light,#5f5a52)}
+.wrap .addon>strong,.wrap .addonSelected>strong{color:var(--dfl-green-on-light,#17683a)}
+/* CX17-AA: preco no CTA amarelo estava amarelo sobre amarelo (1.0:1). */
+.wrap .bottom .confirm strong{color:inherit}

@@ -1,6 +1,6 @@
 # DFL Site — reconciliação CX, compatibilidade intersistêmica e roteiro de homologação
 
-Base: branch `claude/tender-bohr-fofexf`, código idêntico ao SHA `b841718` (CI remoto verde por dispatch em `efa775ca`, docs-only depois). Nada mergeado.
+Base: branch `claude/tender-bohr-fofexf`. Código certificado `99b789f5` (CI remoto verde por dispatch: Sales 50113461119, R85 50113466456; CX17 incluído). Correção de contraste AA do modal CX17 feita depois, com CI redisparado no commit seguinte (ver `docs/DFL-CX01-CX17-POST-PR35-20261217.md`). Nada mergeado.
 
 ## 1. Reconciliação do CX17 (documental)
 Fontes confrontadas: matriz CX01–CX17 (autoridade GOLD), caderno visual (7 páginas, md5 `c8943b99…`, idêntico nos dois envios) e a matriz anterior. O caderno traz páginas 01–06 (CX01–CX06) e a tabela 07–16; **nenhuma página, linha ou texto define um CX17**. A matriz GOLD declara o CX17 como "referência original ainda não identificada".
@@ -18,7 +18,7 @@ Conclusão: todo conceito efetivamente documentado está mapeado em CX01–CX16 
 | CX07 | implementado (safe-area **simulada** 47px) | aparelho real com notch |
 | CX08, CX09, CX10, CX11, CX12, CX13, CX14, CX16 | implementados, com screenshots 320–1024px | CX10/CX14 parciais (ver `DFL-CX01-CX17-POST-PR35-20261217.md`); homologação visual |
 | CX15 | implementado | estado autenticado **sem captura visual** |
-| CX17 | reconciliado documentalmente (§1) | fonte ainda não localizada |
+| CX17 | **implementado** (modal "Personalize seu {produto}": ingredientes sob demanda, adicionais, observação, quantidade) + reconciliação documental (§1) | homologação do proprietário; fonte original do identificador ainda não localizada; quantidade por adicional só com flag (OFF) |
 
 ## 3. Compatibilidade intersistêmica (item 8)
 Repositórios lidos diretamente do GitHub nesta sessão (somente leitura): `dfl-entregas` (HEAD `f6e139e`) e `dfl-finance` (HEAD `8cd8ead`).
@@ -39,6 +39,7 @@ Pré-requisito: abrir o preview da branch/commit. Evidências de referência em 
 7. **Aparelho com notch** (iPhone): cabeçalho abaixo da barra de status, sem sobreposição (CX07).
 8. **Modais**: X de fechar discreto, toque fácil.
 9. **Desktop ≥768px**: ajuda flutuante some sobre os favoritos.
+10. **Modal CX17** (`/lanches/uai` e `/ofertas-da-familia/familia-uai`, toque em Adicionar/Personalizar, 320–768px): título "Personalize seu …"; "Ver ingredientes" abre/fecha; "Adicionais opcionais", observação (contador 0/180) e o preço no botão amarelo **legíveis** (o preço do botão ficava amarelo sobre amarelo, corrigido); "−" só fica apagado quando a quantidade é 1. Com notch: cabeçalho amarelo do modal abaixo da barra de status.
 Critério: qualquer divergência registrada vira ajuste; sem aprovação não há merge.
 
 ## 5. Bloqueios / decisões que dependem do proprietário
