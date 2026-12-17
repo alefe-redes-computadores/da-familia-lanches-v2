@@ -36,7 +36,7 @@ export default async function ProductRoute({ params }: Props) {
     const product = products.find((item) => matchesProductRoute(item, section, slug));
     image = product ? preloadableCatalogImage(product.image) : null;
     // Preço/disponibilidade só vão para os buscadores com catálogo confirmado (nunca do fallback local).
-    schema = product && verified ? productSchema(product) : null;
+    schema = product && verified ? productSchema(product, image) : null;
   } catch { /* sem preload: comportamento anterior */ }
   return <>
     {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />}

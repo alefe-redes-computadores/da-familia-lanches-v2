@@ -9,7 +9,7 @@ const absolute = (value: string) => (/^https?:\/\//i.test(value) ? value : SITE_
  * Só descreve o que o catálogo já mostra (nome, descrição, foto, preço).
  * Sem avaliações ou notas inventadas.
  */
-export function productSchema(product: Product) {
+export function productSchema(product: Product, imageUrl?: string | null) {
   if (!product.name || !Number.isFinite(product.price) || product.price < 0) return null;
   const url = SITE_ORIGIN + productHref(product);
   return {
@@ -18,7 +18,7 @@ export function productSchema(product: Product) {
     "@id": url + "#product",
     name: product.name,
     description: product.description,
-    ...(product.image ? { image: [absolute(product.image)] } : {}),
+    ...((imageUrl || product.image) ? { image: [absolute(imageUrl || product.image)] } : {}),
     sku: product.id,
     brand: { "@type": "Brand", name: "Da Família Lanches" },
     offers: {
