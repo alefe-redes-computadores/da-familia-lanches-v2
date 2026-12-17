@@ -43,6 +43,6 @@ Pré-requisito: abrir o preview da branch/commit. Evidências de referência em 
 Critério: qualquer divergência registrada vira ajuste; sem aprovação não há merge.
 
 ## 5. Bloqueios / decisões que dependem do proprietário
-- Autorização para ligar `DFL_ADDON_QUANTITY_V1` / `NEXT_PUBLIC_DFL_ADDON_QUANTITY_V1` (fora da autorização de merge/publicação).
+- Autorização para ligar `DFL_ADDON_QUANTITY_V1` / `NEXT_PUBLIC_DFL_ADDON_QUANTITY_V1` (fora da autorização de merge/publicação). **Em 2026-12-17 o proprietário confirmou que as variáveis não existem na Vercel** (recurso desligado por padrão; ver `docs/DFL-FLAGS-ADICIONAIS-CONFIRMACAO-20261217.md`). Segue sem autorização para ativar.
 - Base da #37 (`main` atual vs. empilhar sobre #36).
 - Parecer independente e homologações físicas/visuais: **ainda não obtidos** — condição do merge não cumprida.
