@@ -75,4 +75,27 @@ ok(/image: e\.target\.value, thumbImage: ""/.test(adm), 'trocar o caminho a mao 
 const { managedMediaKey } = load('src/lib/mediaReference.ts');
 const stem = 'a'.repeat(54) + '-t';
 ok(managedMediaKey(`https://media.dafamilialanches.com.br/catalog/${stem}-${h('c')}.webp`) !== null, 'stem de 56 caracteres e valido');
+
+// etapa 3: preenchimento retroativo
+const bf = load('src/lib/catalogThumbBackfill.ts');
+const prods = [
+  { id: 'a', image: big },
+  { id: 'b', image: big, thumbImage: small },
+  { id: 'c', image: '/img/promo1.webp' },
+  { id: 'd', image: 'https://evil.example/x.webp' },
+  { id: 'e', image: '' },
+  { id: 'f', image: '/img/foto.png' },
+];
+eq(bf.thumbBackfillCandidates(prods).map(p => p.id), ['a', 'c'], 'so produtos sem miniatura e com foto legivel na mesma origem');
+eq(bf.thumbBackfillSource(big), `/api/public/media/catalog/uai-${h('a')}.webp`, 'foto gerenciada e lida pela rota da mesma origem');
+eq(bf.thumbBackfillSource('/img/promo1.webp'), '/img/promo1.webp', 'foto local e lida direto');
+const r2 = fs.readFileSync('src/app/api/admin/catalog/route.ts', 'utf8');
+const action = r2.slice(r2.indexOf('action==="setThumbImage"'), r2.indexOf('action==="bulkAvailability"'));
+ok(/tx\.update\(ref,\{thumbImage:thumb,updatedAt:FieldValue\.serverTimestamp\(\)\}\)/.test(action), 'setThumbImage toca so em thumbImage e updatedAt');
+ok(/current\.image!==expected\|\|current\.thumbImage/.test(action) && /THUMB_STALE/.test(action), 'setThumbImage recusa foto trocada ou miniatura ja existente');
+ok(/PRODUCT_NOT_FOUND/.test(action), 'setThumbImage nao cria documento');
+ok(!/\.set\(/.test(action), 'setThumbImage nunca usa set (nao cria nem sobrescreve)');
+const bfui = fs.readFileSync('src/components/admin/CatalogThumbBackfill.tsx', 'utf8');
+ok(bfui.indexOf('prepareCatalogThumb') < bfui.indexOf('setThumbImage') && /Nada foi gravado ainda/.test(bfui), 'prévia antes de gravar');
+ok(/<CatalogThumbBackfill /.test(fs.readFileSync('src/components/admin/CatalogAdmin.tsx', 'utf8')), 'painel do Cardapio exibe o preenchimento');
 console.log(`test-catalog-thumb-image: ${n} checks PASS`);
