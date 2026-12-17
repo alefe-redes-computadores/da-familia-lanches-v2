@@ -10,8 +10,8 @@ import {Footer} from "./src/components/layout/Footer";
 const general="Observação sintética geral: entregar somente na entrada.\\n"+"Texto longo sem corte. ".repeat(12);
 const perItem="Observação sintética do item: sem cebola. "+"Complemento longo. ".repeat(10);
 const order={id:"fixture-order-000001",status:"Pendente",data:Date.now(),sourceSystem:"dfl_site",checkoutChannel:"site",userName:"Cliente sintético de nome muito longo",tipoEntrega:"delivery",total:67.5,metodoPagamento:"dinheiro",trocoPara:100,observacao:general,deliverySnapshot:{street:"Rua de teste "+"muito longa ".repeat(8),number:"123",district:"Centro",complement:"Fundos",reference:"Portão de teste",city:"Patos de Minas",cep:"00000-000"},itens:[{id:"p1",name:"Combo sintético",quantity:2,price:20,observation:perItem,selectedAddons:[{id:"a1",name:"Adicional de teste",price:2}]},{id:"p2",name:"Segundo item",quantity:1,price:20,observation:"Observação do segundo item"}]};
-globalThis.general=general;globalThis.perItem=perItem;globalThis.calls=0;globalThis.confirmResult=false;
-function Fixture(){const [tab,setTab]=useState(null),[pickup,setPickup]=useState(false);globalThis.setPickup=setPickup;const pedido=pickup?{...order,tipoEntrega:"pickup",status:"Pronto"}:order;const props={pedido,updateStatus:async()=>{globalThis.calls++;await new Promise(r=>setTimeout(r,200));return globalThis.confirmResult},imprimirPedido:()=>{}};return <main><div id="queue"><OrderCard {...props} density="rush" onSelect={t=>setTab(t)}/></div>{tab&&<div id="inspector"><button onClick={()=>setTab(null)}>Fechar ficha</button><OrderCard key={tab} {...props} forceExpanded inspector initialTab={tab}/></div>}<Footer/></main>}
+globalThis.general=general;globalThis.perItem=perItem;globalThis.calls=0;globalThis.printCalls=0;globalThis.confirmResult=false;
+function Fixture(){const [tab,setTab]=useState(null),[pickup,setPickup]=useState(false),[method,setMethod]=useState("dinheiro");globalThis.setPickup=setPickup;globalThis.setMethod=setMethod;const pedido={...order,metodoPagamento:method,...(pickup?{tipoEntrega:"pickup",status:"Pronto"}:{})};const props={pedido,updateStatus:async()=>{globalThis.calls++;await new Promise(r=>setTimeout(r,200));return globalThis.confirmResult},imprimirPedido:()=>{globalThis.printCalls++}};return <main><div id="queue"><OrderCard {...props} density="rush" onSelect={t=>setTab(t)}/></div>{tab&&<div id="inspector"><button onClick={()=>setTab(null)}>Fechar ficha</button><OrderCard key={tab} {...props} forceExpanded inspector initialTab={tab}/></div>}<Footer/></main>}
 createRoot(document.getElementById("root")).render(<Fixture/>);
 `;
 (async()=>{
@@ -26,19 +26,24 @@ createRoot(document.getElementById("root")).render(<Fixture/>);
   await page.addScriptTag({content:js});
   const queue=page.locator("#queue"),inspector=page.locator("#inspector");
   await queue.getByRole("button",{name:/Ver observação geral/}).waitFor();
+  const mainAction=queue.getByRole("button",{name:"Aceitar pedido",exact:true}),printAction=queue.getByRole("button",{name:"Imprimir",exact:true});
+  assert.equal(await mainAction.getAttribute("data-dfl-action"),"primary");assert.equal(await queue.getByRole("button",{name:"Cancelar",exact:true}).getAttribute("data-dfl-action"),"danger");assert((await mainAction.boundingBox()).height>=44);assert((await printAction.boundingBox()).height>=44);await printAction.click();assert.equal(await page.evaluate(()=>printCalls),1);assert.equal(await page.evaluate(()=>calls),0);
+  await page.locator("#queue").screenshot({path:"platform-browser-evidence/cx-admin-queue-"+width+".png"});
   assert.ok(await queue.getByText("R$ 67,50",{exact:true}).isVisible());
   assert.ok(await queue.getByText(/Centro/).isVisible());
   await queue.getByRole("button",{name:/Ver observação geral/}).click();
   const note=inspector.getByRole("region",{name:"Observação geral do pedido"});await note.waitFor();
   assert.equal(await note.locator("p").textContent(),(await page.evaluate(()=>general)).trim());
   assert.ok(await inspector.getByText("Recebimento não confirmado",{exact:true}).first().isVisible());
-  await page.screenshot({path:"platform-browser-evidence/admin-summary-"+width+".png"});
+  await inspector.screenshot({path:"platform-browser-evidence/admin-summary-"+width+".png"});
   await inspector.getByRole("button",{name:/2 itens com observação · Ver itens/}).click();
   assert.equal(await inspector.getByText((await page.evaluate(()=>perItem)).trim(),{exact:true}).count(),1);
+  await inspector.screenshot({path:"platform-browser-evidence/admin-items-"+width+".png"});
   await inspector.getByRole("button",{name:/Abrir aba Entrega/}).click();
   assert.ok(await inspector.getByText("Portão de teste",{exact:true}).isVisible());
+  await inspector.screenshot({path:"platform-browser-evidence/admin-delivery-"+width+".png"});
   await inspector.getByRole("button",{name:/Abrir aba Pagamento/}).click();
-  assert.ok(await inspector.getByText(/Troco para/).isVisible());
+  assert.ok(await inspector.getByText(/Troco para/).isVisible());await inspector.screenshot({path:"platform-browser-evidence/admin-payment-cash-"+width+".png"});for(const [method,label] of [["pix","PIX"],["cartao","CARTÃO"]]){await page.evaluate(m=>setMethod(m),method);await inspector.locator("b:visible").filter({hasText:new RegExp("^"+label+"$")}).waitFor();assert.ok(await inspector.locator("span:visible").filter({hasText:/^Recebimento não confirmado$/}).first().isVisible());await inspector.screenshot({path:"platform-browser-evidence/admin-payment-"+method+"-"+width+".png"});}await page.evaluate(()=>setMethod("dinheiro"));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await inspector.getByRole("button",{name:"Cancelar",exact:true}).click();
   const dialog=inspector.getByRole("dialog",{name:"Cancelar pedido"});await dialog.waitFor();

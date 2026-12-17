@@ -6,6 +6,7 @@ export type AssistRequest = {
   people?: number;
   budget?: number;
   onlyCombos?: boolean;
+  sort?: "relevance" | "cheapest" | "expensive";
 };
 export type AssistRecommendation = {
   product: Product;
@@ -30,7 +31,8 @@ export function extractDFLIntent(query: string): {
   terms: string[]; people: number | null; budget: number | null;
   comboOnly: boolean; hasExclusion: boolean; excludedTerms: string[];
 } {
-  const raw = String(query ?? "").slice(0, 180);
+  const numberWords:Record<string,string>={um:"1",uma:"1",dois:"2",duas:"2","três":"3",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8"};
+  const raw = String(query ?? "").slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
@@ -42,13 +44,14 @@ export function extractDFLIntent(query: string): {
   const budget = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : null;
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
-  const excludedTerms = [...new Set([...raw.matchAll(/\bsem\s+([a-zA-ZÀ-ÿ]{3,})/gi)]
-    .map(match => normalize(match[1]))
+  const exclusionPattern = /\bsem\s+([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
+    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
   const hasExclusion = excludedTerms.length > 0;
   const words = raw.replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
-    .replace(/\bsem\s+\S+/gi, " ");
+    .replace(exclusionPattern, " ");
   const aliases: Record<string, string> = {
     franguinho: "frango", frangos: "frango", frnago: "frango", hamburgueres: "hamburguer",
     hambuguer: "hamburguer", burgers: "burger", bacons: "bacon", queijos: "queijo",
@@ -67,10 +70,41 @@ function servings(product: Product): number | null {
 }
 function isCombo(p: Product) { return Boolean(p.bundleItems?.length) || /combo|promoc/i.test(p.name + " " + p.category); }
 
+type CatalogFacts={name:string;full:string;tokens:Set<string>;unavailable:boolean;portions:number|null};
+type RecommendationCatalog={products:readonly Product[];facts:Map<Product,CatalogFacts>};
+/** Build once per immutable catalog snapshot; search queries do not rewalk bundles.
+ * Iterative DFS distinguishes a repeated DAG child from a cycle; malformed/deep
+ * structures fail closed at the work bound, instead of blocking the UI.
+ */
+export function prepareDFLRecommendationCatalog(products:readonly Product[]):RecommendationCatalog {
+ const byId=new Map(products.map(p=>[p.id,p])),facts=new Map<Product,CatalogFacts>();
+ for(const root of products){
+  const seen=new Set<string>(),active=new Set<string>(),parts:string[]=[];
+  const stack:{product:Product;exit:boolean}[]=[{product:root,exit:false}];
+  let unavailable=false,work=0;
+  while(stack.length){
+   if(++work>4096){unavailable=true;break;}
+   const frame=stack.pop()!,item=frame.product;
+   if(frame.exit){active.delete(item.id);continue;}
+   if(active.has(item.id)){unavailable=true;break;}
+   if(seen.has(item.id))continue;
+   seen.add(item.id);active.add(item.id);
+   if(item.disponivel===false){unavailable=true;break;}
+   parts.push([item.name,item.description,item.category,item.detailsItems?.join(" "),item.includedExtras].filter(Boolean).join(" "));
+   stack.push({product:item,exit:true});
+   const children=item.bundleItems??[];
+   if(children.length>4096-stack.length){unavailable=true;break;}
+   for(const part of children){const child=byId.get(part.productId);if(child)stack.push({product:child,exit:false});}
+  }
+  const full=normalize(parts.join(" "));
+  facts.set(root,{name:normalize(root.name),full,tokens:new Set(full.split(" ")),unavailable,portions:servings(root)});
+ }
+ return {products,facts};
+}
 /** Motor deterministico: apenas recomenda produtos presentes no catalogo recebido.
  * Nunca cria pedido, altera carrinho, calcula frete nem promete porcoes exatas.
  */
-export function recommendDFLProducts(products: readonly Product[], request: AssistRequest, limit = 5): AssistRecommendation[] {
+export function recommendDFLProducts(products: readonly Product[], request: AssistRequest, limit = 5, prepared?:RecommendationCatalog): AssistRecommendation[] {
   const query = String(request.query ?? "").slice(0, 180);
   const intent = extractDFLIntent(query);
   const words = intent.terms;
@@ -78,19 +112,22 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
   const budget = intent.budget ?? (Number.isFinite(request.budget) && (request.budget ?? -1) >= 0 ? Number(request.budget) : null);
   const people = intent.people ?? (Number.isInteger(request.people) && Number(request.people) >= 1 && Number(request.people) <= 30 ? Number(request.people) : null);
   const combos = request.onlyCombos === true || intent.comboOnly;
+  const index=prepared?.products===products?prepared:prepareDFLRecommendationCatalog(products);
+  const factsFor=(product:Product)=>index.facts.get(product);
   const results = products.flatMap(product => {
     if (product.disponivel === false || !Number.isFinite(product.price) || product.price < 0 || !product.id || !product.name) return [];
+    const facts=factsFor(product);
+    if (!facts||facts.unavailable) return [];
     if (budget !== null && product.price > budget) return [];
     if (combos && !isCombo(product)) return [];
-    const name = normalize(product.name);
-    const full = normalize([product.name, product.description, product.category, product.detailsItems?.join(" "), product.includedExtras].filter(Boolean).join(" "));
+    const {name,full,tokens}=facts;
     // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
     // Ausencia do termo nao comprova ausencia do ingrediente, sobretudo em alergias.
-    if (intent.excludedTerms.some(word => full.split(" ").includes(word))) return [];
+    if (intent.excludedTerms.some(word => tokens.has(word)||tokens.has(word+"s"))) return [];
     const hits = words.filter(w => full.includes(w));
-    if (words.length && !hits.length) return [];
+    if (words.length && hits.length!==words.length) return [];
     let score = hits.reduce((a,w) => a + (name.includes(w) ? 8 : 3), 0);
-    const portions = servings(product);
+    const portions = facts.portions;
     if (people !== null && portions !== null) score += portions >= people ? 9 - Math.min(5, portions - people) : -10;
     if (combos && isCombo(product)) score += 4;
     if (budget !== null) score += Math.min(3, (budget - product.price) / Math.max(1, budget) * 3);
@@ -99,18 +136,19 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
   });
   // DFL-R46-SEARCH-RECOVERY: alternativas somente sem resultados diretos.
   // A disponibilidade, o orcamento e o filtro de combos permanecem obrigatorios.
-  if (!results.length && words.length && query.trim()) {
+  if (!results.length && words.length===1 && !intent.hasExclusion && query.trim()) {
     const names = new Set(suggestCatalogQueries(products, query, 5).map(normalize));
     for (const product of products) {
-      if (!names.has(normalize(product.name)) || product.disponivel === false ||
+      const facts=factsFor(product);
+      if (!facts || facts.unavailable || !names.has(facts.name) || product.disponivel === false ||
           !Number.isFinite(product.price) || product.price < 0 ||
           !product.id || !product.name ||
           (budget !== null && product.price > budget) ||
           (combos && !isCombo(product)) ||
-          intent.excludedTerms.some(word => normalize([product.name, product.description, product.category, product.detailsItems?.join(" "), product.includedExtras].filter(Boolean).join(" ")).split(" ").includes(word))) continue;
-      results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: servings(product)});
+          intent.excludedTerms.some(word => facts.tokens.has(word)||facts.tokens.has(word+"s"))) continue;
+      results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: facts.portions});
     }
   }
-  return results.sort((a,b) => b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(8, Math.floor(limit))));
+  return results.sort((a,b) => (request.sort==="cheapest"?a.product.price-b.product.price:request.sort==="expensive"?b.product.price-a.product.price:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(8, Math.floor(limit))));
 }
 // DFL-R33-INTENT-PRIORITY

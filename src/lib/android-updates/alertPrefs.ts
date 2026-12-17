@@ -32,5 +32,5 @@ export function shouldAnnounceVerifiedRelease(app: AndroidFlavor, release: Verif
   return readReleaseAlertEnabled(app) && release !== null && release.app === app &&
     Number.isSafeInteger(release.build) && release.build > 0 &&
     release.build > readLastAnnouncedBuild(app) &&
-    release.sha256.length === 64 && release.packageId === (app === 'admin' ? 'br.com.dafamilialanches.admin' : 'br.com.dafamilialanches.cliente');
+    typeof release.sha256==="string" && /^[a-f0-9]{64}$/i.test(release.sha256) && release.packageId === (app === 'admin' ? 'br.com.dafamilialanches.admin' : 'br.com.dafamilialanches.cliente');
 }

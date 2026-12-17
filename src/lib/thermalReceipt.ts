@@ -1,4 +1,5 @@
 import { adminOrderAddress } from "./adminOrderAddress";
+import { pixPaid } from "./integration/pixCustomerPolicy";
 import { getOrderItems, orderDateToDate, paymentLabel } from "./orderCompat";
 
 /**
@@ -51,7 +52,7 @@ const section = (label: string, content: unknown) => {
 };
 
 /** HTML standalone, fácil de reaproveitar futuramente na ponte de impressão ESC/POS. */
-export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPaperProfile = "58"): string {
+export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPaperProfile = "58", options: { example?: boolean; rememberPaper?: boolean } = {}): string {
   const order = obj(input);
   const customer = obj(order.customerSnapshot);
   const pickup = order.tipoEntrega === "pickup";
@@ -82,7 +83,12 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const statusComparable = status.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const isCancelled = statusComparable.includes("cancel");
   const isScheduled = statusComparable.includes("agendad");
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const courierAllowed = order.tipoEntrega === "delivery" && !/cancel|rejeit|estorn|reembols|devolv|agendad|fraude|nao aprovado/.test(statusComparable);
+  const settlement = pixPaid(order);
+  const method = paymentLabel(order.metodoPagamento);
+  const paymentNotice = settlement ? "Pagamento confirmado — não cobrar novamente" : "Recebimento não confirmado — conferir com a loja antes de cobrar";
+  const courierAddress = [address.full,address.city,address.cep && `CEP ${address.cep}`].filter(Boolean).join(" · ") || "Endereço não informado — conferir antes de sair";
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Ticket DFL #${escapeThermalText(ref)}</title>
 <style>
 @page { size: auto; margin: 0; }
@@ -92,6 +98,10 @@ body { margin: 0; padding: 20px 10px; background: #edf0f3; color: #121212; font-
 .receipt .kitchen-only{display:none}
 body[data-ticket="kitchen"] .receipt .kitchen-only{display:block}
 body[data-ticket="kitchen"] .receipt .full-only{display:none!important}
+.receipt .courier-only{display:none}
+body[data-ticket="courier"] .receipt .courier-only{display:block}
+body[data-ticket="courier"] .receipt .non-courier,body[data-ticket="courier"] .receipt .full-only{display:none!important}
+.courier-address{font-size:13px;font-weight:800;line-height:1.35;margin:4px 0}.courier-payment{border:2px solid #000;padding:5px;line-height:1.4;font-weight:800}.courier-payment .total{border:0;margin:0;padding:2px 0}.example-mark{border:2px solid #000;font-weight:900;text-align:center;padding:4px;margin:0 0 6px}.choices button:disabled{opacity:.5;cursor:not-allowed}
 .operational-warning{border:2px solid #000;padding:5px 3px;margin-top:7px;text-align:center;font:900 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere}
 .ticket-hint{font-size:12px;line-height:1.4;color:#344451;margin:7px 0 11px}
 .print-mode-label{font:800 12px/1.35 system-ui,sans-serif;color:#263541;margin:4px 0 7px}
@@ -109,17 +119,17 @@ body[data-ticket="kitchen"] .receipt .full-only{display:none!important}
 .receipt * {overflow-wrap:anywhere;max-width:100%}
 .head {text-align:center;padding:0 0 7px;border-bottom:1px dashed #000;}
 .head h2 {font-size:14px;line-height:1.2;margin:1px 0 3px;letter-spacing:.03em}
-.head strong {display:block;font-size:13px;margin-top:5px}
+.head strong {display:block;font-size:16px;margin-top:5px}.fulfillment{font-weight:900;border:1px solid #000;padding:3px;margin:5px 0;font-size:11px}
 .small {font-size:9px;color:#111}
 .block {padding:7px 0;border-bottom:1px dashed #333}
 .field {display:block;margin:3px 0;line-height:1.35}
-.field b {font-weight:800}
+.field b {font-weight:800}.controls{border-color:#e5d7b8}.controls h1{color:#211a10}.print-btn{background:#ffca28;color:#171713;border-color:#d6a518}
 .label {font-weight:900;font-size:10px;letter-spacing:.045em;margin:0 0 5px}
 .item {padding:5px 0;border-top:1px dotted #777;break-inside:avoid-page;page-break-inside:avoid}
 .item:first-of-type {border-top:0}
-.itemline {font-size:11px;line-height:1.28}
+.itemline {font-size:12px;line-height:1.35;letter-spacing:-.015em}
 .subitem {padding-left:9px;font-size:10px}
-.itemnote {margin-top:4px;border-left:2px solid #000;padding-left:6px;font-size:10px;font-weight:600}
+.itemnote {margin-top:4px;border:1px solid #000;border-left:3px solid #000;padding:4px 5px;font-size:11px;font-weight:700}
 .row {display:flex;justify-content:space-between;gap:8px;padding:2px 0;align-items:flex-start}
 .row b {flex:0 0 auto;white-space:nowrap}
 .total {border-top:2px solid #000;margin-top:5px;padding-top:5px;font-size:14px;font-weight:900}
@@ -151,22 +161,24 @@ body[data-ticket="kitchen"] .receipt .full-only{display:none!important}
 </style></head>
 <body data-profile="${paper}" data-ticket="full">
 <div class="controls" role="region" aria-label="Prévia de impressão térmica">
-<h1>Prévia da bobina</h1>
-<p>Confira o cupom antes de imprimir. Selecione o papel no driver: 58 mm (conteúdo 48 mm) ou 80 mm (conteúdo conservador 68 mm). Sem impressão automática.</p>
+<h1>Imprimir pedido</h1>
+<p>Escolha a via e confira a prévia. Use a mesma largura de papel configurada na impressora.</p>
 <div class="choices"><button type="button" data-set-paper="58" aria-pressed="${paper === "58"}">Bobina 58 mm</button><button type="button" data-set-paper="80" aria-pressed="${paper === "80"}">Bobina 80 mm</button></div>
 <div class="print-mode-label">O que deseja imprimir?</div>
-<div class="choices" role="group" aria-label="Tipo de ticket"><button type="button" data-set-ticket="full" aria-pressed="true">Completo</button><button type="button" data-set-ticket="kitchen" aria-pressed="false">Preparo / Cozinha</button></div>
+<div class="choices" role="group" aria-label="Tipo de ticket"><button type="button" data-set-ticket="full" aria-pressed="true">Completo</button><button type="button" data-set-ticket="kitchen" aria-pressed="false">Cozinha</button>${courierAllowed?'<button type="button" data-set-ticket="courier" aria-pressed="false">Motoboy</button>':""}</div>
 <p class="ticket-hint" id="dfl-ticket-hint">Completo: cliente, endereço, itens e fechamento. Confira a prévia antes de imprimir.</p>
 <button type="button" class="cal-btn" id="dfl-calibrate" aria-pressed="false">Conferir largura: teste curto da bobina</button>
 <button type="button" class="print-btn" id="dfl-print-now">Imprimir após conferir</button>
 <p>Ajuste o tamanho da mídia no diálogo de impressão. Se a prévia for cortada, NÃO imprima; confira a largura configurada na impressora.</p>
 </div>
 <main class="receipt" aria-label="Ticket do pedido">
-<header class="head"><div class="ticket-label kitchen-only">VIA COZINHA • PREPARO</div><h2>DA FAMÍLIA LANCHES</h2><div>${escapeThermalText(fulfillment)}</div><strong>PEDIDO #${escapeThermalText(ref)}</strong>${placed ? `<div class="small">${escapeThermalText(placed)}</div>` : ""}${isCancelled ? '<div class="operational-warning">CANCELADO — NÃO PRODUZIR</div>' : isScheduled ? '<div class="operational-warning">PEDIDO AGENDADO — CONFERIR HORÁRIO</div>' : ""}</header>
-<div class="block">${section("Cliente", client)}<div class="full-only">${section("Telefone", phone)}</div>${section("Status", status)}${scheduled ? section("Agendado", scheduled) : ""}<div class="full-only">${section("Endereço", shortAddress)}</div>${section("Obs. geral", note)}</div>
-<section class="block"><div class="label">ITENS DO PEDIDO</div>${entries}</section>
+${options.example?'<div class="example-mark">TESTE DE IMPRESSÃO — NÃO É PEDIDO REAL</div>':""}
+<header class="head"><div class="ticket-label kitchen-only">VIA COZINHA • PREPARO</div><div class="ticket-label courier-only">VIA MOTOBOY</div><h2>DA FAMÍLIA LANCHES</h2><div class="fulfillment">${escapeThermalText(fulfillment)}</div><strong>PEDIDO #${escapeThermalText(ref)}</strong>${placed ? `<div class="small">${escapeThermalText(placed)}</div>` : ""}${isCancelled ? '<div class="operational-warning">CANCELADO — NÃO PRODUZIR</div>' : isScheduled ? '<div class="operational-warning">PEDIDO AGENDADO — CONFERIR HORÁRIO</div>' : ""}</header>
+<div class="block non-courier">${section("Cliente", client)}<div class="full-only">${section("Telefone", phone)}</div>${section("Status", status)}${scheduled ? section("Agendado", scheduled) : ""}<div class="full-only">${section("Endereço", shortAddress)}</div>${section("Obs. geral", note)}</div>
+<section class="block non-courier"><div class="label">ITENS DO PEDIDO</div>${entries}</section>
 <section class="block full-only"><div class="label">FECHAMENTO</div>${subtotal !== null ? `<div class="row"><span>Subtotal</span><b>${money(subtotal)}</b></div>` : ""}${fee !== null ? `<div class="row"><span>Entrega</span><b>${money(fee)}</b></div>` : ""}${discount !== null && discount > 0 ? `<div class="row"><span>Desconto</span><b>- ${money(discount)}</b></div>` : ""}${coupon ? section("Cupom", coupon) : ""}<div class="row total"><span>TOTAL</span><b>${validTotal}</b></div>${section("Pagamento", paymentLabel(order.metodoPagamento))}${paymentLabel(order.metodoPagamento) === "DINHEIRO" && changeFor !== null && changeFor > 0 ? section("Troco para", money(changeFor)) : ""}</section>
-<footer class="footer"><b>Da Família Lanches</b><div class="small full-only">Ticket de operação • reimpressão manual</div><div class="small kitchen-only">Ticket interno • conferir observações</div></footer>
+${courierAllowed?`<section class="block courier-only"><div class="label">DESTINO</div>${section("Cliente",client)}${section("Telefone",phone)}<div class="courier-address">${escapeThermalText(courierAddress)}</div>${section("Observação",note)}<div class="courier-payment"><div class="label">PAGAMENTO</div>${section("Forma",method)}<div class="row total"><span>Total do pedido</span><b>${escapeThermalText(validTotal)}</b></div><div>${escapeThermalText(paymentNotice)}</div>${!settlement&&method==="DINHEIRO"&&changeFor!==null&&changeFor>0?section("Troco solicitado para",money(changeFor)):""}</div><div class="field">Confira os volumes com a loja antes de sair.</div></section>`:""}
+<footer class="footer"><b>Da Família Lanches</b><div class="small full-only">Ticket de operação • reimpressão manual</div><div class="small kitchen-only">Ticket interno • conferir observações</div><div class="small courier-only">Via de entrega • não comprova pagamento</div></footer>
 </main>
 <section class="calibration" aria-label="Teste de largura da bobina">
 <h2>DFL — TESTE DE LARGURA</h2>
@@ -182,6 +194,7 @@ body[data-ticket="kitchen"] .receipt .full-only{display:none!important}
     controls[i].addEventListener('click',function(){
       var value=this.getAttribute('data-set-paper');
       document.body.setAttribute('data-profile',value==='80'?'80':'58');
+      ${options.rememberPaper?'try { window.localStorage.setItem("dfl:print-paper-v1",value==="80"?"80":"58"); } catch (_) {} ':""}
       for(var j=0;j<controls.length;j++) controls[j].setAttribute('aria-pressed',String(controls[j]===this));
     });
   }
@@ -189,10 +202,11 @@ body[data-ticket="kitchen"] .receipt .full-only{display:none!important}
   var ticketHint=document.getElementById('dfl-ticket-hint');
   for(var k=0;k<ticketControls.length;k++){
     ticketControls[k].addEventListener('click',function(){
-      var kitchen=this.getAttribute('data-set-ticket')==='kitchen';
-      document.body.setAttribute('data-ticket',kitchen?'kitchen':'full');
+      var kind=this.getAttribute('data-set-ticket');
+      var kitchen=kind==='kitchen',courier=kind==='courier';
+      document.body.setAttribute('data-ticket',courier?'courier':kitchen?'kitchen':'full');
       for(var n=0;n<ticketControls.length;n++)ticketControls[n].setAttribute('aria-pressed',String(ticketControls[n]===this));
-      if(ticketHint) ticketHint.textContent=kitchen?'Preparo: destaque para itens, adicionais e observações. Sem dados de telefone, endereço ou valores.':'Completo: cliente, endereço, itens e fechamento. Confira a prévia antes de imprimir.';
+      if(ticketHint) ticketHint.textContent=courier?'Motoboy: endereço, referência e situação do pagamento.':kitchen?'Preparo: destaque para itens, adicionais e observações. Sem dados de telefone, endereço ou valores.':'Completo: cliente, endereço, itens e fechamento. Confira a prévia antes de imprimir.';
     });
   }
   var calibrationButton=document.getElementById('dfl-calibrate');

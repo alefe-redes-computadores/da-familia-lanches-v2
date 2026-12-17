@@ -1,4 +1,5 @@
 "use client";
+import { DflToast } from "@/components/ui/DflToast";
 import { useEffect, useState } from "react";
 import { useUIStore } from "@/store/ui";
 import styles from "./CartToast.module.css";
@@ -9,11 +10,9 @@ export function CartToast({placement="global"}:{placement?:"global"|"cart"|"prod
   const activeModal=useUIStore(s=>s.activeModal);
   const assistOpen=useUIStore(s=>s.assistOpen);
   const visible=placement==="global"?!activeModal&&!assistOpen:activeModal===placement;
-  useEffect(() => { if (!toast || interacting || !visible) return; const id = window.setTimeout(hide, toast.onAction ? 9000 : 3000); return () => window.clearTimeout(id); }, [toast, hide, interacting,visible]);
+  useEffect(() => { if (!toast || interacting || !visible) return; const id = window.setTimeout(() => { if (useUIStore.getState().cartToast === toast) hide(); }, toast.onAction ? 9000 : 3000); return () => window.clearTimeout(id); }, [toast, hide, interacting,visible]);
+  useEffect(()=>{setInteracting(false)},[toast,visible]);
   if (!toast||!visible) return null;
-  return <div className={placement==="global"?styles.host:styles.inlineHost} aria-live="polite"><div className={styles.toast} role="status"
-    onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)}
-    onFocusCapture={() => setInteracting(true)}
-    onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false); }}><div className={styles.icon}>{toast.kind === "remove" ? "−" : toast.kind === "restore" ? "↩" : "✓"}</div><div className={styles.copy}><strong>{toast.title}</strong>{toast.message && <span>{toast.message}</span>}</div>{toast.actionLabel && toast.onAction && <button type="button" className={styles.action} onClick={() => { const fn = toast.onAction; hide(); fn?.(); }}>{toast.actionLabel}</button>}<button type="button" className={styles.close} aria-label="Fechar aviso" onClick={hide}>×</button></div></div>;
+  return <div className={placement==="global"?styles.host:styles.inlineHost}><DflToast tone={toast.kind??"info"} title={toast.title} message={toast.message} actionLabel={toast.actionLabel} onAction={toast.onAction?()=>{const fn=toast.onAction;hide();fn?.()}:undefined} onClose={hide} onInteractionChange={setInteracting} className={styles.toast}/></div>;
 }
 // DFL-R32-TOAST-TIMER

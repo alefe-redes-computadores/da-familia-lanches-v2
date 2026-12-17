@@ -26,3 +26,11 @@
 @media(max-width:760px) and (pointer:coarse){
   .nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(17,17,17,.985)}
 }
+
+/* CX01 — feedback pulse on confirmed addition. */
+.nav i[data-added=true]{animation:cartBadgeIn .24s ease-out;background:#171713;border-color:#ffca28;color:#fff;font-size:10px;min-width:19px;height:19px}
+@keyframes cartBadgeIn{0%{transform:scale(.78)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.nav i[data-added=true]{animation:none}}
+
+:global(html[data-dfl-campaign-appearance=theme]) .nav button:not(.cart){color:var(--dfl-campaign-text)}
+:global(html[data-dfl-campaign-appearance=theme]) .nav button[aria-current=page]:not(.cart){background:var(--dfl-campaign-background);color:var(--dfl-campaign-text)}

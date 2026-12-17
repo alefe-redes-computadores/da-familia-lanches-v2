@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useMemo, useState } from "react";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
@@ -12,9 +13,11 @@ import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCatalog } from "@/hooks/useCatalog";
 import { CatalogImage } from "@/components/ui/CatalogImage";
-import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
+import { remainingUpsellUnits, allocateUpsellLines } from "@/lib/upsellEntitlement";
 import { canRestoreClearedCart } from "@/lib/cartRestoreSafety";
-import { Trash2, ShoppingCart } from "lucide-react";
+import { Trash2, ShoppingCart, X } from "lucide-react";
+import {confirmedCartSavings} from "@/lib/cartCommercialEvidence";
+import {GoogleMark} from "@/components/auth/GoogleMark";
 import styles from "./CartModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { CartPromotionInsight } from "@/components/ui/CartPromotionInsight";
@@ -35,7 +38,7 @@ export function CartModal() {
   useEffect(()=>{void refreshShopStatus();},[]);
   const [checkingOperation,setCheckingOperation]=useState(false);
   const orderStats = useCustomerOrderStats();
-  const { products, allAddons, loading: catalogLoading, error: catalogError, source: catalogSource } = useCatalog();
+  const { products, allAddons, loading: catalogLoading, error: catalogError, source: catalogSource, refreshing:catalogRefreshing, reload:reloadCatalog } = useCatalog();
   const { items, increaseQtd, decreaseQtd, removeItem, restoreItem, clearCart, replaceItems, getCartTotal } = useCartStore();
   // R239: dados experimentais no storage não podem perder escolhas no checkout v1.
   const comboDraftSafety = inspectLegacyCartForUnitDraft(items);
@@ -51,7 +54,7 @@ export function CartModal() {
   // R29: indice local memoizado, sem novas leituras de banco.
   const catalogIndex = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const [loginIntentAlreadyShown, setLoginIntentAlreadyShown] = useState(false);
-  useEffect(() => { setLoginIntentAlreadyShown(window.sessionStorage.getItem("dfl_login_intent_shown") === "1"); }, []);
+  useEffect(() => { try{setLoginIntentAlreadyShown(window.sessionStorage.getItem("dfl_login_intent_shown") === "1");}catch{/* session storage is optional */} }, []);
   useEffect(() => { let alive=true;void getCommercialSettings().then(value=>{if(alive)setCommercial(value)}).catch(()=>{});return()=>{alive=false}; }, []);
   // V85 R4: preparo puro, sem alterar o carrinho ao abrir o modal.
   // A atualizacao so acontece apos o cliente conferir e confirmar.
@@ -71,7 +74,7 @@ export function CartModal() {
       const addonsId = selectedAddons.map((addon) => addon.id).sort().join("-");
       const observation = (item.observation ?? "").trim();
       const source = item.upsellSourceId ? byId.get(item.upsellSourceId) : undefined;
-      const validUpsell = Boolean(source && source.upsellProductId === product.id &&
+      const validUpsell = Boolean(source && source.disponivel !== false && source.upsellProductId === product.id &&
         source.upsellUnitPrice != null && source.upsellUnitPrice >= 0 && source.upsellUnitPrice < product.price);
       const basePrice = validUpsell ? Number(source!.upsellUnitPrice) : Number(product.price);
       const commercialKey = validUpsell ? `upsell:${source!.id}` : "regular";
@@ -82,16 +85,10 @@ export function CartModal() {
     });
     const compactedRaw = Array.from(next.reduce((map, item) => {
       const previous = map.get(item.cartId);
-      map.set(item.cartId, previous ? { ...item, quantity: previous.quantity + item.quantity } : item);
+      map.set(item.cartId, previous ? { ...item, quantity: Math.min(30,previous.quantity + item.quantity) } : item);
       return map;
     }, new Map<string, (typeof next)[number]>()).values());
-    const compacted = compactedRaw.flatMap((item) => {
-      if (!item.upsellSourceId) return [item];
-      const entitlement = compactedRaw.filter((other) => other.id === item.upsellSourceId && !other.upsellSourceId)
-        .reduce((sum, other) => sum + other.quantity, 0);
-      if (entitlement <= 0) return [];
-      return [{ ...item, quantity: Math.min(item.quantity, entitlement) }];
-    });
+    const compacted = allocateUpsellLines(compactedRaw);
     const signature = (entries: typeof items) => JSON.stringify(entries.map((item) => ({
       id: item.id, cartId: item.cartId, name: item.name, quantity: item.quantity, price: item.price,
       upsellSourceId: item.upsellSourceId ?? "", observation: item.observation ?? "",
@@ -118,12 +115,9 @@ export function CartModal() {
   const freeDeliveryMissing = freeDeliveryTarget === null ? 0 : Math.max(0, freeDeliveryTarget - total);
   const freeDeliveryProgress = freeDeliveryTarget && freeDeliveryTarget > 0 ? Math.min(100, (total / freeDeliveryTarget) * 100) : 100;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const productSavings = useMemo(() => items.reduce((sum, item) => {
-    const current = catalogIndex.get(item.id);
-    return current && typeof current.oldPrice === "number" && current.oldPrice > current.price
-      ? sum + (current.oldPrice - current.price) * item.quantity : sum;
-  }, 0), [items, products, catalogIndex]);
-  const suggestions = useMemo(() => selectSmartCartSuggestions(items, products, 3), [items, products]);
+  const catalogConfirmed=!catalogLoading&&!catalogError&&catalogSource==="hybrid";
+  const productSavings=useMemo(()=>confirmedCartSavings(items,catalogIndex,catalogConfirmed&&!reconciliation),[items,catalogIndex,catalogConfirmed,reconciliation]);
+  const suggestions=useMemo(()=>catalogConfirmed&&!reconciliation?selectSmartCartSuggestions(items,products,3):[],[items,products,catalogConfirmed,reconciliation]);
 
   const handleRemoveItem = (cartId: string) => {
     const removed = items.find((item) => item.cartId === cartId);
@@ -136,12 +130,12 @@ export function CartModal() {
     const item=items.find(current=>current.cartId===cartId);
     if(!item) return;
     if(item.quantity >= 30){
-      showCartToast({title:"Limite de unidades",message:"Cada produto permite até 30 unidades por linha.",kind:"restore"});
+      showCartToast({title:"Limite de unidades",message:"Cada produto permite até 30 unidades por linha.",kind:"warning"});
       haptic("step"); return;
     }
     if(item.upsellSourceId){
       if(remainingUpsellUnits(items, item.upsellSourceId, item.id)<=0){
-        showCartToast({title:"Limite da oferta atingido",message:"Cada unidade do produto principal libera uma unidade neste preço especial.",kind:"restore"});
+        showCartToast({title:"Limite da oferta atingido",message:"Cada unidade do produto principal libera uma unidade neste preço especial.",kind:"warning"});
         haptic("step"); return;
       }
     }
@@ -162,7 +156,7 @@ export function CartModal() {
       onAction: () => {
         const state = useCartStore.getState();
         if (!canRestoreClearedCart(state.items, snapshot)) {
-          showCartToast({ title: "Seu carrinho já mudou", message: "Não restauramos a lista antiga para preservar os itens atuais.", kind: "restore" });
+          showCartToast({ title: "Seu carrinho já mudou", message: "Não restauramos a lista antiga para preservar os itens atuais.", kind: "warning" });
           return;
         }
         state.replaceItems(snapshot);
@@ -178,8 +172,10 @@ export function CartModal() {
         openModal("product-details",suggestion.product);
         setCatalogNotice("Este item exige escolha de adicionais. Personalize antes de incluir.");return;
       }
-      if(remainingUpsellUnits(items, suggestion.upsellSourceId, suggestion.product.id)<=0){showCartToast({title:"Oferta já aproveitada",message:"A quantidade promocional acompanha a quantidade do combo.",kind:"restore"});return;}
+      if(remainingUpsellUnits(items, suggestion.upsellSourceId, suggestion.product.id)<=0){showCartToast({title:"Oferta já aproveitada",message:"A quantidade promocional acompanha a quantidade do combo.",kind:"warning"});return;}
+      const before=useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
       useCartStore.getState().addItem(suggestion.product,1,[],"",{upsellSourceId:suggestion.upsellSourceId,unitPrice:suggestion.explicitUnitPrice});
+      if(useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)<=before){showCartToast({title:"Limite do carrinho atingido",kind:"warning"});return;}
       haptic("add"); showCartToast({title:suggestion.product.name+" adicionado",message:"Preço especial de "+money(suggestion.explicitUnitPrice)+" aplicado.",kind:"add"}); return;
     }
     haptic("step");
@@ -227,15 +223,15 @@ export function CartModal() {
         {shopStatus.confirmed!==false&&!shopStatus.isOpen&&shopStatus.mode==="auto"&&<div className={styles.catalogNotice} role="status">Pedidos imediatos fechados agora. Você pode consultar horários de agendamento ao continuar.</div>}
         {shopStatus.mode==="test_open"&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Seu carrinho está salvo.</div>}
         {!comboDraftSafety.safe && <div className={styles.catalogNotice} role="alert">Personalização individual de combo ainda não habilitada para compras. Seus outros itens foram preservados; remova apenas o item experimental para continuar.</div>}
-        {catalogNotice && <div className={styles.catalogNotice} role="status">{catalogNotice}<button type="button" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}>×</button></div>}
-        {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status">Não conseguimos conferir o cardápio atualizado agora. Seu carrinho foi mantido intacto; preços e disponibilidade serão conferidos ao finalizar.</div>}
+        {catalogNotice && <div className={styles.catalogNotice} role="status"><span>{catalogNotice}</span><DflButton variant="icon" surface="light" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}><X size={18} aria-hidden="true"/></DflButton></div>}
+        {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status"><span>{catalogRefreshing?"Atualizando cardápio…":"Não conseguimos conferir o cardápio atualizado agora."} Seu carrinho foi mantido intacto; preços e disponibilidade serão conferidos ao finalizar.</span><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={()=>void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {reconciliation && <section className={styles.cartReview} role="status" aria-label="Revisar mudanças do carrinho">
           <div><strong>Seu cardápio mudou</strong><p>Encontramos diferenças de preço, adicionais ou disponibilidade. Nada foi removido do seu carrinho: confira antes de atualizar.</p>
             {reconciliation.removedNames.length > 0 && <small>Itens indisponíveis ou quantidade ajustada: {reconciliation.removedNames.slice(0, 4).join(", ")}{reconciliation.removedNames.length > 4 ? " e outros" : ""}.</small>}</div>
-          <button type="button" onClick={applyCatalogReview}>Conferi, atualizar meu pedido</button>
+          <div className={styles.reviewTotals}><div><span>Subtotal atual</span><strong>{money(total)}</strong></div><div><span>Subtotal após revisão</span><strong>{money(reconciliation.next.reduce((sum,item)=>sum+item.price*item.quantity,0))}</strong></div></div><details className={styles.reviewDetails}><summary>Conferir itens após atualização</summary>{reconciliation.next.length?<ul>{reconciliation.next.map(item=><li key={item.cartId}><span>{item.quantity} × {item.name}{item.selectedAddons.length>0&&<small>+ {item.selectedAddons.map(a=>a.name).join(", ")}</small>}</span><b>{money(item.price*item.quantity)}</b></li>)}</ul>:<p>Nenhum item continua disponível nesta revisão.</p>}</details><DflButton variant="primary" surface="light" onClick={applyCatalogReview}>Conferi, atualizar meu pedido</DflButton>
         </section>}
         {items.length === 0 ? (
-          <div className={styles.empty}><ShoppingCart size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Seu carrinho está vazio</strong><p>Escolha seus favoritos e volte aqui para finalizar.</p><button type="button" onClick={closeModal}>Explorar cardápio</button></div>
+          <div className={styles.empty}><ShoppingCart size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Seu carrinho está vazio</strong><p>Escolha seus favoritos e volte aqui para finalizar.</p><DflButton variant="primary" surface="light" onClick={closeModal}>Explorar cardápio</DflButton></div>
         ) : <>
           <div className={styles.items}>{items.map((item) => <article className={styles.item} key={item.cartId}>
             <div className={styles.itemMedia}>{item.image ? <CatalogImage src={item.image} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
@@ -243,15 +239,15 @@ export function CartModal() {
             <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={16} aria-hidden="true"/><span>Remover</span></button></div>
           </article>)}</div>
 
-          {shopStatus.mode!=="platforms_pickup_only" && freeDeliveryTarget !== null && <section className={styles.freeDeliveryProgress} data-earned={freeDeliveryMissing <= 0}><div className={styles.freeDeliveryCopy}><span>{freeDeliveryMissing <= 0 ? "META PARA ENTREGA GRÁTIS ALCANÇADA" : "CAMINHO PARA ENTREGA GRÁTIS"}</span><strong>{freeDeliveryMissing <= 0 ? "Você bateu a meta" : `Faltam ${money(freeDeliveryMissing)}`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{ width: `${freeDeliveryProgress}%` }} /></div><small>{freeDeliveryMissing <= 0 ? "Condição sujeita à confirmação do bairro: confira o valor final no checkout." : `Complete o carrinho até ${money(freeDeliveryTarget)}.`}</small></section>}
-          {catalogSource === "hybrid" && invalidSelections.length > 0 && <div className={styles.catalogNotice} role="alert">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Seu carrinho foi preservado.</div>}<CartPromotionInsight />{productSavings > 0 && <div className={styles.savings}><span>Você economizou nos produtos</span><strong>{money(productSavings)}</strong></div>}<div className={styles.summary}><div><span>Subtotal</span><strong>{money(total)}</strong></div><small>{shopStatus.mode==="platforms_pickup_only"?"Retirada no balcão, sem taxa de entrega.":"Entrega, descontos e forma de pagamento são confirmados na próxima etapa."}</small><button className={styles.checkout} type="button" onClick={handleFinish} disabled={!comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0) || checkingOperation}>{reconciliation ? "Revise as mudanças acima" : checkingOperation ? "Conferindo funcionamento…" : shopStatus.mode==="platforms_pickup_only" ? "Continuar para retirada" : "Continuar para finalizar"}</button><button className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</button>{clearArmed && <button className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</button>}</div>
-          {!currentUser && !loginIntentAlreadyShown ? <div className={styles.loginCard}><strong>Quer agilizar os próximos pedidos?</strong><p>Entrar com Google é opcional: salva seu histórico e seus dados entre dispositivos. Você também pode finalizar como convidado.</p><button type="button" onClick={() => openModal("login", { returnTo: "cart" })}>Entrar com Google</button><button type="button" className={styles.guestContinue} onClick={() => {
+          {shopStatus.mode!=="platforms_pickup_only" && freeDeliveryTarget !== null && <section className={styles.freeDeliveryProgress} data-earned={freeDeliveryMissing <= 0}><div className={styles.freeDeliveryCopy}><span>{freeDeliveryMissing <= 0 ? "META PARA ENTREGA GRÁTIS ALCANÇADA" : "CAMINHO PARA ENTREGA GRÁTIS"}</span><strong>{freeDeliveryMissing <= 0 ? "Você bateu a meta" : `Faltam ${money(freeDeliveryMissing)}`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{ width: `${freeDeliveryProgress}%` }} /></div><small>{freeDeliveryMissing <= 0 ? "Confira se o seu endereço tem direito à entrega grátis." : `Complete o carrinho até ${money(freeDeliveryTarget)}.`}</small></section>}
+          {catalogSource === "hybrid" && invalidSelections.length > 0 && <div className={styles.catalogNotice} role="alert">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Seu carrinho foi preservado.</div>}{!reconciliation&&catalogConfirmed&&<CartPromotionInsight />}{productSavings > 0 && <div className={styles.savings}><span>Você economizou nos produtos</span><strong>{money(productSavings)}</strong></div>}<div className={styles.summary}><div><span>Subtotal</span><strong>{money(total)}</strong></div><small>{shopStatus.mode==="platforms_pickup_only"?"Retirada no balcão, sem taxa de entrega.":"Entrega, descontos e forma de pagamento são confirmados na próxima etapa."}</small><DflButton variant="primary" surface="light" className={styles.checkout} data-dfl-theme-primary="true" type="button" onClick={handleFinish} disabled={!comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0) || checkingOperation}>{reconciliation ? "Revise as mudanças acima" : checkingOperation ? "Conferindo funcionamento…" : shopStatus.mode==="platforms_pickup_only" ? "Continuar para retirada" : "Continuar para finalizar"}</DflButton><DflButton variant="danger" surface="light" className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</DflButton>{clearArmed && <DflButton variant="secondary" surface="light" className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</DflButton>}</div>
+          {!currentUser && !loginIntentAlreadyShown ? <div className={styles.loginCard}><strong>Quer agilizar os próximos pedidos?</strong><p>Entrar com Google é opcional: salva seu histórico e seus dados entre dispositivos. Você também pode finalizar como convidado.</p><DflButton variant="primary" onClick={() => openModal("login", { returnTo: "cart" })}><GoogleMark/> Entrar com Google</DflButton><button type="button" className={styles.guestContinue} onClick={() => {
             // DFL-R100-FINAL-POLISH: dispensar convite sem bloquear pedido de convidado.
             setLoginIntentAlreadyShown(true);
             try { window.sessionStorage.setItem("dfl_login_intent_shown", "1"); } catch { /* sem armazenamento */ }
-          }}>Agora não</button></div> : currentUser ? <button className={styles.progress} type="button" onClick={() => openModal("rewards")}><div><strong>Seu histórico na casa</strong><span>{orderStats.loading ? "..." : `${orderStats.completed} concluído${orderStats.completed === 1 ? "" : "s"}`}</span></div><small>{orderStats.active > 0 ? `${orderStats.active} pedido${orderStats.active === 1 ? "" : "s"} em andamento. ` : ""}A fidelidade será baseada em pedidos realmente concluídos.</small></button> : null}
+          }}>Agora não</button></div> : currentUser ? <button className={styles.progress} type="button" onClick={() => openModal("rewards")}><div><strong>Seu histórico na casa</strong><span>{orderStats.loading ? "Consultando…" : orderStats.error||!orderStats.initialized?"A confirmar":`${orderStats.completed} concluído${orderStats.completed === 1 ? "" : "s"}`}</span></div><small>{orderStats.active > 0 ? `${orderStats.active} pedido${orderStats.active === 1 ? "" : "s"} em andamento. ` : ""}Acompanhe seus benefícios.</small></button> : null}
 
-          {suggestions.length > 0 && <section className={styles.smartSuggestions} aria-label="Sugestões para o pedido"><div className={styles.smartHead}><strong>Seu pedido, um pouco mais esperto</strong><span>Sugestões baseadas no que já está no carrinho.</span></div><div className={styles.smartList}>{suggestions.map((suggestion) => <button type="button" className={styles.smartCard} key={`${suggestion.kind}-${suggestion.product.id}`} onClick={() => handleSmartSuggestion(suggestion)}><CatalogImage src={suggestion.product.image} alt="" sizes="96px" quality={68} /><span className={styles.smartCopy}><small>{suggestion.eyebrow}</small><b>{suggestion.title}</b><em>{suggestion.description}</em>{suggestion.saving && suggestion.saving > 0 ? <strong>{suggestion.kind==="upsell" ? "Você economiza " : "Economia calculada de "}{money(suggestion.saving)}</strong> : null}</span><span className={styles.smartPrice}>{suggestion.kind==="upsell"&&suggestion.explicitUnitPrice!=null?<><del>{money(suggestion.product.price)}</del>{money(suggestion.explicitUnitPrice)}</>:money(suggestion.product.price)}<i>{suggestion.kind==="upsell"?"Adicionar agora +":"Ver opção ›"}</i></span></button>)}</div></section>}
+          {suggestions.length > 0 && <section className={styles.smartSuggestions} aria-label="Sugestões para o pedido"><div className={styles.smartHead}><strong>Que tal complementar seu pedido?</strong><span>Sugestões baseadas no que já está no carrinho.</span></div><div className={styles.smartList}>{suggestions.map((suggestion) => <button type="button" className={styles.smartCard} key={`${suggestion.kind}-${suggestion.product.id}`} onClick={() => handleSmartSuggestion(suggestion)}><CatalogImage src={suggestion.product.image} alt="" sizes="96px" quality={68} /><span className={styles.smartCopy}><small>{suggestion.eyebrow}</small><b>{suggestion.title}</b><em>{suggestion.description}</em>{suggestion.saving && suggestion.saving > 0 ? <strong>{suggestion.kind==="upsell" ? "Você economiza " : "Economia se substituir: "}{money(suggestion.saving)}</strong> : null}</span><span className={styles.smartPrice}>{suggestion.kind==="upsell"&&suggestion.explicitUnitPrice!=null?<><del>{money(suggestion.product.price)}</del>{money(suggestion.explicitUnitPrice)}</>:money(suggestion.product.price)}<i>{suggestion.kind==="upsell"?"Adicionar agora +":"Ver opção ›"}</i></span></button>)}</div></section>}
 
         </>}
       </div>

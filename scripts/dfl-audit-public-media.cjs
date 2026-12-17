@@ -16,7 +16,8 @@ async function fetchAsset(url,entry){
  const started=performance.now();
  try{
   const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)});
-  const headers={cache:response.headers.get('cache-control'),vercel:response.headers.get('x-vercel-cache'),cloudflare:response.headers.get('cf-cache-status'),age:response.headers.get('age'),mime:response.headers.get('content-type')};
+  const headers={cache:response.headers.get('cache-control'),vercel:response.headers.get('x-vercel-cache'),cloudflare:response.headers.get('cf-cache-status'),age:response.headers.get('age'),mime:response.headers.get('content-type'),setCookie:response.headers.has('set-cookie')};
+  const ttfbMs=Math.round(performance.now()-started);
   if(!response.ok){
    // Bounded diagnostics only; never persist arbitrary remote body contents.
    const robots=response.headers.get('x-robots-tag'),referrer=response.headers.get('referrer-policy');
@@ -28,7 +29,7 @@ async function fetchAsset(url,entry){
   }
   const bytes=await bounded(response,640*1024);
   const verified=headers.mime?.split(';')[0]==='image/webp'&&bytes.length===entry.bytes&&crypto.createHash('sha256').update(bytes).digest('hex')===entry.sha256;
-  return {status:response.status,bytes:bytes.length,ms:Math.round(performance.now()-started),verified,...headers};
+  return {status:response.status,bytes:bytes.length,ms:Math.round(performance.now()-started),ttfbMs,verified,...headers};
  }catch(e){return {verified:false,error:e?.name==='TimeoutError'?'TIMEOUT':'NETWORK_OR_INVALID_RESPONSE',ms:Math.round(performance.now()-started)};}
 }
 async function main(){
@@ -46,10 +47,12 @@ async function main(){
  for(const {id,entry} of sample){
   const key='catalog/legacy-'+entry.sha256+'.webp';
   const [cdn,site,raw]=await Promise.all([fetchAsset(CDN+'/'+key,entry),fetchAsset(SITE+'/api/public/media/'+key,entry),fetchAsset(RAW+key,entry)]);
-  const warm=await fetchAsset(SITE+'/api/public/media/'+key,entry);
-  report.samples.push({id,cdn,site,raw,warm});
+  const [warm,cdnRepeat]=await Promise.all([fetchAsset(SITE+'/api/public/media/'+key,entry),fetchAsset(CDN+'/'+key,entry)]);
+  report.samples.push({id,cdn,site,raw,warm,cdnRepeat});
  }
- report.passed=sample.length===3&&eligible.length===active.length&&report.samples.every(x=>x.site.verified&&x.raw.verified&&x.cdn.verified&&x.warm.verified);
+ const verifiedEdge=report.samples.flatMap(row=>[row.cdn,row.cdnRepeat]).filter(row=>row.verified);
+ report.cacheObservation={scope:"single runner, same public asset twice; not a global hit ratio or Core Web Vitals",verifiedResponses:verifiedEdge.length,hit:verifiedEdge.filter(row=>row.cloudflare==="HIT").length,miss:verifiedEdge.filter(row=>row.cloudflare==="MISS").length,other:verifiedEdge.filter(row=>row.cloudflare&&row.cloudflare!=="HIT"&&row.cloudflare!=="MISS").length,unknown:verifiedEdge.filter(row=>!row.cloudflare).length,matchedAssetBytes:eligible.reduce((sum,row)=>sum+row.entry.bytes,0),sampledBytes:sample.reduce((sum,row)=>sum+row.entry.bytes,0)};
+ report.passed=sample.length===3&&eligible.length===active.length&&report.samples.every(x=>x.site.verified&&x.raw.verified&&x.cdn.verified&&x.warm.verified&&x.cdnRepeat.verified&&![x.site,x.cdn,x.warm,x.cdnRepeat].some(row=>row.setCookie));
  fs.mkdirSync('infrastructure-evidence',{recursive:true});fs.writeFileSync('infrastructure-evidence/public-media.json',JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
  if(!report.passed)process.exitCode=2;

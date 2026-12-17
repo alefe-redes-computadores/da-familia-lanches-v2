@@ -3,19 +3,25 @@ import {useEffect,useState,useSyncExternalStore} from "react";
 import {findCustomerRewardByCode,rewardIsExpired,type CustomerReward} from "@/lib/rewards";
 const KEY="dfl:retention-intent:v1",EVENT="dfl:retention-intent";
 const LINK_CODE=/^VOLTA-[A-F0-9]{12}$/;
-let fallback="";
+let fallback="",memoryAuthoritative=false,intentRevision=0;
+const pending=new Map<string,Promise<CustomerReward|null>>();
 export function parseRetentionIntent(value:unknown):string {
  return typeof value==="string"&&/^[A-Z0-9_-]{1,32}$/.test(value)?value:"";
 }
 export function readRetentionIntent(){
  if(typeof window==="undefined")return "";
- try{return parseRetentionIntent(window.sessionStorage.getItem(KEY))||fallback;}catch{return fallback;}
+ if(memoryAuthoritative)return fallback;
+ try{return parseRetentionIntent(window.sessionStorage.getItem(KEY));}catch{return fallback;}
 }
 export function setRetentionIntent(code:string){
  if(typeof window==="undefined")return;
  fallback=parseRetentionIntent(code);
- try{if(fallback)window.sessionStorage.setItem(KEY,fallback);else window.sessionStorage.removeItem(KEY);}catch{}
- window.dispatchEvent(new Event(EVENT));
+ try{if(fallback)window.sessionStorage.setItem(KEY,fallback);else window.sessionStorage.removeItem(KEY);memoryAuthoritative=false;}catch{memoryAuthoritative=true;}
+ retryRetentionIntent();
+}
+export function retryRetentionIntent(){
+ if(typeof window==="undefined")return;
+ intentRevision++;window.dispatchEvent(new Event(EVENT));
 }
 export function captureRetentionIntent(){
  if(typeof window==="undefined"||window.location.hostname==="admin.dafamilialanches.com.br"||window.location.pathname.startsWith("/admin")||!window.location.hash.startsWith("#beneficio="))return;
@@ -25,19 +31,26 @@ export function captureRetentionIntent(){
 }
 function subscribe(listener:()=>void){window.addEventListener(EVENT,listener);return()=>window.removeEventListener(EVENT,listener);}
 export function useRetentionIntent(){return useSyncExternalStore(subscribe,readRetentionIntent,()=> "");}
-type Result={uid:string;code:string;reward:CustomerReward|null;error:boolean};
+type Result={uid:string;code:string;revision:number;reward:CustomerReward|null;error:boolean};
+function readLinkedReward(uid:string,code:string,revision:number){
+ const key=JSON.stringify([uid,code,revision]),known=pending.get(key);
+ if(known)return known;
+ const request=Promise.resolve().then(()=>findCustomerRewardByCode(uid,code,true)).finally(()=>{if(pending.get(key)===request)pending.delete(key)});
+ pending.set(key,request);return request;
+}
 export function useLinkedReward(uid:string|undefined){
  const code=useRetentionIntent();
+ const revision=useSyncExternalStore(subscribe,()=>intentRevision,()=>0);
  const [result,setResult]=useState<Result|null>(null);
  useEffect(()=>{
-  if(!uid||!code)return;
+  if(!uid||!code){setResult(null);return;}
   let alive=true;
-  void findCustomerRewardByCode(uid,code,true).then(reward=>{
-   if(alive)setResult({uid,code,reward:reward&&(!LINK_CODE.test(code)||reward.campaignId==="retention")&&!reward.used&&!rewardIsExpired(reward)?reward:null,error:false});
-  }).catch(()=>{if(alive)setResult({uid,code,reward:null,error:true});});
+  void readLinkedReward(uid,code,revision).then(reward=>{
+   if(alive)setResult({uid,code,revision,reward:reward&&(!LINK_CODE.test(code)||reward.campaignId==="retention")&&!reward.used&&!rewardIsExpired(reward)?reward:null,error:false});
+  }).catch(()=>{if(alive)setResult({uid,code,revision,reward:null,error:true});});
   return()=>{alive=false;};
- },[uid,code]);
- const current=result?.uid===uid&&result?.code===code?result:null;
+ },[uid,code,revision]);
+ const current=result?.uid===uid&&result?.code===code&&result?.revision===revision?result:null;
  const reward=current?.reward&&!rewardIsExpired(current.reward)?current.reward:null;
- return {code,reward,loading:!!uid&&!!code&&!current,error:current?.error===true};
+ return {code,reward,loading:!!uid&&!!code&&!current,error:current?.error===true,retry:retryRetentionIntent};
 }

@@ -17,58 +17,65 @@ type State = {
   payload: PublicCatalogPayload | null;
   ready: boolean;
   error: string;
+  refreshing: boolean;
 };
 
 let state: State = {
   payload: null,
   ready: false,
   error: "",
+  refreshing: false,
 };
 
 let inflight: Promise<State> | null = null;
 let recoveryFailures = 0;
+let revision=0;
+const REQUEST_TIMEOUT_MS=12_000;
 const listeners = new Set<(value: State) => void>();
 
 const emit = () => listeners.forEach((listener) => listener(state));
 
 async function load(force = false): Promise<State> {
-  if (state.ready && !force) return state;
   if (inflight) return inflight;
-
-  inflight = fetch("/api/public/catalog", {
+  if (state.ready && !force) return state;
+  const requestedRevision=revision;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
+  const request=Promise.resolve().then(()=>fetch("/api/public/catalog", {
     headers: { Accept: "application/json" },
     cache: force ? "no-store" : "default",
-  })
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`catalog_http_${response.status}`);
-      const payload = await response.json() as PublicCatalogPayload;
-      if (!payload || !Array.isArray(payload.products) || !Array.isArray(payload.addons) || !Array.isArray(payload.categories)) {
-        throw new Error("catalog_payload_invalid");
-      }
-      return payload;
-    })
-    .then((payload) => {
-      recoveryFailures = 0;
-      state = { payload, ready: true, error: "" };
-      emit();
-      return state;
-    })
-    .catch((error) => {
-      console.warn("[catalog] API pública indisponível; fallback local.", error);
-      recoveryFailures = Math.min(recoveryFailures + 1, 4);
-      state = {
-        payload: state.payload,
-        ready: true,
-        error: "Não foi possível atualizar o cardápio agora.",
-      };
-      emit();
-      return state;
-    })
-    .finally(() => {
-      inflight = null;
-    });
-
-  return inflight;
+    signal:controller.signal,
+  })).then(async (response) => {
+    if (!response.ok) throw new Error(`catalog_http_${response.status}`);
+    const payload = await response.json() as PublicCatalogPayload;
+    if (!payload || payload.degraded===true || !Array.isArray(payload.products) || !Array.isArray(payload.addons) || !Array.isArray(payload.categories)) {
+      throw new Error("catalog_payload_invalid");
+    }
+    return payload;
+  }).then(payload=>{
+    // A GET started before an acknowledged mutation cannot overwrite it.
+    if(requestedRevision!==revision)return state;
+    recoveryFailures=0;
+    state={payload,ready:true,error:"",refreshing:false};
+    emit();
+    return state;
+  }).catch(()=>{
+    if(requestedRevision!==revision)return state;
+    recoveryFailures=Math.min(recoveryFailures+1,4);
+    state={payload: state.payload,ready:true,error:"Não foi possível atualizar o cardápio agora.",refreshing:false};
+    emit();
+    return state;
+  }).finally(()=>{
+    clearTimeout(timer);
+    if(inflight===request){
+      inflight=null;
+      if(state.refreshing){state={...state,refreshing:false};emit();}
+    }
+  });
+  inflight=request;
+  state={...state,refreshing:true};
+  emit();
+  return request;
 }
 
 // Sem polling: tenta recuperar somente em online/retorno de aba e se houve erro.
@@ -121,14 +128,23 @@ export function patchPublicCatalogProduct(id: string, data: Record<string, unkno
   const record = { id, data: { ...previous, ...data, id } };
   const products = [...current];
   if (index >= 0) products[index] = record; else products.push(record);
-  state = { ...state, payload: { ...payload, products }, ready: true, error: "" };
+  revision++;
+  state = { ...state, payload: { ...payload, products }, ready: true };
   emit();
   return true;
 }
 
 export function reloadPublicCatalog() {
-  // Preserve o catálogo em tela ao revalidar; use loading apenas na primeira visita.
-  state = { ...state, ready: state.payload !== null, error: "" };
-  emit();
+  // Preserve previous error and content until a confirmed replacement arrives.
   return load(true);
+}
+
+/** After a confirmed admin mutation, a previously issued GET is no longer
+ * authoritative. Await it, then coalesce the replacement read; no parallel scan. */
+export function reloadPublicCatalogAfterMutation(){
+  revision++;
+  state={...state,error:state.error||"O cardápio precisa de atualização."};
+  const pending=inflight;
+  emit();
+  return pending?pending.then(()=>load(true)):load(true);
 }

@@ -3,20 +3,22 @@ import {createHash,randomUUID} from "node:crypto";
 import {FieldValue} from "firebase-admin/firestore";
 import {sendNotification} from "web-push";
 import {adminDb} from "@/lib/integration/server/admin";
-import {orderPushState,parseSubscription,pushConfig,subscriptionExpiry,validOrderId,type CustomerSubscription} from "./policy";
+import {orderPushState,orderPushEvent,deliveryPushEnabled,parseSubscription,pushConfig,subscriptionExpiry,validOrderId,type CustomerSubscription,type CustomerPushEvent} from "./policy";
 const orders=adminDb.collection("customer_push_orders_v1");
 const devices=adminDb.collection("customer_push_devices_v1");
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 const refFor=(id:string)=>orders.doc(hash("order:"+id));
+// Legacy records are pickup-only; unknown event values never dispatch.
+const recordedEvent=(d:Record<string,unknown>|undefined):CustomerPushEvent|null=>d?.eventKind===undefined?"ready":d.eventKind==="ready"||d.eventKind==="dispatched"?d.eventKind:null;
 const clean={subscription:FieldValue.delete(),nextCheckAt:FieldValue.delete(),deviceId:FieldValue.delete(),claimedAt:FieldValue.delete(),claim:FieldValue.delete()};
 export async function customerPushInfo(id:string,uid:string,pilotAuthorized=false,deviceFingerprint?:string){
  const [order,record]=await Promise.all([adminDb.doc("Pedidos/"+id).get(),refFor(id).get()]);
  const value=order.data();
- if(!value||value.userId!==uid||value.tipoEntrega!=="pickup")return null;
+ const eventKind=orderPushEvent(value,uid,deliveryPushEnabled(process.env));if(!eventKind)return null;
  const data=record.data(),cfg=pushConfig(process.env);
- const enabled=data?.uid===uid&&data?.state==="pending"&&data.expiresAt>Date.now();
+ const enabled=data?.uid===uid&&recordedEvent(data)===eventKind&&data?.state==="pending"&&data.expiresAt>Date.now();
  const authorized=Boolean(cfg&&(!cfg.pilotOnly||pilotAuthorized));
- const available=authorized&&orderPushState(value,uid)==="waiting"&&!["claimed","accepted","uncertain"].includes(String(data?.state));
+ const available=authorized&&orderPushState(value,uid,eventKind)==="waiting"&&!["claimed","accepted","uncertain"].includes(String(data?.state));
  let deviceLinked=false;
  if(enabled&&deviceFingerprint&&/^[a-f0-9]{64}$/.test(deviceFingerprint)&&data?.deviceId===deviceFingerprint){
   const owner=(await devices.doc(deviceFingerprint).get()).data();
@@ -29,11 +31,11 @@ export async function enableCustomerPush(id:string,uid:string,subscription:Custo
  const deviceId=hash(subscription.endpoint),ref=refFor(id),device=devices.doc(deviceId),now=Date.now();
  return adminDb.runTransaction(async tx=>{
   const [order,current,owner]=await Promise.all([tx.get(adminDb.doc("Pedidos/"+id)),tx.get(ref),tx.get(device)]);
-  const value=order.data(),previous=current.data();
-  if(!value||orderPushState(value,uid)!=="waiting"||(previous&&["claimed","accepted","uncertain"].includes(previous.state)))return false;
+  const value=order.data(),previous=current.data(),eventKind=orderPushEvent(value,uid,deliveryPushEnabled(process.env));
+  if(!value||!eventKind||orderPushState(value,uid,eventKind)!=="waiting"||(previous&&["claimed","accepted","uncertain"].includes(previous.state)))return false;
   const generation=owner.data()?.uid===uid&&typeof owner.data()?.generation==="string"?owner.data()!.generation:randomUUID();
   tx.set(device,{uid,generation,updatedAt:now});
-  tx.set(ref,{orderId:id,uid,deviceId,generation,subscription,pilot:cfg.pilotOnly,state:"pending",consentedAt:now,expiresAt:subscriptionExpiry(value,now),nextCheckAt:now});
+  tx.set(ref,{orderId:id,uid,deviceId,generation,subscription,eventKind,pilot:cfg.pilotOnly,state:"pending",consentedAt:now,expiresAt:subscriptionExpiry(value,now),nextCheckAt:now});
   return true;
  });
 }
@@ -55,7 +57,9 @@ export async function notifyCustomerPickupReady(id:string){
   if(cfg.pilotOnly&&d.pilot!==true){tx.update(ref,{nextCheckAt:now+3600000});return null;}
   if(!d.deviceId||!Number.isFinite(d.expiresAt)||d.expiresAt<=now){tx.update(ref,{...clean,state:"expired",finishedAt:now});return null;}
   const [order,owner]=await Promise.all([tx.get(adminDb.doc("Pedidos/"+id)),tx.get(devices.doc(d.deviceId))]);
-  const state=orderPushState(order.data(),d.uid);
+  const eventKind=recordedEvent(d);
+  if(eventKind==="dispatched"&&!deliveryPushEnabled(process.env)){tx.update(ref,{...clean,state:"suppressed",finishedAt:now});return null;}
+  const state=eventKind?orderPushState(order.data(),d.uid,eventKind):"invalid";
   if(owner.data()?.uid!==d.uid||owner.data()?.generation!==d.generation||!parseSubscription(d.subscription)||state==="invalid"||state==="terminal"){tx.update(ref,{...clean,state:"suppressed",finishedAt:now});return null;}
   if(state!=="ready"){tx.update(ref,{nextCheckAt:now+120000});return null;}
   tx.update(ref,{state:"claimed",claim,claimedAt:now,nextCheckAt:FieldValue.delete()});return d;
@@ -64,12 +68,13 @@ export async function notifyCustomerPickupReady(id:string){
  let outcome="uncertain";
  try{
   // Re-read immediately before sending; a cancellation or device reassignment suppresses it.
+  const eventKind=recordedEvent(data);
   const [fresh,order,owner]=await Promise.all([ref.get(),adminDb.doc("Pedidos/"+id).get(),devices.doc(data.deviceId).get()]);
-  if(fresh.data()?.state!=="claimed"||fresh.data()?.claim!==claim||owner.data()?.uid!==data.uid||owner.data()?.generation!==data.generation||orderPushState(order.data(),data.uid)!=="ready")outcome="suppressed";
+  if(!eventKind||(eventKind==="dispatched"&&!deliveryPushEnabled(process.env))||fresh.data()?.state!=="claimed"||fresh.data()?.claim!==claim||recordedEvent(fresh.data())!==eventKind||owner.data()?.uid!==data.uid||owner.data()?.generation!==data.generation||orderPushState(order.data(),data.uid,eventKind)!=="ready")outcome="suppressed";
   else{
    const sub=parseSubscription(data.subscription);
    if(!sub)outcome="suppressed";
-   else{const result=await sendNotification(sub,JSON.stringify({channel:"dfl.customer.order",status:"ready",tag:hash("ready:"+id).slice(0,32)}),{TTL:300,urgency:"high",topic:hash("ready:"+id).slice(0,32),timeout:8000,vapidDetails:{subject:cfg.subject,publicKey:cfg.publicKey,privateKey:cfg.privateKey}});outcome=result.statusCode>=200&&result.statusCode<300?"accepted":"uncertain";}
+   else{const result=await sendNotification(sub,JSON.stringify({channel:"dfl.customer.order",status:eventKind,tag:hash(eventKind+":"+id).slice(0,32)}),{TTL:300,urgency:"high",topic:hash(eventKind+":"+id).slice(0,32),timeout:8000,vapidDetails:{subject:cfg.subject,publicKey:cfg.publicKey,privateKey:cfg.privateKey}});outcome=result.statusCode>=200&&result.statusCode<300?"accepted":"uncertain";}
   }
  }catch(error){const code=(error as {statusCode?:number})?.statusCode;outcome=code===404||code===410?"expired":"uncertain";}
  await adminDb.runTransaction(async tx=>{const snap=await tx.get(ref);if(snap.data()?.state==="claimed"&&snap.data()?.claim===claim)tx.update(ref,{...clean,state:outcome,finishedAt:Date.now()});});

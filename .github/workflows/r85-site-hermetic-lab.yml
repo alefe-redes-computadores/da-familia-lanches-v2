@@ -39,6 +39,8 @@ jobs:
           node scripts/test-customer-email-policy.cjs
           node scripts/test-dfl-checkout-notices.cjs
           node scripts/test-dfl-systemic-continuity.cjs
+          node scripts/test-cx-first-impression.cjs
+          node scripts/test-cx-catalog-authority.cjs
           node scripts/test-loyalty-frequency-launch.cjs
           node scripts/test-customer-push-policy.cjs
           node scripts/test-admin-index-isolation.cjs
@@ -79,13 +81,20 @@ jobs:
           "$RUNNER_TEMP/dfl-platform-browser/node_modules/.bin/playwright" install --with-deps chromium
           node scripts/test-site-platform-pickup-browser.cjs
           node scripts/test-christmas-platforms-browser.cjs
+          node scripts/test-cx-campaign-theme-browser.cjs
           node scripts/test-customer-experience-browser.cjs
+          node scripts/test-cx-assist-browser.cjs
           node scripts/test-dfl-email-visual-browser.cjs
           node scripts/test-dfl-checkout-notices-browser.cjs
+          node scripts/test-cx-thermal-browser.cjs
           node scripts/test-guardian-xxxviii-admin-browser.cjs
+          node scripts/test-cx-toast-browser.cjs
           node scripts/test-customer-pwa-browser.cjs
           node scripts/test-customer-reward-intent-browser.cjs
           node scripts/test-customer-owner-isolation-browser.cjs
+          node scripts/test-cx-rewards-modal-browser.cjs
+          node scripts/test-cx-order-continuity-browser.cjs
+          node scripts/test-cx-media-continuity-browser.cjs
           node scripts/test-dfl-contingency-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

@@ -6,7 +6,7 @@ import { parseTrackingLink } from '@/lib/tracking/client-link';
 import styles from './TrackingLinkEntry.module.css';
 
 /** Read-only entry for a previously authorized URL; never issues, stores or logs tokens. */
-export function TrackingLinkEntry() {
+export function TrackingLinkEntry({compact=false}:{compact?:boolean}={}) {
   const [available, setAvailable] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
@@ -40,7 +40,7 @@ export function TrackingLinkEntry() {
   const collapse = () => { setExpanded(false); setInput(''); setError(''); };
 
   return (
-    <section className={styles.panel} aria-label="Acesso protegido ao acompanhamento" data-expanded={expanded}>
+    <section className={styles.panel} aria-label="Acesso protegido ao acompanhamento" data-expanded={expanded} data-compact={compact}>
       <div className={styles.head}>
         <span className={styles.icon} aria-hidden="true"><LockKeyhole size={19} strokeWidth={1.9} /></span>
         <div className={styles.headCopy}>

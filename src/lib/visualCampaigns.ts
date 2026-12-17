@@ -1,6 +1,7 @@
 /** DFL R103 — Campanhas visuais. Nenhuma regra de precificação ou checkout aqui. */
 export type CampaignStatus = "draft" | "scheduled" | "active" | "paused";
 export type CampaignDestination = "offers" | "combos" | "menu" | "none" | "url";
+export type CampaignAppearance = "banner" | "details" | "theme";
 export type CampaignScope = "header" | "home" | "offers" | "catalog" | "checkout" | "footer";
 export type CampaignPalette = {
   background: string; surface: string; text: string; muted: string;
@@ -18,7 +19,7 @@ export type VisualCampaign = {
   id: string; name: string; publicName: string; slogan: string;
   headline: string; subtitle: string; bannerDesktop: string; bannerMobile: string;
   startsOn: string; endsOn: string; status: CampaignStatus; priority: number;
-  palette: CampaignPalette; scopes: CampaignScope[];
+  palette: CampaignPalette; scopes: CampaignScope[]; appearance?: CampaignAppearance;
   destination: CampaignDestination; destinationUrl: string; cta: string;
   offersTitle: string; badgeLabel: string; seoTitle: string; seoDescription: string;
   // O anúncio da promoção com preço só é mostrado quando coincide com o catálogo.
@@ -111,6 +112,16 @@ export function colorContrast(a:string,b:string):number {
   };
   const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
 }
+export function fullThemeContrast(p:CampaignPalette):boolean {
+ return [[p.background,p.text],[p.surface,p.text],[p.background,p.muted],[p.surface,p.muted],[p.button,p.buttonText],[p.badge,p.badgeText],[p.accent,p.accentText]].every(([a,b])=>colorContrast(a,b)>=4.5);
+}
+export function campaignAppearance(c:VisualCampaign|null):CampaignAppearance{return c?.appearance??"details";}
+export function campaignForDisplay(c:VisualCampaign|null):VisualCampaign|null {
+ if(!c)return null;
+ if(c.appearance==="banner")return {...c,scopes:["home"],offersTitle:"",offerProductIds:[],exclusiveShowcase:false,showcaseVariants:[]};
+ if(c.appearance==="theme")return {...c,scopes:SCOPE_OPTIONS.map(x=>x.key)};
+ return c;
+}
 export function validCampaignImage(value:unknown):boolean {
   if(value==="")return true;
   if(typeof value!=="string"||value.length>420)return false;
@@ -179,6 +190,9 @@ export function normalizeVisualCampaign(raw:unknown):VisualCampaign {
   const keys:(keyof CampaignPalette)[]=["background","surface","text","muted","accent","accentText","button","buttonText","badge","badgeText"];
   for(const key of keys){const v=color(palette[key]);if(!v)throw Error(`CAMPAIGN_COLOR_INVALID_${key}`);p[key]=v;}
   if(colorContrast(p.button,p.buttonText)<4.5||colorContrast(p.badge,p.badgeText)<4.5||colorContrast(p.background,p.text)<4.5)throw Error("CAMPAIGN_CONTRAST_INSUFFICIENT");
+  const appearance=r.appearance;
+  if(appearance!==undefined&&appearance!=="banner"&&appearance!=="details"&&appearance!=="theme")throw Error("CAMPAIGN_APPEARANCE_INVALID");
+  if(appearance==="theme"&&!fullThemeContrast(p))throw Error("CAMPAIGN_CONTRAST_INSUFFICIENT");
   const scopes=Array.isArray(r.scopes)?[...new Set(r.scopes.filter((v):v is CampaignScope=>typeof v==="string"&&SCOPE_OPTIONS.some(x=>x.key===v)))]:[];
   const priority=r.priority;
   if(typeof priority!=="number"||!Number.isInteger(priority)||priority<0||priority>999)throw Error("CAMPAIGN_PRIORITY_INVALID");
@@ -194,7 +208,7 @@ export function normalizeVisualCampaign(raw:unknown):VisualCampaign {
   const requiredOfferPrice=r.requiredOfferPrice===null||r.requiredOfferPrice===undefined?null:r.requiredOfferPrice;
   if(requiredOfferPrice!==null && (typeof requiredOfferPrice!=="number"||!Number.isFinite(requiredOfferPrice)||requiredOfferPrice<0||requiredOfferPrice>100000))throw Error("CAMPAIGN_OFFER_PRICE_INVALID");
   return {id,name,publicName,headline,slogan:text(r.slogan,160),subtitle:text(r.subtitle,240),
-    bannerDesktop,bannerMobile,startsOn,endsOn,status:status as CampaignStatus,priority,palette:p,scopes,
+    bannerDesktop,bannerMobile,startsOn,endsOn,status:status as CampaignStatus,priority,palette:p,scopes,...(appearance===undefined?{}:{appearance:appearance as CampaignAppearance}),
     destination:destination as CampaignDestination,destinationUrl:destination==="url"?destinationUrl:"",cta:text(r.cta,45),
     offersTitle:text(r.offersTitle,100),badgeLabel:text(r.badgeLabel,36),seoTitle:text(r.seoTitle,130),seoDescription:text(r.seoDescription,200),
     requiredOfferName,requiredOfferPrice:requiredOfferPrice as number|null,

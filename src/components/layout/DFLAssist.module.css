@@ -240,3 +240,40 @@
 .r77BundleParts li span{font-size:11px;line-height:1.5;color:#695843;overflow-wrap:anywhere}
 .r77BundleExtras{margin:6px 0;font-size:11px;line-height:1.45;color:#624b2e}
 .assistComposition .r90AssistComposition{display:block;font-size:10px;line-height:1.45;color:#7a6851;margin:6px 0}
+
+/* CX05: compact, single scroll surface; guide remains explicit. */
+.panel[data-tour=false]{max-height:min(76dvh,650px);gap:8px}.panel .header{z-index:3}.offers{gap:7px}.offerList li{box-shadow:none}.offerCopy .r91AssistDiscount{background:#eaf7e9;color:#225b39;border-radius:6px}.offerCopy .r94AssistProductType{font-size:10px}.offerQueryLabel{font-size:12px}.r88AssistHint{font-size:11px;line-height:1.35;margin:0}.assistMore>summary{min-height:44px}.panel .quickSearch button{min-height:44px}
+@media(max-height:560px){.panel[data-tour=false]{max-height:calc(100dvh - 16px - env(safe-area-inset-bottom,0px))}}
+
+/* CX cognition — compact contextual answer; no competing recommendation during support. */
+.contextAnswer{display:grid;gap:8px;padding:12px;border:1px solid #ded2b6;border-radius:12px;background:#fff;color:#231f18}.contextAnswer strong{font-size:15px}.contextAnswer p,.contextAnswer small{margin:0;line-height:1.5;font-size:13px;color:#514a3e}.contextAnswer small{background:#fff4d6;padding:8px;border-radius:7px}.contextAnswer button,.contextAnswer a{display:grid;place-items:center;min-height:44px;border:0;background:#ffca28;color:#201a0e;font-size:13px;font-weight:750;text-decoration:none;border-radius:9px;padding:8px}
+
+/* CX Assist: one contextual action, recognizable support shortcuts. */
+.offerSearchRow[data-help=true]{grid-template-columns:minmax(0,1fr)}.contextAnswer button,.contextAnswer a{min-height:44px}.quickSearch button{white-space:nowrap}
+
+/* CX: controls derived from the typed intent must not appear editable. */
+.queryFilterAuthority{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #decda8;border-radius:12px;background:#fffaf0;color:#534126;font-size:12px;line-height:1.4}.queryFilterAuthority span{flex:1 1 160px}.queryFilterAuthority button{min-height:44px}.offers :is(.peopleStepper,.budgetFilter,.r98BudgetPresets,.offerToggle) :disabled{opacity:.65;cursor:not-allowed}
+
+/* CX visual evidence: narrow viewport, predictable touch geometry and a single query editor. */
+.offerSearchRow .offerQueryField{position:relative;min-width:0;width:100%}
+.offerQueryField[data-has-query=true] .offerQuery{padding-right:48px}
+.offerQueryField .offerQuery::-webkit-search-cancel-button{display:none}
+.offerQueryField .offerQueryClear{position:absolute;right:1px;top:1px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;background:transparent;border:0;color:#554126}
+.offers .quickSearch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;padding:0}
+.offers .quickSearch button{width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:normal;line-height:1.25;padding:7px 5px}
+.offerList>li>button{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.offerList>li>button .offerButtonLabel{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+@media(max-width:340px){
+ .offers .offerSearchRow{grid-template-columns:minmax(0,1fr)}
+ .offers .offerSearchAction{width:100%;max-width:none}
+ .offers .offerList>li{grid-template-columns:49px minmax(0,1fr);align-items:start}
+ .offers .offerList>li>button{grid-column:2;width:100%;min-width:0;max-width:none;min-height:44px;align-self:stretch}
+}
+@media(min-width:430px){
+ .offers .offerList>li{grid-template-columns:58px minmax(0,1fr) 98px}
+ .offers .offerList>li>button{width:98px;min-width:98px;max-width:98px}
+}
+
+/* Keep the action a single text run, not two flex items competing for width. */
+.offers .offerList>li>button[data-dfl-action]{display:block;box-sizing:border-box;white-space:nowrap;overflow-wrap:normal;word-break:normal;line-height:1.3;padding:8px 5px;min-height:44px}
+.offers .offerList>li>button[data-dfl-action] .offerButtonLabel{white-space:nowrap;overflow-wrap:normal;word-break:normal}

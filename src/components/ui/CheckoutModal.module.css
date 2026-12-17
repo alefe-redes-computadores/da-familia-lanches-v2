@@ -962,3 +962,18 @@
 
 .checkoutPushChannel{grid-template-columns:40px minmax(0,1fr);align-items:start}.checkoutPushChannel .channelTitle{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.permissionLabel{font-size:11px;font-weight:700;color:#655d50}.permissionLabel[data-permission="granted"]{color:#276343}.checkoutPushChannel button{width:fit-content;min-height:44px;padding:8px 11px;margin-top:4px;border:1px solid #c9ac68;border-radius:9px;background:#fff9e8;color:#4a3815;font:inherit;font-size:12px;font-weight:700}.checkoutPushChannel button:disabled{opacity:.6}.checkoutPushChannel button:focus-visible{outline:3px solid #b18209;outline-offset:2px}
 @media(max-width:380px){.checkoutPushChannel{grid-template-columns:34px minmax(0,1fr)}}
+
+/* CX04 — compact preferences, one prominent commercial CTA; consent remains visible. */
+.body .r35NotificationChoice{padding:12px;gap:7px}
+.r35NotificationIntro{gap:3px;margin:0}.r35NotificationIntro>strong{font-size:15px}.r35NotificationIntro>p{font-size:12px}
+.r39NotificationSwitch,.checkoutPushChannel{min-height:54px;padding:8px 10px;grid-template-columns:34px minmax(0,1fr) auto;gap:8px}
+.r39NotificationSwitchCopy,.checkoutPushChannel>div{gap:2px}
+.r39NotificationSwitchCopy strong,.checkoutPushChannel strong{font-size:13px}
+.r39NotificationSwitchCopy small,.checkoutPushChannel small{font-size:11px;line-height:1.35}
+.r35NotificationConfirm,.r35NotificationWithout{background:#ffca28;color:#191713;border-color:#ffca28;font-size:15px;min-height:54px;padding:12px 13px}
+.r35NotificationConfirm b,.r35NotificationWithout b{color:#191713;font-size:16px}
+.r35NotificationConfirm small{color:#4b390a;font-size:11px}.r35NotificationFootnote{font-size:11px}
+
+/* ONE DESIGN: preserve the two-column total and full-width consent inside the shared action. */
+.r35NotificationActions :is(.r35NotificationConfirm,.r35NotificationWithout)[data-dfl-action]{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch;text-align:left;min-height:54px;font-size:15px;border-radius:10px}
+.r35NotificationActions .r35NotificationConfirm[data-dfl-action] small{grid-column:1/-1;font-size:11px;line-height:1.4;font-weight:500}

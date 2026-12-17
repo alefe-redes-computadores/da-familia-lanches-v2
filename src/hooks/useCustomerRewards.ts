@@ -70,17 +70,18 @@ async function loadConfig(force = false) {
     Date.now() - configFetchedAt < (configState.error ? 30_000 : CONFIG_TTL_MS);
 
   if (!force && fresh) return;
-  if (!force && configInflight) return configInflight;
+  if (configInflight) return configInflight;
 
-  configInflight = getDoc(
+  configState={...configState,loading:true};
+  configInflight = Promise.resolve().then(()=>getDoc(
     doc(
       db,
       REWARDS_CONFIG_COLLECTION,
       REWARDS_CONFIG_ID,
     ),
-  )
+  ))
     .then((snapshot) => {
-      if (snapshot.metadata.fromCache) throw Error("CONFIG_OFFLINE");
+      if (snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites) throw Error("CONFIG_OFFLINE");
       configState = {
         config: snapshot.exists()
           ? normalizeRewardsConfig(snapshot.data())
@@ -108,6 +109,7 @@ async function loadConfig(force = false) {
       configInflight = null;
     });
 
+  emitConfig();
   return configInflight;
 }
 
@@ -147,6 +149,8 @@ type RewardsEntry = {
   state: RewardsState;
   listeners: Set<(state: RewardsState) => void>;
   refs: number;
+  generation: number;
+  lastRetryAt: number;
   stop?: Unsubscribe;
   cleanupTimer?: ReturnType<typeof setTimeout>;
 };
@@ -168,6 +172,8 @@ function rewardsEntry(uid: string) {
     },
     listeners: new Set(),
     refs: 0,
+    generation:0,
+    lastRetryAt:0,
   };
 
   rewardEntries.set(uid, created);
@@ -185,54 +191,49 @@ function startRewards(
   current: RewardsEntry,
 ) {
   if (current.stop) return;
+  const generation=++current.generation;
+  if(!current.state.loading){
+    current.state={...current.state,error:"Conferindo seus benefícios novamente."};
+    emitRewards(current);
+  }
+  const fail=()=>{
+    if(generation!==current.generation)return;
+    current.state={...current.state,loading:false,error:"Não foi possível confirmar seus benefícios agora."};
+    emitRewards(current);
+  };
+  try{
+    current.stop=onSnapshot(
+      collection(db,"Usuarios",uid,"RecompensasRecebidas"),
+      {includeMetadataChanges:true},
+      snapshot=>{
+        if(generation!==current.generation)return;
+        if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){fail();return;}
+        try{
+          const rewards=snapshot.docs.map(document=>normalizeReward(document.id,document.data()));
+          if(rewards.some(reward=>!reward))throw Error("WALLET_INVALID_RECORD");
+          const valid=rewards.filter((reward):reward is CustomerReward=>Boolean(reward));
+          valid.sort((a,b)=>(b.earnedAt?.toMillis()??0)-(a.earnedAt?.toMillis()??0));
+          current.state={rewards:valid,loading:false,error:""};
+          emitRewards(current);
+        }catch{fail();}
+      },
+      ()=>{
+        if(generation!==current.generation)return;
+        current.stop=undefined;
+        fail();
+      },
+    );
+  }catch{current.stop=undefined;fail();}
+}
 
-  current.stop = onSnapshot(
-    collection(
-      db,
-      "Usuarios",
-      uid,
-      "RecompensasRecebidas",
-    ),
-    (snapshot) => {
-      const rewards = snapshot.docs
-        .map((document) =>
-          normalizeReward(
-            document.id,
-            document.data(),
-          ),
-        )
-        .filter(Boolean) as CustomerReward[];
-
-      rewards.sort(
-        (a, b) =>
-          (b.earnedAt?.toMillis() ?? 0) -
-          (a.earnedAt?.toMillis() ?? 0),
-      );
-
-      current.state = {
-        rewards,
-        loading: false,
-        error: "",
-      };
-
-      emitRewards(current);
-    },
-    (reason) => {
-      console.error(reason);
-
-      /*
-       * Também preservamos recompensas já conhecidas numa falha.
-       */
-      current.state = {
-        ...current.state,
-        loading: false,
-        error:
-          "Não foi possível carregar suas recompensas agora.",
-      };
-
-      emitRewards(current);
-    },
-  );
+function retryRewards(uid:string){
+  const current=rewardsEntry(uid);
+  if(!current.refs||current.state.loading||!current.state.error||Date.now()-current.lastRetryAt<1500)return;
+  current.lastRetryAt=Date.now();
+  current.generation++;
+  current.stop?.();
+  current.stop=undefined;
+  startRewards(uid,current);
 }
 
 function subscribeRewards(
@@ -261,6 +262,7 @@ function subscribeRewards(
     current.cleanupTimer = setTimeout(() => {
       if (current.refs > 0) return;
 
+      current.generation++;
       current.stop?.();
       current.stop = undefined;
       current.cleanupTimer = undefined;
@@ -320,6 +322,8 @@ export function useCustomerRewards() {
       );
 
     return {
+      retry:()=>{if(uid)retryRewards(uid);},
+      retryConfig:()=>{void loadConfig(true);},
       config: configSnapshot.config,
       rewards: rewardSnapshot.rewards,
       available,
@@ -336,5 +340,6 @@ export function useCustomerRewards() {
   }, [
     configSnapshot,
     rewardSnapshot,
+    uid,
   ]);
 }

@@ -1,30 +1,19 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DflButton } from "@/components/ui/DflButton";
+import { ModalBase } from "@/components/ui/ModalBase";
 import { useAuthStore } from "@/store/auth.store";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
 import {planOrderRepeat,repeatPlanDescription,cartSignature} from "@/lib/orderRepeatPlan";
-import { getOrderItems, normalizeText } from "@/lib/orderCompat";
+import { getOrderItems, formatHistoricalOrderTotal } from "@/lib/orderCompat";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { useLastCustomerOrder } from "@/hooks/useLastCustomerOrder";
 import { useCatalog } from "@/hooks/useCatalog";
 import { haptic } from "@/lib/haptics";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import styles from "./LastOrderCard.module.css";
-
-const money = (value: number) =>
-  Number(value || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-
-const normalize = (value: unknown) =>
-  String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
 
 export function LastOrderCard(){const user=useAuthStore(s=>s.currentUser);return <LastOrderScoped key={user?.uid??"guest"}/>}
 function LastOrderScoped() {
@@ -38,24 +27,30 @@ function LastOrderScoped() {
   const {
     activeOrders,
     loading: activeLoading,
+    activeStale,
   } = useCustomerOrders(user);
-  const { lastOrder: order, loading: lastOrderLoading } = useLastCustomerOrder(
+  const { lastOrder: order, loading: lastOrderLoading, error: lastOrderError } = useLastCustomerOrder(
     user,
-    !activeLoading && activeOrders.length === 0,
+    !activeLoading && activeOrders.length === 0 && !activeStale,
   );
 
-  const { products, addons } = useCatalog();
-  const catalogRef=useRef({products,addons});catalogRef.current={products,addons};
+  const { products, addons, source, loading:catalogLoading, error:catalogError, reload:reloadCatalog } = useCatalog();
+  const catalogReady=!catalogLoading&&!catalogError&&source==="hybrid";
+  const catalogRef=useRef({products,addons,catalogReady});catalogRef.current={products,addons,catalogReady};
+  const orderRef=useRef(order?.id);orderRef.current=order?.id;
+  const repeatAllowed=Boolean(order)&&!activeLoading&&!activeStale&&activeOrders.length===0;
+  const repeatAllowedRef=useRef(repeatAllowed);repeatAllowedRef.current=repeatAllowed;
+  useEffect(()=>{setRepeatConfirmation(null);setRepeatError("");},[order?.id,repeatAllowed]);
 
   const data = useMemo(() => {
     if (!order) return null;
 
     const compatibleItems = getOrderItems(order);
+    const byId=new Map(products.map(product=>[product.id,product]));
     const items = compatibleItems
       .map((item) => {
-        const product =
-          products.find((candidate) => candidate.id === item.id) ??
-          products.find((candidate) => normalizeText(candidate.name) === normalizeText(item.name));
+        // Historical thumbnail identity must never be inferred from a reused name.
+        const product = item.id ? byId.get(item.id) : undefined;
         return {
           name: item.name,
           image: String(product?.image ?? ""),
@@ -65,12 +60,7 @@ function LastOrderScoped() {
       .sort((a, b) => b.weight - a.weight)
       .slice(0, 3);
 
-    const total = Number(
-      order.total ??
-      order.valorTotal ??
-      order.totalPrice ??
-      0
-    );
+    const total = formatHistoricalOrderTotal(order);
 
     const pickup = order.tipoEntrega === "pickup";
 
@@ -127,6 +117,7 @@ function LastOrderScoped() {
   if (
     !user ||
     activeLoading ||
+    activeStale ||
     lastOrderLoading ||
     activeOrders.length > 0 ||
     !order ||
@@ -139,12 +130,14 @@ function LastOrderScoped() {
 
   const repeatLastOrder = () => {
     setRepeatError("");
+    if(!catalogReady){setRepeatError("Atualize o cardápio antes de repetir o pedido.");void reloadCatalog();return;}
     const plan=planOrderRepeat(order,products,addons);
     if(!plan.items.length){haptic("error");setRepeatError("Esse pedido usa itens que não estão disponíveis agora. Abra os detalhes para escolher novamente.");return;}
     const initialCart=cartSignature(useCartStore.getState().items);
     // V84 R1: explicit preview when content changed or replacing an existing cart.
     const proceed=()=>{
-      if(useAuthStore.getState().currentUser?.uid!==user.uid)return;
+      if(useAuthStore.getState().currentUser?.uid!==user.uid||orderRef.current!==order.id||!repeatAllowedRef.current)return;
+      if(!catalogRef.current.catalogReady){setRepeatError("O cardápio precisa de atualização. Seu carrinho foi preservado.");setRepeatConfirmation(null);return;}
       const latest=planOrderRepeat(order,catalogRef.current.products,catalogRef.current.addons);
       if(latest.signature!==plan.signature||cartSignature(useCartStore.getState().items)!==initialCart){setRepeatError("O cardápio ou o carrinho mudou. Toque em Pedir novamente para revisar.");setRepeatConfirmation(null);return;}
       replaceItems(latest.items);setRepeatConfirmation(null);haptic("restore");openModal("cart");
@@ -190,43 +183,34 @@ function LastOrderScoped() {
         </strong>
 
         <p>
-          {money(data.total)}
+          {data.total}
           {data.address
             ? ` · ${data.address}`
             : ""}
         </p>
-        {repeatError && <small className={styles.error}>{repeatError}</small>}
+        {lastOrderError&&<small className={styles.meta} role="status">Último pedido disponível. Histórico em atualização.</small>}
+        {repeatError && <small className={styles.error} role="alert">{repeatError}</small>}
       </div>
 
       <div className={styles.actions}>
-        <button
-          className={styles.primary}
-          type="button"
-          onClick={repeatLastOrder}
-        >
-          Pedir novamente
-        </button>
+        <DflButton variant="primary" surface="light" className={styles.primary} onClick={repeatLastOrder} disabled={catalogLoading}>
+          {catalogReady?"Pedir novamente":catalogLoading?"Atualizando cardápio…":"Atualizar cardápio"}
+        </DflButton>
 
-        <button
-          className={styles.secondary}
-          type="button"
-          onClick={() => openModal("orders", { orderId: order.id, tab: "history" })}
-        >
+        <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={() => openModal("orders", { orderId: order.id, tab: "history" })}>
           Ver detalhes
-        </button>
+        </DflButton>
       </div>
       {repeatConfirmation && (
-        <div className={styles.repeatBackdrop} onClick={() => setRepeatConfirmation(null)}>
-          <div className={styles.repeatDialog} role="dialog" aria-modal="true" aria-labelledby="dfl-repeat-title" aria-describedby="dfl-repeat-description" onClick={event => event.stopPropagation()}>
-            <span className={styles.repeatEyebrow}>CONFIRMAÇÃO DO PEDIDO</span>
-            <h2 id="dfl-repeat-title">Repetir pedido anterior?</h2>
-            <p id="dfl-repeat-description">{repeatConfirmation.message}</p>
+        <ModalBase title="Repetir pedido anterior?" initialFocus="[data-repeat-cancel]" onClose={()=>setRepeatConfirmation(null)}>
+          <div className={styles.repeatContent}>
+            <p>{repeatConfirmation.message}</p>
             <div className={styles.repeatActions}>
-              <button type="button" className={styles.repeatCancel} onClick={() => {setRepeatConfirmation(null);setRepeatError("Seu carrinho foi preservado.");}}>Manter meu carrinho</button>
-              <button type="button" className={styles.repeatApprove} onClick={repeatConfirmation.proceed}>Sim, revisar pedido</button>
+              <DflButton variant="secondary" surface="light" data-repeat-cancel="true" onClick={()=>{setRepeatConfirmation(null);setRepeatError("Seu carrinho foi preservado.");}}>Manter meu carrinho</DflButton>
+              <DflButton variant="primary" surface="light" onClick={repeatConfirmation.proceed}>Sim, revisar pedido</DflButton>
             </div>
           </div>
-        </div>
+        </ModalBase>
       )}
     </section>
   );

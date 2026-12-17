@@ -38,6 +38,7 @@ const fixtures={
  await notice.getByText(/monte e agende sua retirada/i).waitFor();
  assert.equal(await notice.getByRole('link').count(),0);assert.ok((await notice.boundingBox()).height<220);
  const rail=page.locator('#dfl-offers-products');assert.equal(await rail.locator(':scope > *').count(),6);
+ const offerCta=rail.locator('small[data-dfl-theme-primary]').first();await offerCta.waitFor();const cta=await offerCta.evaluate(el=>{const cs=getComputedStyle(el),lum=color=>{const v=color.match(/[0-9.]+/g).slice(0,3).map(Number).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};const a=lum(cs.color),b=lum(cs.backgroundColor);return {ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),height:el.getBoundingClientRect().height}});assert(cta.ratio>=4.5,'offer CTA contrast '+width);assert(cta.height>=44,'offer CTA geometry '+width);
  assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
  assert.equal(await page.locator('#promocoes h3').count(),2);
  const singleCard=page.locator('article[data-dfl-campaign-product="true"]').first();
@@ -67,9 +68,15 @@ const fixtures={
  await page.screenshot({path:'platform-browser-evidence/customer-home-'+width+'.png',fullPage:true});
  await page.getByRole('button',{name:'Ver oferta 6 de 6'}).click();
  await page.waitForFunction(()=>{const el=document.getElementById('dfl-offers-products');const r=el.lastElementChild.getBoundingClientRect(),b=el.getBoundingClientRect();return r.right<=b.right+2&&r.left>=b.left-2;});
- await page.getByRole('button',{name:'Ver todas as 6 ofertas'}).click();
+ await page.getByRole('button',{name:'Oferta anterior',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('[aria-label="Próxima oferta"]').disabled);
+ await page.getByRole('button',{name:'Próxima oferta',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[aria-label="Próxima oferta"]').disabled);
+ await page.getByRole('button',{name:'Ver todas (6)',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Mostrar menos',exact:true}).getAttribute('aria-expanded'),'true');
  assert.equal(await rail.locator(':scope > *').count(),6);assert.equal(await page.getByRole('button',{name:'Ver oferta 6 de 6'}).count(),0);
- await page.getByRole('button',{name:'Mostrar menos ofertas'}).click();
+ await page.getByRole('button',{name:'Mostrar menos',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Ver todas (6)',exact:true}).getAttribute('aria-expanded'),'false');
  await page.evaluate(()=>window.scrollTo(0,600));
  await page.locator('header[data-compact=true]').waitFor();
  const sticky=page.locator('header[data-compact=true]');const mark=sticky.getByText('DFL',{exact:true});await mark.waitFor();

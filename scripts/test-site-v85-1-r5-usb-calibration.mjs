@@ -10,6 +10,7 @@ const htmlExample = {id:"r5-calibration-1949", userName:"Cliente QA", tipoEntreg
 const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const mod={exports:{}};
 const sandbox={module:mod,exports:mod.exports,Intl,Date,String,Number,require(id){
+    if(id==="./integration/pixCustomerPolicy"){const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/integration/pixCustomerPolicy.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports});return m.exports;}
   if(id==="./adminOrderAddress")return {adminOrderAddress:(o)=>({full:o.deliverySnapshot?`${o.deliverySnapshot.street}, ${o.deliverySnapshot.number} — ${o.deliverySnapshot.district}`:""})};
   if(id==="./orderCompat")return {getOrderItems:o=>o.itens||[],paymentLabel:v=>String(v).toUpperCase(),orderDateToDate:v=>v?new Date(v):null};
   throw new Error(`Import inesperado: ${id}`);

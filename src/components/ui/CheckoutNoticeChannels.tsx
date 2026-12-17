@@ -4,7 +4,7 @@ import type {User} from "firebase/auth";
 import {Mail,Bell,BellOff,Check} from "lucide-react";
 import {auth} from "@/lib/firebase";
 import styles from "./CheckoutModal.module.css";
-type Cap={emailEligible:boolean;emailAvailable:boolean;pickupPushAvailable:boolean};
+type Cap={emailEligible:boolean;emailAvailable:boolean;pickupPushAvailable:boolean;deliveryPushAvailable?:boolean};
 type PermissionState="checking"|"unsupported"|"default"|"granted"|"denied";
 function devicePermission():PermissionState{
  if(typeof window==="undefined")return "checking";
@@ -32,11 +32,12 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
   return()=>{alive=false;controller.abort();window.clearTimeout(timer)}
  },[user,online]);
  const emailAllowed=eligible&&cap?.emailEligible!==false;
- const emailDetail=!user?"Entre na conta para receber a confirmação.":!emailAllowed?"Confirme o e-mail da sua conta.":!emailSelected?"Não enviar a confirmação deste pedido.":cap?.emailAvailable===false?"Envio indisponível no momento.":!cap?"Envio sujeito à disponibilidade.":"Resumo da compra no seu e-mail verificado.";
+ const emailDetail=!user?"Entre para receber o resumo.":!emailAllowed?"Confirme seu e-mail.":!emailSelected?"Desativado para este pedido.":cap?.emailAvailable===false?"Envio indisponível agora.":!cap?"Resumo do pedido, quando disponível.":"Receber o resumo da compra.";
+ const pushAvailable=pickup?cap?.pickupPushAvailable:process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED==="true"&&cap?.deliveryPushAvailable===true;
  const permissionLabel=permission==="granted"?"Permitidas":permission==="denied"?"Bloqueadas":permission==="default"?"Não autorizadas":permission==="unsupported"?"Não suportadas":"Conferindo";
- const pushDetail=!user?"Disponível para contas elegíveis após registrar a retirada.":!pickup?"Neste momento, o aviso push é exclusivo de retirada.":permission==="unsupported"?"Este aparelho ou navegador não oferece notificações no Site oficial.":permission==="denied"?"Bloqueadas no aparelho. Você pode rever a permissão nas configurações.":cap?.pickupPushAvailable===false?"Aviso de retirada indisponível para esta conta no momento.":!cap?"Disponibilidade ainda não confirmada.":permission==="granted"?"Permissão concedida. Vincule o aviso deste pedido após confirmar.":permission==="default"?"Permissão ainda não concedida. Ative se desejar, depois vincule o pedido.":"Conferindo a permissão do aparelho.";
+ const pushDetail=!user?"Entre para receber avisos do pedido.":!pickup&&process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED!=="true"?"Por enquanto, exclusivo de retirada.":permission==="unsupported"?"Indisponível neste aparelho.":permission==="denied"?"Altere a permissão nas configurações.":cap&&!pushAvailable?"Aviso indisponível agora.":!cap?"Consultando disponibilidade.":permission==="granted"?"Vincule o aviso deste pedido após confirmar.":permission==="default"?"Permita avisos neste aparelho, se desejar.":"Conferindo…";
  async function allow(){
-  if(disabled||permissionBusy||permissionLock.current||permission!=="default"||!cap?.pickupPushAvailable||!pickup||!user||auth.currentUser?.uid!==user.uid)return;
+  if(disabled||permissionBusy||permissionLock.current||permission!=="default"||!pushAvailable||!user||auth.currentUser?.uid!==user.uid)return;
   permissionLock.current=true;setPermissionBusy(true);
   try{await Notification.requestPermission()}catch{/* retain actual permission */}finally{permissionLock.current=false;setPermission(devicePermission());setPermissionBusy(false)}
  }
@@ -48,7 +49,7 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
   <div className={styles.checkoutPushChannel} role="group" aria-label="Notificações neste aparelho">
    <span className={styles.channelIcon}>{permission==="denied"||permission==="unsupported"?<BellOff size={20} aria-hidden="true"/>:<Bell size={20} aria-hidden="true"/>}</span>
    <div><div className={styles.channelTitle}><strong>Notificações do aparelho</strong><span className={styles.permissionLabel} data-permission={permission}>{permissionLabel}</span></div><small role="status">{pushDetail}</small>
-   {user&&pickup&&cap?.pickupPushAvailable&&permission==="default"&&<button type="button" disabled={disabled||permissionBusy} onClick={()=>void allow()}>{permissionBusy?"Conferindo…":"Permitir notificações"}</button>}
+   {user&&pushAvailable&&permission==="default"&&<button type="button" disabled={disabled||permissionBusy} onClick={()=>void allow()}>{permissionBusy?"Conferindo…":"Permitir notificações"}</button>}
    </div>
   </div>
  </>;

@@ -1,4 +1,5 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
@@ -61,7 +62,7 @@ export function ProductDetailsModal() {
   const featured = featuredCampaignProduct(campaign, product, products, new Set(activeCategories.map(c=>c.id)));
 
   const total = (product.price + addonsTotal) * quantity;
-  const hasDiscount = typeof product.oldPrice === "number" && product.oldPrice > product.price;
+  const hasDiscount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && Number.isFinite(product.price) && product.price>=0 && product.oldPrice > product.price;
   const savings = hasDiscount ? product.oldPrice! - product.price : 0;
   const productAddons = availableAddonsForProduct(product, addons);
   const allowAddons = productAddons.length > 0;
@@ -101,17 +102,23 @@ export function ProductDetailsModal() {
       return;
     }
     const allowedQuantity = Math.min(quantity, upsellRemaining);
+    const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(upsellProduct, allowedQuantity, [], "", { upsellSourceId: product.id, unitPrice: product.upsellUnitPrice });
+    const added=useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
+    if(added<=0){showCartToast({title:"Limite do carrinho atingido",kind:"warning"});return;}
     haptic("add");
-    showCartToast({ title: `${upsellProduct.name} adicionado`, message: `${allowedQuantity} unidade(s) com preço especial de ${money(product.upsellUnitPrice)}.`, kind: "add" });
+    showCartToast({ title: `${upsellProduct.name} adicionado`, message: `${added} ${added===1?"unidade":"unidades"} com preço especial de ${money(product.upsellUnitPrice)}.`, kind: "add" });
   };
 
   const handleAdd = () => {
     if (quantity > 30) { setAddonNotice("Limite de 30 unidades por produto."); return; }
     if(!addOk){setAddonNotice(inspectProductSelections(product,selectedAddons.map(item=>item.id)).reason||addonPolicyHint(product));haptic("error");return;}
+    const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(product, quantity, selectedAddons, observation.trim());
+    const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
+    if(added<=0){showCartToast({ title: "Limite do carrinho atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
     haptic("add");
-    showCartToast({ title: `${product.name} adicionado`, message: quantity > 1 ? `${quantity} unidades entraram no carrinho.` : "Seu carrinho foi atualizado.", kind: "add", actionLabel: "Ver carrinho", onAction: () => openModal("cart") });
+    showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades adicionadas ao carrinho.` : "1 unidade adicionada ao carrinho.", kind: "add", actionLabel: "Ver carrinho", onAction: () => openModal("cart") });
     // R55: adicionar um item nao interrompe a compra com login.
     // Google continua opcional no carrinho e em Meus Pedidos.
     closeModal();
@@ -124,7 +131,7 @@ export function ProductDetailsModal() {
           <CatalogImage src={product.image} alt={product.name} sizes="(max-width: 480px) 82px, 92px" priority quality={72} />
           <div><div className={styles.productTopline}>{featured ? <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
               {featured.label}{featured.percent>0?` · -${featured.percent}%`:""}
-            </span> : <span className={styles.kicker}>{product.isSuggestion ? "SUGESTÃO DA CASA" : "PERSONALIZE"}</span>}<Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}>Página completa ↗</Link></div><h3>{product.name}</h3>{leadDescription && <p>{leadDescription}</p>}<div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && !featured && <small className={styles.savings}>Economize {money(savings)}</small>}</div></div>
+            </span> : <span className={styles.kicker}>{product.isSuggestion ? "SUGESTÃO DA CASA" : "PERSONALIZE"}</span>}<Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}>Página completa ↗</Link></div><h3>{product.name}</h3>{leadDescription && <p>{leadDescription}</p>}<div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} por unidade</small>}</div></div>
         </div>
 
         {(hasBundle || product.detailsItems?.length || product.includedExtras) && <section className={hasBundle ? styles.composition : styles.ingredients}>
@@ -193,7 +200,7 @@ export function ProductDetailsModal() {
             <strong>Total {money(total)}</strong>
           </div>
           <div className={styles.quantity} aria-label="Quantidade de unidades"><button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Aumentar quantidade" disabled={quantity >= 30} onClick={() => setQuantity((q) => Math.min(30, q + 1))}>+</button></div>
-          <button type="button" className={styles.confirm} onClick={handleAdd} disabled={!addOk}><span>Adicionar</span><strong>{money(total)}</strong></button>
+          <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}><span>Adicionar</span><strong>{money(total)}</strong></DflButton>
         </div>
       </div>
     </ModalBase>

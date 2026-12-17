@@ -10,6 +10,7 @@ import styles from "./DFLAssist.module.css";
 import { DFLAssistOffers } from "./DFLAssistOffers";
 import { DFLAssistWalkthrough } from "./DFLAssistWalkthrough";
 import { DFLAssistHelpDesk } from "./DFLAssistHelpDesk";
+import { shouldOpenAssistGuide } from "@/lib/dflAssistGuidance";
 import type { Product } from "@/data/products";
 
 const tourKey = "dfl:assist-tour-v1";
@@ -28,10 +29,8 @@ export function DFLAssist() {
   useEffect(() => {
     const show = (event: Event) => {
       if(!openAssist())return;
-      let shouldTour = false;
-      try { shouldTour = !window.localStorage.getItem(tourKey); } catch { /* storage bloqueado */ }
-      if (event instanceof CustomEvent && event.detail?.mode === "guide") shouldTour = true;
-      setTour(shouldTour);
+      // First contact starts with the useful task, not a compulsory presentation.
+      setTour(shouldOpenAssistGuide(event instanceof CustomEvent ? event.detail?.mode : null));
     };
     window.addEventListener("dfl:assist-open", show);
     return () => window.removeEventListener("dfl:assist-open", show);
@@ -46,7 +45,7 @@ export function DFLAssist() {
       if(!lock.isTop())return;
       if (event.key === "Escape") { event.preventDefault(); closeAssist(); return; }
       if (event.key !== "Tab") return;
-      const nodes = panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex]:not([tabindex="-1"])');
+      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex]:not([tabindex="-1"])')??[]).filter(node=>node.getClientRects().length>0);
       if (!nodes?.length) return;
       const first = nodes[0], last = nodes[nodes.length - 1];
       if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
@@ -91,11 +90,11 @@ export function DFLAssist() {
   };
   if (!visible) return null;
   return <div className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
-    <section ref={panelRef} tabIndex={-1} className={styles.panel} role="dialog" aria-modal="true" aria-label="DFL Assist">
-      <header className={styles.header}><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
+    <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} role="dialog" aria-modal="true" aria-label="DFL Assist">
+      <header className={styles.header} data-dfl-theme-modal-header="true"><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
       {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
-        <p className={styles.message}>Encontre seu lanche usando ingredientes, orçamento ou sugestões do cardápio.</p>
-        <DFLAssistOffers onFindProduct={search} onOpenProduct={(product: Product) => {
+
+        <DFLAssistOffers onFindProduct={search} onHelpAction={action=>{if(action==="orders"){hideAssist();openModal("orders");}else if(action==="cart"){hideAssist();openModal("cart");}else if(action==="tour"){setTour(true);}}} onOpenProduct={(product: Product) => {
           // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
           hideAssist();
           openModal("product-details", product);
@@ -103,7 +102,7 @@ export function DFLAssist() {
         <details className={styles.assistMore}>
           <summary>Ajuda e passo a passo</summary>
           <div className={styles.assistMoreBody}>
-            <p className={styles.assistHint}>Sugestões do cardápio real. Não é atendimento por IA generativa e não cria pedidos. {/* DFL-R43-ASSIST */}</p>
+            <p className={styles.assistHint}>Encontre lanches, tire dúvidas ou acompanhe seu pedido. {/* DFL-R43-ASSIST */}</p>
             <button type="button" className={styles.openTour} onClick={()=>setTour(true)}><BookOpen size={17} aria-hidden="true"/> Como fazer meu pedido? Ver passo a passo</button>
             <DFLAssistHelpDesk onTour={() => setTour(true)} onOpenCart={() => { hideAssist(); openModal("cart"); }} onOpenOrders={() => { hideAssist(); openModal("orders"); }} />
           </div>

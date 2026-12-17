@@ -1133,3 +1133,20 @@
 .card .summaryTotal .paymentState{white-space:normal;text-align:right;overflow-wrap:anywhere}
 .card .priorityNote p,.card .inlineItemNote,.card .obs{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:412px){.card .summary{gap:8px}.card .summaryTotal strong{font-size:18px}.card .summaryTotal{max-width:112px}}
+
+/* ONE DESIGN migration: override historical card rules only on opted-in native actions. */
+.card[data-inspector] .actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;align-items:stretch}
+.card[data-inspector][data-terminal=success] .actions,.card[data-inspector][data-terminal=danger] .actions{display:none!important}
+.card[data-inspector] .actions button[data-dfl-action]{min-height:44px!important;min-width:0!important;padding:10px 8px!important;border-radius:10px!important;font-size:13px!important;font-weight:750!important;line-height:1.3!important;box-shadow:none!important;background:var(--action-bg)!important;color:var(--action-text)!important;border:1px solid var(--action-border)!important;white-space:normal!important}
+.card[data-inspector] .actions .primary{grid-column:1/-1}
+.card[data-inspector] .actions .cancel{grid-column:1/-1;background:transparent!important}
+.card[data-inspector] .actions .detailsAction{display:flex!important}.card[data-inspector] .detailsAction::before{content:none!important}
+.card[data-inspector] .actions .queuePrint{display:flex!important}
+.card[data-inspector] :is(.bridgeAction,.iconBtn)[data-dfl-action]{min-height:44px!important;background:var(--action-bg)!important;color:var(--action-text)!important;border-color:var(--action-border)!important;font-size:13px!important;border-radius:10px!important}
+.card[data-inspector] .actions button:disabled{opacity:.55!important;cursor:not-allowed}
+.card[data-inspector] .queueObservation{align-items:flex-start}.card[data-inspector] .queueObservation .notePreview{margin-top:4px;line-height:1.45}
+.card[data-inspector] .queueObservation .notePreview b{font-weight:800}
+.card[data-density=rush]:not([data-inspector=true]) .logisticsMini,.card[data-density=rush]:not([data-inspector=true]) .logisticsDoneNotice,.card[data-density=rush]:not([data-inspector=true]) .scheduledNotice{display:grid}
+.card[data-inspector=true] .r70QuickOrderList>div{align-items:start}.card[data-inspector=true] .inlineItemNote{padding:5px 7px;border-left:2px solid #e4b84e;background:#2c281d;border-radius:3px;margin-top:4px}
+@media(max-width:360px){.card[data-inspector] .actions button[data-dfl-action]{font-size:12px!important}}
+@media(prefers-reduced-motion:reduce){.card[data-inspector] .actions button[data-dfl-action]{transition:none!important;transform:none!important}}

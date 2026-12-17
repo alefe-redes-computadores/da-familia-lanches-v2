@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import type { CartItem } from "@/store/cart.store";
 import { resolveBundleItems } from "@/lib/catalogComposition";
+import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 
 export type SmartCartSuggestion = {
   kind: "upsell" | "drink" | "combo" | "complement";
@@ -24,8 +25,6 @@ const isDrink = (product: Product) => {
 };
 
 const isCombo = (product: Product) => Boolean(product.bundleItems?.length);
-const qty = (items: CartItem[], id: string) =>
-  items.filter((item) => item.id === id).reduce((sum, item) => sum + item.quantity, 0);
 
 const stableHash = (value: string) =>
   [...value].reduce((hash, char) => ((hash * 31) + char.charCodeAt(0)) >>> 0, 7);
@@ -50,41 +49,76 @@ function commercialFamily(product: Product) {
   return norm(product.category) || "outro";
 }
 
-function includedProductIds(items: CartItem[], products: Product[]) {
-  const ids = new Set<string>();
-  for (const item of items) {
-    const owner = products.find((product) => product.id === item.id);
-    if (!owner) continue;
-    for (const part of resolveBundleItems(owner, products)) {
-      if (part.product) ids.add(part.product.id);
-    }
+type BundleEvidence={ids:Set<string>;complete:boolean};
+/** Use only explicit catalog IDs. A missing, paused or cyclic component is
+ * not evidence of an equivalent purchasable combination. */
+function bundleEvidence(root:Product,byId:ReadonlyMap<string,Product>):BundleEvidence{
+ const ids=new Set<string>(),active=new Set<string>(),seen=new Set<string>();
+ const stack:{product:Product;exit:boolean}[]=[{product:root,exit:false}];
+ let work=0,complete=true;
+ while(stack.length){
+  if(++work>4096){complete=false;break;}
+  const {product,exit}=stack.pop()!;
+  if(exit){active.delete(product.id);continue;}
+  if(active.has(product.id)){complete=false;continue;}
+  if(seen.has(product.id))continue;
+  seen.add(product.id);active.add(product.id);
+  if(product.disponivel===false)complete=false;
+  if(product.id!==root.id)ids.add(product.id);
+  stack.push({product,exit:true});
+  const children=product.bundleItems??[];
+  if(children.length>4096-stack.length){complete=false;break;}
+  for(const part of children){
+   const child=byId.get(part.productId);
+   if(!child||!Number.isSafeInteger(part.quantity)||part.quantity<1){complete=false;continue;}
+   stack.push({product:child,exit:false});
   }
-  return ids;
+ }
+ return {ids,complete};
 }
-
-function hasDrink(items: CartItem[], products: Product[]) {
-  return items.some((item) => {
-    if (isDrink(item)) return true;
-    const owner = products.find((product) => product.id === item.id);
-    return owner
-      ? resolveBundleItems(owner, products).some((part) => part.product && isDrink(part.product))
-      : false;
-  });
+function includedProductIds(items:CartItem[],byId:ReadonlyMap<string,Product>,evidence:(product:Product)=>BundleEvidence){
+ const ids=new Set<string>();let complete=true;
+ for(const item of items){
+  const owner=byId.get(item.id);
+  if(!owner){complete=false;continue;}
+  const bundle=evidence(owner);
+  if(!bundle.complete)complete=false;
+  for(const id of bundle.ids)ids.add(id);
+ }
+ return {ids,complete};
 }
-
-function matchingCombo(combo: Product, items: CartItem[], products: Product[]) {
-  const parts = resolveBundleItems(combo, products)
-    .filter((part) => part.product && norm(part.note) !== "brinde");
-
-  if (!parts.length) return null;
-
-  let separate = 0;
-  for (const part of parts) {
-    if (!part.product || qty(items, part.product.id) < part.quantity) return null;
-    separate += part.product.price * part.quantity;
+function hasDrink(items:CartItem[],byId:ReadonlyMap<string,Product>,included:Set<string>){
+ return items.some(item=>isDrink(byId.get(item.id)??item))||
+  [...included].some(id=>{const product=byId.get(id);return !!product&&isDrink(product)});
+}
+function matchingCombo(combo:Product,items:CartItem[],products:Product[],complete:boolean){
+ if(!complete||!Number.isFinite(combo.price)||combo.price<0)return null;
+ const parts=resolveBundleItems(combo,products).filter(part=>norm(part.note)!=="brinde");
+ if(!parts.length)return null;
+ const required=new Map<string,number>();
+ for(const part of parts){
+  if(!part.product||part.product.disponivel===false)return null;
+  required.set(part.product.id,(required.get(part.product.id)??0)+part.quantity);
+ }
+ // Compare actual ordinary cart lines, never assume custom extras or
+ // an attached upsell are interchangeable with a combo component.
+ let separateCents=0;
+ for(const [id,quantity] of required){
+  if(!Number.isSafeInteger(quantity)||quantity<1)return null;
+  const eligible=items.filter(item=>item.id===id&&!item.upsellSourceId&&
+   !(item.selectedAddons??[]).length&&!item.observation?.trim()&&
+   Number.isFinite(item.price)&&item.price>=0&&Number.isSafeInteger(item.quantity)&&item.quantity>0)
+   .sort((a,b)=>a.price-b.price);
+  let remaining=quantity;
+  for(const line of eligible){
+   const count=Math.min(remaining,line.quantity);
+   separateCents+=Math.round(line.price*100)*count;
+   remaining-=count;if(!remaining)break;
   }
-
-  return separate > combo.price ? { saving: separate - combo.price } : null;
+  if(remaining>0||!Number.isSafeInteger(separateCents))return null;
+ }
+ const saving=separateCents-Math.round(combo.price*100);
+ return saving>0?{saving:saving/100}:null;
 }
 
 export function selectSmartCartSuggestions(
@@ -97,10 +131,17 @@ export function selectSmartCartSuggestions(
   // DFL-R58-CONTEXTUAL-CART: complemento proporcional ao pedido, sem inventar descontos.
   const cartSubtotal = items.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(0, Number(item.quantity) || 0), 0);
   const complementaryCeiling = Math.max(12, cartSubtotal * 0.65);
-  const included = includedProductIds(items, products);
+  const byId=new Map(products.map(product=>[product.id,product]));
+  const bundles=new Map<Product,BundleEvidence>();
+  const evidence=(product:Product)=>{const cached=bundles.get(product);if(cached)return cached;const next=bundleEvidence(product,byId);bundles.set(product,next);return next;};
+  const composition=includedProductIds(items,byId,evidence);
+  const included=composition.ids;
+  const cartIds=new Set(items.map(item=>item.id));
   const available = products.filter((product) =>
     product.disponivel !== false &&
-    !items.some((item) => item.id === product.id) &&
+    !cartIds.has(product.id) &&
+    Number.isFinite(product.price)&&product.price>=0&&
+    evidence(product).complete &&
     !included.has(product.id)
   );
 
@@ -110,19 +151,12 @@ export function selectSmartCartSuggestions(
 
   // 1. Upsell explícito: nunca inferir preço promocional dividindo combo.
   for (const sourceItem of items) {
-    const source = products.find((product) => product.id === sourceItem.id);
-    if (!source?.upsellProductId || source.upsellUnitPrice == null) continue;
-
-    const target = products.find((product) =>
-      product.id === source.upsellProductId && product.disponivel !== false
-    );
-    if (!target || source.upsellUnitPrice < 0 || source.upsellUnitPrice >= target.price) continue;
-
-    const used = items
-      .filter((item) => item.id === target.id && item.upsellSourceId === source.id)
-      .reduce((sum, item) => sum + item.quantity, 0);
-
-    if (used >= sourceItem.quantity) continue;
+    if(sourceItem.upsellSourceId)continue;
+    const source=byId.get(sourceItem.id);
+    if(!source?.upsellProductId||source.disponivel===false||!evidence(source).complete||typeof source.upsellUnitPrice!=="number"||!Number.isFinite(source.upsellUnitPrice))continue;
+    const target=byId.get(source.upsellProductId);
+    if(!target||target.disponivel===false||!evidence(target).complete||!Number.isFinite(target.price)||source.upsellUnitPrice<0||source.upsellUnitPrice>=target.price)continue;
+    if(remainingUpsellUnits(items,source.id,target.id)<=0)continue;
 
     result.push({
       kind: "upsell",
@@ -143,7 +177,7 @@ export function selectSmartCartSuggestions(
   // 2. Troca por combo somente quando os mesmos itens realmente ficam mais baratos.
   const combos = available
     .filter(isCombo)
-    .map((product) => ({ product, match: matchingCombo(product, items, products) }))
+    .map((product) => ({ product, match: matchingCombo(product,items,products,evidence(product).complete) }))
     .filter((entry): entry is { product: Product; match: { saving: number } } => Boolean(entry.match))
     .sort((a, b) => b.match.saving - a.match.saving);
 
@@ -153,13 +187,13 @@ export function selectSmartCartSuggestions(
       product: combos[0].product,
       eyebrow: "PODE COMPENSAR MAIS",
       title: combos[0].product.name,
-      description: "Os mesmos itens aparecem neste combo por um valor menor.",
+      description: "Confira a composição: substituir itens equivalentes por este combo pode reduzir o subtotal.",
       saving: combos[0].match.saving,
     });
   }
 
   // 3. Bebida somente se nem o carrinho nem o conteúdo dos combos já tiver bebida.
-  if (!hasDrink(items, products)) {
+  if (composition.complete && !hasDrink(items,byId,included)) {
     const drink = available
       .filter(product => isDrink(product) && Number.isFinite(product.price) && product.price > 0 && product.price <= Math.max(16, cartSubtotal * 0.8))
       .sort((a, b) =>
@@ -184,7 +218,7 @@ export function selectSmartCartSuggestions(
   if (result.length < limit) {
     const cartFamilies = new Set(
       items
-        .map((item) => products.find((product) => product.id === item.id))
+        .map((item) => byId.get(item.id))
         .filter((product): product is Product => Boolean(product))
         .map(commercialFamily),
     );

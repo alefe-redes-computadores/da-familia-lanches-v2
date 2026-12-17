@@ -26,6 +26,7 @@ import { LoginIntentModal } from "@/components/auth/LoginIntentModal";
 
 import { TermsModal } from "@/components/ui/TermsModal";
 import { CartToast } from "@/components/ui/CartToast";
+import { RewardsBoundary } from "@/components/ui/RewardsBoundary";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { auth } from "@/lib/firebase";
@@ -106,7 +107,7 @@ function CommerceShell({ children }: Props) {
       case "orders": return <OrdersModal />;
       case "login": return <LoginModal />;
       case "login-prompt": return <LoginIntentModal />;
-      case "rewards": return <RewardsModal />;
+      case "rewards": return <RewardsBoundary onClose={closeModal}><RewardsModal /></RewardsBoundary>;
       case "account": return <AccountModal />;
       case "checkout": return <CheckoutModal />;
       case "order-success": return <OrderSuccessModal />;

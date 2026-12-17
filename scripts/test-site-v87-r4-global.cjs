@@ -18,7 +18,7 @@ ok(shop.includes('loadedAt = Date.now() - REFRESH_MS + 30_000'),'loja não mant�
 ok(shop.includes('document.visibilityState === "visible") void load(true)'),'consulta da loja continua pausada em background');
 ok(pub.includes('recoveryFailures')&&pub.includes('Math.min(5 * 60_000'),'catálogo aplica recuperação com backoff limitado');
 ok(pub.includes('Array.isArray(payload.products)')&&pub.includes('Array.isArray(payload.categories)'),'catálogo rejeita payload incompleto');
-ok(pub.includes('ready: state.payload !== null'),'refresh preserva catálogo já carregado');
+ok(pub.includes('state={...state,refreshing:true}')&&pub.includes('payload: state.payload')&&pub.includes('if(requestedRevision!==revision)return state'),'refresh preserva catálogo já carregado, erro e revisão');
 ok(pub.includes('const listeners = new Set')&&!pub.includes('onSnapshot('),'catálogo mantém assinatura compartilhada sem Firestore');
 ok(guest.includes('stopPolling()')&&guest.includes('window.addEventListener("offline",onResume)'),'convidado pausa polling oculto/offline');
 ok(guest.includes('Math.min(3,pending.length)')&&guest.includes('pending[(cursor+i)%pending.length]')&&guest.includes('method:"POST"')&&guest.includes('trackingKey:order.trackingKey')&&guest.includes('90000'),'convidado mantém protocolo privado e intervalo de 90 segundos');

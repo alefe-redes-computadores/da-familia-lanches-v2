@@ -10,8 +10,8 @@ self.addEventListener("fetch",event=>{
 /* Customer-only order channel; registration requires explicit order-specific consent. */
 self.addEventListener("push",event=>{
  let data;try{data=event.data?.json();}catch{return;}
- if(data?.channel!=="dfl.customer.order"||!["ready","accepted","completed"].includes(data.status))return;
- const title="Da Família Lanches",body=data.status==="ready"?"Seu pedido está pronto. Abra o aplicativo para acompanhar.":data.status==="accepted"?"Seu pedido foi aceito.":"Seu pedido foi concluído.";
+ if(data?.channel!=="dfl.customer.order"||!["ready","accepted","completed","dispatched"].includes(data.status))return;
+ const title="Da Família Lanches",body=data.status==="ready"?"Seu pedido está pronto. Abra o aplicativo para acompanhar.":data.status==="dispatched"?"Seu pedido saiu para entrega.":data.status==="accepted"?"Seu pedido foi aceito.":"Seu pedido foi concluído.";
  event.waitUntil(self.registration.showNotification(title,{body,icon:"/icon-192x192.png",tag:typeof data.tag==="string"&&/^[a-f0-9]{32}$/.test(data.tag)?"dfl-customer-"+data.tag:"dfl-customer-order",data:{url:"/?pedidos=1"}}));
 });
 self.addEventListener("notificationclick",event=>{

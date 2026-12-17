@@ -19,6 +19,7 @@ type SharedEntry = {
   summary: Summary;
   loadedAt: number;
   inflight: Promise<void> | null;
+  terminalPending:boolean;
   listeners: Set<(summary: Summary) => void>;
 };
 
@@ -43,6 +44,7 @@ function entryFor(uid: string): SharedEntry {
       summary: { ...empty, loading: true },
       loadedAt: 0,
       inflight: null,
+      terminalPending:false,
       listeners: new Set(),
     };
     entries.set(uid, entry);
@@ -57,13 +59,15 @@ function emit(entry: SharedEntry) {
 
 async function readSummaryDocument(uid: string) {
   const snapshot = await getDoc(doc(db, "Usuarios", uid, "Loyalty", "state"));
+  if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("SUMMARY_NOT_CONFIRMED");
   const data = snapshot.data() ?? {};
+  const count=(value:unknown,optional=false)=>{if(optional&&value===undefined)return 0;if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw Error("SUMMARY_INVALID_COUNT");return value;};
+  const initialized=data.initialized===true;
+  const total=initialized?count(data.totalOrders):0,completed=initialized?count(data.completedOrders):0,cancelled=initialized?count(data.cancelledOrders,true):0;
+  if(completed+cancelled>total)throw Error("SUMMARY_INVALID_COUNTS");
 
   return {
-    total: Math.max(0, Number(data.totalOrders) || 0),
-    completed: Math.max(0, Number(data.completedOrders) || 0),
-    cancelled: Math.max(0, Number(data.cancelledOrders) || 0),
-    initialized: data.initialized === true,
+    total, completed, cancelled, initialized,
     loading: false,
     error: "",
   } satisfies Summary;
@@ -102,11 +106,15 @@ async function loadSummary(
 
       if (!response.ok) throw new Error("SUMMARY_FAILED");
 
-      entry.summary = await readSummaryDocument(uid);
+      const confirmed=await readSummaryDocument(uid);
+      if(entry.terminalPending)return;
+      entry.summary = confirmed;
       entry.loadedAt = Date.now();
       emit(entry);
     } catch (reason) {
+      if(entry.terminalPending)return;
       console.error(reason);
+      entry.loadedAt=0;
       entry.summary = {
         ...entry.summary,
         loading: false,
@@ -115,6 +123,10 @@ async function loadSummary(
       emit(entry);
     } finally {
       entry.inflight = null;
+      if(entry.terminalPending){
+        entry.terminalPending=false;entry.loadedAt=0;
+        if(entry.listeners.size&&useAuthStore.getState().currentUser?.uid===uid)void loadSummary(user,true);
+      }
     }
   })();
 
@@ -148,8 +160,11 @@ export function useCustomerOrderStats() {
     publish(entry.summary);
     void loadSummary(user);
 
-    const refresh = () => {
+    const refresh = (event:Event) => {
+      const owner=(event as CustomEvent<{uid?:string}>).detail?.uid;
+      if(owner&&owner!==user.uid)return;
       invalidate(user.uid);
+      if(entry.inflight){entry.terminalPending=true;return;}
       void loadSummary(user, true);
     };
 
@@ -163,6 +178,7 @@ export function useCustomerOrderStats() {
 
   return useMemo(
     () => ({
+      retry:()=>{if(currentUser)void loadSummary(currentUser,true);},
       total: summary.total,
       completed: summary.completed,
       cancelled: summary.cancelled,
@@ -171,6 +187,6 @@ export function useCustomerOrderStats() {
       error: summary.error,
       initialized: summary.initialized,
     }),
-    [summary, activeOrders.length],
+    [summary, activeOrders.length, currentUser],
   );
 }

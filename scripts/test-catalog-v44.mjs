@@ -4,7 +4,7 @@ const pub=r("src/app/api/public/catalog/route.ts"),img=r("src/app/api/admin/cata
 ok(pub.includes('"Cache-Control": "private, no-store, max-age=0"'),"CDN não segura catálogo comercial velho");
 const shared=r("src/lib/integration/server/publicCatalogSnapshot.ts");
 ok(pub.includes("await getPublicCatalogSnapshot()")&&shared.includes("unstable_cache")&&shared.includes("revalidate: 3600"),"cache interno econômico preservado");
-ok(client.includes("reloadPublicCatalog")&&client.includes("await reloadPublicCatalog()"),"Admin relê catálogo após salvar");
+ok(client.includes("reloadPublicCatalog")&&client.includes("await reloadPublicCatalogAfterMutation()"),"Admin relê catálogo após salvar");
 ok(img.includes('createHash("sha256")')&&img.includes("${productId}-${digest}"),"imagem usa nome por conteúdo");
 ok(!img.includes('const path = `public/img/catalog/${productId}.${extension()}`'),"imagem não sobrescreve URL cacheada");
 ok(css.includes("V44 — Catalog editor final authority")&&css.includes("background:#ffc72c"),"editor dark premium com ação principal");

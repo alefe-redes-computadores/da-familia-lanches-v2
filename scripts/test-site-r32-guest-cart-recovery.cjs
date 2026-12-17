@@ -6,6 +6,7 @@ const read=p=>fs.readFileSync(p,'utf8');
 const menu=read('src/components/layout/MobileDrawerMenu.tsx');
 const cart=read('src/components/ui/CartModal.tsx');
 const toast=read('src/components/ui/CartToast.tsx');
+const sharedToast=read('src/components/ui/DflToast.tsx');
 const home=read('src/app/page.tsx');
 const safety=read('src/lib/cartRestoreSafety.ts');
 const menuCss=read('src/components/layout/MobileDrawerMenu.module.css');
@@ -27,8 +28,8 @@ for (const [name,yes] of [
  ['limite 30 preservado',cart.includes('disabled={item.quantity >= 30}')],
  ['entrega gratis depende de bairro',cart.includes('sujeita à confirmação do bairro')],
  ['toast com duracao maior para acao',toast.includes('toast.onAction ? 9000 : 3000')],
- ['toast pausa em foco',toast.includes('onFocusCapture') && toast.includes('onBlurCapture')],
- ['toast pausa ao tocar/hover',toast.includes('onMouseEnter') && toast.includes('onMouseLeave')],
+ ['toast pausa em foco',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onFocusCapture') && sharedToast.includes('onBlurCapture')],
+ ['toast pausa ao tocar/hover',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onMouseEnter') && sharedToast.includes('onMouseLeave')],
  ['busca sem resultado mostra alternativas',home.includes('styles.emptyRecovery') && home.includes('Buscar combos')],
  ['DFL Assist recupera busca sem resultado',home.includes('new Event("dfl:assist-open")')],
  ['estilo guest responsivo',menuCss.includes('DFL-R32-GUEST-DRAWER')],

@@ -1,8 +1,11 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
-import { AlertTriangle, CircleCheck, Info, LoaderCircle, X } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { DflToast } from "@/components/ui/DflToast";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { haptic } from "@/lib/haptics";
+import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 
 export type AdminFeedbackTone = "progress" | "success" | "error" | "info";
 export type AdminFeedbackInput = {
@@ -35,7 +38,12 @@ const makeId = () => `admin-feedback-${Date.now()}-${Math.random().toString(36).
 export function AdminExperienceProvider({children}:{children:ReactNode}) {
   const [items,setItems]=useState<FeedbackItem[]>([]);
   const [confirmState,setConfirmState]=useState<ConfirmState|null>(null);
+  const pendingConfirm=useRef<ConfirmState|null>(null);
+  const confirmDialog=useRef<HTMLElement>(null);
+  const returnFocus=useRef<HTMLElement|null>(null);
   const timers=useRef(new Map<string,number>());
+  const itemsRef=useRef<FeedbackItem[]>([]);
+  const replaceItems=useCallback((next:FeedbackItem[])=>{itemsRef.current=next;setItems(next)},[]);
 
   const clearTimer=useCallback((id:string)=>{
     const timer=timers.current.get(id);
@@ -43,75 +51,105 @@ export function AdminExperienceProvider({children}:{children:ReactNode}) {
   },[]);
 
   const dismiss=useCallback((idOrKey:string)=>{
-    setItems(current=>{
-      for(const item of current)if(item.id===idOrKey||item.key===idOrKey)clearTimer(item.id);
-      return current.filter(item=>item.id!==idOrKey&&item.key!==idOrKey);
-    });
-  },[clearTimer]);
+    const current=itemsRef.current;
+    for(const item of current)if(item.id===idOrKey||item.key===idOrKey)clearTimer(item.id);
+    replaceItems(current.filter(item=>item.id!==idOrKey&&item.key!==idOrKey));
+  },[clearTimer,replaceItems]);
+
+  const resume=useCallback((id:string)=>{
+    clearTimer(id);
+    const item=itemsRef.current.find(x=>x.id===id);
+    if(!item||item.tone==="progress")return;
+    const timer=window.setTimeout(()=>dismiss(id),item.onAction?9000:item.tone==="error"?5600:4200);
+    timers.current.set(id,timer);
+  },[clearTimer,dismiss]);
 
   const show=useCallback((input:AdminFeedbackInput)=>{
     const id=makeId();
-    setItems(current=>{
-      let next=current;
-      if(input.key){
-        for(const item of current)if(item.key===input.key)clearTimer(item.id);
-        next=next.filter(item=>item.key!==input.key);
-      }
-      if(input.tone!=="progress"){
-        for(const item of next)if(item.tone==="progress")clearTimer(item.id);
-        next=next.filter(item=>item.tone!=="progress");
-      }
-      const duplicate=next.find(item=>item.tone===input.tone&&item.title===input.title&&item.message===input.message);
-      if(duplicate){clearTimer(duplicate.id);next=next.filter(item=>item.id!==duplicate.id)}
-      return [...next,{...input,id,createdAt:Date.now()}].slice(-3);
+    const current=itemsRef.current;
+    const next=current.filter(item=>{
+      // Keyed work belongs to one operation; unrelated progress must survive.
+      const sameKey=Boolean(input.key&&item.key===input.key);
+      const legacyProgress=!input.key&&!item.key&&input.tone!=="progress"&&item.tone==="progress";
+      const duplicate=!input.key&&!item.key&&item.tone===input.tone&&item.title===input.title&&item.message===input.message;
+      return !(sameKey||legacyProgress||duplicate);
     });
+    const bounded=[...next,{...input,id,createdAt:Date.now()}].slice(-3);
+    for(const item of current)if(!bounded.some(x=>x.id===item.id))clearTimer(item.id);
+    replaceItems(bounded);
     if(input.tone!=="progress"){
       haptic(input.tone==="error"?"error":input.tone==="success"?"success":"step");
-      const timer=window.setTimeout(()=>dismiss(id),input.tone==="error"?5600:4200);
-      timers.current.set(id,timer);
+      resume(id);
     }
     return id;
-  },[clearTimer,dismiss]);
+  },[clearTimer,replaceItems,resume]);
 
   const confirm=useCallback((input:AdminConfirmInput)=>new Promise<boolean>(resolve=>{
-    setConfirmState(current=>{current?.resolve(false);return{...input,resolve}});
+    if(!pendingConfirm.current) returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    pendingConfirm.current?.resolve(false);
+    const next={...input,resolve};
+    pendingConfirm.current=next;
+    setConfirmState(next);
     haptic("step");
   }),[]);
 
   const finishConfirm=useCallback((result:boolean)=>{
-    setConfirmState(current=>{if(current)current.resolve(result);return null});
+    const current=pendingConfirm.current;
+    if(!current)return;
+    pendingConfirm.current=null;
+    setConfirmState(null);
+    current.resolve(result);
     if(result)haptic("step");
   },[]);
 
-  useEffect(()=>()=>{for(const timer of timers.current.values())window.clearTimeout(timer);timers.current.clear()},[]);
+  useEffect(()=>()=>{for(const timer of timers.current.values())window.clearTimeout(timer);timers.current.clear();pendingConfirm.current?.resolve(false);pendingConfirm.current=null;},[]);
   useEffect(()=>{
     if(!confirmState)return;
-    const previous=document.body.style.overflow;
-    document.body.style.overflow="hidden";
-    const key=(event:KeyboardEvent)=>{if(event.key==="Escape")finishConfirm(false)};
-    window.addEventListener("keydown",key);
-    return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",key)};
+    const lock=acquireCommerceScrollLock(document);
+    const dialog=confirmDialog.current;
+    const cancelFirst=confirmState.tone==="danger"||confirmState.tone==="warning";
+    dialog?.querySelector<HTMLElement>(cancelFirst?'[data-admin-action="secondary"]':'[data-admin-action="primary"]')?.focus({preventScroll:true});
+    const key=(event:KeyboardEvent)=>{
+      if(!lock.isTop()||!dialog)return;
+      if(event.key==="Escape"){event.preventDefault();finishConfirm(false);return;}
+      if(event.key!=="Tab")return;
+      const items=Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(el=>el.getClientRects().length>0);
+      if(!items.length){event.preventDefault();dialog.focus();return;}
+      const first=items[0],last=items[items.length-1],active=document.activeElement;
+      if(!dialog.contains(active)||active===dialog||(event.shiftKey&&active===first)||(!event.shiftKey&&active===last)){
+        event.preventDefault();(event.shiftKey?last:first).focus();
+      }
+    };
+    document.addEventListener("keydown",key);
+    return()=>{
+      document.removeEventListener("keydown",key);
+      const wasTop=lock.isTop();
+      lock.release();
+      if(wasTop&&!pendingConfirm.current){
+        if(returnFocus.current?.isConnected)returnFocus.current.focus({preventScroll:true});
+        returnFocus.current=null;
+      }
+    };
   },[confirmState,finishConfirm]);
 
   const value=useMemo(()=>({show,dismiss,confirm}),[show,dismiss,confirm]);
 
   return <Context.Provider value={value}>
     {children}
-    <div className="adminGlobalToasts" aria-live="polite">
-      {items.map(item=><div key={item.id} className="adminGlobalToast" data-tone={item.tone} role={item.tone==="error"?"alert":"status"}>
-        <span className="adminGlobalToastIcon">{item.tone==="progress"?<LoaderCircle size={18} className="adminGlobalSpinner"/>:item.tone==="success"?<CircleCheck size={18}/>:item.tone==="error"?<AlertTriangle size={18}/>:<Info size={18}/>}</span>
-        <span className="adminGlobalToastCopy"><strong>{item.title}</strong><small>{item.message}</small></span>
-        {item.actionLabel&&item.onAction?<button type="button" className="adminGlobalToastAction" onClick={()=>{item.onAction?.();dismiss(item.id)}}>{item.actionLabel}</button>:null}
-        {item.tone!=="progress"?<button type="button" className="adminGlobalToastClose" onClick={()=>dismiss(item.id)} aria-label="Fechar aviso"><X size={16}/></button>:null}
-      </div>)}
+    <div className="adminGlobalToasts">
+      {items.map(item=><DflToast key={item.id} surface="admin" className="adminGlobalToast" tone={item.tone} title={item.title} message={item.message} actionLabel={item.actionLabel}
+        onAction={item.onAction?()=>{item.onAction?.();dismiss(item.id)}:undefined}
+        onClose={item.tone!=="progress"?()=>dismiss(item.id):undefined}
+        onInteractionChange={active=>{if(active)clearTimer(item.id);else resume(item.id)}}
+        slots={{icon:"adminGlobalToastIcon",copy:"adminGlobalToastCopy",action:"adminGlobalToastAction",close:"adminGlobalToastClose"}}/>)}
     </div>
     {confirmState?<div className="adminConfirmBackdrop" onMouseDown={event=>{if(event.target===event.currentTarget)finishConfirm(false)}}>
-      <section className="adminConfirmDialog" data-tone={confirmState.tone||"default"} role="alertdialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
+      <section ref={confirmDialog} tabIndex={-1} className="adminConfirmDialog" data-tone={confirmState.tone||"default"} role="alertdialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
         <div className="adminConfirmIcon"><AlertTriangle size={20}/></div>
         <div className="adminConfirmCopy"><strong id="admin-confirm-title">{confirmState.title}</strong><p id="admin-confirm-message">{confirmState.message}</p></div>
         <div className="adminConfirmActions">
-          <button type="button" data-admin-action="secondary" autoFocus={confirmState.tone==="danger"||confirmState.tone==="warning"} onClick={()=>finishConfirm(false)}>{confirmState.cancelLabel||"Cancelar"}</button>
-          <button type="button" data-admin-action={confirmState.tone==="danger"?"danger":"primary"} autoFocus={confirmState.tone!=="danger"&&confirmState.tone!=="warning"} onClick={()=>finishConfirm(true)}>{confirmState.confirmLabel||"Confirmar"}</button>
+          <DflButton variant="secondary" data-admin-action="secondary" onClick={()=>finishConfirm(false)}>{confirmState.cancelLabel||"Cancelar"}</DflButton>
+          <DflButton variant={confirmState.tone==="danger"?"danger":"primary"} data-admin-action={confirmState.tone==="danger"?"danger":"primary"} onClick={()=>finishConfirm(true)}>{confirmState.confirmLabel||"Confirmar"}</DflButton>
         </div>
       </section>
     </div>:null}

@@ -40,3 +40,10 @@
 
 /* R77 P2 — horario contextual no menu, reaproveitando status oficial. */
 .r77OperationInfo{display:block;margin-top:9px;padding:9px 11px;border:1px solid rgba(255,202,40,.16);border-radius:10px;background:rgba(255,202,40,.045);color:#ded4bd;font-size:11px;line-height:1.4;font-weight:750;overflow-wrap:anywhere}
+
+/* CX03 — compact task-oriented drawer, accessible controls and pinned header. */
+.drawerHeader{position:sticky;top:calc(-14px - env(safe-area-inset-top,0px));z-index:2;background:#171613;padding:12px 0 10px;margin:-12px 0 0;box-shadow:0 6px 12px #0003;grid-template-columns:44px minmax(0,1fr) 44px}.drawer .closeBtn{min-height:44px;width:44px}
+.drawer .actionGrid button{min-height:74px;flex-direction:row;align-items:center;gap:9px;padding:10px}.drawer .actionGrid button>span{flex:0 0 32px}.drawer .actionGrid div{min-width:0}
+.drawer .utility{grid-template-columns:1fr 1fr}.drawer .utility button,.drawer .utility a{min-height:48px;flex-direction:row;justify-content:flex-start;padding:9px 10px;gap:8px}.drawer .utility span{text-align:left;font-size:11px}.drawer .utility svg{flex-shrink:0}
+.welcome>button{min-height:44px;align-items:center;justify-content:flex-start;gap:10px;background:#fff;color:#1d1d1d}.welcome>button b{margin-left:auto}
+@media(max-width:350px){.drawer .actionGrid{grid-template-columns:1fr}.drawer .actionGrid button{min-height:58px}}

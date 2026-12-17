@@ -1,11 +1,13 @@
 "use client";
+import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import {CheckoutNoticeChannels} from "./CheckoutNoticeChannels";
 import {MessageCircle,Check} from "lucide-react";
 import { readGuestIdentity, saveGuestIdentity, rememberGuestOrder } from "@/lib/guestContinuity";
-import { doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocFromServer, serverTimestamp } from "firebase/firestore";
+import {couponEvidenceMatches,type CouponEvidence} from "@/lib/cartCommercialEvidence";
 import { ModalBase } from "./ModalBase";
 import { CheckoutAssistHelp } from "./CheckoutAssistHelp";
 import { StreetSuggestions } from "./StreetSuggestions";
@@ -84,7 +86,7 @@ const normalizeText = (value: string) =>
 export function CheckoutModal(){
   const user=useAuthStore(s=>s.currentUser),authLoading=useAuthStore(s=>s.loading);
   const closeModal=useUIStore(s=>s.closeModal);
-  if(authLoading)return <ModalBase title="Preparando seu pedido" onClose={closeModal}><div className={styles.body} role="status">Conferindo sua sessão. Seu carrinho continua salvo.</div></ModalBase>;
+  if(authLoading)return <ModalBase title="Preparando seu pedido" onClose={closeModal}><div className={styles.body} role="status">Preparando seu pedido. Seu carrinho está salvo.</div></ModalBase>;
   return <CheckoutScoped key={user?`account:${user.uid}`:"guest"}/>;
 }
 function CheckoutScoped() {
@@ -185,6 +187,7 @@ function CheckoutScoped() {
   const [manualAppliedCouponCode, setAppliedCouponCode] = useState("");
   const [manualAppliedRewardId, setAppliedRewardId] = useState("");
   const [manualDiscount, setDiscount] = useState(0);
+  const [manualEvidence,setManualEvidence]=useState<CouponEvidence|null>(null);
   const linked = useLinkedReward(currentUser?.uid);
   const [couponMessage, setCouponMessage] = useState("");
   const [couponChecking, setCouponChecking] = useState(false);
@@ -220,7 +223,10 @@ function CheckoutScoped() {
   const missingForFreeDelivery = freeThreshold === null ? 0 : Math.max(0, freeThreshold - subtotal);
   const finalFee = isPickup || hasFreeDelivery ? 0 : deliveryFee;
   const linkedDiscount = linked.reward ? rewardDiscount(linked.reward, subtotal) : 0;
-  const manualOwnerValid = !manualAppliedRewardId || manualRewardOwnerRef.current === currentUser?.uid;
+  const manualOwnerValid = (!manualAppliedRewardId || manualRewardOwnerRef.current === currentUser?.uid)&&couponEvidenceMatches(manualEvidence,currentUser?.uid??"",subtotal);
+  const manualReviewNeeded=Boolean(manualAppliedCouponCode&&!manualOwnerValid&&!linked.reward);
+  useEffect(()=>{couponRequestRef.current++;setCouponChecking(false);},[currentUser?.uid,subtotal]);
+  useEffect(()=>()=>{couponRequestRef.current++;},[]);
   const appliedCouponCode = linked.reward ? (linkedDiscount > 0 ? linked.reward.code : "") : manualOwnerValid ? manualAppliedCouponCode : "";
   const appliedRewardId = linked.reward ? (linkedDiscount > 0 ? linked.reward.id : "") : manualOwnerValid ? manualAppliedRewardId : "";
   const discount = linked.reward ? linkedDiscount : manualOwnerValid ? manualDiscount : 0;
@@ -733,11 +739,13 @@ function CheckoutScoped() {
     if (couponChecking || submittingRef.current || linked.reward) return;
     const code = couponCodeRef.current.trim().toUpperCase() || couponCode.trim().toUpperCase();
     const requestId = ++couponRequestRef.current;
-    const stillCurrent = () => requestId === couponRequestRef.current && couponCodeRef.current.trim().toUpperCase() === code;
+    const evidence={uid:currentUser?.uid??"",subtotal};
+    const stillCurrent = () => requestId === couponRequestRef.current && couponCodeRef.current.trim().toUpperCase() === code && scopeMatches() && couponEvidenceMatches(evidence,useAuthStore.getState().currentUser?.uid??"",useCartStore.getState().getCartTotal());
     setCouponMessage("");
     setAppliedCouponCode("");
     setAppliedRewardId("");
     setDiscount(0);
+    setManualEvidence(null);
     if (!code) {
       setCouponMessage("Digite um cupom antes de validar.");
       return;
@@ -765,8 +773,9 @@ function CheckoutScoped() {
       }
     };
     try {
-      const publicCoupon = await couponTimeout(getDoc(doc(db, "Cupons", code)));
+      const publicCoupon = await couponTimeout(getDocFromServer(doc(db, "Cupons", code)));
       if (!stillCurrent()) return;
+      if(publicCoupon.metadata.fromCache||publicCoupon.metadata.hasPendingWrites)throw Error("COUPON_UNCONFIRMED");
       if (publicCoupon.exists()) {
         const coupon = normalizeCoupon(publicCoupon.id, publicCoupon.data());
         const availability = couponAvailability(coupon, subtotal);
@@ -776,6 +785,7 @@ function CheckoutScoped() {
             setCouponCode(code);
             setAppliedCouponCode(code);
             setDiscount(bounded);
+            setManualEvidence(evidence);
             setCouponMessage(`${money(bounded)} de desconto aplicado.`);
             return;
           }
@@ -787,7 +797,7 @@ function CheckoutScoped() {
         if (availability.reason === "invalid") return setCouponMessage("Este cupom está configurado de forma inválida.");
       }
       if (currentUser) {
-        const reward = await couponTimeout(findCustomerRewardByCode(currentUser.uid, code));
+        const reward = await couponTimeout(findCustomerRewardByCode(currentUser.uid, code, true));
         if (!stillCurrent()) return;
         if (reward) {
           if (reward.used) return setCouponMessage("Este benefício já foi utilizado.");
@@ -800,6 +810,7 @@ function CheckoutScoped() {
             manualRewardOwnerRef.current = currentUser.uid;
             setAppliedRewardId(reward.id);
             setDiscount(bounded);
+            setManualEvidence(evidence);
             setCouponMessage(`${money(bounded)} de benefício aplicado.`);
             return;
           }
@@ -816,7 +827,7 @@ function CheckoutScoped() {
         ? "A consulta demorou demais. Confira a conexão e tente novamente."
         : "Não foi possível consultar o cupom agora. Tente novamente.");
     } finally {
-      if (stillCurrent()) setCouponChecking(false);
+      if (requestId===couponRequestRef.current) setCouponChecking(false);
     }
   };
 
@@ -877,6 +888,7 @@ function CheckoutScoped() {
     if(submittingRef.current||!scopeMatches()) return;
     if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
     if (!freightConfirmed) {setErrorMessage("Confira a taxa de entrega antes de confirmar. Seu carrinho foi preservado.");void retryFreight();return;}
+    if(couponChecking||manualReviewNeeded){setErrorMessage("Confira novamente o cupom ou remova-o antes de finalizar.");return;}
     if (linked.code && currentUser && (linked.loading || linked.error)) { setErrorMessage("Aguarde a validação do benefício ou remova-o antes de finalizar."); return; }
     // R239: inspeção do carrinho BRUTO, antes de criar tentativa ou chamar a API.
     if (!inspectLegacyCartForUnitDraft(items).safe ||
@@ -1300,12 +1312,12 @@ function CheckoutScoped() {
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {checkoutBlocked&&<section className={styles.offlineBanner} role="alert"><strong>Estamos em manutenção</strong><span>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</span><button type="button" onClick={()=>openModal("cart")}>Voltar ao carrinho</button></section>}
         {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
-        {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Há um rascunho de convidado neste aparelho</strong><span>Use somente se os dados forem seus. Recuperar não vincula pedidos anteriores à conta.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu rascunho</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
+        {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Você tem um pedido não finalizado neste aparelho</strong><span>Use somente se os dados forem seus. Seus pedidos anteriores não serão alterados.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu pedido</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {(errorMessage && orderOutcomeUncertain || pendingAttempts.length>0) && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
           <strong>Seu pedido pode ter chegado à loja.</strong>
           <p>Não envie novamente nem finalize pelo WhatsApp enquanto esta tentativa não for esclarecida. Confira Meus Pedidos e, se necessário, confirme diretamente com a loja antes de fazer outra compra.</p>
-          {pendingAttempts.length>0?pendingAttempts.map((entry,index)=><button key={entry.key} type="button" disabled={loading} onClick={()=>void recoverAttempt(entry.key)}>Conferir tentativa {pendingAttempts.length>1?index+1:""}</button>):<button type="button" disabled={loading} onClick={()=>void recoverAttempt()}>Conferir tentativa</button>}
+          {pendingAttempts.length>0?pendingAttempts.map((entry,index)=><button key={entry.key} type="button" disabled={loading} onClick={()=>void recoverAttempt(entry.key)}>Conferir pedido {pendingAttempts.length>1?index+1:""}</button>):<button type="button" disabled={loading} onClick={()=>void recoverAttempt()}>Conferir pedido</button>}
           {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se este carrinho for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
           <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
         </section>}
@@ -1426,11 +1438,11 @@ function CheckoutScoped() {
                        <button type="button" onClick={() => setShowAddressMap(false)}>Ocultar mapa</button>
                      </div>
                    ) : <button className={styles.mapToggle} type="button" onClick={() => setShowAddressMap(true)}>Conferir no mapa (opcional)</button>}
-                   {addressReady && <button className={styles.confirmAddress} type="button" onClick={() => {
+                   {addressReady && <DflButton variant="primary" surface="light" className={styles.confirmAddress} type="button" onClick={() => {
                      // Fecha apenas a edicao visual; cadastro persiste depois de confirmar a compra.
                      setAddressEditorOpen(false);
                      setAddressPickerOpen(false);
-                   }}>Usar este endereço ✓</button>}
+                   }}>Usar este endereço ✓</DflButton>}
                    <div className={styles.addressFormActions}><button className={styles.cepToggle} type="button" aria-expanded={cepExpanded} onClick={()=>{setCepExpanded(v=>!v);setManualMode(true);}}>{cepExpanded?"Ocultar busca pelo CEP":"Prefiro buscar pelo CEP (opcional)"}</button>{savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}</div>
                 </div>}
               </section>
@@ -1538,7 +1550,7 @@ function CheckoutScoped() {
             </details>
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.checkoutBottomAction}>
-            <button className={styles.primary} type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</button>
+            <DflButton variant="primary" surface="light" className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</DflButton>
             </div>
           </div>
         ) : (
@@ -1568,7 +1580,7 @@ function CheckoutScoped() {
             </section>
             <details className={styles.r63CouponDisclosure} open={linked.code ? true : undefined}>
               <summary>Tem cupom ou benefício? <span>Adicionar código</span></summary>
-            <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || couponMessage}</span>}{linked.code && <button type="button" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</button>}</section>
+            <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage || manualReviewNeeded) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || (manualReviewNeeded?"O pedido ou a conta mudou. Valide o cupom novamente.":couponMessage)}</span>}{manualReviewNeeded&&<DflButton variant="secondary" surface="light" onClick={()=>{changeCouponCode("");setAppliedCouponCode("");setAppliedRewardId("");setDiscount(0);setManualEvidence(null);setCouponMessage("");}}>Remover cupom</DflButton>}{linked.error&&<DflButton variant="secondary" surface="light" onClick={linked.retry}>Atualizar benefício</DflButton>}{linked.code && <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</DflButton>}</section>
             </details>
             <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
             <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{(["pix", "cartao", "dinheiro"] as PaymentMethod[]).map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>
@@ -1579,9 +1591,8 @@ function CheckoutScoped() {
             {/* R35: uma acao afirmativa para opt-in; a outra conclui sem WhatsApp. */}
             <section className={styles.r35NotificationChoice} aria-label="Escolha de avisos sobre este pedido">
               <div className={styles.r35NotificationIntro}>
-                <span>ATUALIZAÇÕES DO PEDIDO</span>
-                <strong>Avisos sobre meu pedido</strong>
-                <p>Acompanhe pelo Site mesmo sem ativar o WhatsApp. Os avisos não incluem promoções.</p>
+                <strong>Como deseja receber avisos?</strong>
+                <p>Somente sobre este pedido, sem promoções.</p>
               </div>
               <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={setReceiveOrderEmail} disabled={loading||orderOutcomeUncertain} online={isOnline}>
               <button
@@ -1596,27 +1607,27 @@ function CheckoutScoped() {
                 <span className={styles.channelIcon}><MessageCircle size={20} aria-hidden="true"/></span>
                 <span className={styles.r39NotificationSwitchCopy}>
                   <strong>WhatsApp</strong>
-                  <small>{receiveWhatsappUpdates ? 'Atualizações do pedido, mediante sua confirmação.' : 'Não receber atualizações por WhatsApp.'}</small>
+                  <small>{receiveWhatsappUpdates ? 'Receber atualizações do pedido.' : 'Desativado para este pedido.'}</small>
                 </span>
                 <span className={styles.r39NotificationIndicator} aria-hidden="true">{receiveWhatsappUpdates&&<Check size={13} strokeWidth={3}/>}</span>
               </button>
               </CheckoutNoticeChannels>
               <div className={styles.r35NotificationActions}>
                 {receiveWhatsappUpdates ? (
-                  <button className={styles.r35NotificationConfirm} type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Registrando pedido… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido + receber avisos no WhatsApp</span><b>{money(total)}</b></>}
-                    {!loading && isOnline && <small>Autorizo a Da Família Lanches a me avisar sobre este pedido pelo WhatsApp.</small>}
-                  </button>
+                  <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(true)} disabled={loading || !isOnline} aria-busy={loading}>
+                    {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
+                    {!loading && isOnline && <small>Ao confirmar, autorizo avisos deste pedido pelo WhatsApp.</small>}
+                  </DflButton>
                 ) : (
-                  <button className={styles.r35NotificationWithout} type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
-                    {loading ? 'Registrando pedido…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido sem avisos no WhatsApp</span><b>{money(total)}</b></>}
-                  </button>
+                  <DflButton variant="primary" surface="light" className={styles.r35NotificationWithout} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(false)} disabled={loading || !isOnline} aria-busy={loading}>
+                    {loading ? 'Confirmando…' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
+                  </DflButton>
                 )}
               </div>
-              <p className={styles.r35NotificationFootnote}>A escolha vale somente para este pedido. O WhatsApp depende da sua confirmação e da disponibilidade do serviço. O e-mail contém o resumo da compra. Você poderá acompanhar tudo em Meus pedidos.</p>
+              <p className={styles.r35NotificationFootnote}>Você também pode acompanhar em Meus pedidos.</p>
             </section>
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
-            <div className={styles.r35NotificationBack}><button className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</button></div>
+            <div className={styles.r35NotificationBack}><DflButton variant="secondary" surface="light" className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</DflButton></div>
           </div>
         ))}
       </div>

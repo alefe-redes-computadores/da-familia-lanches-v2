@@ -32,3 +32,13 @@ html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campa
 html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-expand="true"]{border-color:rgba(255,255,255,.2)}
 html[data-dfl-campaign-checkout="true"] [data-dfl-site-shell] [role="dialog"] :is(button,input,a):focus-visible{outline-color:var(--dfl-campaign-accent,#facc15)}
 @media(prefers-reduced-motion:reduce){html[data-dfl-campaign-home="true"] [data-dfl-campaign-banner="true"] *{animation:none;transition:none}}
+
+/* CX THEME — explicit opt-in, isolated from Admin and semantic states. */
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell]{background:var(--dfl-campaign-background);color:var(--dfl-campaign-text);--dfl-yellow:var(--dfl-campaign-button)}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-surface]{background:var(--dfl-campaign-surface)!important;color:var(--dfl-campaign-text)!important;border-color:color-mix(in srgb,var(--dfl-campaign-muted) 25%,transparent)!important}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-text]{color:var(--dfl-campaign-text)!important}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-muted]{color:var(--dfl-campaign-muted)!important}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] :is([data-dfl-theme-primary],[data-dfl-action=primary],[data-dfl-theme-modal-header]){background:var(--dfl-campaign-button)!important;color:var(--dfl-campaign-buttonText)!important;border-color:var(--dfl-campaign-button)!important}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] :is([data-dfl-theme-primary],[data-dfl-theme-modal-header]) :is(strong,b,span,small){color:var(--dfl-campaign-buttonText)!important}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-modal-header] button{background:transparent!important;color:var(--dfl-campaign-buttonText)!important}
+html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-toast]{border-color:var(--dfl-campaign-button)!important}

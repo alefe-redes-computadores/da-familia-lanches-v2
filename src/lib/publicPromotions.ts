@@ -72,7 +72,7 @@ export async function getPublicPromotions(): Promise<PublicPromotion[]> {
     })
     .catch((error) => {
       console.warn("[promotions] API pública indisponível.", error);
-      return memory?.items ?? [];
+      return memory&&memory.expiresAt>Date.now()?memory.items:[];
     })
     .finally(() => { inflight = null; });
 
@@ -99,4 +99,12 @@ export function selectPromotionOpportunity(promotions: PublicPromotion[], subtot
     .map((coupon) => ({ coupon, missing: coupon.minOrder - subtotal }))
     .sort((a, b) => a.missing - b.missing)[0];
   return near ? { kind: "near", ...near } : null;
+}
+
+export function publicPromotionSnapshot(){return memory&&memory.expiresAt>Date.now()?memory:null;}
+/** Expiry is inclusive in couponAvailability; invalidate on the next millisecond. */
+export function nextPromotionBoundary(items:readonly PublicPromotion[],expiresAt:number,now:number):number|null{
+ let next=expiresAt>now?expiresAt:Infinity;
+ for(const item of items){if(!item.active)continue;for(const time of [item.startsAt?.toMillis(),item.expiresAt?item.expiresAt.toMillis()+1:undefined])if(typeof time==="number"&&time>now&&time<next)next=time;}
+ return Number.isFinite(next)?next:null;
 }

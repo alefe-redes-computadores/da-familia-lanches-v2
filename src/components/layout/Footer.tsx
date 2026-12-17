@@ -6,7 +6,7 @@ import styles from "./Footer.module.css";
 
 export function Footer() {
   return (
-    <footer className={styles.footer} data-dfl-campaign-footer="true">
+    <footer className={styles.footer} data-dfl-campaign-footer="true" data-dfl-theme-surface="true">
       <div className={styles.inner}>
         <div className={styles.brand}><span>DA FAMÍLIA LANCHES</span><strong>Feito para matar a fome de verdade.</strong><p>{BUSINESS_CONTACT.address}</p></div>
         <nav className={styles.linkGroups} aria-label="Canais da Da Família Lanches"><section><h2>Atendimento</h2><div className={styles.links}>
