@@ -12,9 +12,46 @@ export const DFL_SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/**
+ * CSP em modo REPORT-ONLY: nada e bloqueado; violacoes vao para /api/csp-report (log do servidor). As origens
+ * foram levantadas no navegador do cliente: Firestore, login Firebase/Google (popup), ViaCEP e o beacon do
+ * Cloudflare. Imagens aceitam qualquer https (fotos de perfil Google, midia do catalogo e campanhas).
+ * `'unsafe-inline'` em script/style e necessario hoje (scripts inline do Next e estilos em linha); apertar com
+ * nonce e passo posterior, depois de ler os relatorios. Sem `unsafe-eval`. `/acompanhar`, `/admin` e `/api`
+ * ficam de fora (politica propria / host admin com outras origens).
+ */
+export const DFL_CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://apis.google.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com https://viacep.com.br https://cloudflareinsights.com",
+  "frame-src https://da-familia-lanches.firebaseapp.com https://accounts.google.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "report-uri /api/csp-report",
+  "report-to csp",
+].join("; ");
+
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/((?!acompanhar).*)", headers: DFL_SECURITY_HEADERS }];
+    return [
+      { source: "/((?!acompanhar).*)", headers: DFL_SECURITY_HEADERS },
+      {
+        source: "/((?!acompanhar|admin|api).*)",
+        missing: [{ type: "host", value: "admin.dafamilialanches.com.br" }],
+        headers: [
+          { key: "Content-Security-Policy-Report-Only", value: DFL_CSP_REPORT_ONLY },
+          { key: "Reporting-Endpoints", value: 'csp="/api/csp-report"' },
+        ],
+      },
+    ];
   },
   images: {
     formats: ["image/avif", "image/webp"],
