@@ -491,7 +491,7 @@ export const products: Product[] = [
   {
     id: "tudibom",
     name: "Tudibom",
-    description: "Pão, 2 hambúrgueres artesanais, 2 filés de frango, bacon, milho.",
+    description: "Pão, 2 hambúrgueres artesanais, 1 filé de frango, bacon, milho.",
     price: 28.50,
     image: "/img/tudibom.webp",
     category: "artesanais",
