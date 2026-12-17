@@ -43,7 +43,7 @@ export const products: Product[] = [
   {
     id: "combo-7-uai",
     name: "Combo 7 Uai",
-    description: "Sete Uai caprichados para reunir a família e dividir com a turma, com preço especial.",
+    description: "Sete Uai na mesa pra dividir com a família toda.",
     price: 69.99,
     oldPrice: 90.00,
     image: "/img/combo-7-uai.webp",
@@ -72,7 +72,7 @@ export const products: Product[] = [
   {
     id: "combo-familia-uai",
     name: "Combo Família Uai",
-    description: "Pra reunir a família: 5 Uai caprichados + 1 Kuat 2L por um preço especial.",
+    description: "Cinco Uai e uma Kuat de 2L pra chamar a família pra mesa.",
     price: 59.99,
     oldPrice: 82.00,
     image: "/img/combo-familia-uai.webp",
@@ -96,7 +96,7 @@ export const products: Product[] = [
   {
     id: "combo-bitela-oferta",
     name: "Combo Bitela",
-    description: "Quatro Bitelas gigantes e bem recheados + 1 Kuat 2L para dividir com a galera.",
+    description: "Quatro Bitelas bem recheados e uma Kuat de 2L pra dividir com a galera.",
     price: 72.99,
     oldPrice: 105.00,
     image: "/img/combo-bitela.webp",
@@ -120,7 +120,7 @@ export const products: Product[] = [
   {
     id: "combo-apruma-oferta",
     name: "Combo Apruma",
-    description: "Quatro Apruma completos + 1 Fanta 1L, num combo reforçado para compartilhar.",
+    description: "Quatro Apruma completos e uma Fanta de 1L pra repartir à vontade.",
     price: 79.98,
     oldPrice: 110.00,
     image: "/img/combo-apruma.webp",
@@ -144,7 +144,7 @@ export const products: Product[] = [
   {
     id: "combo-4-uai",
     name: "Combo 4 Uai",
-    description: "Quatro Uai caprichados para dividir, com preço especial.",
+    description: "Quatro Uai pra dividir com quem estiver por perto.",
     price: 41.99,
     oldPrice: 52.00,
     image: "/img/combo-4-uai.webp",
@@ -166,7 +166,7 @@ export const products: Product[] = [
   {
     id: "combo-armaria-oferta",
     name: "Combo Armaria",
-    description: "Quatro Armaria reforçados + 1 Kuat 2L, num combo completo para compartilhar.",
+    description: "Quatro Armaria bem servidos e uma Kuat de 2L pra todo mundo.",
     price: 67.99,
     oldPrice: 86.00,
     image: "/img/combo-armaria.webp",
@@ -237,7 +237,7 @@ export const products: Product[] = [
   {
     id: "promo-4",
     name: "5 Burgers Uai",
-    description: "Pra família toda! 5 Burgers UAI recheados no precinho!",
+    description: "Pra família toda! 5 Burgers Uai recheados no precinho.",
     price: 54.00,
     image: "/img/promo6.webp",
     category: "promocoes",
