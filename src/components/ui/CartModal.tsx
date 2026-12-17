@@ -1,4 +1,5 @@
 "use client";
+import { clientAddonQuantityEnabled, describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useMemo, useState } from "react";
@@ -107,7 +108,7 @@ export function CartModal() {
   const invalidSelections = useMemo(()=>items.flatMap(item=>{
     const product=catalogIndex.get(item.id);
     if(!product)return [];
-    const review=inspectProductSelections(product,(item.selectedAddons??[]).map(a=>a.id));
+    const review=inspectProductSelections(product,(item.selectedAddons??[]).map(a=>a.id),{allowRepeat:clientAddonQuantityEnabled()});
     return !review.valid ? [{name:item.name,hint:review.reason||addonPolicyHint(product)}] : [];
   }),[items,products,catalogIndex]);
   const total = getCartTotal();
@@ -235,7 +236,7 @@ export function CartModal() {
         ) : <>
           <div className={styles.items}>{items.map((item) => <article className={styles.item} key={item.cartId}>
             <div className={styles.itemMedia}>{item.image ? <CatalogImage src={item.image} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
-            <div className={styles.itemInfo}><strong>{item.name}</strong>{item.upsellSourceId && <span className={styles.offerBadge}>PREÇO ESPECIAL DO COMBO</span>}{item.selectedAddons?.length > 0 && <small>+ {item.selectedAddons.map((addon) => addon.name).join(", ")}</small>}{Boolean(item.bundleItems?.length) && <small className={styles.r235ComboScope}>Combo: {item.selectedAddons?.length ? "extras cobrados por combo; não por lanche" : "sem extras selecionados"}. {item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}<b>{money(item.price * item.quantity)}</b>{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>
+            <div className={styles.itemInfo}><strong>{item.name}</strong>{item.upsellSourceId && <span className={styles.offerBadge}>PREÇO ESPECIAL DO COMBO</span>}{item.selectedAddons?.length > 0 && <small>+ {describeAddonUnits(item.selectedAddons)}</small>}{Boolean(item.bundleItems?.length) && <small className={styles.r235ComboScope}>Combo: {item.selectedAddons?.length ? "extras cobrados por combo; não por lanche" : "sem extras selecionados"}. {item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}<b>{money(item.price * item.quantity)}</b>{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>
             <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={16} aria-hidden="true"/><span>Remover</span></button></div>
           </article>)}</div>
 

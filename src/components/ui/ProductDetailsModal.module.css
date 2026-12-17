@@ -241,3 +241,11 @@
 .cx02Breakdown>div{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#5e544b}
 .cx02Breakdown dt,.cx02Breakdown dd{margin:0}.cx02Breakdown dd{font-variant-numeric:tabular-nums;font-weight:700}
 .cx02Breakdown>div[data-total="true"]{font-size:14px;color:#171717;font-weight:900}
+
+/* addon-quantity v1 (flag): linha com seletor individual */
+.addon[data-addon-quantity],.addonSelected[data-addon-quantity]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;min-height:58px}
+.cx02UnitPrice{display:block;margin-top:2px;font-size:12px;font-weight:800;color:#16803a}
+.cx02Stepper{display:inline-flex;align-items:center;gap:8px}.cx02Stepper b{min-width:18px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.cx02Stepper button{width:44px;height:44px;border-radius:50%;border:1px solid #e5ddcf;background:#fff;color:#171717;font-size:20px;font-weight:800;cursor:pointer}
+.cx02Stepper button[data-on="true"]{background:#ffca28;border-color:#ffca28}.cx02Stepper button:disabled{opacity:.45;cursor:default}
+.cx02Stepper button:focus-visible{outline:3px solid #b18209;outline-offset:2px}

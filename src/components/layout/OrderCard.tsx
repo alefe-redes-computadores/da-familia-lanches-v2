@@ -1,4 +1,5 @@
 "use client";
+import { groupAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -527,7 +528,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               {itens.length ? itens.map((item, i) => (
                 <div className={styles.item} key={`${item.name}-${i}`}>
                   <b>{item.quantity}x {item.name}</b>
-                  {item.selectedAddons.map((a) => <div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.name}</div>)}
+                  {groupAddonUnits(item.selectedAddons).map((a) => <div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.quantity > 1 ? `${a.quantity}× ` : ""}{a.name}</div>)}
                   {item.observation && <div className={styles.obs}><strong>Observação deste item</strong><span>{item.observation}</span></div>}
                 </div>
               )) : <span>Pedido antigo sem itens reconhecíveis.</span>}

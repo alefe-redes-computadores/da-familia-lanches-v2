@@ -1,4 +1,5 @@
 "use client";
+import { describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1578,7 +1579,7 @@ function CheckoutScoped() {
                 {items.map((item) => <li key={item.cartId}>
                   <div className={styles.r77ItemsReviewCopy}>
                     <strong>{item.quantity}× {item.name}</strong>
-                    {Boolean(item.selectedAddons?.length) && <small>Adicionais: {(item.selectedAddons ?? []).map((addon) => addon.name).join(", ")}</small>}
+                    {Boolean(item.selectedAddons?.length) && <small>Adicionais: {describeAddonUnits(item.selectedAddons ?? [])}</small>}
                     {Boolean(item.observation?.trim()) && <small>Observação: {item.observation?.trim()}</small>}
                   </div>
                   <b>{money(item.price * item.quantity)}</b>

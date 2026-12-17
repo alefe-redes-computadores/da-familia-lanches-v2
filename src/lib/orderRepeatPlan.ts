@@ -1,3 +1,4 @@
+import {clientAddonQuantityEnabled} from "@/lib/addonQuantity";
 import type {Product} from "@/data/products";
 import type {Addon} from "@/data/addons";
 import type {CartItem} from "@/store/cart.store";
@@ -13,7 +14,7 @@ export function planOrderRepeat(order:unknown,products:Product[],addons:Addon[])
   if(!product||product.disponivel===false){omitted.push(item.name);continue}
   const allowed=availableAddonsForProduct(product,addons);
   const selections=item.selectedAddons.flatMap(a=>{const match=a.id.startsWith("legacy-")?uniqueByName(allowed,a.name):allowed.find(x=>x.id===a.id);return match?[match]:[]});
-  if(!inspectProductSelections(product,selections.map(a=>a.id)).valid){omitted.push(item.name);continue}
+  if(!inspectProductSelections(product,selections.map(a=>a.id),{allowRepeat:clientAddonQuantityEnabled()}).valid){omitted.push(item.name);continue}
   const price=Number(product.price)+selections.reduce((s,a)=>s+Number(a.price),0);
   if(!Number.isFinite(price)||price<0){omitted.push(item.name);continue}
   const cartId=product.id+"|"+selections.map(a=>a.id).sort().join("-")+"|"+item.observation.trim()+"|regular";

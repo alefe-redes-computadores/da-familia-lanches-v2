@@ -86,6 +86,7 @@ jobs:
           node scripts/test-cx-assist-browser.cjs
           node scripts/test-dfl-email-visual-browser.cjs
           node scripts/test-dfl-checkout-notices-browser.cjs
+          node scripts/test-site-addon-quantity-browser.cjs
           node scripts/test-cx-thermal-browser.cjs
           node scripts/test-guardian-xxxviii-admin-browser.cjs
           node scripts/test-cx-toast-browser.cjs

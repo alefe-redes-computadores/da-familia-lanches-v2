@@ -88,11 +88,15 @@ const r291SalesPolicy={...r291PolicyModule.exports,planSitePrintJobs:(orderId,sc
   assert.equal(planned.length,0,'R291 sales regression must not create print jobs when OFF');
   return planned;
 }};
+// addon-quantity v1: the REAL pure contract helpers run inside the sales gate (flag OFF by default).
+const addonQuantityModule={exports:{}};
+new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/addonQuantity.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(addonQuantityModule,addonQuantityModule.exports);
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
   '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,id,uid,_email,verified,requested)=>{assert.equal(verified,verifiedEmail);assert.equal(typeof requested,'boolean');if(verified&&requested)emailIntents.push({id,uid});},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
+  '@/lib/addonQuantity':addonQuantityModule.exports,
   'next/server':{
     after(callback){actions.after.push(callback);},
     NextResponse:{json(payload,opts={}){return {status:opts.status||200,body:payload,headers:opts.headers||{}}}}
