@@ -214,3 +214,7 @@
 /* CX06 — preserve the two-step destructive action and keep checkout dominant. */
 .summary .clear[data-armed=false]{min-height:44px;background:transparent;border-color:transparent;color:#86605a;text-decoration:underline;text-underline-offset:3px;font-weight:700;box-shadow:none}
 .summary .cancelClear{min-height:44px}
+
+/* CX06 — remover discreto em icone; alvo >=44px, nome acessivel via aria-label */
+.remove{width:44px;min-width:44px!important;min-height:44px!important;padding:0!important;border-color:transparent!important;background:transparent!important}
+.remove:hover,.remove:focus-visible{background:#fff1ee!important;border-color:#f2dfd9!important}

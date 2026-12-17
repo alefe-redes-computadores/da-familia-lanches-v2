@@ -47,6 +47,22 @@ const statusLabel=(order:Record<string,unknown>)=>{
 function layout(title:string,body:string,cta:string,url:string,footer:string,preheader:string){
  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"></head><body style="margin:0;padding:0;background:#f6f3ed;font-family:Arial,Helvetica,sans-serif"><div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">'+esc(preheader)+'</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:16px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#191917;color:#fff8ee;border-radius:20px;table-layout:fixed"><tr><td style="padding:24px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="50" valign="middle"><img src="'+origin+'/icon-192x192.png" width="44" height="44" alt="" style="display:block;border:0;border-radius:12px"></td><td valign="middle"><p style="margin:0;font-size:16px;font-weight:bold;letter-spacing:.5px;color:#ffca28">DA FAMÍLIA LANCHES</p><p style="margin:4px 0 0;font-size:12px;color:#c8c1b6">Aqui o sabor é de casa.</p></td></tr></table><div style="border-top:1px solid #403d35;margin:22px 0 20px"></div><h1 style="margin:0 0 14px;font-size:26px;line-height:1.22;color:#fff8ee;overflow-wrap:anywhere">'+esc(title)+'</h1>'+body+'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px"><tr><td align="center" bgcolor="#ffca28" style="border-radius:12px"><a href="'+esc(url)+'" style="display:block;padding:15px 10px;font-size:16px;line-height:1.3;font-weight:bold;text-decoration:none;color:#181818">'+esc(cta)+'</a></td></tr></table><p style="margin:14px 0 0;font-size:12px;line-height:1.5;text-align:center;color:#c8c1b6">Se o botão não abrir, <a href="'+esc(url)+'" style="color:#ffdb80;text-decoration:underline">acesse pelo link alternativo</a>.</p><div style="border-top:1px solid #403d35;margin:22px 0 14px"></div><div style="font-size:12px;color:#c8c1b6;line-height:1.5">'+footer+'</div></td></tr></table></td></tr></table></body></html>';
 }
+// Agrupa unidades repetidas SOMENTE por id estável (contrato de quantidade v1). Sem id, cada entrada permanece separada.
+function groupedAddons(raw:unknown):string[]{
+ if(!Array.isArray(raw))return [];
+ const rows:{key:string;name:string;count:number}[]=[],byId=new Map<string,{key:string;name:string;count:number}>();
+ for(const entry of raw.slice(0,20)){
+  const a=record(entry),name=text(a.name??a.nome,80);
+  if(!name)continue;
+  const id=typeof a.id==="string"&&a.id.trim()?a.id.trim().slice(0,120):"";
+  const found=id?byId.get(id):undefined;
+  if(found){found.count+=1;continue;}
+  const row={key:id,name,count:1};
+  rows.push(row);
+  if(id)byId.set(id,row);
+ }
+ return rows.map(r=>r.count>1?r.count+"× "+r.name:r.name);
+}
 export function orderEmail(id:string,order:Record<string,unknown>){
  const number=id.slice(-8).toUpperCase(),name=text(order.userName,120).split(/\s+/)[0]||"Cliente";
  const rawItems=Array.isArray(order.itens)?order.itens:[];
@@ -55,8 +71,9 @@ export function orderEmail(id:string,order:Record<string,unknown>){
   const r=record(row),qty=r.quantity??r.qtd??r.quantidade;
   const quantity=typeof qty==="number"&&Number.isSafeInteger(qty)&&qty>0&&qty<=10000?qty:null;
   const unit=amount(r.price??r.preco),line=quantity!==null&&unit!==null?amount(Math.round(unit*100)*quantity/100):null;
-  const addons=Array.isArray(r.selectedAddons)?r.selectedAddons.slice(0,5).map(a=>text(record(a).name??record(a).nome,80)).filter(Boolean):[];
-  const moreAddons=Array.isArray(r.selectedAddons)&&r.selectedAddons.length>5;
+  const addonRows=groupedAddons(r.selectedAddons);
+  const addons=addonRows.slice(0,5);
+  const moreAddons=addonRows.length>5;
   return {name:text(r.name??r.nome)||"Item do pedido",quantity,line,addons,moreAddons,image:orderEmailImage(r.image??r.imagem)};
  });
  const pickup=order.tipoEntrega==="pickup",delivery=order.tipoEntrega==="delivery";
