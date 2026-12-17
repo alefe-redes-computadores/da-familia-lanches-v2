@@ -1,4 +1,5 @@
 import { NextRequest,NextResponse } from"next/server";
+import { validThumbImage } from "@/lib/catalogThumb";
 import { FieldValue } from"firebase-admin/firestore";
 import { revalidateTag } from"next/cache";
 import { adminAuth } from"@/lib/integration/server/adminAuth";
@@ -31,6 +32,8 @@ function product(data:Raw){
  const name=cleanString(data.name,120);
  const description=cleanString(data.description,1000);
  const image=cleanString(data.image,500);
+ const thumbImage=validThumbImage(data.thumbImage);
+ const declaredThumb=Object.prototype.hasOwnProperty.call(data,"thumbImage");
  const category=cleanString(data.category,80);
  const price=finite(data.price);
  const oldPrice=numericOrNull(data.oldPrice);
@@ -68,6 +71,7 @@ function product(data:Raw){
  const removableIngredients=declaredRemovals?parseCatalogRemovableIngredients(data.removableIngredients,detailsItems,category,bundleItems):[];
  return {
   name,description,image,category,price,
+  ...(declaredThumb?{thumbImage:thumbImage||FieldValue.delete()}:{}),
   oldPrice:oldPrice??FieldValue.delete(),
   disponivel:boolean(data.disponivel,true),
   isSuggestion:boolean(data.isSuggestion),
@@ -89,6 +93,7 @@ function product(data:Raw){
   updatedAt:FieldValue.serverTimestamp()
  };
 }
+function thumbOf(value:unknown){return typeof value==="string"?value:undefined}
 function addon(data:Raw){
  const name=cleanString(data.name,120),price=finite(data.price);
  if(!name||price==null||price<0)throw new Error("ADDON_INVALID");
@@ -107,14 +112,18 @@ export async function POST(request:NextRequest){
   const body=await request.json() as Raw,action=cleanString(body.action,40),id=cleanString(body.id,100),data=(body.data&&typeof body.data==="object"?body.data:{}) as Raw;
   const products=adminDb.collection(CATALOG_PRODUCTS_COLLECTION),categories=adminDb.collection(CATALOG_CATEGORIES_COLLECTION),addons=adminDb.collection(CATALOG_ADDONS_COLLECTION);
   if(action==="saveProduct"||action==="toggleProduct"){if(!id||!validId(id))throw new Error("ID_REQUIRED");
-    if(action==="saveProduct"&&process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true"){
-      const ref=products.doc(id),payload=product(data);
-      await adminDb.runTransaction(async tx=>{
-        const previous=await tx.get(ref);
-        tx.set(ref,payload,{merge:true});
-        queueMediaRetirement(adminDb,tx,productRetirement(id,previous.data()?.image,payload.image));
-      });
-    }else await products.doc(id).set(product(data),{merge:true});
+    const ref=products.doc(id),payload=product(data);
+    const retire=action==="saveProduct"&&process.env.DFL_MEDIA_RETIREMENT_ENABLED==="true";
+    await adminDb.runTransaction(async tx=>{
+      const previous=await tx.get(ref),before=previous.data();
+      // Miniatura não declarada: vale só enquanto a foto principal for a mesma (nunca mostrar miniatura de foto antiga).
+      if(action==="saveProduct"&&!("thumbImage" in payload)&&before?.thumbImage&&before.image!==payload.image)(payload as Raw).thumbImage=FieldValue.delete();
+      tx.set(ref,payload,{merge:true});
+      if(retire){
+        const keptThumb="thumbImage" in payload?thumbOf(payload.thumbImage):before?.thumbImage;
+        queueMediaRetirement(adminDb,tx,productRetirement(id,before?.image,payload.image,before?.thumbImage,keptThumb));
+      }
+    });
   }
   else if(action==="bulkAvailability"){
     const enabled=body.enabled;

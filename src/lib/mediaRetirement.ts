@@ -3,9 +3,13 @@ export type RetirementCandidate={key:string;referenceType:"product"|"campaign";r
 function canonical(key:string){return key.startsWith("banners/")?"campaign/"+key.slice(8):key}
 function keyOf(value:unknown){if(typeof value!=="string")return null;const k=managedMediaKey(value);return k?canonical(k):null}
 /** Retire only managed immutable references, never main/local images or a same-object alias. */
-export function productRetirement(id:string,previous:unknown,next:unknown):RetirementCandidate[]{
- const old=keyOf(previous),current=keyOf(next);
- return old&&old!==current?[{key:old,referenceType:"product",referenceId:id}]:[];
+export function productRetirement(id:string,previous:unknown,next:unknown,previousThumb?:unknown,nextThumb?:unknown):RetirementCandidate[]{
+ const old=keyOf(previous),current=keyOf(next),oldThumb=keyOf(previousThumb),currentThumb=keyOf(nextThumb);
+ // A thumbnail still referenced as the main image (or vice versa) must never be retired.
+ const live=new Set([current,currentThumb].filter(Boolean));
+ const out:RetirementCandidate[]=[];
+ for(const key of [old,oldThumb])if(key&&!live.has(key)&&!out.some(c=>c.key===key))out.push({key,referenceType:"product",referenceId:id});
+ return out;
 }
 /** Collect current references without treating paused/draft variants as unused. */
 export function campaignMediaReferences(raw:unknown):{references:string[];complete:boolean}{

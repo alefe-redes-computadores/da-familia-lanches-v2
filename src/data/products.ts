@@ -10,6 +10,8 @@ export type Product = {
   price: number;
   oldPrice?: number; // <--- PREÇO ORIGINAL PARA EXIBIR DESCONTO
   image: string;
+  /** Miniatura opcional (~360 px) da mesma foto; ausente = usa `image`. */
+  thumbImage?: string;
   category: ProductCategory;
   disponivel: boolean;
   isSuggestion?: boolean;

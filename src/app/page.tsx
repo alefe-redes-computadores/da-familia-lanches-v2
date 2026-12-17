@@ -5,7 +5,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { productHref } from "@/lib/productRoutes";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { readGuestIdentity, readGuestOrders, type GuestIdentity, type GuestOrderMemory } from "@/lib/guestContinuity";
-import { CatalogImage } from "@/components/ui/CatalogImage";
+import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { DflButton } from "@/components/ui/DflButton";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { resolveOperationalNotice } from "@/lib/storeSchedule";
@@ -308,7 +308,7 @@ export default function Home() {
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`} data-dfl-theme-surface="true"
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
-      <div className={styles.r104OfferImage}><CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
+      <div className={styles.r104OfferImage}><CatalogThumb product={product} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
@@ -464,7 +464,7 @@ export default function Home() {
             {clearFavoritesConfirm && <div className={styles.savedConfirm} role="group" aria-label="Confirmação para limpar favoritos"><span>Remover todos os favoritos deste aparelho?</span><button type="button" onClick={() => { if (clearSavedProductIds()) setClearFavoritesConfirm(false); }}>Sim, remover</button><button type="button" onClick={() => setClearFavoritesConfirm(false)}>Cancelar</button></div>}
             <div className={styles.recentRail}>
               {savedProducts.map((product) => <button type="button" key={product.id} onClick={() => openProduct(product)} aria-label={`Abrir favorito ${product.name}`}>
-                <span className={styles.recentImage}><CatalogImage src={product.image} alt="" sizes="68px" quality={68}/></span>
+                <span className={styles.recentImage}><CatalogThumb product={product} alt="" sizes="68px" quality={68}/></span>
                 <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b></span>
                 <span className={styles.recentArrow} aria-hidden="true">›</span>
               </button>)}
@@ -477,7 +477,7 @@ export default function Home() {
             <div className={styles.recentRail}>
               {recentlyViewed.map((product) => (
                 <button key={product.id} type="button" onClick={() => openProduct(product)} aria-label={"Voltar para " + product.name}>
-                  <span className={styles.recentImage}><CatalogImage src={product.image} alt="" sizes="68px" quality={68}/></span>
+                  <span className={styles.recentImage}><CatalogThumb product={product} alt="" sizes="68px" quality={68}/></span>
                   <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b></span>
                   <span className={styles.recentArrow} aria-hidden="true">›</span>
                 </button>
@@ -505,7 +505,7 @@ export default function Home() {
                   return (
                     <article className={`${styles.card} ${!available ? styles.unavailable : ""}`} key={product.id} data-dfl-campaign-product={hasDiscount && available ? "true" : undefined} data-dfl-theme-surface="true">
                       <div className={styles.media}>
-                        <CatalogImage src={variant?.image||product.image} fallbackSrc={variant?.image?product.image:undefined} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
+                        <CatalogThumb product={product} override={variant?.image} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
                         <div className={styles.badges}>
                           {product.isSuggestion && available && !hasDiscount && <span className={styles.featured}>Sugestão da casa</span>}
                           {hasDiscount && available && <span className={styles.discount} data-dfl-campaign-badge="true">{`-${discount}%`}</span>}

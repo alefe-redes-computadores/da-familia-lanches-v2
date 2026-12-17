@@ -29,7 +29,10 @@ const ap=load('src/lib/catalogAddonPolicy.ts');
 const mod=load('src/lib/catalogModifierGroups.ts',{'@/lib/catalogAddonPolicy':ap});
 const fixtureProducts=load('src/data/products.ts').products;
 const fixtureAddons=load('src/data/addons.ts').ADDONS;
+const mediaRef=load('src/lib/mediaReference.ts');
+const thumb=load('src/lib/catalogThumb.ts',{'@/lib/mediaReference':mediaRef});
 const catalog=load('src/lib/catalog.ts',{
+  '@/lib/catalogThumb':thumb,
   '@/data/products':{products:fixtureProducts},
   '@/data/addons':{ADDONS:fixtureAddons},
   '@/lib/catalogModifierGroups':mod,

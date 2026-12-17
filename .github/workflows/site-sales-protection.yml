@@ -53,6 +53,8 @@ jobs:
         run: node scripts/test-site-csp-report.cjs
       - name: Preload da imagem principal na pagina de produto (LCP)
         run: node scripts/test-site-product-image-preload.cjs
+      - name: Miniatura opcional do produto (campo, leitura com reserva, aposentadoria)
+        run: node scripts/test-catalog-thumb-image.cjs
       - name: Dados estruturados schema.org/Product na pagina de produto
         run: node scripts/test-site-product-schema.cjs
       - name: R103 - Identidade visual isolada de checkout e precos
