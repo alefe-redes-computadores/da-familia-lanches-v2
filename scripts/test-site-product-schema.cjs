@@ -28,10 +28,12 @@ eq(s.image, ['https://media.dafamilialanches.com.br/catalog/uai.webp'], 'imagem 
 ok(/^https:\/\/dafamilialanches\.com\.br\//.test(s.offers.url), 'url canonica absoluta');
 ok(!('aggregateRating' in s) && !('review' in s), 'sem avaliacoes inventadas');
 eq(productSchema({ ...base, image: '/img/uai.webp' }).image, ['https://dafamilialanches.com.br/img/uai.webp'], 'imagem relativa vira absoluta');
+eq(productSchema(base, 'https://media.dafamilialanches.com.br/catalog/cdn.webp').image, ['https://media.dafamilialanches.com.br/catalog/cdn.webp'], 'imagem do CDN tem prioridade');
+eq(productSchema({ ...base, image: 'https://raw.githubusercontent.com/x/uai.webp' }, null).image, ['https://raw.githubusercontent.com/x/uai.webp'], 'sem CDN usa a imagem do catalogo');
 eq(productSchema({ ...base, disponivel: false }).offers.availability, 'https://schema.org/OutOfStock', 'pausado = fora de estoque');
 eq(productSchema({ ...base, price: NaN }), null, 'preco invalido nao gera schema');
 eq(productSchema({ ...base, name: '' }), null, 'sem nome nao gera schema');
 const route = fs.readFileSync('src/app/[section]/[slug]/page.tsx', 'utf8');
-ok(route.includes('schema = product && verified ? productSchema(product) : null'), 'rota so emite com catalogo confirmado');
+ok(route.includes('schema = product && verified ? productSchema(product, image) : null'), 'rota so emite com catalogo confirmado');
 ok(route.includes('application/ld+json') && route.includes('jsonLd(schema)'), 'rota escapa o JSON-LD');
 console.log(`PRODUCT_SCHEMA_PASS: ${n} verificacoes`);
