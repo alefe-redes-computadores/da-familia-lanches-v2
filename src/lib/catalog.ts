@@ -1,4 +1,5 @@
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { validThumbImage } from "@/lib/catalogThumb";
 import { products as fallbackProducts, type Product, type ProductCategory } from "@/data/products";
 import { ADDONS as fallbackAddons, type Addon } from "@/data/addons";
 import { parseAddonGroups } from "@/lib/catalogModifierGroups";
@@ -61,6 +62,7 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
   const name = text(raw.name ?? raw.nome);
   const description = text(raw.description ?? raw.descricao);
   const image = optimizeLegacyCatalogImage(raw.image ?? raw.imagem);
+  const thumbImage = validThumbImage(raw.thumbImage ?? raw.miniatura);
   const category = text(raw.category ?? raw.categoria) as ProductCategory;
   const price = finiteMoney(raw.price ?? raw.preco);
 
@@ -93,6 +95,7 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
     price,
     ...(oldPrice !== null ? { oldPrice } : {}),
     image,
+    ...(thumbImage ? { thumbImage } : {}),
     category,
     disponivel: booleanOrUndefined(raw.disponivel ?? raw.available) ?? true,
     ...(suggestion !== undefined ? { isSuggestion: suggestion } : {}),

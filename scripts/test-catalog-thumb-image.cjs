@@ -1,0 +1,62 @@
+'use strict';
+/** Miniatura opcional: campo, leitura com reserva, aposentadoria e uso nos cards. Sem thumbImage nada muda. */
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+let n = 0; const ok = (c, l) => { assert.ok(c, l); n++; }; const eq = (a, b, l) => { assert.deepEqual(a, b, l); n++; };
+
+const cache = new Map();
+function load(file) {
+  const abs = path.resolve(file);
+  if (cache.has(abs)) return cache.get(abs).exports;
+  const out = ts.transpileModule(fs.readFileSync(abs, 'utf8'), { fileName: abs, compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }).outputText;
+  const mod = { exports: {} }; cache.set(abs, mod);
+  const req = (id) => id.startsWith('@/') ? load('src/' + id.slice(2) + '.ts') : id.startsWith('.') ? load(path.join(path.dirname(abs), id) + '.ts') : require(id);
+  new Function('module', 'exports', 'require', out)(mod, mod.exports, req);
+  return mod.exports;
+}
+const { validThumbImage, thumbSources } = load('src/lib/catalogThumb.ts');
+const { productRetirement } = load('src/lib/mediaRetirement.ts');
+const h = (c) => c.repeat(64);
+const big = `https://media.dafamilialanches.com.br/catalog/uai-${h('a')}.webp`;
+const small = `https://media.dafamilialanches.com.br/catalog/uai-t-${h('b')}.webp`;
+
+// validação
+eq(validThumbImage(small), small, 'midia gerenciada vale');
+eq(validThumbImage('/img/uai-thumb.webp'), '/img/uai-thumb.webp', 'imagem local webp vale');
+eq(validThumbImage('https://evil.example/x.webp'), undefined, 'URL arbitraria nao vale');
+eq(validThumbImage(''), undefined, 'vazio');
+eq(validThumbImage(undefined), undefined, 'ausente');
+eq(validThumbImage('/img/x.png'), undefined, 'so webp local');
+
+// leitura com reserva
+eq(thumbSources({ image: big }), { src: big }, 'sem miniatura = comportamento atual');
+eq(thumbSources({ image: big, thumbImage: small }), { src: small, fallbackSrc: big }, 'miniatura com reserva na foto grande');
+eq(thumbSources({ image: big, thumbImage: big }), { src: big }, 'miniatura igual a foto = sem reserva');
+eq(thumbSources({ image: big, thumbImage: 'lixo' }), { src: big }, 'miniatura invalida ignorada');
+eq(thumbSources({ image: big, thumbImage: small }, '/img/camp.webp'), { src: '/img/camp.webp', fallbackSrc: big }, 'variante de campanha tem prioridade');
+
+// aposentadoria
+eq(productRetirement('p1', big, big), [], 'sem mudanca');
+eq(productRetirement('p1', big, big, small, small), [], 'miniatura mantida');
+eq(productRetirement('p1', big, big, undefined, small), [], 'miniatura nova nao aposenta nada');
+eq(productRetirement('p1', big, big, small, undefined), [{ key: `catalog/uai-t-${h('b')}.webp`, referenceType: 'product', referenceId: 'p1' }], 'miniatura removida e aposentada');
+eq(productRetirement('p1', big, small, undefined, small).length, 1, 'foto trocada aposenta so a antiga');
+eq(productRetirement('p1', big, small, undefined, small)[0].key, `catalog/uai-${h('a')}.webp`, 'chave da foto antiga');
+
+// normalizacao no catalogo (leitura)
+const catalogSrc = fs.readFileSync('src/lib/catalog.ts', 'utf8');
+ok(/validThumbImage\(raw\.thumbImage/.test(catalogSrc) && /\.\.\.\(thumbImage \? \{ thumbImage \} : \{\}\)/.test(catalogSrc), 'catalog.ts le thumbImage');
+
+// servidor: so toca no campo quando declarado e nunca deixa miniatura de foto antiga
+const route = fs.readFileSync('src/app/api/admin/catalog/route.ts', 'utf8');
+ok(/declaredThumb\?\{thumbImage:/.test(route), 'rota so grava thumbImage se declarado');
+ok(/before\.image!==payload\.image/.test(route), 'rota descarta miniatura de foto trocada');
+
+// cards usam CatalogThumb; pagina de produto continua com a imagem grande
+const home = fs.readFileSync('src/app/page.tsx', 'utf8');
+ok((home.match(/<CatalogThumb /g) || []).length === 4, 'home: 4 usos de CatalogThumb');
+ok(!/<CatalogImage /.test(home), 'home sem CatalogImage direto');
+ok(!/CatalogThumb/.test(fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8')), 'pagina de produto segue com a foto grande');
+console.log(`test-catalog-thumb-image: ${n} checks PASS`);

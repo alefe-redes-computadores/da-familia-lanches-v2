@@ -19,7 +19,7 @@ ok(config.includes("raw.githubusercontent.com"),"pipeline futuro do GitHub permi
 ok(home.includes("priority={promoIndex === 0&&!bannerEligible}"),"primeira oferta recebe prioridade somente quando banner não é LCP");
 // V87: o card compacto (ate 560px) usa 37vw; manter o breakpoint 640px em 50vw.
 // Verifica os tamanhos do card real, nao um prefixo antigo que ignora smartphones.
-const publicCardSizes = home.match(/<CatalogImage\s+src=\{variant\?\.image\|\|product\.image\}\s+fallbackSrc=\{variant\?\.image\?product\.image:undefined\}\s+alt=\{product\.name\}\s+sizes="([^"]+)"/)?.[1] ?? "";
+const publicCardSizes = home.match(/<CatalogThumb\s+product=\{product\}\s+override=\{variant\?\.image\}\s+alt=\{product\.name\}\s+sizes="([^"]+)"/)?.[1] ?? "";
 ok(image.includes("originalCandidates")&&image.includes("fallbackBackup")&&image.includes("current===step&&current<candidates.length?current+1:current")&&image.includes("if(!displaySource)return")&&image.includes("key={JSON.stringify([source,fallback])}"),"imagem editorial mantém fallback ao produto canônico e tentativas limitadas");
 ok(publicCardSizes.includes("(max-width: 560px) 37vw") &&
    publicCardSizes.includes("(max-width: 640px) 50vw") &&
