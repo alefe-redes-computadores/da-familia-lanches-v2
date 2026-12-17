@@ -101,3 +101,14 @@
 
 /* ONE TOAST uses shared presentation. Keep only host/legacy compatibility here. */
 .adminGlobalToast[data-dfl-toast]{justify-self:end;min-height:66px}.adminGlobalToast[data-dfl-toast] .adminGlobalToastClose{min-width:44px!important;max-width:44px!important;width:44px!important;height:44px!important;min-height:44px!important}
+
+/* Admin: no celular os avisos vao para o topo, para nao cobrir os botoes de acao dos cartoes (Marcar pronto, Cancelar). */
+@media (max-width: 640px) {
+  .adminGlobalToasts {
+    top: max(10px, calc(env(safe-area-inset-top, 0px) + 6px)) !important;
+    bottom: auto !important;
+    pointer-events: none;
+  }
+  .adminGlobalToasts > * { pointer-events: auto; }
+  .adminGlobalToast[data-dfl-toast] { min-height: 52px; }
+}
