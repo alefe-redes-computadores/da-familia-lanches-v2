@@ -402,6 +402,12 @@ export default function Home() {
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
         {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
+        {shopStatus.confirmed!==false&&!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
+          <div className={styles.closedNotice} role="status" data-maintenance={shopStatus.mode==="test_open"}>
+            <strong>{shopStatus.mode === "test_open" ? "Estamos em manutenção" : shopStatus.message || "A loja está fechada agora."}</strong>
+            <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
+          </div>
+        )}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
@@ -411,12 +417,6 @@ export default function Home() {
         </div>
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
-        {shopStatus.confirmed!==false&&!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
-          <div className={styles.closedNotice}>
-            <strong>{shopStatus.message || "A loja está fechada agora."}</strong>
-            <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
-          </div>
-        )}
         {/* O acompanhamento real já é exibido por ActiveOrderBanner; histórico permanece em Meus pedidos. */}
         {catalogLoading && <section className={styles.catalogSkeleton} aria-label="Carregando cardápio" aria-busy="true"><div className={styles.skeletonTitle}/><div className={styles.skeletonGrid}>{[0,1,2,3].map((item)=><div className={styles.skeletonCard} key={item}><i/><span/><b/></div>)}</div></section>}
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
@@ -454,8 +454,8 @@ export default function Home() {
         )}
 
         {activeCategory === "todos" && !search.trim() && savedProducts.length > 0 && (
-          <section className={`${styles.recentSection} ${styles.savedSection}`} aria-label="Seus produtos favoritos neste aparelho">
-            <div className={styles.recentHeading}><div><span>SUAS ESCOLHAS</span><h2>Favoritos</h2></div><div className={styles.savedHeadingActions}><small>{savedProducts.length} salvos neste aparelho</small><button type="button" onClick={() => setClearFavoritesConfirm(true)}>Limpar favoritos</button></div></div>
+          <section className={`${styles.recentSection} ${styles.savedSection}`} aria-label="Seus produtos favoritos neste aparelho" data-dfl-favorites="true">
+            <div className={styles.recentHeading}><div><span>SUAS ESCOLHAS</span><h2>Favoritos</h2></div><div className={styles.savedHeadingActions}><small>{savedProducts.length} {savedProducts.length===1?"salvo":"salvos"} neste aparelho</small><button type="button" onClick={() => setClearFavoritesConfirm(true)}>Limpar favoritos</button></div></div>
             {clearFavoritesConfirm && <div className={styles.savedConfirm} role="group" aria-label="Confirmação para limpar favoritos"><span>Remover todos os favoritos deste aparelho?</span><button type="button" onClick={() => { if (clearSavedProductIds()) setClearFavoritesConfirm(false); }}>Sim, remover</button><button type="button" onClick={() => setClearFavoritesConfirm(false)}>Cancelar</button></div>}
             <div className={styles.recentRail}>
               {savedProducts.map((product) => <button type="button" key={product.id} onClick={() => openProduct(product)} aria-label={`Abrir favorito ${product.name}`}>

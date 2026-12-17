@@ -225,3 +225,12 @@
 
 /* CX06 — promotion value adjacent to real price, no competing pills. */
 .productPrice{align-items:baseline;flex-wrap:wrap;gap:5px 9px}.productPrice strong{font-size:23px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}.productPrice>span{font-size:12px}.productPrice .savings{margin:0;font-size:12px;color:#24663c;font-weight:750;line-height:1.4}.campaignBadge,.kicker{border-radius:7px;letter-spacing:.035em}
+
+/* CX17 — commercial identity is legible before customization; no generated media. */
+.wrap .product{grid-template-columns:116px minmax(0,1fr);align-items:start;gap:12px;padding-block:8px 15px}
+.productMedia{width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#f5f3ef}
+.productMedia>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+.productIdentity{min-width:0}.productIdentity h3{font-size:clamp(17px,4.7vw,22px);line-height:1.18;letter-spacing:-.025em;font-weight:900;margin:7px 0 5px;color:#171717}
+.productIdentity p{font-size:12px;line-height:1.4;color:#625951}.productIdentity .productPrice{gap:4px 9px}.productIdentity .productPrice strong{font-size:24px;line-height:1.1;color:#171717}
+.productIdentity .productPrice .savings{flex-basis:100%}.productIdentity .fullPageLink{margin-top:0;max-width:100%}
+@media(max-width:380px){.wrap .product{grid-template-columns:96px minmax(0,1fr);gap:10px}.productIdentity h3{font-size:18px}.productIdentity .productPrice strong{font-size:22px}}

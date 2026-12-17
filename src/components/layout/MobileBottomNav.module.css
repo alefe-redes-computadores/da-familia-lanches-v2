@@ -34,3 +34,7 @@
 
 :global(html[data-dfl-campaign-appearance=theme]) .nav button:not(.cart){color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .nav button[aria-current=page]:not(.cart){background:var(--dfl-campaign-background);color:var(--dfl-campaign-text)}
+
+/* CX13 — retain safe-area and minimum touch geometry, improve label readability. */
+@media(max-width:760px){.nav button>b{font-size:10px;line-height:1.2}.nav button{gap:4px}}
+@media(max-width:360px){.nav button>b{font-size:9px}}

@@ -118,3 +118,7 @@
 
 /* R106-MOBILE-COMPOSITOR: modal usa escurecimento simples, evita blur durante screenshot. */
 @media(max-width:760px) and (pointer:coarse){.backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.64)}}
+
+/* CX07/CX08 — fixed controls retain a full target without squeezing the title. */
+.header .close{flex:0 0 44px;min-width:44px;min-height:44px;align-self:center}
+.header .title{flex:1 1 auto;min-width:0}

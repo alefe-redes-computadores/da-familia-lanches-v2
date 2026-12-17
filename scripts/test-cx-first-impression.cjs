@@ -79,3 +79,13 @@ console.log("CX SMART CART PASS — quantities, actual subtotal, customizations,
 
 const allocation=entitlementLib.allocateUpsellLines([{id:"main",quantity:2},{id:"drink",quantity:2,upsellSourceId:"main",observation:"A"},{id:"drink",quantity:2,upsellSourceId:"main",observation:"B"}]);assert.equal(allocation.filter(x=>x.upsellSourceId).reduce((n,x)=>n+x.quantity,0),2);assert.equal(allocation.length,2);const split=entitlementLib.allocateUpsellLines([{id:"main",quantity:3},{id:"drink",quantity:2,upsellSourceId:"main"},{id:"drink",quantity:2,upsellSourceId:"main"},{id:"drink",quantity:2,upsellSourceId:"absent"}]);assert.deepEqual(split.map(x=>x.quantity),[3,2,1]);assert.match(read("src/components/ui/CartModal.tsx"),/allocateUpsellLines\(compactedRaw\)/);
 const promo=load("src/lib/publicPromotions.ts",{"firebase/firestore":{Timestamp:{fromMillis:n=>({toMillis:()=>n})}},"@/lib/coupons":{}});const timed={active:true,startsAt:{toMillis:()=>200},expiresAt:{toMillis:()=>300}};assert.equal(promo.nextPromotionBoundary([timed],500,100),200);assert.equal(promo.nextPromotionBoundary([timed],500,200),301);assert.equal(promo.nextPromotionBoundary([timed],500,301),500);assert.equal(promo.nextPromotionBoundary([timed],500,500),null);assert.equal(promo.nextPromotionBoundary([timed],150,100),150);console.log("MASTER 01/02 PASS — shared allocation and exact temporal boundaries");
+
+// Post-PR35: structural checks only; browser and physical gates remain mandatory.
+const postHome=read("src/app/page.tsx"),postProduct=read("src/components/ui/ProductDetailsModal.tsx"),postHeader=read("src/components/layout/Header.tsx");
+for(const file of ["src/app/page.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
+assert.match(postHome,/savedProducts.length===1\?"salvo":"salvos"/);
+assert(postHome.indexOf('data-maintenance=')<postHome.indexOf('<VisualCampaignBanner show='));
+assert.match(postHome,/data-dfl-favorites="true"/);assert.match(postHeader,/!footerNear&&!favoritesNear/);
+assert.match(postProduct,/styles.productMedia.*CatalogImage src=\{product.image\}/);assert.match(postProduct,/quantity===1\?"combo":"combos"/);
+assert.match(read("src/components/product/ProductPublicPage.tsx"),/height: "auto", objectFit: "contain"/);
+console.log("post-PR35 CX structural contracts PASS — browser fidelity pending");

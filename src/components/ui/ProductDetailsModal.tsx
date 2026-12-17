@@ -128,8 +128,8 @@ export function ProductDetailsModal() {
     <ModalBase title="Personalizar pedido" onClose={closeModal}>
       <div className={styles.wrap}>
         <div className={styles.product}>
-          <CatalogImage src={product.image} alt={product.name} sizes="(max-width: 480px) 82px, 92px" priority quality={72} />
-          <div><div className={styles.productTopline}>{featured ? <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
+          <div className={styles.productMedia}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 380px) 96px, 116px" priority quality={72} /></div>
+          <div className={styles.productIdentity}><div className={styles.productTopline}>{featured ? <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
               {featured.label}{featured.percent>0?` · -${featured.percent}%`:""}
             </span> : <span className={styles.kicker}>{product.isSuggestion ? "SUGESTÃO DA CASA" : "PERSONALIZE"}</span>}<Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}>Página completa ↗</Link></div><h3>{product.name}</h3>{leadDescription && <p>{leadDescription}</p>}<div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} por unidade</small>}</div></div>
         </div>
@@ -196,7 +196,7 @@ export function ProductDetailsModal() {
         {!addOk && !addonNotice && <div className={styles.addonHintV86} role="status">{inspectProductSelections(product,selectedAddons.map(item=>item.id)).reason||addonPolicyHint(product)}</div>}
         <div className={styles.bottom}>
           <div className={styles.r235PriceContext} role="status" aria-live="polite">
-            <span>{quantity} {hasBundle ? "combo(s)" : "unidade(s)"} · Base {money(product.price)}{selectedAddons.length ? ` + extras ${money(addonsTotal)}` : ""} por unidade</span>
+            <span>{quantity} {hasBundle ? (quantity===1?"combo":"combos") : (quantity===1?"unidade":"unidades")} · Base {money(product.price)}{selectedAddons.length ? ` + extras ${money(addonsTotal)}` : ""} por unidade</span>
             <strong>Total {money(total)}</strong>
           </div>
           <div className={styles.quantity} aria-label="Quantidade de unidades"><button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Aumentar quantidade" disabled={quantity >= 30} onClick={() => setQuantity((q) => Math.min(30, q + 1))}>+</button></div>
