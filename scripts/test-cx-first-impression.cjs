@@ -14,6 +14,9 @@ for(const path of ['src/components/ui/CartToast.tsx','src/components/ui/OrdersMo
 const order=read('src/components/ui/OrdersModal.tsx'),checkout=read('src/components/ui/CheckoutModal.tsx');
 assert.match(order,/catalogById\.get\(item.id\)/);assert.match(order,/open=\{modalTarget\?\.orderId===order.id\}/);assert.match(order,/repeatTarget.plan!==plan.signature/);
 assert.match(checkout,/void finishOrder\(receiveWhatsappUpdates\)/);assert.doesNotMatch(checkout,/finishOrder\((true|false)\)/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);
+{const modalSrc=read('src/components/ui/ProductDetailsModal.tsx'),pageCss=read('src/app/page.module.css');
+assert.match(modalSrc,/cx02Breakdown/);assert.match(modalSrc,/\/ un\.<\/strong>/);assert.match(modalSrc,/aria-pressed=\{selected\}/);assert.doesNotMatch(modalSrc,/selectedAddons\.some\(item=>item\.id===addon\.id\)\)\s*\|\|\s*selectedAddons\.push/);
+assert.match(pageCss,/@media\(pointer:coarse\)\{\.offerControls\{display:none\}\}/);assert.match(read('src/app/page.tsx'),/aria-label=\{`Ver oferta \$\{i\+1\} de \$\{showcaseProducts\.length\}`\}/);}
 console.log('CX FIRST IMPRESSION — local intent, exclusion through bundle components, budget, syntax, order identity and consent contracts PASS');
 
 const guidance=load('src/lib/dflAssistGuidance.ts');
