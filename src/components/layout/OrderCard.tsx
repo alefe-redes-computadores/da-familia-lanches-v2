@@ -83,7 +83,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const hasLogisticsLink = Boolean(pedido.deliveryId);
   const fulfillmentLabel = pickup ? "RETIRADA" : "ENTREGA";
   const itemCount = itens.reduce((sum, item) => sum + item.quantity, 0);
-  const queuePreviewItems = itens.slice(0, density === "rush" ? 1 : 2);
+  const queuePreviewItems = itens.slice(0, density === "rush" ? 1 : itens.length <= 3 ? 3 : 2);
   const generalNote = typeof pedido.observacao === "string" ? pedido.observacao.trim() : "";
   const notedItems = itens.filter(item => String(item.observation || "").trim());
   const itemNoteLabel = notedItems.length === 1 ? "1 item com observação" : `${notedItems.length} itens com observação`;
@@ -350,7 +350,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </div>
         <div className={styles.summaryTotal}>
           <strong>{formatBRL(total)}</strong>
-          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span><small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small></>}
+          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span>{!(isPixOrder(pedido)&&!pixPaid(pedido))&&<small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small>}</>}
           <span>{isExpanded ? (inspector ? "Em foco" : "Fechar") : "Detalhes"}</span>
         </div>
       </button>
