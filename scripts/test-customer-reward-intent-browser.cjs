@@ -5,6 +5,7 @@ const {chromium}=require(path.join(deps,'playwright')),esbuild=require(path.join
 const fixtures={
 "@/store/auth.store":'import {useSyncExternalStore} from "react";let state={currentUser:null,loading:false};const subs=new Set();globalThis.setUser=uid=>{state={currentUser:uid?{uid}:null,loading:false};subs.forEach(f=>f())};export const useAuthStore=fn=>fn(useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>state));',
 "@/store/ui":'const s={openModal:kind=>{globalThis.opened=kind}};export const useUIStore=fn=>fn(s);',
+"@/lib/rewardExpiry":'export const rewardIsExpired=r=>Boolean(r.expired);',
 "@/lib/rewards":'export const rewardIsExpired=r=>Boolean(r.expired);export const findCustomerRewardByCode=async(uid,code,server)=>{if(!server)throw Error("server read required");globalThis.rewardReads=(globalThis.rewardReads||0)+1;if(globalThis.rewardOffline)throw Error("offline");if(uid!=="buyer")return null;const base={id:"personal-reward",campaignId:"retention",code,discountType:"percent",discountValue:10,minOrder:40,used:false};return code==="VOLTA-ABCDEF123456"?base:code==="VOLTA-000000000000"?{...base,expired:true}:code==="DFLBUYER01"?{...base,campaignId:"loyalty"}:null};',
 };
 (async()=>{

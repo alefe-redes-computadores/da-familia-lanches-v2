@@ -1,8 +1,8 @@
 "use client";
 import { useCallback,useEffect,useMemo,useState } from "react";
-import { collection,getDocs,limit,onSnapshot,orderBy,query,startAfter,where,type QueryDocumentSnapshot,type Unsubscribe } from "firebase/firestore";
+import type { QueryDocumentSnapshot,Unsubscribe } from "firebase/firestore";
 import type { User } from "firebase/auth";
-import { db } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
 import { orderDateToMillis } from "@/lib/orderCompat";
 export type CustomerOrder=Record<string,any>&{id:string};
 type State={activeOrders:CustomerOrder[];pastOrders:CustomerOrder[];activeLoading:boolean;historyLoading:boolean;historyReady:boolean;hasMore:boolean;error:string;activeStale:boolean;lastConfirmedAt:number|null};
@@ -17,6 +17,7 @@ async function loadHistory(uid:string,current:Entry,reset=false){
  if(current.historyRequest){if(reset)current.historyRefreshPending=true;return current.historyRequest;}if(!reset&&current.state.historyReady&&!current.state.hasMore)return;
  current.state={...current.state,historyLoading:true,error:""};emit(current);
  current.historyRequest=(async()=>{try{
+  const {fs,db}=await loadFirestore();const {collection,getDocs,limit,orderBy,query,startAfter,where}=fs;
   const filters=[where("userId","==",uid),where("status","in",TERMINAL_STATUSES),orderBy("data","desc"),limit(HISTORY_PAGE_SIZE)] as const;
   const request=reset||!current.cursor?query(collection(db,"Pedidos"),...filters):query(collection(db,"Pedidos"),...filters,startAfter(current.cursor));
   const snapshot=await getDocs(request);if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("HISTORY_NOT_CONFIRMED");
@@ -33,8 +34,15 @@ function start(uid:string,current:Entry){
  if(current.stop)return;
  const generation=++current.generation;
  current.state={...current.state,activeStale:true};
+ const failed=(reason:unknown)=>{if(generation!==current.generation)return;console.error(reason);current.stop=undefined;current.state={...current.state,activeLoading:false,activeStale:true,error:"Não foi possível acompanhar seus pedidos agora."};emit(current)};
+ // O SDK do Firestore carrega sob demanda; "stop" já existe para o ciclo de vida do ouvinte.
+ let realStop:Unsubscribe|undefined,cancelled=false;
+ current.stop=()=>{cancelled=true;realStop?.()};
+ loadFirestore().then(({fs,db})=>{
+ if(cancelled)return;
+ const {collection,onSnapshot,orderBy,query,where}=fs;
  const activeQuery=query(collection(db,"Pedidos"),where("userId","==",uid),where("status","in",ACTIVE_STATUSES),orderBy("data","desc"));
- current.stop=onSnapshot(activeQuery,{includeMetadataChanges:true},snapshot=>{
+ realStop=onSnapshot(activeQuery,{includeMetadataChanges:true},snapshot=>{
   if(generation!==current.generation)return;
   if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){current.state={...current.state,activeStale:true,activeLoading:false};emit(current);return;}
   const next=snapshot.docs.map(document=>({id:document.id,...document.data()} as CustomerOrder)).sort(newestFirst);
@@ -45,7 +53,8 @@ function start(uid:string,current:Entry){
    if(current.state.historyReady)void loadHistory(uid,current,true);
    if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("dfl:customer-order-terminal",{detail:{uid}}));
   }
- },reason=>{if(generation!==current.generation)return;console.error(reason);current.stop=undefined;current.state={...current.state,activeLoading:false,activeStale:true,error:"Não foi possível acompanhar seus pedidos agora."};emit(current)});
+ },failed);
+ },failed);
 }
 function subscribe(uid:string,listener:(state:State)=>void){const current=entry(uid);if(current.cleanupTimer)clearTimeout(current.cleanupTimer);current.cleanupTimer=undefined;current.listeners.add(listener);current.refs++;start(uid,current);listener(current.state);return()=>{current.listeners.delete(listener);current.refs=Math.max(0,current.refs-1);if(current.refs)return;current.cleanupTimer=setTimeout(()=>{if(current.refs)return;current.generation++;current.stop?.();current.stop=undefined;current.cleanupTimer=undefined},LISTENER_GRACE_MS)}}
 const EMPTY:State={activeOrders:[],pastOrders:[],activeLoading:false,historyLoading:false,historyReady:true,hasMore:false,error:"",activeStale:false,lastConfirmedAt:null};

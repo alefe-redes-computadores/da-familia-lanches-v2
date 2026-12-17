@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
 import { useAuthStore } from "@/store/auth.store";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 
@@ -58,7 +57,8 @@ function emit(entry: SharedEntry) {
 }
 
 async function readSummaryDocument(uid: string) {
-  const snapshot = await getDoc(doc(db, "Usuarios", uid, "Loyalty", "state"));
+  const { fs, db } = await loadFirestore();
+  const snapshot = await fs.getDoc(fs.doc(db, "Usuarios", uid, "Loyalty", "state"));
   if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("SUMMARY_NOT_CONFIRMED");
   const data = snapshot.data() ?? {};
   const count=(value:unknown,optional=false)=>{if(optional&&value===undefined)return 0;if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw Error("SUMMARY_INVALID_COUNT");return value;};

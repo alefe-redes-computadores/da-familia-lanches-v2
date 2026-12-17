@@ -1,6 +1,9 @@
 "use client";
 import {useEffect,useState,useSyncExternalStore} from "react";
-import {findCustomerRewardByCode,rewardIsExpired,type CustomerReward} from "@/lib/rewards";
+import type {CustomerReward} from "@/lib/rewards";
+import {rewardIsExpired} from "@/lib/rewardExpiry";
+// "@/lib/rewards" (SDK do Firestore) só é carregado quando existe código de benefício na URL.
+const findCustomerRewardByCode=(uid:string,code:string,requireServer?:boolean)=>import("@/lib/rewards").then(m=>m.findCustomerRewardByCode(uid,code,requireServer));
 const KEY="dfl:retention-intent:v1",EVENT="dfl:retention-intent";
 const LINK_CODE=/^VOLTA-[A-F0-9]{12}$/;
 let fallback="",memoryAuthoritative=false,intentRevision=0;
