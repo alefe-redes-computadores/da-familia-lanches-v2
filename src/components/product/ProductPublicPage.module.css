@@ -209,3 +209,6 @@
 .bundle .bundleChip>div>b{font-size:13px}
 .bundle .bundleChip>div>strong{font-weight:700;color:#5f5a52}
 .primaryAction:not(:disabled):hover{background:#ffd54f;color:#111}
+
+/* Perf: estado de carregamento ocupa a viewport e nao expoe o rodape (evita CLS ao abrir o produto). */
+.state{min-height:100dvh;align-content:start;padding-top:20vh}

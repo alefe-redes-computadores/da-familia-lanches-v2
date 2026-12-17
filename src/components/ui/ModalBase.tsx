@@ -11,9 +11,11 @@ type Props = {
   children: React.ReactNode;
   onClose: () => void;
   initialFocus?: string;
+  /** Título em uma linha com reticências (nomes longos de produto). */
+  compactTitle?: boolean;
 };
 
-export function ModalBase({ title, children, onClose, initialFocus }: Props) {
+export function ModalBase({ title, children, onClose, initialFocus, compactTitle }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
@@ -65,7 +67,7 @@ export function ModalBase({ title, children, onClose, initialFocus }: Props) {
       />
       <section ref={dialogRef} tabIndex={-1} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={styles.header} data-dfl-theme-modal-header="true">
-          <strong className={styles.title} id={titleId}>{title}</strong>
+          <strong className={styles.title} data-compact={compactTitle ? "true" : undefined} id={titleId}>{title}</strong>
           <DflButton variant="icon" surface="gold" className={styles.close} onClick={onClose} aria-label="Fechar janela"><X size={22} aria-hidden="true"/></DflButton>
         </header>
         <div className={styles.body}>{children}</div>

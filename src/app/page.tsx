@@ -419,7 +419,6 @@ export default function Home() {
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
         {/* O acompanhamento real já é exibido por ActiveOrderBanner; histórico permanece em Meus pedidos. */}
-        {catalogLoading && <section className={styles.catalogSkeleton} aria-label="Carregando cardápio" aria-busy="true"><div className={styles.skeletonTitle}/><div className={styles.skeletonGrid}>{[0,1,2,3].map((item)=><div className={styles.skeletonCard} key={item}><i/><span/><b/></div>)}</div></section>}
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
           <section className={styles.promoShowcase} data-dfl-theme-surface="true" id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} aria-label="Ofertas da Família">
             <div className={styles.promoShowcaseHead}>
@@ -434,6 +433,8 @@ export default function Home() {
             {!showAllOffers && offerOverflow && showcaseProducts.length>1 && <div className={styles.offerControls}><button type="button" aria-label="Oferta anterior" disabled={offerIndex===0} onClick={()=>moveOffer(-1)}><ChevronLeft size={20} aria-hidden="true"/></button><span data-dfl-theme-muted="true" aria-live="polite">{Math.min(offerIndex+1,showcaseProducts.length)} de {showcaseProducts.length}</span><button type="button" aria-label="Próxima oferta" disabled={offerIndex>=showcaseProducts.length-1} onClick={()=>moveOffer(1)}><ChevronRight size={20} aria-hidden="true"/></button></div>}
           </section>
         )}
+        {/* Perf: o esqueleto fica ABAIXO das ofertas; antes empurrava a vitrine ao sumir (CLS). */}
+        {catalogLoading && <section className={styles.catalogSkeleton} aria-label="Carregando cardápio" aria-busy="true"><div className={styles.skeletonTitle}/><div className={styles.skeletonGrid}>{[0,1,2,3].map((item)=><div className={styles.skeletonCard} key={item}><i/><span/><b/></div>)}</div></section>}
 
 
 

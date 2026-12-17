@@ -129,3 +129,6 @@
 .header .close svg{width:20px;height:20px;stroke-width:2.4}
 .header button.close[data-dfl-action=icon]:hover{background:rgba(17,17,17,.1)}
 .header .close:focus-visible{outline:3px solid #171717;outline-offset:-3px}
+
+/* CX17: titulo longo em uma linha; o nome completo continua no corpo e no aria-labelledby. */
+.header .title[data-compact=true]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
