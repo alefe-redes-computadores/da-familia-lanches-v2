@@ -17,6 +17,7 @@ function load(file) {
   return mod.exports;
 }
 const { validThumbImage, thumbSources } = load('src/lib/catalogThumb.ts');
+const legacy = 'https://raw.githubusercontent.com/alefe-redes-computadores/da-familia-lanches-v2/main/public/img/catalog/apruma-3e8b8b6161cc.webp';
 const { productRetirement } = load('src/lib/mediaRetirement.ts');
 const h = (c) => c.repeat(64);
 const big = `https://media.dafamilialanches.com.br/catalog/uai-${h('a')}.webp`;
@@ -26,6 +27,8 @@ const small = `https://media.dafamilialanches.com.br/catalog/uai-t-${h('b')}.web
 eq(validThumbImage(small), small, 'midia gerenciada vale');
 eq(validThumbImage('/img/uai-thumb.webp'), '/img/uai-thumb.webp', 'imagem local webp vale');
 eq(validThumbImage('https://evil.example/x.webp'), undefined, 'URL arbitraria nao vale');
+eq(validThumbImage(legacy), legacy, 'armazenamento legado GitHub (hash de 12) vale');
+eq(validThumbImage(legacy.replace('alefe-redes-computadores','outro')), undefined, 'GitHub de outro repositorio nao vale');
 eq(validThumbImage(''), undefined, 'vazio');
 eq(validThumbImage(undefined), undefined, 'ausente');
 eq(validThumbImage('/img/x.png'), undefined, 'so webp local');
@@ -86,7 +89,8 @@ const prods = [
   { id: 'e', image: '' },
   { id: 'f', image: '/img/foto.png' },
 ];
-eq(bf.thumbBackfillCandidates(prods).map(p => p.id), ['a', 'c'], 'so produtos sem miniatura e com foto legivel na mesma origem');
+prods.push({ id: 'g', image: legacy });
+eq(bf.thumbBackfillCandidates(prods).map(p => p.id), ['a', 'c', 'g'], 'so produtos sem miniatura e com foto legivel na mesma origem');
 eq(bf.thumbBackfillSource(big), `/api/public/media/catalog/uai-${h('a')}.webp`, 'foto gerenciada e lida pela rota da mesma origem');
 eq(bf.thumbBackfillSource('/img/promo1.webp'), '/img/promo1.webp', 'foto local e lida direto');
 const r2 = fs.readFileSync('src/app/api/admin/catalog/route.ts', 'utf8');

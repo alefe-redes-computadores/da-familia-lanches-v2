@@ -1,10 +1,14 @@
 import { managedMediaKey } from "@/lib/mediaReference";
 
+/** Armazenamento legado (hash curto de 12 a 64 hex), ainda usado por 29 produtos e pelo envio sem R2. */
+const LEGACY_GITHUB_CATALOG = /^https:\/\/raw\.githubusercontent\.com\/alefe-redes-computadores\/da-familia-lanches-v2\/(?:main|dfl-media-storage-v1)\/public\/img\/catalog\/[a-z0-9-]{1,56}-[a-f0-9]{12,64}\.webp$/;
+
 /** Aceita só mídia gerenciada (chave com hash) ou imagem local do site; qualquer outra coisa vira ausente. */
 export function validThumbImage(value: unknown): string | undefined {
   const source = String(value ?? "").trim();
   if (!source || source.length > 500) return undefined;
   if (managedMediaKey(source)) return source;
+  if (LEGACY_GITHUB_CATALOG.test(source)) return source;
   return /^\/img\/[a-zA-Z0-9._-]+\.webp$/i.test(source) ? source : undefined;
 }
 
