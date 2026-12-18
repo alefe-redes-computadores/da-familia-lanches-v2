@@ -147,5 +147,7 @@ jobs:
         run: node scripts/test-admin-dv09-midia-linguagem.cjs
       - name: DV05 - Campanhas por etapas
         run: node scripts/test-admin-dv05-campanhas-etapas.cjs
+      - name: DV10 - Editor de produto
+        run: node scripts/test-admin-dv10-produto-editor.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
