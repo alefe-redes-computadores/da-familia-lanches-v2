@@ -536,30 +536,20 @@ export function CouponsAdmin() {
 
                     return (
                       <article className={styles.coupon} data-status={currentState} key={coupon.code}>
-                        <div className={styles.couponTop}>
-                          <div>
+                        <div className={`${styles.couponTop} ${styles.couponRow}`}>
+                          <span className={styles.couponIcon} aria-hidden="true"><TicketPercent size={22}/></span>
+                          <div className={styles.couponInfo}>
                             <strong>{coupon.code}</strong>
-                            <p>{coupon.description || "Sem descrição"}</p>
+                            <p className={styles.meta}>
+                              <span className={styles.statusPill} data-status={currentState}>{status}</span>
+                              {coupon.minOrder > 0 ? <span>Mínimo {adminMoneyBRL(coupon.minOrder)}</span> : null}
+                              <span>{coupon.expiresAt ? `Até ${coupon.expiresAt.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" })}` : "Sem validade"}</span>
+                            </p>
+                            {coupon.description ? <small className={styles.couponDesc}>{coupon.description}</small> : null}
                           </div>
-                          <b>
-                            {coupon.type === "percent"
-                              ? `${coupon.value}% OFF`
-                              : `${adminMoneyBRL(coupon.value)} OFF`}
+                          <b className={styles.couponValue}>
+                            {coupon.type === "percent" ? `${coupon.value}%` : adminMoneyBRL(coupon.value)}
                           </b>
-                        </div>
-
-                        <div className={styles.meta}>
-                          <span className={styles.statusPill} data-status={currentState}>{status}</span>
-                          <span>
-                            {coupon.minOrder > 0
-                              ? `Mínimo ${adminMoneyBRL(coupon.minOrder)}`
-                              : "Sem mínimo"}
-                          </span>
-                          <span>
-                            {coupon.expiresAt
-                              ? `Até ${coupon.expiresAt.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" })}`
-                              : "Sem validade"}
-                          </span>
                           <button
                             type="button"
                             className={styles.menuButton}
