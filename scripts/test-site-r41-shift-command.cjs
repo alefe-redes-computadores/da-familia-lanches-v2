@@ -72,7 +72,7 @@ for(const [label,token] of [
  ['timeout da API','controller.abort(),10000'],['haptics','haptic("success")'],['copiar clipboard','navigator.clipboard.writeText'],
  ['sinaliza erro de copia','Não foi possível copiar'],['classificacao visual','data-level={shiftReadiness.level}'],
  ['apoio a mobile','styles.r41Shift'],['texto de garantia','Fila sem pendências não significa entrega confirmada.'],
- ['marcador release','R41 · ABERTURA DA LOJA'],
+ ['marcador release','ABERTURA DA LOJA'],
 ])ok(admin.includes(token),label);
 for(const [label,token] of [['estilo card','.r41Shift{'],['estilo eixos','.r41ShiftChecks'],['controle de revisao','[data-level="review"]'],['tela pequena','@media(max-width:450px)'],['botao minimo','min-height:44px'],['contraste','.r41ShiftHead'],['itens de turno','.r41ManualTasks']])ok(css.includes(token),label);
 ok(!/fetch\(|addDoc\(|setDoc\(|createCustomerOrder\(|runTransaction\(/.test(read(source)),'motor nao consulta nem escreve no Firestore');

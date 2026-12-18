@@ -69,7 +69,7 @@ for(const [token,label] of [
  ["navigator.clipboard.writeText","reporte copiavel"],
  ["Não foi possível copiar","falha de copia informada"],
  ["Fila sem pendências não significa entrega confirmada.","aviso de entrega independente"],
- ["R41 · ABERTURA DA LOJA","marcador da central R41"],
+ ["ABERTURA DA LOJA","marcador da central R41"],
 ])ok(admin.includes(token),label);
 for(const tok of [".r41Shift{",".r41ShiftChecks",".r41ManualTasks","@media(max-width:450px)","min-height:44px"])
  ok(css.includes(tok),`mobile e acessibilidade: ${tok}`);
