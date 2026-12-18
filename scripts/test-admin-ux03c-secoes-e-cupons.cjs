@@ -30,3 +30,7 @@ const v=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.tsx","utf8"),
 a(/data-testid="campaign-live-card"/.test(v)&&/EM EXIBIÇÃO/.test(v),"campanhas: cartão da campanha em exibição");
 a(/UX03h[\s\S]*\.root \.formGrid>\.dateField\{grid-column:auto\}/.test(vc),"campanhas: datas lado a lado no celular");
 console.log("test-admin-ux03h: 2 contratos OK");
+const h=fs.readFileSync("src/components/admin/OperationHealthAdmin.module.css","utf8");
+a(/UX03i[\s\S]*\.root>\.integration\{order:1/.test(h),"saúde: botão Verificar logo no topo");
+a(/UX03i[\s\S]*\.root>\.fold>summary small\{display:block/.test(h),"saúde: linhas recolhíveis com título e descrição");
+console.log("test-admin-ux03i: 2 contratos OK");
