@@ -22,12 +22,12 @@ export const DFL_SECURITY_HEADERS = [
  */
 export const DFL_CSP_REPORT_ONLY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://apis.google.com",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://apis.google.com https://connect.facebook.net",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com https://viacep.com.br https://cloudflareinsights.com",
+  "connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com https://viacep.com.br https://cloudflareinsights.com https://www.facebook.com https://connect.facebook.net",
   "frame-src https://da-familia-lanches.firebaseapp.com https://accounts.google.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

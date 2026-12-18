@@ -48,7 +48,7 @@ export default async function CampaignLinkRoute({ params }: Props) {
   // Catalogo nao confirmado (fallback local): nao declara "indisponivel"; a pagina confere no catalogo ao vivo.
   if (link && state === "active" && (product || !verified)) {
     return <>
-      <CampaignLinkContext code={link.code} label={link.label} endsAt={link.endsAt} />
+      <CampaignLinkContext code={link.code} label={link.label} endsAt={link.endsAt} productId={link.productId} />
       <ProductPublicPage section={product ? productPublicSection(product) : "ofertas"} slug={product ? productPublicSlug(product) : link.code} productId={link.productId} />
     </>;
   }

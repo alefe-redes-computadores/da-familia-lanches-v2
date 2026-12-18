@@ -171,6 +171,8 @@ jobs:
         run: node scripts/test-site-dc07-dc08-cupom-frete.cjs
       - name: DC05/DC06 - Perfil do visitante so com evidencia
         run: node scripts/test-site-dc05-dc06-visitante.cjs
+      - name: DC13 - Meta Pixel opcional com consentimento
+        run: node scripts/test-site-dc13-meta-pixel.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos
