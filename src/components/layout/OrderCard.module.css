@@ -1192,3 +1192,7 @@
 .card[data-inspector="true"] .personIdentity strong{font-size:16px!important;white-space:normal!important}
 .card[data-inspector="true"] .personIdentity .phone{font-size:15px!important;color:#cfd8df!important;margin-top:3px}
 .card[data-inspector="true"] .person .metaActions .iconBtn{min-height:44px;font-size:13px!important}
+
+/* Fila: endereco limitado a 2 linhas inteiras (antes a 3a linha aparecia cortada) e "+N itens" legivel. */
+.card:not([data-inspector="true"]) .queueAddress{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden!important;line-height:1.4!important;max-height:2.8em!important;white-space:normal!important}
+.card:not([data-inspector="true"]) .queuePreview small{font-size:12px!important}

@@ -341,7 +341,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {!inspector && !terminal && (generalNote || notedItems.length > 0) && (
             <div className={styles.queueObservation}>
               <TriangleAlert size={13} aria-hidden="true" />
-              <span>{[generalNote ? "Observação geral" : "", notedItems.length ? itemNoteLabel : ""].filter(Boolean).join(" · ")}{generalNote&&<small className={styles.notePreview}>{generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
+              <span>{generalNote&&<small className={styles.notePreview}><b>Geral:</b> {generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
             </div>
           )}
           <span className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
