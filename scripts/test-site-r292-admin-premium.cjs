@@ -10,7 +10,7 @@ check('gate nao confunde comparacao TSX com select nativo',()=>{
   assert(!/<select\b/i.test('selected.endsOn<selected.startsOn'));
   assert(/<select\b/i.test('<select value={v}>'));
 });
-const files=['CatalogAdmin','CouponsAdmin','RewardsAdmin','MessagingCenterAdmin','StoreOperationAdmin','VisualCampaignsAdmin'];
+const files=['CatalogAdmin','CouponsAdmin','RewardsAdmin','MessagingCenterAdmin','StoreOperationAdmin','VisualCampaignsAdmin','ScheduledReminderSettings','R34MessagingAuditCard'];
 for(const name of files){
  const p=`src/components/admin/${name}.tsx`,code=read(p);
  check(`${name}: sem <select> nativo`,()=>assert(!/<select\b/i.test(code),p));
