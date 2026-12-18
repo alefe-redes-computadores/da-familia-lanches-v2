@@ -23,3 +23,6 @@ a(/Bairros cadastrados/.test(d)&&/com taxa zerada/.test(d),"entregas: cartão de
 a(/<details data-dfl-fold="" className=\{styles\.add\}>/.test(d),"entregas: Adicionar taxa com título separado");
 a(/UX03f[\s\S]*\.card \.topGrid\{display:grid!important;grid-template-columns:1fr 1fr!important/.test(dc),"entregas: dois cartões lado a lado também no celular");
 console.log("test-admin-ux03f: 3 contratos OK");
+const m=fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8");
+a(/UX03g[\s\S]*grid-template-areas:"t chev" "d chev"/.test(m),"mensageria: linhas com título em cima e descrição embaixo");
+console.log("test-admin-ux03g: 1 contrato OK");
