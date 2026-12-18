@@ -123,3 +123,12 @@
  .root .notice p{font-size:12px!important;line-height:1.5!important}
  .root .advanced summary{min-height:46px!important}
 }
+
+.statusChips{display:flex;flex-wrap:wrap;gap:8px}
+.statusChips button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 13px;border:1px solid #29333d;border-radius:999px;background:#141c24;color:#d7dee4;font-size:13px;font-weight:800;cursor:pointer}
+.statusChips button span{min-width:22px;padding:1px 7px;border-radius:999px;background:#202a33;color:#aab6bf;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.statusChips button[aria-pressed=true]{border-color:#f5c542;background:#2a2412;color:#ffe3a5}
+.statusChips button:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
+.emptyState{display:grid;justify-items:center;gap:8px;padding:26px 16px;border:1px dashed #3a4650;border-radius:16px;background:#101820;text-align:center;color:#aab6bf}
+.emptyState strong{font-size:15px;color:#f1f4f5}
+.emptyState span{font-size:13px;line-height:1.5;max-width:34ch}
