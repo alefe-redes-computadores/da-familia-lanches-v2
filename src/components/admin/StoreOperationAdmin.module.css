@@ -232,3 +232,16 @@
 .noticeEditor{display:grid;gap:12px}.noticeEditor label{display:grid;gap:6px;font-size:12px}.noticeEditor select{min-height:44px;border:1px solid #555;border-radius:10px;background:#191919;color:#fff;padding:8px}.noticePreview{display:grid;gap:5px;padding:12px;border:1px solid #555;border-radius:12px;overflow-wrap:anywhere}.noticePreview small{font-size:12px}.noticePreview span{font-size:12px;line-height:1.5}.noticeActions{display:flex;flex-wrap:wrap;gap:8px}.noticeActions button{min-height:44px;border-radius:9px;padding:8px 14px;background:#ffca28;color:#161616;font-weight:700}.noticeActions button:disabled{opacity:.45}
 
 .noticeEditor input:not([type=checkbox]){width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid #555;border-radius:10px;background:#191919;color:#fff;font-size:16px}.noticeEditor .noticeApproval{display:flex;gap:8px;align-items:flex-start;line-height:1.5}.noticeApproval input{width:20px;height:20px;flex:none}.noticePreview img{display:block;width:100%;max-width:320px;max-height:160px;object-fit:contain;border-radius:9px}
+/* Secoes recolhiveis: a pagina fica curta; o titulo continua visivel e o conteudo abre ao tocar. */
+.foldSummary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;position:relative;padding-right:30px}
+.foldSummary::-webkit-details-marker{display:none}
+.foldSummary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid #c3cbd4;border-bottom:2px solid #c3cbd4;transform:rotate(45deg);transition:transform .16s ease}
+details[open]>.foldSummary::after{transform:rotate(-135deg);margin-top:-2px}
+.foldSummary>div{min-width:0;display:grid;gap:3px}
+.foldSummary span{font-size:12px;font-weight:900;letter-spacing:.12em;color:#b4bdc7}
+.foldSummary strong{font-size:16px;line-height:1.3;color:#f4f5f6;overflow-wrap:anywhere}
+.foldSummary p{display:none}
+details[open]>.foldSummary p{display:block;margin:0;font-size:12px;line-height:1.45;color:#b4bdc7;max-width:46%}
+details[open]>.foldSummary{margin-bottom:10px}
+@media(max-width:640px){details[open]>.foldSummary{flex-wrap:wrap}details[open]>.foldSummary p{max-width:none;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.foldSummary::after{transition:none}}

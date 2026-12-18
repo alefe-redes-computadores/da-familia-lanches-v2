@@ -72,3 +72,12 @@
 
 /* Keep recovery and conflict actions inside the existing editor. */
 .section .advancedToggle{min-height:44px;white-space:normal;text-align:left}.variantEditor textarea{min-width:0;overflow-wrap:anywhere}
+/* Secoes recolhiveis: encurtam o editor; titulo sempre visivel, conteudo abre ao tocar. */
+.foldSummary{display:grid;gap:4px;padding-right:30px;position:relative;cursor:pointer;list-style:none;min-height:44px;align-content:center}
+.foldSummary::-webkit-details-marker{display:none}
+.foldSummary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid #c3cbd4;border-bottom:2px solid #c3cbd4;transform:rotate(45deg);transition:transform .16s ease}
+details[open]>.foldSummary::after{transform:rotate(-135deg);margin-top:-2px}
+.foldSummary strong{font-size:15px;line-height:1.3;color:#f4f5f6}
+.foldSummary small{font-size:12px;line-height:1.5;color:#b4bdc7}
+details.section[open]>.foldSummary{margin-bottom:4px}
+@media(prefers-reduced-motion:reduce){.foldSummary::after{transition:none}}
