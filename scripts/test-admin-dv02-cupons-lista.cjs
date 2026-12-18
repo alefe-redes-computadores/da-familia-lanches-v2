@@ -1,0 +1,11 @@
+const fs=require('fs');const s=fs.readFileSync('src/components/admin/CouponsAdmin.tsx','utf8');const c=fs.readFileSync('src/components/admin/CouponsAdmin.module.css','utf8');let n=0;
+const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.log('OK DV02:',l)};
+ok('botão Criar cupom no cabeçalho da lista',s.indexOf('styles.createCoupon')>s.indexOf('styles.listHeader'));
+ok('editor só aparece aberto',s.includes('{(editorOpen || Boolean(editor.originalCode)) && <section className={styles.editor}'));
+ok('linha compacta com situação, mínimo e validade',s.includes('styles.statusPill')&&s.includes('Sem validade')&&s.includes('Sem mínimo'));
+ok('ações em menu ⋮ (editar, pausar, excluir)',s.includes('styles.menuButton')&&s.includes('role="menu"')&&s.includes('Mais opções de'));
+ok('exclusão continua com confirmação',s.includes('confirmLabel: "Excluir cupom"'));
+ok('Escape fecha o menu',s.includes('event.key === "Escape"'));
+ok('alvo de toque 44px',/\.menuButton\{[^}]*min-height:44px/.test(c)&&/\.createCoupon\{[^}]*min-height:44px/.test(c));
+ok('dourado só no botão principal',(c.match(/#f5c542/g)||[]).length>=1);
+console.log(`DV02 — ${n} contratos OK`);

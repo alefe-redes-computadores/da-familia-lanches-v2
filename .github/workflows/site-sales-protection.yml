@@ -131,5 +131,7 @@ jobs:
         run: node scripts/test-admin-ad04-cardapio-lista.cjs
       - name: UX04 - Linguagem operacional
         run: node scripts/test-admin-ux04-linguagem-operacional.cjs
+      - name: DV02 - Cupons em lista compacta
+        run: node scripts/test-admin-dv02-cupons-lista.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
