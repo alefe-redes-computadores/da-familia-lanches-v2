@@ -147,6 +147,8 @@ jobs:
         run: node scripts/test-admin-dv09-midia-linguagem.cjs
       - name: DV05 - Campanhas por etapas
         run: node scripts/test-admin-dv05-campanhas-etapas.cjs
+      - name: DV05b - Lista de campanhas em cartões
+        run: node scripts/test-admin-dv05b-campanhas-lista.cjs
       - name: DV10 - Editor de produto
         run: node scripts/test-admin-dv10-produto-editor.cjs
       - name: Fidelidade - resumo da regra
