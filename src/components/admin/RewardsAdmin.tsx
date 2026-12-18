@@ -135,7 +135,7 @@ export function RewardsAdmin() {
           <label><span>Validade (dias)</span><input value={expiresDays} onChange={(event) => setExpiresDays(event.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" /></label>
         </div>
 
-        <div className={styles.notice}><strong>Regra operacional</strong><p>A recompensa é criada quando o Admin conclui o pedido que fecha um marco. O documento é único por marco e não duplica o benefício.</p></div>
+        <details className={styles.notice}><summary style={{cursor:"pointer",fontWeight:800,minHeight:36,display:"flex",alignItems:"center"}}>Regra operacional (toque para ler)</summary><p>A recompensa é criada quando o Admin conclui o pedido que fecha um marco. O documento é único por marco e não duplica o benefício.</p></details>
 
         {feedback && <div className={styles.feedback}>{feedback}</div>}
 

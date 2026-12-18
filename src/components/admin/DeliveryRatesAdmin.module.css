@@ -941,3 +941,9 @@
  .card .rateView>.rateIdentity strong{font-size:13.5px!important;line-height:1.3!important}
 }
 @media(max-width:360px){.card .rateView{grid-template-columns:minmax(0,1fr) minmax(64px,max-content) 28px!important;gap:5px!important}.card .rateView>.editCue{min-width:28px!important;width:28px!important;max-width:28px!important}}
+/* "Novo bairro" recolhido ate ser necessario. */
+.foldSummary{cursor:pointer;list-style:none;position:relative;min-height:44px;display:flex;align-items:center;padding-right:30px}
+.foldSummary::-webkit-details-marker{display:none}
+.foldSummary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid #c3cbd4;border-bottom:2px solid #c3cbd4;transform:rotate(45deg)}
+details[open]>.foldSummary::after{transform:rotate(-135deg);margin-top:-2px}
+details[open]>.foldSummary{margin-bottom:8px}

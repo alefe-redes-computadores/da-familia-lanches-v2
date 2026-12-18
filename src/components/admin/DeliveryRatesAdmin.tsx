@@ -158,8 +158,7 @@ export function DeliveryRatesAdmin() {
     </div>
 
     {/* DFL-R93-OPERACAO-MACRO — busca e conferência sem novas consultas. */}
-    {!loading && <div className={styles.r93RateSummary} role="status">
-      <span><strong>{rates.length}</strong> bairros cadastrados</span>
+    {!loading && (Boolean(search.trim()) || onlyZeroRates || invalidCount > 0) && <div className={styles.r93RateSummary} role="status">
       <span><strong>{sorted.length}</strong> no filtro atual</span>
       <span data-warning={invalidCount > 0}><strong>{invalidCount}</strong> para revisar</span>
     </div>}
@@ -213,14 +212,14 @@ export function DeliveryRatesAdmin() {
       </button>
     )}
 
-    <div className={styles.add}>
-      <div><span>NOVO BAIRRO</span><strong><MapPin size={16}/>Adicionar taxa</strong></div>
+    <details className={styles.add}>
+      <summary className={styles.foldSummary}><div><span>NOVO BAIRRO</span><strong><MapPin size={16}/>Adicionar taxa</strong></div></summary>
       <div className={styles.addFields}>
         <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro"/>
         <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00"/></div>
         <button type="button" onClick={addRate}><Plus size={15}/>Adicionar</button>
       </div>
-    </div>
+    </details>
 
     {message && <div className={styles.feedback}>{message}</div>}
 

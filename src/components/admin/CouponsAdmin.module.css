@@ -305,3 +305,5 @@
 .wrap .meta{line-height:1.5;font-variant-numeric:tabular-nums}
 .wrap .actions button{min-height:44px;min-width:0}.wrap .primary{min-height:49px;font-weight:950}
 @media(max-width:360px){.wrap .grid{grid-template-columns:minmax(0,1fr)}.wrap .grid label{grid-column:1/-1}}
+/* Cartao de cupom mais curto: periodo numa linha so e tres acoes lado a lado. */
+@media(max-width:520px){.meta{grid-template-columns:1fr!important}.actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}.actions button{padding-inline:6px!important;font-size:13px!important;white-space:nowrap}}
