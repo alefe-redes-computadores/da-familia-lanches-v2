@@ -1198,3 +1198,17 @@
 .card:not([data-inspector="true"]) .queuePreview small{font-size:12px!important}
 .card:not([data-inspector="true"]):not([data-terminal="active"]) .noteShortcuts{margin-top:10px!important}
 .card:not([data-inspector="true"]):not([data-terminal="active"]) .queueAddress{margin-bottom:2px}
+
+/* DFL ADMIN AD05 — Histórico: cartão resumido (pagamento + Detalhes); a ficha completa só abre ao tocar. */
+.card[data-terminal] .historyFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;min-width:0}
+.card[data-terminal] .summaryMain .historyPay{display:inline-flex;align-items:center;gap:7px;width:auto;max-width:100%;padding:0;border:0;background:transparent;font-size:14px;font-weight:700;color:#d7dde3}
+.card[data-terminal] .summaryMain .historyPay[data-tone=ok]{color:#63d5a8}
+.card[data-terminal] .summaryMain .historyPay[data-tone=warn]{color:#eec65e}
+.card[data-terminal] .summaryMain .historyPay[data-tone=muted]{color:#a1acb8}
+.card[data-terminal] .summaryMain .historyToggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:40px;padding:0 14px;border:1px solid rgba(148,163,184,.32);border-radius:999px;background:transparent;color:#d7dde3;font-size:14px;font-weight:700;width:auto}
+.historyToggle svg{transition:transform .18s}
+.historyToggle svg[data-open=true]{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.historyToggle svg{transition:none}}
+.card[data-terminal="success"] .summary,.card[data-terminal="danger"] .summary{grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:10px}
+.card[data-terminal="success"] .summaryTotal,.card[data-terminal="danger"] .summaryTotal{display:block;padding-top:30px;text-align:right}
+.card[data-terminal="success"] .summaryTotal strong,.card[data-terminal="danger"] .summaryTotal strong{font-size:18px;white-space:nowrap}
