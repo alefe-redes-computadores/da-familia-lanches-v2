@@ -1,0 +1,26 @@
+'use strict';
+/** DC05/DC06: perfil do visitante so com evidencia local; menos estimulos para quem ja conhece; link de campanha limpo. Sem rede. */
+const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');
+let n=0;const ok=(v,l)=>{assert.ok(v,'DC05/06: '+l);n++;console.log('OK DC05/06:',l)};
+const src=f=>fs.readFileSync(f,'utf8');
+let store={};global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)}};
+const mod={exports:{}};new Function('module','exports',ts.transpileModule(src('src/lib/visitorProfile.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);const V=mod.exports;
+const D=86400000,t0=Date.parse('2026-12-01T12:00:00-03:00');
+ok(V.visitorKindAndRecord(t0)==='new','primeira visita = novo');
+ok(V.visitorKindAndRecord(t0+3600000)==='new','mesmo dia nao vira recorrente');
+ok(JSON.parse(store['dfl-visitor-v1']).days.length===1,'registra um dia uma unica vez');
+ok(V.visitorKindAndRecord(t0+D)==='new','segunda visita (so 1 dia anterior) ainda nao prova recorrencia');
+ok(V.visitorKindAndRecord(t0+2*D)==='recurring','a partir de 2 dias distintos anteriores = recorrente');
+ok(V.classifyVisitor(['2026-10-01','2026-10-02'],Date.parse('2026-12-18T12:00:00-03:00'))==='inactive','sem vir ha mais de 30 dias = inativo');
+ok(V.classifyVisitor(['2026-11-01','2026-12-10'],Date.parse('2026-12-18T12:00:00-03:00'))==='new','dias muito espacados nao provam recorrencia');
+ok(V.classifyVisitor(['2026-12-10','2026-12-14'],Date.parse('2026-12-18T12:00:00-03:00'))==='recurring','dois dias nos ultimos 30 = recorrente');
+store={};store['dfl-visitor-v1']='lixo';ok(V.visitorKindAndRecord(t0)==='unknown','armazenamento corrompido = desconhecido (nunca chuta)');
+global.localStorage={getItem(){throw Error('x')},setItem(){throw Error('x')}};ok(V.visitorKindAndRecord(t0)==='unknown','sem armazenamento = desconhecido, sem quebrar');
+global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)}};store={};
+V.recordVisit(t0);for(let i=1;i<=100;i++)V.recordVisit(t0+i*D);ok(JSON.parse(store['dfl-visitor-v1']).days.length===60,'guarda no maximo 60 dias');
+ok(!/fetch|sendBeacon|XMLHttp/.test(src('src/lib/visitorProfile.ts')),'perfil nunca sai do aparelho');
+const inv=src('src/components/layout/DFLAssistInvitation.tsx'),nudge=src('src/components/layout/DFLAssistFloatingNudge.tsx');
+ok(/currentVisitorKind\(\) !== "recurring"/.test(inv)&&/currentVisitorKind\(\) === "recurring"/.test(nudge),'convite e atalho do assistente nao insistem com visitante recorrente');
+ok(/pathname !== "\/"/.test(inv)&&/pathname !== "\/"/.test(nudge),'convite e atalho so na pagina inicial: link de campanha fica limpo');
+for(const f of ['src/lib/visitorProfile.ts','src/components/layout/DFLAssistInvitation.tsx','src/components/layout/DFLAssistFloatingNudge.tsx'])ok(!/(price|preco|discount|desconto|coupon|cupom)/i.test(src(f).replace(/\/\/.*$/gm,'')),'perfil nao toca preco ou desconto: '+f);
+console.log(`DC05/DC06 visitante: ${n} contratos OK`);

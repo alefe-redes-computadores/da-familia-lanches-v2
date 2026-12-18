@@ -1,5 +1,6 @@
 "use client";
 
+import { currentVisitorKind } from "@/lib/visitorProfile";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sparkles, X } from "lucide-react";
@@ -21,7 +22,7 @@ export function DFLAssistInvitation() {
   const toast=useUIStore(state=>state.cartToast);
 
   useEffect(() => {
-    try { setEligible(!localStorage.getItem(inviteKey) && !localStorage.getItem(tourKey)); }
+    try { setEligible(!localStorage.getItem(inviteKey) && !localStorage.getItem(tourKey) && currentVisitorKind() !== "recurring"); }
     catch { setEligible(false); }
     const update = () => setAtTop(window.scrollY < 100);
     update();
