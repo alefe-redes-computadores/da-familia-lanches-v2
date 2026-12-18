@@ -117,3 +117,5 @@
 
 /* Progressive disclosure: guest continuity without internal polling terminology. */
 .guestHelp{margin-top:4px;border-top:1px solid #52462a;padding-top:2px}.guestHelp summary{cursor:pointer;min-height:44px;display:list-item;padding:12px 0;color:#edcf85;font-size:12px;line-height:1.45}.guestHelp p{margin:0 0 6px;color:#bdc6bb;font-size:12px;line-height:1.55}.repeatConfirm>small{color:#d1c6a7;line-height:1.5;font-size:12px}.repeatConfirm button[data-dfl-action]{min-height:44px;border-radius:10px}.repeatConfirm button[data-dfl-action=primary]{background:var(--action-bg);color:var(--action-text);border-color:var(--action-border)}
+
+.card[data-focused="true"]{outline:2px solid #f5c542;outline-offset:3px;transition:outline-color .3s}

@@ -53,7 +53,7 @@ export default function Home() {
   const campaignDate = useVisualCampaignDate();
   const campaignSettled = useVisualCampaignSettled();
   const openModal = useUIStore((s) => s.openModal);
-  useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("pedidos")==="1"){url.searchParams.delete("pedidos");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);openModal("orders");}},[openModal]);
+  useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("pedidos")==="1"){const focus=url.searchParams.get("pedido");if(focus&&/^[A-Za-z0-9_-]{1,160}$/.test(focus)){try{sessionStorage.setItem("dfl-focus-order-v1",focus)}catch{/* opcional */}}url.searchParams.delete("pedidos");url.searchParams.delete("pedido");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);openModal("orders");}},[openModal]);
   const activeModal = useUIStore((s) => s.activeModal);
   const assistOpen=useUIStore(s=>s.assistOpen);
   const mobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen);

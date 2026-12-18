@@ -74,7 +74,7 @@ export async function notifyCustomerPickupReady(id:string){
   else{
    const sub=parseSubscription(data.subscription);
    if(!sub)outcome="suppressed";
-   else{const result=await sendNotification(sub,JSON.stringify({channel:"dfl.customer.order",status:eventKind,tag:hash(eventKind+":"+id).slice(0,32)}),{TTL:300,urgency:"high",topic:hash(eventKind+":"+id).slice(0,32),timeout:8000,vapidDetails:{subject:cfg.subject,publicKey:cfg.publicKey,privateKey:cfg.privateKey}});outcome=result.statusCode>=200&&result.statusCode<300?"accepted":"uncertain";}
+   else{const result=await sendNotification(sub,JSON.stringify({channel:"dfl.customer.order",status:eventKind,orderId:id,tag:hash(eventKind+":"+id).slice(0,32)}),{TTL:300,urgency:"high",topic:hash(eventKind+":"+id).slice(0,32),timeout:8000,vapidDetails:{subject:cfg.subject,publicKey:cfg.publicKey,privateKey:cfg.privateKey}});outcome=result.statusCode>=200&&result.statusCode<300?"accepted":"uncertain";}
   }
  }catch(error){const code=(error as {statusCode?:number})?.statusCode;outcome=code===404||code===410?"expired":"uncertain";}
  await adminDb.runTransaction(async tx=>{const snap=await tx.get(ref);if(snap.data()?.state==="claimed"&&snap.data()?.claim===claim)tx.update(ref,{...clean,state:outcome,finishedAt:Date.now()});});
