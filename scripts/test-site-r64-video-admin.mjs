@@ -10,10 +10,10 @@ const msg=read('src/components/admin/MessagingCenterAdmin.module.css');
 let n=0;function ok(v,label){assert.ok(v,'R64 '+label);n++;console.log('OK:',label)}
 const sf=ts.createSourceFile('admin.tsx',admin,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 ok(sf.parseDiagnostics.length===0,'Admin TSX sintaticamente valido');
-ok(admin.includes('managementToolsOpen')&&admin.includes('setManagementToolsOpen'), 'menu progressive render');
-ok(admin.includes('aria-expanded={managementToolsOpen}')&&admin.includes('aria-label="Escolha uma ferramenta da loja"'), 'acessibilidade do menu');
-ok(admin.includes('managementToolsOpen && (')&&admin.includes('className={styles.r64ManagementTools}'), 'ferramentas nao sobrepoem pagina quando fechadas');
-ok(admin.includes('setManagementToolsOpen(false)') && admin.includes('setTab(key)'), 'alternancia real de ferramenta e fechamento');
+// AD14/UX02: o botao grande "Trocar ferramenta" foi substituido pelo diretorio de Gestao.
+ok(!admin.includes('Trocar ferramenta')&&!admin.includes('managementToolsOpen'), 'botao Trocar ferramenta removido');
+ok(admin.includes('className={styles.directoryBack}')&&admin.includes('setTab("diretorio")'), 'voltar ao diretorio de Gestao');
+ok(admin.includes('className={styles.directoryStore}'), 'estado da loja no topo da Gestao');
 ok(admin.includes('setNotificationCenterOpen(true)'), 'notificacoes continuam acessiveis');
 ok(admin.includes('className={styles.primaryNav}')&&admin.includes('className={styles.desktopRail}'), 'navegacao primaria preservada');
 ok(admin.includes('setSelectedOrderId(String(priorityOrder.id))')&&admin.includes('<OrderCard'), 'pedidos operacionais preservados');

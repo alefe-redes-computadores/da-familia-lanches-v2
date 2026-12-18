@@ -2925,3 +2925,14 @@
   .workspace[data-r37-stage] .operationBar .primaryNav button[data-active=true] b { background: #eec65e; color: #171203; }
   .workspace[data-r37-stage] .operationBar .primaryNav button:focus-visible { outline: 3px solid #f5cf6b; outline-offset: -3px; }
 }
+
+.workspace[data-r37-stage] .directoryText{display:grid;gap:2px;min-width:0}
+.workspace[data-r37-stage] .directoryGroup button .directoryText strong{font-size:15px;font-weight:600;color:#eef2f5}
+.workspace[data-r37-stage] .directoryGroup button .directoryText small{background:transparent;padding:0;min-width:0;border-radius:0;font-size:13px;font-weight:400;color:#a1acb8;text-align:left}
+.workspace[data-r37-stage] .directoryStore{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:#141b23;color:#eef2f5;font:inherit;text-align:left;cursor:pointer}
+.workspace[data-r37-stage] .directoryStore i{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#f08e8e}
+.workspace[data-r37-stage] .directoryStore[data-tone=open] i,.workspace[data-r37-stage] .directoryStore[data-tone=test] i{background:#63d5a8}
+.workspace[data-r37-stage] .directoryStore span{flex:1 1 auto;display:grid;gap:2px;min-width:0}
+.workspace[data-r37-stage] .directoryStore strong{font-size:15px;font-weight:600}
+.workspace[data-r37-stage] .directoryStore small{font-size:13px;color:#a1acb8}
+.workspace[data-r37-stage] .directoryStore:focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}

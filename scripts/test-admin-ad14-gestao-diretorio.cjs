@@ -23,4 +23,8 @@ ok(page.includes("<ChevronRight") && page.includes("aria-hidden=\"true\""), "set
 ok(css.includes(".directoryGroup button{") || css.includes(".directoryGroup button{width:100%"), "estilo do diretório");
 ok(/\.directoryGroup button\{[^}]*min-height:56px/.test(css), "alvo de toque grande");
 ok(!/\.directory[A-Za-z]*\{[^}]*font-size:(?:[0-9]|1[01])px/.test(css), "fonte mínima 12px");
+ok(page.includes("className={styles.directoryStore}") && page.includes("setStoreQuickOpen(true)"), "cartão da loja no topo abre o controle rápido");
+ok(!page.includes("Trocar ferramenta") && !page.includes("managementToolsOpen"), "botão Trocar ferramenta removido");
+for (const hint of ["Agenda e funcionamento", "Comunicação com clientes", "Descontos e ofertas", "Imagens e materiais", "Diagnóstico e integrações"]) ok(page.includes(hint), "subtítulo: " + hint);
+ok(css.includes(".directoryText small{") , "estilo do subtítulo");
 console.log("AD14 OK", n);
