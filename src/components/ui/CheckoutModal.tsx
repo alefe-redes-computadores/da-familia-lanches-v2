@@ -1,4 +1,5 @@
 "use client";
+import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
@@ -1023,7 +1024,7 @@ function CheckoutScoped() {
           scheduledFor: isScheduledOrder ? selectedSchedule : null, scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : null, scheduleWindowMinutes: isScheduledOrder ? 30 : null,
           whatsappNotificationsConsent: consentChoice,
           orderEmailRequested: false,
-          sourceSystem: "dfl_site", orderSchemaVersion: 3, customerMode: "guest", checkoutChannel: "site", handoffChannel: "whatsapp", recoveredCheckout: draftRecovered,
+          sourceSystem: "dfl_site", orderSchemaVersion: 3, customerMode: "guest", checkoutChannel: "site", handoffChannel: "whatsapp", recoveredCheckout: draftRecovered, campaignOrigin: readCampaignOrigin(),
           customerSnapshot: { id: "", name: customerName.trim() || "Cliente", email: "", phone: userPhone.trim(), phoneE164: `+55${phoneDigits}` },
           deliverySnapshot: isPickup ? null : { cep: cep.trim(), street: rua.trim(), number: numero.trim(), district: bairro.trim(), complement: complemento.trim(), reference: referencia.trim() },
         };
@@ -1069,6 +1070,7 @@ function CheckoutScoped() {
         checkoutChannel: "site",
         handoffChannel: null,
         recoveredCheckout: draftRecovered,
+        campaignOrigin: readCampaignOrigin(),
         whatsappNotificationsConsent: consentChoice,
         orderEmailRequested: emailEligible&&receiveOrderEmail,
         customerSnapshot: {

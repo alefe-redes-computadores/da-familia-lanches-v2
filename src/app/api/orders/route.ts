@@ -1,3 +1,4 @@
+import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
 import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
@@ -23,6 +24,7 @@ import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { drainIntegrationOutboxEvent } from "@/lib/integration/server/relay";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
 import { ADDON_QUANTITY_CONTRACT_VERSION, addonQuantityEnabled, addonUnitsHaveRepeats, groupAddonUnits } from "@/lib/addonQuantity";
+
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -413,6 +415,7 @@ export async function POST(request: NextRequest) {
         checkoutChannel: "site",
         handoffChannel: decoded ? null : "whatsapp",
         recoveredCheckout: incoming.recoveredCheckout === true,
+        campaignOrigin: sanitizeCampaignOrigin(incoming.campaignOrigin),
         // R12: somente aceitação EXPLICITA no pedido; timestamp do servidor.
         orderEmailRequested: Boolean(decoded?.email_verified===true&&decoded.email&&(incoming.orderEmailRequested===undefined||incoming.orderEmailRequested===true)),
         whatsappNotificationsConsent: incoming.whatsappNotificationsConsent === true,
