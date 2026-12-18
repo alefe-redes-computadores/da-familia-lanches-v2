@@ -24,7 +24,7 @@ import { productLeadDescription } from "@/lib/productPresentation";
 import { rememberRecentProductId } from "@/lib/recentProductViews";
 import { readSavedProductIds, toggleSavedProductId } from "@/lib/savedProductIds";
 
-export function ProductPublicPage({ section, slug }: { section: string; slug: string }) {
+export function ProductPublicPage({ section, slug, productId }: { section: string; slug: string; productId?: string }) {
   const { products, loading } = useCatalog();
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
@@ -37,7 +37,7 @@ export function ProductPublicPage({ section, slug }: { section: string; slug: st
   const [saved, setSaved] = useState(false);
   const primaryActionRef = useRef<HTMLButtonElement>(null);
   const [floatingBuyVisible, setFloatingBuyVisible] = useState(false);
-  const product = useMemo(() => products.find((item) => matchesProductRoute(item, section, slug)), [products, section, slug]);
+  const product = useMemo(() => products.find((item) => productId ? item.id === productId : matchesProductRoute(item, section, slug)), [products, section, slug, productId]);
   const bundle = useMemo(() => product ? resolveBundleItems(product, products) : [], [product, products]);
   const related = useMemo(() => product ? getCommercialRecommendations(product, products, cartItems) : [], [product, products, cartItems]);
   useEffect(() => { if (product && product.disponivel !== false) rememberRecentProductId(product.id); }, [product?.id, product?.disponivel]);
