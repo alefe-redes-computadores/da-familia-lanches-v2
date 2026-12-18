@@ -556,3 +556,8 @@
 .sectionKicker.sectionKicker{color:var(--dfl-gold-on-light,#7a5800)}
 .count.count{color:var(--dfl-muted-on-light,#5f5a52)}
 .cardDescription.cardDescription{color:var(--dfl-muted-on-light,#5f5a52)}
+
+/* Reserva o lugar do banner de campanha (so para quem ja viu um) enquanto cardapio/campanha carregam: evita o salto de layout. */
+.campaignReserve{display:none}
+:global(html[data-dfl-banner-hint="1"]) .campaignReserve{display:block;margin-bottom:10px;border-radius:15px;background:#121214;padding-bottom:58px}
+:global(html[data-dfl-banner-hint="1"]) .campaignReserve::before{content:"";display:block;aspect-ratio:3/1}

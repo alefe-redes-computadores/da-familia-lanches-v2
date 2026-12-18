@@ -6,6 +6,8 @@ import { brazilDate, chooseVisualCampaign, normalizeCampaignList, campaignForDis
 
 const Context=createContext<VisualCampaign|null>(null);
 const DateContext=createContext("");
+const SettledContext=createContext(false);
+const HINT_KEY="dfl-campaign-banner-hint";
 const CACHE_KEY="dfl-visual-campaigns-r103";
 import { SITE_TITLE } from "@/lib/publicSiteIdentity";
 const BASE_TITLE=SITE_TITLE;
@@ -30,6 +32,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  const pathname=usePathname();
  // Nunca ativar campanha antes de ler a configuração real: evita exibir uma promoção pausada.
  const [items,setItems]=useState<VisualCampaign[]>([]);
+ const [settled,setSettled]=useState(false);
  const [today,setToday]=useState(()=>brazilDate());
  const active=useMemo(()=>campaignForDisplay(chooseVisualCampaign(items,today)),[items,today]);
  useEffect(()=>{
@@ -40,7 +43,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    let inflight=false;
    const clearStale=()=>{if(mounted&&Date.now()>=validUntil)setItems([]);};
    const armExpiry=()=>{if(expiryTimer!==undefined)window.clearTimeout(expiryTimer);expiryTimer=window.setTimeout(clearStale,Math.max(0,validUntil-Date.now())+5);};
-   if(cache){setItems(cache.items);armExpiry();}
+   if(cache){setItems(cache.items);armExpiry();setSettled(true);}
    const refresh=async()=>{
      if(!mounted||inflight)return;
      inflight=true;
@@ -51,7 +54,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
        const list=normalizeCampaignList(data.items);
        if(!mounted)return;
        validUntil=Date.now()+120000;
-       setItems(list);armExpiry();
+       setItems(list);setSettled(true);armExpiry();
        try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:validUntil,items:list}));}catch{/* valid response remains authoritative */}
      }catch{clearStale();}finally{inflight=false;}
    };
@@ -63,6 +66,15 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){setToday(brazilDate());clearStale();void refresh();}},120000);
    return()=>{mounted=false;window.clearInterval(timer);if(expiryTimer!==undefined)window.clearTimeout(expiryTimer);document.removeEventListener("visibilitychange",visible)};
  },[]);
+ // Guarda (ou apaga) a lembranca do banner depois de ler a configuracao real.
+ useEffect(()=>{
+   if(!settled)return;
+   try{
+     const hasBanner=Boolean(active&&active.scopes.includes("home")&&(active.bannerDesktop||active.bannerMobile||active.id==="natal-da-familia-2026"||active.appearance==="banner"));
+     if(hasBanner){localStorage.setItem(HINT_KEY,"1");document.documentElement.setAttribute("data-dfl-banner-hint","1");}
+     else{localStorage.removeItem(HINT_KEY);document.documentElement.removeAttribute("data-dfl-banner-hint");}
+   }catch{/* sem armazenamento: apenas nao reserva espaco */}
+ },[active,settled]);
  useEffect(()=>{
    const timeout=window.setTimeout(()=>setToday(brazilDate()),millisecondsToNextBrazilMidnight());
    return()=>window.clearTimeout(timeout);
@@ -98,9 +110,10 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    if(meta&&active?.seoDescription&&campaignAppearance(active)!=="banner")meta.content=active.seoDescription;
    return()=>{if(document.title===title)document.title=BASE_TITLE;if(meta&&oldDescription!==undefined)meta.content=oldDescription};
  },[pathname,active]);
- return <DateContext.Provider value={today}><Context.Provider value={active}>{children}</Context.Provider></DateContext.Provider>;
+ return <SettledContext.Provider value={settled}><DateContext.Provider value={today}><Context.Provider value={active}>{children}</Context.Provider></DateContext.Provider></SettledContext.Provider>;
 }
 export function useVisualCampaign(){return useContext(Context);}
+export function useVisualCampaignSettled(){return useContext(SettledContext);}
 export function useVisualCampaignDate(){return useContext(DateContext)||brazilDate();}
 
 export function campaignMatchesCatalogOffer(c:VisualCampaign, products:ReadonlyArray<{name:string;price:number;disponivel?:boolean}>):boolean{

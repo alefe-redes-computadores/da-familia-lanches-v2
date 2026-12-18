@@ -11,7 +11,7 @@ import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { resolveOperationalNotice } from "@/lib/storeSchedule";
 import { OperationalNoticeArt } from "@/components/ui/OperationalNoticeArt";
 import { VisualCampaignBanner } from "@/components/layout/VisualCampaignBanner";
-import { campaignMatchesCatalogOffer, useVisualCampaign, useVisualCampaignDate } from "@/components/layout/VisualCampaignProvider";
+import { campaignMatchesCatalogOffer, useVisualCampaign, useVisualCampaignDate, useVisualCampaignSettled } from "@/components/layout/VisualCampaignProvider";
 import { resolveShowcaseVariant } from "@/lib/visualCampaigns";
 import { getOrderScheduleSlots } from "@/lib/orderScheduling";
 import { restaurantSchema,jsonLd } from "@/lib/publicRestaurantSchema";
@@ -51,6 +51,7 @@ const R20_SEARCH_HINTS = ["Buscar lanche…", "Buscar combo…", "Buscar bebida�
 export default function Home() {
   const campaign = useVisualCampaign();
   const campaignDate = useVisualCampaignDate();
+  const campaignSettled = useVisualCampaignSettled();
   const openModal = useUIStore((s) => s.openModal);
   useEffect(()=>{const url=new URL(window.location.href);if(url.searchParams.get("pedidos")==="1"){url.searchParams.delete("pedidos");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);openModal("orders");}},[openModal]);
   const activeModal = useUIStore((s) => s.activeModal);
@@ -412,6 +413,7 @@ export default function Home() {
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
         {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
+        {!bannerEligible && !search.trim() && activeCategory === "todos" && (catalogLoading || !campaignSettled) && <div className={styles.campaignReserve} aria-hidden="true" data-testid="campaign-banner-reserve" />}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
         <div className={styles.orderSlot}>
