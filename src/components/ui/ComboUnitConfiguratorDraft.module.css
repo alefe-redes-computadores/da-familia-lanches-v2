@@ -3,7 +3,7 @@
 .root *{box-sizing:border-box}
 .root :is(button,select,textarea):focus-visible{outline:3px solid #bd902e;outline-offset:2px}
 .hero{display:grid;gap:5px;padding:16px 15px;border-radius:18px;background:linear-gradient(130deg,#1b1916,#322417);color:#fff7e7}
-.kicker{font-size:11px;letter-spacing:.08em;font-weight:800;color:#e9bd69}
+.kicker{font-size:12px;letter-spacing:.08em;font-weight:800;color:#e9bd69}
 .hero h2{font-size:19px;line-height:1.25;margin:0;font-weight:850;letter-spacing:-.02em}
 .hero p{font-size:12px;line-height:1.5;margin:0;color:#eadcc5}
 .group{min-width:0;display:grid;gap:13px;border:1px solid var(--lab-line);border-radius:17px;background:#fffaf2;padding:14px}
@@ -34,7 +34,7 @@
 .unit summary:before{content:'›';margin-right:3px;color:#af792d;font-size:18px;line-height:1}
 .unit[open] summary:before{transform:rotate(90deg)}
 .unit summary span{margin-right:auto}
-.unit summary small{color:var(--lab-muted);font-size:11px;font-weight:650}
+.unit summary small{color:var(--lab-muted);font-size:12px;font-weight:650}
 .unitDetail{padding:10px 11px 12px;border-top:1px solid #efe5d6;display:grid;gap:9px}
 .unitDetail p{margin:0;font-size:12px;line-height:1.5;color:#5a4226}
 .unitDetail label{display:grid;gap:6px;font-size:12px;font-weight:700}
@@ -43,11 +43,11 @@
 .summary>strong{font-size:14px}
 .summary p{margin:0;font-size:12px;color:#574329;line-height:1.45}
 .summary>span{font-weight:850;font-size:14px}
-.summary>small{font-size:11px;color:#725b3a;line-height:1.4}
+.summary>small{font-size:12px;color:#725b3a;line-height:1.4}
 .footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .footer button{min-height:44px;border-radius:11px;border:1px solid #b89e72;background:#fffaf0;color:#51391e;font:inherit;font-size:12px;font-weight:800;padding:8px;cursor:pointer}
 .footer button:disabled{color:#88827b;background:#ece7df;border-color:#d6cec1;cursor:not-allowed}
-.guard{margin:0;font-size:11px;text-align:center;color:#816b4a;line-height:1.5}
+.guard{margin:0;font-size:12px;text-align:center;color:#816b4a;line-height:1.5}
 .error{border:1px solid #db9a85;border-radius:11px;padding:10px;background:#fff0e9;color:#742f21;font-size:12px;font-weight:700;margin:0}
-@media(max-width:370px){.group{padding:10px}.footer{grid-template-columns:1fr}.selectModes button{font-size:11px}.hero{padding:13px}}
+@media(max-width:370px){.group{padding:10px}.footer{grid-template-columns:1fr}.selectModes button{font-size:12px}.hero{padding:13px}}
 @media(prefers-reduced-motion:reduce){.root *, .root *::before,.root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

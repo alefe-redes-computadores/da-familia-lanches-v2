@@ -21,7 +21,7 @@
 
 .eyebrow{
   display:block;
-  font-size:8px;
+  font-size:12px;
   font-weight:950;
   letter-spacing:.13em;
   color:#806100
@@ -39,7 +39,7 @@
   max-width:350px;
   margin:0 auto;
   color:#716b63;
-  font-size:10px;
+  font-size:12px;
   line-height:1.55
 }
 
@@ -64,7 +64,7 @@
 }
 
 .receipt span{
-  font-size:7px;
+  font-size:12px;
   color:#999;
   text-transform:uppercase;
   letter-spacing:.04em
@@ -72,7 +72,7 @@
 
 .receipt strong{
   margin-top:4px;
-  font-size:10px;
+  font-size:12px;
   overflow-wrap:anywhere
 }
 
@@ -81,7 +81,7 @@
   width:100%;
   border-radius:13px;
   padding:13px;
-  font-size:10px;
+  font-size:12px;
   font-weight:950;
   cursor:pointer
 }
@@ -110,13 +110,13 @@
 }
 
 .support span{
-  font-size:8px;
+  font-size:12px;
   color:#68816e
 }
 
 .support strong{
   flex:0 0 auto;
-  font-size:9px
+  font-size:12px
 }
 
 .link{
@@ -130,7 +130,7 @@
   display:block;
   margin-top:1px;
   color:#999;
-  font-size:7px;
+  font-size:12px;
   line-height:1.45
 }
 
@@ -148,7 +148,7 @@
 
 .pixFlow>span{
   color:#8a6b00;
-  font-size:8px;
+  font-size:12px;
   font-weight:950;
   letter-spacing:.1em
 }
@@ -160,7 +160,7 @@
 .pixFlow>p{
   margin:0;
   color:#72673c;
-  font-size:9px;
+  font-size:12px;
   line-height:1.45
 }
 
@@ -176,14 +176,14 @@
   border-radius:11px;
   background:#fff;
   padding:11px;
-  font-size:10px
+  font-size:12px
 }
 
 .pixFlow button{
   border:0;
   border-radius:11px;
   padding:0 13px;
-  font-size:9px;
+  font-size:12px;
   font-weight:950;
   cursor:pointer
 }
@@ -201,7 +201,7 @@
 
 .pixFlow>small{
   color:#81764d;
-  font-size:8px;
+  font-size:12px;
   line-height:1.4
 }
 
@@ -216,7 +216,7 @@
 
 .cartDecision>div:first-child>span{
   display:block;
-  font-size:7px;
+  font-size:12px;
   font-weight:950;
   letter-spacing:.1em;
   color:#8a6b00
@@ -231,7 +231,7 @@
 .cartDecision p{
   margin:4px 0 10px;
   color:#716b63;
-  font-size:8.5px;
+  font-size:12px;
   line-height:1.45
 }
 
@@ -245,7 +245,7 @@
   min-height:40px;
   border-radius:11px;
   padding:8px 10px;
-  font-size:9px;
+  font-size:12px;
   font-weight:950;
   cursor:pointer
 }
@@ -268,7 +268,7 @@
   border-radius:12px;
   background:#effaf2;
   color:#176b31;
-  font-size:9px;
+  font-size:12px;
   font-weight:800;
   line-height:1.45
 }
@@ -310,13 +310,13 @@
 /* DFL R65 — PREMIUM CLIENTE */
 .body{background:#f6f3ec;color:#191b17;padding-inline:17px}.body h2{font-size:24px;line-height:1.16}
 .body>p{font-size:13px;line-height:1.6;color:#605d56}
-.eyebrow{font-size:10px;color:#8a680a}.receipt{padding:12px;border-color:#e1d6bf;box-shadow:0 5px 16px rgba(50,34,8,.045)}
-.receipt span{font-size:10px;color:#716c60}.receipt strong{font-size:12px;color:#28241c}
+.eyebrow{font-size:12px;color:#8a680a}.receipt{padding:12px;border-color:#e1d6bf;box-shadow:0 5px 16px rgba(50,34,8,.045)}
+.receipt span{font-size:12px;color:#716c60}.receipt strong{font-size:12px;color:#28241c}
 .primary{min-height:51px;border-radius:13px;background:#171b16;color:#ffe0a0;font-size:13px;font-weight:950;box-shadow:0 10px 23px rgba(22,27,22,.15)}
 .primary:focus-visible,.support:focus-visible,.link:focus-visible{outline:3px solid #b2881d;outline-offset:3px}
-.support{min-height:48px;border-radius:13px}.support span{font-size:11px}.support strong{font-size:12px}
-.link{min-height:44px;font-size:12px;color:#6a6355}.deliveryNote{font-size:11px;line-height:1.45;color:#77736b}
-.pixFlow>span{font-size:10px}.pixFlow>p,.pixFlow>small{font-size:12px;line-height:1.5}
+.support{min-height:48px;border-radius:13px}.support span{font-size:12px}.support strong{font-size:12px}
+.link{min-height:44px;font-size:12px;color:#6a6355}.deliveryNote{font-size:12px;line-height:1.45;color:#77736b}
+.pixFlow>span{font-size:12px}.pixFlow>p,.pixFlow>small{font-size:12px;line-height:1.5}
 .pixFlow input{font-size:16px}.pixFlow button{font-size:12px;min-height:44px}
-.cartDecision>div:first-child>span{font-size:10px}.cartDecision p{font-size:12px}.cartActions button{min-height:44px;font-size:12px}
-@media(max-width:380px){.receipt span{font-size:11px}.receipt strong{font-size:12px}}
+.cartDecision>div:first-child>span{font-size:12px}.cartDecision p{font-size:12px}.cartActions button{min-height:44px;font-size:12px}
+@media(max-width:380px){.receipt span{font-size:12px}.receipt strong{font-size:12px}}
