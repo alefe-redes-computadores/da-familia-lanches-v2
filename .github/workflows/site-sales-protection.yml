@@ -125,5 +125,7 @@ jobs:
         run: node scripts/test-admin-ad01-cozinha-topo.cjs
       - name: AD02 - Barra inferior do celular
         run: node scripts/test-admin-ad02-barra-inferior.cjs
+      - name: AD05 - Historico em cartoes resumidos
+        run: node scripts/test-admin-ad05-historico-cartoes.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

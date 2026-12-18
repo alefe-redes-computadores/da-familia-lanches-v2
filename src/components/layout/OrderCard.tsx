@@ -3,7 +3,7 @@ import { groupAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
-import { UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle } from "lucide-react";
+import { UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
@@ -344,9 +344,19 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <span>{generalNote&&<small className={styles.notePreview}><b>Geral:</b> {generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
             </div>
           )}
+          {terminal && !inspector ? (
+            <div className={styles.historyFoot}>
+              <span className={styles.historyPay} data-tone={statusAtual === "Cancelado" ? "muted" : isPixOrder(pedido) ? (pixPaid(pedido) ? "ok" : "warn") : "plain"}>
+                {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? <CircleCheck size={16} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />) : <CreditCard size={16} aria-hidden="true" />}
+                {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : "Pix pendente") : paymentLabel(pedido.metodoPagamento)}
+              </span>
+              <span className={styles.historyToggle} aria-hidden="true">{isExpanded ? "Fechar" : "Detalhes"}<ChevronDown size={16} data-open={isExpanded} /></span>
+            </div>
+          ) : (
           <span className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
             {inspector ? (addressLabel || "Endereço não informado") : (addressSummary || "Endereço não informado")}
           </span>
+          )}
         </div>
         <div className={styles.summaryTotal}>
           <strong>{formatBRL(total)}</strong>
