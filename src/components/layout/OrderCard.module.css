@@ -1154,3 +1154,8 @@
 /* Fila: atalhos de observacao mais baixos e lado a lado, sem repetir o bloco de aviso acima. */
 .card:not([data-inspector="true"]) .noteShortcuts{margin:4px 0 0;gap:6px}
 .card:not([data-inspector="true"]) .noteShortcuts button{min-height:40px;padding:6px 10px;font-size:12px;flex:1 1 140px;justify-content:center}
+
+/* Fila: acao principal em largura total e as secundarias (Detalhes, Imprimir, Cancelar) numa linha so. Cartao ~100 px mais baixo. */
+.card:not([data-inspector="true"])[data-terminal="active"] .actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+.card:not([data-inspector="true"])[data-terminal="active"] .actions .primary{flex:1 1 100%!important}
+.card:not([data-inspector="true"])[data-terminal="active"] .actions button:not(.primary){flex:1 1 0!important;min-width:0!important;padding-inline:6px!important}
