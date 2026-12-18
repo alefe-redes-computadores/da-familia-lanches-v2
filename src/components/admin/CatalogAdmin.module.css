@@ -1048,3 +1048,18 @@
 .root .viewTabs button{flex-direction:row;justify-content:center}
 :global([data-density="compact"]) .ad04Main{min-height:68px;padding:6px 0}
 :global([data-density="compact"]) .ad04Thumb{flex-basis:52px;width:52px;height:52px}
+
+/* UX03k — editor de produto como no desenho 18: sem barra vazia, foto como ação secundária, guia com seta */
+.editor .r95EditorProgress{padding:0 2px;margin:2px 0 6px;border:0;background:transparent}
+.editor .r95EditorProgress span{display:block;font-size:12px;text-align:left;color:#9aa4b0}
+.editor .photoUpload label.photoButton{background:transparent;color:#f5c542;border:1px solid rgba(245,197,66,.45);text-transform:none;letter-spacing:0;font-size:14px;font-weight:700;min-height:44px}
+.editor .r292Guide summary{list-style:none;position:relative;padding-right:40px}
+.editor .r292Guide summary::-webkit-details-marker{display:none}
+.editor .r292Guide summary::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid #c3cbd4;border-bottom:2px solid #c3cbd4;transform:rotate(45deg)}
+.editor .r292Guide[open] summary::after{transform:rotate(-135deg);margin-top:-2px}
+/* UX03k — as quatro abas cabem no celular sem cortar o nome */
+@media(max-width:520px){
+.root .viewTabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0;overflow:visible}
+.root .viewTabs button{min-width:0;padding-inline:6px;gap:4px;font-size:14px;flex:0 1 auto}
+.root .viewTabs button b{min-width:0;margin-left:0;font-size:12px}
+}
