@@ -36,3 +36,12 @@
 @media(max-width:620px){.sourceBar{align-items:flex-start;padding:10px}.sourceBar button{min-height:32px}.sourceBar small{font-size:12px}}
 
 .moreBtn{margin-top:8px;min-height:44px;width:100%;border:1px solid #2c323b;border-radius:12px;background:#15181e;color:#e7e9ec;font-size:13px;font-weight:800}
+
+/* DFL ADMIN AD13 — Relatórios: respostas primeiro (4 números), depois gráficos. */
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.answers article{padding:14px;border-radius:16px;background:#141b23;min-width:0}
+.answers span{display:block;color:#b4bdc7;font-size:13px;font-weight:600}
+.answers strong{display:block;margin:6px 0 0;font-size:24px;line-height:1.15;letter-spacing:-.03em;color:#f5f5f7;overflow-wrap:anywhere}
+.answers small{display:block;margin-top:4px;color:#a1acb8;font-size:12px}
+.answersNote{margin:-3px 4px 0;color:#a1acb8;font-size:12px;line-height:1.4}
+@media(min-width:900px){.answers{grid-template-columns:repeat(4,minmax(0,1fr))}}
