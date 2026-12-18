@@ -1196,3 +1196,5 @@
 /* Fila: endereco limitado a 2 linhas inteiras (antes a 3a linha aparecia cortada) e "+N itens" legivel. */
 .card:not([data-inspector="true"]) .queueAddress{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden!important;line-height:1.4!important;max-height:2.8em!important;white-space:normal!important}
 .card:not([data-inspector="true"]) .queuePreview small{font-size:12px!important}
+.card:not([data-inspector="true"]):not([data-terminal="active"]) .noteShortcuts{margin-top:10px!important}
+.card:not([data-inspector="true"]):not([data-terminal="active"]) .queueAddress{margin-bottom:2px}
