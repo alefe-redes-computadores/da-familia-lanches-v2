@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Keyboard, Search, X } from "lucide-react";
 import styles from "./AdminQuickSwitcher.module.css";
 import { quickSearchScore } from "@/lib/adminQuickSearch";
+import { searchOrders, type OrderHit, type OrderTab } from "@/lib/adminGlobalSearch";
+import type { AdminOrder } from "@/lib/adminOrders";
 
 export type AdminQuickTarget =
   | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados"
@@ -15,10 +17,11 @@ type Entry = {
   id: AdminQuickTarget | QuickAction;
   name: string;
   hint: string;
-  group: "Pedidos" | "Loja e catálogo" | "Ferramentas";
+  group: "Pedidos encontrados" | "Pedidos" | "Loja e catálogo" | "Ferramentas";
   terms: string;
   target?: AdminQuickTarget;
   action?: QuickAction;
+  order?: OrderHit;
 };
 
 const ENTRIES: ReadonlyArray<Entry> = [
@@ -42,7 +45,7 @@ const ENTRIES: ReadonlyArray<Entry> = [
 
 export function AdminQuickSwitcher({
   open, onClose, currentTab, onNavigate, onAttention, onNotifications, onStore,
-  counts,
+  counts, orders = [], onOpenOrder,
 }: {
   open: boolean;
   onClose: () => void;
@@ -52,6 +55,9 @@ export function AdminQuickSwitcher({
   onNotifications: () => void;
   onStore: () => void;
   counts: { cozinha: number; agendados: number; expedicao: number; attention: number };
+  /** Pedidos já carregados na tela; a busca não faz nenhuma leitura nova. */
+  orders?: ReadonlyArray<AdminOrder>;
+  onOpenOrder?: (id: string, tab: OrderTab) => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
@@ -63,12 +69,16 @@ export function AdminQuickSwitcher({
   const matches = useMemo(() => {
     const candidates = showOnlyCurrent ? ENTRIES.filter((entry) => entry.target === currentTab) : ENTRIES;
     if (!query.trim()) return candidates;
-    const groupOrder = { "Pedidos": 0, "Loja e catálogo": 1, "Ferramentas": 2 } as const;
-    return candidates.map((entry, index) => ({ entry, index, score: quickSearchScore(entry, query) }))
+    const groupOrder = { "Pedidos encontrados": -1, "Pedidos": 0, "Loja e catálogo": 1, "Ferramentas": 2 } as const;
+    const tools = candidates.map((entry, index) => ({ entry, index, score: quickSearchScore(entry, query) }))
       .filter(item => item.score > 0)
       .sort((a, b) => groupOrder[a.entry.group] - groupOrder[b.entry.group] || b.score - a.score || a.index - b.index)
       .map(item => item.entry);
-  }, [query, showOnlyCurrent, currentTab]);
+    // UX08: pedidos já carregados que combinam com o texto (nome, telefone, código, endereço...).
+    const found: Entry[] = showOnlyCurrent ? [] : searchOrders(orders, query).map((hit) => (
+      { id: `pedido-${hit.id}` as Entry["id"], name: hit.title, hint: hit.hint, group: "Pedidos encontrados", terms: "", order: hit }));
+    return [...found, ...tools];
+  }, [query, showOnlyCurrent, currentTab, orders]);
 
   useEffect(() => {
     if (!open) return;
@@ -91,6 +101,7 @@ export function AdminQuickSwitcher({
 
   const choose = (entry: Entry) => {
     onClose();
+    if (entry.order) { onOpenOrder?.(entry.order.id, entry.order.tab); return; }
     if (entry.target) onNavigate(entry.target);
     if (entry.action === "attention") onAttention();
     if (entry.action === "notifications") onNotifications();
@@ -123,7 +134,7 @@ export function AdminQuickSwitcher({
         <label className={styles.search}>
           <Search size={19} aria-hidden="true" />
           <input ref={inputRef} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSelected(0); }}
-            onKeyDown={handleKeyboard} placeholder="Buscar pedidos, catálogo, frete..." aria-label="Buscar ferramentas do Admin"
+            onKeyDown={handleKeyboard} placeholder="Buscar pedido, cliente, telefone ou ferramenta" aria-label="Buscar pedidos e ferramentas do Admin"
             role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="dfl-quick-results"
             aria-activedescendant={matches.length ? `dfl-quick-${matches[Math.min(selected, matches.length - 1)].id}` : undefined}/>
           <kbd className={styles.desktopShortcut}>Esc</kbd>
@@ -152,7 +163,7 @@ export function AdminQuickSwitcher({
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>;
-          }) : <div className={styles.empty}><strong>Nenhum atalho encontrado</strong><span>Tente “cardápio”, “lanche”, “horário” ou “cozinha”. Aceitamos pequenas trocas de letras.</span></div>}
+          }) : <div className={styles.empty}><strong>Nada encontrado</strong><span>Tente o nome do cliente, o telefone, “cardápio”, “horário” ou “cozinha”. Procuramos nos pedidos já carregados; aceitamos pequenas trocas de letras nas ferramentas.</span></div>}
         </div>
         <footer className={styles.footer}><Keyboard size={16} /><span>↑ ↓ para navegar · Enter para abrir · Esc para fechar</span><b>DFL Admin</b></footer>
       </section>
