@@ -1,0 +1,10 @@
+const fs=require('fs');const s=fs.readFileSync('src/components/admin/CatalogAdmin.tsx','utf8');let n=0;
+const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.log('OK DV10:',l)};
+ok('4 etapas e prévia ao vivo preservadas',s.includes('Etapas do produto')&&s.includes('COMO O CLIENTE VERÁ'));
+ok('etapa não aparece duas vezes (sem "1/4 ·")',!s.includes('1/4 · Identificação'));
+ok('descrição da etapa continua',s.includes('Nome, descrição, categoria e foto'));
+ok('sem "servidor" nas telas do editor',!/>[^<{]*O servidor valida|validada novamente no servidor/.test(s));
+ok('código permanente do produto',s.includes('Código permanente do produto'));
+ok('conferência de nome/descrição/foto/preço preservada',s.includes('Conferência do cadastro')&&s.includes('aria-label="Conferência antes de salvar"'));
+ok('adicionais continuam OFF (sem flag nova)',!/DFL_ADDON_QUANTITY_V1\s*=\s*["']?1/.test(s));
+console.log(`DV10 — ${n} contratos OK`);

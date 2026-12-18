@@ -913,7 +913,7 @@ export function CatalogAdmin() {
           <strong>{item.productName}</strong><span>{item.detail}</span><b>Editar</b>
         </button>)}
       </div>}
-      <small>Diagnóstico informativo. A precificação continua validada no cadastro e no servidor.</small>
+      <small>Diagnóstico informativo. A precificação é conferida ao cadastrar e ao salvar.</small>
     </section>
     <CatalogConversionPulse products={products} categories={categories} source={source} />
     <CatalogQualityPanel products={products} categories={categories} />
@@ -924,7 +924,7 @@ export function CatalogAdmin() {
     </details>
 
     {categoryDraft && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryDraft(null); }}>
-      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "NOVA CATEGORIA" : "EDITAR CATEGORIA"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>ID permanente</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
+      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "NOVA CATEGORIA" : "EDITAR CATEGORIA"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
     </div>}
 
     {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de alterar os produtos, o servidor cria um backup bruto e restaurável.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
@@ -952,7 +952,6 @@ export function CatalogAdmin() {
         <div className={styles.editorHead}><div><span>{productMode === "create" ? "NOVO PRODUTO" : "EDITAR PRODUTO"}</span><h3>{productMode === "create" ? "Cadastrar item" : productDraft.name}</h3>{JSON.stringify(productDraft) !== productBaseline.current && <small className={styles.draftStatus} role="status">Alterações não salvas</small>}</div><button type="button" aria-label="Fechar editor" onClick={() => { haptic("step"); void closeProductEditor(); }}>×</button></div>
         {/* DFL-R95-MACRO: orientacao de progresso sem ignorar validacoes. */}
         <div className={styles.r95EditorProgress} role="status" aria-live="polite">
-          <strong>{productStep === "essencial" ? "1/4 · Identificação" : productStep === "conteudo" ? "2/4 · Composição" : productStep === "venda" ? "3/4 · Venda" : "4/4 · Opções"}</strong>
           <span>{productStep === "essencial" ? "Nome, descrição, categoria e foto" : productStep === "conteudo" ? "Ingredientes e componentes do combo" : productStep === "venda" ? "Preço, ofertas e adicionais" : "Ajustes avançados e conferência"}</span>
         </div>
         <nav className={styles.editorSteps} aria-label="Etapas do produto">
@@ -996,10 +995,10 @@ export function CatalogAdmin() {
               </button>
             ))}
           </div>
-          <small>Confira também as opções e a composição. O servidor valida tudo antes de salvar.</small>
+          <small>Confira também as opções e a composição. O sistema confere tudo antes de salvar.</small>
         </section>}
         <div className={styles.editorIntro} data-editor-step="essencial"><details className={styles.r292Guide}><summary>Ingredientes ou produtos no combo?</summary><p>Preencha o essencial primeiro. Ingredientes descrevem o lanche; componentes vinculados são os produtos entregues no combo.</p></details></div>
-        {productMode === "edit" && advancedProduct && <div className={styles.idBox} data-editor-step="opcoes"><span>ID permanente</span><strong>{productDraft.id}</strong></div>}
+        {productMode === "edit" && advancedProduct && <div className={styles.idBox} data-editor-step="opcoes"><span>Código permanente do produto</span><strong>{productDraft.id}</strong></div>}
         <div className={styles.form}>
           <label className={styles.full} data-editor-step="essencial">Nome<input value={productDraft.name} onChange={(e) => setProductDraft({ ...productDraft, name: e.target.value })} placeholder="Ex.: Burger Mineirin" /></label>
           <label className={styles.full} data-editor-step="essencial">Descrição curta<textarea value={productDraft.description} onChange={(e) => setProductDraft({ ...productDraft, description: e.target.value })} placeholder="Texto curto para o card" /></label>
@@ -1084,7 +1083,7 @@ export function CatalogAdmin() {
              <div className={styles.addonPolicyInfo}><strong>Regras de escolha</strong><span>{addonPolicyHint({minAddonSelections:Number(productDraft.minAddonSelections),maxAddonSelections:Number(productDraft.maxAddonSelections)})}</span></div>
              <label>Mínimo de adicionais<input aria-label="Mínimo de adicionais" inputMode="numeric" type="number" min="0" max="20" value={productDraft.minAddonSelections} onChange={e=>setProductDraft({...productDraft,minAddonSelections:e.target.value})}/></label>
              <label>Máximo de adicionais<input aria-label="Máximo de adicionais" inputMode="numeric" type="number" min="0" max="20" value={productDraft.maxAddonSelections} onChange={e=>setProductDraft({...productDraft,maxAddonSelections:e.target.value})}/></label>
-             <small>Sem alterar os produtos antigos: 0–20. Para exigir uma escolha, use mínimo 1. Configuração validada novamente no servidor.</small>
+             <small>Sem alterar os produtos antigos: 0–20. Para exigir uma escolha, use mínimo 1. Configuração conferida novamente ao salvar.</small>
            </div>
            <AddonGroupsEditor value={productDraft.addonGroups} addons={addons} onChange={addonGroups=>setProductDraft({...productDraft,addonGroups})}/>
            {showAddonChoices && <div className={styles.checks}>{addons.map((addon) => { const checked = productDraft.addonIds === undefined || productDraft.addonIds.includes(addon.id); return <label key={addon.id}><input type="checkbox" checked={checked} onChange={() => { const base = productDraft.addonIds === undefined ? addons.map((item) => item.id) : productDraft.addonIds; setProductDraft({ ...productDraft, addonIds: checked ? base.filter((id) => id !== addon.id) : [...base, addon.id] }); }} /><span>{addon.name}</span><small>{money(addon.price)}</small></label>; })}</div>}
@@ -1119,7 +1118,7 @@ export function CatalogAdmin() {
     {addonDraft && addonMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeAddonEditor(); }}>
       <section className={styles.smallEditor}>
         <div className={styles.editorHead}><div><span>{addonMode === "create" ? "NOVO ADICIONAL" : "EDITAR ADICIONAL"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}>×</button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
-        {addonMode === "edit" && <div className={styles.idBox}><span>ID permanente</span><strong>{addonDraft.id}</strong></div>}
+        {addonMode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{addonDraft.id}</strong></div>}
         <label>Nome<input value={addonDraft.name} onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })} /></label>
         <label>Preço<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={addonDraft.price} onChange={(e) => setAddonDraft({ ...addonDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setAddonDraft({ ...addonDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
         <label>Ordem<input inputMode="numeric" value={addonDraft.sortOrder} onChange={(e) => setAddonDraft({ ...addonDraft, sortOrder: e.target.value })} placeholder="Opcional" /></label>
