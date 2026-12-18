@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bot, X } from "lucide-react";
 import { useUIStore } from "@/store/ui";
+import { currentVisitorKind } from "@/lib/visitorProfile";
 import styles from "./DFLAssistFloatingNudge.module.css";
 
 const sessionKey = "dfl:assist-floating-intro-r251";
@@ -34,7 +35,7 @@ export function DFLAssistFloatingNudge() {
     // A chave R251 confundia abertura automatica com dispensar pelo X.
     // R61 FIX1: ler storage em callback do frame, sem render em cascata no efeito.
     const storageFrame = window.requestAnimationFrame(() => {
-      try { setDismissed(localStorage.getItem(dismissKey) === "1"); }
+      try { setDismissed(localStorage.getItem(dismissKey) === "1" || currentVisitorKind() === "recurring"); }
       catch { setDismissed(false); }
     });
     const focusedInput = () => {

@@ -169,6 +169,8 @@ jobs:
         run: node scripts/test-site-dc11-composicao-combos.cjs
       - name: DC07/DC08 - Cupom e frete gratis decididos pelo servidor
         run: node scripts/test-site-dc07-dc08-cupom-frete.cjs
+      - name: DC05/DC06 - Perfil do visitante so com evidencia
+        run: node scripts/test-site-dc05-dc06-visitante.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos
