@@ -1,0 +1,24 @@
+// AD04: Cardápio em lista compacta, sem perder nenhuma ferramenta nem ação do catálogo.
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const t = fs.readFileSync("src/components/admin/CatalogAdmin.tsx", "utf8");
+const css = fs.readFileSync("src/components/admin/CatalogAdmin.module.css", "utf8");
+let n = 0; const ok = (v, l) => { assert.ok(v, "AD04 " + l); n++; console.log("OK:", l); };
+const at = (x) => t.indexOf(x);
+ok(at("className={styles.summary}") < at("className={styles.viewTabs}") && at("className={styles.viewTabs}") < at("className={styles.catalogTools}"), "ordem: resumo, abas, busca (a busca é da aba Produtos)");
+ok(at("className={styles.viewTabs}") < at("className={styles.r294AdvancedTools}"), "ferramentas do catálogo no rodapé");
+ok(t.includes("Ferramentas do catálogo"), "nome Ferramentas do catálogo");
+for (const x of ["CatalogConversionPulse", "CatalogQualityPanel", "CatalogBulkOperations", "CatalogThumbBackfill", "CatalogLaunchCenter", "r90BundleAudit", "r91CommercialPanel", "r93LaunchChecks", "r89CommandBar", "CatalogOrganizerAdmin"]) ok(t.includes(x), "ferramenta preservada: " + x);
+for (const v of ["produtos", "categorias", "adicionais", "ordem"]) ok(t.includes(`"${v}"`), "aba " + v);
+ok(t.includes('label="Categoria"') && t.includes('label="Estado"') && t.includes('label="Ordenar"'), "filtros preservados");
+ok(/aria-label="Buscar produto no catálogo"/.test(t) && t.includes("catalogProductMatchesSearch"), "busca preservada");
+ok(t.includes("<CatalogThumb product={product}"), "miniatura otimizada (CatalogThumb)");
+ok(t.includes('aria-haspopup="menu"') && t.includes('role="menu"') && t.includes('role="menuitem"'), "menu ⋮ acessível");
+ok(t.includes("toggleProduct(product)") && t.includes("openSimilarProduct(product)") && t.includes("openEditProduct(product)"), "editar, pausar/reativar e usar como base preservados");
+ok(t.includes('"Disponível" : "Pausado"'), "situação Disponível / Pausado");
+ok(t.includes("money(product.price)") && t.includes("Preço anterior") && t.includes("Ofertas da Família") && t.includes("Sugestão da casa"), "preço, promoção e selos preservados");
+ok(t.includes("onKeyDown={(event) => { if (event.key === \"Escape\")"), "Escape fecha o menu");
+ok(!css.includes("!important"), "CSS sem !important");
+const i = css.indexOf("DFL ADMIN AD04"); ok(i > 0 && !/font-size:(?:[0-9]|1[01])px/.test(css.slice(i)), "fonte mínima 12px no novo bloco");
+ok(/\.ad04Main\{[^}]*min-height:84px/.test(css) && /\.ad04MenuButton\{width:44px;height:44px/.test(css), "alvos de toque grandes");
+console.log("AD04 OK", n);

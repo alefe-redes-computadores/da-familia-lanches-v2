@@ -26,8 +26,8 @@ ok(publicCardSizes.includes("(max-width: 560px) 37vw") &&
    publicCardSizes.includes("(max-width: 1100px) 33vw") &&
    publicCardSizes.endsWith(", 280px"), "cards públicos têm sizes responsivo");
 // R277: o novo thumbnail da R276 usa Next Image em contêiner quadrado de 88px.
-const adminThumb=admin.includes('<div className={styles.r276Thumb}><CatalogImage src={product.image} alt="" sizes="88px" quality={72} /></div>');
-ok(adminThumb && css.includes('.product .r276Thumb') && css.includes('aspect-ratio:1') && css.includes('object-fit:contain'),"thumbnail quadrado do admin otimizado");
+const adminThumb=admin.includes('<span className={styles.ad04Thumb}><CatalogThumb product={product} alt="" sizes="68px" quality={72} /></span>');
+ok(adminThumb && css.includes('.ad04Thumb img') && css.includes('aspect-ratio:1') && css.includes('object-fit:contain'),"thumbnail quadrado do admin otimizado");
 ok(modal.includes("CatalogImage"),"modal de produto otimizado");
 ok(product.includes("CatalogImage"),"página pública de produto otimizada");
 ok((css.match(/!important/g)||[]).length<=397,"dívida !important não aumentou");
