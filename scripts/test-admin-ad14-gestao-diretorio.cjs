@@ -1,0 +1,26 @@
+// AD14: Gestão como diretório em 3 grupos, sem perder nenhuma ferramenta existente.
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const page = fs.readFileSync("src/app/admin/page.tsx", "utf8");
+const css = fs.readFileSync("src/app/admin/admin.module.css", "utf8");
+let n = 0;
+const ok = (v, l) => { assert.ok(v, "AD14 " + l); n++; console.log("OK:", l); };
+
+ok(/type Tab = "diretorio"/.test(page), "existe a tela de diretório");
+for (const g of ["COMERCIAL", "OPERAÇÃO", "RECURSOS"]) ok(page.includes(`["${g}", [`), "grupo " + g);
+// Toda ferramenta que existia continua alcançável pelo diretório.
+for (const [key, label] of [
+  ["catalogo", "Cardápio"], ["campanhas", "Campanhas"], ["cupons", "Cupons"], ["fidelidade", "Fidelidade"],
+  ["operacao", "Loja e horários"], ["agendamentos", "Agendamentos"], ["frete", "Entregas"],
+  ["gestao", "Relatórios"], ["gestao", "Saúde da operação"], ["cancelados", "Pedidos cancelados"],
+  ["midia", "Central de mídia"], ["mensageria", "Mensageria"], ["notificacoes", "Notificações"],
+]) ok(page.includes(`["${key}", "${label}",`), `item ${label}`);
+ok(page.includes('setTab("diretorio")'), "botão Gestão abre o diretório");
+ok(!/data-active=\{managementActive && tab !== "gestao"\} onClick=\{\(\) => \{ setTab\("operacao"\)/.test(page), "menu lateral não pula direto para Loja");
+ok(page.includes('className={styles.directoryBack}'), "botão de voltar para a Gestão dentro das ferramentas");
+ok(page.includes('managementActive && tab !== "diretorio" && ('), "seletor de ferramenta não aparece em cima do diretório");
+ok(page.includes("<ChevronRight") && page.includes("aria-hidden=\"true\""), "setas decorativas escondidas de leitores de tela");
+ok(css.includes(".directoryGroup button{") || css.includes(".directoryGroup button{width:100%"), "estilo do diretório");
+ok(/\.directoryGroup button\{[^}]*min-height:56px/.test(css), "alvo de toque grande");
+ok(!/\.directory[A-Za-z]*\{[^}]*font-size:(?:[0-9]|1[01])px/.test(css), "fonte mínima 12px");
+console.log("AD14 OK", n);

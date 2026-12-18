@@ -2884,3 +2884,19 @@
 }
 /* Fila zerada: os quatro contadores em 0 repetem a mesma informacao; aparecem de novo assim que houver pedido. */
 @media(max-width:820px){.operationHero[data-idle="true"] .operationHeroStats{display:none}}
+
+/* DFL ADMIN AD14 — Gestão como diretório de capacidades (3 grupos). */
+.workspace[data-r37-stage] .directory{display:grid;gap:14px;margin:7px 0 14px;scroll-margin-top:80px}
+.workspace[data-r37-stage] .directoryHead h2{margin:0;font-size:22px;line-height:1.2;color:#f3f5f6;letter-spacing:-.02em}
+.workspace[data-r37-stage] .directoryHead p{margin:3px 0 0;font-size:14px;color:#a1acb8}
+.workspace[data-r37-stage] .directoryGroup h3{margin:0 0 7px 4px;font-size:12px;line-height:1.35;letter-spacing:.11em;color:#a1acb8;font-weight:800}
+.workspace[data-r37-stage] .directoryGroup ul{list-style:none;margin:0;padding:0;border-radius:14px;background:#141b23;overflow:hidden}
+.workspace[data-r37-stage] .directoryGroup li+li{border-top:1px solid rgba(148,163,184,.12)}
+.workspace[data-r37-stage] .directoryGroup button{width:100%;min-height:56px;display:flex;align-items:center;gap:13px;padding:10px 14px;border:0;background:transparent;color:#eef2f5;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.workspace[data-r37-stage] .directoryGroup button svg:first-child{flex:0 0 auto;color:#eec65e}
+.workspace[data-r37-stage] .directoryGroup button span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.workspace[data-r37-stage] .directoryGroup button small{flex:0 0 auto;min-width:22px;padding:2px 7px;border-radius:999px;background:#332c1c;color:#f4ce77;font-size:12px;font-weight:800;text-align:center}
+.workspace[data-r37-stage] .directoryArrow{flex:0 0 auto;color:#7f8b97}
+.workspace[data-r37-stage] .directoryBack{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-4px 0 4px -4px;padding:6px 8px;border:0;background:transparent;color:#eec65e;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.workspace[data-r37-stage] :is(.directoryGroup button,.directoryBack):focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){.workspace[data-r37-stage] :is(.directoryGroup button,.directoryBack){transition:none!important}}
