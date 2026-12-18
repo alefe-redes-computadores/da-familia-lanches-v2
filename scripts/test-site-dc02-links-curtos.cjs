@@ -40,7 +40,7 @@ ok(/\(product \|\| !verified\)/.test(page)&&/productId=\{link\.productId\}/.test
 ok(/productId \? item\.id === productId/.test(src('src/components/product/ProductPublicPage.tsx')),'pagina do produto localiza por id quando vem de link');
 // 5. origem local sem dado pessoal
 const ctx=src('src/components/product/CampaignLinkContext.tsx');
-ok(/ORIGIN_STORAGE_KEY/.test(ctx)&&/JSON\.stringify\(\{ code, at: Date\.now\(\) \}\)/.test(ctx),'origem guarda so codigo e hora');
+ok(/writeCampaignOrigin\(code\)/.test(ctx)&&/JSON\.stringify\(\{ code, at: now \}\)/.test(src('src/lib/commercialLinks.ts')),'origem guarda so codigo e hora');
 ok(/role="note"/.test(ctx),'faixa acessivel');
 // 6. API publica sem cache e fallback
 ok(/DEFAULT_COMMERCIAL_LINKS/.test(src('src/lib/integration/server/commercialLinks.ts'))&&/degraded: true/.test(src('src/lib/integration/server/commercialLinks.ts')),'sem banco: usa os 3 links oficiais');
