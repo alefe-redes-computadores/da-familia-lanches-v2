@@ -557,7 +557,8 @@
 .count.count{color:var(--dfl-muted-on-light,#5f5a52)}
 .cardDescription.cardDescription{color:var(--dfl-muted-on-light,#5f5a52)}
 
-/* Reserva o lugar do banner de campanha (so para quem ja viu um) enquanto cardapio/campanha carregam: evita o salto de layout. */
-.campaignReserve{display:none}
-:global(html[data-dfl-banner-hint="1"]) .campaignReserve{display:block;margin-bottom:10px;border-radius:15px;background:#121214;padding-bottom:58px}
-:global(html[data-dfl-banner-hint="1"]) .campaignReserve::before{content:"";display:block;aspect-ratio:3/1}
+/* Reserva o lugar do banner de campanha e do aviso operacional (altura medida na ultima visita, so neste aparelho)
+   enquanto cardapio/campanha/horarios carregam: evita o salto de layout. */
+.campaignReserve,.noticeReserve{display:none}
+:global(html[data-dfl-banner-hint="1"]) .campaignReserve{display:block;height:var(--dfl-banner-reserve)}
+:global(html[data-dfl-notice-hint="1"]) .noticeReserve{display:block;height:var(--dfl-notice-reserve)}

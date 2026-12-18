@@ -352,6 +352,28 @@ export default function Home() {
   };
 
   const bannerEligible = Boolean(campaign && campaign.scopes.includes("home") && !catalogLoading && !catalogError && !search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products));
+  // Mede a altura real do banner e do aviso operacional e guarda neste aparelho (por largura de tela): na proxima visita
+  // a pagina reserva exatamente esse espaco desde o primeiro desenho e o cardapio nao pula quando eles chegam.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const bucket = window.innerWidth < 700 ? "m" : "d";
+        const store = JSON.parse(localStorage.getItem("dfl-reserve-v1") || "{}") as Record<string, { b?: number; n?: number }>;
+        const current = store[bucket] ?? {};
+        if (!catalogLoading && campaignSettled) {
+          const banner = document.querySelector<HTMLElement>('[data-dfl-campaign-banner="true"]');
+          current.b = banner ? Math.round(banner.getBoundingClientRect().height + 10) : 0;
+        }
+        if (shopStatus.confirmed === true) {
+          const notice = document.querySelector<HTMLElement>('[data-dfl-operational-notice="true"]');
+          current.n = notice ? Math.round(notice.getBoundingClientRect().height + 20) : 0;
+        }
+        store[bucket] = current;
+        localStorage.setItem("dfl-reserve-v1", JSON.stringify(store));
+      } catch { /* sem armazenamento: apenas nao reserva espaco */ }
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [catalogLoading, campaignSettled, shopStatus.confirmed, bannerEligible, operationalNotice]);
 
   return (
     <div className={styles.page} data-dfl-campaign-home="true">
@@ -412,7 +434,8 @@ export default function Home() {
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
-        {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
+        {shopStatus.confirmed !== true && isOnline && !search.trim() && activeCategory === "todos" && <div className={styles.noticeReserve} aria-hidden="true" data-testid="operational-notice-reserve" />}
+        {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-dfl-operational-notice="true" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
         {!bannerEligible && !search.trim() && activeCategory === "todos" && (catalogLoading || !campaignSettled) && <div className={styles.campaignReserve} aria-hidden="true" data-testid="campaign-banner-reserve" />}
         <VisualCampaignBanner show={bannerEligible} />
         {!search.trim() && activeCategory === "todos" && (
