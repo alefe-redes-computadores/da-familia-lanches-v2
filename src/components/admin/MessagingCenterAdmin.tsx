@@ -208,12 +208,7 @@ export function MessagingCenterAdmin() {
 
   return <section className={styles.root} aria-label="Central de mensageria">
     <div className={styles.hero}>
-      <div className={styles.heroHead}>
-        <span className={styles.eyebrow}><MessageSquareText size={15}/> OPERAÇÃO · DFL 360</span>
-        <span className={styles.heroSeal}><ShieldCheck size={14}/> Acesso administrativo</span>
-      </div>
-      <h3>Central de Mensageria</h3>
-      <p className={styles.heroLead}>Pedidos e avisos em um único lugar. Encontre uma falha, acompanhe a fila e confira a etapa do cliente sem perder tempo em relatórios técnicos.</p>
+      <h3>Mensageria</h3>
       <div className={styles.heroActions}>
         <button type="button" disabled={busy} onClick={() => void consult()}><RefreshCw size={16} aria-hidden="true"/>{busy ? 'Consultando…' : data ? 'Atualizar mensagens' : 'Consultar mensagens'}</button>
         <span className={styles.safety}><LockKeyhole size={14}/> {data?.retryEnabled ? 'Retry sob autorização' : 'Reenvio protegido'}</span>
