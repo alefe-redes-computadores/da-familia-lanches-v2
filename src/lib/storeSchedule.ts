@@ -56,7 +56,7 @@ export function resolveOperationalNotice(status:NoticeStatus,now=Date.now()):Res
   const editorial=live?.kind===kind?live:null;
   return{kind,title:editorial?.title??OPERATIONAL_EDITORIAL_TITLES[kind][0],description,...(editorial?.support?{support:editorial.support}:{}),...(editorial?.neutralImageApproved&&editorial.image?{image:editorial.image}:{})};
  };
- if(!status.isOpen)return status.nextOpenLabel?resolve("return",`Abertura prevista ${status.nextOpenLabel}. Confira os horários disponíveis ao montar seu pedido.`):null;
+ if(!status.isOpen)return status.nextOpenLabel?resolve("return",`Abertura prevista ${status.nextOpenLabel}. Você já pode montar seu pedido e agendar para um horário disponível.`):null;
  if(!live)return null;
  switch(live.kind){
   case "last_route":return resolve(live.kind,"A equipe confirmou a janela final de entregas. Confira a disponibilidade ao fazer seu pedido.");
