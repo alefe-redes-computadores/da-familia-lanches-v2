@@ -1176,3 +1176,13 @@
 .card[data-inspector="true"] .money strong{font-size:20px!important}
 .card[data-inspector="true"] .money>div>*{max-width:100%}
 .card[data-inspector="true"] .money small:not(:first-child){text-transform:none!important;letter-spacing:0!important}
+
+/* Inspetor: textos de apoio do cabecalho e rotulos das abas legiveis (antes 7,5-9 px). */
+.card[data-inspector="true"] .inspectorTabs button span{font-size:11px!important;letter-spacing:0!important}
+.card[data-inspector="true"] .summaryMeta :is(span,b){font-size:12px!important}
+.card[data-inspector="true"] .time,.card[data-inspector="true"] .time span{font-size:11px!important}
+.card[data-inspector="true"] .orderBadges>span{font-size:11px!important}
+.card[data-inspector="true"] .time small,.card[data-inspector="true"] .time em{font-size:11px!important}
+.card[data-inspector="true"] .detailSectionTitle{font-size:12px!important}.card[data-inspector="true"] .detailSectionTitle span{font-size:12px!important;letter-spacing:.04em!important}.card[data-inspector="true"] .detailSectionTitle b{font-size:12px!important}
+.card[data-inspector="true"] .r70QuickOrder .iconBtn{font-size:12px!important;min-height:40px}
+.card[data-inspector="true"] .time>*{font-size:11px!important}
