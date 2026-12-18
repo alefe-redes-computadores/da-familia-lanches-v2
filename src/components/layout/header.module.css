@@ -108,3 +108,7 @@
 /* VIS-CX07: com viewport-fit=cover o cabecalho fixo nao pode ficar sob notch/barra de status.
    content-box mantem as alturas existentes e soma a area segura por fora. */
 .header{box-sizing:content-box;padding-top:var(--dfl-safe-top)}
+/* Acessibilidade: alvos de toque de pelo menos 44 px (marca, ícones, entrar) */
+.header .iconButton,.header[data-compact="true"] .iconButton{min-width:44px;min-height:44px}
+.header .brandBlock{min-height:44px;justify-content:center}
+.header .login{min-height:44px}
