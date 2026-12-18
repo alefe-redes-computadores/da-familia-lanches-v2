@@ -245,7 +245,8 @@ export function AdminNotificationCenter({
           <Preference icon={<EyeOff size={18} />} title="Prévia discreta dos avisos locais" description="Oculta nomes de clientes nos alertas locais. Não altera mensagens externas ou o histórico dos pedidos." checked={prefs.privatePreview} disabled={busy !== null} onChange={(v) => savePrefs({ privatePreview: v })} />
         </div>
 
-        <div className={styles.diagnostics}>
+        <details className={styles.diagnostics} open={permission !== "granted" || !serviceWorkerReady}>
+          <summary style={{cursor:"pointer",listStyle:"none",minHeight:44,display:"flex",alignItems:"center",fontWeight:800}}>Diagnóstico do canal deste aparelho</summary>
           <div className={styles.diagTitle}><div><span>DIAGNÓSTICO</span><strong>Canal deste aparelho</strong></div><button type="button" onClick={resync} disabled={busy !== null}><RefreshCw size={14} className={busy === "sync" ? styles.spin : undefined} />{busy === "sync" ? "Verificando…" : "Revalidar"}</button></div>
           <div className={styles.diagGrid}>
             <Diagnostic icon={<Smartphone size={15} />} label="Ambiente" value={environment} ok />
@@ -254,7 +255,7 @@ export function AdminNotificationCenter({
             <Diagnostic icon={<RefreshCw size={15} />} label="Última sync" value={syncLabel} ok={lastSync > 0} />
           </div>
           <button type="button" className={styles.testButton} onClick={testNotification} disabled={busy !== null || permission !== "granted"}><Send size={15} />{busy === "test" ? "Enviando teste…" : "Enviar notificação de teste"}</button>
-        </div>
+        </details>
 
         {message && <div className={styles.message} role="status">{message}</div>}
         <footer className={styles.footer}><span>Preferências ficam neste aparelho. Nenhum listener Firestore novo é criado.</span><Link className={styles.updateCenterLink} href="/admin/atualizacoes" onClick={onClose}><RefreshCw size={15}/> Atualizações</Link><button type="button" onClick={() => { haptic("step"); onClose(); }}>Concluir</button></footer>
