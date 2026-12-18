@@ -81,3 +81,12 @@ details[open]>.foldSummary::after{transform:rotate(-135deg);margin-top:-2px}
 .foldSummary small{font-size:12px;line-height:1.5;color:#b4bdc7}
 details.section[open]>.foldSummary{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){.foldSummary::after{transition:none}}
+
+/* DV05 — editor por etapas */
+.stepTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid #29333d;border-radius:14px;background:#141c24}
+.stepTabs button{min-height:44px;border:0;border-radius:10px;background:transparent;color:#c7d0d8;font-weight:800;cursor:pointer}
+.stepTabs button[data-active="true"]{background:#f5c542;color:#1a1403}
+.root[data-step="geral"] [data-step-group]:not([data-step-group="geral"]),
+.root[data-step="visual"] [data-step-group]:not([data-step-group="visual"]),
+.root[data-step="ofertas"] [data-step-group]:not([data-step-group="ofertas"]),
+.root[data-step="previa"] [data-step-group]:not([data-step-group="previa"]){display:none}
