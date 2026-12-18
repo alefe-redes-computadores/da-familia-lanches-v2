@@ -18,3 +18,8 @@ console.log("test-admin-ux03d: 3 contratos OK");
 a(/UX03e[\s\S]*summary>div>strong\{order:1/.test(f),"título em cima e descrição curta embaixo (desenho Loja e horários)");
 a(/UX03e[\s\S]*details\[data-dfl-fold\]\{border-radius:18px/.test(f),"seção em cartão arredondado");
 console.log("test-admin-ux03e: 2 contratos OK");
+const d=fs.readFileSync("src/components/admin/DeliveryRatesAdmin.tsx","utf8"),dc=fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8");
+a(/Bairros cadastrados/.test(d)&&/com taxa zerada/.test(d),"entregas: cartão de bairros cadastrados");
+a(/<details data-dfl-fold="" className=\{styles\.add\}>/.test(d),"entregas: Adicionar taxa com título separado");
+a(/UX03f[\s\S]*\.card \.topGrid\{display:grid!important;grid-template-columns:1fr 1fr!important/.test(dc),"entregas: dois cartões lado a lado também no celular");
+console.log("test-admin-ux03f: 3 contratos OK");
