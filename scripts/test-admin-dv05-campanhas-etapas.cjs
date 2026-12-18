@@ -1,0 +1,10 @@
+const fs=require('fs');const s=fs.readFileSync('src/components/admin/VisualCampaignsAdmin.tsx','utf8');const c=fs.readFileSync('src/components/admin/VisualCampaignsAdmin.module.css','utf8');let n=0;
+const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.log('OK DV05:',l)};
+ok('4 etapas: Geral, Visual, Ofertas, Prévia',['"geral","Geral"','"visual","Visual"','"ofertas","Ofertas"','"previa","Prévia"'].every(t=>s.includes(t)));
+ok('etapas acessíveis (tablist, aria-selected)',s.includes('role="tablist"')&&s.includes('aria-selected={step===key}'));
+ok('cada grupo marcado em uma etapa',['geral','visual','ofertas','previa'].every(g=>s.includes(`data-step-group="${g}"`)));
+ok('CSS esconde só grupos de outras etapas',c.includes('[data-step="ofertas"] [data-step-group]:not([data-step-group="ofertas"])'));
+ok('publicação segura e salvar continuam sempre visíveis',s.includes('styles.publishBar')&&!/publishBar[^\n]*data-step-group/.test(s));
+ok('pausar tudo, duplicar, versão anterior preservados',s.includes('Duplicar')&&s.includes('Versão anterior')&&s.includes('Todas as campanhas foram pau'));
+ok('sem !important',!c.includes('!important'));
+console.log(`DV05 — ${n} contratos OK`);
