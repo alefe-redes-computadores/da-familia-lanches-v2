@@ -5,7 +5,7 @@ import { revalidateTag } from"next/cache";
 import { adminAuth } from"@/lib/integration/server/adminAuth";
 import { adminDb } from"@/lib/integration/server/admin";
 import { isAdminEmail } from"@/lib/adminAuthorization";
-import { CATALOG_PRODUCTS_COLLECTION,CATALOG_ADDONS_COLLECTION } from"@/lib/catalog";
+import { CATALOG_PRODUCTS_COLLECTION,CATALOG_ADDONS_COLLECTION,optimizeLegacyCatalogImage } from"@/lib/catalog";
 import { CATALOG_CATEGORIES_COLLECTION } from"@/lib/catalogCategories";
 import { addonPolicy } from "@/lib/catalogAddonPolicy";
 import { parseAddonGroups, productGroupConfiguration } from "@/lib/catalogModifierGroups";
@@ -135,7 +135,9 @@ export async function POST(request:NextRequest){
       const snapshot=await tx.get(ref);
       if(!snapshot.exists)throw new Error("PRODUCT_NOT_FOUND");
       const current=snapshot.data() as Raw;
-      if(current.image!==expected||current.thumbImage)throw new Error("THUMB_STALE");
+      // O painel conhece a foto ja otimizada (/img/x.png vira /img/x.webp); aceita as duas formas da MESMA foto.
+      const storedImage=String(current.image??"");
+      if((storedImage!==expected&&optimizeLegacyCatalogImage(storedImage)!==expected)||current.thumbImage)throw new Error("THUMB_STALE");
       tx.update(ref,{thumbImage:thumb,updatedAt:FieldValue.serverTimestamp()});
     });
   }

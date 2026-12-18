@@ -96,7 +96,7 @@ eq(bf.thumbBackfillSource('/img/promo1.webp'), '/img/promo1.webp', 'foto local e
 const r2 = fs.readFileSync('src/app/api/admin/catalog/route.ts', 'utf8');
 const action = r2.slice(r2.indexOf('action==="setThumbImage"'), r2.indexOf('action==="bulkAvailability"'));
 ok(/tx\.update\(ref,\{thumbImage:thumb,updatedAt:FieldValue\.serverTimestamp\(\)\}\)/.test(action), 'setThumbImage toca so em thumbImage e updatedAt');
-ok(/current\.image!==expected\|\|current\.thumbImage/.test(action) && /THUMB_STALE/.test(action), 'setThumbImage recusa foto trocada ou miniatura ja existente');
+ok(/storedImage!==expected&&optimizeLegacyCatalogImage\(storedImage\)!==expected\)\|\|current\.thumbImage/.test(action) && /THUMB_STALE/.test(action), 'setThumbImage recusa foto trocada ou miniatura ja existente, mas aceita a forma otimizada (.png -> .webp) da mesma foto');
 ok(/PRODUCT_NOT_FOUND/.test(action), 'setThumbImage nao cria documento');
 ok(!/\.set\(/.test(action), 'setThumbImage nunca usa set (nao cria nem sobrescreve)');
 const bfui = fs.readFileSync('src/components/admin/CatalogThumbBackfill.tsx', 'utf8');
