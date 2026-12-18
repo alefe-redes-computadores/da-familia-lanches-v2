@@ -143,5 +143,7 @@ jobs:
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos
         run: node scripts/test-admin-dv08-saude-linguagem.cjs
+      - name: DV09 - Midia em linguagem simples
+        run: node scripts/test-admin-dv09-midia-linguagem.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
