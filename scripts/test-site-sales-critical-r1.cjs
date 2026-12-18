@@ -91,11 +91,14 @@ const r291SalesPolicy={...r291PolicyModule.exports,planSitePrintJobs:(orderId,sc
 // addon-quantity v1: the REAL pure contract helpers run inside the sales gate (flag OFF by default).
 const addonQuantityModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/addonQuantity.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(addonQuantityModule,addonQuantityModule.exports);
+const commercialLinksModule={exports:{}};
+new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/commercialLinks.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(commercialLinksModule,commercialLinksModule.exports);
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
   '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,id,uid,_email,verified,requested)=>{assert.equal(verified,verifiedEmail);assert.equal(typeof requested,'boolean');if(verified&&requested)emailIntents.push({id,uid});},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
+  '@/lib/commercialLinks':commercialLinksModule.exports,
   '@/lib/addonQuantity':addonQuantityModule.exports,
   'next/server':{
     after(callback){actions.after.push(callback);},

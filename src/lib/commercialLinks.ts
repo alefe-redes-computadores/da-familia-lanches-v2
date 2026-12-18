@@ -85,3 +85,34 @@ export const COMMERCIAL_LINK_STATE_LABEL: Record<CommercialLinkState, string> = 
 
 export const slugifyLinkCode = (value: string) =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+
+// DC12: origem do pedido. So o codigo do link e a hora da visita, por 7 dias; nunca decide preco nem desconto.
+export const ORIGIN_WINDOW_MS = 7 * 24 * 3600 * 1000;
+export function writeCampaignOrigin(code: string, now: number = Date.now()) {
+  try { localStorage.setItem(ORIGIN_STORAGE_KEY, JSON.stringify({ code, at: now })); } catch { /* sem armazenamento */ }
+}
+export function readCampaignOrigin(now: number = Date.now()): string | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ORIGIN_STORAGE_KEY) || "null") as { code?: unknown; at?: unknown } | null;
+    if (!raw || typeof raw.code !== "string" || typeof raw.at !== "number") return null;
+    if (now - raw.at > ORIGIN_WINDOW_MS || raw.at > now + 60000) return null;
+    return COMMERCIAL_LINK_CODE.test(raw.code) ? raw.code : null;
+  } catch { return null; }
+}
+// Servidor: aceita so um codigo bem formado (rotulo comercial); qualquer outra coisa vira "sem origem".
+// Nunca influencia preco, desconto ou taxa.
+export const sanitizeCampaignOrigin = (value: unknown): string | null =>
+  typeof value === "string" && COMMERCIAL_LINK_CODE.test(value.trim().toLowerCase()) ? value.trim().toLowerCase() : null;
+
+export type CommercialLinkResult = { code: string; orders: number; completed: number; cancelled: number; revenue: number; avgTicket: number };
+export function summarizeLinkOrders(code: string, orders: { total?: unknown; status?: unknown }[]): CommercialLinkResult {
+  let completed = 0, cancelled = 0, revenue = 0, made = 0;
+  for (const o of orders) {
+    const s = String(o.status || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (s.includes("cancel")) { cancelled++; continue; }
+    made++;
+    if (s.includes("final") || s.includes("conclu")) { completed++; revenue += Number(o.total) || 0; }
+  }
+  revenue = Math.round(revenue * 100) / 100;
+  return { code, orders: made, completed, cancelled, revenue, avgTicket: completed ? Math.round((revenue / completed) * 100) / 100 : 0 };
+}
