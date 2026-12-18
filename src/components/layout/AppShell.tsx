@@ -7,6 +7,7 @@ import styles from "./AppShell.module.css";
 import { CustomerPwaRuntime } from "@/components/home/CustomerPwaRuntime";
 import { CustomerRewardIntent } from "@/components/home/CustomerRewardIntent";
 import { Header } from "@/components/layout/Header";
+import { MetaPixelRuntime } from "@/components/layout/MetaPixelRuntime";
 import { DFLAssist } from "@/components/layout/DFLAssistLazy";
 import { DFLAssistInvitation } from "@/components/layout/DFLAssistInvitation";
 import { DFLAssistFloatingNudge } from "@/components/layout/DFLAssistFloatingNudge";
@@ -121,6 +122,7 @@ function CommerceShell({ children }: Props) {
     <VisualCampaignProvider>
     <div className={styles.shell} data-dfl-site-shell="true" data-dfl-route={pathname === "/" ? "home" : "other"}>
       <CustomerPwaRuntime/>
+      <MetaPixelRuntime />
       <Header />
       <CustomerRewardIntent />
       {activeModal === "menu" && <MobileDrawerMenu />}
