@@ -148,7 +148,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     <details className={styles.fold} open={shiftReadiness.level!=="ok"}><summary>Abertura da loja e transporte<small>{shiftReadiness.snapshotFresh?"consulta recente":"consulta pendente"}</small></summary>
     <section className={styles.r41Shift} aria-label="Conferência de abertura e transporte" data-level={shiftReadiness.level}>
       <div className={styles.r41ShiftHead}>
-        <div><span>R41 · ABERTURA DA LOJA</span><strong>{shiftReadiness.headline}</strong><small>Leitura dos pedidos carregados, consulta sob demanda e confirmação humana do Entregas.</small></div>
+        <div><span>ABERTURA DA LOJA</span><strong>{shiftReadiness.headline}</strong><small>Leitura dos pedidos carregados, consulta sob demanda e confirmação humana do Entregas.</small></div>
         <b>{shiftReadiness.snapshotFresh?"Consulta recente":"Consulta pendente"}</b>
       </div>
       <div className={styles.r41ShiftChecks}>{shiftReadiness.signals.map(signal=><article key={signal.id} data-level={signal.level}>
