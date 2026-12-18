@@ -221,3 +221,7 @@
   .notice{margin-top:9px!important;padding:10px!important}
   .save{margin-top:9px!important}
 }
+
+/* DV10 — resumo da regra em linguagem simples */
+.rewardSummary{display:flex;gap:8px;align-items:flex-start;margin:0;padding:12px;border:1px solid #29333d;border-radius:12px;background:#141c24;color:#e8edf1;font-size:14px;line-height:1.45}
+.rewardSummary svg{flex:0 0 auto;margin-top:2px;color:#f5c542}
