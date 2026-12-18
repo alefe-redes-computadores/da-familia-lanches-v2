@@ -307,3 +307,13 @@
 @media(max-width:360px){.wrap .grid{grid-template-columns:minmax(0,1fr)}.wrap .grid label{grid-column:1/-1}}
 /* Cartao de cupom mais curto: periodo numa linha so e tres acoes lado a lado. */
 @media(max-width:520px){.meta{grid-template-columns:1fr!important}.actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}.actions button{padding-inline:6px!important;font-size:13px!important;white-space:nowrap}}
+
+/* DV02 — lista compacta de cupons */
+.createCoupon{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#f5c542;color:#1a1403;font-weight:800;cursor:pointer}
+.coupon .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12px}
+.statusPill{padding:2px 10px;border-radius:999px;border:1px solid #29333d;background:#141c24;font-weight:700}
+.statusPill[data-status="active"]{color:#43ce91;border-color:#43ce91}
+.statusPill[data-status="paused"],.statusPill[data-status="expired"]{color:#ed626b;border-color:#ed626b}
+.statusPill[data-status="scheduled"]{color:#6aa9ff;border-color:#6aa9ff}
+.menuButton{margin-left:auto;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #29333d;border-radius:12px;background:transparent;color:inherit;cursor:pointer}
+.coupon .actions{margin-top:8px}

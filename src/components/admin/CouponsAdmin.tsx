@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
-import { Pencil, Pause, Play, Plus, RefreshCw, Save, Search, Trash2, X, TicketPercent } from "lucide-react";
+import { MoreVertical, Pencil, Pause, Play, Plus, RefreshCw, Save, Search, Trash2, X, TicketPercent } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { normalizeCoupon, type CouponDiscountType, type StoreCoupon } from "@/lib/coupons";
 import { adminMoneyBRL, adminMoneyText, adminMoneyTyping, adminPercentText, parseAdminMoney } from "@/lib/admin-money";
@@ -68,6 +68,7 @@ export function CouponsAdmin() {
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [menuCode, setMenuCode] = useState<string | null>(null);
 
   const { show } = useAdminFeedback();
   const confirm = useAdminConfirm();
@@ -310,7 +311,7 @@ export function CouponsAdmin() {
 
   return (
     <div className={styles.wrap} data-admin-module="coupons">
-      <section className={styles.editor} data-open={editorOpen || Boolean(editor.originalCode)}>
+      {(editorOpen || Boolean(editor.originalCode)) && <section className={styles.editor} data-open="true">
         <div className={styles.editorHeader}>
           <div>
             <span>{editor.originalCode ? "EDITANDO" : "CUPONS"}</span>
@@ -320,17 +321,11 @@ export function CouponsAdmin() {
             type="button"
             onClick={() => {
               haptic("step");
-              if (editorOpen || editor.originalCode) {
-                setEditor(emptyEditor());
-                setEditorOpen(false);
-              } else {
-                setEditorOpen(true);
-              }
+              setEditor(emptyEditor());
+              setEditorOpen(false);
             }}
           >
-            {editorOpen || editor.originalCode
-              ? <><X size={14}/>Fechar</>
-              : <><Plus size={14}/>Criar cupom</>}
+            <X size={14}/>Fechar
           </button>
         </div>
 
@@ -472,7 +467,7 @@ export function CouponsAdmin() {
               : <><Save size={15}/>{editor.originalCode ? "Salvar alterações" : "Criar cupom"}</>}
           </button>
         </div>
-      </section>
+      </section>}
 
       <section className={styles.listCard}>
         <div className={styles.listHeader}>
@@ -506,6 +501,17 @@ export function CouponsAdmin() {
 
             <button
               type="button"
+              className={styles.createCoupon}
+              onClick={() => {
+                haptic("step");
+                setEditor(emptyEditor());
+                setEditorOpen(true);
+              }}
+            >
+              <Plus size={14}/>Criar cupom
+            </button>
+            <button
+              type="button"
               className={styles.reload}
               disabled={loading}
               onClick={() => void load(true)}
@@ -529,10 +535,9 @@ export function CouponsAdmin() {
                     const status = currentState === "paused" ? "Pausado" : currentState === "expired" ? "Expirado" : currentState === "scheduled" ? "Agendado" : "Ativo";
 
                     return (
-                      <article className={styles.coupon} key={coupon.code}>
+                      <article className={styles.coupon} data-status={currentState} key={coupon.code}>
                         <div className={styles.couponTop}>
                           <div>
-                            <span>{status}</span>
                             <strong>{coupon.code}</strong>
                             <p>{coupon.description || "Sem descrição"}</p>
                           </div>
@@ -544,35 +549,42 @@ export function CouponsAdmin() {
                         </div>
 
                         <div className={styles.meta}>
+                          <span className={styles.statusPill} data-status={currentState}>{status}</span>
                           <span>
-                            Mínimo:{" "}
                             {coupon.minOrder > 0
-                              ? adminMoneyBRL(coupon.minOrder)
-                              : "sem mínimo"}
+                              ? `Mínimo ${adminMoneyBRL(coupon.minOrder)}`
+                              : "Sem mínimo"}
                           </span>
                           <span>
-                            Período:{" "}
-                            {coupon.startsAt
-                              ? coupon.startsAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
-                              : "imediato"}
-                            {" → "}
                             {coupon.expiresAt
-                              ? coupon.expiresAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
-                              : "sem validade"}
+                              ? `Até ${coupon.expiresAt.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" })}`
+                              : "Sem validade"}
                           </span>
-                        </div>
-
-                        <div className={styles.actions}>
                           <button
                             type="button"
-                            onClick={() => editCoupon(coupon)}
+                            className={styles.menuButton}
+                            aria-label={`Mais opções de ${coupon.code}`}
+                            aria-expanded={menuCode === coupon.code}
+                            onClick={() => setMenuCode(menuCode === coupon.code ? null : coupon.code)}
+                            onKeyDown={(event) => { if (event.key === "Escape") setMenuCode(null); }}
+                          >
+                            <MoreVertical size={18}/>
+                          </button>
+                        </div>
+
+                        {menuCode === coupon.code && <div className={styles.actions} role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => { setMenuCode(null); editCoupon(coupon); }}
                           >
                             <Pencil size={14}/>Editar
                           </button>
                           <button
                             type="button"
+                            role="menuitem"
                             disabled={saving}
-                            onClick={() => void toggle(coupon)}
+                            onClick={() => { setMenuCode(null); void toggle(coupon); }}
                           >
                             {coupon.active
                               ? <><Pause size={14}/>Pausar</>
@@ -580,13 +592,14 @@ export function CouponsAdmin() {
                           </button>
                           <button
                             type="button"
+                            role="menuitem"
                             data-admin-action="danger"
                             disabled={saving}
-                            onClick={() => void remove(coupon)}
+                            onClick={() => { setMenuCode(null); void remove(coupon); }}
                           >
                             <Trash2 size={14}/>Excluir
                           </button>
-                        </div>
+                        </div>}
                       </article>
                     );
                   })}
