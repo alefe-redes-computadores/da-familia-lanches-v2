@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
     const codes = [...new Set((request.nextUrl.searchParams.get("codes") || "").split(",").map((c) => c.trim().toLowerCase()).filter((c) => COMMERCIAL_LINK_CODE.test(c)))].slice(0, 40);
     const results = await Promise.all(codes.map(async (code) => {
       const snap = await adminDb.collection("Pedidos").where("campaignOrigin", "==", code).select("total", "status").limit(LIMIT).get();
-      return { ...summarizeLinkOrders(code, snap.docs.map((d) => d.data())), truncated: snap.size >= LIMIT };
+      const stats = (await adminDb.doc(`CampaignLinkStats/${code}`).get()).data() || {};
+      return { ...summarizeLinkOrders(code, snap.docs.map((d) => d.data())), views: Number(stats.view) || 0, whatsapp: Number(stats.whatsapp) || 0, truncated: snap.size >= LIMIT };
     }));
     return NextResponse.json({ ok: true, results }, { headers: noStore });
   } catch (error) {
