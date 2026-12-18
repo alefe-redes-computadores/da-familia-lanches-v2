@@ -224,12 +224,12 @@ export function AdminNotificationCenter({
     <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Central de notificações">
         <header className={styles.header}>
-          <div><span>CENTRAL DO ADMIN</span><h2>Notificações</h2><p>Escolha os alertas deste aparelho e confira se o canal está saudável.</p></div>
+          <div><span>AVISOS</span><h2>Notificações</h2><p>Escolha os alertas deste aparelho e confira se o canal está saudável.</p></div>
           <button type="button" onClick={() => { haptic("step"); onClose(); }} aria-label="Fechar central"><X size={18} /></button>
         </header>
 
         {attentionCount > 0 && (
-          <div className={styles.attention}><i/><div><strong>{attentionCount} {attentionCount === 1 ? "pedido pede" : "pedidos pedem"} atenção</strong><span>Contagem da operação atual, sem listener adicional.</span></div></div>
+          <div className={styles.attention}><i/><div><strong>{attentionCount} {attentionCount === 1 ? "pedido pede" : "pedidos pedem"} atenção</strong><span>Conforme a operação atual.</span></div></div>
         )}
 
         <div className={styles.permission} data-state={permission}>
@@ -252,13 +252,13 @@ export function AdminNotificationCenter({
             <Diagnostic icon={<Smartphone size={15} />} label="Ambiente" value={environment} ok />
             <Diagnostic icon={<ShieldCheck size={15} />} label="Permissão" value={permissionLabel} ok={permission === "granted"} />
             <Diagnostic icon={<Radio size={15} />} label="Service Worker" value={serviceWorkerReady ? "Ativo" : "Não confirmado"} ok={serviceWorkerReady} />
-            <Diagnostic icon={<RefreshCw size={15} />} label="Última sync" value={syncLabel} ok={lastSync > 0} />
+            <Diagnostic icon={<RefreshCw size={15} />} label="Última verificação" value={syncLabel} ok={lastSync > 0} />
           </div>
           <button type="button" className={styles.testButton} onClick={testNotification} disabled={busy !== null || permission !== "granted"}><Send size={15} />{busy === "test" ? "Enviando teste…" : "Enviar notificação de teste"}</button>
         </details>
 
         {message && <div className={styles.message} role="status">{message}</div>}
-        <footer className={styles.footer}><span>Preferências ficam neste aparelho. Nenhum listener Firestore novo é criado.</span><Link className={styles.updateCenterLink} href="/admin/atualizacoes" onClick={onClose}><RefreshCw size={15}/> Atualizações</Link><button type="button" onClick={() => { haptic("step"); onClose(); }}>Concluir</button></footer>
+        <footer className={styles.footer}><span>Preferências ficam salvas neste aparelho.</span><Link className={styles.updateCenterLink} href="/admin/atualizacoes" onClick={onClose}><RefreshCw size={15}/> Atualizações</Link><button type="button" onClick={() => { haptic("step"); onClose(); }}>Concluir</button></footer>
       </section>
     </div>
   );
