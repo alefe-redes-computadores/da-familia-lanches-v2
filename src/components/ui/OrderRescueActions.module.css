@@ -18,7 +18,7 @@
 }
 .heading>span{
   color:#9a7200;
-  font-size:8px;
+  font-size:12px;
   font-weight:950;
   letter-spacing:.16em;
 }
@@ -31,7 +31,7 @@
   margin:0;
   max-width:52ch;
   color:#666;
-  font-size:10px;
+  font-size:12px;
   line-height:1.45;
 }
 .actions{
@@ -59,11 +59,11 @@
   transform:scale(.98);
 }
 .actions b{
-  font-size:10px;
+  font-size:12px;
 }
 .actions small{
   color:#777;
-  font-size:8px;
+  font-size:12px;
 }
 .actions .whatsapp{
   border-color:rgba(18,131,63,.18);
@@ -88,15 +88,15 @@
   flex-direction:column;
   gap:2px;
   color:#aaa;
-  font-size:8px;
+  font-size:12px;
 }
 .instagram span b{
   color:#fff;
-  font-size:10px;
+  font-size:12px;
 }
 .instagram>strong{
   flex:0 0 auto;
-  font-size:9px;
+  font-size:12px;
 }
 .compact{
   padding:12px;

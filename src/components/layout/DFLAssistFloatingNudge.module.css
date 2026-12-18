@@ -10,7 +10,7 @@
 @property --ring-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes r251-ring{from{--ring-angle:0deg}to{--ring-angle:360deg}}
 @media(min-width:761px){.floating{right:22px;bottom:26px}}
-@media(max-width:360px){.floating{right:8px;bottom:calc(105px + env(safe-area-inset-bottom,0px))}.trigger{max-width:calc(100vw - 55px);gap:6px;padding-right:9px;font-size:11px}.dismiss{width:30px;height:30px}}
+@media(max-width:360px){.floating{right:8px;bottom:calc(105px + env(safe-area-inset-bottom,0px))}.trigger{max-width:calc(100vw - 55px);gap:6px;padding-right:9px;font-size:12px}.dismiss{width:30px;height:30px}}
 @media(max-height:520px){.floating{bottom:calc(85px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.trigger[data-glow=true]::before{animation:none;background:#f5ba3b}.caret{display:none}}
 

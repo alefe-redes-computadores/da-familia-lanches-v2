@@ -11,7 +11,7 @@
 .offerFilters select,.offerFilters input{width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid #d8c5a1;border-radius:10px;background:#fff;color:#211a13;font-size:16px}
 .offerToggle{display:flex;align-items:center;gap:8px;font-size:13px}.offerToggle input{width:18px;height:18px}
 .offerList{list-style:none;padding:0;margin:0;display:grid;gap:8px}.offerList li{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid #e6d7bd;border-radius:12px;padding:10px;background:white}
-.offerList li>div{min-width:0;display:grid;gap:3px}.offerList strong{font-size:13px}.offerList small{font-size:11px;color:#655441;line-height:1.4}.offerList button{border:0;border-radius:10px;min-height:42px;padding:8px 12px;background:#251d14;color:#fff;font-size:12px;font-weight:850;cursor:pointer}
+.offerList li>div{min-width:0;display:grid;gap:3px}.offerList strong{font-size:13px}.offerList small{font-size:12px;color:#655441;line-height:1.4}.offerList button{border:0;border-radius:10px;min-height:42px;padding:8px 12px;background:#251d14;color:#fff;font-size:12px;font-weight:850;cursor:pointer}
 .offerNotice{font-size:12px;color:#66543f;line-height:1.4;margin:0}
 
 /* R13: pesquisa de ingredientes no consultor, mobile-first */
@@ -33,12 +33,12 @@
 .budgetFilter input{min-height:50px;border-radius:13px;padding:10px 12px}
 .offerList{gap:10px}
 .offerList li{grid-template-columns:72px minmax(0,1fr) auto;gap:10px;border-radius:16px;padding:9px;min-height:96px;box-shadow:0 5px 17px rgba(60,40,13,.04)}
-.offerImage{width:72px;height:76px;overflow:hidden;border-radius:12px;background:#f4e9d8;display:grid;place-items:center;color:#8a6626;font-weight:900;font-size:11px}
+.offerImage{width:72px;height:76px;overflow:hidden;border-radius:12px;background:#f4e9d8;display:grid;place-items:center;color:#8a6626;font-weight:900;font-size:12px}
 .offerImage img{width:100%;height:100%;object-fit:cover}
 .offerCopy{display:grid;gap:5px;min-width:0}
 .offerCopy strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 .offerPrice{font-size:15px;letter-spacing:-.02em;color:#49300a}
-.offerCopy small{font-size:11px;line-height:1.35}
+.offerCopy small{font-size:12px;line-height:1.35}
 .offerList button{min-height:44px;max-width:76px;padding:8px 10px}
 .offerButtonLabel{display:none}
 .offerToggle{min-height:40px}
@@ -61,13 +61,13 @@
 .offerSearchAction:disabled{opacity:.48;cursor:not-allowed}
 .offerIntent,.offerSafety{margin:0;padding:10px 12px;border-radius:12px;background:#f4ecd9;color:#66512f;font-size:12px;line-height:1.5}
 .offerSafety{border:1px solid #eccb8a;background:#fff5e5;color:#774c15}
-.offerCount{margin:0;color:#6a512c;font-size:11px;font-weight:850}
+.offerCount{margin:0;color:#6a512c;font-size:12px;font-weight:850}
 .offers{gap:10px;min-width:0}
 .offerList li{min-width:0;grid-template-columns:72px minmax(0,1fr) auto}
 .offerCopy{overflow-wrap:anywhere}
 .offerCopy small{max-width:100%}
 .panel :is(button,input):focus-visible{outline:3px solid #c99516;outline-offset:2px}
-@media(max-width:390px){.panel{padding:13px;border-radius:20px}.quickSearch{gap:6px}.quickSearch button{font-size:11px;min-height:42px;padding-inline:10px}.offerList li{grid-template-columns:60px minmax(0,1fr) auto;gap:7px}.offerImage{width:60px;height:66px}}
+@media(max-width:390px){.panel{padding:13px;border-radius:20px}.quickSearch{gap:6px}.quickSearch button{font-size:12px;min-height:42px;padding-inline:10px}.offerList li{grid-template-columns:60px minmax(0,1fr) auto;gap:7px}.offerImage{width:60px;height:66px}}
 @media(max-width:340px){.offerSearchRow{grid-template-columns:1fr}.offerSearchAction{max-width:none}.offerList li{grid-template-columns:54px minmax(0,1fr);gap:8px}.offerImage{width:54px;height:60px}.offerList li>button{grid-column:2;max-width:none;width:100%}.offerButtonLabel{display:inline}}
 @media(min-width:650px){.backdrop{padding:16px}.panel{max-height:min(90dvh,930px)}}
 @media(prefers-reduced-motion:reduce){.quickSearch button,.offerSearchAction{transition:none;animation:none}}
@@ -90,7 +90,7 @@
 .offerClearFilters:disabled{opacity:.38;cursor:default}
 .offerRecovery{display:grid;gap:10px;padding:12px;border:1px solid #e9d7b5;border-radius:14px;background:#fffaf1}
 .offerDiscovery{display:flex;flex-wrap:wrap;gap:7px}
-.offerDiscovery small{width:100%;font-size:11px;line-height:1.5;color:#66523a}
+.offerDiscovery small{width:100%;font-size:12px;line-height:1.5;color:#66523a}
 .offerDiscovery button{min-height:44px;padding:9px 12px;border:1px solid #e0d0b1;border-radius:12px;background:white;color:#3a2a16;font-size:12px;font-weight:750;overflow-wrap:anywhere;cursor:pointer}
 .offerDiscovery button:focus-visible,.offerClearFilters:focus-visible{outline:3px solid #c89510;outline-offset:2px}
 @media(max-width:350px){.offerClearFilters{width:100%}.offerDiscovery button{flex:1 1 100%}}
@@ -107,8 +107,8 @@
 @media(prefers-reduced-motion:reduce){.panel{scroll-behavior:auto}}
 
 /* DFL-R60-ASSIST-UX: leitura compacta dos filtros ativos no mobile */
-.activeAssistFilters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;padding:10px 12px;border:1px solid #e5d3ac;border-radius:12px;background:#fff7e7;color:#574022;font-size:11px;line-height:1.4}
-.activeAssistFilters strong{font-size:11px;font-weight:850;color:#4a3317}
+.activeAssistFilters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;padding:10px 12px;border:1px solid #e5d3ac;border-radius:12px;background:#fff7e7;color:#574022;font-size:12px;line-height:1.4}
+.activeAssistFilters strong{font-size:12px;font-weight:850;color:#4a3317}
 .activeAssistFilters span{overflow-wrap:anywhere}
 @media(max-width:390px){.activeAssistFilters{align-items:flex-start;flex-direction:column}.quickSearch button{flex:1 1 auto}}
 
@@ -130,38 +130,38 @@
 
 /* DFL-R89-ADMIN-MACRO — comparacao legivel de ofertas reais */
 .r89OfferSort{display:grid;gap:7px;padding:9px;border:1px solid #e5d3b5;border-radius:12px;background:#fff5e4}
-.r89OfferSort>span{font-size:11px;font-weight:850;color:#625035}
+.r89OfferSort>span{font-size:12px;font-weight:850;color:#625035}
 .r89OfferSort>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.r89OfferSort button{min-width:0;min-height:43px;padding:7px 4px;border:1px solid #dfd0b9;border-radius:10px;background:#fff;color:#483727;font-size:11px;line-height:1.2;font-weight:850;cursor:pointer}
+.r89OfferSort button{min-width:0;min-height:43px;padding:7px 4px;border:1px solid #dfd0b9;border-radius:10px;background:#fff;color:#483727;font-size:12px;line-height:1.2;font-weight:850;cursor:pointer}
 .r89OfferSort button[data-active=true]{background:#29231a;color:#fff0c5;border-color:#29231a}
-.r89BudgetRemaining{display:block;font-size:11px;color:#32784b!important;font-weight:850}
-@media(max-width:370px){.r89OfferSort button{font-size:10px}}
+.r89BudgetRemaining{display:block;font-size:12px;color:#32784b!important;font-weight:850}
+@media(max-width:370px){.r89OfferSort button{font-size:12px}}
 
 
 /* DFL-R90-COMBO-AUDIT — composicao vinculada e confirmada */
-.r90AssistComposition{display:block;min-width:0;border-left:3px solid #c99b39;padding:5px 7px;background:#fff5df;border-radius:5px;color:#584521!important;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.r90AssistComposition{display:block;min-width:0;border-left:3px solid #c99b39;padding:5px 7px;background:#fff5df;border-radius:5px;color:#584521!important;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 
 
 /* DFL-R91-GESTAO-COMERCIAL — economia verificada entre precos do cadastro */
-.r91AssistDiscount{display:block;padding:5px 7px;border-radius:8px;background:#eaf7e9;color:#24643b!important;font-size:11px;font-weight:850;line-height:1.4}
+.r91AssistDiscount{display:block;padding:5px 7px;border-radius:8px;background:#eaf7e9;color:#24643b!important;font-size:12px;font-weight:850;line-height:1.4}
 
 /* DFL-R93-OPERACAO-MACRO — toque e leitura da recuperacao */
 .offerRecovery .r74RecoveryActions button{min-height:42px;white-space:normal;line-height:1.3}
 @media(max-width:390px){.quickSearch{gap:5px}.quickSearch button{min-height:42px}}
 
 /* DFL-R94-MACRO-360 — orientação e leitura das ofertas */
-.r94AssistGuidance{margin:0;padding:8px 10px;border-radius:10px;background:rgba(102,80,43,.06);font-size:11px;line-height:1.45;color:#665039}
-.offerCopy .r94AssistProductType{font-size:10px;letter-spacing:.01em;color:#826d4a;font-weight:750}
+.r94AssistGuidance{margin:0;padding:8px 10px;border-radius:10px;background:rgba(102,80,43,.06);font-size:12px;line-height:1.45;color:#665039}
+.offerCopy .r94AssistProductType{font-size:12px;letter-spacing:.01em;color:#826d4a;font-weight:750}
 @media(max-width:390px){.offers .offerFilters{grid-template-columns:minmax(0,1fr)}.offerList li{min-width:0}}
 
 /* DFL-R95-MACRO: recuperacao de consulta com orcamento preservado */
-.r95QueryTools{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:7px 10px;border:1px solid #e7d8bd;border-radius:11px;background:#fff6e5;color:#5a4b3a;font-size:11px}
+.r95QueryTools{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:7px 10px;border:1px solid #e7d8bd;border-radius:11px;background:#fff6e5;color:#5a4b3a;font-size:12px}
 .r95QueryTools span{min-width:0;overflow-wrap:anywhere}.r95QueryTools button{min-height:36px;flex:0 0 auto;padding:6px 10px;border:1px solid #d6b86d;border-radius:9px;background:#fffaf0;color:#47351b;font-weight:800;cursor:pointer}
 
 /* DFL-R98-MACRO-FINAL — orcamento rapido no Assist */
-.r98BudgetPresets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;color:#67543d;font-size:11px}
+.r98BudgetPresets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;color:#67543d;font-size:12px}
 .r98BudgetPresets span{font-weight:900;margin-right:4px}
-.r98BudgetPresets button{min-height:38px;padding:7px 10px;border:1px solid #dfc99e;border-radius:10px;background:#fff8ec;color:#5c4225;font-size:11px;font-weight:850;cursor:pointer}
+.r98BudgetPresets button{min-height:38px;padding:7px 10px;border:1px solid #dfc99e;border-radius:10px;background:#fff8ec;color:#5c4225;font-size:12px;font-weight:850;cursor:pointer}
 .r98BudgetPresets button[data-active="true"]{background:#f5dfad;border-color:#b98634;color:#38240b}
 
 /* DFL-R102-FECHAMENTO-TOTAL */
@@ -173,7 +173,7 @@
 .quickSearch button{min-width:0;min-height:44px;white-space:normal;line-height:1.25}
 .r98BudgetPresets{gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 6px;scrollbar-width:thin}.r98BudgetPresets>span,.r98BudgetPresets button{flex:0 0 auto}.r98BudgetPresets button{min-height:44px;touch-action:manipulation}
 @media(max-width:530px){.message{padding:10px 12px;font-size:13px;line-height:1.4}.offers{gap:9px}.panel{gap:10px}}
-@media(max-width:350px){.quickSearch{gap:5px}.quickSearch button{padding:8px;font-size:11px}}
+@media(max-width:350px){.quickSearch{gap:5px}.quickSearch button{padding:8px;font-size:12px}}
 
 /* R250 — Guia de primeiro acesso e acabamento premium sem animacoes continuas */
 .panel{border:1px solid rgba(181,134,57,.25);box-shadow:0 28px 85px rgba(0,0,0,.43)}
@@ -181,11 +181,11 @@
 .panel .header small{color:#e2cba3}.panel .header .avatar{background:#ffe6ae;color:#422f13}.panel .header .close{color:#fff9eb}
 .panel .header .close:hover{background:rgba(255,255,255,.1)}
 .openTour{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 12px;border:1px solid #d8ae62;border-radius:12px;background:#fff3d7;color:#5b380a;font:inherit;font-size:12px;line-height:1.35;font-weight:850;cursor:pointer}
-.tour{display:grid;gap:14px;min-width:0}.tourTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.tourEyebrow{font-size:10px;font-weight:900;letter-spacing:.08em;color:#8c601a}.tourSkip{min-height:38px;padding:5px 8px;border:0;border-radius:9px;background:#f1e6d4;color:#63492b;font:inherit;font-size:11px;font-weight:850;cursor:pointer}
+.tour{display:grid;gap:14px;min-width:0}.tourTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.tourEyebrow{font-size:12px;font-weight:900;letter-spacing:.08em;color:#8c601a}.tourSkip{min-height:38px;padding:5px 8px;border:0;border-radius:9px;background:#f1e6d4;color:#63492b;font:inherit;font-size:12px;font-weight:850;cursor:pointer}
 .tourProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;height:5px}.tourProgress span{border-radius:10px;background:#e4d6bb}.tourProgress span[data-complete=true]{background:#af852f}.tourProgress span[data-current=true]{background:#44311b}
 .tourHero{display:grid;justify-items:start;gap:13px;min-height:258px;padding:22px 19px;border:1px solid #ebd7af;border-radius:19px;background:linear-gradient(145deg,#fff3d9,#fffdf7)}
 .tourIcon{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:#29221a;color:#ffce75}.tourHero h2{margin:0;font-size:23px;line-height:1.18;letter-spacing:-.035em}.tourHero p{margin:0;color:#54452f;font-size:14px;line-height:1.6}.tourHero small{font-size:12px;line-height:1.45;color:#8e632a;font-weight:700}
-.tourActions{display:flex;align-items:center;justify-content:space-between;gap:10px}.tourActions button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:13px;padding:11px 13px;font:inherit;font-size:13px;font-weight:850;cursor:pointer}.tourBack{background:#f1e8d8;color:#54432c}.tourNext{margin-left:auto;background:#211b14;color:#fff4dc}.tourLegal{font-size:11px;line-height:1.5;color:#65543c;margin:0}.tourWhatsApp{min-height:44px;display:flex;justify-content:center;align-items:center;padding:10px;border:1px solid #d4b67c;border-radius:12px;color:#44321e;background:#fffaf2;text-decoration:none;font-size:13px;font-weight:850}
+.tourActions{display:flex;align-items:center;justify-content:space-between;gap:10px}.tourActions button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:13px;padding:11px 13px;font:inherit;font-size:13px;font-weight:850;cursor:pointer}.tourBack{background:#f1e8d8;color:#54432c}.tourNext{margin-left:auto;background:#211b14;color:#fff4dc}.tourLegal{font-size:12px;line-height:1.5;color:#65543c;margin:0}.tourWhatsApp{min-height:44px;display:flex;justify-content:center;align-items:center;padding:10px;border:1px solid #d4b67c;border-radius:12px;color:#44321e;background:#fffaf2;text-decoration:none;font-size:13px;font-weight:850}
 .panel :is(.openTour,.tour button,.tour a):focus-visible{outline:3px solid #c99516;outline-offset:2px}
 @media(max-width:375px){.tourHero{padding:15px;min-height:250px}.tourHero h2{font-size:21px}.tourActions button{font-size:12px;padding:10px}.panel .header{padding:10px}}
 @media(prefers-reduced-motion:reduce){.tour *,.openTour{transition:none!important;animation:none!important}}
@@ -194,7 +194,7 @@
 .panel{gap:10px;padding:clamp(12px,3vw,17px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));scroll-padding-top:70px;overflow-x:hidden;overscroll-behavior:contain}
 .panel .header{gap:9px;padding:8px 10px;border-radius:14px;top:0}
 .panel .header strong{font-size:15px;line-height:1.2}
-.panel .header small{font-size:10px;line-height:1.25}
+.panel .header small{font-size:12px;line-height:1.25}
 .panel .header .avatar{width:36px;height:36px;flex:0 0 36px;border-radius:12px}
 .panel .header .close{margin-left:auto;flex:0 0 44px;min-width:44px;min-height:44px}
 .message{padding:10px 12px;font-size:12px;line-height:1.4}
@@ -204,7 +204,7 @@
 .assistMore>summary::after{content:"+";margin-left:auto;font-size:19px;line-height:1;color:#a57e38}
 .assistMore[open]>summary::after{content:"−"}
 .assistMoreBody{display:grid;gap:10px;padding:0 12px 12px}
-.assistMoreBody>.assistHint{margin:0;color:#635341;font-size:11px;line-height:1.45}
+.assistMoreBody>.assistHint{margin:0;color:#635341;font-size:12px;line-height:1.45}
 .assistMoreBody .actions{gap:7px}
 .offers{gap:9px;border-top:0;padding-top:0;min-width:0}
 .offerTitle{font-size:15px;letter-spacing:-.02em}
@@ -217,17 +217,17 @@
 .advancedSection{display:grid;gap:9px;min-width:0}
 .advancedSection[hidden]{display:none!important}
 .assistComposition{min-width:0;margin-top:2px}
-.assistComposition>summary{cursor:pointer;color:#76541b;font-size:11px;font-weight:800;min-height:30px;padding:5px 0}
-.assistComposition .r90AssistComposition{margin-top:4px;font-size:10px;line-height:1.35}
+.assistComposition>summary{cursor:pointer;color:#76541b;font-size:12px;font-weight:800;min-height:30px;padding:5px 0}
+.assistComposition .r90AssistComposition{margin-top:4px;font-size:12px;line-height:1.35}
 .offerList{gap:7px}
 .offerList li{grid-template-columns:58px minmax(0,1fr) 58px;gap:8px;min-height:81px;padding:8px;border-radius:13px;align-items:start}
 .offerImage{width:58px;height:62px;border-radius:10px}
 .offerCopy{gap:3px}
 .offerCopy strong{font-size:12px}
-.offerCopy .r94AssistProductType{font-size:9px}
+.offerCopy .r94AssistProductType{font-size:12px}
 .offerPrice{font-size:15px}
 .offerList li>button{width:58px;min-width:58px;max-width:58px;min-height:44px;padding:7px 6px;align-self:center}
-.offerCopy .r91AssistDiscount{padding:3px 5px;font-size:10px}
+.offerCopy .r91AssistDiscount{padding:3px 5px;font-size:12px}
 .panel :is(.advancedToggle,.assistMore>summary,.assistComposition>summary):focus-visible{outline:3px solid #c99516;outline-offset:2px}
 @media(max-width:360px){.panel{padding:11px}.offerList li{grid-template-columns:49px minmax(0,1fr) 49px;gap:5px;padding:7px}.offerImage{width:49px;height:54px}.offerList li>button{width:49px;min-width:49px;max-width:49px;padding:5px}.offerSearchRow{grid-template-columns:minmax(0,1fr) 64px}.offerSearchAction{min-width:64px;padding:6px}}
 @media(max-height:560px){.panel{max-height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px))}}
@@ -236,13 +236,13 @@
 /* R77 — componentes reais dos combos, sem composicao inventada. */
 .r77BundleParts{display:grid;gap:8px;list-style:none;padding:0;margin:8px 0}
 .offerList .r77BundleParts li{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;width:100%;max-width:100%;min-width:0;min-height:0;margin:0;padding:8px 9px;border:1px solid #e9dbc5;border-radius:10px;background:#fffaf1;box-shadow:none}
-.r77BundleParts li strong{font-size:11px;line-height:1.35;color:#3a2a16}
-.r77BundleParts li span{font-size:11px;line-height:1.5;color:#695843;overflow-wrap:anywhere}
-.r77BundleExtras{margin:6px 0;font-size:11px;line-height:1.45;color:#624b2e}
-.assistComposition .r90AssistComposition{display:block;font-size:10px;line-height:1.45;color:#7a6851;margin:6px 0}
+.r77BundleParts li strong{font-size:12px;line-height:1.35;color:#3a2a16}
+.r77BundleParts li span{font-size:12px;line-height:1.5;color:#695843;overflow-wrap:anywhere}
+.r77BundleExtras{margin:6px 0;font-size:12px;line-height:1.45;color:#624b2e}
+.assistComposition .r90AssistComposition{display:block;font-size:12px;line-height:1.45;color:#7a6851;margin:6px 0}
 
 /* CX05: compact, single scroll surface; guide remains explicit. */
-.panel[data-tour=false]{max-height:min(76dvh,650px);gap:8px}.panel .header{z-index:3}.offers{gap:7px}.offerList li{box-shadow:none}.offerCopy .r91AssistDiscount{background:#eaf7e9;color:#225b39;border-radius:6px}.offerCopy .r94AssistProductType{font-size:10px}.offerQueryLabel{font-size:12px}.r88AssistHint{font-size:11px;line-height:1.35;margin:0}.assistMore>summary{min-height:44px}.panel .quickSearch button{min-height:44px}
+.panel[data-tour=false]{max-height:min(76dvh,650px);gap:8px}.panel .header{z-index:3}.offers{gap:7px}.offerList li{box-shadow:none}.offerCopy .r91AssistDiscount{background:#eaf7e9;color:#225b39;border-radius:6px}.offerCopy .r94AssistProductType{font-size:12px}.offerQueryLabel{font-size:12px}.r88AssistHint{font-size:12px;line-height:1.35;margin:0}.assistMore>summary{min-height:44px}.panel .quickSearch button{min-height:44px}
 @media(max-height:560px){.panel[data-tour=false]{max-height:calc(100dvh - 16px - env(safe-area-inset-bottom,0px))}}
 
 /* CX cognition — compact contextual answer; no competing recommendation during support. */
