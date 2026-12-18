@@ -2,7 +2,7 @@ const fs=require('fs');const s=fs.readFileSync('src/components/admin/CouponsAdmi
 const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.log('OK DV02:',l)};
 ok('botão Criar cupom no cabeçalho da lista',s.indexOf('styles.createCoupon')>s.indexOf('styles.listHeader'));
 ok('editor só aparece aberto',s.includes('{(editorOpen || Boolean(editor.originalCode)) && <section className={styles.editor}'));
-ok('linha compacta com situação, mínimo e validade',s.includes('styles.statusPill')&&s.includes('Sem validade')&&s.includes('Sem mínimo'));
+ok('linha compacta com situação, validade e mínimo só quando existe',s.includes('styles.statusPill')&&s.includes('Sem validade')&&s.includes('Mínimo {adminMoneyBRL(coupon.minOrder)}'));
 ok('ações em menu ⋮ (editar, pausar, excluir)',s.includes('styles.menuButton')&&s.includes('role="menu"')&&s.includes('Mais opções de'));
 ok('exclusão continua com confirmação',s.includes('confirmLabel: "Excluir cupom"'));
 ok('Escape fecha o menu',s.includes('event.key === "Escape"'));

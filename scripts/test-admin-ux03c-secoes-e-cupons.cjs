@@ -10,3 +10,8 @@ a(/summary::marker\{content:""\}/.test(f),"sem triângulo solto");
 a(/summary>div>span/.test(f)&&/summary>div\{[^}]*display:grid/.test(f),"título e texto em linhas separadas");
 a(/UX03c[\s\S]*createCoupon\{grid-column:1\/-1/.test(c),"Criar cupom em linha própria no celular");
 console.log("test-admin-ux03c: 5 contratos OK");
+const t=fs.readFileSync("src/components/admin/CouponsAdmin.tsx","utf8");
+a(/couponIcon/.test(t)&&/couponValue/.test(t)&&/couponInfo/.test(t),"cupom compacto: ícone, informações e valor");
+a(/aria-label=\{`Mais opções de \$\{coupon\.code\}`\}/.test(t),"menu de cada cupom continua acessível");
+a(/UX03d[\s\S]*grid-template-columns:48px minmax\(0,1fr\) auto 44px/.test(c),"linha compacta do cupom");
+console.log("test-admin-ux03d: 3 contratos OK");
