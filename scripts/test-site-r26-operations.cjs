@@ -49,7 +49,7 @@ ok(ui.includes("auth.currentUser")&&ui.includes('getIdToken()')&&ui.includes("fe
 ok(!/useEffect\s*\(|setInterval\s*\(|onSnapshot\s*\(/.test(ui),'sem polling ou listener');
 ok(ui.includes('Conferir filas')&&ui.includes('snapshot.degraded')&&ui.includes('snapshot.flags'),'interface comunica limites e flags');
 const center=read('src/components/admin/MessagingCenterAdmin.tsx');
-ok(center.includes("import { Dfl360OperationsCard }")&&center.includes('<Dfl360OperationsCard />')&&center.includes('Ferramentas avançadas'),'console integrado na central existente');
+ok(center.includes("import { Dfl360OperationsCard }")&&center.includes('<Dfl360OperationsCard />')&&center.includes('Diagnóstico avançado'),'console integrado na central existente');
 const acceptance=read('src/lib/tracking/automaticAcceptance.ts');
 ok(acceptance.includes("const settled=await adminDb.runTransaction(async tx=>")&&acceptance.includes("text(live.locked_by)!==lock")&&acceptance.includes('if(!settled){result.deferred++;continue;}'),'lease validada antes da liquidacao');
 ok(acceptance.includes(".where('state','in',['pending','processing'])")&&acceptance.includes('callEntregas(AUTO_ACCEPT_PATH,payload)'),'resiliencia e endpoint antigos preservados');

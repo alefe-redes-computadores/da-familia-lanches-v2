@@ -150,7 +150,7 @@ export function DeliveryRatesAdmin() {
       <label className={styles.fallback}>
         <span>Taxa padrão</span>
         <div className={styles.moneyInput}><b>R$</b><input inputMode="decimal" value={defaultFee} onChange={(e) => setDefaultFee(moneyTyping(e.target.value))} onBlur={() => setDefaultFee(moneyDraft(defaultFee))}/></div>
-        <small>Fallback quando o bairro não for localizado.</small>
+        <small>Taxa padrão quando o bairro não for localizado.</small>
       </label>
       <div className={styles.health} data-warning={invalidCount > 0}>
         <span>Qualidade</span><strong>{invalidCount ? `${invalidCount} para revisar` : "Tabela saudável"}</strong><small>{invalidCount ? "Corrija antes de publicar." : "Nenhum problema encontrado."}</small>

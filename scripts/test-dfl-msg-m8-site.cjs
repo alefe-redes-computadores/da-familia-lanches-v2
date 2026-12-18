@@ -17,7 +17,7 @@ check(ui.includes('eventLabels[item.event]')&&ui.includes('statusLabels[item.sta
 check(ui.includes("setView('orders')")&&ui.includes("setView('messages')"),'modos por pedido e por mensagem');
 check(ui.includes('item.retry.explanation')&&ui.includes('item.retry.remaining'),'motivo e tentativas permanecem');
 check(ui.includes("fetch('/api/admin/messaging/retry'")&&ui.includes('confirmRetry === item.id'),'retry seguro não removido');
-check(ui.includes('Ferramentas avançadas')&&ui.includes('<details className={styles.advanced}>'),'diagnostico recolhido');
+check(ui.includes('Diagnóstico avançado')&&ui.includes('<details className={styles.advanced}>'),'diagnostico recolhido');
 check(ui.includes("onClick={() => void inspectBridges()}")&&ui.includes("fetch('/api/admin/messaging-readiness'"),'diagnóstico por ação');
 check(ui.includes('Fila não é confirmação de entrega.')&&ui.includes('não confirma entrega no WhatsApp'),'sem alegação falsa de entrega');
 check(ui.includes('data.truncated')&&ui.includes('data.limit'),'limites da amostra claros');
