@@ -14,7 +14,7 @@ ok(!page.includes('const StoreOperationAdmin = dynamic('),'gestao nao depende de
 ok((page.match(/<AdminSectionBoundary section=/g)||[]).length===7,'sete secoes de gestao isoladas contra falha');
 ok(boundary.includes('getDerivedStateFromError')&&boundary.includes('componentDidCatch')&&boundary.includes('this.props.onBack()'),'erro recuperavel, com retorno para Cozinha');
 ok(!boundary.includes('throw error'),'uma falha secundaria nao derruba a tela principal');
-ok(sw.includes('dfl-admin-v30')&&pwa.includes('admin-sw.js?v=30'),'versao do PWA sincronizada');
+ok((()=>{const m=sw.match(/dfl-admin-v(\d+)/);return !!m&&pwa.includes('admin-sw.js?v='+m[1]);})(),'versao do PWA sincronizada');
 ok(sw.includes('response.ok && response.type!=="opaque"'),'o service worker nao guarda respostas HTTP com erro');
 ok(card.includes('inspector ? (addressLabel')&&card.includes('title={addressLabel'),'endereco integral nos detalhes, fila continua compacta');
 ok(card.includes('deliveryNote')&&card.includes('paymentBreakdown'),'observacao e detalhamento do pagamento quando disponiveis');

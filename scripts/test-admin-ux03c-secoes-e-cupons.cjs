@@ -62,3 +62,6 @@ console.log("test-admin-ux03n: 2 contratos OK");
 const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
 a(/UX03o[\s\S]*input\[type="checkbox"\]\{appearance:none/.test(fd)&&/UX03o[\s\S]*width:48px!important/.test(fd),"entrega grátis: chave liga/desliga com tamanho fixo");
 console.log("test-admin-ux03o: 1 contrato OK");
+const swv=fs.readFileSync("public/admin-sw.js","utf8").match(/dfl-admin-v(\d+)/),pwav=fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8").match(/admin-sw\.js\?v=(\d+)/);
+a(swv&&pwav&&swv[1]===pwav[1]&&Number(swv[1])>=31,"PWA do painel: versão do cache renovada e igual no registro");
+console.log("test-admin-ux03p: 1 contrato OK");
