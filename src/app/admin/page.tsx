@@ -1352,6 +1352,8 @@ function AdminPageContent() {
         open={notificationCenterOpen}
         onClose={() => setNotificationCenterOpen(false)}
         attentionCount={ordersReady?counts.attention:0}
+        orders={ordersReady?operationalPedidos:[]}
+        onOpenOrder={(id, orderTab) => { setTab(orderTab); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setScheduledOverdueOnly(false); setSelectedOrderId(id); }}
       />
       <AdminQuickStoreControl
         open={storeQuickOpen}
