@@ -250,3 +250,17 @@ details[open]>.foldSummary{margin-bottom:10px}
 .root .current>div>small.publishedLine{margin-top:6px!important;padding-top:12px!important;border-top:1px solid rgba(148,163,184,.14)!important;color:#43ce91!important;font-weight:700!important}
 .root .current>div>small.publishedLine[data-dirty="true"]{color:#f5c542!important}
 .root .current>b{flex:0 0 auto!important;font-size:12px!important;font-weight:600!important;color:#9aa4b0!important;background:transparent!important;padding:0!important}
+
+/* UX03m — resumo da agenda semanal e próxima abertura (desenho 25) */
+.root .current .nextEvent{margin:6px 0 0!important;display:grid!important;gap:2px!important}
+.root .current .nextEvent span{font-size:13px!important;color:#9aa4b0!important}
+.root .current .nextEvent strong{font-size:26px!important;line-height:1.15!important;color:#f5c542!important;font-weight:700!important}
+.weekGlance{display:grid;gap:14px;padding:16px;border-radius:20px;border:1px solid rgba(148,163,184,.12);background:#0f161d}
+.weekGlanceHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.weekGlanceHead>div{display:grid;gap:2px;min-width:0}
+.weekGlanceHead strong{font-size:17px;color:#f4f5f7}
+.weekGlanceHead small{font-size:13px;color:#9aa4b0}
+.weekGlanceHead button{min-height:44px;padding:0 4px;border:0;background:transparent;color:#f5c542;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.weekChips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.weekChips li{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#1a232b;color:#7e8995;font-size:15px;font-weight:700}
+.weekChips li[data-on="true"]{background:rgba(54,216,135,.16);color:#62dda0}

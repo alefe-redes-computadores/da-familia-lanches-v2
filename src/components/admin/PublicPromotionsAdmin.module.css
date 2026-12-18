@@ -211,3 +211,20 @@
   .card textarea{min-height:84px!important}
   .chips{gap:5px!important}
 }
+
+/* UX03n — Central de promoções no mesmo padrão bonito: título claro, contagem discreta, campo de códigos legível, botão principal */
+.card{padding:18px;border-radius:20px;border-color:rgba(148,163,184,.14);background:linear-gradient(145deg,#0f161d,#0b1015);gap:12px}
+.card .heading{align-items:center}
+.card .heading span{font-size:12px;letter-spacing:.12em;color:#9aa4b0}
+.card .heading strong{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:18px;color:#f4f5f7}
+.card .heading b{flex:0 0 auto;padding:6px 12px;border-radius:999px;background:rgba(98,221,160,.12);color:#62dda0;font-size:12px}
+.card>p{margin:0;font-size:13px;line-height:1.5;color:#9aa4b0}
+.card textarea{min-height:92px;padding:12px 14px;border-radius:14px;background:#0b1015;border:1px solid rgba(148,163,184,.18);color:#f4f5f7;font-size:16px;letter-spacing:.06em;line-height:1.6}
+.card>small{font-size:12px;line-height:1.45;color:#9aa4b0}
+.card .chips{display:flex;flex-wrap:wrap;gap:8px}
+.card .chips span{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:#171d22;border:1px solid rgba(245,197,66,.4);color:#f5c542;font-size:13px;font-weight:700}
+.card>button{min-height:48px;border-radius:14px;border:0;background:#f5c542;color:#171309;font-size:15px;font-weight:800}
+.card>button:disabled{opacity:.6}
+.card .heading{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important}
+.card .heading b{width:auto;min-height:0;display:inline-block;white-space:nowrap}
+.card.card>small{color:#9aa4b0}

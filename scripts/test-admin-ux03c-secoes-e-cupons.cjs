@@ -50,3 +50,12 @@ for(const f of cssFiles){try{postcss.parse(fs.readFileSync(f,"utf8"))}catch(e){a
 const so=fs.readFileSync("src/components/admin/StoreOperationAdmin.module.css","utf8");
 a(/UX03l[\s\S]*\.root \.current\[data-open\]/.test(so),"loja: cartão de estado com título legível e ponto de cor");
 console.log("test-admin-ux03l: "+cssFiles.length+" arquivos de CSS válidos + cartão de estado OK");
+const so2=fs.readFileSync("src/components/admin/StoreOperationAdmin.tsx","utf8");
+a(/data-testid="week-glance"/.test(so2)&&/dias de atendimento/.test(so2)&&/\[\.\.\.DAYS\.slice\(1\),DAYS\[0\]\]/.test(so2),"loja: resumo da agenda com 7 dias começando na segunda");
+a(/Próxima abertura/.test(so2)&&/nextOpenLabel/.test(so2)&&/nextCloseLabel/.test(so2),"loja: próxima abertura / fechamento no cartão de estado");
+a(/getElementById\("dfl-agenda-details"\)/.test(so2)&&/id="dfl-agenda-details"/.test(so2),"loja: Editar horários abre a agenda completa");
+console.log("test-admin-ux03m: 3 contratos OK");
+const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
+a(/UX03n[\s\S]*\.panel \.filters\{flex-wrap:nowrap/.test(mc)&&/UX03n[\s\S]*\.panel \.search\{padding:0 14px/.test(mc),"mídia: filtros em uma fileira e uma só caixa de busca");
+a(/UX03n[\s\S]*\.card>button\{min-height:48px/.test(pp)&&/publicado"\s*:\s*"publicados"/.test(ppt),"promoções: botão principal e contagem no singular/plural");
+console.log("test-admin-ux03n: 2 contratos OK");
