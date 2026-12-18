@@ -981,3 +981,10 @@
  .editor .r88Readiness small{display:none}
  .editor .r88Readiness{padding:8px 10px}
 }
+@media(max-width:700px){.root .r89ReviewBar{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+/* Lista de produtos: as tres acoes em uma linha so (cartao ~60 px mais baixo). */
+@media(max-width:700px){
+ .root .product .actions{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+ .root .product .actions .primary{grid-column:auto;order:-1}
+ .root .product .actions button{min-height:44px;font-size:12px;gap:5px;padding-inline:6px}
+}

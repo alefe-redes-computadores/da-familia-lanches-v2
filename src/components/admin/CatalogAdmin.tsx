@@ -796,11 +796,11 @@ export function CatalogAdmin() {
     <section className={styles.catalogTools}>
       <div className={styles.searchWrap}><Search size={17}/><div><span>BUSCAR</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, descrição ou ID" aria-label="Buscar produto no catálogo" autoComplete="off" /></div></div>
       <ChoicePicker label="Categoria" value={categoryFilter} onChange={setCategoryFilter} options={[
-        { value: "all", label: "Todas as categorias" },
+        { value: "all", label: "Todas" },
         ...categoryOptions,
       ]} />
       <ChoicePicker label="Estado" value={availabilityFilter} onChange={setAvailabilityFilter} options={[
-        { value: "all", label: "Todos os estados" },
+        { value: "all", label: "Todos" },
         { value: "active", label: "Disponíveis" },
         { value: "paused", label: "Pausados" },
       ]} />
@@ -815,11 +815,11 @@ export function CatalogAdmin() {
         <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Composição a revisar <b>{productsWithBundleIssues.size}</b></button>
         <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
       </div>
-      <div className={styles.r89Sort}><ChoicePicker label="Ordenar produtos" value={listSort} onChange={setListSort} options={[
+      <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
         {value:"manual",label:"Ordem do cardápio"},{value:"name",label:"Nome (A–Z)"},
         {value:"priceAsc",label:"Menor preço"},{value:"priceDesc",label:"Maior preço"}
       ]}/></div>
-      <button className={styles.r89Expand} type="button" onClick={() => setOpenAllGroups((value) => !value)} aria-pressed={openAllGroups}>{openAllGroups ? "Recolher categorias" : "Expandir categorias"}</button>
+      <button className={styles.r89Expand} type="button" onClick={() => setOpenAllGroups((value) => !value)} aria-pressed={openAllGroups}>{openAllGroups ? "Recolher tudo" : "Expandir tudo"}</button>
     </section>
 
     {pauseReview.length > 0 && (
@@ -849,7 +849,7 @@ export function CatalogAdmin() {
             </div>
             <div className={styles.actions}>
               <button onClick={() => toggleProduct(product)} disabled={busy === `toggle-${product.id}`}>{product.disponivel ? <><Pause size={14}/>Pausar</> : <><Play size={14}/>Reativar</>}</button>
-              <button type="button" className={styles.r89SimilarAction} onClick={() => openSimilarProduct(product)} title="Criar rascunho semelhante, sem copiar preco ou promocao">Usar como base</button>
+              <button type="button" className={styles.r89SimilarAction} onClick={() => openSimilarProduct(product)} title="Usar como base: cria um rascunho semelhante, sem copiar preco ou promocao" aria-label="Usar como base">Como base</button>
               <button className={styles.primary} onClick={() => openEditProduct(product)}><Pencil size={14}/>Editar</button>
             </div>
           </article>)}
