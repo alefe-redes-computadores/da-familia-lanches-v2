@@ -3,7 +3,7 @@ import { groupAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
-import { UserRound, MapPin, CreditCard, ShoppingBag, ReceiptText, MessageCircle, Printer, Info, PackageCheck, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle } from "lucide-react";
+import { UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
@@ -453,27 +453,6 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 </div>
               </div>
             </section>
-          )}
-
-          {(!inspector || inspectorTab === "resumo") && (
-            <div className={styles.inspectorSummaryGrid}>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><UserRound size={16} /></span>
-                <div><small>Cliente</small><strong>{customerName}</strong><span>{telefone || "Telefone não informado"}</span></div>
-              </div>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><PackageCheck size={16} /></span>
-                <div><small>Etapa atual</small><strong>{accepted ? "Aceito · aguardando preparo" : statusTitle(pedido.status, pickup)}</strong><span>{ageLabel(pedido)}</span></div>
-              </div>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><ShoppingBag size={16} /></span>
-                <div><small>Pedido</small><strong>{itemCount} {itemCount === 1 ? "item" : "itens"}</strong><span>{fulfillmentLabel}</span></div>
-              </div>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><CreditCard size={16} /></span>
-                <div><small>Total</small><strong>{formatBRL(total)}</strong><span>{paymentLabel(pedido.metodoPagamento)} · {paymentState}</span></div>
-              </div>
-            </div>
           )}
 
           {(!inspector || inspectorTab === "cliente") && (
