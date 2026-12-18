@@ -952,7 +952,7 @@ export function CatalogAdmin() {
           </div>
         </div>
         {/* DFL-R88-CATALOG-CHECK: apenas conferência local; API mantém validações. */}
-        <section className={styles.r88Readiness} aria-label="Conferência antes de salvar">
+        {!(Boolean(productDraft.name.trim()) && Boolean(productDraft.description.trim()) && Boolean(productDraft.image.trim()) && parseMoneyInput(productDraft.price) !== null && (parseMoneyInput(productDraft.price) ?? -1) >= 0) && <section className={styles.r88Readiness} aria-label="Conferência antes de salvar">
           <div className={styles.r88ReadinessHead}><strong>Conferência do cadastro</strong><span>{[
             Boolean(productDraft.name.trim()), Boolean(productDraft.description.trim()),
             Boolean(productDraft.image.trim()),
@@ -972,7 +972,7 @@ export function CatalogAdmin() {
             ))}
           </div>
           <small>Confira também as opções e a composição. O servidor valida tudo antes de salvar.</small>
-        </section>
+        </section>}
         <div className={styles.editorIntro} data-editor-step="essencial"><details className={styles.r292Guide}><summary>Ingredientes ou produtos no combo?</summary><p>Preencha o essencial primeiro. Ingredientes descrevem o lanche; componentes vinculados são os produtos entregues no combo.</p></details></div>
         {productMode === "edit" && advancedProduct && <div className={styles.idBox} data-editor-step="opcoes"><span>ID permanente</span><strong>{productDraft.id}</strong></div>}
         <div className={styles.form}>

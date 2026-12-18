@@ -973,3 +973,11 @@
  .root .viewTabs button{min-width:0;padding-inline:4px;flex-direction:column;gap:2px;justify-content:center;font-size:12px}
  .root .viewTabs button b{font-size:11px;min-width:0;padding:1px 6px}
 }
+
+/* Editor de produto no celular: progresso numa linha so, campos mais perto do topo. */
+@media(max-width:650px){
+ .editor .r95EditorProgress span{display:none}
+ .editor .r95EditorProgress{padding-block:6px}
+ .editor .r88Readiness small{display:none}
+ .editor .r88Readiness{padding:8px 10px}
+}
