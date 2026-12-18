@@ -43,3 +43,10 @@ a(/UX03k[\s\S]*\.editor \.r95EditorProgress span\{display:block/.test(k),"editor
 a(/UX03k[\s\S]*\.editor \.photoUpload label\.photoButton\{background:transparent/.test(k),"editor: foto como ação secundária");
 a(/UX03k[\s\S]*\.root \.viewTabs\{display:grid;grid-template-columns:repeat\(4,auto\)/.test(k),"cardápio: quatro abas cabem no celular");
 console.log("test-admin-ux03k: 3 contratos OK");
+// UX03l — nenhum CSS do painel pode ter bloco sem fechar (um bloco aberto "engole" todo o CSS depois dele)
+const postcss=require("postcss");const path=require("node:path");
+const cssFiles=[...fs.readdirSync("src/components/admin").filter(x=>x.endsWith(".css")).map(x=>path.join("src/components/admin",x)),...fs.readdirSync("src/components/admin/ui").filter(x=>x.endsWith(".css")).map(x=>path.join("src/components/admin/ui",x)),...fs.readdirSync("src/app/admin").filter(x=>x.endsWith(".css")).map(x=>path.join("src/app/admin",x))];
+for(const f of cssFiles){try{postcss.parse(fs.readFileSync(f,"utf8"))}catch(e){a(false,"CSS quebrado em "+f+": "+e.message)}}
+const so=fs.readFileSync("src/components/admin/StoreOperationAdmin.module.css","utf8");
+a(/UX03l[\s\S]*\.root \.current\[data-open\]/.test(so),"loja: cartão de estado com título legível e ponto de cor");
+console.log("test-admin-ux03l: "+cssFiles.length+" arquivos de CSS válidos + cartão de estado OK");

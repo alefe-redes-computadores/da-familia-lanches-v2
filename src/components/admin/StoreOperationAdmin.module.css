@@ -179,8 +179,7 @@
 .root :is(button,input,select):focus-visible{outline:3px solid #f5c84a;outline-offset:2px}
 }
 
-/* DFL-R93-OPERACAO-MACRO — leitura operacional mobile */
-@media(max-width:680px){@media(max-width:350px){
+
 /* DFL-R94-MACRO-360 — agendamento e excecoes responsivos */
 .root .block{min-width:0}.root .block header{min-width:0}.root .block header>div{min-width:0}.root .block header strong{overflow-wrap:anywhere}
 .root .modes button{min-width:0;min-height:48px;touch-action:manipulation}
@@ -188,7 +187,6 @@
 @media(max-width:440px){.root .exform{grid-template-columns:minmax(0,1fr)}.root .exform>*{grid-column:auto}.root .exceptions>div{flex-wrap:wrap;min-width:0}.root .exceptions b{overflow-wrap:anywhere}}
 
 /* DFL-R95-MACRO: distincao entre estado efetivo e edicao local */
-@media(max-width:520px){
 /* DFL-R98-MACRO-FINAL — horarios em lote locais */
 .r98ScheduleTools{display:grid;grid-template-columns:1fr auto;gap:5px 13px;align-items:center;border:1px solid #3c444a;border-radius:13px;padding:12px;background:#191f25;color:#f5f5f5}
 .r98ScheduleTools strong{font-size:13px}.r98ScheduleTools span{font-size:12px;line-height:1.45;color:#b8c1c9}
@@ -240,3 +238,15 @@ details[open]>.foldSummary{margin-bottom:10px}
 /* DV03 — estado único */
 .publishedLine{display:block;margin-top:6px;font-size:12px;color:#43ce91;font-weight:700}
 .publishedLine[data-dirty="true"]{color:#f5c542}
+
+/* UX03l — cartão de estado como no desenho 25: ponto de cor, título legível, informações em linhas separadas */
+.root .current[data-open]{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;border-radius:22px!important;background:#0f161d!important;color:#f4f5f7!important}
+.root .current>div{min-width:0!important;display:grid!important;gap:6px!important}
+.root .current>div>span{font-size:12px!important;letter-spacing:.1em!important;color:#9aa4b0!important}
+.root .current>div>strong{display:flex!important;align-items:center!important;gap:10px!important;font-size:24px!important;line-height:1.2!important;color:#f4f5f7!important}
+.root .current>div>strong::before{content:""!important;flex:0 0 12px!important;width:12px!important;height:12px!important;border-radius:50%!important;background:#ef5a67!important}
+.root .current[data-open="true"]>div>strong::before{background:#43ce91!important}
+.root .current>div>small{display:block!important;font-size:14px!important;line-height:1.4!important;color:#b4bdc7!important}
+.root .current>div>small.publishedLine{margin-top:6px!important;padding-top:12px!important;border-top:1px solid rgba(148,163,184,.14)!important;color:#43ce91!important;font-weight:700!important}
+.root .current>div>small.publishedLine[data-dirty="true"]{color:#f5c542!important}
+.root .current>b{flex:0 0 auto!important;font-size:12px!important;font-weight:600!important;color:#9aa4b0!important;background:transparent!important;padding:0!important}
