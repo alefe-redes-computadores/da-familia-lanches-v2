@@ -36,16 +36,16 @@ export function R29CertificationCard(){
         headers:{Authorization:`Bearer ${jwt}`},
       });
       const json=await res.json().catch(()=>null) as Snapshot|null;
-      if(!res.ok||json?.ok!==true||!Array.isArray(json.checks)||!json.releaseGate)throw new Error('Pré-voo indisponível. Confira o acesso ao servidor.');
+      if(!res.ok||json?.ok!==true||!Array.isArray(json.checks)||!json.releaseGate)throw new Error('Verificação indisponível. Confira o acesso ao servidor.');
       setData(json);
     }catch(e){setError(e instanceof Error&&e.name==='AbortError'?'Consulta excedeu o prazo; nenhum envio foi iniciado.':e instanceof Error?e.message:'Falha na consulta.');}
     finally{window.clearTimeout(timer);setBusy(false);}
   };
   return <section className={styles.root} aria-label="Homologação P9 sem envio">
     <div className={styles.head}>
-      <div><span className={styles.eyebrow}><Activity size={14}/> R29 · Pré-voo seguro</span>
+      <div><span className={styles.eyebrow}><Activity size={14}/> Verificar integração</span>
         <h4>Certificação do acompanhamento</h4>
-        <p>Conferência do Site e do receptor Supabase sem gerar link nem disparar mensagem.</p></div>
+        <p>Conferência do Site e do receptor de mensagens sem gerar link nem disparar mensagem.</p></div>
       <button type="button" onClick={()=>void run()} disabled={busy} aria-busy={busy}>
         <RefreshCw size={16} aria-hidden="true"/>{busy?'Verificando…':'Verificar integração'}
       </button>

@@ -18,7 +18,7 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
   if(busy)return;
   const normalized=source==='manual'&&/^dfl-[A-Za-z0-9-]{12,120}$/.test(orderId.trim())?`entregas:${orderId.trim()}`:orderId.trim();
   const query={source,orderId:normalized,eventType};
-  if(!r34ValidQuery(query)){setError('Confira a origem e o ID interno. Para pedido manual, use dfl-* ou entregas:dfl-*.');return;}
+  if(!r34ValidQuery(query)){setError('Confira a origem e o identificador. Para pedido manual, use dfl-* ou entregas:dfl-*.');return;}
   setBusy(true);setError('');setData(null);
   const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),10000);
   try{
@@ -32,14 +32,14 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
   }catch(e){setError(e instanceof Error&&e.name==='AbortError'?'Consulta excedeu o tempo; nenhuma mensagem foi processada.':e instanceof Error?e.message:'Falha na auditoria.');}
   finally{window.clearTimeout(timer);setBusy(false);}
  };
- return <section className={styles.root} aria-label="R34 Auditoria da fila WhatsApp">
-  <div className={styles.head}><div><span className={styles.eyebrow}><Activity size={13}/> DFL 360 · R34</span>
-   <h4>Rastreio da fila WhatsApp</h4><p>Confere por pedido os estados registrados no Supabase, sem disparar ou recuperar mensagens.</p></div><ShieldCheck size={19}/></div>
+ return <section className={styles.root} aria-label="Auditoria da fila WhatsApp">
+  <div className={styles.head}><div><span className={styles.eyebrow}><Activity size={13}/> Rastreamento de mensagens</span>
+   <h4>Rastreio da fila WhatsApp</h4><p>Confere por pedido os estados registrados, sem disparar ou recuperar mensagens.</p></div><ShieldCheck size={19}/></div>
   <form onSubmit={e=>{e.preventDefault();void run();}} className={styles.form}>
    <div><AdminChoiceSelect label="Origem" value={source} onChange={(v:R34Source)=>{setSource(v);setData(null);}} options={[{value:'site',label:'Site'},{value:'manual',label:'Manual (Entregas)'},{value:'entregas',label:'Entregas (logística)'}]}/></div>
    <div><AdminChoiceSelect label="Evento" value={eventType} onChange={(v:R34Event)=>{setEventType(v);setData(null);}} options={types.map(([value,title])=>({value:value as R34Event,label:title}))}/></div>
-   <label className={styles.full}>ID do pedido<input value={orderId} onChange={e=>setOrderId(e.target.value)} placeholder={source==='manual'?'dfl-... ou entregas:dfl-...':'ID interno do pedido'} autoComplete="off" maxLength={140}/></label>
-   <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Investigar no Supabase'}</button>
+   <label className={styles.full}>ID do pedido<input value={orderId} onChange={e=>setOrderId(e.target.value)} placeholder={source==='manual'?'dfl-... ou entregas:dfl-...':'Identificador do pedido'} autoComplete="off" maxLength={140}/></label>
+   <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Consultar pedido'}</button>
   </form>
   {error&&<p role="alert" className={styles.error}><AlertCircle size={15}/>{error}</p>}
   {data&&<div className={styles.report} role="status">

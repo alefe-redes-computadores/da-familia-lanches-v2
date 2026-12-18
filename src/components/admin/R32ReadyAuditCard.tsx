@@ -14,7 +14,7 @@ export function R32ReadyAuditCard(){
  const [id,setId]=useState('');const [state,setState]=useState<Snapshot|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
  const run=async()=>{
    if(busy)return;
-   if(!/^[A-Za-z0-9_-]{8,100}$/.test(id.trim())){setError('Informe o ID interno do pedido (8 a 100 caracteres).');return;}
+   if(!/^[A-Za-z0-9_-]{8,100}$/.test(id.trim())){setError('Informe o identificador do pedido (8 a 100 caracteres).');return;}
    setBusy(true);setError('');
    const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),12000);
    try{
@@ -28,11 +28,11 @@ export function R32ReadyAuditCard(){
    finally{window.clearTimeout(timer);setBusy(false);}
  };
  return <><section className={styles.root} aria-label="Auditoria do aviso Pedido Pronto">
-  <div className={styles.header}><div><strong>Pedido pronto · rastreio de eventos</strong><p>Por ID interno, confira o pedido, o evento e o motivo do aviso não ter chegado à fila.</p></div><ShieldCheck size={19} aria-hidden="true"/></div>
+  <div className={styles.header}><div><strong>Pedido pronto · rastreio de eventos</strong><p>Pelo identificador, confira o pedido, o evento e o motivo do aviso não ter chegado à fila.</p></div><ShieldCheck size={19} aria-hidden="true"/></div>
   <form className={styles.form} onSubmit={e=>{e.preventDefault();void run();}}>
-   <label htmlFor="r32-order-id">ID interno do pedido</label><div className={styles.controls}>
+   <label htmlFor="r32-order-id">Identificador do pedido</label><div className={styles.controls}>
     <input id="r32-order-id" value={id} onChange={e=>setId(e.target.value)} placeholder="Cole o ID do pedido" autoComplete="off" maxLength={100}/>
-    <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Investigar'}</button>
+    <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Consultar pedido'}</button>
    </div>
   </form>
   {error&&<p className={styles.error} role="alert"><AlertCircle size={15}/>{error}</p>}

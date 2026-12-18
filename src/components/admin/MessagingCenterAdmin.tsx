@@ -231,7 +231,7 @@ export function MessagingCenterAdmin() {
     </div>
 
     <details className={styles.advanced}>
-      <summary><span><Settings2 size={17}/> Ferramentas avançadas</span><span>Diagnóstico técnico <ChevronDown size={16}/></span></summary>
+      <summary><span><Settings2 size={17}/>Diagnóstico avançado</span><span>Para suporte <ChevronDown size={16}/></span></summary>
       <div className={styles.advancedBody}>
         <p>Os testes de assinatura e os bloqueios de integração ficam aqui, fora da operação diária. Não há envio ao clicar em diagnosticar.</p>
         <Dfl360OperationsCard />
@@ -244,7 +244,7 @@ export function MessagingCenterAdmin() {
         {bridge && <div className={styles.notice} role="status" aria-live="polite">
           <ShieldCheck size={17} aria-hidden="true" />
           <p><strong>Diagnóstico das pontes · somente leitura</strong>
-            <span style={{display:'block',marginTop:6}}>Site → fila: {bridge.gates.ingestConfigured ? 'configurada' : 'pendente'} · worker: {bridge.gates.workerConfigured ? 'configurado' : 'pendente'} · Site → Entregas: {bridge.gates.siteToEntregasRelayEnabled ? 'habilitado' : 'OFF'} · avisos manuais: {bridge.gates.manualInboundEnabled ? 'habilitados' : 'OFF'}.</span>
+            <span style={{display:'block',marginTop:6}}>Site → fila: {bridge.gates.ingestConfigured ? 'configurada' : 'pendente'} · processador: {bridge.gates.workerConfigured ? 'configurado' : 'pendente'} · Site → Entregas: {bridge.gates.siteToEntregasRelayEnabled ? 'habilitado' : 'OFF'} · avisos manuais: {bridge.gates.manualInboundEnabled ? 'habilitados' : 'OFF'}.</span>
             <span style={{display:'block',marginTop:6}}>Últimas {bridge.sample} intenções: Site {Object.values(bridge.summary.site).reduce((a,b)=>a+b,0)}, Entregas {Object.values(bridge.summary.entregas).reduce((a,b)=>a+b,0)}. Último evento logístico: {niceDate(bridge.latest.entregas)}.</span>
             <small style={{display:'block',marginTop:6}}>Amostra limitada a {bridge.sampleLimit} registros; não confirma entrega no WhatsApp nem estado do provedor.</small>
           </p>
@@ -256,7 +256,7 @@ export function MessagingCenterAdmin() {
       <summary><span><ShieldCheck size={17}/> Fila não é confirmação de entrega</span><span>Entenda e veja as regras de reenvio <ChevronDown size={16}/></span></summary>
       <div className={styles.advancedBody}>
     <div className={styles.notice}><ShieldCheck size={18} aria-hidden="true"/><p><strong>Fila não é confirmação de entrega.</strong> “Na fila” significa que a integração aceitou a intenção. Não informa se o WhatsApp recebeu, leu ou entregou a mensagem. Não se repete uma mensagem já aceita pelo provedor sem conciliar o histórico real.</p></div>
-    <div className={styles.retryNotice}><LockKeyhole size={16}/><span>MSG-M5 · até 2 tentativas manuais, 1 processamento por toque, com intervalo de segurança. Falhas definitivas e mensagens já enfileiradas não podem ser reexecutadas. {data?.retryEnabled ? 'Reenvio controlado autorizado.' : 'Reenvio manual OFF até homologação.'}</span></div>
+    <div className={styles.retryNotice}><LockKeyhole size={16}/><span>Proteção contra reenvios · até 2 tentativas manuais, 1 processamento por toque, com intervalo de segurança. Falhas definitivas e mensagens já enfileiradas não podem ser reexecutadas. {data?.retryEnabled ? 'Reenvio controlado autorizado.' : 'Reenvio manual OFF até homologação.'}</span></div>
       </div>
     </details>
 

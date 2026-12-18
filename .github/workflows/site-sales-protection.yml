@@ -129,5 +129,7 @@ jobs:
         run: node scripts/test-admin-ad05-historico-cartoes.cjs
       - name: AD04 - Cardapio em lista compacta
         run: node scripts/test-admin-ad04-cardapio-lista.cjs
+      - name: UX04 - Linguagem operacional
+        run: node scripts/test-admin-ux04-linguagem-operacional.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
