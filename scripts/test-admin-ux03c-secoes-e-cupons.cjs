@@ -59,3 +59,6 @@ const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf
 a(/UX03n[\s\S]*\.panel \.filters\{flex-wrap:nowrap/.test(mc)&&/UX03n[\s\S]*\.panel \.search\{padding:0 14px/.test(mc),"mídia: filtros em uma fileira e uma só caixa de busca");
 a(/UX03n[\s\S]*\.card>button\{min-height:48px/.test(pp)&&/publicado"\s*:\s*"publicados"/.test(ppt),"promoções: botão principal e contagem no singular/plural");
 console.log("test-admin-ux03n: 2 contratos OK");
+const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
+a(/UX03o[\s\S]*input\[type="checkbox"\]\{appearance:none/.test(fd)&&/UX03o[\s\S]*width:48px!important/.test(fd),"entrega grátis: chave liga/desliga com tamanho fixo");
+console.log("test-admin-ux03o: 1 contrato OK");

@@ -216,3 +216,13 @@
 .preview{min-width:0;border:1px solid rgba(255,201,40,.23);border-radius:14px}
 .card>button{min-height:50px;font-weight:950}
 @media(max-width:520px){.card .grid{grid-template-columns:minmax(0,1fr)}.card .head{flex-wrap:wrap}}
+
+/* UX03o — Entrega grátis: título à esquerda e chave liga/desliga à direita (antes a caixinha ficava solta num cartão vazio) */
+.card .head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+.card .head>label{display:inline-flex!important;align-items:center!important;gap:10px!important;width:auto!important;min-height:44px!important;padding:0 4px!important;border:0!important;border-radius:0!important;background:transparent!important;font-size:14px!important;font-weight:700!important;color:#f4f5f7!important;cursor:pointer}
+.card .head>label input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative!important;flex:0 0 auto!important;width:48px!important;height:28px!important;min-width:48px!important;min-height:28px!important;max-width:48px!important;padding:0!important;margin:0!important;border-radius:999px!important;background:#2a323a!important;border:1px solid rgba(148,163,184,.3)!important;cursor:pointer;transition:background .15s}
+.card .head>label input[type="checkbox"]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#e8eaec;transition:transform .15s}
+.card .head>label input[type="checkbox"]:checked{background:#2fb675!important;border-color:#2fb675!important}
+.card .head>label input[type="checkbox"]:checked::after{transform:translateX(20px)}
+.card .head>label input[type="checkbox"]:focus-visible{outline:3px solid #f5cf6b;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.card .head>label input[type="checkbox"],.card .head>label input[type="checkbox"]::after{transition:none}}
