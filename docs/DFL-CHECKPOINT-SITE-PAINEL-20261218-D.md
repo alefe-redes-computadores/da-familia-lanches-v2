@@ -19,6 +19,9 @@ Leia primeiro o **C** (`DFL-CHECKPOINT-SITE-PAINEL-20261218-C.md`) e o **B**. Tu
 | #77 | DV08 Saúde | código R41 fora da tela; "consulta pendente" em vez de falso verde; testes r41/r42 ajustados ao novo rótulo |
 | #78 | DV09 Mídia | R2/GitHub/hash/rollback viraram "Armazenamento principal/Cópia de segurança"; nada é apagado |
 | #79 | DV05 Campanhas | editor por etapas Geral/Visual/Ofertas/Prévia (esconde grupos via `data-step-group`; nenhum campo removido) |
+| #80 | docs | este checkpoint D |
+| #81 | DV10 Editor de produto | o editor já tinha 4 etapas e prévia ao vivo; removida a etapa duplicada ("1/4 · …"), "ID permanente"→"Código permanente do produto", "servidor"→"sistema"; adicionais seguem OFF |
+| #82 | Fidelidade | frase-resumo ao vivo da regra ("A cada N pedidos finalizados, o cliente ganha …"); textos "Admin/documento" trocados; proteção de conflito e salvar preservadas |
 Cada um tem teste `scripts/test-admin-*.cjs` registrado em `.github/workflows/site-sales-protection.yml`.
 
 ## Testes que já falham na main (não são obrigatórios; falhavam antes)
@@ -26,7 +29,7 @@ test-admin-visual-qa-v34-1, test-admin-visual-rebuild-v33, test-site-msg-m3, tes
 
 ## O que falta (em ordem)
 1. **Publicar produção** quando a Vercel liberar (acima) e pedir ao dono prints do celular para conferir Cupons, Loja, Entregas, Mensageria, Campanhas, Mídia.
-2. **Editor universal de produto (DV10, desenho 18)** e **Fidelidade**.
+2. ~~Editor de produto e Fidelidade~~ (feitos em #81 e #82). Se quiser ir além no editor de produto (desenho 18): gaveta única com abas e painel de prévia lateral no computador.
 3. Campanhas: lista de campanhas mais compacta (cartões com status e período) — o editor por etapas já existe.
 4. Mensageria e Notificações: só linguagem foi feita; faltam os desenhos 21/22 completos (lista por pedido, filtros).
 5. Responsividade 320–1440 px, busca global (UX08), acessibilidade, CLS 1ª visita (0,35), matriz de cobertura UX01–UX14/DV01–DV10 com evidências.
