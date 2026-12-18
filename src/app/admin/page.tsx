@@ -695,6 +695,12 @@ function AdminPageContent() {
     day: "2-digit",
     month: "long",
   }).format(currentMoment).replace(".", "");
+  // Cabecalho do celular: data curta ("sex, 18/12") para nao cortar o horario.
+  const mobileDate = (() => {
+    const parts = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).formatToParts(currentMoment);
+    const pick = (type: string) => parts.find((part) => part.type === type)?.value.replace(".", "") ?? "";
+    return `${pick("weekday")}, ${pick("day")}/${pick("month")}`;
+  })();
   const desktopTime = new Intl.DateTimeFormat("pt-BR", {
     hour: "2-digit",
     minute: "2-digit",
@@ -813,7 +819,7 @@ function AdminPageContent() {
         <header className={styles.mobileTopbar}>
           <div className={styles.mobileBrand}>
             <div className={styles.mobileBrandMark} aria-hidden="true" />
-            <span><strong>DA FAMÍLIA</strong><small>{desktopDate} · {desktopTime}</small></span>
+            <span><strong>DA FAMÍLIA</strong><small>{mobileDate} · {desktopTime}</small></span>
           </div>
           <div className={styles.mobileTopActions}>
             <button type="button" className={styles.quickJumpMobile} onClick={() => { haptic("step"); setQuickSwitcherOpen(true); }} aria-label="Buscar ferramentas do Admin"><Search size={18}/></button>
@@ -1133,9 +1139,8 @@ function AdminPageContent() {
                 </button>
               </div>
             )}
-            {(tab === "cozinha" || tab === "expedicao") && (
+            {(tab === "cozinha" || tab === "expedicao") && (tab === "cozinha" ? counts.cozinha : counts.expedicao) > 0 && (
               <div className={styles.stageFocusBar} role="group" aria-label="Filtrar pedidos por etapa">
-                <span>ETAPA</span>
                 {([
                   ["all", "Todas", tab === "cozinha" ? counts.cozinha : counts.expedicao],
                   ...(tab === "cozinha" ? [

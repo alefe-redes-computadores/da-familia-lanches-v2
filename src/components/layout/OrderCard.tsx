@@ -357,7 +357,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {!inspector&&(generalNote||notedItems.length>0)&&<div className={styles.noteShortcuts}>{generalNote&&<button type="button" onClick={()=>toggleDetails("resumo")}><MessageSquareText size={15}/> Ver observação geral</button>}{notedItems.length>0&&<button type="button" onClick={()=>toggleDetails("itens")}><ReceiptText size={15}/> {itemNoteLabel}</button>}</div>}
       {copyFailed&&<p className={styles.copyFailure} role="alert">Não foi possível copiar. Selecione o texto ou tente novamente.</p>}
-      {isPixOrder(pedido)&&<AdminPixConfirmation key={pedido.id} order={pedido}/>}
+      {isPixOrder(pedido)&&!terminal&&<AdminPixConfirmation key={pedido.id} order={pedido}/>}
       {isExpanded && (
         <div className={styles.details}>
           {inspector && !terminal && (
