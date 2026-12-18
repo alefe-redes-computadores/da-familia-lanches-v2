@@ -402,13 +402,6 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <p>{generalNote}</p>
             </section>
           )}
-          {inspector && inspectorTab === "resumo" && (
-            <section className={styles.summaryAddress}>
-              <strong><MapPin size={16} aria-hidden="true" /> {pickup ? "Retirada" : "Endereço de entrega"}</strong>
-              <p>{addressLabel || "Endereço não informado"}</p>
-              {!pickup && <button type="button" className={styles.iconBtn} onClick={event=>{event.stopPropagation();setInspectorTab("entrega")}}>Ver endereço e ações</button>}
-            </section>
-          )}
           {/* DFL-R70-ADMIN-ORDER-FOCUS: conferencia comercial sem alterar quantidades */}
           {inspector && inspectorTab === "resumo" && (
             <section className={styles.r70QuickOrder} aria-label="Conferência rápida de itens">

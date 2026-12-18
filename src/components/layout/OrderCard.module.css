@@ -1159,3 +1159,9 @@
 .card:not([data-inspector="true"])[data-terminal="active"] .actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
 .card:not([data-inspector="true"])[data-terminal="active"] .actions .primary{flex:1 1 100%!important}
 .card:not([data-inspector="true"])[data-terminal="active"] .actions button:not(.primary){flex:1 1 0!important;min-width:0!important;padding-inline:6px!important}
+
+/* Inspetor: adicionais e observacoes legiveis (antes 7 px) */
+.card[data-inspector="true"] .addon{font-size:13px!important;line-height:1.4!important;color:#a9b4be!important}
+.card[data-inspector="true"] .obs{font-size:13px!important;line-height:1.45!important;padding:8px 10px!important;margin-top:6px!important;border:1px solid rgba(214,170,80,.28)!important;border-radius:10px!important;background:rgba(214,170,80,.07)!important}
+.card[data-inspector="true"] .obs strong{font-size:12px!important;color:#e3c27a!important}
+.card[data-inspector="true"] .obs span{font-size:13px!important;color:#eadfc6!important}
