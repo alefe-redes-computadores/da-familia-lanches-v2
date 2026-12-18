@@ -41,3 +41,51 @@ export function searchOrders(orders: ReadonlyArray<AdminOrder>, query: string, l
   }
   return hits;
 }
+
+/* ---- Produtos e cupons (mesma busca, sem leitura propria: quem chama entrega as listas ja carregadas) ---- */
+export type SearchableProduct = { id: string; name: string; price?: number; category?: string; disponivel?: boolean; description?: string };
+export type SearchableCoupon = {
+  code: string; active: boolean; description?: string; type?: string; value?: number; minOrder?: number;
+  startsAt?: { toMillis(): number } | null; expiresAt?: { toMillis(): number } | null;
+};
+export type CatalogHit = { id: string; title: string; hint: string; kind: "produto" | "cupom" };
+
+const matchesAll = (text: string, query: string) => {
+  const terms = normalizeQuickSearch(query).split(" ").filter(Boolean);
+  if (!terms.length || terms.join("").length < 2) return false;
+  const haystack = normalizeQuickSearch(text);
+  return terms.every((term) => haystack.includes(term));
+};
+
+export function searchProducts(products: ReadonlyArray<SearchableProduct>, query: string, limit = 4): CatalogHit[] {
+  const hits: CatalogHit[] = [];
+  for (const product of products) {
+    if (!matchesAll(`${product.name} ${product.category || ""} ${product.description || ""}`, query)) continue;
+    hits.push({
+      id: product.id, kind: "produto", title: product.name,
+      hint: ["Produto", money(product.price), product.disponivel === false ? "Indisponível" : "À venda"].filter(Boolean).join(" · "),
+    });
+    if (hits.length >= limit) break;
+  }
+  return hits;
+}
+
+export function couponStatusLabel(coupon: SearchableCoupon, now: number = Date.now()) {
+  if (!coupon.active) return "Pausado";
+  const start = coupon.startsAt?.toMillis?.();
+  const end = coupon.expiresAt?.toMillis?.();
+  if (typeof start === "number" && start > now) return "Agendado";
+  if (typeof end === "number" && end < now) return "Vencido";
+  return "No ar";
+}
+
+export function searchCoupons(coupons: ReadonlyArray<SearchableCoupon>, query: string, limit = 4, now: number = Date.now()): CatalogHit[] {
+  const hits: CatalogHit[] = [];
+  for (const coupon of coupons) {
+    if (!matchesAll(`${coupon.code} ${coupon.description || ""}`, query)) continue;
+    const value = coupon.type === "percent" ? `${Number(coupon.value) || 0}%` : money(coupon.value);
+    hits.push({ id: coupon.code, kind: "cupom", title: coupon.code, hint: ["Cupom", couponStatusLabel(coupon, now), value].filter(Boolean).join(" · ") });
+    if (hits.length >= limit) break;
+  }
+  return hits;
+}
