@@ -278,14 +278,20 @@ export default function Home() {
   );
 
   // R104: IDs reais controlados no Admin; no legado preserva as seis ofertas comerciais existentes.
+  // DC10: a vitrine so aparece depois do cardapio real E da campanha. Antes disso mostrava a lista de reserva do codigo
+  // (6 ofertas, precos antigos) e depois 6 do cardapio e 9 da campanha. Limite de 5 s para nunca esconder as ofertas.
+  const [campaignWaitOver,setCampaignWaitOver]=useState(false);
+  useEffect(()=>{const t=window.setTimeout(()=>setCampaignWaitOver(true),5000);return()=>window.clearTimeout(t)},[]);
+  const offersConfirmed=!catalogLoading&&(campaignSettled||campaignWaitOver);
   const showcaseProducts=useMemo(()=>{
+    if(!offersConfirmed)return [];
     const ids=campaign?.scopes.includes("offers") ? campaign.offerProductIds : [];
     if(!ids?.length)return promoProducts;
     const indexed=new Map(products.filter(product=>product.disponivel!==false&&
       typeof product.oldPrice==="number"&&product.oldPrice>product.price&&visibleCategoryIds.has(product.category))
       .map(product=>[product.id,product]));
     return ids.map(id=>indexed.get(id)).filter((product):product is Product=>Boolean(product)).sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id)).slice(0,12);
-  },[campaign,products,promoProducts,visibleCategoryIds]);
+  },[campaign,products,promoProducts,visibleCategoryIds,offersConfirmed]);
   const offerKey=JSON.stringify(showcaseProducts.map(product=>product.id));
   const offerSectionVisible=activeCategory==="todos"&&!search.trim()&&showcaseProducts.length>0;
   useEffect(()=>{
@@ -447,6 +453,7 @@ export default function Home() {
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
         {/* O acompanhamento real já é exibido por ActiveOrderBanner; histórico permanece em Meus pedidos. */}
+        {activeCategory === "todos" && !search.trim() && !offersConfirmed && <div className={styles.offersReserve} aria-hidden="true" data-testid="offers-reserve" />}
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
           <section className={styles.promoShowcase} data-dfl-theme-surface="true" id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} data-expanded={showAllOffers?"true":"false"} aria-label="Ofertas da Família">
             <div className={styles.promoShowcaseHead}>

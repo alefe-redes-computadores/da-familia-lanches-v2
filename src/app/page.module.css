@@ -565,3 +565,8 @@
 
 /* CLS: em tablet/computador o carrossel ganha pontos e setas (88 px) depois da primeira montagem; reserva a altura medida (362 px) com o bloco fechado */
 @media(min-width:700px){.promoShowcase[data-expanded="false"]{min-height:360px}}
+
+/* DC10: reserva da vitrine enquanto o cardapio real e a campanha nao chegaram (alturas medidas em producao) */
+.offersReserve{margin:4px 0 18px;border-radius:23px;background:#19191b;min-height:360px}
+@media(min-width:480px) and (max-width:699px){.offersReserve{min-height:400px}}
+@media(max-width:479px){.offersReserve{min-height:450px}}

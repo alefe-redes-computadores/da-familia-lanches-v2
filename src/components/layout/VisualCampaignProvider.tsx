@@ -55,7 +55,7 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
        validUntil=Date.now()+120000;
        setItems(list);setSettled(true);armExpiry();
        try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({until:validUntil,items:list}));}catch{/* valid response remains authoritative */}
-     }catch{clearStale();}finally{inflight=false;}
+     }catch{clearStale();setSettled(true);}finally{inflight=false;}
    };
    void refresh();
    const visible=()=>{if(document.visibilityState==="visible"){
