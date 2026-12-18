@@ -38,10 +38,10 @@
 
 
 /* V34.1 — REWARDS VISUAL QA */
-.statusCard{padding:15px!important}.statusCard strong{font-size:19px!important}.statusCard p{font-size:10px!important;line-height:1.45!important}.statusCard button{min-height:42px!important;padding-inline:18px!important}
-.card{padding:15px!important}.card>label{display:grid!important;gap:6px!important;margin-bottom:10px!important}.card label>span{font-size:9px!important}.card textarea{min-height:92px!important}
+.statusCard{padding:15px!important}.statusCard strong{font-size:19px!important}.statusCard p{font-size:12px!important;line-height:1.45!important}.statusCard button{min-height:42px!important;padding-inline:18px!important}
+.card{padding:15px!important}.card>label{display:grid!important;gap:6px!important;margin-bottom:10px!important}.card label>span{font-size:12px!important}.card textarea{min-height:92px!important}
 .grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}.grid label{display:grid!important;gap:6px!important}.grid input,.grid select{min-height:48px!important}
-.notice{margin-top:12px!important;padding:12px!important}.notice strong{font-size:10px!important}.notice p{font-size:9px!important;line-height:1.5!important}.save{min-height:48px!important;margin-top:12px!important}
+.notice{margin-top:12px!important;padding:12px!important}.notice strong{font-size:12px!important}.notice p{font-size:12px!important;line-height:1.5!important}.save{min-height:48px!important;margin-top:12px!important}
 @media(max-width:620px){.statusCard{gap:12px!important}.statusCard button{width:100%!important}.grid{grid-template-columns:1fr 1fr!important}.grid label:first-child,.grid label:nth-child(2){grid-column:auto!important}.card textarea{min-height:86px!important}}
 @media(max-width:390px){.grid{grid-template-columns:1fr!important}}
 
