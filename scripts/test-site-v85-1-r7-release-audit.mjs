@@ -21,7 +21,7 @@ check(checkout.includes('clientRequestId'),'checkout continua usando chave de id
 check(orderApi.includes('buildOrderCreatedEvent'),'API comercial continua criando evento de integracao');
 check(orderRepo.includes('buildOrderUpdatedEvent') && orderRepo.includes('Cancelado'),'edicao e cancelamento continuam publicando eventos');
 check(relay.includes('claimOutboxBatch')&&relay.includes('markOutboxSent')&&relay.includes('markOutboxFailed'),'relay preserva retry e controle de entrega');
-check(/dfl-admin-v30/.test(sw)&&/admin-sw\.js\?v=30/.test(pwa),'SW e registro PWA usam mesma versao');
+check(/dfl-admin-v(\d+)/.test(sw)&&new RegExp('admin-sw\\.js\\?v='+sw.match(/dfl-admin-v(\d+)/)[1]).test(pwa),'SW e registro PWA usam mesma versao');
 check(print.includes('buildThermalReceiptHtml') && !print.includes('window.print()'),'impressao do pedido depende de previa manual');
 for(const name of ['scripts/test-site-v85-1-r1-management-mobile.mjs','scripts/test-site-v85-1-r2-admin-mobile.mjs','scripts/test-site-v85-1-r3-discovery.mjs','scripts/test-site-v85-1-r4-thermal.mjs','scripts/test-site-v85-1-r5-usb-calibration.mjs','scripts/test-site-v85-1-r6-dual-ticket.mjs'])check(file(name),`teste de regressao: ${name.split('/').at(-1)}`);
 console.log('DFL SITE V85.1 R7 — 16 VERIFICACOES DE RELEASE APROVADAS');
