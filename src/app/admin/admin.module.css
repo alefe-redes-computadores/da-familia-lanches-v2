@@ -2900,3 +2900,28 @@
 .workspace[data-r37-stage] .directoryBack{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-4px 0 4px -4px;padding:6px 8px;border:0;background:transparent;color:#eec65e;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .workspace[data-r37-stage] :is(.directoryGroup button,.directoryBack):focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){.workspace[data-r37-stage] :is(.directoryGroup button,.directoryBack){transition:none!important}}
+
+/* DFL ADMIN AD02 — navegação inferior persistente no celular (Cozinha, Agendados, Expedição, Histórico, Gestão). */
+@media (max-width: 820px) {
+  .workspace[data-r37-stage] { padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+  .workspace[data-r37-stage] .operationBar {
+    position: fixed !important; left: 0; right: 0; bottom: 0; top: auto !important; z-index: 70;
+    margin: 0 !important; padding: 6px 8px max(6px, env(safe-area-inset-bottom)) !important;
+    border: 0 !important; border-top: 1px solid rgba(148,163,184,.16) !important; border-radius: 0 !important;
+    background: rgba(11,14,18,.97) !important; backdrop-filter: blur(16px);
+    box-shadow: 0 -10px 30px rgba(0,0,0,.35);
+  }
+  .workspace[data-r37-stage] .operationBar .primaryNav {
+    max-width: 640px; margin: 0 auto; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important; gap: 2px !important;
+  }
+  .workspace[data-r37-stage] .operationBar .primaryNav button {
+    min-height: 56px !important; border: 0 !important; border-radius: 12px !important;
+    background: transparent !important; box-shadow: none !important; color: #a1acb8 !important;
+  }
+  .workspace[data-r37-stage] .operationBar .primaryNav button[data-active=true] {
+    background: rgba(238,198,94,.10) !important; color: #eec65e !important; box-shadow: none !important;
+  }
+  .workspace[data-r37-stage] .operationBar .primaryNav button[data-active=true] b { background: #eec65e; color: #171203; }
+  .workspace[data-r37-stage] .operationBar .primaryNav button:focus-visible { outline: 3px solid #f5cf6b; outline-offset: -3px; }
+}
