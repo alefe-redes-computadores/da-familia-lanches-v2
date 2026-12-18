@@ -1,0 +1,10 @@
+const fs=require('fs');let n=0;const r=f=>fs.readFileSync('src/components/admin/'+f,'utf8');
+const ok=(t,v)=>{if(!v){console.error('FALHOU:',t);process.exit(1)}n++;console.log('OK UX03:',t)};
+const co=r('CouponsAdmin.module.css'),sc=r('SchedulingAdmin.module.css'),ca=r('CategoryOrderAdmin.module.css'),vc=r('VisualCampaignsAdmin.module.css'),me=r('MessagingCenterAdmin.module.css'),ff=r('ui/admin-foundation.css');
+ok('Cupons: botões de situação, Buscar e Criar cupom com 44 px; "Criar cupom" não encolhe e quebra linha em 320 px',co.includes('.statusFilters.statusFilters button,.searchTrigger.searchTrigger{min-height:44px}')&&co.includes('.headerActions{display:flex;flex-wrap:wrap')&&co.includes('.createCoupon{flex:0 0 auto;min-width:44px}'));
+ok('Agendamentos: atalhos (Almoço, Noite, Todos, Limpar) quebram linha em vez de sair da tela; botões com 44 px',sc.includes('.quick>div{flex-wrap:wrap!important;overflow-x:visible!important}')&&sc.includes('.slotTools button{min-height:44px!important}')&&sc.includes('.segmented button{min-width:44px}'));
+ok('Categorias: setas de mover com 44 x 44 px',ca.includes('width:44px;height:44px;min-width:44px;min-height:44px'));
+ok('Campanhas: Nova campanha e Duplicar com 44 px',vc.includes('.listHead button,.editHead button{min-height:44px}'));
+ok('Mensageria: abas Por pedido/Mensagens e Diagnosticar com 44 px',me.includes('.viewTabs button,.advancedControls button{min-height:44px}'));
+ok('Avisos do painel (fechar) com 44 px',ff.includes('.adminGlobalToastClose{grid-column:3;grid-row:1;width:44px;min-width:44px;height:44px;min-height:44px!important;'));
+console.log(`UX03 — ${n} contratos OK`);

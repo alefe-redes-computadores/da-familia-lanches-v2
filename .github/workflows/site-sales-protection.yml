@@ -151,6 +151,8 @@ jobs:
         run: node scripts/test-site-cls-primeira-visita.cjs
       - name: UX08 - Busca global do painel (pedidos e ferramentas)
         run: node scripts/test-admin-ux08-busca-global.cjs
+      - name: UX03 - Painel com alvos de 44 px e sem corte em 320 px
+        run: node scripts/test-admin-ux03-alvos-e-largura.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos

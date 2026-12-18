@@ -317,3 +317,10 @@
 .statusPill[data-status="scheduled"]{color:#6aa9ff;border-color:#6aa9ff}
 .menuButton{margin-left:auto;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #29333d;border-radius:12px;background:transparent;color:inherit;cursor:pointer}
 .coupon .actions{margin-top:8px}
+
+/* A11Y/UX03: alvos de 44 px e sem corte em 320 px */
+.statusFilters.statusFilters button,.searchTrigger.searchTrigger{min-height:44px}
+.headerActions{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+.headerActions .createCoupon{max-width:100%}
+.wrap .createCoupon,.wrap .searchTrigger{min-height:44px}
+.createCoupon{flex:0 0 auto;min-width:44px}
