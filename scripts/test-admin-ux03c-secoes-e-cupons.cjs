@@ -38,3 +38,8 @@ const n2=fs.readFileSync("src/components/admin/AdminNotificationCenter.tsx","utf
 a(/noticeIcon/.test(n2)&&/noticeChevron/.test(n2)&&/notice\.onOpenOrder|onOpenOrder\?\.\(notice\.orderId/.test(n2),"avisos: ícone, seta e abrir o pedido ao tocar");
 a(/UX03j[\s\S]*grid-template-columns:44px minmax\(0,1fr\) 20px/.test(n2c),"avisos: três colunas (ícone, texto, seta)");
 console.log("test-admin-ux03j: 2 contratos OK");
+const k=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
+a(/UX03k[\s\S]*\.editor \.r95EditorProgress span\{display:block/.test(k),"editor: sem barra vazia no topo");
+a(/UX03k[\s\S]*\.editor \.photoUpload label\.photoButton\{background:transparent/.test(k),"editor: foto como ação secundária");
+a(/UX03k[\s\S]*\.root \.viewTabs\{display:grid;grid-template-columns:repeat\(4,auto\)/.test(k),"cardápio: quatro abas cabem no celular");
+console.log("test-admin-ux03k: 3 contratos OK");
