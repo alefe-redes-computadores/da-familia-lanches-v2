@@ -50,6 +50,7 @@ import { StoreOperationAdmin } from "@/components/admin/StoreOperationAdmin";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
+import { AdminQuickSwitcherWithSources } from "@/components/admin/AdminQuickSwitcherWithSources";
 import { AdminQuickStoreControl } from "@/components/admin/AdminQuickStoreControl";
 import { useAdminRouteWarmup } from "@/hooks/useAdminRouteWarmup";
 import { useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
@@ -163,6 +164,8 @@ function AdminPageContent() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
+  const [quickEverOpened, setQuickEverOpened] = useState(false);
+  useEffect(() => { if (quickSwitcherOpen) setQuickEverOpened(true); }, [quickSwitcherOpen]);
   const [storeQuickOpen, setStoreQuickOpen] = useState(false);
   const [density, setDensity] = useState<"compact" | "comfortable">("comfortable");
   useEffect(() => { try { if (localStorage.getItem("dfl-admin-density-v1") === "compact") setDensity("compact"); } catch { /* opcional */ } }, []);
@@ -1336,7 +1339,8 @@ function AdminPageContent() {
           </>
         ) : null}
       </div>
-      <AdminQuickSwitcher
+      {(quickSwitcherOpen || quickEverOpened) && (
+      <AdminQuickSwitcherWithSources
         open={quickSwitcherOpen}
         onClose={() => setQuickSwitcherOpen(false)}
         currentTab={tab as AdminQuickTarget}
@@ -1348,6 +1352,7 @@ function AdminPageContent() {
         orders={ordersReady?operationalPedidos:[]}
         onOpenOrder={(id, orderTab) => { setTab(orderTab); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setScheduledOverdueOnly(false); setSelectedOrderId(id); }}
       />
+      )}
       <AdminNotificationCenter
         open={notificationCenterOpen}
         onClose={() => setNotificationCenterOpen(false)}
