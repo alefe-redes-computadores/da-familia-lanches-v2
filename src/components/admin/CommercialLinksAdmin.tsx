@@ -6,7 +6,7 @@ import { auth } from "@/lib/firebase";
 import { useCatalog } from "@/hooks/useCatalog";
 import {
   COMMERCIAL_LINK_CODE, COMMERCIAL_LINK_STATE_LABEL, MAX_COMMERCIAL_LINKS, commercialLinkState, dayToEndISO, dayToStartISO,
-  endISOToDay, slugifyLinkCode, startISOToDay, type CommercialLink, type CommercialLinkResult,
+  endISOToDay, slugifyLinkCode, startISOToDay, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
 } from "@/lib/commercialLinks";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import styles from "./CommercialLinksAdmin.module.css";
@@ -135,12 +135,14 @@ export function CommercialLinksAdmin() {
             <div className={styles.results} aria-label="Resultados deste link">
               <strong>Resultados deste link</strong>
               {resultsFailed ? <small>Não consegui carregar os resultados agora.</small> : results[l.code] ? <dl>
+                <div><dt>Visitas ao link</dt><dd>{results[l.code].views}</dd></div>
+                <div><dt>Conversas iniciadas no WhatsApp</dt><dd>{results[l.code].whatsapp}</dd></div>
                 <div><dt>Pedidos feitos</dt><dd>{results[l.code].orders}</dd></div>
                 <div><dt>Pedidos concluídos</dt><dd>{results[l.code].completed}</dd></div>
                 <div><dt>Vendas concluídas</dt><dd>{money(results[l.code].revenue)}</dd></div>
                 <div><dt>Ticket médio</dt><dd>{results[l.code].completed ? money(results[l.code].avgTicket) : "—"}</dd></div>
               </dl> : <small>Carregando...</small>}
-              <small>Contam só pedidos feitos neste site por quem abriu o link (nos últimos 7 dias antes de pedir). Pedidos cancelados ficam de fora e o valor só soma pedidos concluídos. Visitas e conversas no WhatsApp ainda não são contadas e não são vendas.</small>
+              <small>Contam só pedidos feitos neste site por quem abriu o link (nos últimos 7 dias antes de pedir). Pedidos cancelados ficam de fora e o valor só soma pedidos concluídos. Visitas e conversas no WhatsApp são aproximadas (cada aparelho conta uma vez a cada 30 minutos) e não são vendas.</small>
             </div>
             <div className={styles.dates}>
               <label>Começa em<input type="date" value={startISOToDay(l.startsAt)} onChange={(e) => patch(l.code, { startsAt: dayToStartISO(e.target.value) })} /></label>

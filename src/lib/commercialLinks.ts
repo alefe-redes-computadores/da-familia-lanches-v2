@@ -116,3 +116,31 @@ export function summarizeLinkOrders(code: string, orders: { total?: unknown; sta
   revenue = Math.round(revenue * 100) / 100;
   return { code, orders: made, completed, cancelled, revenue, avgTicket: completed ? Math.round((revenue / completed) * 100) / 100 : 0 };
 }
+
+// DC09/DC12: eventos leves da campanha (so contagem, sem dado pessoal). Visita e conversa iniciada no WhatsApp
+// NAO sao venda; aparecem separados de pedidos. Cada aparelho conta no maximo uma vez por 30 minutos.
+export type CampaignEventType = "view" | "whatsapp";
+export const CAMPAIGN_EVENT_TYPES: CampaignEventType[] = ["view", "whatsapp"];
+export const CAMPAIGN_EVENT_DEDUPE_MS = 30 * 60 * 1000;
+const EVENTS_KEY = "dfl-origin-events-v1";
+export function shouldSendCampaignEvent(code: string, type: CampaignEventType, now: number = Date.now()): boolean {
+  try {
+    const map = JSON.parse(localStorage.getItem(EVENTS_KEY) || "{}") as Record<string, number>;
+    const key = `${code}:${type}`;
+    if (typeof map[key] === "number" && now - map[key] < CAMPAIGN_EVENT_DEDUPE_MS && map[key] <= now) return false;
+    const fresh = Object.fromEntries(Object.entries(map).filter(([, at]) => typeof at === "number" && now - at < CAMPAIGN_EVENT_DEDUPE_MS));
+    fresh[key] = now;
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(fresh));
+    return true;
+  } catch { return false; }
+}
+export function sendCampaignEvent(code: string, type: CampaignEventType) {
+  if (!shouldSendCampaignEvent(code, type)) return;
+  try {
+    void fetch("/api/public/campaign-event", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, type }), keepalive: true }).catch(() => undefined);
+  } catch { /* medir nunca atrapalha a compra */ }
+}
+export const campaignWhatsAppMessage = (label: string, code: string) =>
+  `Olá! Vim pelo link da oferta "${label}" e quero ajuda para pedir. (ref: ${code})`;
+
+export type CommercialLinkResultFull = CommercialLinkResult & { views: number; whatsapp: number };

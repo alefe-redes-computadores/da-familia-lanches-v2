@@ -35,5 +35,5 @@ const res=src('src/app/api/admin/commercial-links/results/route.ts');
 ok(/verifyIdToken/.test(res)&&/isAdminEmail/.test(res)&&!/\.(set|update|delete|add)\(/.test(res),'resultados: so administrador e so leitura');
 ok(/where\("campaignOrigin", "==", code\)/.test(res)&&/limit\(LIMIT\)/.test(res),'consulta limitada por link');
 const ui=src('src/components/admin/CommercialLinksAdmin.tsx');
-ok(/Vendas concluídas/.test(ui)&&/Visitas e conversas no WhatsApp ainda não são contadas e não são vendas/.test(ui),'tela separa pedido, venda concluida e o que ainda nao e medido');
+ok(/Vendas concluídas/.test(ui)&&/Visitas e conversas no WhatsApp são aproximadas \(cada aparelho conta uma vez a cada 30 minutos\) e não são vendas/.test(ui),'tela separa pedido, venda concluida e o que e aproximado');
 console.log(`DC12 origem dos pedidos: ${n} contratos OK`);
