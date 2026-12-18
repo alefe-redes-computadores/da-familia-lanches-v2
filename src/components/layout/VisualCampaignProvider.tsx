@@ -7,7 +7,6 @@ import { brazilDate, chooseVisualCampaign, normalizeCampaignList, campaignForDis
 const Context=createContext<VisualCampaign|null>(null);
 const DateContext=createContext("");
 const SettledContext=createContext(false);
-const HINT_KEY="dfl-campaign-banner-hint";
 const CACHE_KEY="dfl-visual-campaigns-r103";
 import { SITE_TITLE } from "@/lib/publicSiteIdentity";
 const BASE_TITLE=SITE_TITLE;
@@ -66,15 +65,6 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    const timer=window.setInterval(()=>{if(document.visibilityState==="visible"){setToday(brazilDate());clearStale();void refresh();}},120000);
    return()=>{mounted=false;window.clearInterval(timer);if(expiryTimer!==undefined)window.clearTimeout(expiryTimer);document.removeEventListener("visibilitychange",visible)};
  },[]);
- // Guarda (ou apaga) a lembranca do banner depois de ler a configuracao real.
- useEffect(()=>{
-   if(!settled)return;
-   try{
-     const hasBanner=Boolean(active&&active.scopes.includes("home")&&(active.bannerDesktop||active.bannerMobile||active.id==="natal-da-familia-2026"||active.appearance==="banner"));
-     if(hasBanner){localStorage.setItem(HINT_KEY,"1");document.documentElement.setAttribute("data-dfl-banner-hint","1");}
-     else{localStorage.removeItem(HINT_KEY);document.documentElement.removeAttribute("data-dfl-banner-hint");}
-   }catch{/* sem armazenamento: apenas nao reserva espaco */}
- },[active,settled]);
  useEffect(()=>{
    const timeout=window.setTimeout(()=>setToday(brazilDate()),millisecondsToNextBrazilMidnight());
    return()=>window.clearTimeout(timeout);
