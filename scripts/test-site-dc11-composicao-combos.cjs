@@ -11,6 +11,8 @@ const catalog=[
  // combo completo: nada a acrescentar
  {id:'combo-ok',name:'Combo Ok',price:50,detailsItems:['4 Burgers Peleja','1 Kuat 2L'],bundleItems:[{productId:'peleja',quantity:4},{productId:'kuat-2l',quantity:1}]},
  {id:'combo-sem-detalhes',name:'X',price:1,bundleItems:[{productId:'bitela',quantity:1}]},
+ {id:'kuat-guarana-2l',name:'Kuat Guaraná 2L',price:12},
+ {id:'combo-art',name:'Combo Art',price:84.99,detailsItems:['4 Burgers Peleja','1 Kuat 2L'],bundleItems:[{productId:'peleja',quantity:4},{productId:'kuat-guarana-2l',quantity:1}]},
  {id:'lanche',name:'Lanche',price:9,detailsItems:['Pao','Carne']},
 ];
 const by=id=>catalog.find(p=>p.id===id);
@@ -19,6 +21,7 @@ ok(bit.length===1&&bit[0].quantity===1&&bit[0].label==='Kuat 2L','Combo Bitela p
 ok(C.unlistedDetailsItems(by('combo-ok'),catalog).length===0,'combo completo nao ganha item repetido');
 ok(C.unlistedDetailsItems(by('combo-sem-detalhes'),catalog).length===0,'sem detalhes: nada a acrescentar');
 ok(C.unlistedDetailsItems(by('lanche'),catalog).length===0,'produto sem componentes: lista normal de ingredientes continua igual');
+ok(C.unlistedDetailsItems(by('combo-art'),catalog).length===0,'"Kuat 2L" nos detalhes e "Kuat Guaraná 2L" no componente sao o mesmo item: nao repete');
 const twice=C.unlistedDetailsItems({...by('combo-bitela-oferta'),detailsItems:['1 Kuat 2L','1 Kuat 2L']},catalog);
 ok(twice.length===1,'item repetido nos detalhes aparece uma vez');
 // so exibicao: nunca alimenta estoque, preco ou pedido

@@ -49,12 +49,15 @@ export function resolveBundleItems(product:Product, products:Product[]):Resolved
  */
 export function unlistedDetailsItems(product:Product, products:Product[]):{key:string;quantity:number;label:string}[] {
   if (!product.bundleItems?.length || !product.detailsItems?.length) return [];
-  const covered=resolveBundleItems(product,products).map(item=>norm(item.product?.name||item.label)).filter(Boolean);
+  const tokens=(value:string)=>new Set(norm(value).split(/[^a-z0-9]+/).filter(Boolean));
+  const subset=(a:Set<string>,b:Set<string>)=>a.size>0&&[...a].every(t=>b.has(t));
+  const covered=resolveBundleItems(product,products).map(item=>tokens(item.product?.name||item.label)).filter(set=>set.size>0);
   const out:{key:string;quantity:number;label:string}[]=[];
   for (const raw of product.detailsItems) {
     const {quantity,label}=legacy(raw);
     const target=norm(label);
-    if (!target || covered.some(name=>target.includes(name)||name.includes(target))) continue;
+    const words=tokens(label);
+    if (!target || covered.some(name=>subset(words,name)||subset(name,words))) continue;
     if (out.some(item=>norm(item.label)===target)) continue;
     out.push({key:`details-${target}`,quantity,label});
   }
