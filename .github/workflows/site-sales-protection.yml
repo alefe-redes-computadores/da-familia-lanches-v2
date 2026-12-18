@@ -137,5 +137,7 @@ jobs:
         run: node scripts/test-admin-dv03-loja-estado-unico.cjs
       - name: DV04 - Entregas com resumo
         run: node scripts/test-admin-dv04-entregas-resumo.cjs
+      - name: DV06 - Mensageria com topo enxuto
+        run: node scripts/test-admin-dv06-mensageria-topo.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
