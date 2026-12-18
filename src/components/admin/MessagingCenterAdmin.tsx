@@ -248,7 +248,7 @@ export function MessagingCenterAdmin() {
     </details>
 
     <details className={styles.advanced}>
-      <summary><span><ShieldCheck size={17}/> Fila não é confirmação de entrega</span><span>Entenda e veja as regras de reenvio <ChevronDown size={16}/></span></summary>
+      <summary><span><ShieldCheck size={17}/> Proteções de envio</span><span>Fila não é confirmação de entrega <ChevronDown size={16}/></span></summary>
       <div className={styles.advancedBody}>
     <div className={styles.notice}><ShieldCheck size={18} aria-hidden="true"/><p><strong>Fila não é confirmação de entrega.</strong> “Na fila” significa que a integração aceitou a intenção. Não informa se o WhatsApp recebeu, leu ou entregou a mensagem. Não se repete uma mensagem já aceita pelo provedor sem conciliar o histórico real.</p></div>
     <div className={styles.retryNotice}><LockKeyhole size={16}/><span>Proteção contra reenvios · até 2 tentativas manuais, 1 processamento por toque, com intervalo de segurança. Falhas definitivas e mensagens já enfileiradas não podem ser reexecutadas. {data?.retryEnabled ? 'Reenvio controlado autorizado.' : 'Reenvio manual OFF até homologação.'}</span></div>
@@ -256,6 +256,10 @@ export function MessagingCenterAdmin() {
     </details>
 
     {data && <>
+      <div className={styles.statusChips} role="group" aria-label="Filtrar por situação">
+        {([['all','Todas',data.rows.length],['failed','Falhas',metrics.failed],['pending','Aguardando',metrics.pending],['queued','Na fila',metrics.queued],['suppressed','Suprimidas',metrics.suppressed]] as const).map(([key,label,count])=>
+          <button type="button" key={key} aria-pressed={status===key||(key==='pending'&&status==='processing')} data-active={status===key} onClick={()=>setStatus(key as MessageStatus|'all')}>{label} <span>{count}</span></button>)}
+      </div>
       <div className={styles.filters}>
         <label className={styles.search}><Search size={16} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pedido, nome ou final do telefone" aria-label="Pesquisar intenções" /></label>
         <div><AdminChoiceSelect label="Status" value={status} onChange={(next:MessageStatus | 'all')=>setStatus(next)} options={[
@@ -323,6 +327,6 @@ export function MessagingCenterAdmin() {
         </article>)}
       </div>}
     </>}
-    {!data && !busy && <div className={styles.empty}>Nenhum dado carregado. Toque em “Consultar mensagens” para ler os registros sob demanda.</div>}
+    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Consulte para visualizar os registros atuais. Os traços acima indicam dados ainda não consultados, não contagens zeradas.</span></div>}
   </section>;
 }
