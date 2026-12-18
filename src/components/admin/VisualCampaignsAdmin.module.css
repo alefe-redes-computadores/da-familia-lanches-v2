@@ -104,3 +104,23 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 @media(min-width:761px){.root .campaignList{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .listHead button,.editHead button{min-height:44px}
+
+/* UX03h — Central de Campanhas como no desenho 23: cartão "em exibição", lista compacta, datas lado a lado */
+.root .liveCard{display:grid;gap:6px;padding:16px;border-radius:20px;border:1px solid rgba(54,216,135,.45);background:rgba(54,216,135,.08)}
+.root .liveCard[data-live="false"]{border-color:rgba(148,163,184,.2);background:#101820}
+.root .liveTag{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#62dda0}
+.root .liveCard[data-live="false"] .liveTag{color:#9aa4b0}
+.root .liveCard>strong{font-size:22px;line-height:1.2;color:#f4f5f7;overflow-wrap:anywhere}
+.root .liveCard>small{font-size:13px;color:#b4bdc7}
+.root .liveCard>em{font-style:normal;font-size:13px;font-weight:700;color:#62dda0}
+.root .liveCard[data-live="false"]>em{color:#9aa4b0}
+@media(max-width:760px){
+.root .campaignList{display:grid;gap:0;border-radius:18px;background:#101820;padding:4px 14px}
+.root .campaignList .campaignCard{border:0;border-bottom:1px solid rgba(148,163,184,.12);border-radius:0;background:transparent;box-shadow:none;padding:12px 0;min-height:60px}
+.root .campaignList .campaignCard:last-child{border-bottom:0}
+.root .campaignList .campaignCard[data-active="true"]{background:transparent;box-shadow:inset 3px 0 0 #f5c542;padding-left:10px}
+.root .formGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.root .formGrid>label,.root .formGrid>div:not(.dateField){grid-column:1/-1}
+.root .formGrid>.dateField{grid-column:auto}
+.root .formGrid .wide{grid-column:1/-1}
+}

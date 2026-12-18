@@ -26,3 +26,7 @@ console.log("test-admin-ux03f: 3 contratos OK");
 const m=fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8");
 a(/UX03g[\s\S]*grid-template-areas:"t chev" "d chev"/.test(m),"mensageria: linhas com título em cima e descrição embaixo");
 console.log("test-admin-ux03g: 1 contrato OK");
+const v=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.tsx","utf8"),vc=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.module.css","utf8");
+a(/data-testid="campaign-live-card"/.test(v)&&/EM EXIBIÇÃO/.test(v),"campanhas: cartão da campanha em exibição");
+a(/UX03h[\s\S]*\.root \.formGrid>\.dateField\{grid-column:auto\}/.test(vc),"campanhas: datas lado a lado no celular");
+console.log("test-admin-ux03h: 2 contratos OK");
