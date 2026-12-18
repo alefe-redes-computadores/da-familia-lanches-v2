@@ -562,3 +562,6 @@
 .campaignReserve,.noticeReserve{display:none}
 :global(html[data-dfl-banner-hint="1"]) .campaignReserve{display:block;height:var(--dfl-banner-reserve)}
 :global(html[data-dfl-notice-hint="1"]) .noticeReserve{display:block;height:var(--dfl-notice-reserve)}
+
+/* CLS: em tablet/computador o carrossel ganha pontos e setas (88 px) depois da primeira montagem; reserva a altura medida (362 px) com o bloco fechado */
+@media(min-width:700px){.promoShowcase[data-expanded="false"]{min-height:360px}}

@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 };
 
 // Lembranca local (so neste aparelho): altura medida do banner e do aviso operacional na ultima visita; a Home reserva esse espaco desde o primeiro desenho.
-const BANNER_HINT_SCRIPT='try{var h=document.documentElement,r=JSON.parse(localStorage.getItem("dfl-reserve-v1")||"{}")[innerWidth<700?"m":"d"]||{};if(r.b>0){h.setAttribute("data-dfl-banner-hint","1");h.style.setProperty("--dfl-banner-reserve",r.b+"px")}if(r.n>0){h.setAttribute("data-dfl-notice-hint","1");h.style.setProperty("--dfl-notice-reserve",r.n+"px")}}catch(e){}';
+const BANNER_HINT_SCRIPT='try{var h=document.documentElement,r=JSON.parse(localStorage.getItem("dfl-reserve-v1")||"{}")[innerWidth<700?"m":"d"]||{};var m=innerWidth<700,b=r.b===undefined?(m?234:220):r.b,n=r.n===undefined?(m?106:89):r.n;if(b>0){h.setAttribute("data-dfl-banner-hint","1");h.style.setProperty("--dfl-banner-reserve",b+"px")}if(n>0){h.setAttribute("data-dfl-notice-hint","1");h.style.setProperty("--dfl-notice-reserve",n+"px")}}catch(e){}';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="pt-BR"><body><script dangerouslySetInnerHTML={{__html:BANNER_HINT_SCRIPT}}/><AppShell>{children}</AppShell></body></html>;

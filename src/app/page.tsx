@@ -448,7 +448,7 @@ export default function Home() {
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
         {/* O acompanhamento real já é exibido por ActiveOrderBanner; histórico permanece em Meus pedidos. */}
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
-          <section className={styles.promoShowcase} data-dfl-theme-surface="true" id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} aria-label="Ofertas da Família">
+          <section className={styles.promoShowcase} data-dfl-theme-surface="true" id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} data-expanded={showAllOffers?"true":"false"} aria-label="Ofertas da Família">
             <div className={styles.promoShowcaseHead}>
               <div><span data-dfl-campaign-heading="true">{(campaign?.scopes.includes("offers") && campaign.offersTitle)||"OFERTAS DA FAMÍLIA"}</span><h2 data-dfl-theme-text="true">Ofertas para aproveitar</h2></div>
               <button type="button" data-dfl-campaign-expand="true" aria-expanded={showAllOffers} aria-controls="dfl-offers-products" className={styles.allOffersButton}
