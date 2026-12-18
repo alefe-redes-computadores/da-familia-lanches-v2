@@ -1344,6 +1344,8 @@ function AdminPageContent() {
         onNotifications={() => setNotificationCenterOpen(true)}
         onStore={() => setStoreQuickOpen(true)}
         counts={{cozinha:counts.cozinha,agendados:counts.agendados,expedicao:counts.expedicao,attention:counts.attention}}
+        orders={ordersReady?operationalPedidos:[]}
+        onOpenOrder={(id, orderTab) => { setTab(orderTab); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setScheduledOverdueOnly(false); setSelectedOrderId(id); }}
       />
       <AdminNotificationCenter
         open={notificationCenterOpen}
