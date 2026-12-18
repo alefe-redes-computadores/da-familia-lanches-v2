@@ -16,7 +16,7 @@ import { addonUnitCount, clientAddonQuantityEnabled } from "@/lib/addonQuantity"
 import { addonPolicy, addonPolicyHint, validAddonSelection } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
 import { AddonGroupsChoices } from "./AddonGroupsChoices";
-import { resolveBundleItems } from "@/lib/catalogComposition";
+import { resolveBundleItems, unlistedDetailsItems } from "@/lib/catalogComposition";
 import { useCartStore } from "@/store/cart.store";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { useUIStore } from "@/store/ui";
@@ -73,6 +73,7 @@ export function ProductDetailsModal() {
   const quantityMode=clientAddonQuantityEnabled()&&!product.addonGroups?.length;
   const addOk=inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).valid;
   const bundleItems = resolveBundleItems(product, products);
+  const extraDetails = unlistedDetailsItems(product, products);
   const hasBundle = Boolean(product.bundleItems?.length && bundleItems.length > 0);
   // R235: a linha do pedido tem UMA selecao de adicionais por combo, nao por componente.
   const bundlePieceCount = hasBundle ? bundleItems.reduce((sum, item) => sum + item.quantity, 0) : 0;
@@ -161,7 +162,7 @@ export function ProductDetailsModal() {
             <details className={styles.bundleItem} key={item.key}>
               <summary><span className={styles.bundleQty}>{item.quantity}×</span><span className={styles.bundleName}>{item.product?.name || item.label}</span>{item.note && <span className={styles.bundleNote}>{item.note}</span>}{item.product?.detailsItems?.length ? <b>›</b> : null}</summary>
               {item.product?.detailsItems?.length ? <div className={styles.bundleInside}><small>{item.product.detailsTitle || `O que vem no ${item.product.name}?`}</small><div className={styles.detailChips}>{uniqueDetails(item.product.detailsItems).map((detail) => <span key={detail}>{detail}</span>)}</div>{item.product.includedExtras && <p><b>Acompanha:</b> {item.product.includedExtras}</p>}</div> : null}
-            </details>)}</div>
+            </details>)}{extraDetails.map((extra) => <details className={styles.bundleItem} key={extra.key} data-testid="bundle-extra"><summary><span className={styles.bundleQty}>{extra.quantity}×</span><span className={styles.bundleName}>{extra.label}</span></summary></details>)}</div>
           : product.detailsItems?.length ? <div className={styles.detailChips}>{uniqueDetails(product.detailsItems).map((item) => <span key={item}>{item}</span>)}</div> : null}
           {product.includedExtras && !hasBundle && <p><b>Acompanha:</b> {product.includedExtras}</p>}
         </section>}
