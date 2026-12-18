@@ -42,6 +42,7 @@ createRoot(document.getElementById("root")).render(<Fixture/>);
   await inspector.getByRole("button",{name:/Abrir aba Entrega/}).click();
   assert.ok(await inspector.getByText("Portão de teste",{exact:true}).isVisible());
   await inspector.screenshot({path:"platform-browser-evidence/admin-delivery-"+width+".png"});
+  await inspector.getByRole("button",{name:/Abrir aba Cliente/}).click();await inspector.screenshot({path:"platform-browser-evidence/admin-client-"+width+".png"});
   await inspector.getByRole("button",{name:/Abrir aba Pagamento/}).click();
   assert.ok(await inspector.getByText(/Troco para/).isVisible());await inspector.screenshot({path:"platform-browser-evidence/admin-payment-cash-"+width+".png"});for(const [method,label] of [["pix","PIX"],["cartao","CARTÃO"]]){await page.evaluate(m=>setMethod(m),method);await inspector.locator("b:visible").filter({hasText:new RegExp("^"+label+"$")}).waitFor();assert.ok(await inspector.locator("span:visible").filter({hasText:/^Recebimento não confirmado$/}).first().isVisible());await inspector.screenshot({path:"platform-browser-evidence/admin-payment-"+method+"-"+width+".png"});}await page.evaluate(()=>setMethod("dinheiro"));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

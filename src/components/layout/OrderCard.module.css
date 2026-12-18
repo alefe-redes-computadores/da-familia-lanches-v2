@@ -1186,3 +1186,9 @@
 .card[data-inspector="true"] .detailSectionTitle{font-size:12px!important}.card[data-inspector="true"] .detailSectionTitle span{font-size:12px!important;letter-spacing:.04em!important}.card[data-inspector="true"] .detailSectionTitle b{font-size:12px!important}
 .card[data-inspector="true"] .r70QuickOrder .iconBtn{font-size:12px!important;min-height:40px}
 .card[data-inspector="true"] .time>*{font-size:11px!important}
+
+/* Inspetor, aba Cliente: nome e telefone legiveis (o telefone e o dado mais usado nessa aba). */
+.card[data-inspector="true"] .personIdentity small{font-size:11px!important;letter-spacing:.06em!important;text-transform:uppercase}
+.card[data-inspector="true"] .personIdentity strong{font-size:16px!important;white-space:normal!important}
+.card[data-inspector="true"] .personIdentity .phone{font-size:15px!important;color:#cfd8df!important;margin-top:3px}
+.card[data-inspector="true"] .person .metaActions .iconBtn{min-height:44px;font-size:13px!important}
