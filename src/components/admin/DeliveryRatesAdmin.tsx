@@ -150,10 +150,10 @@ export function DeliveryRatesAdmin() {
       <label className={styles.fallback}>
         <span>Taxa padrão</span>
         <div className={styles.moneyInput}><b>R$</b><input inputMode="decimal" value={defaultFee} onChange={(e) => setDefaultFee(moneyTyping(e.target.value))} onBlur={() => setDefaultFee(moneyDraft(defaultFee))}/></div>
-        <small>Taxa padrão quando o bairro não for localizado.</small>
+        <small>Usada quando o bairro não é encontrado.</small>
       </label>
       <div className={styles.health} data-warning={invalidCount > 0}>
-        <span>Taxas zeradas</span><strong>{rates.filter((item) => parseMoney(item.taxa) === 0).length}</strong><small>{invalidCount ? `${invalidCount} para revisar antes de publicar` : "Nenhum problema encontrado."}</small>
+        <span>Bairros cadastrados</span><strong>{rates.length}</strong><small>{invalidCount ? `${invalidCount} para revisar antes de publicar` : `${rates.filter((item) => parseMoney(item.taxa) === 0).length} com taxa zerada`}</small>
       </div>
     </div>
 
@@ -211,7 +211,7 @@ export function DeliveryRatesAdmin() {
       </button>
     )}
 
-    <details className={styles.add}>
+    <details data-dfl-fold="" className={styles.add}>
       <summary className={styles.foldSummary}><div><span>NOVO BAIRRO</span><strong><MapPin size={16}/>Adicionar taxa</strong></div></summary>
       <div className={styles.addFields}>
         <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro"/>
