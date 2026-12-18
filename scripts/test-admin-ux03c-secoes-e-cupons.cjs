@@ -1,0 +1,12 @@
+"use strict";
+const fs=require("node:fs");const a=(c,m)=>{if(!c){console.error("FALHOU: "+m);process.exit(1)}};
+const f=fs.readFileSync("src/components/admin/ui/admin-foundation.css","utf8");
+const s=fs.readFileSync("src/components/admin/StoreOperationAdmin.tsx","utf8");
+const c=fs.readFileSync("src/components/admin/CouponsAdmin.module.css","utf8");
+const n=(s.match(/<details data-dfl-fold=""/g)||[]).length;
+a(n>=4,"as 4 seções de Gestão precisam da marca global (achou "+n+")");
+a(/details\[data-dfl-fold\]>summary\{display:flex/.test(f),"regra global das dobráveis");
+a(/summary::marker\{content:""\}/.test(f),"sem triângulo solto");
+a(/summary>div>span/.test(f)&&/summary>div\{[^}]*display:grid/.test(f),"título e texto em linhas separadas");
+a(/UX03c[\s\S]*createCoupon\{grid-column:1\/-1/.test(c),"Criar cupom em linha própria no celular");
+console.log("test-admin-ux03c: 5 contratos OK");

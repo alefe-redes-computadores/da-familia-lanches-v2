@@ -324,3 +324,12 @@
 .headerActions .createCoupon{max-width:100%}
 .wrap .createCoupon,.wrap .searchTrigger{min-height:44px}
 .createCoupon{flex:0 0 auto;min-width:44px}
+
+/* UX03c — cabeçalho da lista: título em cima, ações organizadas embaixo (celular) */
+@media(max-width:620px){
+.listHeader{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+.listHeader .headerActions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;width:100%}
+.listHeader .headerActions .createCoupon{grid-column:1/-1;order:-1;width:100%;max-width:100%;justify-content:center}
+.listHeader .headerActions .searchTrigger,.listHeader .headerActions .reload,.listHeader .headerActions .searchBox{width:100%;max-width:100%;justify-content:center}
+.listHeader .headerActions .searchBox{grid-column:1/-1}
+}

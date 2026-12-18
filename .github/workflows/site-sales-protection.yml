@@ -177,6 +177,8 @@ jobs:
         run: node scripts/test-admin-dv07b-lista-de-avisos.cjs
       - name: UX08b - Busca global com produtos e cupons
         run: node scripts/test-admin-ux08b-busca-produtos-cupons.cjs
+      - name: UX03c - Secoes dobraveis e cabecalho de Cupons
+        run: node scripts/test-admin-ux03c-secoes-e-cupons.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos
