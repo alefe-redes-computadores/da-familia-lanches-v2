@@ -4,6 +4,7 @@ import {useState} from 'react';
 import {Activity,Search,ShieldCheck,AlertCircle} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import {R34_EVENTS,r34ValidQuery,type R34AuditData,type R34Event,type R34Source} from '@/lib/messaging/r34AuditPolicy';
+import {AdminChoiceSelect} from '@/components/admin/ui/AdminChoiceSelect';
 import styles from './R34MessagingAuditCard.module.css';
 const types=[['all','Todos os eventos'],['order.created','Pedido cadastrado'],['order.payment_confirmed','Pix confirmado'],['order.production','Em produção'],['order.ready','Pronto'],['order.cancelled','Cancelamento'],['delivery.started','Saiu para entrega'],['delivery.next_stop','Próxima parada'],['delivery.position_changed','Posição atualizada'],['delivery.completed','Concluído'],['delivery.failed','Problema na entrega']] as const;
 const titles:Record<string,string>={pending:'Aguardando worker',processing:'Processando',sent:'Aceito pelo provedor',failed:'Falhou',dead_letter:'Revisão necessária',suppressed:'Suprimido',unknown:'A verificar'};
@@ -35,12 +36,8 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
   <div className={styles.head}><div><span className={styles.eyebrow}><Activity size={13}/> DFL 360 · R34</span>
    <h4>Rastreio da fila WhatsApp</h4><p>Confere por pedido os estados registrados no Supabase, sem disparar ou recuperar mensagens.</p></div><ShieldCheck size={19}/></div>
   <form onSubmit={e=>{e.preventDefault();void run();}} className={styles.form}>
-   <label>Origem<select value={source} onChange={e=>{setSource(e.target.value as R34Source);setData(null);}}>
-    <option value="site">Site</option><option value="manual">Manual (Entregas)</option><option value="entregas">Entregas (logística)</option>
-   </select></label>
-   <label>Evento<select value={eventType} onChange={e=>{setEventType(e.target.value as R34Event);setData(null);}}>
-    {types.map(([value,title])=><option key={value} value={value}>{title}</option>)}
-   </select></label>
+   <div><AdminChoiceSelect label="Origem" value={source} onChange={(v:R34Source)=>{setSource(v);setData(null);}} options={[{value:'site',label:'Site'},{value:'manual',label:'Manual (Entregas)'},{value:'entregas',label:'Entregas (logística)'}]}/></div>
+   <div><AdminChoiceSelect label="Evento" value={eventType} onChange={(v:R34Event)=>{setEventType(v);setData(null);}} options={types.map(([value,title])=>({value:value as R34Event,label:title}))}/></div>
    <label className={styles.full}>ID do pedido<input value={orderId} onChange={e=>setOrderId(e.target.value)} placeholder={source==='manual'?'dfl-... ou entregas:dfl-...':'ID interno do pedido'} autoComplete="off" maxLength={140}/></label>
    <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Investigar no Supabase'}</button>
   </form>

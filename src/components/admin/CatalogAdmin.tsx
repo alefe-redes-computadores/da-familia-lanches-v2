@@ -796,18 +796,18 @@ export function CatalogAdmin() {
     <section className={styles.catalogTools}>
       <div className={styles.searchWrap}><Search size={17}/><div><span>BUSCAR</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, descrição ou ID" aria-label="Buscar produto no catálogo" autoComplete="off" /></div></div>
       <ChoicePicker label="Categoria" value={categoryFilter} onChange={setCategoryFilter} options={[
-        { value: "all", label: "Todas as categorias" },
+        { value: "all", label: "Todas" },
         ...categoryOptions,
       ]} />
       <ChoicePicker label="Estado" value={availabilityFilter} onChange={setAvailabilityFilter} options={[
-        { value: "all", label: "Todos os estados" },
+        { value: "all", label: "Todos" },
         { value: "active", label: "Disponíveis" },
         { value: "paused", label: "Pausados" },
       ]} />
     </section>
 
     <section className={styles.r89ReviewBar} aria-label="Revisão e ordenação de produtos">
-      <div className={styles.r89ReviewTitle}><strong>Revisão rápida</strong><span>{filteredProducts.length} exibidos de {products.length}</span></div>
+      <div className={styles.r89ReviewTitle}><strong>Revisão rápida</strong><span>{filteredProducts.length === products.length ? `${products.length} produtos` : `${filteredProducts.length} de ${products.length} produtos`}</span>{(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all") && <button type="button" className={styles.r89Clear} onClick={() => { setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); setReviewFilter("all"); }}>Limpar filtros</button>}</div>
       <div className={styles.r89ReviewChips} role="group" aria-label="Filtrar pendências do produto">
         <button type="button" data-active={reviewFilter === "all"} aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>Todos</button>
         <button type="button" data-active={reviewFilter === "photo"} aria-pressed={reviewFilter === "photo"} onClick={() => { setReviewFilter("photo"); setOpenAllGroups(true); }}>Sem foto <b>{missingPhotos}</b></button>
@@ -815,11 +815,11 @@ export function CatalogAdmin() {
         <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Composição a revisar <b>{productsWithBundleIssues.size}</b></button>
         <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
       </div>
-      <div className={styles.r89Sort}><ChoicePicker label="Ordenar produtos" value={listSort} onChange={setListSort} options={[
+      <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
         {value:"manual",label:"Ordem do cardápio"},{value:"name",label:"Nome (A–Z)"},
         {value:"priceAsc",label:"Menor preço"},{value:"priceDesc",label:"Maior preço"}
       ]}/></div>
-      <button className={styles.r89Expand} type="button" onClick={() => setOpenAllGroups((value) => !value)} aria-pressed={openAllGroups}>{openAllGroups ? "Recolher categorias" : "Expandir categorias"}</button>
+      <button className={styles.r89Expand} type="button" onClick={() => setOpenAllGroups((value) => !value)} aria-pressed={openAllGroups}>{openAllGroups ? "Recolher tudo" : "Expandir tudo"}</button>
     </section>
 
     {pauseReview.length > 0 && (
@@ -830,17 +830,12 @@ export function CatalogAdmin() {
         <button type="button" onClick={() => {setPauseReview([]);setSearch("");}}>Concluir revisão</button>
       </section>
     )}
-    <div className={styles.sectionBar}>
-      <div><span>PRODUTOS</span><strong>Gerenciar cardápio</strong><small className={styles.sectionHint}>{filteredProducts.length} exibidos</small></div>
-      {(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all") && <button onClick={() => { setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); setReviewFilter("all"); }}>Limpar filtros</button>}
-    </div>
-
     {/* DFL-R94-MACRO-360 — orientacao contextual sem gravacao. */}
-    <div className={styles.r94CatalogContext} role="status">
+    {filteredProducts.length === 0 && <div className={styles.r94CatalogContext} role="status">
       <strong>{search.trim() ? "Busca no cardápio" : reviewFilter !== "all" ? "Revisão direcionada" : "Cardápio da loja"}</strong>
-      <span>{filteredProducts.length} de {products.length} produtos no resultado atual.</span>
-      {filteredProducts.length === 0 && <button type="button" onClick={() => {setSearch("");setCategoryFilter("all");setAvailabilityFilter("all");setReviewFilter("all");}}>Mostrar todos</button>}
-    </div>
+      <span>Nenhum produto neste resultado.</span>
+      <button type="button" onClick={() => {setSearch("");setCategoryFilter("all");setAvailabilityFilter("all");setReviewFilter("all");}}>Mostrar todos</button>
+    </div>}
     <div className={styles.productGroups}>
       {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
         <summary><div><span>CATEGORIA</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}</b><ChevronDown size={16}/></summary>
@@ -854,7 +849,7 @@ export function CatalogAdmin() {
             </div>
             <div className={styles.actions}>
               <button onClick={() => toggleProduct(product)} disabled={busy === `toggle-${product.id}`}>{product.disponivel ? <><Pause size={14}/>Pausar</> : <><Play size={14}/>Reativar</>}</button>
-              <button type="button" className={styles.r89SimilarAction} onClick={() => openSimilarProduct(product)} title="Criar rascunho semelhante, sem copiar preco ou promocao">Usar como base</button>
+              <button type="button" className={styles.r89SimilarAction} onClick={() => openSimilarProduct(product)} title="Usar como base: cria um rascunho semelhante, sem copiar preco ou promocao" aria-label="Usar como base">Como base</button>
               <button className={styles.primary} onClick={() => openEditProduct(product)}><Pencil size={14}/>Editar</button>
             </div>
           </article>)}
@@ -957,7 +952,7 @@ export function CatalogAdmin() {
           </div>
         </div>
         {/* DFL-R88-CATALOG-CHECK: apenas conferência local; API mantém validações. */}
-        <section className={styles.r88Readiness} aria-label="Conferência antes de salvar">
+        {!(Boolean(productDraft.name.trim()) && Boolean(productDraft.description.trim()) && Boolean(productDraft.image.trim()) && parseMoneyInput(productDraft.price) !== null && (parseMoneyInput(productDraft.price) ?? -1) >= 0) && <section className={styles.r88Readiness} aria-label="Conferência antes de salvar">
           <div className={styles.r88ReadinessHead}><strong>Conferência do cadastro</strong><span>{[
             Boolean(productDraft.name.trim()), Boolean(productDraft.description.trim()),
             Boolean(productDraft.image.trim()),
@@ -977,7 +972,7 @@ export function CatalogAdmin() {
             ))}
           </div>
           <small>Confira também as opções e a composição. O servidor valida tudo antes de salvar.</small>
-        </section>
+        </section>}
         <div className={styles.editorIntro} data-editor-step="essencial"><details className={styles.r292Guide}><summary>Ingredientes ou produtos no combo?</summary><p>Preencha o essencial primeiro. Ingredientes descrevem o lanche; componentes vinculados são os produtos entregues no combo.</p></details></div>
         {productMode === "edit" && advancedProduct && <div className={styles.idBox} data-editor-step="opcoes"><span>ID permanente</span><strong>{productDraft.id}</strong></div>}
         <div className={styles.form}>

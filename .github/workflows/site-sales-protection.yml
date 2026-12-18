@@ -53,6 +53,10 @@ jobs:
         run: node scripts/test-site-csp-report.cjs
       - name: Preload da imagem principal na pagina de produto (LCP)
         run: node scripts/test-site-product-image-preload.cjs
+      - name: Aquecimento das rotas de pedido do admin (partida a frio)
+        run: node scripts/test-admin-route-warmup.cjs
+      - name: Banner de campanha reserva espaco
+        run: node scripts/test-campaign-banner-reserve.cjs
       - name: Miniatura opcional do produto (campo, leitura com reserva, aposentadoria)
         run: node scripts/test-catalog-thumb-image.cjs
       - name: Dados estruturados schema.org/Product na pagina de produto

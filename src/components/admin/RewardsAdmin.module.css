@@ -19,7 +19,7 @@
 .root,.card,.panel,.section{background:#101216!important;border-color:#242830!important}.root [class*="card"],.root [class*="panel"]{border-radius:14px!important}.root [class*="grid"]{gap:7px!important}.root button{min-height:40px!important;border-radius:10px!important}
 
 /* ADMIN V6 REWARDS */
-.statusCard{background:linear-gradient(135deg,#12151a,#151322)!important;border-color:#2a2d37!important}.statusCard[data-active=true]{background:linear-gradient(135deg,#101a15,#121817)!important;border-color:rgba(34,197,94,.3)!important;color:#f5f7f6!important}.statusCard>div>span{color:#d9aa22!important}.statusCard[data-active=true]>div>span{color:#67d68e!important}.statusCard strong{font-size:17px!important;color:#fff!important}.statusCard p{color:#8d949e!important}.statusCard button{background:rgba(255,202,40,.14)!important;color:#ffe082!important;border:1px solid rgba(255,202,40,.28)!important}.statusCard[data-active=true] button{background:rgba(239,68,68,.08)!important;color:#ff8585!important;border-color:rgba(239,68,68,.18)!important}.card{background:#111318!important}.card label>span{color:#aeb4bd!important}.notice{border-left:3px solid #ffca28!important;background:#15131e!important}.notice strong{color:#ffe082!important}.save{background:#ffca28!important;color:#fff!important}
+.statusCard{background:linear-gradient(135deg,#12151a,#151322)!important;border-color:#2a2d37!important}.statusCard[data-active=true]{background:linear-gradient(135deg,#101a15,#121817)!important;border-color:rgba(34,197,94,.3)!important;color:#f5f7f6!important}.statusCard>div>span{color:#d9aa22!important}.statusCard[data-active=true]>div>span{color:#67d68e!important}.statusCard strong{font-size:17px!important;color:#fff!important}.statusCard p{color:#b4bdc7!important}.statusCard button{background:rgba(255,202,40,.14)!important;color:#ffe082!important;border:1px solid rgba(255,202,40,.28)!important}.statusCard[data-active=true] button{background:rgba(239,68,68,.08)!important;color:#ff8585!important;border-color:rgba(239,68,68,.18)!important}.card{background:#111318!important}.card label>span{color:#aeb4bd!important}.notice{border-left:3px solid #ffca28!important;background:#15131e!important}.notice strong{color:#ffe082!important}.save{background:#ffca28!important;color:#fff!important}
 
 /* ==========================================================
    DFL ADMIN B — POLISH GLOBAL
@@ -38,10 +38,10 @@
 
 
 /* V34.1 — REWARDS VISUAL QA */
-.statusCard{padding:15px!important}.statusCard strong{font-size:19px!important}.statusCard p{font-size:10px!important;line-height:1.45!important}.statusCard button{min-height:42px!important;padding-inline:18px!important}
-.card{padding:15px!important}.card>label{display:grid!important;gap:6px!important;margin-bottom:10px!important}.card label>span{font-size:9px!important}.card textarea{min-height:92px!important}
+.statusCard{padding:15px!important}.statusCard strong{font-size:19px!important}.statusCard p{font-size:12px!important;line-height:1.45!important}.statusCard button{min-height:42px!important;padding-inline:18px!important}
+.card{padding:15px!important}.card>label{display:grid!important;gap:6px!important;margin-bottom:10px!important}.card label>span{font-size:12px!important}.card textarea{min-height:92px!important}
 .grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}.grid label{display:grid!important;gap:6px!important}.grid input,.grid select{min-height:48px!important}
-.notice{margin-top:12px!important;padding:12px!important}.notice strong{font-size:10px!important}.notice p{font-size:9px!important;line-height:1.5!important}.save{min-height:48px!important;margin-top:12px!important}
+.notice{margin-top:12px!important;padding:12px!important}.notice strong{font-size:12px!important}.notice p{font-size:12px!important;line-height:1.5!important}.save{min-height:48px!important;margin-top:12px!important}
 @media(max-width:620px){.statusCard{gap:12px!important}.statusCard button{width:100%!important}.grid{grid-template-columns:1fr 1fr!important}.grid label:first-child,.grid label:nth-child(2){grid-column:auto!important}.card textarea{min-height:86px!important}}
 @media(max-width:390px){.grid{grid-template-columns:1fr!important}}
 

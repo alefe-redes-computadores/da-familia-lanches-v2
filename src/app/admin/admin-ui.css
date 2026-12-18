@@ -81,3 +81,7 @@
 [data-admin-ui] :is(input,textarea)::placeholder{color:#86939e;opacity:1}
 [data-admin-ui] [role="status"]{overflow-wrap:anywhere}
 @media(max-width:479px){[data-admin-ui] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:16px}}
+
+/* A seta do select e feita com dois degrades. Um `background:` em CSS de modulo zerava tamanho/repeticao e o degrade amarelo
+   preenchia o campo inteiro (visto em "Avisos temporarios"). Tamanho e repeticao ficam fixos para qualquer select do admin. */
+[data-admin-ui] select{background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important}

@@ -945,3 +945,46 @@
 }
 @media(max-width:390px){.root .r294AdvancedBadge{font-size:9px}.editor .switches button{padding:10px}}
 @media(prefers-reduced-motion:reduce){.root .r294AdvancedTools>summary>svg{transition:none}}
+
+/* Admin R-compacto: Cardapio mais curto no celular (busca, filtros e revisao numa tela so). */
+.root .r89ReviewTitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}.root .r89ReviewTitle span{flex:1 1 auto}
+.root .r89Clear{min-height:36px;padding:5px 11px;border:1px solid #62552f;border-radius:10px;background:#292a22;color:#f9d582;font-size:12px;font-weight:800;cursor:pointer}
+@media(max-width:700px){
+ .root .catalogTools{grid-template-columns:1fr 1fr;gap:7px;padding:8px}
+ .root .catalogTools .searchWrap{grid-column:1/-1}
+ .root .catalogTools .searchWrap input,.root .catalogTools .choiceButton{height:46px}
+ .root .r89ReviewBar{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+ .root .r89ReviewTitle{grid-column:1/-1}
+ .root .r89ReviewChips{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+ .root .r89ReviewChips button{flex:0 0 auto;white-space:nowrap;min-height:40px;scroll-snap-align:start}
+ .root .r89Sort{grid-column:1}
+ .root .r89Expand{grid-column:2;justify-self:stretch;align-self:end;min-height:46px}
+}
+
+/* Cardapio no celular: resumo mais baixo e abas Produtos/Categorias/Adicionais/Ordem sem corte lateral. */
+@media(max-width:700px){
+ .root .summary{padding:12px;gap:10px}
+ .root .summaryCopy>span{display:none}
+ .root .summaryCopy>small{margin-top:2px}
+ .root .summaryActions button{min-height:44px}
+ .root .r294AdvancedTools>summary{min-height:48px;padding:8px 12px}
+ .root .r294AdvancedCopy small{display:none}
+ .root .viewTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible}
+ .root .viewTabs button{min-width:0;padding-inline:4px;flex-direction:column;gap:2px;justify-content:center;font-size:12px}
+ .root .viewTabs button b{font-size:11px;min-width:0;padding:1px 6px}
+}
+
+/* Editor de produto no celular: progresso numa linha so, campos mais perto do topo. */
+@media(max-width:650px){
+ .editor .r95EditorProgress span{display:none}
+ .editor .r95EditorProgress{padding-block:6px}
+ .editor .r88Readiness small{display:none}
+ .editor .r88Readiness{padding:8px 10px}
+}
+@media(max-width:700px){.root .r89ReviewBar{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+/* Lista de produtos: as tres acoes em uma linha so (cartao ~60 px mais baixo). */
+@media(max-width:700px){
+ .root .product .actions{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+ .root .product .actions .primary{grid-column:auto;order:-1}
+ .root .product .actions button{min-height:44px;font-size:12px;gap:5px;padding-inline:6px}
+}

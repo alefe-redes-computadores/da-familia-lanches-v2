@@ -39,6 +39,7 @@ import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
 import { AdminQuickStoreControl } from "@/components/admin/AdminQuickStoreControl";
+import { useAdminRouteWarmup } from "@/hooks/useAdminRouteWarmup";
 import { useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
 import { AdminLoadingState } from "@/components/admin/ui/AdminState";
 
@@ -467,6 +468,8 @@ function AdminPageContent() {
       (p) => Boolean(operationalAttention(p, now)),
     ).length,
   }), [operationalPedidos, now]);
+
+  useAdminRouteWarmup(counts.pendentes);
 
   useEffect(() => {
     const previous = previousStageCounts.current;

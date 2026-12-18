@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRing, CalendarClock } from "lucide-react";
 import { useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
+import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import styles from "./ScheduledReminderSettings.module.css";
 import { DEFAULT, OPTIONS, dueScheduledReminder, type ReminderSettings, type ScheduleOrder } from "@/lib/scheduledReminderPolicy";
 
@@ -89,7 +90,7 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules }: {
       <div className={styles.content}>
         <p>Configure avisos neste Admin. Eles funcionam enquanto o painel estiver aberto; nao sao uma promessa de notificacao com o aplicativo fechado.</p>
         <label className={styles.check}><input type="checkbox" checked={settings.enabled} onChange={event => setSettings(v => ({...v, enabled:event.target.checked}))}/><span>Ativar lembretes</span></label>
-        <label className={styles.row}><span>Antecedência</span><select value={settings.minutes} disabled={!settings.enabled} onChange={event => setSettings(v => ({...v,minutes:Number(event.target.value)}))}>{OPTIONS.map(value => <option key={value} value={value}>{value} minutos antes</option>)}</select></label>
+        <div className={styles.row}><AdminChoiceSelect label="Antecedência" value={String(settings.minutes)} disabled={!settings.enabled} onChange={(value:string)=>setSettings(v => ({...v,minutes:Number(value)}))} options={OPTIONS.map(value => ({value:String(value),label:`${value} minutos antes`}))}/></div>
         <label className={styles.check}><input type="checkbox" checked={settings.repeatAtTime} disabled={!settings.enabled} onChange={event => setSettings(v => ({...v, repeatAtTime:event.target.checked}))}/><span>Reforçar no horário se ainda estiver agendado</span></label>
         <div className={styles.foot}><BellRing size={15} aria-hidden="true"/> Nenhum lembrete inicia preparo, confirma pedido ou envia WhatsApp.</div>
       </div>

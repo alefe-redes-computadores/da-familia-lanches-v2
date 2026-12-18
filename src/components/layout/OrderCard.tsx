@@ -3,7 +3,7 @@ import { groupAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
-import { UserRound, MapPin, CreditCard, ShoppingBag, ReceiptText, MessageCircle, Printer, Info, PackageCheck, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle } from "lucide-react";
+import { UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
@@ -83,7 +83,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const hasLogisticsLink = Boolean(pedido.deliveryId);
   const fulfillmentLabel = pickup ? "RETIRADA" : "ENTREGA";
   const itemCount = itens.reduce((sum, item) => sum + item.quantity, 0);
-  const queuePreviewItems = itens.slice(0, density === "rush" ? 1 : 2);
+  const queuePreviewItems = itens.slice(0, density === "rush" ? 1 : itens.length <= 3 ? 3 : 2);
   const generalNote = typeof pedido.observacao === "string" ? pedido.observacao.trim() : "";
   const notedItems = itens.filter(item => String(item.observation || "").trim());
   const itemNoteLabel = notedItems.length === 1 ? "1 item com observação" : `${notedItems.length} itens com observação`;
@@ -341,7 +341,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {!inspector && !terminal && (generalNote || notedItems.length > 0) && (
             <div className={styles.queueObservation}>
               <TriangleAlert size={13} aria-hidden="true" />
-              <span>{[generalNote ? "Observação geral" : "", notedItems.length ? itemNoteLabel : ""].filter(Boolean).join(" · ")}{generalNote&&<small className={styles.notePreview}>{generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
+              <span>{generalNote&&<small className={styles.notePreview}><b>Geral:</b> {generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
             </div>
           )}
           <span className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
@@ -350,7 +350,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </div>
         <div className={styles.summaryTotal}>
           <strong>{formatBRL(total)}</strong>
-          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span><small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small></>}
+          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span>{!(isPixOrder(pedido)&&!pixPaid(pedido))&&<small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small>}</>}
           <span>{isExpanded ? (inspector ? "Em foco" : "Fechar") : "Detalhes"}</span>
         </div>
       </button>
@@ -400,13 +400,6 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             <section className={styles.priorityNote} aria-label="Observação geral do pedido">
               <strong><MessageSquareText size={16} aria-hidden="true" /> Observação geral</strong>
               <p>{generalNote}</p>
-            </section>
-          )}
-          {inspector && inspectorTab === "resumo" && (
-            <section className={styles.summaryAddress}>
-              <strong><MapPin size={16} aria-hidden="true" /> {pickup ? "Retirada" : "Endereço de entrega"}</strong>
-              <p>{addressLabel || "Endereço não informado"}</p>
-              {!pickup && <button type="button" className={styles.iconBtn} onClick={event=>{event.stopPropagation();setInspectorTab("entrega")}}>Ver endereço e ações</button>}
             </section>
           )}
           {/* DFL-R70-ADMIN-ORDER-FOCUS: conferencia comercial sem alterar quantidades */}
@@ -460,27 +453,6 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 </div>
               </div>
             </section>
-          )}
-
-          {(!inspector || inspectorTab === "resumo") && (
-            <div className={styles.inspectorSummaryGrid}>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><UserRound size={16} /></span>
-                <div><small>Cliente</small><strong>{customerName}</strong><span>{telefone || "Telefone não informado"}</span></div>
-              </div>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><PackageCheck size={16} /></span>
-                <div><small>Etapa atual</small><strong>{accepted ? "Aceito · aguardando preparo" : statusTitle(pedido.status, pickup)}</strong><span>{ageLabel(pedido)}</span></div>
-              </div>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><ShoppingBag size={16} /></span>
-                <div><small>Pedido</small><strong>{itemCount} {itemCount === 1 ? "item" : "itens"}</strong><span>{fulfillmentLabel}</span></div>
-              </div>
-              <div className={styles.inspectorMini}>
-                <span className={styles.inspectorMiniIcon}><CreditCard size={16} /></span>
-                <div><small>Total</small><strong>{formatBRL(total)}</strong><span>{paymentLabel(pedido.metodoPagamento)} · {paymentState}</span></div>
-              </div>
-            </div>
           )}
 
           {(!inspector || inspectorTab === "cliente") && (

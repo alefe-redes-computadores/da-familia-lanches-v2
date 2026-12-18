@@ -1150,3 +1150,51 @@
 .card[data-inspector=true] .r70QuickOrderList>div{align-items:start}.card[data-inspector=true] .inlineItemNote{padding:5px 7px;border-left:2px solid #e4b84e;background:#2c281d;border-radius:3px;margin-top:4px}
 @media(max-width:360px){.card[data-inspector] .actions button[data-dfl-action]{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){.card[data-inspector] .actions button[data-dfl-action]{transition:none!important;transform:none!important}}
+
+/* Fila: atalhos de observacao mais baixos e lado a lado, sem repetir o bloco de aviso acima. */
+.card:not([data-inspector="true"]) .noteShortcuts{margin:4px 0 0;gap:6px}
+.card:not([data-inspector="true"]) .noteShortcuts button{min-height:40px;padding:6px 10px;font-size:12px;flex:1 1 140px;justify-content:center}
+
+/* Fila: acao principal em largura total e as secundarias (Detalhes, Imprimir, Cancelar) numa linha so. Cartao ~100 px mais baixo. */
+.card:not([data-inspector="true"])[data-terminal="active"] .actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+.card:not([data-inspector="true"])[data-terminal="active"] .actions .primary{flex:1 1 100%!important}
+.card:not([data-inspector="true"])[data-terminal="active"] .actions button:not(.primary){flex:1 1 0!important;min-width:0!important;padding-inline:6px!important}
+
+/* Inspetor: adicionais e observacoes legiveis (antes 7 px) */
+.card[data-inspector="true"] .addon{font-size:13px!important;line-height:1.4!important;color:#a9b4be!important}
+.card[data-inspector="true"] .obs{font-size:13px!important;line-height:1.45!important;padding:8px 10px!important;margin-top:6px!important;border:1px solid rgba(214,170,80,.28)!important;border-radius:10px!important;background:rgba(214,170,80,.07)!important}
+.card[data-inspector="true"] .obs strong{font-size:12px!important;color:#e3c27a!important}
+.card[data-inspector="true"] .obs span{font-size:13px!important;color:#eadfc6!important}
+
+/* Inspetor, abas Entrega e Pagamento: rotulos e avisos legiveis (antes 6,5 px com espacamento largo) e sem coluna de icone vazia. */
+.card[data-inspector="true"] :is(.delivery,.money){display:block!important;padding:12px!important}
+.card[data-inspector="true"] :is(.delivery,.money)>.detailIcon{display:none!important}
+.card[data-inspector="true"] .delivery b,
+.card[data-inspector="true"] .money small{font-size:11px!important;letter-spacing:.06em!important;line-height:1.4!important;color:#9aa7b2!important;text-transform:uppercase}
+.card[data-inspector="true"] .money small:not(:first-child){text-transform:none;letter-spacing:0!important;font-size:12px!important;font-weight:650!important;line-height:1.45!important}
+.card[data-inspector="true"] .money .paymentState{font-size:13px!important;margin:2px 0 4px!important}
+.card[data-inspector="true"] .money strong{font-size:20px!important}
+.card[data-inspector="true"] .money>div>*{max-width:100%}
+.card[data-inspector="true"] .money small:not(:first-child){text-transform:none!important;letter-spacing:0!important}
+
+/* Inspetor: textos de apoio do cabecalho e rotulos das abas legiveis (antes 7,5-9 px). */
+.card[data-inspector="true"] .inspectorTabs button span{font-size:11px!important;letter-spacing:0!important}
+.card[data-inspector="true"] .summaryMeta :is(span,b){font-size:12px!important}
+.card[data-inspector="true"] .time,.card[data-inspector="true"] .time span{font-size:11px!important}
+.card[data-inspector="true"] .orderBadges>span{font-size:11px!important}
+.card[data-inspector="true"] .time small,.card[data-inspector="true"] .time em{font-size:11px!important}
+.card[data-inspector="true"] .detailSectionTitle{font-size:12px!important}.card[data-inspector="true"] .detailSectionTitle span{font-size:12px!important;letter-spacing:.04em!important}.card[data-inspector="true"] .detailSectionTitle b{font-size:12px!important}
+.card[data-inspector="true"] .r70QuickOrder .iconBtn{font-size:12px!important;min-height:40px}
+.card[data-inspector="true"] .time>*{font-size:11px!important}
+
+/* Inspetor, aba Cliente: nome e telefone legiveis (o telefone e o dado mais usado nessa aba). */
+.card[data-inspector="true"] .personIdentity small{font-size:11px!important;letter-spacing:.06em!important;text-transform:uppercase}
+.card[data-inspector="true"] .personIdentity strong{font-size:16px!important;white-space:normal!important}
+.card[data-inspector="true"] .personIdentity .phone{font-size:15px!important;color:#cfd8df!important;margin-top:3px}
+.card[data-inspector="true"] .person .metaActions .iconBtn{min-height:44px;font-size:13px!important}
+
+/* Fila: endereco limitado a 2 linhas inteiras (antes a 3a linha aparecia cortada) e "+N itens" legivel. */
+.card:not([data-inspector="true"]) .queueAddress{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden!important;line-height:1.4!important;max-height:2.8em!important;white-space:normal!important}
+.card:not([data-inspector="true"]) .queuePreview small{font-size:12px!important}
+.card:not([data-inspector="true"]):not([data-terminal="active"]) .noteShortcuts{margin-top:10px!important}
+.card:not([data-inspector="true"]):not([data-terminal="active"]) .queueAddress{margin-bottom:2px}
