@@ -42,6 +42,25 @@ export function resolveBundleItems(product:Product, products:Product[]):Resolved
   });
 }
 
+/**
+ * DC11: itens que a descricao/detalhes do combo anunciam mas que nao estao nos componentes cadastrados
+ * (ex.: detalhes dizem "1 Kuat 2L" e a composicao so tem os 4 lanches). Somente exibicao: nunca vira estoque,
+ * preco ou pedido. Quem decide a composicao operacional continua sendo o cadastro do catalogo.
+ */
+export function unlistedDetailsItems(product:Product, products:Product[]):{key:string;quantity:number;label:string}[] {
+  if (!product.bundleItems?.length || !product.detailsItems?.length) return [];
+  const covered=resolveBundleItems(product,products).map(item=>norm(item.product?.name||item.label)).filter(Boolean);
+  const out:{key:string;quantity:number;label:string}[]=[];
+  for (const raw of product.detailsItems) {
+    const {quantity,label}=legacy(raw);
+    const target=norm(label);
+    if (!target || covered.some(name=>target.includes(name)||name.includes(target))) continue;
+    if (out.some(item=>norm(item.label)===target)) continue;
+    out.push({key:`details-${target}`,quantity,label});
+  }
+  return out;
+}
+
 /** V55: validates operational bundle composition. Text is never operational authority. */
 export function validateBundleItems(
   bundleItems: Array<{ productId?: string; id?: string; quantity?: number }> | undefined,

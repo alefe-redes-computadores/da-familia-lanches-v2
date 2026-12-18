@@ -165,6 +165,8 @@ jobs:
         run: node scripts/test-site-dc12-origem-pedidos.cjs
       - name: DC09 - WhatsApp assistido com origem
         run: node scripts/test-site-dc09-whatsapp-assistido.cjs
+      - name: DC11 - Composicao exibida dos combos
+        run: node scripts/test-site-dc11-composicao-combos.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos

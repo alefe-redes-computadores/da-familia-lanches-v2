@@ -9,7 +9,7 @@ import { featuredCampaignProduct } from "@/lib/visualCampaignProduct";
 import { ArrowLeft, ChevronRight, Copy, Heart, MessageCircle, Share2, ShoppingCart } from "lucide-react";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
-import { resolveBundleItems } from "@/lib/catalogComposition";
+import { resolveBundleItems, unlistedDetailsItems } from "@/lib/catalogComposition";
 import { matchesProductRoute, productHref, PUBLIC_SECTION_LABELS, productPublicSection } from "@/lib/productRoutes";
 import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
@@ -39,6 +39,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
   const [floatingBuyVisible, setFloatingBuyVisible] = useState(false);
   const product = useMemo(() => products.find((item) => productId ? item.id === productId : matchesProductRoute(item, section, slug)), [products, section, slug, productId]);
   const bundle = useMemo(() => product ? resolveBundleItems(product, products) : [], [product, products]);
+  const extraDetails = useMemo(() => product ? unlistedDetailsItems(product, products) : [], [product, products]);
   const related = useMemo(() => product ? getCommercialRecommendations(product, products, cartItems) : [], [product, products, cartItems]);
   useEffect(() => { if (product && product.disponivel !== false) rememberRecentProductId(product.id); }, [product?.id, product?.disponivel]);
   useEffect(() => {
@@ -134,7 +135,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
         {inCart > 0 && <button className={styles.inCart} onClick={() => openModal("cart")}><span>{inCart} no carrinho</span><b>Ver pedido <ChevronRight size={15} /></b></button>}
         {hasComposition && <section className={styles.composition}>
           <div className={styles.compositionHead}><span>{bundle.length ? "POR DENTRO DO COMBO" : "INGREDIENTES"}</span><h2>{product.detailsTitle || `O que vem no ${product.name}?`}</h2></div>
-          {bundle.length ? <div className={styles.bundle}>{bundle.map((item) => <article key={item.key} className={styles.bundleChip}><div><b>{item.quantity}×</b><strong>{item.product?.name || item.label}</strong>{item.note && <small>{item.note}</small>}</div>{item.product?.detailsItems?.length ? <ul>{item.product.detailsItems.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}</article>)}</div> : <ul className={styles.ingredients}>{product.detailsItems?.map((item) => <li key={item}>{item}</li>)}</ul>}
+          {bundle.length ? <div className={styles.bundle}>{bundle.map((item) => <article key={item.key} className={styles.bundleChip}><div><b>{item.quantity}×</b><strong>{item.product?.name || item.label}</strong>{item.note && <small>{item.note}</small>}</div>{item.product?.detailsItems?.length ? <ul>{item.product.detailsItems.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}</article>)}{extraDetails.map((extra) => <article key={extra.key} className={styles.bundleChip} data-testid="bundle-extra"><div><b>{extra.quantity}×</b><strong>{extra.label}</strong></div></article>)}</div> : <ul className={styles.ingredients}>{product.detailsItems?.map((item) => <li key={item}>{item}</li>)}</ul>}
           {product.includedExtras && <p className={styles.included}><b>Acompanha:</b> {product.includedExtras}</p>}
         </section>}
       </div>
