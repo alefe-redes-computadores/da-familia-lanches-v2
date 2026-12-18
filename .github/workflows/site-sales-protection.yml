@@ -117,5 +117,7 @@ jobs:
         run: node scripts/test-guest-order-claims.cjs
       - name: DFL Email - autoridade visual, consentimento e idempotencia
         run: node scripts/test-customer-email-policy.cjs
+      - name: AD14 - Gestao em 3 grupos
+        run: node scripts/test-admin-ad14-gestao-diretorio.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

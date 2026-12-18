@@ -6,16 +6,27 @@ import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import {
   Activity,
+  ArrowLeft,
   Bell,
+  BookOpen,
+  CalendarClock,
   CalendarDays,
   ChefHat,
+  ChevronRight,
   ClipboardList,
+  Gift,
   History,
+  Images,
+  Megaphone,
+  MessageCircle,
   Printer,
   Search,
   SlidersHorizontal,
   Store,
+  Ticket,
+  TrendingUp,
   Truck,
+  XCircle,
 } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
 import { useAdminOrders } from "@/hooks/useAdminOrders";
@@ -69,7 +80,7 @@ const ADMINS = [
   "viniciusrdefreitas@gmail.com",
 ];
 
-type Tab = "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao";
+type Tab = "diretorio" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao";
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
 const normalizeSearch = (value: unknown) =>
@@ -631,7 +642,7 @@ function AdminPageContent() {
               : "Atendimento em andamento",
         }
       : { label: "Fechada", tone: "closed", detail: storeDetail };
-  const managementActive = ["cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao"].includes(tab);
+  const managementActive = ["diretorio","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao"].includes(tab);
   const activeOrders = counts.cozinha + counts.agendados + counts.expedicao;
 
   const queueContext = (() => {
@@ -743,7 +754,7 @@ function AdminPageContent() {
             <span className={styles.railIcon}><AdminIcon name="history" /></span>
             <span>Histórico</span>
           </button>
-          <button type="button" data-active={managementActive && tab !== "gestao"} onClick={() => { setTab("operacao"); setAttentionOnly(false); }}>
+          <button type="button" data-active={managementActive && tab !== "gestao"} onClick={() => { setTab("diretorio"); setAttentionOnly(false); setManagementToolsOpen(false); }}>
             <span className={styles.railIcon}><AdminIcon name="management" /></span>
             <span>Gestão</span>
           </button>
@@ -1022,7 +1033,7 @@ function AdminPageContent() {
               type="button"
               data-active={managementActive}
               onClick={() => {
-                if (!managementActive) setTab("operacao");
+                setTab("diretorio"); setAttentionOnly(false); setManagementToolsOpen(false);
                 window.requestAnimationFrame(() =>
                   document.getElementById("admin-management")?.scrollIntoView({ behavior: "smooth", block: "nearest" })
                 );
@@ -1051,8 +1062,12 @@ function AdminPageContent() {
           )}
         </section>
 
-        {managementActive && (
+        {managementActive && tab !== "diretorio" && (
           <section id="admin-management" className={styles.r64ManagementSwitch} aria-label="Gestão da loja">
+            <button type="button" className={styles.directoryBack} onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); setManagementToolsOpen(false); }}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Gestão</span>
+            </button>
             <div className={styles.r64ManagementCurrent}>
               <div className={styles.r64ManagementTitle}>
                 <span>GESTÃO DA LOJA</span>
@@ -1088,7 +1103,56 @@ function AdminPageContent() {
           </section>
         )}
 
-        {tab === "catalogo" ? (
+        {tab === "diretorio" ? (
+          <section id="admin-management" className={styles.directory} aria-label="Gestão da loja">
+            <div className={styles.directoryHead}>
+              <h2>Gestão</h2>
+              <p>Administre sua operação</p>
+            </div>
+            {([
+              ["COMERCIAL", [
+                ["catalogo", "Cardápio", BookOpen, null],
+                ["campanhas", "Campanhas", Megaphone, null],
+                ["cupons", "Cupons", Ticket, null],
+                ["fidelidade", "Fidelidade", Gift, null],
+              ]],
+              ["OPERAÇÃO", [
+                ["operacao", "Loja e horários", Store, null],
+                ["agendamentos", "Agendamentos", CalendarClock, null],
+                ["frete", "Entregas", Truck, null],
+                ["gestao", "Relatórios", TrendingUp, null],
+                ["gestao", "Saúde da operação", Activity, null],
+                ["cancelados", "Pedidos cancelados", XCircle, counts.cancelados],
+              ]],
+              ["RECURSOS", [
+                ["midia", "Central de mídia", Images, null],
+                ["mensageria", "Mensageria", MessageCircle, null],
+                ["notificacoes", "Notificações", Bell, counts.attention],
+              ]],
+            ] as Array<[string, Array<[string, string, typeof Bell, number | null]>]>).map(([group, items]) => (
+              <div key={group} className={styles.directoryGroup} role="group" aria-label={group}>
+                <h3>{group}</h3>
+                <ul>
+                  {items.map(([key, label, Icon, badge]) => (
+                    <li key={`${key}-${label}`}>
+                      <button type="button" onClick={() => {
+                        haptic("step"); setAttentionOnly(false);
+                        if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
+                        setTab(key as Tab);
+                        window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
+                      }}>
+                        <Icon size={20} aria-hidden="true" />
+                        <span>{label}</span>
+                        {badge != null && badge > 0 && <small>{badge}</small>}
+                        <ChevronRight size={18} aria-hidden="true" className={styles.directoryArrow} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        ) : tab === "catalogo" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>CATÁLOGO</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
         ) : tab === "operacao" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>FUNCIONAMENTO</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="primary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
