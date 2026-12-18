@@ -1,25 +1,25 @@
 .header{position:fixed;inset:0 0 auto 0;height:84px;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:rgba(255,255,255,.96);border-bottom:1px solid rgba(0,0,0,.08);backdrop-filter:blur(16px);box-shadow:0 3px 18px rgba(0,0,0,.05)}
-.brandBlock{min-width:0;display:flex;flex-direction:column;gap:5px}.logo{font-size:14px;line-height:1;font-weight:900;letter-spacing:-.035em;white-space:nowrap}.logo span{color:var(--dfl-gold-on-light,#7a5800)}.status{display:flex;align-items:center;gap:6px;color:#666;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.status i{width:7px;height:7px;border-radius:50%;display:block}.open{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.12)}.closed{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
-.actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}.login{height:38px;border:0;border-radius:12px;padding:0 14px;background:#111;color:#fff;font-size:11px;font-weight:900;cursor:pointer}.iconButton{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid #e8e4dc;border-radius:12px;background:#fff;font-size:18px;cursor:pointer}.badge{position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid #fff;border-radius:999px;background:#ef4444;color:#fff;font-size:8px;font-weight:900}
-.accountWrap{position:relative;min-width:0}.account{height:42px;display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:0;cursor:pointer}.accountText{display:none;text-align:right}.accountText b{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.accountText small{font-size:8px;color:#956d00;font-weight:800}.account img,.avatar{width:34px;height:34px;border-radius:12px;object-fit:cover;border:1px solid #e8e4dc}.avatar{display:grid;place-items:center;background:#111;color:#ffca28;font-size:12px;font-weight:900}.accountMenu{position:absolute;right:0;top:48px;width:175px;overflow:hidden;border:1px solid #e9e5dd;border-radius:15px;background:#fff;box-shadow:0 18px 42px rgba(0,0,0,.16);padding:5px}.accountMenu button{width:100%;border:0;background:transparent;padding:11px 10px;text-align:left;border-radius:10px;font-size:11px;font-weight:800;cursor:pointer}.accountMenu button:hover{background:#f6f3ed}.accountMenu .logout{color:#b42318}
+.brandBlock{min-width:0;display:flex;flex-direction:column;gap:5px}.logo{font-size:14px;line-height:1;font-weight:900;letter-spacing:-.035em;white-space:nowrap}.logo span{color:var(--dfl-gold-on-light,#7a5800)}.status{display:flex;align-items:center;gap:6px;color:#666;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.status i{width:7px;height:7px;border-radius:50%;display:block}.open{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.12)}.closed{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}.login{height:38px;border:0;border-radius:12px;padding:0 14px;background:#111;color:#fff;font-size:12px;font-weight:900;cursor:pointer}.iconButton{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid #e8e4dc;border-radius:12px;background:#fff;font-size:18px;cursor:pointer}.badge{position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid #fff;border-radius:999px;background:#ef4444;color:#fff;font-size:12px;font-weight:900}
+.accountWrap{position:relative;min-width:0}.account{height:42px;display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:0;cursor:pointer}.accountText{display:none;text-align:right}.accountText b{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.accountText small{font-size:12px;color:#956d00;font-weight:800}.account img,.avatar{width:34px;height:34px;border-radius:12px;object-fit:cover;border:1px solid #e8e4dc}.avatar{display:grid;place-items:center;background:#111;color:#ffca28;font-size:12px;font-weight:900}.accountMenu{position:absolute;right:0;top:48px;width:175px;overflow:hidden;border:1px solid #e9e5dd;border-radius:15px;background:#fff;box-shadow:0 18px 42px rgba(0,0,0,.16);padding:5px}.accountMenu button{width:100%;border:0;background:transparent;padding:11px 10px;text-align:left;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer}.accountMenu button:hover{background:#f6f3ed}.accountMenu .logout{color:#b42318}
 @media(min-width:420px){.header{padding:0 18px}.logo{font-size:15px}.accountText{display:flex;flex-direction:column}.actions{gap:8px}}
 .brandBlock{border:0;background:transparent;padding:0;text-align:left;cursor:pointer}.desktopCart{display:grid}@media(max-width:760px){.desktopCart{display:none}.header{height:76px}.accountText{display:none}}
 
 @media(max-width:380px){
   .header{padding-left:10px;padding-right:10px;gap:7px}
   .logo{font-size:13px}
-  .status{font-size:7.5px}
+  .status{font-size:12px}
   .actions{gap:5px}
-  .login{height:36px;padding:0 11px;font-size:10px}
+  .login{height:36px;padding:0 11px;font-size:12px}
   .iconButton{width:36px;height:36px}
 }
 
 @media(max-width:380px){
   .header{padding-left:10px;padding-right:10px;gap:7px}
   .logo{font-size:13px}
-  .status{font-size:7.5px}
+  .status{font-size:12px}
   .actions{gap:5px}
-  .login{height:36px;padding:0 11px;font-size:10px}
+  .login{height:36px;padding:0 11px;font-size:12px}
   .iconButton{width:36px;height:36px}
 }
 
@@ -28,10 +28,10 @@
 .compactSearch input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:inherit;font:800 12px/1.2 inherit}.compactSearch input::placeholder{color:currentColor;opacity:.62;font-weight:700}.compactSearch button{display:grid;place-items:center;width:25px;height:25px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:inherit}.login{display:flex;align-items:center;gap:6px}
 @media(max-width:760px){.header[data-compact="true"]{height:62px;padding-left:10px;padding-right:10px;gap:8px}.header[data-compact="true"] .brandBlock{flex:0 0 auto}.header[data-compact="true"] .logo{font-size:clamp(12px,3.2vw,15px);line-height:1;white-space:nowrap}.header[data-compact="true"] .logo span{display:inline}.header[data-compact="true"] .status{display:none}.header[data-compact="true"] .compactSearch{display:flex;flex:1}.header[data-compact="true"] .actions{flex:0 0 auto}.header[data-compact="true"] .login{width:38px;padding-left:0;padding-right:0;justify-content:center}.header[data-compact="true"] .login span{display:none}}
 
-.localAccountNote{display:block;padding:8px 12px;color:#7f8790;font-size:10px;line-height:1.35;border-top:1px solid rgba(255,255,255,.06)}
+.localAccountNote{display:block;padding:8px 12px;color:#7f8790;font-size:12px;line-height:1.35;border-top:1px solid rgba(255,255,255,.06)}
 
 /* V56.3 guest account */
-.guestAccountMenu{min-width:min(330px,calc(100vw - 24px));padding:10px}.guestAccountIntro{display:flex;gap:10px;align-items:center;padding:10px 10px 12px}.guestAccountIntro>div{display:grid;gap:2px}.guestAccountIntro strong{font-size:13px}.guestAccountIntro small{font-size:11px;opacity:.68}.guestAccountCheck{display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:rgba(34,197,94,.14);font-weight:900}.googleSyncButton{display:flex!important;align-items:center!important;gap:10px!important}.googleSyncButton svg{width:20px;height:20px;flex:0 0 20px}.googleSyncButton span{display:grid;text-align:left;gap:1px}.googleSyncButton small{font-size:10px;opacity:.65}
+.guestAccountMenu{min-width:min(330px,calc(100vw - 24px));padding:10px}.guestAccountIntro{display:flex;gap:10px;align-items:center;padding:10px 10px 12px}.guestAccountIntro>div{display:grid;gap:2px}.guestAccountIntro strong{font-size:13px}.guestAccountIntro small{font-size:12px;opacity:.68}.guestAccountCheck{display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:rgba(34,197,94,.14);font-weight:900}.googleSyncButton{display:flex!important;align-items:center!important;gap:10px!important}.googleSyncButton svg{width:20px;height:20px;flex:0 0 20px}.googleSyncButton span{display:grid;text-align:left;gap:1px}.googleSyncButton small{font-size:12px;opacity:.65}
 
 /* DFL SITE V87 R3 — HEADER ACCESSIBILITY */
 .header :is(button,a,input):focus-visible{outline:3px solid #c89510;outline-offset:3px}
@@ -58,7 +58,7 @@
 }
 @media(max-width:335px){
   .header[data-compact="true"] .brandBlock{max-width:67px}
-  .header[data-compact="true"] .logo{white-space:normal;line-height:1.05;font-size:11px}
+  .header[data-compact="true"] .logo{white-space:normal;line-height:1.05;font-size:12px}
   .header[data-compact="true"] .compactSearch input{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.header .iconButton{transition:none}}
@@ -86,18 +86,18 @@
 .monogram{display:none}.brandBlock .status i{flex:none}.header .brandBlock{flex:1 1 auto}.header .actions{flex:0 0 auto}.header:not([data-compact=true]) .logo{white-space:normal;line-height:1.15}.header:not([data-compact=true]) .status{line-height:1.25}
 @media(max-width:760px){.header[data-compact=true] .brandBlock{flex:0 0 42px;max-width:42px;align-items:center;gap:3px}.header[data-compact=true] .logo{display:none}.header[data-compact=true] .monogram{display:grid;place-items:center;width:40px;height:36px;border-radius:10px;background:#191713;color:#ffca28;font-size:17px;font-weight:950;letter-spacing:-.05em}.header[data-compact=true] .status{display:flex;justify-content:center;font-size:0;gap:0}.header[data-compact=true] .status span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.header[data-compact=true] .compactSearch{min-width:0;flex:1;padding:0 7px}.header[data-compact=true] .compactSearch input{font-size:14px}.header[data-compact=true] .compactSearch>svg{flex:none;width:15px}.header[data-compact=true] .actions{gap:4px}.header[data-compact=true] .assistLauncher{display:none}}
 
-@media(max-width:760px){.header[data-compact=true] .brandBlock{position:relative}.header[data-compact=true] .status{position:absolute;bottom:0;right:0}.header[data-compact=true] .status i{width:8px;height:8px;box-shadow:0 0 0 2px #fff}.header[data-compact=true] .monogram{height:38px}.header:not([data-compact=true]) .status{font-size:10px}.header .actions .accountWrap{flex-shrink:0}}
+@media(max-width:760px){.header[data-compact=true] .brandBlock{position:relative}.header[data-compact=true] .status{position:absolute;bottom:0;right:0}.header[data-compact=true] .status i{width:8px;height:8px;box-shadow:0 0 0 2px #fff}.header[data-compact=true] .monogram{height:38px}.header:not([data-compact=true]) .status{font-size:12px}.header .actions .accountWrap{flex-shrink:0}}
 
-.compactStatus{display:none}@media(max-width:760px){.header[data-compact=true] .monogram{height:32px}.header[data-compact=true] .brandBlock{gap:1px;align-self:center}.header[data-compact=true] .status{position:static;display:flex;align-items:center;justify-content:center;gap:2px;font-size:8px;line-height:1.15;max-width:42px}.header[data-compact=true] .status i{width:5px;height:5px;box-shadow:none}.header[data-compact=true] .compactStatus{display:block;font-size:7px;letter-spacing:0;white-space:nowrap;font-weight:850}.header[data-compact=true] .status span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.compactStatus{display:none}@media(max-width:760px){.header[data-compact=true] .monogram{height:32px}.header[data-compact=true] .brandBlock{gap:1px;align-self:center}.header[data-compact=true] .status{position:static;display:flex;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.15;max-width:42px}.header[data-compact=true] .status i{width:5px;height:5px;box-shadow:none}.header[data-compact=true] .compactStatus{display:block;font-size:12px;letter-spacing:0;white-space:nowrap;font-weight:850}.header[data-compact=true] .status span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 
 /* Restore certified brand; one contextual help entry point. */
-.header .assistLauncher{display:grid;align-content:center;justify-items:center;gap:1px;min-width:38px;min-height:44px;padding:3px}.assistLauncher small{font-size:8px;font-weight:800;line-height:1}
+.header .assistLauncher{display:grid;align-content:center;justify-items:center;gap:1px;min-width:38px;min-height:44px;padding:3px}.assistLauncher small{font-size:12px;font-weight:800;line-height:1}
 @media(max-width:760px){.header[data-compact=true] .assistLauncher{display:grid;min-width:38px;min-height:44px}.header[data-assist-floating=true] .assistLauncher{display:none}.header[data-compact=true] .brandBlock{flex:0 0 42px;max-width:42px}.header[data-compact=true] .compactSearch{min-width:0}.header[data-compact=true] .compactSearch input{font-size:14px}}
 
 /* Estado informativo neutro até a confirmação remota. */
 .status .pending{background:#a3a3a3;box-shadow:none}
 
-.badge[data-added=true]{animation:dflCartBadgeIn .24s ease-out;background:#171713;border-color:#ffca28;color:#fff;font-size:10px;min-width:19px;height:19px}
+.badge[data-added=true]{animation:dflCartBadgeIn .24s ease-out;background:#171713;border-color:#ffca28;color:#fff;font-size:12px;min-width:19px;height:19px}
 @keyframes dflCartBadgeIn{0%{transform:scale(.78)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.badge[data-added=true]{animation:none}}
 

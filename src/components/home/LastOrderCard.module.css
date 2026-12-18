@@ -39,7 +39,7 @@
   display:grid;
   place-items:center;
   color:#ffca28;
-  font-size:11px;
+  font-size:12px;
   font-weight:950;
   letter-spacing:.08em;
 }
@@ -52,7 +52,7 @@
   display:block;
   margin-bottom:4px;
   color:#a47600;
-  font-size:8px;
+  font-size:12px;
   font-weight:950;
   letter-spacing:.14em;
 }
@@ -71,7 +71,7 @@
   margin:5px 0 0;
   overflow:hidden;
   color:#777;
-  font-size:10px;
+  font-size:12px;
   line-height:1.4;
   text-overflow:ellipsis;
   white-space:nowrap;
@@ -87,7 +87,7 @@
   min-height:42px;
   border-radius:12px;
   padding:0 13px;
-  font-size:9px;
+  font-size:12px;
   font-weight:900;
   cursor:pointer;
 }
@@ -133,7 +133,7 @@
   }
 
   .body p{
-    font-size:9px;
+    font-size:12px;
   }
 
   .actions{
@@ -148,7 +148,7 @@
   }
 }
 
-.error{display:block;margin-top:6px;color:#9f2f25;font-size:9px;line-height:1.35}
+.error{display:block;margin-top:6px;color:#9f2f25;font-size:12px;line-height:1.35}
 
 
 /* DFL V84 R3 — LAST ORDER MOBILE FINISH
@@ -173,16 +173,16 @@
   text-overflow:clip;
   overflow:hidden;
   overflow-wrap:anywhere;
-  font-size:11px;
+  font-size:12px;
 }
-.eyebrow{font-size:10px;letter-spacing:.09em}
+.eyebrow{font-size:12px;letter-spacing:.09em}
 .actions button{min-height:44px;font-size:12px;line-height:1.2}
 .actions button:focus-visible{outline:3px solid #a97600;outline-offset:2px}
 .error{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 @media(max-width:640px){
   .card{grid-template-columns:70px minmax(0,1fr);gap:11px}
   .title{font-size:14px}
-  .body p{font-size:11px}
+  .body p{font-size:12px}
   .actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .actions button{width:100%;padding:9px 8px;white-space:normal}
 }
@@ -196,7 +196,7 @@
 /* DFL-R56-REPEAT-DIALOG */
 .repeatBackdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(6,9,14,.76);backdrop-filter:blur(7px)}
 .repeatDialog{width:min(100%,420px);box-sizing:border-box;padding:22px;border:1px solid #505058;border-radius:22px;background:#191a1f;color:#f7f5ef;box-shadow:0 25px 75px #0008}
-.repeatEyebrow{font-size:10px;font-weight:850;letter-spacing:.12em;color:#ffcd44}
+.repeatEyebrow{font-size:12px;font-weight:850;letter-spacing:.12em;color:#ffcd44}
 .repeatDialog h2{margin:9px 0 7px;font-size:21px;line-height:1.2}
 .repeatDialog p{margin:0 0 20px;font-size:14px;line-height:1.55;color:#d1d0d3}
 .repeatActions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -207,4 +207,4 @@
 @media(max-width:350px){.repeatActions{grid-template-columns:1fr}}
 
 /* CX continuity: shared modal and readable authority labels, no private data in decoration. */
-.repeatContent{padding:16px;color:#30291d;background:#fff}.repeatContent p{margin:0 0 16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}.meta{display:block;margin-top:5px;color:#6e5a31;font-size:11px;line-height:1.4}.actions{min-width:0}.actions button:disabled{cursor:not-allowed}
+.repeatContent{padding:16px;color:#30291d;background:#fff}.repeatContent p{margin:0 0 16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}.meta{display:block;margin-top:5px;color:#6e5a31;font-size:12px;line-height:1.4}.actions{min-width:0}.actions button:disabled{cursor:not-allowed}
