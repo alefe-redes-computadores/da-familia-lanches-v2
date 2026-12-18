@@ -10,6 +10,9 @@ import {
   type AdminNotificationPrefs,
 } from "@/lib/adminNotificationPrefs";
 import Link from "next/link";
+import type { AdminOrder } from "@/lib/adminOrders";
+import type { OrderTab } from "@/lib/adminGlobalSearch";
+import { MAX_NOTICES, NOTICE_KIND_LABEL, buildAdminNotices, filterNotices, type NoticeFilter } from "@/lib/adminNoticeList";
 import styles from "./AdminNotificationCenter.module.css";
 
 type PermissionState = NotificationPermission | "unsupported";
@@ -18,11 +21,26 @@ export function AdminNotificationCenter({
   open,
   onClose,
   attentionCount,
+  orders = [],
+  onOpenOrder,
 }: {
   open: boolean;
   onClose: () => void;
   attentionCount: number;
+  orders?: ReadonlyArray<AdminOrder>;
+  onOpenOrder?: (id: string, tab: OrderTab) => void;
 }) {
+  const [noticeFilter, setNoticeFilter] = useState<NoticeFilter>("todos");
+  const [noticeNow, setNoticeNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!open) return;
+    const tick = window.setInterval(() => setNoticeNow(Date.now()), 30000);
+    const first = window.requestAnimationFrame(() => setNoticeNow(Date.now()));
+    return () => { window.clearInterval(tick); window.cancelAnimationFrame(first); };
+  }, [open]);
+  const allNotices = useMemo(() => buildAdminNotices(orders, noticeNow), [orders, noticeNow]);
+  const notices = useMemo(() => filterNotices(allNotices, noticeFilter).slice(0, MAX_NOTICES), [allNotices, noticeFilter]);
+  const noticeCounts = useMemo(() => ({ todos: allNotices.length, atencao: filterNotices(allNotices, "atencao").length, novos: filterNotices(allNotices, "novos").length }), [allNotices]);
   const [prefs, setPrefs] = useState<AdminNotificationPrefs>(DEFAULT_ADMIN_NOTIFICATION_PREFS);
   const [permission, setPermission] = useState<PermissionState>("unsupported");
   const [serviceWorkerReady, setServiceWorkerReady] = useState(false);
@@ -228,9 +246,20 @@ export function AdminNotificationCenter({
           <button type="button" onClick={() => { haptic("step"); onClose(); }} aria-label="Fechar central"><X size={18} /></button>
         </header>
 
-        {attentionCount > 0 && (
-          <div className={styles.attention}><i/><div><strong>{attentionCount} {attentionCount === 1 ? "pedido pede" : "pedidos pedem"} atenção</strong><span>Conforme a operação atual.</span></div></div>
-        )}
+        <section className={styles.noticeList} aria-label="Avisos agora">
+          <div className={styles.noticeHead}><strong>Avisos agora</strong><small>Só pedidos que precisam de ação. Quando o pedido anda, o aviso some.</small></div>
+          <div className={styles.noticeFilters} role="group" aria-label="Filtrar avisos">
+            {([["todos", "Todos"], ["atencao", "Pedem atenção"], ["novos", "Novos"]] as const).map(([key, label]) =>
+              <button key={key} type="button" aria-pressed={noticeFilter === key} onClick={() => setNoticeFilter(key)}>{label} <b>{noticeCounts[key]}</b></button>)}
+          </div>
+          {notices.length === 0
+            ? <p className={styles.noticeEmpty}>{allNotices.length === 0 ? "Nenhum aviso agora. Nenhum pedido está esperando ação." : "Nenhum aviso neste filtro."}</p>
+            : <ul className={styles.noticeItems}>{notices.map((notice) => <li key={notice.key}>
+                <button type="button" data-kind={notice.kind} disabled={!onOpenOrder} onClick={() => { haptic("step"); onClose(); onOpenOrder?.(notice.orderId, notice.tab); }}>
+                  <em>{NOTICE_KIND_LABEL[notice.kind]}</em><strong>{notice.title}</strong><span>{notice.detail}</span><small>{notice.when}</small>
+                </button></li>)}</ul>}
+          {allNotices.length > MAX_NOTICES && noticeFilter === "todos" && <small className={styles.noticeMore}>Mostrando os {MAX_NOTICES} mais urgentes de {allNotices.length}.</small>}
+        </section>
 
         <div className={styles.permission} data-state={permission}>
           <div><small>PERMISSÃO DO APARELHO</small><strong>{permissionLabel}</strong><span>{permission === "denied" ? "O DFL está configurado, mas o aparelho bloqueou os avisos." : permission === "granted" ? "O aparelho permite notificações do DFL Admin." : "Ao ativar novos pedidos, o sistema solicitará a permissão."}</span></div>

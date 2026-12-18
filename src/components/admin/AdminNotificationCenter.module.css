@@ -42,3 +42,34 @@
 .backdrop{box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 .sheet{box-sizing:border-box;min-width:0;min-height:0;max-width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:680px){.backdrop{padding-top:env(safe-area-inset-top,0px)}.sheet{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4px);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+
+/* DV07 desenho 21 — lista de avisos por pedido (so pedidos que pedem acao agora). */
+.noticeList{margin:16px 18px 0;display:grid;gap:10px;min-width:0}
+.noticeHead{display:grid;gap:2px}
+.noticeHead strong{font-size:15px;color:#fff}
+.noticeHead small,.noticeMore{font-size:12px;line-height:1.45;color:#9fb0ba}
+.noticeFilters{display:flex;flex-wrap:wrap;gap:8px}
+.noticeFilters button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3d4a53;background:#1a2329;color:#cfd9df;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.noticeFilters button[aria-pressed="true"]{border-color:#facc15;background:#3a311d;color:#fff}
+.noticeFilters b{margin-left:4px;color:#facc15}
+.noticeItems{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:min(46dvh,420px);overflow-y:auto;overscroll-behavior:contain}
+.noticeItems button{width:100%;min-height:64px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid #303b45;background:#151c22;color:#e9eef2;font:inherit;cursor:pointer}
+.noticeItems button:disabled{cursor:default;opacity:.7}
+.noticeItems em{grid-column:1/-1;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9fb0ba}
+.noticeItems button[data-kind="atrasado"]{border-color:rgba(239,90,103,.5)}
+.noticeItems button[data-kind="atrasado"] em{color:#f0848f}
+.noticeItems button[data-kind="agendado"]{border-color:rgba(160,120,230,.5)}
+.noticeItems button[data-kind="agendado"] em{color:#c3a6f2}
+.noticeItems button[data-kind="atencao"] em{color:#f4da99}
+.noticeItems button[data-kind="novo"] em{color:#8be3b0}
+.noticeItems strong{font-size:14px;overflow-wrap:anywhere}
+.noticeItems span{grid-column:1;font-size:13px;line-height:1.4;color:#b8c5cb}
+.noticeItems small{grid-column:2;grid-row:2/4;align-self:start;font-size:12px;color:#9fb0ba;white-space:nowrap}
+.noticeEmpty{margin:0;padding:14px;border:1px dashed #3d4a53;border-radius:12px;color:#b8c5cb;font-size:13px;line-height:1.5}
+.noticeList :is(button):focus-visible{outline:3px solid #facc15;outline-offset:2px}
+
+/* UX03: alvos de toque de 44 px tambem nesta tela (fechar, revalidar, concluir) em qualquer largura. */
+.sheet .header>button{min-width:44px;min-height:44px}
+.sheet .diagTitle button,.sheet .testButton,.sheet .footer button,.sheet .updateCenterLink{min-height:44px}
+.sheet .diagnostic{min-width:0}.sheet .diagnostic>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:355px){.sheet .diagGrid{grid-template-columns:1fr}}
