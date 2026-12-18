@@ -10,10 +10,12 @@ const check=(title,fn)=>{fn();n++;console.log('R294 OK:',title);};
 check('TSX valido',()=>assert.equal(ts.createSourceFile('CatalogAdmin.tsx',catalog,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0));
 check('CSS sem important',()=>assert(!css.includes('!important')));
 check('Navegacao apos resumo e ferramentas recolhidas',()=>{
+ // AD04: resumo -> abas -> lista; as ferramentas do catálogo ficam recolhidas no rodapé.
  const a=catalog.indexOf('className={styles.summary}');
  const b=catalog.indexOf('className={styles.r294AdvancedTools}');
  const c=catalog.indexOf('className={styles.viewTabs}');
- assert(a>=0&&b>a&&c>b);
+ assert(a>=0&&c>a&&b>c);
+ assert(catalog.includes('Ferramentas do catálogo'));
  assert(catalog.includes('/* DFL-R294-ADMIN-HIERARCHY'));
  assert(css.includes('.root .r294AdvancedTools>summary'));
 });

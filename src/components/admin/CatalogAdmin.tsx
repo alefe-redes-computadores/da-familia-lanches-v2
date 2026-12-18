@@ -4,9 +4,10 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { catalogProductMatchesSearch } from "@/lib/catalogAdminSearch";
 import { auditCatalogBundles } from "@/lib/catalogIntegrityAudit"; // DFL-R90-COMBO-AUDIT
 import { auditCommercialCatalog, countValidPromotions } from "@/lib/catalogCommercialAudit"; // DFL-R91-GESTAO-COMERCIAL
-import { Plus, Search, ChevronDown, X, Pencil, Pause, Play } from "lucide-react";
+import { Plus, Search, ChevronDown, X, Pencil, Pause, Play, SlidersHorizontal, EllipsisVertical, Wrench, Copy } from "lucide-react";
 import { useAdminConfirm } from "@/components/admin/ui/AdminExperienceProvider";
 import { CatalogImage } from "@/components/ui/CatalogImage";
+import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { auth } from "@/lib/firebase";
 import { prepareCatalogImage, prepareCatalogThumb } from "@/lib/catalogImageClient";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
@@ -201,7 +202,9 @@ export function CatalogAdmin() {
   // DFL-R89-ADMIN-MACRO: filtros de auditoria e ordenacao 100% locais.
   const [reviewFilter, setReviewFilter] = useState<"all" | "photo" | "description" | "bundle" | "commercial">("all");
   const [listSort, setListSort] = useState<"manual" | "name" | "priceAsc" | "priceDesc">("manual");
-  const [openAllGroups, setOpenAllGroups] = useState(false);
+  const [openAllGroups, setOpenAllGroups] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<{ id: string; label: string; mode: "create" | "edit" } | null>(null);
   const [categoryDeleteConfirm, setCategoryDeleteConfirm] = useState<string | null>(null);
   const [view, setView] = useState<CatalogView>("produtos");
@@ -216,6 +219,7 @@ export function CatalogAdmin() {
   const commercialIssueIds = useMemo(() => new Set(commercialAudit.map((issue) => issue.productId)), [commercialAudit]);
   const commercialOfferCount = useMemo(() => countValidPromotions(products), [products]);
 
+  const activeFilterCount = [categoryFilter !== "all", availabilityFilter !== "all", reviewFilter !== "all", listSort !== "manual"].filter(Boolean).length;
   const filteredProducts = useMemo(() => {
     const term = deferredSearch.trim();
     return products.filter((product) => {
@@ -702,22 +706,154 @@ export function CatalogAdmin() {
   return <div className={styles.root}>
     <section className={styles.summary}>
       <div className={styles.summaryCopy}>
-        <span>CATÁLOGO ATIVO</span>
         <strong>{products.length} produtos · {activeProducts} disponíveis</strong>
         <small>{catalogRefreshing?"Atualizando catálogo":catalogError?"Últimos dados disponíveis":source === "hybrid" ? "Catálogo sincronizado" : "Catálogo local"} · {remoteAddons} adicionais · {categories.length} categorias{remoteCategories > 0 ? " sincronizadas" : ""}</small>
       </div>
       <div className={styles.summaryActions}>
         <button className={styles.mainAction} onClick={openCreateProduct}><Plus size={16}/>Produto</button>
-        <button className={styles.secondaryAction} onClick={() => setCategoryDraft({ id: "", label: "", mode: "create" })}><Plus size={16}/>Categoria</button>
-        <button className={styles.secondaryAction} onClick={openCreateAddon}><Plus size={16}/>Adicional</button>
       </div>
     </section>
 
     {message && <div className={styles.message} data-tone={/falha|erro|inválid|não foi|obrigatóri|informe|precisa|não pode/i.test(message) ? "error" : "success"} role="status" aria-live="polite"><span>{message}</span><button type="button" aria-label="Fechar aviso" onClick={() => setMessage("")}>×</button></div>}
+    <div id="dfl-r89-catalog-workspace" className={styles.r89WorkspaceAnchor} />
+    <nav className={styles.viewTabs} aria-label="Seções do cardápio">
+      {([["produtos", "Produtos", products.length], ["categorias", "Categorias", categories.length], ["adicionais", "Adicionais", allAddons.length], ["ordem", "Ordem", null]] as Array<[CatalogView, string, number | null]>).map(([key, label, count]) => (
+        <button key={key} type="button" data-active={view === key} onClick={() => setView(key)}><span>{label}</span>{count !== null && <b>{count}</b>}</button>
+      ))}
+    </nav>
+    {view === "produtos" && <>
+    <section className={styles.catalogTools}>
+      <div className={styles.ad04Search}>
+        <Search size={18} aria-hidden="true" />
+        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar produto" aria-label="Buscar produto no catálogo" autoComplete="off" />
+        <button type="button" className={styles.ad04FilterButton} aria-expanded={filtersOpen || activeFilterCount > 0} aria-label={activeFilterCount > 0 ? `Filtros e ordem, ${activeFilterCount} ativos` : "Filtros e ordem"} onClick={() => setFiltersOpen((value) => !value)} data-active={activeFilterCount > 0}>
+          <SlidersHorizontal size={18} aria-hidden="true" />{activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+        </button>
+      </div>
+      {(filtersOpen || activeFilterCount > 0) && <div className={styles.ad04FilterPanel}>
+      <ChoicePicker label="Categoria" value={categoryFilter} onChange={setCategoryFilter} options={[
+          { value: "all", label: "Todas" },
+          ...categoryOptions,
+        ]} />
+        <ChoicePicker label="Estado" value={availabilityFilter} onChange={setAvailabilityFilter} options={[
+          { value: "all", label: "Todos" },
+          { value: "active", label: "Disponíveis" },
+          { value: "paused", label: "Pausados" },
+        ]} />
+      </div>}
+    </section>
+
+    {(filtersOpen || activeFilterCount > 0) && <>
+    <section className={styles.r89ReviewBar} aria-label="Revisão e ordenação de produtos">
+      <div className={styles.r89ReviewTitle}><strong>Revisão rápida</strong><span>{filteredProducts.length === products.length ? `${products.length} produtos` : `${filteredProducts.length} de ${products.length} produtos`}</span>{(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all") && <button type="button" className={styles.r89Clear} onClick={() => { setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); setReviewFilter("all"); }}>Limpar filtros</button>}</div>
+      <div className={styles.r89ReviewChips} role="group" aria-label="Filtrar pendências do produto">
+        <button type="button" data-active={reviewFilter === "all"} aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>Todos</button>
+        <button type="button" data-active={reviewFilter === "photo"} aria-pressed={reviewFilter === "photo"} onClick={() => { setReviewFilter("photo"); setOpenAllGroups(true); }}>Sem foto <b>{missingPhotos}</b></button>
+        <button type="button" data-active={reviewFilter === "description"} aria-pressed={reviewFilter === "description"} onClick={() => { setReviewFilter("description"); setOpenAllGroups(true); }}>Sem descrição <b>{missingDescriptions}</b></button>
+        <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Composição a revisar <b>{productsWithBundleIssues.size}</b></button>
+        <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
+      </div>
+      <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
+        {value:"manual",label:"Ordem do cardápio"},{value:"name",label:"Nome (A–Z)"},
+        {value:"priceAsc",label:"Menor preço"},{value:"priceDesc",label:"Maior preço"}
+      ]}/></div>
+      <button className={styles.r89Expand} type="button" onClick={() => setOpenAllGroups((value) => !value)} aria-pressed={openAllGroups}>{openAllGroups ? "Recolher tudo" : "Expandir tudo"}</button>
+    </section>
+    </>}
+
+    {pauseReview.length > 0 && (
+      <section className={styles.sectionBar} aria-label="Produtos para revisar após cancelamento">
+        <div><span>REVISÃO APÓS CANCELAMENTO</span><strong>{pauseReview.length} produto(s) selecionado(s)</strong><small>Confira cada item abaixo. Nenhum produto foi pausado automaticamente.</small>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>{pauseReview.map(item => <button key={item.id} type="button" onClick={() => {setSearch(item.id);setCategoryFilter("all");setAvailabilityFilter("all");}}>{item.name}</button>)}</div>
+        </div>
+        <button type="button" onClick={() => {setPauseReview([]);setSearch("");}}>Concluir revisão</button>
+      </section>
+    )}
+    {/* DFL-R94-MACRO-360 — orientacao contextual sem gravacao. */}
+    {filteredProducts.length === 0 && <div className={styles.r94CatalogContext} role="status">
+      <strong>{search.trim() ? "Busca no cardápio" : reviewFilter !== "all" ? "Revisão direcionada" : "Cardápio da loja"}</strong>
+      <span>Nenhum produto neste resultado.</span>
+      <button type="button" onClick={() => {setSearch("");setCategoryFilter("all");setAvailabilityFilter("all");setReviewFilter("all");}}>Mostrar todos</button>
+    </div>}
+    <div className={styles.productGroups}>
+      {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
+        <summary><div><span>CATEGORIA</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}</b><ChevronDown size={16}/></summary>
+        <ul className={styles.ad04List}>
+          {group.items.map((product) => {
+            const hasOld = typeof product.oldPrice === "number" && product.oldPrice > product.price;
+            const menuOpen = rowMenuId === product.id;
+            return <li className={styles.ad04Row} key={product.id} data-off={!product.disponivel}>
+              <button type="button" className={styles.ad04Main} onClick={() => { setRowMenuId(null); openEditProduct(product); }} aria-label={`Editar ${product.name}`}>
+                <span className={styles.ad04Thumb}><CatalogThumb product={product} alt="" sizes="68px" quality={72} /></span>
+                <span className={styles.ad04Text}>
+                  <strong>{product.name}</strong>
+                  <span className={styles.ad04Price}>{hasOld && <s aria-label="Preço anterior">{money(product.oldPrice as number)}</s>}<b>{money(product.price)}</b>{hasOld && <em>-{Math.round((((product.oldPrice as number) - product.price) / (product.oldPrice as number)) * 100)}%</em>}</span>
+                  <span className={styles.ad04State} data-active={Boolean(product.disponivel)}>{product.disponivel ? "Disponível" : "Pausado"}</span>
+                  {(product.isSuggestion || product.promoPlacement === "home_showcase") && <span className={styles.ad04Tags}>{product.isSuggestion && <i>Sugestão da casa</i>}{(product.promoPlacement === "home_showcase" || (product.promoPlacement == null && product.isSuggestion && hasOld)) && <i>Ofertas da Família</i>}</span>}
+                </span>
+              </button>
+              <div className={styles.ad04MenuWrap}>
+                <button type="button" className={styles.ad04MenuButton} aria-label={`Mais ações de ${product.name}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setRowMenuId(menuOpen ? null : product.id)}><EllipsisVertical size={20} aria-hidden="true" /></button>
+                {menuOpen && <>
+                  <button type="button" className={styles.ad04MenuBackdrop} aria-label="Fechar menu" onClick={() => setRowMenuId(null)} />
+                  <div className={styles.ad04Menu} role="menu" onKeyDown={(event) => { if (event.key === "Escape") setRowMenuId(null); }}>
+                    <button type="button" role="menuitem" onClick={() => { setRowMenuId(null); openEditProduct(product); }}><Pencil size={16} aria-hidden="true"/>Editar</button>
+                    <button type="button" role="menuitem" onClick={() => { setRowMenuId(null); toggleProduct(product); }} disabled={busy === `toggle-${product.id}`}>{product.disponivel ? <><Pause size={16} aria-hidden="true"/>Pausar</> : <><Play size={16} aria-hidden="true"/>Reativar</>}</button>
+                    <button type="button" role="menuitem" className={styles.r89SimilarAction} onClick={() => { setRowMenuId(null); openSimilarProduct(product); }} title="Usar como base: cria um rascunho semelhante, sem copiar preco ou promocao"><Copy size={16} aria-hidden="true"/>Usar como base</button>
+                  </div>
+                </>}
+              </div>
+            </li>;
+          })}
+        </ul>
+      </details>)}
+      {!filteredProducts.length && <div className={styles.empty}><strong>Nenhum produto encontrado</strong><span>Altere os filtros ou crie um novo produto.</span></div>}
+    </div>
+
+    </>}
+    {view === "categorias" && <>
+    <section className={styles.categoryPanel}>
+      <div className={styles.sectionBar}><div><span>CATEGORIAS</span><strong>{categories.length} cadastradas</strong><small className={styles.sectionHint}>Organize as seções exibidas no cardápio.</small></div><button onClick={() => setCategoryDraft({ id: "", label: "", mode: "create" })}>+ Nova categoria</button></div>
+      <div className={styles.categoryGrid}>{categories.map((category,index)=>{const count=productsInCategory(category.id).length;return <article key={category.id} className={styles.categoryCard} data-off={!category.active}><div className={styles.categoryMain}><div><strong>{category.label}</strong><span>{category.id} · {count} produto{count===1?"":"s"}</span></div><b>{category.active?"VISÍVEL":"OCULTA"}</b></div><div className={styles.categoryActions}><button disabled={index===0||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,-1)}>↑</button><button disabled={index===categories.length-1||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,1)}>↓</button><button onClick={()=>setCategoryDraft({id:category.id,label:category.label,mode:"edit"})}>Renomear</button><button onClick={()=>toggleCategory(category)} disabled={busy===`category-toggle-${category.id}`}>{category.active?"Ocultar":"Reativar"}</button><button className={styles.dangerAction} data-confirm={categoryDeleteConfirm===category.id} onClick={()=>removeCategory(category)} disabled={busy===`category-delete-${category.id}`}>{categoryDeleteConfirm===category.id?"Confirmar":"Excluir"}</button></div></article>})}</div>
+    </section>
+
+    </>}
+    {view === "adicionais" && <>
+    <section className={styles.addonsPanel}>
+      <div className={styles.sectionBar}><div><span>ADICIONAIS</span><strong>{allAddons.length} cadastrados</strong></div><button onClick={openCreateAddon}>+ Novo adicional</button></div>
+      <div className={styles.r91AddonTools} aria-label="Filtrar adicionais">
+        <label className={styles.r91AddonSearch}>Buscar adicional
+          <input type="search" value={addonSearch} onChange={(event) => setAddonSearch(event.target.value)} placeholder="Nome ou ID" autoComplete="off" />
+        </label>
+        <div className={styles.r292ChoiceField}><ChoicePicker label="Disponibilidade" value={addonFilter} onChange={setAddonFilter} options={[
+          {value:"all",label:"Todos"},{value:"active",label:"Disponíveis"},{value:"paused",label:"Pausados"}
+        ]}/></div>
+        <div className={styles.r292ChoiceField}><ChoicePicker label="Organizar adicionais" value={addonSort} onChange={setAddonSort} options={[
+          {value:"manual",label:"Ordem do catálogo"},{value:"name",label:"Nome (A–Z)"},
+          {value:"priceAsc",label:"Menor preço"},{value:"priceDesc",label:"Maior preço"}
+        ]}/></div>
+        <div className={styles.r91AddonToolbarFooter}><span>{filteredAddons.length} de {allAddons.length} adicionais</span>
+          {(addonSearch || addonFilter !== "all" || addonSort !== "manual") && <button type="button" onClick={() => { setAddonSearch(""); setAddonFilter("all"); setAddonSort("manual"); }}>Limpar filtros</button>}
+        </div>
+      </div>
+      {/* DFL-R94-MACRO-360 — qualidade de adicionais do catalogo. */}
+      <div className={styles.r94AddonContext} role="status"><strong>{filteredAddons.length} adicionais exibidos</strong><span>{allAddons.filter(item => item.disponivel === false).length} pausados · {allAddons.filter(item => !Number.isFinite(item.price) || item.price < 0).length} preços a revisar</span></div>
+      <div className={styles.addonGrid}>
+        {filteredAddons.map((addon) => <article key={addon.id} className={styles.addonCard} data-off={addon.disponivel === false}>
+          <button className={styles.addonEdit} onClick={() => openEditAddon(addon)}><div><span>{addon.name}</span><small>{addon.id}</small></div><b>{money(addon.price)}</b></button>
+          <button className={styles.addonToggle} onClick={() => toggleAddon(addon)} disabled={busy === `addon-toggle-${addon.id}`}>{addon.disponivel === false ? "Reativar" : "Pausar"}</button>
+        </article>)}
+      </div>
+      {!filteredAddons.length && <div className={styles.r91AddonEmpty}>Nenhum adicional corresponde aos filtros. <button type="button" onClick={() => { setAddonSearch(""); setAddonFilter("all"); setAddonSort("manual"); }}>Mostrar todos</button></div>}
+    </section>
+
+    </>}
+    {view === "ordem" && <CatalogOrganizerAdmin />}
+
     {/* DFL-R294-ADMIN-HIERARCHY: diagnosticos recolhidos sem eliminar ferramentas. */}
     <details className={styles.r294AdvancedTools}>
       <summary>
-        <span className={styles.r294AdvancedCopy}><strong>Ferramentas e diagnósticos</strong><small>Abertura, atalhos, auditorias e operações avançadas</small></span>
+        <span className={styles.r294AdvancedCopy}><Wrench size={18} aria-hidden="true" /><strong>Ferramentas do catálogo</strong><small>Abertura, atalhos, auditorias e operações avançadas</small></span>
         <span className={styles.r294AdvancedBadge}>{productsWithBundleIssues.size ? `${productsWithBundleIssues.size} combos a conferir` : "Revisão opcional"}</span>
         <ChevronDown size={18} aria-hidden="true" />
       </summary>
@@ -786,117 +922,6 @@ export function CatalogAdmin() {
     <CatalogLaunchCenter products={products} addons={allAddons} categories={categories} source={source} onEdit={openEditProduct} />
       </div>
     </details>
-    <div id="dfl-r89-catalog-workspace" className={styles.r89WorkspaceAnchor} />
-    <nav className={styles.viewTabs} aria-label="Seções do cardápio">
-      {([["produtos", "Produtos", products.length], ["categorias", "Categorias", categories.length], ["adicionais", "Adicionais", allAddons.length], ["ordem", "Ordem", null]] as Array<[CatalogView, string, number | null]>).map(([key, label, count]) => (
-        <button key={key} type="button" data-active={view === key} onClick={() => setView(key)}><span>{label}</span>{count !== null && <b>{count}</b>}</button>
-      ))}
-    </nav>
-    {view === "produtos" && <>
-    <section className={styles.catalogTools}>
-      <div className={styles.searchWrap}><Search size={17}/><div><span>BUSCAR</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, descrição ou ID" aria-label="Buscar produto no catálogo" autoComplete="off" /></div></div>
-      <ChoicePicker label="Categoria" value={categoryFilter} onChange={setCategoryFilter} options={[
-        { value: "all", label: "Todas" },
-        ...categoryOptions,
-      ]} />
-      <ChoicePicker label="Estado" value={availabilityFilter} onChange={setAvailabilityFilter} options={[
-        { value: "all", label: "Todos" },
-        { value: "active", label: "Disponíveis" },
-        { value: "paused", label: "Pausados" },
-      ]} />
-    </section>
-
-    <section className={styles.r89ReviewBar} aria-label="Revisão e ordenação de produtos">
-      <div className={styles.r89ReviewTitle}><strong>Revisão rápida</strong><span>{filteredProducts.length === products.length ? `${products.length} produtos` : `${filteredProducts.length} de ${products.length} produtos`}</span>{(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all") && <button type="button" className={styles.r89Clear} onClick={() => { setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); setReviewFilter("all"); }}>Limpar filtros</button>}</div>
-      <div className={styles.r89ReviewChips} role="group" aria-label="Filtrar pendências do produto">
-        <button type="button" data-active={reviewFilter === "all"} aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>Todos</button>
-        <button type="button" data-active={reviewFilter === "photo"} aria-pressed={reviewFilter === "photo"} onClick={() => { setReviewFilter("photo"); setOpenAllGroups(true); }}>Sem foto <b>{missingPhotos}</b></button>
-        <button type="button" data-active={reviewFilter === "description"} aria-pressed={reviewFilter === "description"} onClick={() => { setReviewFilter("description"); setOpenAllGroups(true); }}>Sem descrição <b>{missingDescriptions}</b></button>
-        <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Composição a revisar <b>{productsWithBundleIssues.size}</b></button>
-        <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
-      </div>
-      <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
-        {value:"manual",label:"Ordem do cardápio"},{value:"name",label:"Nome (A–Z)"},
-        {value:"priceAsc",label:"Menor preço"},{value:"priceDesc",label:"Maior preço"}
-      ]}/></div>
-      <button className={styles.r89Expand} type="button" onClick={() => setOpenAllGroups((value) => !value)} aria-pressed={openAllGroups}>{openAllGroups ? "Recolher tudo" : "Expandir tudo"}</button>
-    </section>
-
-    {pauseReview.length > 0 && (
-      <section className={styles.sectionBar} aria-label="Produtos para revisar após cancelamento">
-        <div><span>REVISÃO APÓS CANCELAMENTO</span><strong>{pauseReview.length} produto(s) selecionado(s)</strong><small>Confira cada item abaixo. Nenhum produto foi pausado automaticamente.</small>
-          <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>{pauseReview.map(item => <button key={item.id} type="button" onClick={() => {setSearch(item.id);setCategoryFilter("all");setAvailabilityFilter("all");}}>{item.name}</button>)}</div>
-        </div>
-        <button type="button" onClick={() => {setPauseReview([]);setSearch("");}}>Concluir revisão</button>
-      </section>
-    )}
-    {/* DFL-R94-MACRO-360 — orientacao contextual sem gravacao. */}
-    {filteredProducts.length === 0 && <div className={styles.r94CatalogContext} role="status">
-      <strong>{search.trim() ? "Busca no cardápio" : reviewFilter !== "all" ? "Revisão direcionada" : "Cardápio da loja"}</strong>
-      <span>Nenhum produto neste resultado.</span>
-      <button type="button" onClick={() => {setSearch("");setCategoryFilter("all");setAvailabilityFilter("all");setReviewFilter("all");}}>Mostrar todos</button>
-    </div>}
-    <div className={styles.productGroups}>
-      {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
-        <summary><div><span>CATEGORIA</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}</b><ChevronDown size={16}/></summary>
-        <div className={styles.products}>
-          {group.items.map((product) => <article className={styles.product} key={product.id} data-off={product.disponivel === false}>
-            <div className={styles.r276Thumb}><CatalogImage src={product.image} alt="" sizes="88px" quality={72} /></div>
-            <div className={styles.productInfo}>
-              <div className={styles.productTitle}><div><strong>{product.name}</strong><span>{product.id}</span></div><div className={styles.productBadges}>{product.isSuggestion && <b>Sugestão da casa</b>}{(product.promoPlacement === "home_showcase" || (product.promoPlacement == null && product.isSuggestion && typeof product.oldPrice === "number" && product.oldPrice > product.price)) && <b>Ofertas da Família</b>}</div></div>
-              <p>{product.description}</p>
-              <div className={styles.productBottom}><div className={styles.adminPrice}>{typeof product.oldPrice === "number" && product.oldPrice > product.price && <s aria-label="Preço anterior">{money(product.oldPrice)}</s>}<strong>{money(product.price)}</strong>{typeof product.oldPrice === "number" && product.oldPrice > product.price && <b>-{Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)}%</b>}</div><span data-active={product.disponivel}>{product.disponivel ? "Disponível" : "Pausado"}</span></div>
-            </div>
-            <div className={styles.actions}>
-              <button onClick={() => toggleProduct(product)} disabled={busy === `toggle-${product.id}`}>{product.disponivel ? <><Pause size={14}/>Pausar</> : <><Play size={14}/>Reativar</>}</button>
-              <button type="button" className={styles.r89SimilarAction} onClick={() => openSimilarProduct(product)} title="Usar como base: cria um rascunho semelhante, sem copiar preco ou promocao" aria-label="Usar como base">Como base</button>
-              <button className={styles.primary} onClick={() => openEditProduct(product)}><Pencil size={14}/>Editar</button>
-            </div>
-          </article>)}
-        </div>
-      </details>)}
-      {!filteredProducts.length && <div className={styles.empty}><strong>Nenhum produto encontrado</strong><span>Altere os filtros ou crie um novo produto.</span></div>}
-    </div>
-
-    </>}
-    {view === "categorias" && <>
-    <section className={styles.categoryPanel}>
-      <div className={styles.sectionBar}><div><span>CATEGORIAS</span><strong>{categories.length} cadastradas</strong><small className={styles.sectionHint}>Organize as seções exibidas no cardápio.</small></div><button onClick={() => setCategoryDraft({ id: "", label: "", mode: "create" })}>+ Nova categoria</button></div>
-      <div className={styles.categoryGrid}>{categories.map((category,index)=>{const count=productsInCategory(category.id).length;return <article key={category.id} className={styles.categoryCard} data-off={!category.active}><div className={styles.categoryMain}><div><strong>{category.label}</strong><span>{category.id} · {count} produto{count===1?"":"s"}</span></div><b>{category.active?"VISÍVEL":"OCULTA"}</b></div><div className={styles.categoryActions}><button disabled={index===0||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,-1)}>↑</button><button disabled={index===categories.length-1||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,1)}>↓</button><button onClick={()=>setCategoryDraft({id:category.id,label:category.label,mode:"edit"})}>Renomear</button><button onClick={()=>toggleCategory(category)} disabled={busy===`category-toggle-${category.id}`}>{category.active?"Ocultar":"Reativar"}</button><button className={styles.dangerAction} data-confirm={categoryDeleteConfirm===category.id} onClick={()=>removeCategory(category)} disabled={busy===`category-delete-${category.id}`}>{categoryDeleteConfirm===category.id?"Confirmar":"Excluir"}</button></div></article>})}</div>
-    </section>
-
-    </>}
-    {view === "adicionais" && <>
-    <section className={styles.addonsPanel}>
-      <div className={styles.sectionBar}><div><span>ADICIONAIS</span><strong>{allAddons.length} cadastrados</strong></div><button onClick={openCreateAddon}>+ Novo adicional</button></div>
-      <div className={styles.r91AddonTools} aria-label="Filtrar adicionais">
-        <label className={styles.r91AddonSearch}>Buscar adicional
-          <input type="search" value={addonSearch} onChange={(event) => setAddonSearch(event.target.value)} placeholder="Nome ou ID" autoComplete="off" />
-        </label>
-        <div className={styles.r292ChoiceField}><ChoicePicker label="Disponibilidade" value={addonFilter} onChange={setAddonFilter} options={[
-          {value:"all",label:"Todos"},{value:"active",label:"Disponíveis"},{value:"paused",label:"Pausados"}
-        ]}/></div>
-        <div className={styles.r292ChoiceField}><ChoicePicker label="Organizar adicionais" value={addonSort} onChange={setAddonSort} options={[
-          {value:"manual",label:"Ordem do catálogo"},{value:"name",label:"Nome (A–Z)"},
-          {value:"priceAsc",label:"Menor preço"},{value:"priceDesc",label:"Maior preço"}
-        ]}/></div>
-        <div className={styles.r91AddonToolbarFooter}><span>{filteredAddons.length} de {allAddons.length} adicionais</span>
-          {(addonSearch || addonFilter !== "all" || addonSort !== "manual") && <button type="button" onClick={() => { setAddonSearch(""); setAddonFilter("all"); setAddonSort("manual"); }}>Limpar filtros</button>}
-        </div>
-      </div>
-      {/* DFL-R94-MACRO-360 — qualidade de adicionais do catalogo. */}
-      <div className={styles.r94AddonContext} role="status"><strong>{filteredAddons.length} adicionais exibidos</strong><span>{allAddons.filter(item => item.disponivel === false).length} pausados · {allAddons.filter(item => !Number.isFinite(item.price) || item.price < 0).length} preços a revisar</span></div>
-      <div className={styles.addonGrid}>
-        {filteredAddons.map((addon) => <article key={addon.id} className={styles.addonCard} data-off={addon.disponivel === false}>
-          <button className={styles.addonEdit} onClick={() => openEditAddon(addon)}><div><span>{addon.name}</span><small>{addon.id}</small></div><b>{money(addon.price)}</b></button>
-          <button className={styles.addonToggle} onClick={() => toggleAddon(addon)} disabled={busy === `addon-toggle-${addon.id}`}>{addon.disponivel === false ? "Reativar" : "Pausar"}</button>
-        </article>)}
-      </div>
-      {!filteredAddons.length && <div className={styles.r91AddonEmpty}>Nenhum adicional corresponde aos filtros. <button type="button" onClick={() => { setAddonSearch(""); setAddonFilter("all"); setAddonSort("manual"); }}>Mostrar todos</button></div>}
-    </section>
-
-    </>}
-    {view === "ordem" && <CatalogOrganizerAdmin />}
 
     {categoryDraft && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryDraft(null); }}>
       <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "NOVA CATEGORIA" : "EDITAR CATEGORIA"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>ID permanente</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
