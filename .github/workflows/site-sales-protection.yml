@@ -155,6 +155,8 @@ jobs:
         run: node scripts/test-admin-ux03-alvos-e-largura.cjs
       - name: PUSH - Aviso de entrega abre o pedido certo
         run: node scripts/test-customer-push-delivery-destino.cjs
+      - name: DC10 - Vitrine sem preco antigo antes do cardapio real
+        run: node scripts/test-site-dc10-vitrine-sem-preco-antigo.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos
