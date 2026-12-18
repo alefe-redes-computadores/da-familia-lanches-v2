@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ClipboardList,
   Gift,
+  Settings,
   History,
   Images,
   Megaphone,
@@ -80,7 +81,7 @@ const ADMINS = [
   "viniciusrdefreitas@gmail.com",
 ];
 
-type Tab = "diretorio" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao";
+type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao";
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
 const normalizeSearch = (value: unknown) =>
@@ -142,7 +143,6 @@ function AdminPageContent() {
   } = useAdminOrders(currentUser, ADMINS);
   const ordersReady = !loading && activeConfirmed;
   const [tab, setTab] = useState<Tab>("cozinha");
-  const [managementToolsOpen, setManagementToolsOpen] = useState(false);
   useEffect(() => {
     if (!authLoading && typeof performance !== "undefined" && !performance.getEntriesByName("dfl-admin-auth-ready", "mark").length) {
       performance.mark("dfl-admin-auth-ready");
@@ -163,6 +163,8 @@ function AdminPageContent() {
   const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
   const [storeQuickOpen, setStoreQuickOpen] = useState(false);
+  const [density, setDensity] = useState<"compact" | "comfortable">("comfortable");
+  useEffect(() => { try { if (localStorage.getItem("dfl-admin-density-v1") === "compact") setDensity("compact"); } catch { /* opcional */ } }, []);
   const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("todos");
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [stageFocus, setStageFocus] = useState<StageFocus>("all");
@@ -642,7 +644,7 @@ function AdminPageContent() {
               : "Atendimento em andamento",
         }
       : { label: "Fechada", tone: "closed", detail: storeDetail };
-  const managementActive = ["diretorio","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao"].includes(tab);
+  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao"].includes(tab);
   const activeOrders = counts.cozinha + counts.agendados + counts.expedicao;
 
   const queueContext = (() => {
@@ -754,7 +756,7 @@ function AdminPageContent() {
             <span className={styles.railIcon}><AdminIcon name="history" /></span>
             <span>Histórico</span>
           </button>
-          <button type="button" data-active={managementActive && tab !== "gestao"} onClick={() => { setTab("diretorio"); setAttentionOnly(false); setManagementToolsOpen(false); }}>
+          <button type="button" data-active={managementActive && tab !== "gestao"} onClick={() => { setTab("diretorio"); setAttentionOnly(false); }}>
             <span className={styles.railIcon}><AdminIcon name="management" /></span>
             <span>Gestão</span>
           </button>
@@ -777,7 +779,7 @@ function AdminPageContent() {
         </button>
       </aside>
 
-      <div className={styles.workspace} data-mode={isOrderTab ? "operation" : "management"} data-r37-stage={tab}>
+      <div className={styles.workspace} data-mode={isOrderTab ? "operation" : "management"} data-r37-stage={tab} data-density={density}>
         {alarmeAtivo && (
           <button className={styles.alarm} onClick={pararAlarme}>
             NOVO PEDIDO <span>toque para silenciar</span>
@@ -1031,7 +1033,7 @@ function AdminPageContent() {
               type="button"
               data-active={managementActive}
               onClick={() => {
-                setTab("diretorio"); setAttentionOnly(false); setManagementToolsOpen(false);
+                setTab("diretorio"); setAttentionOnly(false);
                 window.requestAnimationFrame(() =>
                   document.getElementById("admin-management")?.scrollIntoView({ behavior: "smooth", block: "nearest" })
                 );
@@ -1062,42 +1064,16 @@ function AdminPageContent() {
 
         {managementActive && tab !== "diretorio" && (
           <section id="admin-management" className={styles.r64ManagementSwitch} aria-label="Gestão da loja">
-            <button type="button" className={styles.directoryBack} onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); setManagementToolsOpen(false); }}>
+            <button type="button" className={styles.directoryBack} onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); }}>
               <ArrowLeft size={16} aria-hidden="true" />
               <span>Gestão</span>
             </button>
             <div className={styles.r64ManagementCurrent}>
               <div className={styles.r64ManagementTitle}>
                 <span>GESTÃO DA LOJA</span>
-                <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "gestao" ? "Saúde da operação" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
+                <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
               </div>
-              <button type="button" className={styles.r64ManagementToggle}
-                aria-expanded={managementToolsOpen} aria-controls={managementToolsOpen ? "r64-management-tools" : undefined}
-                onClick={() => { haptic("step"); setManagementToolsOpen((value) => !value); }}>
-                <SlidersHorizontal size={16} aria-hidden="true" />
-                <span>{managementToolsOpen ? "Fechar menu" : "Trocar ferramenta"}</span>
-              </button>
             </div>
-            {managementToolsOpen && (
-              <nav id="r64-management-tools" className={styles.r64ManagementTools} aria-label="Escolha uma ferramenta da loja">
-                {tabItems.filter(([key]) => ["operacao", "catalogo", "agendamentos", "frete", "cupons", "campanhas", "midia", "fidelidade", "mensageria", "gestao", "cancelados"].includes(key)).map(([key,label]) => (
-                  <button key={key} type="button" data-active={tab === key} aria-current={tab === key ? "page" : undefined}
-                    onClick={() => {
-                      haptic("step"); setTab(key); setAttentionOnly(false); setManagementToolsOpen(false);
-                      window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
-                    }}>
-                    <AdminIcon name={key === "operacao" ? "store" : key === "agendamentos" ? "calendar" : key === "frete" ? "dispatch" : key === "gestao" ? "management" : key === "cancelados" ? "history" : key === "mensageria" ? "bell" : "orders"} />
-                    <span>{key === "operacao" ? "Loja" : key === "frete" ? "Entrega" : key === "gestao" ? "Saúde" : label}</span>
-                    {key === "cancelados" && counts.cancelados > 0 && <small>{counts.cancelados}</small>}
-                  </button>
-                ))}
-                <button type="button" className={styles.r64Notifications} onClick={() => { haptic("step"); setNotificationCenterOpen(true); setManagementToolsOpen(false); }}>
-                  <AdminIcon name="bell" />
-                  <span>Notificações</span>
-                  {counts.attention > 0 && <small>{counts.attention}</small>}
-                </button>
-              </nav>
-            )}
           </section>
         )}
 
@@ -1107,48 +1083,66 @@ function AdminPageContent() {
               <h2>Gestão</h2>
               <p>Administre sua operação</p>
             </div>
+            <button type="button" className={styles.directoryStore} data-tone={storeState.tone} onClick={() => { haptic("step"); setStoreQuickOpen(true); }} aria-label={`Loja ${storeState.label}. ${storeState.detail}. Abrir controle rápido da loja`}>
+              <i aria-hidden="true" />
+              <span><strong>Loja {storeState.label.toLowerCase()}</strong><small>{storeState.detail}</small></span>
+              <ChevronRight size={18} aria-hidden="true" className={styles.directoryArrow} />
+            </button>
             {([
-              ["COMERCIAL", [
-                ["catalogo", "Cardápio", BookOpen, null],
-                ["campanhas", "Campanhas", Megaphone, null],
-                ["cupons", "Cupons", Ticket, null],
-                ["fidelidade", "Fidelidade", Gift, null],
+              ["Comercial", [
+                ["catalogo", "Cardápio", BookOpen, null, "Produtos, categorias e adicionais"],
+                ["campanhas", "Campanhas", Megaphone, null, "Banners e datas especiais"],
+                ["cupons", "Cupons", Ticket, null, "Descontos e ofertas"],
+                ["fidelidade", "Fidelidade", Gift, null, "Benefícios e relacionamento"],
               ]],
-              ["OPERAÇÃO", [
-                ["operacao", "Loja e horários", Store, null],
-                ["agendamentos", "Agendamentos", CalendarClock, null],
-                ["frete", "Entregas", Truck, null],
-                ["gestao", "Relatórios", TrendingUp, null],
-                ["gestao", "Saúde da operação", Activity, null],
-                ["cancelados", "Pedidos cancelados", XCircle, counts.cancelados],
+              ["Operação", [
+                ["operacao", "Loja e horários", Store, null, "Agenda e funcionamento"],
+                ["frete", "Entregas", Truck, null, "Taxas e regras de entrega"],
+                ["mensageria", "Mensageria", MessageCircle, null, "Comunicação com clientes"],
+                ["gestao", "Relatórios", TrendingUp, null, "Vendas, pagamentos e produtos"],
+                ["agendamentos", "Agendamentos", CalendarClock, null, "Pedidos futuros e horários"],
+                ["cancelados", "Cancelados", XCircle, counts.cancelados, "Pedidos cancelados carregados"],
               ]],
-              ["RECURSOS", [
-                ["midia", "Central de mídia", Images, null],
-                ["mensageria", "Mensageria", MessageCircle, null],
-                ["notificacoes", "Notificações", Bell, counts.attention],
+              ["Recursos e suporte", [
+                ["midia", "Central de mídia", Images, null, "Imagens e materiais"],
+                ["gestao", "Saúde da operação", Activity, null, "Diagnóstico e integrações"],
+                ["notificacoes", "Notificações", Bell, counts.attention, "Avisos de pedidos e da loja"],
+                ["preferencias", "Preferências", Settings, null, "Densidade e aparência do painel"],
               ]],
-            ] as Array<[string, Array<[string, string, typeof Bell, number | null]>]>).map(([group, items]) => (
+            ] as Array<[string, Array<[string, string, typeof Bell, number | null, string]>]>).map(([group, items]) => (
               <div key={group} className={styles.directoryGroup} role="group" aria-label={group}>
                 <h3>{group}</h3>
-                <ul>
-                  {items.map(([key, label, Icon, badge]) => (
+                <ul className={styles.directoryGrid}>
+                  {items.map(([key, label, Icon, badge, hint]) => (
                     <li key={`${key}-${label}`}>
-                      <button type="button" onClick={() => {
+                      <button type="button" title={hint} onClick={() => {
                         haptic("step"); setAttentionOnly(false);
                         if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
                         setTab(key as Tab);
                         window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
                       }}>
                         <Icon size={20} aria-hidden="true" />
-                        <span>{label}</span>
+                        <span className={styles.directoryText}><strong>{label}</strong></span>
                         {badge != null && badge > 0 && <small>{badge}</small>}
-                        <ChevronRight size={18} aria-hidden="true" className={styles.directoryArrow} />
                       </button>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
+          </section>
+        ) : tab === "preferencias" ? (
+          <section className={styles.management}>
+            <div className={styles.prefsCard}>
+              <h2>Densidade do painel</h2>
+              <p>Compacto mostra mais itens por tela. Confortável deixa as listas mais espaçadas.</p>
+              <div className={styles.prefsSegment} role="radiogroup" aria-label="Densidade do painel">
+                {([["compact", "Compacto"], ["comfortable", "Confortável"]] as const).map(([value, label]) => (
+                  <button key={value} type="button" role="radio" aria-checked={density === value} data-active={density === value} onClick={() => { haptic("step"); setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }}>{label}</button>
+                ))}
+              </div>
+              <small>Fica salvo só neste aparelho.</small>
+            </div>
           </section>
         ) : tab === "catalogo" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>CATÁLOGO</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
