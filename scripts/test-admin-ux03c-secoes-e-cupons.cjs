@@ -34,3 +34,7 @@ const h=fs.readFileSync("src/components/admin/OperationHealthAdmin.module.css","
 a(/UX03i[\s\S]*\.root>\.integration\{order:1/.test(h),"saúde: botão Verificar logo no topo");
 a(/UX03i[\s\S]*\.root>\.fold>summary small\{display:block/.test(h),"saúde: linhas recolhíveis com título e descrição");
 console.log("test-admin-ux03i: 2 contratos OK");
+const n2=fs.readFileSync("src/components/admin/AdminNotificationCenter.tsx","utf8"),n2c=fs.readFileSync("src/components/admin/AdminNotificationCenter.module.css","utf8");
+a(/noticeIcon/.test(n2)&&/noticeChevron/.test(n2)&&/notice\.onOpenOrder|onOpenOrder\?\.\(notice\.orderId/.test(n2),"avisos: ícone, seta e abrir o pedido ao tocar");
+a(/UX03j[\s\S]*grid-template-columns:44px minmax\(0,1fr\) 20px/.test(n2c),"avisos: três colunas (ícone, texto, seta)");
+console.log("test-admin-ux03j: 2 contratos OK");

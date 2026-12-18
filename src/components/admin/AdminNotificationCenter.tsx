@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BellRing, PackageCheck, Volume2, Moon, EyeOff, RefreshCw, Send, ShieldCheck, Smartphone, Radio, X } from "lucide-react";
+import { BellRing, CalendarClock, ChevronRight, CircleAlert, Clock3, ShoppingBag, PackageCheck, Volume2, Moon, EyeOff, RefreshCw, Send, ShieldCheck, Smartphone, Radio, X } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import {
   DEFAULT_ADMIN_NOTIFICATION_PREFS,
@@ -256,7 +256,7 @@ export function AdminNotificationCenter({
             ? <p className={styles.noticeEmpty}>{allNotices.length === 0 ? "Nenhum aviso agora. Nenhum pedido está esperando ação." : "Nenhum aviso neste filtro."}</p>
             : <ul className={styles.noticeItems}>{notices.map((notice) => <li key={notice.key}>
                 <button type="button" data-kind={notice.kind} disabled={!onOpenOrder} onClick={() => { haptic("step"); onClose(); onOpenOrder?.(notice.orderId, notice.tab); }}>
-                  <em>{NOTICE_KIND_LABEL[notice.kind]}</em><strong>{notice.title}</strong><span>{notice.detail}</span><small>{notice.when}</small>
+                  <span className={styles.noticeIcon} aria-hidden="true">{notice.kind === "atrasado" ? <CircleAlert size={22}/> : notice.kind === "agendado" ? <CalendarClock size={22}/> : notice.kind === "atencao" ? <Clock3 size={22}/> : <ShoppingBag size={22}/>}</span><span className={styles.noticeBody}><em>{NOTICE_KIND_LABEL[notice.kind]}</em><strong>{notice.title}</strong><span>{notice.detail}</span><small>{notice.when}</small></span><ChevronRight className={styles.noticeChevron} size={20} aria-hidden="true"/>
                 </button></li>)}</ul>}
           {allNotices.length > MAX_NOTICES && noticeFilter === "todos" && <small className={styles.noticeMore}>Mostrando os {MAX_NOTICES} mais urgentes de {allNotices.length}.</small>}
         </section>

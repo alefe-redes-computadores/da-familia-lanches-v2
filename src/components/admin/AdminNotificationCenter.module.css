@@ -73,3 +73,17 @@
 .sheet .diagTitle button,.sheet .testButton,.sheet .footer button,.sheet .updateCenterLink{min-height:44px}
 .sheet .diagnostic{min-width:0}.sheet .diagnostic>span:last-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:355px){.sheet .diagGrid{grid-template-columns:1fr}}
+
+/* UX03j — avisos como no desenho 21: ícone, texto e seta */
+.noticeItems button{grid-template-columns:44px minmax(0,1fr) 20px;gap:12px;padding:12px}
+.noticeItems .noticeIcon{grid-column:1;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.06);color:#f5c542}
+.noticeItems button[data-kind="atrasado"] .noticeIcon{color:#f0848f}
+.noticeItems button[data-kind="agendado"] .noticeIcon{color:#c3a6f2}
+.noticeItems button[data-kind="novo"] .noticeIcon{color:#8be3b0}
+.noticeItems .noticeBody{grid-column:2;display:grid;gap:2px;min-width:0}
+.noticeItems .noticeBody em{grid-column:auto}
+.noticeItems .noticeBody>span{grid-column:auto}
+.noticeItems .noticeBody small{font-size:12px;color:#9fb0ba}
+.noticeItems .noticeChevron{grid-column:3;color:#9aa4b0}
+.noticeItems .noticeBody{grid-template-columns:minmax(0,1fr)}
+.noticeItems .noticeBody>*{grid-column:1;grid-row:auto;justify-self:start;text-align:left}
