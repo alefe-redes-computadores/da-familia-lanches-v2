@@ -68,3 +68,20 @@ export const commercialLinkPath = (code: string) => `/p/${code}`;
 
 // Origem guardada no aparelho (so rotulo comercial, nada pessoal). Nunca e autoridade de preco ou desconto.
 export const ORIGIN_STORAGE_KEY = "dfl-origin-v1";
+
+// Datas do painel (dia do calendario, horario de Brasilia, sem horario de verao desde 2019).
+// "Ate o dia X" vale o dia X inteiro: o fim e a meia-noite do dia seguinte.
+const BR_OFFSET = "-03:00";
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const dayToStartISO = (day: string) => DAY.test(day) ? new Date(`${day}T00:00:00${BR_OFFSET}`).toISOString() : undefined;
+export const dayToEndISO = (day: string) => DAY.test(day) ? new Date(Date.parse(`${day}T00:00:00${BR_OFFSET}`) + 86400000).toISOString() : undefined;
+const brDay = (ms: number) => new Date(ms - 3 * 3600000).toISOString().slice(0, 10);
+export const startISOToDay = (iso?: string) => iso ? brDay(Date.parse(iso)) : "";
+export const endISOToDay = (iso?: string) => iso ? brDay(Date.parse(iso) - 60000) : "";
+
+export const COMMERCIAL_LINK_STATE_LABEL: Record<CommercialLinkState, string> = {
+  active: "No ar", paused: "Pausado", scheduled: "Agendado", expired: "Encerrado",
+};
+
+export const slugifyLinkCode = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
