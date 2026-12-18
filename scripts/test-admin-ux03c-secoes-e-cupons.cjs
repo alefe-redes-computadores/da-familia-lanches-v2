@@ -15,3 +15,6 @@ a(/couponIcon/.test(t)&&/couponValue/.test(t)&&/couponInfo/.test(t),"cupom compa
 a(/aria-label=\{`Mais opções de \$\{coupon\.code\}`\}/.test(t),"menu de cada cupom continua acessível");
 a(/UX03d[\s\S]*grid-template-columns:48px minmax\(0,1fr\) auto 44px/.test(c),"linha compacta do cupom");
 console.log("test-admin-ux03d: 3 contratos OK");
+a(/UX03e[\s\S]*summary>div>strong\{order:1/.test(f),"título em cima e descrição curta embaixo (desenho Loja e horários)");
+a(/UX03e[\s\S]*details\[data-dfl-fold\]\{border-radius:18px/.test(f),"seção em cartão arredondado");
+console.log("test-admin-ux03e: 2 contratos OK");
