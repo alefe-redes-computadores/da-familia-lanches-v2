@@ -142,7 +142,7 @@ export function DeliveryRatesAdmin() {
 
   return <section className={styles.card}>
     <div className={styles.head}>
-      <div><span>TAXAS DE ENTREGA</span><strong>Bairros e valores</strong><p>Edite apenas o que precisar. Valores são formatados em real.</p></div>
+      <div><span>TAXAS DE ENTREGA</span><strong>Bairros e valores</strong><p>Toque em um bairro para editar.</p></div>
       <b>{rates.length} bairros</b>
     </div>
 
@@ -153,7 +153,7 @@ export function DeliveryRatesAdmin() {
         <small>Taxa padrão quando o bairro não for localizado.</small>
       </label>
       <div className={styles.health} data-warning={invalidCount > 0}>
-        <span>Qualidade</span><strong>{invalidCount ? `${invalidCount} para revisar` : "Tabela saudável"}</strong><small>{invalidCount ? "Corrija antes de publicar." : "Nenhum problema encontrado."}</small>
+        <span>Taxas zeradas</span><strong>{rates.filter((item) => parseMoney(item.taxa) === 0).length}</strong><small>{invalidCount ? `${invalidCount} para revisar antes de publicar` : "Nenhum problema encontrado."}</small>
       </div>
     </div>
 
@@ -162,7 +162,6 @@ export function DeliveryRatesAdmin() {
       <span><strong>{sorted.length}</strong> no filtro atual</span>
       <span data-warning={invalidCount > 0}><strong>{invalidCount}</strong> para revisar</span>
     </div>}
-    {!loading && rates.some((rate) => parseMoney(rate.taxa) === 0) && <div className={styles.r97RateReview} role="status"><strong>Confira taxas zeradas</strong><span>{rates.filter((rate) => parseMoney(rate.taxa) === 0).length} bairro(s) com valor R$ 0,00. Pode ser intencional; confira antes de publicar.</span><button type="button" onClick={() => { setSearch(""); setSearchOpen(true); setShowAllRates(true); }}>Revisar bairros</button></div>}
     {/* DFL-R98-MACRO-FINAL: filtro direto para bairros zerados. */}
     {!loading && <div className={styles.r98RateFilters} role="group" aria-label="Revisar taxas">
       <button type="button" aria-pressed={!onlyZeroRates} data-active={!onlyZeroRates} onClick={() => { setOnlyZeroRates(false); setShowAllRates(false); }}>Todos os bairros</button>
