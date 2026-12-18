@@ -7,13 +7,13 @@ let n = 0;
 const ok = (v, l) => { assert.ok(v, "AD14 " + l); n++; console.log("OK:", l); };
 
 ok(/type Tab = "diretorio"/.test(page), "existe a tela de diretório");
-for (const g of ["COMERCIAL", "OPERAÇÃO", "RECURSOS"]) ok(page.includes(`["${g}", [`), "grupo " + g);
+for (const g of ["Comercial", "Operação", "Recursos e suporte"]) ok(page.includes(`["${g}", [`), "grupo " + g);
 // Toda ferramenta que existia continua alcançável pelo diretório.
 for (const [key, label] of [
   ["catalogo", "Cardápio"], ["campanhas", "Campanhas"], ["cupons", "Cupons"], ["fidelidade", "Fidelidade"],
   ["operacao", "Loja e horários"], ["agendamentos", "Agendamentos"], ["frete", "Entregas"],
-  ["gestao", "Relatórios"], ["gestao", "Saúde da operação"], ["cancelados", "Pedidos cancelados"],
-  ["midia", "Central de mídia"], ["mensageria", "Mensageria"], ["notificacoes", "Notificações"],
+  ["gestao", "Relatórios"], ["gestao", "Saúde da operação"], ["cancelados", "Cancelados"],
+  ["midia", "Central de mídia"], ["mensageria", "Mensageria"], ["notificacoes", "Notificações"], ["preferencias", "Preferências"],
 ]) ok(page.includes(`["${key}", "${label}",`), `item ${label}`);
 ok(page.includes('setTab("diretorio")'), "botão Gestão abre o diretório");
 ok(!/data-active=\{managementActive && tab !== "gestao"\} onClick=\{\(\) => \{ setTab\("operacao"\)/.test(page), "menu lateral não pula direto para Loja");
@@ -27,4 +27,6 @@ ok(page.includes("className={styles.directoryStore}") && page.includes("setStore
 ok(!page.includes("Trocar ferramenta") && !page.includes("managementToolsOpen"), "botão Trocar ferramenta removido");
 for (const hint of ["Agenda e funcionamento", "Comunicação com clientes", "Descontos e ofertas", "Imagens e materiais", "Diagnóstico e integrações"]) ok(page.includes(hint), "subtítulo: " + hint);
 ok(css.includes(".directoryText small{") , "estilo do subtítulo");
+ok(css.includes("directoryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"), "grade de 2 colunas (DV01)");
+ok(page.includes('dfl-admin-density-v1') && page.includes('data-density={density}') && page.includes('role="radiogroup"'), "preferência de densidade Compacto/Confortável");
 console.log("AD14 OK", n);

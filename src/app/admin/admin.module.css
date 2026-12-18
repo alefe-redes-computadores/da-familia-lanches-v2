@@ -2936,3 +2936,20 @@
 .workspace[data-r37-stage] .directoryStore strong{font-size:15px;font-weight:600}
 .workspace[data-r37-stage] .directoryStore small{font-size:13px;color:#a1acb8}
 .workspace[data-r37-stage] .directoryStore:focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
+
+/* DFL ADMIN DV01 — Gestão em grade de 2 colunas + Preferências (densidade). */
+.workspace[data-r37-stage] .directoryGroup ul.directoryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:transparent;border-radius:0;overflow:visible}
+.workspace[data-r37-stage] .directoryGroup ul.directoryGrid li+li{border-top:0}
+.workspace[data-r37-stage] .directoryGroup ul.directoryGrid li{border-radius:14px;background:#141b23;overflow:hidden}
+.workspace[data-r37-stage] .directoryGroup ul.directoryGrid button{min-height:52px;gap:10px;padding:8px 12px}
+.workspace[data-r37-stage] .directoryGroup h3{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:#a1acb8}
+.workspace[data-r37-stage] .prefsCard{display:grid;gap:10px;padding:16px;border-radius:14px;background:#141b23}
+.workspace[data-r37-stage] .prefsCard h2{margin:0;font-size:18px;color:#f3f5f6}
+.workspace[data-r37-stage] .prefsCard p{margin:0;font-size:14px;color:#a1acb8}
+.workspace[data-r37-stage] .prefsCard small{font-size:12px;color:#a1acb8}
+.workspace[data-r37-stage] .prefsSegment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#0f151b}
+.workspace[data-r37-stage] .prefsSegment button{min-height:46px;border:0;border-radius:9px;background:transparent;color:#d7dde3;font:inherit;font-size:15px;cursor:pointer}
+.workspace[data-r37-stage] .prefsSegment button[data-active=true]{background:rgba(245,197,66,.14);color:#f5c542}
+.workspace[data-r37-stage] .prefsSegment button:focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
+.workspace[data-density=compact] .directoryGroup ul.directoryGrid button{min-height:44px}
+@media(max-width:340px){.workspace[data-r37-stage] .directoryGroup ul.directoryGrid{grid-template-columns:minmax(0,1fr)}}
