@@ -33,8 +33,10 @@ function seenReminders(): Record<string, number> {
 }
 
 /** R21: apenas alertas locais enquanto o Admin estiver aberto. Zero leituras ou escritas remotas. */
-export function ScheduledReminderSettings({ orders, onOpenSchedules }: {
+export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow = false }: {
   orders: ScheduleOrder[];
+  /** Sem agendamentos, o painel só aparece onde faz sentido (aba Agendados). Os avisos continuam ativos. */
+  alwaysShow?: boolean;
   onOpenSchedules: () => void;
 }) {
   const { show } = useAdminFeedback();
@@ -84,6 +86,7 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules }: {
   }, [ready, nowMs, orders, settings, show, onOpenSchedules]);
 
   const pending = orders.filter(o => String(o.status) === "Agendado").length;
+  if (pending === 0 && !alwaysShow) return null;
   return (
     <details className={styles.panel} data-pending={pending > 0}>
       <summary><span className={styles.heading}><CalendarClock size={18} aria-hidden="true"/><strong>Lembretes de agendamentos</strong></span><small>{pending} agendado(s) · {settings.enabled ? `${settings.minutes} min antes` : "desativado"}</small></summary>

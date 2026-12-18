@@ -662,7 +662,7 @@ function AdminPageContent() {
         title: "Cozinha",
         detail: counts.cozinha > 0
           ? `${counts.pendentes} novo(s) · ${counts.producao} em preparo`
-          : "Fila limpa. Novos pedidos aparecem aqui em tempo real.",
+          : "",
       };
     }
 
@@ -876,9 +876,7 @@ function AdminPageContent() {
             <small>
               {counts.attention > 0 && priorityOrder
                 ? `${String(priorityOrder.userName || priorityOrder.nomeCliente || priorityOrder.customerName || "Pedido")} · ${ageLabel(priorityOrder)}`
-                : storeStatus.isOpen
-                  ? storeState.detail
-                  : `Loja ${storeState.label.toLowerCase()} · ${storeState.detail}`}
+                : storeState.detail}
             </small>
 
             <button
@@ -922,7 +920,7 @@ function AdminPageContent() {
         </section>
 
         {/* R21: painel montado em todas as abas para nao perder os avisos internos. */}
-        <ScheduledReminderSettings orders={operationalPedidos} onOpenSchedules={() => {
+        <ScheduledReminderSettings alwaysShow={tab === "agendados"} orders={operationalPedidos} onOpenSchedules={() => {
           setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setSelectedOrderId(null);
         }} />
         {overdueScheduledCount > 0 && (
@@ -1189,7 +1187,7 @@ function AdminPageContent() {
               <div>
                 <span>{queueContext.eyebrow}</span>
                 <h2>{queueContext.title}</h2>
-                <p>{queueContext.detail}</p>
+                {queueContext.detail && <p>{queueContext.detail}</p>}
               </div>
               <b className={(tab === "concluidos" || tab === "cancelados") ? styles.historyCount : undefined}>{filtered.length}{(tab === "concluidos" || tab === "cancelados") ? <span>pedidos</span> : null}</b>
             </div>
