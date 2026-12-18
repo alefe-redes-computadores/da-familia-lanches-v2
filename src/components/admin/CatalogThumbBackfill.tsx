@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { auth } from "@/lib/firebase";
-import { mutateCatalog } from "@/lib/adminCatalogClient";
+import { CatalogMutationError, mutateCatalog } from "@/lib/adminCatalogClient";
 import { prepareCatalogThumb } from "@/lib/catalogImageClient";
 import { thumbBackfillCandidates, thumbBackfillSource } from "@/lib/catalogThumbBackfill";
 
@@ -19,6 +19,8 @@ export function CatalogThumbBackfill({ products, source }: Props) {
   const [busy, setBusy] = useState<"" | "prepare" | "save">("");
   const [progress, setProgress] = useState("");
   const [feedback, setFeedback] = useState("");
+  // Produtos cuja miniatura ja foi gravada nesta tela: uma repeticao apos falha pula esses e continua nos faltantes.
+  const savedIds = useRef<Set<string>>(new Set());
   if (source !== "hybrid" || (!candidates.length && !previews.length && !feedback)) return null;
 
   const release = (list: Preview[]) => list.forEach(item => URL.revokeObjectURL(item.url));
@@ -47,14 +49,16 @@ export function CatalogThumbBackfill({ products, source }: Props) {
   const save = async () => {
     if (!previews.length) return;
     setBusy("save"); setFeedback("");
-    let done = 0;
+    let done = 0, skipped = 0;
     try {
       await auth.authStateReady();
       const user = auth.currentUser;
       if (!user) throw new Error("Sua sessão expirou. Entre novamente no Admin.");
       const token = await user.getIdToken();
-      for (const item of previews) {
-        setProgress(`Gravando ${done + 1} de ${previews.length}: ${item.name}`);
+      const pending = previews.filter(item => !savedIds.current.has(item.id));
+      skipped = previews.length - pending.length;
+      for (const item of pending) {
+        setProgress(`Gravando ${done + 1} de ${pending.length}: ${item.name}`);
         const form = new FormData();
         form.set("file", item.file);
         form.set("productId", item.id);
@@ -62,13 +66,24 @@ export function CatalogThumbBackfill({ products, source }: Props) {
         const response = await fetch("/api/admin/catalog-image", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
         const payload = await response.json().catch(() => null) as { ok?: boolean; path?: string } | null;
         if (!response.ok || !payload?.ok || !payload.path) throw new Error(`Falha ao enviar a miniatura de ${item.name}.`);
-        await mutateCatalog({ action: "setThumbImage", id: item.id, data: { image: item.image, thumbImage: payload.path } });
+        try {
+          await mutateCatalog({ action: "setThumbImage", id: item.id, data: { image: item.image, thumbImage: payload.path } });
+        } catch (error) {
+          // O servidor recusa quando o produto ja tem miniatura (gravada antes de uma interrupcao) ou a foto mudou: nada foi alterado, segue para o proximo.
+          if (error instanceof CatalogMutationError && error.code === "THUMB_STALE") { savedIds.current.add(item.id); skipped += 1; continue; }
+          throw error;
+        }
+        savedIds.current.add(item.id);
         done += 1;
       }
-      release(previews); setPreviews([]);
-      setFeedback(`${done} miniaturas gravadas. Os cards pequenos já usam a versão leve.`);
+      release(previews); setPreviews([]); savedIds.current.clear();
+      setFeedback(`${done} miniaturas gravadas${skipped ? ` (${skipped} já estavam prontas ou mudaram e foram ignoradas)` : ""}. Os cards pequenos já usam a versão leve.`);
     } catch (error) {
-      setFeedback(`${done} gravadas antes da falha. ${error instanceof Error ? error.message : "Não foi possível gravar."} Pode repetir: só faltantes são processados.`);
+      // Mostra so o que falta gravar; as ja gravadas saem da lista.
+      const remaining = previews.filter(item => !savedIds.current.has(item.id));
+      release(previews.filter(item => savedIds.current.has(item.id)));
+      setPreviews(remaining);
+      setFeedback(`${done} gravadas antes da falha. ${error instanceof Error ? error.message : "Não foi possível gravar."} Restam ${remaining.length}: toque em Gravar de novo para continuar.`);
     } finally { setBusy(""); setProgress(""); }
   };
 

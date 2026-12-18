@@ -102,4 +102,7 @@ ok(!/\.set\(/.test(action), 'setThumbImage nunca usa set (nao cria nem sobrescre
 const bfui = fs.readFileSync('src/components/admin/CatalogThumbBackfill.tsx', 'utf8');
 ok(bfui.indexOf('prepareCatalogThumb') < bfui.indexOf('setThumbImage') && /Nada foi gravado ainda/.test(bfui), 'prévia antes de gravar');
 ok(/<CatalogThumbBackfill /.test(fs.readFileSync('src/components/admin/CatalogAdmin.tsx', 'utf8')), 'painel do Cardapio exibe o preenchimento');
+ok(/error\.code === "THUMB_STALE"/.test(bfui) && /continue;/.test(bfui), 'gravacao pula quem ja tem miniatura em vez de abortar tudo');
+ok(/savedIds\.current\.has\(item\.id\)/.test(bfui) && /setPreviews\(remaining\)/.test(bfui), 'apos falha so restam os nao gravados');
+ok(/throw error;/.test(bfui), 'outros erros continuam interrompendo a gravacao');
 console.log(`test-catalog-thumb-image: ${n} checks PASS`);
