@@ -1165,3 +1165,14 @@
 .card[data-inspector="true"] .obs{font-size:13px!important;line-height:1.45!important;padding:8px 10px!important;margin-top:6px!important;border:1px solid rgba(214,170,80,.28)!important;border-radius:10px!important;background:rgba(214,170,80,.07)!important}
 .card[data-inspector="true"] .obs strong{font-size:12px!important;color:#e3c27a!important}
 .card[data-inspector="true"] .obs span{font-size:13px!important;color:#eadfc6!important}
+
+/* Inspetor, abas Entrega e Pagamento: rotulos e avisos legiveis (antes 6,5 px com espacamento largo) e sem coluna de icone vazia. */
+.card[data-inspector="true"] :is(.delivery,.money){display:block!important;padding:12px!important}
+.card[data-inspector="true"] :is(.delivery,.money)>.detailIcon{display:none!important}
+.card[data-inspector="true"] .delivery b,
+.card[data-inspector="true"] .money small{font-size:11px!important;letter-spacing:.06em!important;line-height:1.4!important;color:#9aa7b2!important;text-transform:uppercase}
+.card[data-inspector="true"] .money small:not(:first-child){text-transform:none;letter-spacing:0!important;font-size:12px!important;font-weight:650!important;line-height:1.45!important}
+.card[data-inspector="true"] .money .paymentState{font-size:13px!important;margin:2px 0 4px!important}
+.card[data-inspector="true"] .money strong{font-size:20px!important}
+.card[data-inspector="true"] .money>div>*{max-width:100%}
+.card[data-inspector="true"] .money small:not(:first-child){text-transform:none!important;letter-spacing:0!important}
