@@ -252,8 +252,13 @@ export function MessagingCenterAdmin() {
       </div>
     </details>
 
+    <details className={styles.advanced}>
+      <summary><span><ShieldCheck size={17}/> Fila não é confirmação de entrega</span><span>Entenda e veja as regras de reenvio <ChevronDown size={16}/></span></summary>
+      <div className={styles.advancedBody}>
     <div className={styles.notice}><ShieldCheck size={18} aria-hidden="true"/><p><strong>Fila não é confirmação de entrega.</strong> “Na fila” significa que a integração aceitou a intenção. Não informa se o WhatsApp recebeu, leu ou entregou a mensagem. Não se repete uma mensagem já aceita pelo provedor sem conciliar o histórico real.</p></div>
     <div className={styles.retryNotice}><LockKeyhole size={16}/><span>MSG-M5 · até 2 tentativas manuais, 1 processamento por toque, com intervalo de segurança. Falhas definitivas e mensagens já enfileiradas não podem ser reexecutadas. {data?.retryEnabled ? 'Reenvio controlado autorizado.' : 'Reenvio manual OFF até homologação.'}</span></div>
+      </div>
+    </details>
 
     {data && <>
       <div className={styles.filters}>

@@ -32,6 +32,9 @@ export const viewport: Viewport = {
   themeColor: "#111111",
 };
 
+// Lembranca local (so neste aparelho): se o visitante ja viu banner de campanha, a Home reserva o espaco dele desde o primeiro desenho.
+const BANNER_HINT_SCRIPT='try{if(localStorage.getItem("dfl-campaign-banner-hint")==="1")document.documentElement.setAttribute("data-dfl-banner-hint","1")}catch(e){}';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="pt-BR"><body><AppShell>{children}</AppShell></body></html>;
+  return <html lang="pt-BR"><body><script dangerouslySetInnerHTML={{__html:BANNER_HINT_SCRIPT}}/><AppShell>{children}</AppShell></body></html>;
 }

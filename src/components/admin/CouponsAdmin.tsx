@@ -545,21 +545,19 @@ export function CouponsAdmin() {
 
                         <div className={styles.meta}>
                           <span>
-                            Pedido mínimo:{" "}
+                            Mínimo:{" "}
                             {coupon.minOrder > 0
                               ? adminMoneyBRL(coupon.minOrder)
                               : "sem mínimo"}
                           </span>
                           <span>
-                            Início:{" "}
+                            Período:{" "}
                             {coupon.startsAt
-                              ? coupon.startsAt.toDate().toLocaleString("pt-BR")
+                              ? coupon.startsAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
                               : "imediato"}
-                          </span>
-                          <span>
-                            Fim:{" "}
+                            {" → "}
                             {coupon.expiresAt
-                              ? coupon.expiresAt.toDate().toLocaleString("pt-BR")
+                              ? coupon.expiresAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
                               : "sem validade"}
                           </span>
                         </div>

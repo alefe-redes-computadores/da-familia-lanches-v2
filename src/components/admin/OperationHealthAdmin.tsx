@@ -136,6 +136,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
       <strong>Fila por etapa <small>apenas pedidos ja carregados</small></strong>
       <div>{stageSummary.map(item=><span key={item.stage}><b>{item.count}</b>{item.stage}</span>)}</div>
     </div>
+    <details className={styles.fold} open={preopenNeedsReview>0}><summary>Checklist pré-abertura<small>{preopenNeedsReview===0?"sem alertas":`${preopenNeedsReview} para revisar`}</small></summary>
     <section className={styles.r39Preopen} aria-label="Conferência operacional pré-abertura">
       <header><div><strong>Checklist pré-abertura</strong><small>Conferência de fila e integração. Dados de clientes não são exibidos.</small></div><b>{preopenNeedsReview===0?"Sem alertas consultados":`${preopenNeedsReview} ponto(s) para conferir`}</b></header>
       <div className={styles.r39PreopenChecks}>{preopen.map(item=><article key={item.id} data-level={item.level}>
@@ -143,6 +144,8 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
       </article>)}</div>
       <small>Esse resumo não substitui a conferência do catálogo, do caixa, dos horários e do recebimento de um pedido de teste.</small>
     </section>
+    </details>
+    <details className={styles.fold} open={shiftReadiness.level!=="ok"}><summary>Abertura da loja e transporte<small>{shiftReadiness.snapshotFresh?"consulta recente":"consulta pendente"}</small></summary>
     <section className={styles.r41Shift} aria-label="Conferência de abertura e transporte" data-level={shiftReadiness.level}>
       <div className={styles.r41ShiftHead}>
         <div><span>R41 · ABERTURA DA LOJA</span><strong>{shiftReadiness.headline}</strong><small>Leitura dos pedidos carregados, consulta sob demanda e confirmação humana do Entregas.</small></div>
@@ -166,6 +169,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
       {copyStatus&&<small className={styles.r41CopyFeedback} role="status">{copyStatus}</small>}
       <small className={styles.r41ShiftFootnote}>Sem leitura contínua e sem criar pedidos. Fila sem pendências não significa entrega confirmada.</small>
     </section>
+    </details>
     <div className={styles.integration}>
       <span className={styles.integrationIcon}><ShieldCheck size={16}/></span>
       <div>

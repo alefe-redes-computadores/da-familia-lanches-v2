@@ -21,7 +21,7 @@ const fixtures={
 "@/components/home/CustomerExperiencePrompt":'export const CustomerExperiencePrompt=()=>null;',
 "@/components/home/CustomerPwaInvite":'export const CustomerPwaInvite=()=>null;',
 "@/components/ui/CatalogImage":'export const CatalogImage=({src,alt})=><img src={src} alt={alt} style={{width:"100%",height:"100%",objectFit:"cover"}}/>;',
-"@/components/layout/VisualCampaignProvider":'import {useSyncExternalStore} from "react";let value=null;const listeners=new Set();globalThis.setCampaign=x=>{value=x;listeners.forEach(f=>f())};export const useVisualCampaign=()=>useSyncExternalStore(f=>{listeners.add(f);return()=>listeners.delete(f)},()=>value);export const useVisualCampaignDate=()=>"2026-12-10";export const campaignMatchesCatalogOffer=()=>true;',
+"@/components/layout/VisualCampaignProvider":'import {useSyncExternalStore} from "react";let value=null;const listeners=new Set();globalThis.setCampaign=x=>{value=x;listeners.forEach(f=>f())};export const useVisualCampaign=()=>useSyncExternalStore(f=>{listeners.add(f);return()=>listeners.delete(f)},()=>value);export const useVisualCampaignSettled=()=>true;export const useVisualCampaignDate=()=>"2026-12-10";export const campaignMatchesCatalogOffer=()=>true;',
 "@/components/layout/VisualCampaignBanner":'export const VisualCampaignBanner=()=>null;',
 };
 (async()=>{
