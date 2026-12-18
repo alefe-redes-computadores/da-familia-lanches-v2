@@ -143,6 +143,8 @@ jobs:
         run: node scripts/test-admin-dv06b-mensageria-filtros.cjs
       - name: A11Y - Alvos de toque de 44 px no topo e paginas legais
         run: node scripts/test-site-a11y-alvos-toque.cjs
+      - name: A11Y - Texto minimo de 12 px na vitrine
+        run: node scripts/test-site-a11y-texto-minimo-vitrine.cjs
       - name: DV07 - Notificacoes em linguagem simples
         run: node scripts/test-admin-dv07-notificacoes-linguagem.cjs
       - name: DV08 - Saude da operacao sem codigos

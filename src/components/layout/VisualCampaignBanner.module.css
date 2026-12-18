@@ -15,22 +15,22 @@
 @media(max-width:620px){
  .wrap{margin-bottom:10px;border-radius:14px}
  .caption{flex-direction:row;align-items:center;gap:6px;padding:8px 10px}
- .caption span{font-size:10px;line-height:1.3}
- .caption button{width:auto;min-width:0;min-height:42px;font-size:11px;flex-shrink:0}
+ .caption span{font-size:12px;line-height:1.3}
+ .caption button{width:auto;min-width:0;min-height:42px;font-size:12px;flex-shrink:0}
 }
 
 /* R77: campanha sazonal recolhivel, sem mexer nas regras da administracao. */
 .caption .captionActions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-.caption .captionActions .collapseToggle{min-height:40px;min-width:0;padding:7px 10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#eee8df;font-size:11px;box-shadow:none}
+.caption .captionActions .collapseToggle{min-height:40px;min-width:0;padding:7px 10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#eee8df;font-size:12px;box-shadow:none}
 .wrap[data-collapsed="true"] .caption{min-height:51px}
-@media(max-width:620px){.caption .captionActions{gap:5px}.caption .captionActions .collapseToggle{min-height:38px;padding:7px 8px;font-size:10px}.caption .captionActions>button:not(.collapseToggle){min-height:38px;padding:7px 9px}.wrap[data-collapsed="true"]{margin-bottom:7px}}
+@media(max-width:620px){.caption .captionActions{gap:5px}.caption .captionActions .collapseToggle{min-height:38px;padding:7px 8px;font-size:12px}.caption .captionActions>button:not(.collapseToggle){min-height:38px;padding:7px 9px}.wrap[data-collapsed="true"]{margin-bottom:7px}}
 @media(max-width:360px){.caption{flex-wrap:wrap}.caption .captionActions{width:100%;justify-content:space-between}}
 
 /* Natal premium: arte editorial responsiva em HTML/CSS, sem fontes ou requests extras. */
 .festive{position:relative;isolation:isolate;display:flex;align-items:center;min-height:166px;overflow:hidden;padding:clamp(18px,3vw,36px);text-align:left;line-height:1.25;color:var(--dfl-campaign-text,#fff8ed);background:var(--dfl-campaign-background,#103b2d)}
 .festive[data-christmas=true]{background:radial-gradient(ellipse at 91% 24%,#30634b 0,transparent 47%),linear-gradient(125deg,#0a291f,#123e2e 73%,#173e2e);color:#fff8ed}
 .festiveCopy{position:relative;z-index:1;max-width:75%;display:grid;gap:8px;min-width:0}
-.eyebrow{display:flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#e9c46a);font-size:10px;letter-spacing:.12em;font-weight:800}
+.eyebrow{display:flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#e9c46a);font-size:12px;letter-spacing:.12em;font-weight:800}
 .festiveCopy>strong{font-size:clamp(24px,4.2vw,45px);line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere}
 .festiveCopy p{margin:0;font-size:clamp(12px,1.5vw,15px);line-height:1.4;color:var(--dfl-campaign-muted,#d8e6d9)}
 .festiveArt{position:absolute;right:3%;bottom:0;width:28%;height:100%;display:grid;place-items:center;color:#e9c46a;pointer-events:none}
