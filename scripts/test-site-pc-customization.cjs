@@ -83,3 +83,6 @@ console.log("ok produto superfície escura");})();
 
 ;(function(){const a=require("assert"),t=require("fs").readFileSync("src/components/product/ProductPublicPage.tsx","utf8");
 a.ok(t.includes('replace(/^\\s*acompanha(m)?:?\\s+/i'),"produto: sem 'Acompanha: Acompanha' repetido");console.log("ok acompanha sem repetição");})();
+
+;(function(){const a=require("assert"),c=require("fs").readFileSync("src/components/product/ProductPublicPage.module.css","utf8");
+a.ok(/\.page\.page\{padding-bottom:calc\(28px/.test(c),"produto: sem vão morto antes do rodapé");console.log("ok sem vão morto");})();

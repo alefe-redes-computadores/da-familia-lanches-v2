@@ -233,3 +233,6 @@
 .hero.hero .ingredients,.hero.hero .bundle ul{display:block;margin:6px 0 0;color:#d9d4c7;font-size:13px;line-height:1.6}
 .hero.hero .ingredients li,.hero.hero .bundle li{display:inline;padding:0;border:0;border-radius:0;background:none;color:inherit;font-size:inherit;line-height:inherit}
 .hero.hero .ingredients li+li::before,.hero.hero .bundle li+li::before{content:" · ";color:#7d786d}
+
+/* ONE DFL — sem vão morto: o rodapé já reserva a barra de navegação; a página não soma outro espaço. */
+@media(max-width:760px){.page.page{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}}
