@@ -1134,3 +1134,6 @@
 .root.root .addonCard[data-off="true"] .addonToggle{background:#f5c542;border-color:#f5c542;color:#17120a}
 .root.root .categoryPanel .sectionBar>button,.root.root .addonsPanel .sectionBar>button{min-height:44px;padding:0 14px;border-radius:14px;background:#f5c542;border:0;color:#17120a;font-weight:800;font-size:14px;white-space:nowrap}
 .root.root .r91AddonSearch input{min-height:48px;border-radius:14px;background:#0b1117;color:#f4f5f7;border:1px solid rgba(148,163,184,.2)}
+
+/* UX03ah — nenhum texto abaixo de 12px nas ferramentas do cardápio */
+.root.root .r294AdvancedBadge,.root.root .r93LaunchChecks small,.root.root .r93LaunchActions button,.root.root .metrics span,.root.root .r89CommandBar small,.root.root .r89CommandActions b,.root.root .r90BundleAuditHeader small,.root.root .r90BundleAuditList span,.root.root .r90BundleAuditList b,.root.root .r91CommercialHeader span,.root.root .r91CommercialHeader small,.root.root .r91CommercialPanel small,.root.root .standardizeBar small{font-size:12px;line-height:1.35}
