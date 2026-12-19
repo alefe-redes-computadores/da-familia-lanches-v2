@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bell, Check, ChevronRight, RefreshCw } from "lucide-react";
+import { haptic } from "@/lib/haptics";
+import styles from "./PreferencesAdmin.module.css";
+
+type Density = "compact" | "comfortable";
+
+const OPTIONS: Array<{ value: Density; title: string; text: string; bars: number }> = [
+  { value: "comfortable", title: "Confortável", text: "Listas mais espaçadas, fáceis de tocar.", bars: 3 },
+  { value: "compact", title: "Compacto", text: "Mais pedidos e itens por tela.", bars: 5 },
+];
+
+export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { density: Density; onDensity: (value: Density) => void; onOpenNotifications?: () => void }) {
+  const [permission, setPermission] = useState("unknown");
+  const [updating, setUpdating] = useState(false);
+  useEffect(() => { setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission); }, []);
+  const permissionLabel = permission === "granted" ? "Ativadas neste aparelho" : permission === "denied" ? "Bloqueadas neste aparelho" : permission === "default" ? "Ainda não ativadas" : "Não disponíveis neste aparelho";
+
+  // Remove só os arquivos guardados do app (cache). Não apaga pedidos, login nem preferências.
+  const refreshApp = async () => {
+    if (updating) return;
+    setUpdating(true); haptic("step");
+    try {
+      if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.filter((key) => key.startsWith("dfl-admin-")).map((key) => caches.delete(key))); }
+      const registration = await navigator.serviceWorker?.getRegistration?.();
+      await registration?.update();
+    } catch { /* segue para recarregar mesmo assim */ }
+    window.location.reload();
+  };
+
+  return (
+    <div className={styles.root}>
+      <section className={styles.block} aria-labelledby="pref-density">
+        <div className={styles.blockHead}><span>APARÊNCIA</span><h2 id="pref-density">Densidade das listas</h2><p>Escolha quanto cabe em cada tela do painel.</p></div>
+        <div className={styles.options} role="radiogroup" aria-label="Densidade do painel">
+          {OPTIONS.map((option) => (
+            <button key={option.value} type="button" role="radio" aria-checked={density === option.value} data-active={density === option.value} data-density={option.value} onClick={() => { haptic("step"); onDensity(option.value); }}>
+              <span className={styles.preview} aria-hidden="true">{Array.from({ length: option.bars }).map((_, i) => <i key={i} />)}</span>
+              <strong>{option.title}{density === option.value && <Check size={16} aria-hidden="true" />}</strong>
+              <small>{option.text}</small>
+            </button>
+          ))}
+        </div>
+        <p className={styles.note}>Fica salvo só neste aparelho.</p>
+      </section>
+
+      <section className={styles.block} aria-labelledby="pref-device">
+        <div className={styles.blockHead}><span>ESTE APARELHO</span><h2 id="pref-device">Avisos e atualização</h2></div>
+        <ul className={styles.rows}>
+          <li>
+            <button type="button" onClick={() => { haptic("step"); onOpenNotifications?.(); }} disabled={!onOpenNotifications}>
+              <span className={styles.rowIcon}><Bell size={20} aria-hidden="true" /></span>
+              <span className={styles.rowText}><strong>Notificações</strong><small data-level={permission}>{permissionLabel}</small></span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => void refreshApp()} disabled={updating}>
+              <span className={styles.rowIcon}><RefreshCw size={20} aria-hidden="true" className={updating ? styles.spin : undefined} /></span>
+              <span className={styles.rowText}><strong>Atualizar o painel</strong><small>{updating ? "Baixando a versão mais nova…" : "Baixa a versão mais nova. Não apaga pedidos nem login."}</small></span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  );
+}

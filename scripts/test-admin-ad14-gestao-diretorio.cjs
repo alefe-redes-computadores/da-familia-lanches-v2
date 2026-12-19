@@ -28,5 +28,5 @@ ok(!page.includes("Trocar ferramenta") && !page.includes("managementToolsOpen"),
 for (const hint of ["Agenda e funcionamento", "Comunicação com clientes", "Descontos e ofertas", "Imagens e materiais", "Diagnóstico e integrações"]) ok(page.includes(hint), "subtítulo: " + hint);
 ok(css.includes(".directoryText small{") , "estilo do subtítulo");
 ok(css.includes("directoryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"), "grade de 2 colunas (DV01)");
-ok(page.includes('dfl-admin-density-v1') && page.includes('data-density={density}') && page.includes('role="radiogroup"'), "preferência de densidade Compacto/Confortável");
+ok(page.includes('dfl-admin-density-v1') && page.includes('data-density={density}') && fs.readFileSync("src/components/admin/PreferencesAdmin.tsx","utf8").includes('role="radiogroup"'), "preferência de densidade Compacto/Confortável");
 console.log("AD14 OK", n);

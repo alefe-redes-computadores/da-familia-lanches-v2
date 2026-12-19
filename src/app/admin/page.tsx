@@ -46,6 +46,7 @@ import styles from "./admin.module.css";
 import { haptic } from "@/lib/haptics";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { OperationHealthAdmin } from "@/components/admin/OperationHealthAdmin";
+import { PreferencesAdmin } from "@/components/admin/PreferencesAdmin";
 import { StoreOperationAdmin } from "@/components/admin/StoreOperationAdmin";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
@@ -1137,16 +1138,7 @@ function AdminPageContent() {
           </section>
         ) : tab === "preferencias" ? (
           <section className={styles.management}>
-            <div className={styles.prefsCard}>
-              <h2>Densidade do painel</h2>
-              <p>Compacto mostra mais itens por tela. Confortável deixa as listas mais espaçadas.</p>
-              <div className={styles.prefsSegment} role="radiogroup" aria-label="Densidade do painel">
-                {([["compact", "Compacto"], ["comfortable", "Confortável"]] as const).map(([value, label]) => (
-                  <button key={value} type="button" role="radio" aria-checked={density === value} data-active={density === value} onClick={() => { haptic("step"); setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }}>{label}</button>
-                ))}
-              </div>
-              <small>Fica salvo só neste aparelho.</small>
-            </div>
+            <PreferencesAdmin density={density} onOpenNotifications={() => setNotificationCenterOpen(true)} onDensity={(value) => { setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }} />
           </section>
         ) : tab === "catalogo" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>CATÁLOGO</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
