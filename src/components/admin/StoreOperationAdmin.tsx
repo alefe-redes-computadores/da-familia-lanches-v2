@@ -5,6 +5,7 @@ import styles from"./StoreOperationAdmin.module.css";
 import {storeSettingsPatch,type StoreEditField} from "@/lib/storeSettingsPatch";
 import {validCampaignImage} from "@/lib/visualCampaigns";
 import {OperationalNoticeArt} from "@/components/ui/OperationalNoticeArt";
+import { DflNotice } from "@/components/ui/DflNotice";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { haptic } from "@/lib/haptics";
 import{useAdminStoreSettings}from"@/hooks/useAdminStoreSettings";
@@ -100,7 +101,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
  const addEx=()=>{if(!ex.date)return setMsg("Escolha a data.");if(!ex.closed&&(!ex.open||!ex.close))return setMsg("Informe abertura e fechamento.");void save({...s,exceptions:[...s.exceptions.filter(x=>x.date!==ex.date),ex].sort((a,b)=>a.date.localeCompare(b.date))},"Exceção salva.",["exceptions"]).then(ok=>{if(ok)setEx({date:"",closed:true,label:""})})};
  if(!ready)return<div className={styles.state}>Carregando funcionamento...</div>;
  return<section className={styles.root}>
-  {storeError&&<div className={styles.state} role="status">{storeError} As alterações locais foram mantidas; publicação indisponível até confirmar a configuração.</div>}
+  {storeError&&<DflNotice tone="warning" surface="dark">{storeError} As alterações locais foram mantidas; publicação indisponível até confirmar a configuração.</DflNotice>}
   {scheduleDirty && <div className={styles.r35DirtyNotice} role="status"><div><strong>Horários alterados, mas ainda não salvos</strong><small>O funcionamento público continua usando a agenda publicada. Salve a agenda ou descarte as edições.</small></div><button type="button" disabled={busy} onClick={()=>{scheduleBase.current=liveSettings.schedule;setS(liveSettings);editingSchedule.current=false;setMsg("Edições locais descartadas. A configuração publicada não mudou.");haptic("step")}}>Descartar edições</button></div>}
   <div className={styles.current} data-open={current.isOpen}><div><span>ESTADO EFETIVO</span><strong>{storeError?"Estado não confirmado":current.isOpen?"Loja aberta":"Loja fechada"}</strong><small>{current.message}</small>{!storeError&&(current.isOpen?current.nextCloseLabel:current.nextOpenLabel)?<p className={styles.nextEvent}><span>{current.isOpen?"Fecha":"Próxima abertura"}</span><strong>{current.isOpen?current.nextCloseLabel:current.nextOpenLabel}</strong></p>:null}<small className={styles.publishedLine} data-dirty={scheduleDirty}>{storeError?"Configuração não confirmada":scheduleDirty?"Alterações ainda não publicadas":"Configuração publicada"} · Modo {s.mode==="auto"?"automático":s.mode==="force_open"?"aberto manualmente":s.mode==="force_closed"?"fechado manualmente":s.mode==="platforms_pickup_only"?"plataformas":"teste controlado"}</small></div><b>{current.source==="manual"?"MANUAL":current.source==="exception"?"EXCEÇÃO":"AUTOMÁTICO"}</b></div>
   <div className={styles.block}><header><div><span>CONTROLE</span><strong>Modo de funcionamento</strong></div><p>O modo manual tem prioridade sobre a agenda.</p></header><div className={styles.modes}>

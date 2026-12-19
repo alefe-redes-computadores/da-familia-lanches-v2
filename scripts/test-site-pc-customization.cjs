@@ -148,3 +148,8 @@ console.log("ok botões de ação das telas de compra");})();
 const c=fs.readFileSync("src/components/ui/OrdersModal.module.css","utf8");
 a.ok(!/cancelActions button:(first|last)-child/.test(c),"cancelar pedido: cores vêm do botão padrão, não de regra solta");
 console.log("ok cancelar pedido sem cor solta");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["CatalogRemovalOptions","AddonGroupsEditor","ComboUnitV3AcceptancePanel","CatalogLaunchCenter","StoreOperationAdmin"])a.ok(fs.readFileSync("src/components/admin/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+// Exceções de layout próprio (decisão registrada): faixa de manutenção/offline/cardápio da vitrine (page.tsx), carregamento do painel (AdminLoadingState), cartão de preferência de notificação do cliente.
+console.log("ok 5 avisos do painel no aviso padrão");})();

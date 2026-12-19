@@ -48,7 +48,7 @@ export function CatalogLaunchCenter({products,addons,categories,source,onEdit}:P
     <div data-tone="opportunity"><TrendingUp size={16}/><b>{report.opportunities}</b><span>Melhorias</span></div>
     <div data-tone="ok"><CheckCircle2 size={16}/><b>{report.visible}</b><span>Visíveis</span></div>
    </div>
-   {source!=="hybrid"&&<p className={styles.warning} role="status">Catálogo remoto não confirmado. Resultado baseado no fallback local: não use esta nota para liberar alterações comerciais.</p>}
+   {source!=="hybrid"&&<DflNotice tone="warning" surface="dark">Catálogo remoto não confirmado. Resultado baseado no fallback local: não use esta nota para liberar alterações comerciais.</DflNotice>}
    {report.critical>0&&<p className={styles.warning}>Há itens que merecem revisão antes de divulgar o cardápio. Isso não significa que um deploy esteja bloqueado automaticamente.</p>}
    <div className={styles.toolbar}><div className={styles.filters} role="group" aria-label="Filtrar alertas">
     {([['all','Todos'],['critical','Críticos'],['warning','Atenção'],['opportunity','Melhorias']] as const).map(([id,name])=><button type="button" key={id} data-active={filter===id} onClick={()=>{setFilter(id);setShowMore(false);}}>{name}</button>)}

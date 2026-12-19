@@ -1,4 +1,5 @@
 "use client";
+import { DflNotice } from "@/components/ui/DflNotice";
 import type { Addon } from "@/data/addons";
 import type { AddonChoiceGroup } from "@/lib/catalogModifierGroups";
 import { parseAddonGroups } from "@/lib/catalogModifierGroups";
@@ -21,7 +22,7 @@ export function AddonGroupsEditor({value,addons,onChange}:Props){
     <div className={styles.options}>{addons.map(addon=>{const selected=group.addonIds.includes(addon.id);const taken=used.has(addon.id)&&!selected;return <label key={addon.id} data-selected={selected} data-disabled={taken||addon.disponivel===false}><input type="checkbox" disabled={taken||addon.disponivel===false} checked={selected} onChange={()=>update(index,{addonIds:selected?group.addonIds.filter(id=>id!==addon.id):[...group.addonIds,addon.id]})}/><span>{addon.name}</span><small>{addon.price.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small></label>})}</div>
     {group.min>group.addonIds.length&&<p className={styles.warning}>O mínimo é maior que as opções disponíveis neste grupo.</p>}
   </div>)}
-  {!check.valid&&value.length>0&&<p role="alert" className={styles.warning}>{check.reason}</p>}
+  {!check.valid&&value.length>0&&<DflNotice tone="warning" surface="dark">{check.reason}</DflNotice>}
   {!value.length&&<p className={styles.empty}>Sem grupos: o produto mantém a escolha livre com as regras gerais da R4.</p>}
  </section>;
 }

@@ -1,4 +1,5 @@
 'use client';
+import { DflNotice } from "@/components/ui/DflNotice";
 /** R246 Admin: explicit per-product removal allowlist. Does not turn on combo checkout. */
 import type {ChangeEvent} from 'react';
 import type {CatalogRemovableIngredient} from '@/lib/catalogRemovableIngredients';
@@ -25,7 +26,7 @@ export function CatalogRemovalOptions({detailsItems,category,hasBundle,value,onC
    <input type="checkbox" checked={selected.has(item.id)} onChange={(e:ChangeEvent<HTMLInputElement>)=>onChange(e.target.checked?[...value,item]:value.filter(v=>v.id!==item.id))}/>
    <span>{item.label}</span>
   </label>)}</div>:<small>Cadastre primeiro a composição, com um ingrediente por linha.</small>}
-  {issue&&<p role="alert" className={styles.warning}>{issue}</p>}
+  {issue&&<DflNotice tone="warning" surface="dark">{issue}</DflNotice>}
   <small>As remoções não geram desconto. Personalização individual de combos ainda está desativada.</small>
  </section>;
 }

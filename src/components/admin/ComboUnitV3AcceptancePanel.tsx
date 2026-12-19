@@ -1,4 +1,5 @@
 'use client';
+import { DflNotice } from "@/components/ui/DflNotice";
 /** Read-only R249 release certification. Never renders a purchase or print action. */
 import type {ComboOrderV3Candidate} from '@/lib/comboUnitOrderV3Candidate';
 import styles from './ComboUnitV3AcceptancePanel.module.css';
@@ -30,7 +31,7 @@ export function ComboUnitV3AcceptancePanel({candidate}:{candidate:ComboOrderV3Ca
         <span>{[...unit.addons.map(a=>`+ ${a.label}`),...unit.removals.map(r=>`Sem ${r.label}`),...(unit.note?[`Obs.: ${unit.note}`]:[])].join(' · ')||'Padrão'}</span>
       </div>)}</div>
     </details>
-    <p className={styles.warning} role="status">Esta conferência não cria pedidos, não cobra valores, não imprime e não envia dados ao Entregas. O pedido tradicional continua funcionando normalmente.</p>
+    <DflNotice tone="info" surface="dark">Esta conferência não cria pedidos, não cobra valores, não imprime e não envia dados ao Entregas. O pedido tradicional continua funcionando normalmente.</DflNotice>
     <small className={styles.footer}>Contrato candidato V3 · {acceptance.blockers.length} etapas de liberação pendentes · somente Admin</small>
   </section>;
 }
