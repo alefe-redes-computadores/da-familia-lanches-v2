@@ -2953,3 +2953,6 @@
 .workspace[data-r37-stage] .prefsSegment button:focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
 .workspace[data-density=compact] .directoryGroup ul.directoryGrid button{min-height:44px}
 @media(max-width:340px){.workspace[data-r37-stage] .directoryGroup ul.directoryGrid{grid-template-columns:minmax(0,1fr)}}
+
+/* UX03u — filtros da fila (Todos/Entrega/Retirada/Atenção) cabem na tela: cada botão com a largura do texto. */
+.workspace .queueTools .filters button{width:auto!important;flex:1 1 auto!important;min-width:0!important;padding-inline:10px!important;white-space:nowrap}
