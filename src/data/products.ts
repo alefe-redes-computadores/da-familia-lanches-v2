@@ -220,6 +220,10 @@ export const products: Product[] = [
     promoPlacement: "none",
     detailsTitle: 'O que vem nesta promoção?',
     detailsItems: ["5 Burgers Uai", "1 Kuat 2L (brinde)"],
+    bundleItems: [
+      { productId: "uai", quantity: 5 },
+      { productId: "kuat-2l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Uai acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -258,6 +262,10 @@ export const products: Product[] = [
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
     detailsItems: ["4 Burgers Trem", "1 Fanta 1L"],
+    bundleItems: [
+      { productId: "trem", quantity: 4 },
+      { productId: "fanta-1l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Trem acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -270,6 +278,10 @@ export const products: Product[] = [
     disponivel: true,
     detailsTitle: 'O que vem nesta promoção?',
     detailsItems: ["3 Burgers Trem", "1 Fanta 1L"],
+    bundleItems: [
+      { productId: "trem", quantity: 3 },
+      { productId: "fanta-1l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Trem acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -281,7 +293,11 @@ export const products: Product[] = [
     category: "promocoes",
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
-    detailsItems: ["4 TremBão", "1 Fanta 1L"]
+    detailsItems: ["4 TremBão", "1 Fanta 1L"],
+    bundleItems: [
+      { productId: "trembao", quantity: 4 },
+      { productId: "fanta-1l", quantity: 1 },
+    ]
   },
   {
     id: "promo-8",
