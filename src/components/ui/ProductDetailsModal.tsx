@@ -198,7 +198,7 @@ export function ProductDetailsModal() {
               <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial no seu carrinho.` : `Adicione ${product.name} ao carrinho primeiro para liberar esta oferta.`}</p>
               <div><s>{money(upsellProduct.price)}</s><b>{money(product.upsellUnitPrice)}</b><em>Economize {money(upsellSaving)}</em></div>
             </div>
-            <button type="button" onClick={handleUpsell}>{upsellRemaining > 0 ? "Adicionar oferta +" : "Como desbloquear"}</button>
+            <DflButton variant="primary" surface="light" onClick={handleUpsell}>{upsellRemaining > 0 ? "Adicionar oferta +" : "Como desbloquear"}</DflButton>
           </section>
         )}
 

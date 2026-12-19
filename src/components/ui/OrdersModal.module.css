@@ -41,9 +41,7 @@
 .cancelPanel h2{font-size:21px;margin:10px 0}
 .cancelPanel p{font-size:13px;line-height:1.55;color:#d6d6dc}
 .cancelActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
-.cancelActions button{min-height:46px;padding:9px;border-radius:12px;font-size:12px;font-weight:850;cursor:pointer}
-.cancelActions button:first-child{border:1px solid #60606a;background:#303039;color:#fff}
-.cancelActions button:last-child{border:0;background:#ffca28;color:#191919}
+.cancelActions button{min-height:46px}
 .cancelActions button:disabled{opacity:.55;cursor:wait}
 .cancelActions button:focus-visible{outline:3px solid white;outline-offset:3px}
 @media(max-width:360px){.cancelActions{grid-template-columns:1fr}}

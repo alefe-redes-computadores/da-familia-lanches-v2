@@ -312,13 +312,9 @@ export function OrderSuccessModal() {
           </div>
         )}
 
-        <button
-          className={styles.link}
-          type="button"
-          onClick={closeModal}
-        >
+        <DflButton variant="secondary" surface="light" className={styles.link} onClick={closeModal}>
           Voltar ao cardápio
-        </button>
+        </DflButton>
 
         {data.orderId&&<CustomerPwaInvite orderConfirmed/>}
         <small className={styles.deliveryNote}>
