@@ -25,7 +25,7 @@ assert(checkout.includes('const finishOrder = async () => {')&&checkout.includes
 assert(checkout.includes('canOfferManualOrderFallback(code)')&&checkout.includes('orderOutcomeUncertain'));
 assert(orders.includes('inspectProductSelections(p,resolvedAddons.map(addon=>addon.id))'));
 assert(orders.includes('repeatIndex.byId.get(item.id)')&&orders.includes('clearCart();resolved.forEach'));
-assert(health.includes('stageSummary=useMemo')&&health.includes('pedidos ja carregados'));
+assert(health.includes('stageSummary=useMemo')&&health.includes('pedidos já carregados'));
 assert(!/fetch\(|getDocs\(|onSnapshot\(/.test(health.split('// R36: contagem por etapa')[1].split('const now=Date.now();')[0]));
 assert(pulse.includes('navigator.clipboard.writeText')&&pulse.includes('sem dados de clientes'));
 for(const p of [unit,'src/components/ui/CheckoutModal.tsx','src/components/ui/OrdersModal.tsx','src/components/admin/OperationHealthAdmin.tsx','src/components/admin/CatalogConversionPulse.tsx']){

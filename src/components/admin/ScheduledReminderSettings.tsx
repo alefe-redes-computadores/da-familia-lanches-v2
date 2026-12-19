@@ -91,7 +91,7 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow 
     <details className={styles.panel} data-pending={pending > 0}>
       <summary><span className={styles.heading}><CalendarClock size={18} aria-hidden="true"/><strong>Lembretes de agendamentos</strong></span><small>{pending} agendado(s) · {settings.enabled ? `${settings.minutes} min antes` : "desativado"}</small></summary>
       <div className={styles.content}>
-        <p>Configure avisos neste Admin. Eles funcionam enquanto o painel estiver aberto; nao sao uma promessa de notificacao com o aplicativo fechado.</p>
+        <p>Configure avisos neste Admin. Eles funcionam enquanto o painel estiver aberto; não são uma promessa de notificação com o aplicativo fechado.</p>
         <label className={styles.check}><input type="checkbox" checked={settings.enabled} onChange={event => setSettings(v => ({...v, enabled:event.target.checked}))}/><span>Ativar lembretes</span></label>
         <div className={styles.row}><AdminChoiceSelect label="Antecedência" value={String(settings.minutes)} disabled={!settings.enabled} onChange={(value:string)=>setSettings(v => ({...v,minutes:Number(value)}))} options={OPTIONS.map(value => ({value:String(value),label:`${value} minutos antes`}))}/></div>
         <label className={styles.check}><input type="checkbox" checked={settings.repeatAtTime} disabled={!settings.enabled} onChange={event => setSettings(v => ({...v, repeatAtTime:event.target.checked}))}/><span>Reforçar no horário se ainda estiver agendado</span></label>
