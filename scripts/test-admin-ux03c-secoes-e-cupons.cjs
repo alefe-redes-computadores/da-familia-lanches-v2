@@ -101,3 +101,7 @@ const cx=fs.readFileSync("src/components/admin/CouponsAdmin.module.css","utf8"),
 a(cxt.includes("styles.toolsRow")&&cxt.includes("styles.listTitle")&&!cxt.includes("Recarregar</")&&cxt.includes('aria-label="Recarregar cupons"'),"cupons: cabeçalho com Criar, busca única e recarregar como ícone");
 a(/UX03x[\s\S]*\.createCoupon\{[^}]*background:#f5c542/.test(cx)&&/UX03x[\s\S]*\.statusFilters\{[^}]*flex-wrap:wrap/.test(cx),"cupons: Criar amarelo e filtros que não ficam cortados");
 console.log("test-admin-ux03x: 2 contratos OK");
+const cg=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
+a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{background:#f5c542/.test(cg),"cardápio: quatro abas cabem e a ativa fica amarela");
+a(/UX03y[\s\S]*\.productGroup\{[^}]*border-radius:22px/.test(cg),"cardápio: categorias como cartões arredondados");
+console.log("test-admin-ux03y: 2 contratos OK");
