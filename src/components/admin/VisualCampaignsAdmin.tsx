@@ -1,5 +1,7 @@
 "use client";
 
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { prepareCampaignDraft } from "@/lib/campaignRevision";
 import { auth } from "@/lib/firebase";
@@ -234,7 +236,7 @@ export function VisualCampaignsAdmin(){
    </div>}
    {previous&&<section className={styles.section}><div><strong>Versão anterior</strong><small>Recupere como rascunho, confira a prévia e salve somente se desejar republicar. As imagens continuam referenciadas.</small></div><button type="button" className={styles.advancedToggle} disabled={busy||!loaded||conflict||dirty} onClick={()=>{setItems(previous);setSelectedId(previous[0]?.id||"");setNotice("Versão anterior carregada como rascunho. Nada foi publicado ainda.")}}><RotateCcw size={16}/> Recuperar versão anterior</button>{dirty&&<small>Salve ou descarte as alterações atuais antes de recuperar uma versão.</small>}</section>}
    {conflict&&<div className={styles.section}><strong>Revisão necessária</strong><button type="button" className={styles.advancedToggle} disabled={busy} onClick={()=>{if(!window.confirm("Descartar o rascunho local e carregar a versão confirmada?"))return;setLoaded(false);setReloadEpoch(x=>x+1)}}>Descartar rascunho e recarregar</button></div>}
-   {notice&&<p className={styles.notice} role="status">{notice}</p>}
+   {notice&&<DflNotice surface="dark" tone={noticeTone(notice)}>{notice}</DflNotice>}
    <div className={styles.publishBar}><div><strong>{loaded?"Publicação segura":"Carregamento pendente"}</strong><small>{items.length} campanha(s) · nenhuma alteração em pedidos, preços ou regras comerciais</small></div><button type="button" disabled={!loaded||busy||conflict||!!uploading||!contrastOk||!isDateISO(selected.startsOn)||!isDateISO(selected.endsOn)||selected.endsOn<selected.startsOn} onClick={()=>void save()}><Save size={18}/>{busy?"Salvando na nuvem…":"Salvar e publicar"}</button></div>
    {datePicker&&<DateDialog key={`${datePicker}-${selectedId}`} value={selected[datePicker]} label={datePicker==="startsOn"?"Data de início":"Data de término"} onPick={v=>patch({[datePicker]:v})} onClose={()=>setDatePicker(null)}/>}
    {colorPicker&&<ColorDialog key={`${colorPicker}-${selectedId}`} name={COLOR_FIELDS.find(c=>c.key===colorPicker)?.title||"Cor"} value={selected.palette[colorPicker]} onPick={v=>setPalette(colorPicker,v)} onClose={()=>setColorPicker(null)}/>}

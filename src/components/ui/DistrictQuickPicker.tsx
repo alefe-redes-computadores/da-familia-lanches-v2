@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { searchDistrictCatalogComplete } from "@/lib/districtCatalog";
+import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./DistrictQuickPicker.module.css";
 
 /** R38: escolha assistida. Nao valida cobertura nem calcula frete; isso continua no checkout. */
@@ -40,17 +41,15 @@ export function DistrictQuickPicker({ query, configured, onSelect, onOpen }: {
     <section className={styles.picker} data-source={catalog.source} aria-label="Escolher bairro da entrega">
       {!typed && <p className={styles.searchHelp}>Digite qualquer parte do nome: Jardim, América, São José, Nossa Senhora…</p>}
       {/* DFL-R44-DISTRICT-CLARITY: evidencia quando o texto bate com bairro configurado. */}
-      {selectedInConfigured && query.trim().length > 1 && <p role="status" style={{margin:"0 0 8px",padding:"8px 11px",borderRadius:10,background:"#effaf1",color:"#256b36",fontSize:12,fontWeight:800}}>
-        ✓ Bairro encontrado na lista da loja. O frete sera confirmado no checkout.
-      </p>}
+      {selectedInConfigured && query.trim().length > 1 && <DflNotice tone="success">Bairro encontrado na lista da loja. O frete será confirmado no checkout.</DflNotice>}
       {selectedFromReference && !selectedInConfigured && !expanded && <p className={styles.referenceSelected} role="status">Nome completo reconhecido na lista da cidade. A entrega e a taxa ainda serão verificadas.</p>}
-      {automatic && !selectedInConfigured && <p role="status" style={{fontSize:12,margin:"0 0 8px",fontWeight:750,color:"#5f503a"}}>
+      {automatic && !selectedInConfigured && <DflNotice tone="info">
         {catalog.total
           ? catalog.source === "reference" && configured.length > 0
             ? `Encontramos um nome parecido: ${catalog.results[0]}. Selecione para confirmar o nome; entrega e taxa ainda precisam ser verificadas.`
             : `Escolha uma sugestão abaixo (${catalog.total} resultado${catalog.total === 1 ? "" : "s"}).`
           : "Nenhum bairro correspondente. Tente outra escrita ou abra a lista."}
-      </p>}
+      </DflNotice>}
       <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls="dfl-r38-district-results"
         onClick={() => { if (!expanded) onOpen(); setDismissedQuery(query.trim()); setExpanded(value => !value); setLimit(8); }}>
         <span><strong>{expanded ? "Ocultar lista de bairros" : "Ver todos os bairros"}</strong>
@@ -74,7 +73,7 @@ export function DistrictQuickPicker({ query, configured, onSelect, onOpen }: {
             setExpanded(false);
             setDismissedQuery(name);
             setLimit(8);
-          }} aria-label={`Confirmar bairro ${titleCase(name)}`}><span>{titleCase(name)}<small className={styles.resultOrigin}>{source === "configured" ? "Na tabela da loja · taxa a confirmar" : "Nome da cidade · entrega a confirmar"}</small>{typed.length >= 4 && !isDirectMatch(name) && <small style={{display:"block",fontWeight:600,opacity:.75}}>Você quis dizer este bairro?</small>}</span><span aria-hidden="true">›</span></button>)}
+          }} aria-label={`Confirmar bairro ${titleCase(name)}`}><span>{titleCase(name)}<small className={styles.resultOrigin}>{source === "configured" ? "Na tabela da loja · taxa a confirmar" : "Nome da cidade · entrega a confirmar"}</small>{typed.length >= 4 && !isDirectMatch(name) && <small className={styles.didYouMean}>Você quis dizer este bairro?</small>}</span><span aria-hidden="true">›</span></button>)}
         </div> : <p className={styles.empty}>Não encontramos um bairro parecido. Tente apenas parte do nome, confira a escrita ou peça ajuda pelo WhatsApp.</p>}
         {catalog.total > catalog.results.length && <button type="button" className={styles.more}
           onClick={() => setLimit(value => Math.min(80, value + 12))}>Mostrar mais bairros ({catalog.total - catalog.results.length})</button>}

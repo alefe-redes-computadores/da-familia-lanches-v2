@@ -1,5 +1,7 @@
 "use client";
 
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, ExternalLink, Link2, PauseCircle, PlayCircle, Plus, Save, Share2, Trash2 } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -164,7 +166,7 @@ export function CommercialLinksAdmin() {
     </ul>
     {loaded && items.length === 0 && <p className={styles.muted}><Link2 size={14} aria-hidden="true" /> Nenhum link. Toque em “Novo link”.</p>}
     {problems.length > 0 && <ul className={styles.problems} role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-    {notice && <p className={styles.notice} role="status">{notice}</p>}
+    {notice && <DflNotice surface="dark" tone={noticeTone(notice)}>{notice}</DflNotice>}
     <div className={styles.saveBar}><span>{dirty ? "Alterações não salvas" : "Tudo salvo"}</span>
       <button type="button" onClick={save} disabled={!dirty || busy || problems.length > 0}><Save size={16} aria-hidden="true" /> {busy ? "Salvando..." : "Salvar links"}</button></div>
   </section>;

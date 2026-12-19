@@ -1,5 +1,6 @@
 "use client";
 /** R248: botão administrativo manual para conferir preço com o servidor. */
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useEffect,useRef,useState} from 'react';
 import {auth} from '@/lib/firebase';
 import type {ComboBatchDraft} from '@/lib/comboUnitBatchDraft';
@@ -73,7 +74,7 @@ export function ComboUnitServerQuotePanel({comboId,batch,localTotalCents,localUn
       {busy?'Conferindo dados atuais…':'Conferir com o servidor'}
     </button>
     {busy&&<p className={styles.wait} role="status">Consultando o catálogo da loja para este combo, sem alterar seus dados.</p>}
-    {error&&<p role="alert" className={styles.error}>{error}</p>}
+    {error&&<DflNotice surface="dark" tone="error">{error}</DflNotice>}
     {quote&&releaseGate&&<ComboUnitV3AcceptancePanel candidate={releaseGate}/>}
     {quote&&<div className={styles.result} role="status">
       <div className={styles.summary}><div><small>Base por combo</small><b>{money(quote.basePricePerComboCents)}</b></div><div><small>Adicionais de todos os combos</small><b>{money(quote.extrasForOrderCents)}</b></div><div><small>Total conferido no servidor</small><strong>{money(quote.totalCents)}</strong></div></div>

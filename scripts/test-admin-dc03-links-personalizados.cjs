@@ -25,7 +25,8 @@ ok(/Novo link/.test(ui)&&/Copiar link/.test(ui)&&/Compartilhar/.test(ui)&&/Ver c
 ok(/não aparecem no site/.test(ui),'avisa que os links sao privados');
 ok(/useCatalog/.test(ui)&&!/price:\s*\d|preco/.test(ui.replace(/p\.price|product\.price/g,'')),'preco so e lido do catalogo');
 ok(/problems\.length > 0/.test(ui)&&/disabled=\{!dirty \|\| busy \|\| problems\.length > 0\}/.test(ui),'nao salva com erro');
-ok(/role="alert"/.test(ui)&&/role="status"/.test(ui),'avisos acessiveis');
+const dflNotice=require('fs').readFileSync('src/components/ui/DflNotice.tsx','utf8');
+ok((/role="alert"/.test(ui)||ui.includes('<DflNotice'))&&(/role="status"/.test(ui)||ui.includes('<DflNotice'))&&/"alert"/.test(dflNotice)&&/"status"/.test(dflNotice),'avisos acessiveis (aviso padrão com alert/status)');
 ok(/CommercialLinksAdmin/.test(src('src/app/admin/page.tsx')),'aparece na Central de Campanhas');
 const css=src('src/components/admin/CommercialLinksAdmin.module.css');
 ok(!/!important/.test(css)&&/min-height:44px/.test(css),'alvos de toque de 44 px');

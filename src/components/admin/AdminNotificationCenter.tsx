@@ -1,5 +1,7 @@
 "use client";
 
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, CalendarClock, ChevronRight, CircleAlert, Clock3, ShoppingBag, PackageCheck, Volume2, Moon, EyeOff, RefreshCw, Send, ShieldCheck, Smartphone, Radio, X } from "lucide-react";
 import { haptic } from "@/lib/haptics";
@@ -286,7 +288,7 @@ export function AdminNotificationCenter({
           <button type="button" className={styles.testButton} onClick={testNotification} disabled={busy !== null || permission !== "granted"}><Send size={15} />{busy === "test" ? "Enviando teste…" : "Enviar notificação de teste"}</button>
         </details>
 
-        {message && <div className={styles.message} role="status">{message}</div>}
+        {message && <DflNotice surface="dark" tone={noticeTone(message)}>{message}</DflNotice>}
         <footer className={styles.footer}><span>Preferências ficam salvas neste aparelho.</span><Link className={styles.updateCenterLink} href="/admin/atualizacoes" onClick={onClose}><RefreshCw size={15}/> Atualizações</Link><button type="button" onClick={() => { haptic("step"); onClose(); }}>Concluir</button></footer>
       </section>
     </div>
