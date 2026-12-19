@@ -67,7 +67,6 @@ export function CouponsAdmin() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [menuCode, setMenuCode] = useState<string | null>(null);
 
   const { show } = useAdminFeedback();
@@ -471,54 +470,44 @@ export function CouponsAdmin() {
 
       <section className={styles.listCard}>
         <div className={styles.listHeader}>
-          <div>
-            <span>CUPONS CADASTRADOS</span>
-            <strong>{coupons.length} no total</strong>
+          <div className={styles.listTitle}>
+            <strong>Cupons</strong>
+            <span>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}</span>
           </div>
+          <button
+            type="button"
+            className={styles.createCoupon}
+            onClick={() => {
+              haptic("step");
+              setEditor(emptyEditor());
+              setEditorOpen(true);
+            }}
+          >
+            <Plus size={16}/>Criar
+          </button>
+        </div>
 
-          <div className={styles.headerActions}>
-            {(searchOpen || search)
-              ? <label className={styles.searchBox}>
-                  <Search size={15}/>
-                  <input
-                    autoFocus
-                    placeholder="Buscar código ou descrição"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    onBlur={() => !search && setSearchOpen(false)}
-                  />
-                </label>
-              : <button
-                  type="button"
-                  className={styles.searchTrigger}
-                  onClick={() => {
-                    haptic("step");
-                    setSearchOpen(true);
-                  }}
-                >
-                  <Search size={14}/>Buscar
-                </button>}
-
-            <button
-              type="button"
-              className={styles.createCoupon}
-              onClick={() => {
-                haptic("step");
-                setEditor(emptyEditor());
-                setEditorOpen(true);
-              }}
-            >
-              <Plus size={14}/>Criar cupom
-            </button>
-            <button
-              type="button"
-              className={styles.reload}
-              disabled={loading}
-              onClick={() => void load(true)}
-            >
-              <RefreshCw size={14}/>Recarregar
-            </button>
-          </div>
+        <div className={styles.toolsRow}>
+          <label className={styles.searchBox}>
+            <Search size={16}/>
+            <input
+              type="search"
+              placeholder="Buscar código ou descrição"
+              aria-label="Buscar cupom"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className={styles.reload}
+            disabled={loading}
+            aria-label="Recarregar cupons"
+            title="Recarregar"
+            onClick={() => void load(true)}
+          >
+            <RefreshCw size={17}/>
+          </button>
         </div>
 
         <div className={styles.statusFilters} role="group" aria-label="Filtrar situação de cupons">

@@ -97,3 +97,7 @@ const md=fs.readFileSync("src/components/admin/ManagementDirectory.tsx","utf8"),
 a(md.includes("styles.icon")&&/\.icon\{[^}]*background:rgba\(245,197,66,\.12\)/.test(mdc)&&/\.group button\{[^}]*min-height:112px/.test(mdc),"gestão: botões em cartões com ícone amarelo e subtítulo");
 a(/<ManagementDirectory/.test(fs.readFileSync("src/app/admin/page.tsx","utf8")),"gestão: página usa o componente novo");
 console.log("test-admin-ux03w: 2 contratos OK");
+const cx=fs.readFileSync("src/components/admin/CouponsAdmin.module.css","utf8"),cxt=fs.readFileSync("src/components/admin/CouponsAdmin.tsx","utf8");
+a(cxt.includes("styles.toolsRow")&&cxt.includes("styles.listTitle")&&!cxt.includes("Recarregar</")&&cxt.includes('aria-label="Recarregar cupons"'),"cupons: cabeçalho com Criar, busca única e recarregar como ícone");
+a(/UX03x[\s\S]*\.createCoupon\{[^}]*background:#f5c542/.test(cx)&&/UX03x[\s\S]*\.statusFilters\{[^}]*flex-wrap:wrap/.test(cx),"cupons: Criar amarelo e filtros que não ficam cortados");
+console.log("test-admin-ux03x: 2 contratos OK");
