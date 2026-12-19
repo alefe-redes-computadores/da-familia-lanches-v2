@@ -155,7 +155,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
         {hasComposition && <section className={styles.composition}>
           <div className={styles.compositionHead}><span>{bundle.length ? "POR DENTRO DO COMBO" : "INGREDIENTES"}</span><h2>{product.detailsTitle || `O que vem no ${product.name}?`}</h2></div>
           {bundle.length ? <div className={styles.bundle}>{bundle.map((item) => <article key={item.key} className={styles.bundleChip}><div><b>{item.quantity}×</b><strong>{item.product?.name || item.label}</strong>{item.note && <small>{item.note}</small>}</div>{item.product?.detailsItems?.length ? <ul>{item.product.detailsItems.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}</article>)}{extraDetails.map((extra) => <article key={extra.key} className={styles.bundleChip} data-testid="bundle-extra"><div><b>{extra.quantity}×</b><strong>{extra.label}</strong></div></article>)}</div> : <ul className={styles.ingredients}>{product.detailsItems?.map((item) => <li key={item}>{item}</li>)}</ul>}
-          {product.includedExtras && <p className={styles.included}><b>Acompanha:</b> {product.includedExtras}</p>}
+          {product.includedExtras && <p className={styles.included}><b>Acompanha:</b> {product.includedExtras.replace(/^\s*acompanha(m)?:?\s+/i, "").replace(/^./, (c) => c.toUpperCase())}</p>}
         </section>}
       </div>
     </section>
