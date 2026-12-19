@@ -212,3 +212,24 @@
 
 /* Perf: estado de carregamento ocupa a viewport e nao expoe o rodape (evita CLS ao abrir o produto). */
 .state{min-height:100dvh;align-content:start;padding-top:20vh}
+
+/* ONE DFL — SUPERFÍCIE ÚNICA ESCURA: cartão do produto sem bloco claro dentro da página escura; ingredientes em uma linha coesa. */
+.hero.hero{border-color:#302d29;background:#161616;box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.hero.hero .summary{color:#f4f1ea}
+.hero.hero .summary h1{color:#fff}
+.hero.hero .summary>p{color:#b9b4a9}
+.hero.hero .kicker,.hero.hero .compositionHead>span{color:#ffca28}
+.hero.hero .price s{color:#948f85}
+.hero.hero .price strong,.hero.hero .summary[data-campaign-offer="true"] .price strong{color:#ffca28}
+.hero.hero .price small{color:#5be28f}
+.hero.hero .inCart{background:#2a2415;color:#ffd978;border:1px solid rgba(255,202,40,.28)}
+.hero.hero .composition{border-color:#34312c;background:#1d1d1d}
+.hero.hero .compositionHead h2{color:#fff}
+.hero.hero .bundle .bundleChip>div>b{color:#ffca28}
+.hero.hero .bundle .bundleChip>div>strong{color:#ece7db}
+.hero.hero .bundle .bundleChip small{color:#a9a498}
+.hero.hero .included{color:#b9b4a9}
+.hero.hero .included b{color:#fff}
+.hero.hero .ingredients,.hero.hero .bundle ul{display:block;margin:6px 0 0;color:#d9d4c7;font-size:13px;line-height:1.6}
+.hero.hero .ingredients li,.hero.hero .bundle li{display:inline;padding:0;border:0;border-radius:0;background:none;color:inherit;font-size:inherit;line-height:inherit}
+.hero.hero .ingredients li+li::before,.hero.hero .bundle li+li::before{content:" · ";color:#7d786d}

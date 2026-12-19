@@ -73,3 +73,13 @@ console.log('PC customization: ' + n + ' contratos OK');
 a.ok(/a\[data-brand=whatsapp\] svg\{color:#25d366\}\s*$/.test(c.trim()),"rodapé: ícone do WhatsApp deve terminar verde (#25d366)");
 a.ok(/a\[data-brand=whatsapp\]\{background:rgba\(37,211,102/.test(c),"rodapé: botão do WhatsApp com fundo verde suave");
 console.log("ok footer whatsapp verde");})();
+
+;(function(){const fs=require("fs"),a=require("assert");const c=fs.readFileSync("src/components/product/ProductPublicPage.module.css","utf8");
+const i=c.indexOf("ONE DFL — SUPERFÍCIE ÚNICA ESCURA");a.ok(i>0,"produto: bloco de superfície escura");const b=c.slice(i);
+a.ok(/\.hero\.hero\{[^}]*background:#161616/.test(b),"produto: cartão escuro");
+a.ok(/\.ingredients li\+li::before,[^{]*\{content:" · "/.test(b),"produto: ingredientes em linha única");
+a.ok(!/font-size:(9|10|11)px/.test(b),"produto: fonte mínima 12px");
+console.log("ok produto superfície escura");})();
+
+;(function(){const a=require("assert"),t=require("fs").readFileSync("src/components/product/ProductPublicPage.tsx","utf8");
+a.ok(t.includes('replace(/^\\s*acompanha(m)?:?\\s+/i'),"produto: sem 'Acompanha: Acompanha' repetido");console.log("ok acompanha sem repetição");})();
