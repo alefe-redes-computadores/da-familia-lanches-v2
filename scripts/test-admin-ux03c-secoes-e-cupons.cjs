@@ -117,3 +117,6 @@ a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#f5c542/.test(f
 // UX03ae — editor de produto: cada etapa mostra só o que é dela
 const cat3=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
 a(/UX03ae[\s\S]*data-product-step=venda\] \[data-editor-step=essencial\]/.test(cat3)&&/\.editor\.editor \.priceFields\{display:grid;grid-template-columns:1fr 1fr/.test(cat3)&&!cat3.includes("!important"),"editor de produto: etapas isoladas, preços alinhados, sem !important");
+// UX03af — Categorias e Adicionais
+const cat4=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
+a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 1fr 1fr/.test(cat4)&&/\.addonCard\[data-off="true"\] \.addonToggle\{background:#f5c542/.test(cat4)&&!cat4.includes("!important"),"cardápio: categorias e adicionais redesenhados");
