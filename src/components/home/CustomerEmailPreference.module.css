@@ -1,0 +1,18 @@
+/* ONE DFL — preferência de e-mail: cartão com ícone do canal (azul), texto e interruptor de verdade. */
+.card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px 12px;align-items:start;padding:14px;border:1px solid #d9e4f7;border-radius:16px;background:#f4f8ff;color:#17233b}
+.icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#dce8ff;color:#2a5fc4}
+.copy{min-width:0}.copy strong{display:block;font-size:15px;line-height:1.25}
+.copy p{margin:3px 0 0;color:#4a5a78;font-size:13px;line-height:1.4}
+.control{grid-column:1/-1;display:flex;border-top:1px solid #d9e4f7;padding-top:6px}
+.switch{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:#17233b;font:inherit;cursor:pointer}
+.switch b{font-size:13px}
+.switch:disabled{opacity:.55;cursor:not-allowed}
+.switch:focus-visible,.retry:focus-visible{outline:3px solid #2a5fc4;outline-offset:2px}
+.track{position:relative;width:48px;height:28px;border-radius:999px;background:#b8c4da;transition:background .15s}
+.thumb{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch[aria-checked=true] .track{background:#2a5fc4}
+.switch[aria-checked=true] .thumb{transform:translateX(20px)}
+.retry{min-height:44px;padding:0 12px;border:1px solid #2a5fc4;border-radius:12px;background:#fff;color:#1c4fb5;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.control small,.hint,.message{color:#4a5a78;font-size:12px;line-height:1.4}
+.hint,.message{grid-column:1/-1}
+@media(prefers-reduced-motion:reduce){.track,.thumb{transition:none}}
