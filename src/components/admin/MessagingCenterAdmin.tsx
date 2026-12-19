@@ -221,7 +221,7 @@ export function MessagingCenterAdmin() {
       <h3>Mensageria</h3>
       <div className={styles.heroActions}>
         <button type="button" disabled={busy} onClick={() => void consult()}><RefreshCw size={16} aria-hidden="true"/>{busy ? 'Consultando…' : data ? 'Atualizar mensagens' : 'Consultar mensagens'}</button>
-        <span className={styles.safety}><LockKeyhole size={14}/> {data?.retryEnabled ? 'Retry sob autorização' : 'Reenvio protegido'}</span>
+        <span className={styles.safety}><LockKeyhole size={14}/> {data?.retryEnabled ? 'Retry sob autorização' : 'Reenvio protegido'}{data && !data.manualBridgeEnabled ? ' · envio manual desativado' : ''}</span>
       </div>
       {data && <small className={styles.checked} role="status">Última consulta: {niceDate(data.checkedAt)} · {data.rows.length} intenções na amostra</small>}
       {error && <DflNotice tone="error" surface="dark">{error}</DflNotice>}
