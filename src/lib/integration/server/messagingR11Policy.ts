@@ -74,6 +74,9 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   const cancellationExtraApproved = eventType === 'order.cancelled' &&
     sourceEventType === 'order.updated' && st === 'cancelado' &&
     env.DFL_MESSAGING_R11_CANCEL_ENABLED === 'true';
-  if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved) return 'template_event_not_enabled';
+  // Pix copiado: ja validado acima (flag propria, pix, nao pago). Segue o mesmo padrao do Pix confirmado:
+  // nao depende da lista sensivel APPROVED_EVENTS; consentimento, kill switch e piloto continuam valendo.
+  const pixCopiedApproved = eventType === 'order.pix_copied' && sourceEventType === 'order.pix_key_copied' && env.DFL_BOT_PIX_COPIED_ENABLED === 'true';
+  if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved && !pixCopiedApproved) return 'template_event_not_enabled';
   return null;
 }
