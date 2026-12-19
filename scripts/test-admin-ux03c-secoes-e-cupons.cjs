@@ -114,3 +114,6 @@ a(/No ar agora/.test(ppt)&&/className=\{styles\.save\}/.test(ppt)&&/Códigos da 
 // UX03ac/ad — Entregas e taxas com botões amarelos; Mensageria com ferramentas de suporte no padrão
 a(/UX03ac[\s\S]*button\.save[\s\S]*#f5c542/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: botões principais amarelos");
 a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#f5c542/.test(fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8")),"mensageria: ações secundárias com contorno e principal amarela");
+// UX03ae — editor de produto: cada etapa mostra só o que é dela
+const cat3=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
+a(/UX03ae[\s\S]*data-product-step=venda\] \[data-editor-step=essencial\]/.test(cat3)&&/\.editor\.editor \.priceFields\{display:grid;grid-template-columns:1fr 1fr/.test(cat3)&&!cat3.includes("!important"),"editor de produto: etapas isoladas, preços alinhados, sem !important");
