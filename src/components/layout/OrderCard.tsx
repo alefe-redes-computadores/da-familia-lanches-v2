@@ -19,6 +19,7 @@ import { adminOrderAddress } from "@/lib/adminOrderAddress";
 import { inspectDistrict } from "@/lib/addressIntelligence";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { AdminPixConfirmation } from "./AdminPixConfirmation";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 export type OrderInspectorTab="resumo"|"itens"|"cliente"|"entrega"|"pagamento";
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -366,7 +367,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       </button>
 
       {!inspector&&(generalNote||notedItems.length>0)&&<div className={styles.noteShortcuts}>{generalNote&&<button type="button" onClick={()=>toggleDetails("resumo")}><MessageSquareText size={15}/> Ver observação geral</button>}{notedItems.length>0&&<button type="button" onClick={()=>toggleDetails("itens")}><ReceiptText size={15}/> {itemNoteLabel}</button>}</div>}
-      {copyFailed&&<p className={styles.copyFailure} role="alert">Não foi possível copiar. Selecione o texto ou tente novamente.</p>}
+      {copyFailed&&<DflNotice tone="warning">Não foi possível copiar. Selecione o texto ou tente novamente.</DflNotice>}
       {isPixOrder(pedido)&&!terminal&&<AdminPixConfirmation key={pedido.id} order={pedido}/>}
       {isExpanded && (
         <div className={styles.details}>

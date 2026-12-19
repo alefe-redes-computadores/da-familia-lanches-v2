@@ -26,6 +26,7 @@ import { CartToast } from "./CartToast";
 import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { productHref } from "@/lib/productRoutes";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 function uniqueDetails(values: string[] | undefined): string[] {
   const seen = new Set<string>();
@@ -250,7 +251,7 @@ export function ProductDetailsModal() {
         </section>
 
         <CartToast placement="product-details"/>
-        {addonNotice && <div className={styles.addonNoticeV86} role="alert">{addonNotice}</div>}
+        {addonNotice && <DflNotice tone="warning">{addonNotice}</DflNotice>}
         {!addOk && !addonNotice && <div className={styles.addonHintV86} role="status">{inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).reason||addonPolicyHint(product)}</div>}
         <div className={styles.bottom}>
           <div className={styles.r235PriceContext} role="status" aria-live="polite">
