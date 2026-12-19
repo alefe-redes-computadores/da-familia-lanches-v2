@@ -1,7 +1,8 @@
 'use client';
 /** R32 — operator-triggered, single-order readiness trace. No polling. */
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useState} from 'react';
-import {AlertCircle,Search,ShieldCheck} from 'lucide-react';
+import {Search,ShieldCheck} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import styles from './R32ReadyAuditCard.module.css';
 import {R34MessagingAuditCard} from './R34MessagingAuditCard';
@@ -35,7 +36,7 @@ export function R32ReadyAuditCard(){
     <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Consultar pedido'}</button>
    </div>
   </form>
-  {error&&<p className={styles.error} role="alert"><AlertCircle size={15}/>{error}</p>}
+  {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
   {state&&<div className={styles.result} role="status">
    <p className={styles.verdict}><strong>{pretty[state.reason]||'Diagnóstico disponível'}</strong> · Estado atual: {state.commercialStatus||'indisponível'}</p>
    <div className={styles.summary}>

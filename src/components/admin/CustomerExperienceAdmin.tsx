@@ -1,5 +1,6 @@
 "use client";
 
+import { DflNotice } from "@/components/ui/DflNotice";
 import { useMemo, useState } from "react";
 import { Activity, AlertCircle, RefreshCw, ThumbsUp, MessageSquareText } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
@@ -89,7 +90,7 @@ export function CustomerExperienceAdmin() {
       <div className={styles.heading}><span><Activity size={15} /> EXPERIÊNCIA DOS CLIENTES</span><h3>{loaded ? "Voz do cliente" : "Feedback da jornada"}</h3><small>Consulta sob demanda · até 100 respostas recentes · sem novas escutas</small></div>
       <button type="button" className={styles.refresh} disabled={busy} onClick={() => void load()}><RefreshCw size={16} className={busy ? styles.spin : ""}/>{busy ? "Consultando…" : loaded ? "Atualizar" : "Ver feedback"}</button>
     </header>
-    {error && <p className={styles.error} role="alert"><AlertCircle size={16} />{error}</p>}
+    {error && <DflNotice tone="error" surface="dark">{error}</DflNotice>}
     {loaded && <>
       <div className={styles.metrics}>
         <div><ThumbsUp size={16}/><b>{percentage}%</b><span>avaliações positivas</span></div>

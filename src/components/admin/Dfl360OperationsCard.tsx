@@ -1,6 +1,7 @@
 'use client';
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useState} from 'react';
-import {AlertTriangle,CheckCircle2,ClipboardList,RefreshCw,ShieldCheck,Truck} from 'lucide-react';
+import {CheckCircle2,ClipboardList,RefreshCw,ShieldCheck,Truck} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import styles from './Dfl360OperationsCard.module.css';
 import {R29CertificationCard} from './R29CertificationCard';
@@ -53,7 +54,7 @@ export function Dfl360OperationsCard(){
         <RefreshCw size={15} aria-hidden="true" /> {loading?'Consultando…':snapshot?'Atualizar diagnóstico':'Conferir filas'}
       </button>
     </div>
-    {error&&<p role="alert" className={styles.alert}><AlertTriangle size={15} aria-hidden="true" />{error}</p>}
+    {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
     {!snapshot&&<p className={styles.hint}>Sem consultas automáticas. Toque em “Conferir filas” quando quiser verificar o estado operacional.</p>}
     {snapshot&&<>
       <div className={styles.grid}>
