@@ -294,6 +294,21 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
         name?`Obrigado pela preferência, *${name}*! ❤️`:"Obrigado pela preferência! ❤️",
       ].join("\n")
 
+    case "order.pix_copied": {
+      // Copy is interaction, never financial confirmation. Only an unpaid Pix order qualifies.
+      if(paid(payload)||paymentMethod(payload)!=="pix"||!(Number(total)>0))return ""
+      return [
+        "📱 *Antecipe seu pagamento*","",
+        "Você pode concluir o pagamento utilizando o Pix que acabou de copiar.","",
+        "💰 *Valor do pedido:* "+money(total),"",
+        "Após realizar o pagamento, envie o comprovante por aqui.","",
+        mode==="pickup"
+          ? "Assim que o recebimento for confirmado, seu pedido será atualizado e não será necessário pagar novamente na retirada."
+          : "Assim que o recebimento for confirmado, seu pedido será atualizado e não será necessário pagar novamente na entrega.","",
+        mode==="pickup"?"_Se preferir, você também pode pagar na retirada._":"_Se preferir, você também pode pagar na entrega._",
+      ].join("\n")
+    }
+
     case "order.created":
       return receiptMessage(payload, orderId, customerName)
 
@@ -761,7 +776,7 @@ Deno.serve(async (req) => {
       try {
         const reason=r33ReviewReason(row)
         if(reason){await r33Review(row.id,lock,reason);failed++;continue}
-        const sensitive = new Set(["order.created", "order.production", "order.ready", "delivery.started", "delivery.next_stop", "delivery.completed", "order.pickup_completed", "delivery.failed", "order.payment_confirmed"])
+        const sensitive = new Set(["order.created", "order.production", "order.ready", "delivery.started", "delivery.next_stop", "delivery.completed", "order.pickup_completed", "delivery.failed", "order.pix_copied", "order.payment_confirmed"])
         if (row.order_id && sensitive.has(String(row.event_type))) {
           const { data: cancellations, error: checkError } = await supabase.from("dfl_messaging_outbox")
             .select("id").eq("order_id", row.order_id).eq("event_type", "order.cancelled").limit(1)
@@ -785,6 +800,7 @@ Deno.serve(async (req) => {
           row.event_type === "order.ready" ||
           row.event_type === "order.created" ||
           row.event_type === "delivery.failed" ||
+          row.event_type === "order.pix_copied" ||
           row.event_type === "order.payment_confirmed"
         )) {
           const { data: completed, error: terminalError } = await supabase
@@ -819,12 +835,40 @@ Deno.serve(async (req) => {
           if (pickupError) throw pickupError
           continue
         }
+        // BM10: a charge reminder is obsolete once payment is confirmed (or queued
+        // for confirmation). Checked with the row already claimed, fail closed.
+        if (row.order_id && row.event_type === "order.pix_copied") {
+          const { data: confirmed, error: confirmedError } = await supabase.from("dfl_messaging_outbox")
+            .select("id").eq("order_id", row.order_id).eq("event_type", "order.payment_confirmed")
+            .in("status", ["pending", "processing", "sent"]).limit(1)
+          if (confirmedError) throw new Error("PIX_CONFIRMATION_CHECK_FAILED")
+          if (confirmed?.length) {
+            const { error: skipError } = await supabase.from("dfl_messaging_outbox")
+              .update({ status: "failed", sent_at: null, provider_message_id: null, last_error: "SKIPPED_PIX_ALREADY_CONFIRMED", locked_by: null, locked_at: null, updated_at: new Date().toISOString() })
+              .eq("id", row.id).eq("locked_by", lock)
+            if (skipError) throw skipError
+            continue
+          }
+        }
+        if (row.order_id && row.event_type === "order.payment_confirmed") {
+          // Withdraw any still-pending charge reminders; audit trail stays in the table.
+          await supabase.from("dfl_messaging_outbox")
+            .update({ status: "failed", last_error: "SKIPPED_PIX_ALREADY_CONFIRMED", locked_by: null, locked_at: null, updated_at: new Date().toISOString() })
+            .eq("order_id", row.order_id).eq("event_type", "order.pix_copied").eq("status", "pending")
+        }
         const currentPayload={...record(row.payload)}
         const authorityReason=await r85AuthorityCheck(row,currentPayload)
         if(authorityReason){await r33Review(row.id,lock,authorityReason);failed++;continue}
         const text=render(String(row.event_type),currentPayload,row.order_id,row.customer_name)
         // BOT-06: reserve the business stage atomically across all emitters.
         // Fail closed if the RPC is absent, denied or its response is uncertain.
+        if(!text.trim()&&row.event_type==="order.pix_copied"){
+          // Payment became confirmed (or method changed) after queuing: drop quietly, never review/dead-letter.
+          await supabase.from("dfl_messaging_outbox")
+            .update({ status: "failed", sent_at: null, provider_message_id: null, last_error: "SKIPPED_PIX_NO_LONGER_PENDING", locked_by: null, locked_at: null, updated_at: new Date().toISOString() })
+            .eq("id", row.id).eq("locked_by", lock)
+          continue
+        }
         if(!text.trim()){await r33Review(row.id,lock,"BOT_EMPTY_TEMPLATE");failed++;continue}
         const {data:reservation,error:reserveError}=await supabase.rpc("dfl_bot_reserve_send_v1",{p_id:row.id,p_lock:lock})
         if(reserveError || reservation!=="RESERVED"){
