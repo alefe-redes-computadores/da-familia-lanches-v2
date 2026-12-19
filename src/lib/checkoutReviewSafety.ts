@@ -22,5 +22,5 @@ export function inspectCheckoutReviewSafety(input: CheckoutReviewInput): Checkou
   if (!input.personalReady) return { ready:false, kind:"review", title:"Revise seus dados de contato", message:"Confira nome e WhatsApp com DDD antes de enviar." };
   if (!input.pickup && !input.addressReady) return { ready:false, kind:"review", title:"Revise o endereço de entrega", message:"Confira bairro, rua, número e o CEP, caso informado." };
   if (input.scheduleRequired && !input.scheduleSelected) return { ready:false, kind:"review", title:"Falta escolher um horário", message:"Selecione um horário disponível para agendar seu pedido." };
-  return { ready:true, kind:"safe", title:"Tudo pronto para sua revisão final", message:"Confira itens, endereço, taxa, desconto e forma de pagamento. O pedido só é registrado ao confirmar." };
+  return { ready:true, kind:"safe", title:"Tudo pronto para sua revisão final", message:input.pickup?"Confira itens, desconto e forma de pagamento. O pedido só é registrado ao confirmar.":"Confira itens, endereço, taxa, desconto e forma de pagamento. O pedido só é registrado ao confirmar." };
 }
