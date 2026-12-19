@@ -111,3 +111,6 @@ console.log("test-admin-ux03z: 1 contrato OK");
 
 // UX03ab — Central de promoções redesenhada
 a(/No ar agora/.test(ppt)&&/className=\{styles\.save\}/.test(ppt)&&/Códigos da vitrine/.test(ppt),"promoções: cartão com lista \"No ar agora\" e botão amarelo");
+// UX03ac/ad — Entregas e taxas com botões amarelos; Mensageria com ferramentas de suporte no padrão
+a(/UX03ac[\s\S]*button\.save[\s\S]*#f5c542/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: botões principais amarelos");
+a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#f5c542/.test(fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8")),"mensageria: ações secundárias com contorno e principal amarela");
