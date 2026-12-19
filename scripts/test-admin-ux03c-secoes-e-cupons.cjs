@@ -85,3 +85,6 @@ console.log("test-admin-ux03s: 5 contratos OK");
 const sc=fs.readFileSync("src/components/admin/SchedulingAdmin.module.css","utf8");
 a(/UX03t[\s\S]*\.slots\{display:grid!important;grid-template-columns:repeat\(3/.test(sc)&&/UX03t[\s\S]*\.segmented button\[data-active=true\]\{background:#f5c542/.test(sc),"agendamentos: horários em blocos e intervalo em amarelo");
 console.log("test-admin-ux03t: 1 contrato OK");
+const am=fs.readFileSync("src/app/admin/admin.module.css","utf8");
+a(/UX03u[\s\S]*\.workspace \.queueTools \.filters button\{width:auto!important;flex:1 1 auto!important/.test(am),"filas de pedidos: filtros Todos/Entrega/Retirada/Atenção cabem na tela");
+console.log("test-admin-ux03u: 1 contrato OK");
