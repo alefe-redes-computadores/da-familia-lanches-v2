@@ -238,6 +238,9 @@ export const products: Product[] = [
     promoPlacement: "none",
     detailsTitle: 'O que vem nesta promoção?',
     detailsItems: ["4 Burgers Armaria"],
+    bundleItems: [
+      { productId: "armaria", quantity: 4 },
+    ],
     includedExtras: 'Os Burgers Armaria acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -250,6 +253,9 @@ export const products: Product[] = [
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
     detailsItems: ["5 Burgers Uai"],
+    bundleItems: [
+      { productId: "uai", quantity: 5 },
+    ],
     includedExtras: 'Os Burgers Uai acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -309,6 +315,9 @@ export const products: Product[] = [
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
     detailsItems: ["2 Burgers Peleja"],
+    bundleItems: [
+      { productId: "peleja", quantity: 2 },
+    ],
     includedExtras: 'Os Burgers Peleja acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -320,7 +329,10 @@ export const products: Product[] = [
     category: "promocoes",
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
-    detailsItems: ["3 Hot Dogs Padaná"]
+    detailsItems: ["3 Hot Dogs Padaná"],
+    bundleItems: [
+      { productId: "padana", quantity: 3 },
+    ]
   },
   {
     id: "promo-10",
@@ -331,7 +343,11 @@ export const products: Product[] = [
     category: "promocoes",
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
-    detailsItems: ["2 Hot Dogs Purizin", "1 Fanta 1L"]
+    detailsItems: ["2 Hot Dogs Purizin", "1 Fanta 1L"],
+    bundleItems: [
+      { productId: "purizin", quantity: 2 },
+      { productId: "fanta-1l", quantity: 1 },
+    ]
   },
 
   // =========================================
@@ -349,6 +365,10 @@ export const products: Product[] = [
     promoPlacement: "none",
     detailsTitle: 'O que vem no Combo Casal Tradicional?',
     detailsItems: ["2 Burgers Trem", "1 Fanta 1L"],
+    bundleItems: [
+      { productId: "trem", quantity: 2 },
+      { productId: "fanta-1l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Trem acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -362,6 +382,10 @@ export const products: Product[] = [
     isSuggestion: true,
     detailsTitle: 'O que vem no Combo Casal Artesanal?',
     detailsItems: ["2 Burgers Peleja", "1 Fanta 1L"],
+    bundleItems: [
+      { productId: "peleja", quantity: 2 },
+      { productId: "fanta-1l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Peleja acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -375,6 +399,10 @@ export const products: Product[] = [
     isSuggestion: true,
     detailsTitle: 'O que vem no Combo Família Tradicional?',
     detailsItems: ["4 Burgers Trem", "1 Kuat 2L"],
+    bundleItems: [
+      { productId: "trem", quantity: 4 },
+      { productId: "kuat-2l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Trem acompanham molho verde da casa e ketchup em sachê.'
   },
   {
@@ -388,6 +416,10 @@ export const products: Product[] = [
     isSuggestion: true,
     detailsTitle: 'O que vem no Combo Família Artesanal?',
     detailsItems: ["4 Burgers Peleja", "1 Kuat 2L"],
+    bundleItems: [
+      { productId: "peleja", quantity: 4 },
+      { productId: "kuat-2l", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Peleja acompanham molho verde da casa e ketchup em sachê.'
   },
 
