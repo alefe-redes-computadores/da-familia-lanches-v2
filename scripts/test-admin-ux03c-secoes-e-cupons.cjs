@@ -57,7 +57,7 @@ a(/getElementById\("dfl-agenda-details"\)/.test(so2)&&/id="dfl-agenda-details"/.
 console.log("test-admin-ux03m: 3 contratos OK");
 const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
 a(/\.filters button\[aria-pressed=true\]\{background:#f5c542/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");
-a(/UX03n[\s\S]*\.card>button\{min-height:48px/.test(pp)&&/publicado"\s*:\s*"publicados"/.test(ppt),"promoções: botão principal e contagem no singular/plural");
+a(/UX03ab[\s\S]*\.save\{display:flex/.test(pp)&&/\.chips span\{[^}]*#f5c542/.test(pp)&&/publicado"\s*:\s*"publicados"/.test(ppt),"promoções: botão principal e contagem no singular/plural");
 console.log("test-admin-ux03n: 2 contratos OK");
 const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
 a(/UX03o[\s\S]*input\[type="checkbox"\]\{appearance:none/.test(fd)&&/UX03o[\s\S]*width:48px!important/.test(fd),"entrega grátis: chave liga/desliga com tamanho fixo");
@@ -108,3 +108,6 @@ console.log("test-admin-ux03y: 2 contratos OK");
 const vcz=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.module.css","utf8");
 a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#f5c542/.test(vcz)&&/UX03z[\s\S]*\.publishBar>button\{[^}]*background:#f5c542/.test(vcz)&&!vcz.includes("!important"),"campanhas: situação e Salvar e publicar em amarelo, sem !important");
 console.log("test-admin-ux03z: 1 contrato OK");
+
+// UX03ab — Central de promoções redesenhada
+a(/No ar agora/.test(ppt)&&/className=\{styles\.save\}/.test(ppt)&&/Códigos da vitrine/.test(ppt),"promoções: cartão com lista \"No ar agora\" e botão amarelo");
