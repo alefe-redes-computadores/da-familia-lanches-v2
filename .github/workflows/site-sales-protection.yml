@@ -221,5 +221,9 @@ jobs:
         run: node scripts/test-admin-combo-bebida-na-composicao.cjs
       - name: Checkout - titulo na retirada
         run: node scripts/test-site-checkout-titulo-retirada.cjs
+      - name: Busca - combobox acessivel
+        run: node scripts/test-site-busca-combobox-a11y.cjs
+      - name: Topo compacto - selo inteiro
+        run: node scripts/test-site-topo-compacto-selo-inteiro.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
