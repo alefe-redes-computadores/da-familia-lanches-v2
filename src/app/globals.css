@@ -47,7 +47,7 @@ html{scroll-padding-top:calc(92px + var(--dfl-safe-top))}
 
 /* ONE DFL — IDENTIDADE DE MARCA ÚNICA: cada canal tem a sua cor em todo o site (WhatsApp verde, iFood vermelho…).
    Use data-brand="whatsapp|instagram|ifood|food99|keeta|maps|email" e data-brand-chip para o botão com a cor da marca. */
-:root{--dfl-brand-whatsapp:#25d366;--dfl-brand-instagram:#e1306c;--dfl-brand-ifood:#ea1d2c;--dfl-brand-food99:#ffb000;--dfl-brand-keeta:#ffe14d;--dfl-brand-maps:#5b9cff;--dfl-brand-email:#7fb0ff}
+:root{--dfl-brand-whatsapp:#25d366;--dfl-brand-instagram:#e1306c;--dfl-brand-ifood:#ea1d2c;--dfl-brand-food99:#ffc400;--dfl-brand-keeta:#ffe45c;--dfl-brand-maps:#5b9cff;--dfl-brand-email:#7fb0ff}
 [data-brand=whatsapp]{--brand-c:var(--dfl-brand-whatsapp)}
 [data-brand=instagram]{--brand-c:var(--dfl-brand-instagram)}
 [data-brand=ifood]{--brand-c:var(--dfl-brand-ifood)}
