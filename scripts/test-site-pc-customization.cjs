@@ -1,0 +1,71 @@
+'use strict';
+/**
+ * PC01–PC12 — motor único de personalização: unidades de adicional = porções, atalho "em todos",
+ * combos mistos e contrato visual do modal. Roda o TypeScript REAL (loader mínimo) e inspeciona o código.
+ * Nunca toca rede, Firebase nem pedidos.
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const cache = new Map();
+function load(file) {
+  if (cache.has(file)) return cache.get(file).exports;
+  const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { fileName: file, compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
+  const mod = { exports: {} }; cache.set(file, mod);
+  const req = (id) => {
+    if (id.startsWith('@/')) return load(resolve(path.join('src', id.slice(2))));
+    if (id.startsWith('.')) return load(resolve(path.join(path.dirname(file), id)));
+    return require(id);
+  };
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, req);
+  return mod.exports;
+}
+function resolve(base) { for (const ext of ['.ts', '.tsx', '/index.ts']) if (fs.existsSync(base + ext)) return base + ext; throw new Error('módulo não encontrado: ' + base); }
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+const { eligiblePortions, coverageLabel } = load('src/lib/comboPortions.ts');
+const q = load('src/lib/addonQuantity.ts');
+const addons = [{ id: 'ovo', name: 'Ovo', price: 1.99, disponivel: true }, { id: 'bacon', name: 'Bacon', price: 2.99, disponivel: true }];
+const uai = { id: 'uai', name: 'Uai', category: 'tradicionais', price: 13, disponivel: true, addonIds: ['ovo', 'bacon'] };
+const kuat = { id: 'kuat', name: 'Kuat', category: 'bebidas', price: 10, disponivel: true };
+const artesanal = { id: 'art', name: 'Artesanal', category: 'artesanais', price: 20, disponivel: true, addonIds: ['bacon'] };
+
+// Combo homogêneo: 5 lanches => 5 porções elegíveis; 1 unidade = 1 porção (não 5).
+ok(eligiblePortions(addons[0], [{ quantity: 5, product: uai }], addons) === 5, 'combo 5 UAI: 5 lanches elegíveis');
+// Produto simples: 1.
+ok(eligiblePortions(addons[0], null, addons) === 1 && eligiblePortions(addons[0], [], addons) === 1, 'produto simples = 1 porção');
+// Combo misto: bebida não recebe adicional.
+ok(eligiblePortions(addons[0], [{ quantity: 1, product: uai }, { quantity: 1, product: kuat }], addons) === 1, 'bebida não conta');
+// Combo misto com lanches de regras diferentes: só os compatíveis com cada adicional.
+const mixed = [{ quantity: 2, product: uai }, { quantity: 1, product: artesanal }];
+ok(eligiblePortions(addons[0], mixed, addons) === 2, 'ovo: só os 2 UAI (artesanal não aceita ovo)');
+ok(eligiblePortions(addons[1], mixed, addons) === 3, 'bacon: os 3 lanches');
+ok(eligiblePortions(addons[0], [{ quantity: 3 }], addons) === 0, 'item sem produto resolvido não conta');
+ok(coverageLabel(2, 5) === '2 de 5 lanches' && coverageLabel(5, 5) === '5 de 5 lanches' && coverageLabel(1, 1) === '', 'rótulo de cobertura');
+
+// Quantidade ligada por padrão; "false" desliga (servidor e cliente).
+ok(q.addonQuantityEnabled({}) === true && q.addonQuantityEnabled({ DFL_ADDON_QUANTITY_V1: 'false' }) === false, 'servidor: ligado por padrão, false desliga');
+ok(q.clientAddonQuantityEnabled() === true, 'cliente: ligado por padrão');
+// Agrupamento mantém a ordem e soma porções (base do resumo e da cozinha).
+const units = [addons[0], addons[0], addons[1], addons[0], addons[0], addons[0]];
+ok(q.describeAddonUnits(units) === '5× Ovo, Bacon', 'cozinha vê "5× Ovo, Bacon"');
+ok(q.groupAddonUnits(units).reduce((s, r) => s + r.price * r.quantity, 0).toFixed(2) === (1.99 * 5 + 2.99).toFixed(2), 'valor por porção');
+
+// Contrato do modal (estrutura, não estética).
+const modal = fs.readFileSync('src/components/ui/ProductDetailsModal.tsx', 'utf8');
+ok(modal.includes('eligiblePortions(addon, bundleItems, addons)') && modal.includes('applyAddonToAll'), 'modal usa o motor de porções e o atalho');
+ok(modal.includes('Cada adicional é uma porção') && modal.includes('Nada é multiplicado sem você ver o contador'), 'copy: sem multiplicação silenciosa');
+ok(modal.includes('Cada um dos {quantity}') && modal.includes('Para escolhas diferentes, adicione separadamente'), 'copy: replicação por combo explicada');
+ok(modal.includes('<details className={styles.pcObs}'), 'observação recolhível');
+ok(modal.includes('groupAddonUnits(selectedAddons)'), 'resumo dinâmico por porção');
+ok(!modal.includes('clientAddonQuantityEnabled()&&!product.addonGroups?.length') || modal.includes('quantityMode'), 'modo quantidade preservado');
+// Carrinho, pedido e cozinha preservam a distribuição (leem a lista expandida).
+for (const [f, needle] of [['src/lib/thermalReceipt.ts', 'groupAddonUnits'], ['src/components/layout/OrderCard.tsx', 'groupAddonUnits'], ['src/components/ui/OrdersModal.tsx', 'groupAddonUnits'], ['src/components/ui/CartModal.tsx', 'describeAddonUnits'], ['src/components/ui/CheckoutModal.tsx', 'describeAddonUnits'], ['src/lib/orderWhatsApp.ts', 'groupedAddonNames']]) {
+  ok(fs.readFileSync(f, 'utf8').includes(needle), f + ' agrupa unidades de adicional');
+}
+const server = fs.readFileSync('src/app/api/orders/route.ts', 'utf8');
+ok(server.includes('selectedAddons.reduce') && server.includes('addonSelections: groupAddonUnits(selectedAddons)'), 'servidor recalcula preço por unidade e grava snapshot agrupado');
+const page = fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8');
+ok(page.includes('!privacyInView') && page.includes('Aviso de privacidade'), 'barra de compra não cobre o aviso de cookies');
+console.log('PC customization: ' + n + ' contratos OK');

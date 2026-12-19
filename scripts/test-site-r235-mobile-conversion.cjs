@@ -39,7 +39,7 @@ ok(modal.includes('aria-pressed={selected}'),'selecao de extra acessivel ao leit
 ok(modal.includes('aria-live="polite"')&&modal.includes('r235PriceContext'),'total e quantidade visiveis no rodape do modal');
 ok(style.includes('.r235BundleScope')&&style.includes('.r235PriceContext'),'layout compacto da explicacao + preco');
 ok(style.includes('env(safe-area-inset-bottom)'),'modal preserva safe area');
-ok(cart.includes('item.bundleItems?.length')&&cart.includes('extras cobrados por combo; não por lanche'),'carrinho deixa escopo dos combos claro');
+ok(cart.includes('item.bundleItems?.length')&&cart.includes('extras cobrados por porção (1 unidade = 1 porção)'),'carrinho deixa escopo dos combos claro');
 ok(cart.includes('item.price * item.quantity'),'carrinho preserva preco das linhas');
 ok(cartStyle.includes('.r235ComboScope'),'observacao do carrinho compacta');
 ok(shell.includes('padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))'),'ultimo conteudo fica acima da barra e gestos do Android');

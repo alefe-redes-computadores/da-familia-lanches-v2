@@ -39,7 +39,7 @@ export function buildOrderWhatsAppMessage(input: OrderWhatsAppInput) {
 
   const items = input.items.map((item) => {
     const lines = [`*${item.quantity}x ${item.name}* · ${money(item.price * item.quantity)}`];
-    if (item.addons?.length) lines.push(`   ↳ Adicionais: ${item.addons.join(", ")}`);
+    if (item.addons?.length) lines.push(`   ↳ Adicionais: ${groupedAddonNames(item.addons)}`);
     if (item.observation?.trim()) lines.push(`   ↳ Obs.: ${item.observation.trim()}`);
     return lines.join("\n");
   }).join("\n\n");
@@ -77,4 +77,11 @@ export function buildOrderWhatsAppMessage(input: OrderWhatsAppInput) {
     "",
     input.registered ? "🔎 Acompanhe o andamento em *Meus pedidos* no site." : "👉 *Confirme o recebimento e o prazo com o cliente antes de produzir.*",
   ].filter(Boolean).join("\n");
+}
+
+/** "Ovo, Ovo, Bacon" -> "2× Ovo, Bacon" (preserva a ordem da primeira ocorrência). */
+function groupedAddonNames(names: string[]): string {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return [...counts].map(([name, count]) => (count > 1 ? `${count}× ${name}` : name)).join(", ");
 }

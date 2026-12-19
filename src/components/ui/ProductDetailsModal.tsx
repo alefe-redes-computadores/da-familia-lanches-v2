@@ -12,7 +12,8 @@ import type { Addon } from "@/data/addons";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
 import { availableAddonsForProduct } from "@/lib/catalog";
-import { addonUnitCount, clientAddonQuantityEnabled } from "@/lib/addonQuantity";
+import { addonUnitCount, clientAddonQuantityEnabled, groupAddonUnits } from "@/lib/addonQuantity";
+import { coverageLabel, eligiblePortions } from "@/lib/comboPortions";
 import { addonPolicy, addonPolicyHint, validAddonSelection } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
 import { AddonGroupsChoices } from "./AddonGroupsChoices";
@@ -56,6 +57,7 @@ export function ProductDetailsModal() {
   const [addonNotice, setAddonNotice] = useState("");
   const [showAllAddons, setShowAllAddons] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
+  const [obsOpen, setObsOpen] = useState(false);
   const product = modalData as Product | null;
 
   const addonsTotal = useMemo(() => selectedAddons.reduce((sum, addon) => sum + addon.price, 0), [selectedAddons]);
@@ -77,6 +79,8 @@ export function ProductDetailsModal() {
   const hasBundle = Boolean(product.bundleItems?.length && bundleItems.length > 0);
   // R235: a linha do pedido tem UMA selecao de adicionais por combo, nao por componente.
   const bundlePieceCount = hasBundle ? bundleItems.reduce((sum, item) => sum + item.quantity, 0) : 0;
+  // Lanches que podem receber adicionais (bebida não recebe). Define o texto do atalho "Em todos".
+  const bundleSandwiches = hasBundle ? bundleItems.reduce((sum, item) => sum + (item.product && item.product.category !== "bebidas" ? item.quantity : 0), 0) : 0;
   const hasDetails = Boolean(hasBundle || product.detailsItems?.length || product.includedExtras);
   const upsellProduct = product.upsellProductId
     ? products.find((candidate) => candidate.id === product.upsellProductId && candidate.disponivel !== false)
@@ -93,6 +97,15 @@ export function ProductDetailsModal() {
   const removeAddonUnit = (addon: Addon) => {
     setAddonNotice("");
     setSelectedAddons(current=>{const index=current.map(item=>item.id).lastIndexOf(addon.id);return index<0?current:current.filter((_,position)=>position!==index);});
+  };
+  // Atalho: uma porção em CADA lanche elegível do combo (nunca multiplica em silêncio: o cliente toca e vê o contador).
+  const applyAddonToAll = (addon: Addon, portions: number) => {
+    setAddonNotice("");
+    const need = portions - addonUnitCount(selectedAddons, addon.id);
+    if (need <= 0) return;
+    if (need > limits.max - selectedAddons.length) { setAddonNotice(`Limite de ${limits.max} adicional(is) atingido.`); haptic("error"); return; }
+    haptic("step");
+    setSelectedAddons(current => [...current, ...Array.from({ length: need }, () => addon)]);
   };
   const toggleAddon = (addon: Addon) => {
     setAddonNotice("");
@@ -148,7 +161,7 @@ export function ProductDetailsModal() {
               {featured.label}{featured.percent>0?` · -${featured.percent}%`:""}
             </span>}
             <h3>{product.name}</h3>
-            <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} por unidade</small>}</div>
+            <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}</div>
             <div className={styles.cx17Links}>
               {hasDetails && <button type="button" className={styles.cx17IngredientsToggle} aria-expanded={showIngredients} aria-controls="cx17-ingredients" onClick={() => setShowIngredients((current) => !current)}>{hasBundle ? "Ver composição" : "Ver ingredientes"}<ChevronDown size={14} aria-hidden="true" data-open={showIngredients} /></button>}
               <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><ExternalLink size={16} aria-hidden="true" /><span>Página completa</span></Link>
@@ -168,12 +181,12 @@ export function ProductDetailsModal() {
         </section>}
 
         {hasBundle && <aside className={styles.r235BundleScope} role="note" aria-label="Como funciona a personalização do combo">
-          <strong>Como personalizar este combo</strong>
-          <span>{bundlePieceCount} item(ns) na composição de cada combo. Você está escolhendo {quantity} combo(s).</span>
+          <strong>Cada adicional é uma porção</strong>
+          <span>{bundleSandwiches > 1 ? `Este combo tem ${bundleSandwiches} lanches. Para colocar a mesma porção em todos, use “Em todos”.` : "Cada unidade escolhida é uma porção, aplicada ao lanche do combo."}</span>
           <details className={styles.cx17ScopeMore}>
             <summary>Entenda a cobrança e as alterações</summary>
-            <span>Adicionais escolhidos abaixo são cobrados uma vez por combo, não por lanche individual. O sistema ainda não separa escolhas por lanche dentro do combo.</span>
-            <span>Se precisar retirar ou alterar algo em lanches específicos, descreva quais e quantos na observação. A equipe precisará conferir a solicitação; remoções não descontam automaticamente do preço.</span>
+            <span>Você paga por porção escolhida: 1 unidade = 1 porção, no preço mostrado. Nada é multiplicado sem você ver o contador. O sistema ainda não separa escolhas por lanche dentro do combo.</span>
+            <span>Para retirar ou mudar algo em lanches específicos, descreva quais e quantos na observação. A equipe confere; remoções não descontam automaticamente do preço.</span>
           </details>
         </aside>}
 
@@ -196,12 +209,15 @@ export function ProductDetailsModal() {
                 const selected = selectedAddons.some((item) => item.id === addon.id);
                 if (quantityMode) {
                   const count = addonUnitCount(selectedAddons, addon.id);
-                  return <div key={addon.id} className={selected ? styles.addonSelected : styles.addon} data-addon-quantity="true">
-                    <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} / un.</small></span>
+                  const portions = hasBundle ? eligiblePortions(addon, bundleItems, addons) : 1;
+                  const canApplyAll = portions > 1;
+                  return <div key={addon.id} className={selected ? styles.addonSelected : styles.addon} data-addon-quantity="true" data-count={count} data-chip={canApplyAll && count < portions ? (count === 0 ? "inline" : "below") : "none"}>
+                    <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} {hasBundle ? "por porção" : "/ un."}{count > 0 && canApplyAll ? ` · ${coverageLabel(count, portions)}${count >= portions ? " ✓" : ""}` : ""}</small></span>
                     <span className={styles.cx02Stepper}>
                       {count > 0 && <><button type="button" aria-label={`Remover uma unidade de ${addon.name}`} onClick={() => removeAddonUnit(addon)}>−</button><b aria-live="polite" aria-label={`${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{count}</b></>}
                       <button type="button" data-on={count > 0} aria-label={`Adicionar uma unidade de ${addon.name}`} disabled={selectedAddons.length >= limits.max} onClick={() => addAddonUnit(addon)}>+</button>
                     </span>
+                    {canApplyAll && count < portions && <button type="button" className={styles.pcApplyAll} aria-label={`Colocar uma porção de ${addon.name} em todos os ${portions} lanches`} onClick={() => applyAddonToAll(addon, portions)}>Em todos ({portions})</button>}
                   </div>;
                 }
                 return <button type="button" key={addon.id} className={selected ? styles.addonSelected : styles.addon} aria-pressed={selected} onClick={() => toggleAddon(addon)}><span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} / un.</small></span><span className={styles.cx17Toggle} aria-hidden="true">{selected ? <Check size={18} strokeWidth={2.6} /> : <Plus size={18} strokeWidth={2.4} />}</span></button>;
@@ -213,19 +229,24 @@ export function ProductDetailsModal() {
               </button>
             )}
             {selectedAddons.length > 0 && <dl className={styles.cx02Breakdown} aria-label="Resumo do valor">
+              {quantityMode && groupAddonUnits(selectedAddons).map((row) => <div key={row.id} data-row="addon"><dt>{row.quantity}× {row.name}</dt><dd>{money(row.price * row.quantity)}</dd></div>)}
               <div><dt>{hasBundle ? "Combo" : "Lanche"}</dt><dd>{money(product.price)}</dd></div>
               <div><dt>Adicionais</dt><dd>{money(addonsTotal)}</dd></div>
               <div data-total="true"><dt>Total {hasBundle ? "por combo" : "por unidade"}</dt><dd>{money(product.price + addonsTotal)}</dd></div>
             </dl>}
+            {selectedAddons.length > 0 && quantity > 1 && <p className={styles.pcReplicate} role="note">Cada um dos {quantity} {hasBundle ? "combos" : "itens"} leva estes mesmos adicionais. Para escolhas diferentes, adicione separadamente.</p>}
           </section>
         )}
 
         <section className={styles.section}>
-          <label className={styles.observation}>
-            <strong>Observação</strong><span>{hasBundle ? "Informe quais lanches e quantos precisam de alterações; a equipe deverá conferir." : "Ex.: sem cebola, molho separado..."}</span>
-            <textarea value={observation} onChange={(event) => setObservation(event.target.value)} maxLength={180} placeholder="Algum detalhe para a cozinha?" />
-            <small>{observation.length}/180</small>
-          </label>
+          <details className={styles.pcObs} open={obsOpen || observation.length > 0} onToggle={(event) => setObsOpen((event.currentTarget as HTMLDetailsElement).open)}>
+            <summary><strong>Observação</strong><span>{observation.trim() ? "Com recado para a cozinha" : "Opcional"}</span></summary>
+            <label className={styles.observation}>
+              <span>{hasBundle ? "Informe quais lanches e quantos precisam de alterações; a equipe deverá conferir." : "Ex.: sem cebola, molho separado..."}</span>
+              <textarea value={observation} onChange={(event) => setObservation(event.target.value)} maxLength={180} placeholder="Algum detalhe para a cozinha?" />
+              <small>{observation.length}/180</small>
+            </label>
+          </details>
         </section>
 
         <CartToast placement="product-details"/>

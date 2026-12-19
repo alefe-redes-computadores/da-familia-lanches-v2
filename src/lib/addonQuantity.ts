@@ -6,9 +6,8 @@
  *  - Leitores legados (Gestor, impressão, e-mail, Entregas via order.created) já iteram a lista
  *    e portanto exibem/somam as unidades corretas sem nenhuma mudança.
  *  - Limites comerciais (min/max e grupos) contam UNIDADES, não tipos.
- *  - O servidor só aceita repetição quando DFL_ADDON_QUANTITY_V1=true; caso contrário mantém o
- *    erro ADDON_DUPLICATE atual (fail-closed). O cliente só oferece o seletor de quantidade com
- *    NEXT_PUBLIC_DFL_ADDON_QUANTITY_V1=true. Ativar exige aprovação do proprietário.
+ *  - Ligado por padrão (aprovado pelo proprietário). DFL_ADDON_QUANTITY_V1=false desliga no servidor
+ *    (volta ao erro ADDON_DUPLICATE, fail-closed) e NEXT_PUBLIC_DFL_ADDON_QUANTITY_V1=false no cliente.
  *  - O snapshot do pedido acrescenta `addonSelections` e `addonContractVersion` somente quando
  *    existe repetição; pedidos sem repetição permanecem byte-a-byte idênticos.
  */
@@ -19,10 +18,11 @@ export const ADDON_QUANTITY_MAX_UNITS = 20;
 export type AddonUnit = { id: string; name?: string; price?: number };
 export type AddonSelection<T extends AddonUnit = AddonUnit> = T & { quantity: number };
 
-export const addonQuantityEnabled = (env: Record<string, string | undefined>) => env.DFL_ADDON_QUANTITY_V1 === "true";
+/** Autorizado pelo proprietário: ligado por padrão. "false" desliga (fail-closed: volta ao erro ADDON_DUPLICATE). */
+export const addonQuantityEnabled = (env: Record<string, string | undefined>) => env.DFL_ADDON_QUANTITY_V1 !== "false";
 // A referência literal é substituída no build do Next; o try/catch protege harnesses sem `process`.
 export const clientAddonQuantityEnabled = () => {
-  try { return process.env.NEXT_PUBLIC_DFL_ADDON_QUANTITY_V1 === "true"; } catch { return false; }
+  try { return process.env.NEXT_PUBLIC_DFL_ADDON_QUANTITY_V1 !== "false"; } catch { return true; }
 };
 
 export const addonUnitsHaveRepeats = (units: readonly AddonUnit[]) => new Set(units.map((unit) => unit.id)).size !== units.length;

@@ -45,8 +45,10 @@ jobs:
         run: node scripts/test-site-sales-r6-guard.cjs
       - name: R102 pre-abertura, Assist e invariantes de pedidos
         run: node scripts/test-site-r102-preopening.cjs
-      - name: Contrato de quantidade por adicional v1 (flag OFF por padrao)
+      - name: Contrato de quantidade por adicional v1 (ligado por padrao; false desliga)
         run: node scripts/test-site-addon-quantity-v1.cjs
+      - name: Personalizacao PC01-PC12 (porcoes, atalho em todos, combos mistos)
+        run: node scripts/test-site-pc-customization.cjs
       - name: Cabecalhos de seguranca do site (CSP so em Report-Only; /acompanhar preservado)
         run: node scripts/test-site-security-headers.cjs
       - name: CSP Report-Only - endpoint e parser de relatorios
