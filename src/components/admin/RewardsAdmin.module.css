@@ -225,3 +225,25 @@
 /* DV10 — resumo da regra em linguagem simples */
 .rewardSummary{display:flex;gap:8px;align-items:flex-start;margin:0;padding:12px;border:1px solid #29333d;border-radius:12px;background:#141c24;color:#e8edf1;font-size:14px;line-height:1.45}
 .rewardSummary svg{flex:0 0 auto;margin-top:2px;color:#f5c542}
+
+/* UX03r — Fidelidade no padrão bonito: situação em linha, botão claro, regra como linha com seta. */
+.wrap .statusCard{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:12px!important;background:#0f161d!important;border:1px solid rgba(148,163,184,.14)!important}
+.wrap .statusCard[data-active=true]{border-color:rgba(54,216,135,.35)!important;background:linear-gradient(135deg,rgba(54,216,135,.08),#0f161d)!important}
+.wrap .statusCard>div{min-width:0;display:grid;gap:4px}
+.wrap .statusCard>div>span{color:#9aa4b0!important;font-size:12px!important;letter-spacing:.12em}
+.wrap .statusCard strong{display:flex!important;align-items:center;gap:9px;font-size:18px!important;color:#f4f5f7}
+.wrap .statusCard strong i{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 12px rgba(229,72,77,.55)}
+.wrap .statusCard[data-active=true] strong i{background:#36d887;box-shadow:0 0 12px rgba(54,216,135,.55)}
+.wrap .statusCard p{margin:0;color:#9aa4b0!important}
+.wrap .statusCard button{width:auto!important;min-width:112px;min-height:46px!important;padding:0 18px!important;border-radius:14px!important;border:1px solid #f5c542!important;background:#f5c542!important;color:#17120a!important;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px;opacity:1}
+.wrap .statusCard[data-active=true] button{background:transparent!important;color:#f4f5f7!important;border-color:rgba(148,163,184,.4)!important}
+.wrap .statusCard button:disabled{opacity:.55}
+@media(max-width:420px){.wrap .statusCard{grid-template-columns:1fr!important}.wrap .statusCard button{width:100%!important}}
+.wrap .card .grid{grid-template-columns:1fr 1fr!important}
+@media(max-width:340px){.wrap .card .grid{grid-template-columns:1fr!important}}
+.wrap .card details.rule{margin-top:12px;padding:4px 14px!important;border:1px solid rgba(148,163,184,.12)!important;border-left:1px solid rgba(148,163,184,.12)!important;border-radius:14px!important;background:#0b1117!important}
+.wrap .card details.rule p{margin:0 0 10px;color:#9aa4b0;font-size:13px;line-height:1.5}
+.wrap .card details.rule>summary{min-height:46px}
+.wrap .card .save{width:100%;min-height:50px!important;border-radius:14px!important;background:#f5c542!important;border:0!important;color:#17120a!important;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.wrap .card .save:disabled{opacity:.55}
+.wrap .card .grid{align-items:end!important}
