@@ -166,7 +166,7 @@ export function MobileDrawerMenu() {
           <button type="button" onClick={() => { closeModal(); window.dispatchEvent(new Event("dfl:assist-open")); }}><Bot size={21} aria-hidden="true" /><span>DFL Assist</span></button>
           <button type="button" onClick={() => modal("account")}><Icon name="user" /><span>{currentUser ? "Minha conta" : "Entrar"}</span></button>
           <button type="button" onClick={share}><Icon name="share" /><span>{shared === "copied" ? "Link copiado" : shared === "shared" ? "Compartilhado" : shared === "failed" ? "Tente novamente" : "Compartilhar"}</span></button>
-          <a href={businessWhatsAppUrl("Olá! Preciso de ajuda com um pedido no site.")} onClick={closeModal} target="_blank" rel="noopener noreferrer"><Icon name="chat" /><span>Falar com a loja</span></a>
+          <a href={businessWhatsAppUrl("Olá! Preciso de ajuda com um pedido no site.")} onClick={closeModal} target="_blank" rel="noopener noreferrer" data-brand="whatsapp"><Icon name="chat" /><span>Falar com a loja</span></a>
           <button type="button" onClick={()=>{closeModal();router.push("/atualizacoes")}}><Smartphone size={21}/><span>Sobre o aplicativo</span></button>
         </div>
 

@@ -256,6 +256,7 @@ export function OrderSuccessModal() {
         {data.whatsappUrl && !isPix && (
           <button
             className={styles.support}
+            data-brand="whatsapp" data-brand-chip="light"
             type="button"
             onClick={openWhatsAppSupport}
           >

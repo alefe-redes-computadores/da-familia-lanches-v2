@@ -985,3 +985,7 @@
 .r35NoticeSummary>div>span{color:#625a4d}.r35NoticeSummary>div>b{text-align:right;font-weight:800;overflow-wrap:anywhere}
 .r35NoticeSummary>div:first-child>b{font-size:15px;font-variant-numeric:tabular-nums}
 .r35NoticeConsent{margin:0;text-align:center;font-size:12px;line-height:1.45;color:#625a4d}
+
+/* ONE DFL — canais de aviso com a cor da marca: e-mail azul; aparelho amarelo DFL. */
+.channelIcon[data-brand=email]{background:#e3eeff;color:#2a5fc4}
+.r39NotificationSwitch[aria-checked="true"] .channelIcon[data-brand=email]{background:#cfe1ff;color:#1c4fb5}

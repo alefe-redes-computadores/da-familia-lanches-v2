@@ -44,3 +44,21 @@ html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-m
 html[data-dfl-campaign-appearance=theme] [data-dfl-site-shell] [data-dfl-theme-toast]{border-color:var(--dfl-campaign-button)!important}
 
 html{scroll-padding-top:calc(92px + var(--dfl-safe-top))}
+
+/* ONE DFL — IDENTIDADE DE MARCA ÚNICA: cada canal tem a sua cor em todo o site (WhatsApp verde, iFood vermelho…).
+   Use data-brand="whatsapp|instagram|ifood|food99|keeta|maps|email" e data-brand-chip para o botão com a cor da marca. */
+:root{--dfl-brand-whatsapp:#25d366;--dfl-brand-instagram:#e1306c;--dfl-brand-ifood:#ea1d2c;--dfl-brand-food99:#ffb000;--dfl-brand-keeta:#ffe14d;--dfl-brand-maps:#5b9cff;--dfl-brand-email:#7fb0ff}
+[data-brand=whatsapp]{--brand-c:var(--dfl-brand-whatsapp)}
+[data-brand=instagram]{--brand-c:var(--dfl-brand-instagram)}
+[data-brand=ifood]{--brand-c:var(--dfl-brand-ifood)}
+[data-brand=food99]{--brand-c:var(--dfl-brand-food99)}
+[data-brand=keeta]{--brand-c:var(--dfl-brand-keeta)}
+[data-brand=maps]{--brand-c:var(--dfl-brand-maps)}
+[data-brand=email]{--brand-c:var(--dfl-brand-email)}
+html body :is(a,button,div,span)[data-brand][data-brand-chip]{border-color:color-mix(in srgb,var(--brand-c) 55%,transparent);background:color-mix(in srgb,var(--brand-c) 14%,#171717);color:#f7f4ec}
+html body :is(a,button,div,span)[data-brand][data-brand-chip] :is(svg,b){color:var(--brand-c)}
+html body :is(a,button,div,span)[data-brand][data-brand-chip]:is(a,button):hover{background:color-mix(in srgb,var(--brand-c) 22%,#171717)}
+html body :is(a,button,div,span)[data-brand][data-brand-chip]:is(a,button):focus-visible{outline:2px solid var(--brand-c);outline-offset:3px}
+html body :is(a,button,div,span)[data-brand][data-brand-chip=light]{background:color-mix(in srgb,var(--brand-c) 12%,#fff);color:#14301f;border-color:color-mix(in srgb,var(--brand-c) 60%,#fff)}
+html body :is(a,button,div,span)[data-brand][data-brand-chip=light] :is(svg,b){color:color-mix(in srgb,var(--brand-c) 70%,#000)}
+html body :is(a,button)[data-brand]:not([data-brand-chip]) svg{color:var(--brand-c)}

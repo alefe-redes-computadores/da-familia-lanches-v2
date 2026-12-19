@@ -46,7 +46,7 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
  }
  return <>
   <button type="button" role="switch" aria-label="Receber confirmação deste pedido por e-mail" aria-checked={emailAllowed&&emailSelected} className={styles.r39NotificationSwitch} disabled={disabled||!emailAllowed} onClick={()=>onEmailChange(!emailSelected)}>
-   <span className={styles.channelIcon}><Mail size={20} aria-hidden="true"/></span><span className={styles.r39NotificationSwitchCopy}><strong>E-mail</strong><small>{emailDetail}</small></span><span className={styles.r39NotificationIndicator} aria-hidden="true">{emailAllowed&&emailSelected&&<Check size={13} strokeWidth={3}/>}</span>
+   <span className={styles.channelIcon} data-brand="email"><Mail size={20} aria-hidden="true"/></span><span className={styles.r39NotificationSwitchCopy}><strong>E-mail</strong><small>{emailDetail}</small></span><span className={styles.r39NotificationIndicator} aria-hidden="true">{emailAllowed&&emailSelected&&<Check size={13} strokeWidth={3}/>}</span>
   </button>
   {children}
   <div className={styles.checkoutPushChannel} role="group" aria-label="Notificações neste aparelho">

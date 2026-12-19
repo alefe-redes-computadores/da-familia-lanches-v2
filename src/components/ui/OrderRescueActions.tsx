@@ -97,6 +97,7 @@ export function OrderRescueActions({
           <button
             type="button"
             className={styles.whatsapp}
+            data-brand="whatsapp" data-brand-chip="light"
             onClick={openWhatsApp}
           >
             <b>WhatsApp</b>

@@ -47,7 +47,7 @@ export function DFLAssistHelpDesk({ onTour, onOpenCart, onOpenOrders }: {
           {answer.action === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} />{answer.actionLabel}</button>}
           {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingCart size={16} />{answer.actionLabel}</button>}
           {answer.action === "tour" && <div className={styles.row}><button type="button" onClick={onTour}><BookOpen size={16} />{answer.actionLabel}</button><button type="button" onClick={onOpenOrders}><ClipboardList size={16} />Conferir Meus Pedidos</button></div>}
-          {answer.action === "human" && <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank"><MessageCircle size={16} />{answer.actionLabel}</a>}
+          {answer.action === "human" && <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} />{answer.actionLabel}</a>}
           {answer.action === "catalog" && <small>Use a pesquisa de ingredientes e orçamento logo abaixo.</small>}
         </div>}
       </div>}

@@ -25,3 +25,8 @@
 /* ONE DFL — identidade reconhecível do WhatsApp (verde) no rodapé; demais canais seguem o tom neutro. */
 .links a[data-brand=whatsapp]{background:rgba(37,211,102,.12);border-color:rgba(37,211,102,.5);color:#eafff1}
 .links a[data-brand=whatsapp] svg{color:#25d366}
+
+/* ONE DFL — as cores de marca vêm de globals.css (data-brand); o rodapé só garante o contorno e a leitura. */
+.links a[data-brand]{border:1px solid;font-weight:700}
+.links a[data-brand=food99] b{color:var(--brand-c);font-size:15px}
+.links a[data-brand] svg{color:var(--brand-c)}
