@@ -325,7 +325,7 @@ function AdminPageContent() {
       key: statusFeedbackKey,
       tone: "progress",
       title: "Atualizando pedido",
-      message: status === "Aceito" ? "Registrando aceite; preparo ainda nao iniciado…" : `Movendo o pedido para ${nextLabel}…`,
+      message: status === "Aceito" ? "Registrando aceite; preparo ainda não iniciado…" : `Movendo o pedido para ${nextLabel}…`,
     });
     // R101: a acao aparece imediatamente na fila; nunca anunciar sucesso
     // antes do commit. A mensagem de espera nao faz consultas extras.
@@ -334,7 +334,7 @@ function AdminPageContent() {
         key: statusFeedbackKey,
         tone: "progress",
         title: "Confirmando na nuvem",
-        message: "A etapa ja aparece na fila. Aguardando gravacao segura; nao toque novamente.",
+        message: "A etapa já aparece na fila. Aguardando gravação segura; não toque novamente.",
       });
     }, 1600);
     haptic("step");

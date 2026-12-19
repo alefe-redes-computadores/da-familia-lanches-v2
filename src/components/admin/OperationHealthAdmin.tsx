@@ -106,7 +106,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   const copyShiftReport=async()=>{
     setCopyStatus("");
     try {
-      if(!navigator.clipboard?.writeText) throw new Error("Clipboard indisponivel");
+      if(!navigator.clipboard?.writeText) throw new Error("Não foi possível copiar");
       await navigator.clipboard.writeText(formatShiftReport(shiftInput,shiftReadiness));
       setCopyStatus("Relatório sem dados pessoais copiado.");haptic("success");
     } catch {
@@ -158,7 +158,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     </div>
 
     <div className={styles.r36StagePulse} aria-label="Distribuicao por etapa dos pedidos carregados">
-      <strong>Fila por etapa <small>apenas pedidos ja carregados</small></strong>
+      <strong>Fila por etapa <small>apenas pedidos já carregados</small></strong>
       <div>{stageSummary.map(item=><span key={item.stage}><b>{item.count}</b>{item.stage}</span>)}</div>
     </div>
     <details className={styles.fold} open={preopenNeedsReview>0}><summary>Checklist pré-abertura<small>{preopenNeedsReview===0?"sem alertas":`${preopenNeedsReview} para revisar`}</small></summary>

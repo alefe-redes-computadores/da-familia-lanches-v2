@@ -11,7 +11,7 @@ export function CatalogConversionPulse({products,categories,source}:{products:Pr
   const report=useMemo(()=>summarizeCatalogConversion(products,categories),[products,categories]);
   const [copyStatus,setCopyStatus]=useState<"idle"|"done"|"failed">("idle");
   const copySnapshot=async()=>{
-    const lines=["Da Familia Lanches — Diagnostico editorial (nao representa vendas)",
+    const lines=["Da Família Lanches — Diagnóstico editorial (não representa vendas)",
       `Visiveis: ${report.visible}; fora das categorias: ${report.hidden}`,
       `Com foto: ${report.withImage}/${report.visible}; descricoes: ${report.withDescription}/${report.visible}`,
       `Ofertas validas: ${report.activeOffers}; combos integros: ${report.completeBundles}/${report.bundleCount}`,
@@ -31,7 +31,7 @@ export function CatalogConversionPulse({products,categories,source}:{products:Pr
       <div><span>APRESENTAÇÃO COMERCIAL</span><strong>Prontidão do cardápio</strong><small>Indicadores calculados dos dados já carregados. Não são métricas de conversão ou vendas.</small></div>
       <b>{source==="hybrid"?"Catálogo conectado":"Base de contingência"}</b>
     </header>
-    <div className={styles.r36CopyRow}><small>Resumo editorial agregado, sem dados de clientes ou historico de pedidos.</small><button type="button" onClick={()=>void copySnapshot()}>Copiar diagnostico</button></div>
+    <div className={styles.r36CopyRow}><small>Resumo editorial agregado, sem dados de clientes ou histórico de pedidos.</small><button type="button" onClick={()=>void copySnapshot()}>Copiar diagnostico</button></div>
     {copyStatus!=="idle"&&<small className={styles.r36CopyResult} role="status">{copyStatus==="done"?"Resumo copiado. Verifique antes de compartilhar.":"Nao foi possivel copiar automaticamente. Confira a permissao do navegador."}</small>}
     <div className={styles.metrics}>{cards.map(({key,label,value,detail,Icon})=><div className={styles.metric} key={key}><Icon size={17} aria-hidden="true"/><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>)}</div>
     <details className={styles.details}><summary>{report.suggestions.length?`${report.suggestions.length} pontos de revisão editorial`:`Nenhuma recomendação editorial neste recorte`} <span aria-hidden="true">›</span></summary>
