@@ -97,3 +97,9 @@ a.ok(fs.readFileSync("src/components/ui/OrderSuccessModal.tsx","utf8").includes(
 a.ok(fs.readFileSync("src/components/ui/OrderRescueActions.tsx","utf8").includes('data-brand="whatsapp"'),"resgate do pedido: WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/CheckoutNoticeChannels.tsx","utf8").includes('data-brand="email"'),"avisos: e-mail com cor própria");
 console.log("ok identidade de marca única");})();
+
+;(function(){const fs=require("fs"),a=require("assert");const t=fs.readFileSync("src/components/home/CustomerEmailPreference.tsx","utf8"),c=fs.readFileSync("src/components/home/CustomerEmailPreference.module.css","utf8");
+a.ok(!/style=\{\{/.test(t),"preferência de e-mail: sem estilo solto no código");
+a.ok(t.includes('role="switch"')&&t.includes('data-brand="email"'),"preferência de e-mail: interruptor com a marca do canal");
+a.ok(/min-height:44px/.test(c)&&!/font-size:(9|10|11)px/.test(c),"preferência de e-mail: alvo 44px e fonte mínima 12px");
+console.log("ok preferência de e-mail redesenhada");})();
