@@ -156,3 +156,10 @@
 .findRow span{display:flex;align-items:center;gap:8px}
 .findRow span:last-child{font-size:12px;color:#c3cbd4;font-weight:500}
 .findRow:focus-visible{outline:2px solid #edc35c;outline-offset:2px}
+
+/* Desenho 22: ícones dos números com a cor do estado (âmbar, azul, vermelho, neutro). */
+.metrics>div:nth-child(1) svg{color:#e9bd3e}
+.metrics>div:nth-child(2) svg{color:#79b3ff}
+.metrics>div:nth-child(3) svg{color:#f08a86}
+.metrics>div:nth-child(4) svg{color:#b8c4cd}
+.safety svg{color:#7fd6a0}
