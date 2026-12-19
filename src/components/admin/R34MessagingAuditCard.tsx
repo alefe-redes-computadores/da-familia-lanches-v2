@@ -1,7 +1,8 @@
 'use client';
 /** R34 — manual audit only; no polling, triggers or replay controls. */
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useState} from 'react';
-import {Activity,Search,ShieldCheck,AlertCircle} from 'lucide-react';
+import {Activity,Search,ShieldCheck} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import {R34_EVENTS,r34ValidQuery,type R34AuditData,type R34Event,type R34Source} from '@/lib/messaging/r34AuditPolicy';
 import {AdminChoiceSelect} from '@/components/admin/ui/AdminChoiceSelect';
@@ -41,7 +42,7 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
    <label className={styles.full}>ID do pedido<input value={orderId} onChange={e=>setOrderId(e.target.value)} placeholder={source==='manual'?'dfl-... ou entregas:dfl-...':'Identificador do pedido'} autoComplete="off" maxLength={140}/></label>
    <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Consultar pedido'}</button>
   </form>
-  {error&&<p role="alert" className={styles.error}><AlertCircle size={15}/>{error}</p>}
+  {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
   {data&&<div className={styles.report} role="status">
    <p className={styles.summary}><b>{data.records.length}</b> registro(s) encontrado(s){data.sampleLimited?' (amostra limitada)':''} · {data.source==='manual'?'Pedido manual':data.source==='site'?'Pedido do Site':'Evento do Entregas'}</p>
    {data.records.length? <div className={styles.rows}>{data.records.map((m,i)=><div className={styles.entry} key={`${m.fingerprint}-${i}`}>

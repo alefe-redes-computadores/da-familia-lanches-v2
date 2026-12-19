@@ -1,4 +1,5 @@
 'use client';
+import { DflNotice } from "@/components/ui/DflNotice";
 import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import {R34MessagingAuditCard} from './R34MessagingAuditCard';
 
@@ -214,7 +215,7 @@ export function MessagingCenterAdmin() {
         <span className={styles.safety}><LockKeyhole size={14}/> {data?.retryEnabled ? 'Retry sob autorização' : 'Reenvio protegido'}</span>
       </div>
       {data && <small className={styles.checked} role="status">Última consulta: {niceDate(data.checkedAt)} · {data.rows.length} intenções na amostra</small>}
-      {error && <p className={styles.error} role="alert"><AlertCircle size={16}/>{error}</p>}
+      {error && <DflNotice tone="error" surface="dark">{error}</DflNotice>}
       {retryMessage && <p className={styles.retryFeedback} role="status" aria-live="polite">{retryMessage}</p>}
     </div>
 
@@ -235,7 +236,7 @@ export function MessagingCenterAdmin() {
           <button type="button" disabled={bridgeBusy} onClick={() => void inspectBridges()}><ShieldCheck size={16} aria-hidden="true"/>{bridgeBusy ? 'Analisando…' : 'Diagnosticar pontes'}</button>
           <span>Mensageria manual: {data?.manualBridgeEnabled ? 'habilitada pelo servidor' : 'desativada'}.</span>
         </div>
-        {bridgeError && <p className={styles.error} role="alert"><AlertCircle size={16}/>{bridgeError}</p>}
+        {bridgeError && <DflNotice tone="error" surface="dark">{bridgeError}</DflNotice>}
         {bridge && <div className={styles.notice} role="status" aria-live="polite">
           <ShieldCheck size={17} aria-hidden="true" />
           <p><strong>Diagnóstico das pontes · somente leitura</strong>

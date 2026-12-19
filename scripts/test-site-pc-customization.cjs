@@ -114,3 +114,9 @@ console.log("ok aviso padrão");})();
 for(const f of ["src/components/ui/AccountModal.tsx","src/components/ui/CheckoutModal.tsx","src/components/auth/LoginModal.tsx","src/components/ui/CartModal.tsx","src/components/ui/OrdersModal.tsx"])a.ok(fs.readFileSync(f,"utf8").includes("<DflNotice"),f+" usa o aviso padrão");
 a.ok(fs.readFileSync("src/components/ui/CheckoutModal.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="light"'),"checkout: contingência pelo WhatsApp em verde");
 console.log("ok avisos padrão (2ª leva)");})();
+
+;(function(){const fs=require("fs"),a=require("assert"),path=require("path");
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith(".tsx")?[path.join(d,e.name)]:[]);
+const bad=walk("src/components").filter(f=>/<p (className=\{styles\.(error|alert)\} role="alert"|role="alert" className=\{styles\.(error|alert)\})>\s*<(AlertCircle|AlertTriangle|ShieldAlert)/.test(fs.readFileSync(f,"utf8")));
+a.deepStrictEqual(bad,[],"erros feitos à mão (parágrafo + ícone) não devem voltar: use DflNotice");
+console.log("ok sem erro feito à mão");})();
