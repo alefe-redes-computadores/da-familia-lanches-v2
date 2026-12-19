@@ -9,3 +9,5 @@
 .root button:focus-visible{outline:3px solid #f5c851;outline-offset:3px}
 @media(max-width:640px){.root{padding:13px}.head{flex-wrap:wrap}.refresh{width:100%}.metrics{gap:6px}.metrics>div{padding:10px 8px}.metrics b{font-size:19px}.metrics span{font-size:12px}.filters button{flex:1 1 86px;min-width:0}}
 @media(prefers-reduced-motion:reduce){.refresh .spin{animation:none}}
+/* UX03ag — botão principal amarelo */
+.root .refresh{background:#f5c542;border:0;color:#17120a;font-weight:800;border-radius:16px;min-height:48px}

@@ -120,3 +120,4 @@ a(/UX03ae[\s\S]*data-product-step=venda\] \[data-editor-step=essencial\]/.test(c
 // UX03af — Categorias e Adicionais
 const cat4=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
 a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 1fr 1fr/.test(cat4)&&/\.addonCard\[data-off="true"\] \.addonToggle\{background:#f5c542/.test(cat4)&&!cat4.includes("!important"),"cardápio: categorias e adicionais redesenhados");
+a(/UX03ag[\s\S]*\.refresh\{background:#f5c542/.test(fs.readFileSync("src/components/admin/CustomerExperienceAdmin.module.css","utf8")),"experiência dos clientes: botão principal amarelo");
