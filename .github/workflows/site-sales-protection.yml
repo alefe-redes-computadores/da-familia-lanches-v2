@@ -211,5 +211,7 @@ jobs:
         run: node scripts/test-admin-entregas-campos-com-nome.cjs
       - name: Mensageria - cores dos estados
         run: node scripts/test-admin-dv06d-mensageria-cores.cjs
+      - name: Observabilidade sem alarme falso
+        run: node scripts/test-observabilidade-sem-alarme-falso.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

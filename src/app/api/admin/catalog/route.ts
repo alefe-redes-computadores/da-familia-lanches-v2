@@ -206,9 +206,10 @@ export async function POST(request:NextRequest){
   return NextResponse.json({ok:true},{headers:{"Cache-Control":"no-store"}});
  }catch(error){
   const code=error instanceof Error?error.message:"CATALOG_MUTATION_FAILED";
-  console.error("[api/admin/catalog]",error);
   const removalError=code.startsWith("REMOVABLE_");
    const client=new Set(["THUMB_INVALID","THUMB_STALE","BULK_AVAILABILITY_INVALID","BULK_AVAILABILITY_STALE","PRODUCT_INVALID","PROMOTION_INVALID","ADDON_INVALID","CATEGORY_INVALID","CATEGORY_IN_USE","ID_REQUIRED","ORDER_INVALID","PRODUCT_NOT_FOUND","BACKUP_ID_REQUIRED","BACKUP_NOT_FOUND","BACKUP_INVALID"]);
+  // Recusa esperada (ex.: miniatura ja gravada) vira aviso; so falha real do servidor vira erro.
+  if(client.has(code)||removalError)console.warn("[api/admin/catalog] recusa",code);else console.error("[api/admin/catalog]",error);
   return NextResponse.json({ok:false,error:(client.has(code)||removalError)?code:"CATALOG_MUTATION_FAILED"},{status:(client.has(code)||removalError)?400:500});
  }
 }
