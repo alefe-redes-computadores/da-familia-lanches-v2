@@ -112,3 +112,6 @@
 .header .iconButton,.header[data-compact="true"] .iconButton{min-width:44px;min-height:44px}
 .header .brandBlock{min-height:44px;justify-content:center}
 .header .login{min-height:44px}
+
+/* Selo do topo compacto ("RETIRADA", "FECHADO"...) cabe inteiro, centralizado sob o DFL, sem encostar na borda nem na busca. Texto segue em 12px. */
+@media(max-width:760px){.header[data-compact=true] .brandBlock{flex:0 0 auto;max-width:none;min-width:42px}.header[data-compact=true] .status{max-width:none}}
