@@ -124,3 +124,37 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root .formGrid>.dateField{grid-column:auto}
 .root .formGrid .wide{grid-column:1/-1}
 }
+
+/* UX03z — Campanhas redesenhada: mesmos cartões escuros das outras telas, botão principal amarelo, campos limpos. */
+.root.root{gap:14px;color:#f4f5f7}
+.root.root .hero{padding:16px;border:1px solid rgba(148,163,184,.14);border-radius:22px;background:#0f161d}
+.root.root .heroIcon{background:rgba(245,197,66,.12);color:#f5c542;border-radius:16px}
+.root.root .hero span{color:#9aa4b0;letter-spacing:.12em}
+.root.root .hero h3{font-size:22px;letter-spacing:-.02em;margin:3px 0 4px}
+.root.root .hero p{font-size:13px;color:#9aa4b0}
+.root.root .statusBar{display:grid;gap:4px;padding:12px 14px;border:1px solid rgba(148,163,184,.12);border-radius:16px;background:#0b1117;color:#9aa4b0;font-size:13px}
+.root.root .statusBar strong{color:#f4f5f7;font-weight:700}
+.root.root .liveCard{border-radius:22px}
+.root.root .advancedToggle{min-height:48px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:700}
+.root.root .listHead{margin-top:4px}
+.root.root .listHead>strong{font-size:18px;color:#f4f5f7}
+.root.root .listHead button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:800}
+.root.root .editHead{margin-top:6px;padding:16px 0 4px;border-top:1px solid rgba(148,163,184,.14)}
+.root.root .editHead h4{font-size:21px;letter-spacing:-.02em}
+.root.root .editHead button{border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:700}
+.root.root .statusChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;border-radius:18px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
+.root.root .statusChoices button{min-height:46px;border:0;border-radius:13px;background:transparent;color:#c3cbd4;font-size:14px;font-weight:700}
+.root.root .statusChoices button[data-active=true]{background:#f5c542;color:#17120a}
+.root.root .stepTabs{padding:5px;border-radius:18px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
+.root.root .stepTabs button{min-height:46px;border-radius:13px;font-size:14px}
+.root.root .formGrid label,.root.root .dateField{color:#9aa4b0;font-size:13px;font-weight:700}
+.root.root .formGrid :is(input,textarea){min-height:50px;padding:0 14px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.18);color:#f4f5f7}
+.root.root .formGrid textarea{padding:12px 14px}
+.root.root .dateField>button{min-height:50px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.18);color:#f4f5f7;display:flex;align-items:center;gap:8px;padding:0 14px}
+.root.root .section{border-radius:20px;background:#0f161d;border:1px solid rgba(148,163,184,.14);padding:16px}
+.root.root .notice{border-radius:14px;border:1px solid rgba(245,197,66,.3);background:rgba(245,197,66,.08);color:#f0d58a}
+.root.root .publishBar{padding:14px;border-radius:20px;background:#0f161d;border:1px solid rgba(245,197,66,.35);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.root.root .publishBar>div strong{font-size:15px;color:#f4f5f7}
+.root.root .publishBar>div small{color:#9aa4b0;font-size:12px}
+.root.root .publishBar>button{min-height:50px;padding:0 20px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:800}
+.root.root .campaignList{border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
