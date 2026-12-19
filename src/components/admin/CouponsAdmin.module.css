@@ -355,3 +355,59 @@
 .listCard .statusFilters::-webkit-scrollbar{display:none}
 .listCard .statusFilters button{flex:0 0 auto!important;min-width:0!important;gap:10px}
 .listCard .headerActions .reload{border-radius:12px!important;border:1px solid rgba(148,163,184,.22)!important;background:#171d22!important;font-size:12px;font-weight:850}
+
+/* UX03x — Cupons redesenhado: cabeçalho com Criar, busca única, filtros em fileira quebrando linha, cartões em âmbar, editor em seções. */
+.wrap.wrap{display:flex;flex-direction:column;gap:14px;color:#f4f5f7}
+.wrap.wrap .listCard{padding:16px!important;border-radius:22px!important;background:#0f161d!important;border:1px solid rgba(148,163,184,.14)!important;box-shadow:none!important;display:flex;flex-direction:column;gap:14px}
+.wrap.wrap .listHeader{display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0!important}
+.wrap.wrap .listTitle{display:grid;gap:3px;min-width:0}
+.wrap.wrap .listTitle strong{font-size:22px;line-height:1.2;letter-spacing:-.02em;color:#f4f5f7}
+.wrap.wrap .listTitle span{font-size:14px;color:#9aa4b0}
+.wrap.wrap .createCoupon{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-height:46px!important;padding:0 18px!important;border:0!important;border-radius:14px!important;background:#f5c542!important;color:#17120a!important;font-size:15px;font-weight:800;flex:0 0 auto}
+.wrap.wrap .toolsRow{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+.wrap.wrap .searchBox{display:flex!important;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.16);color:#9aa4b0;width:auto!important;margin:0!important}
+.wrap.wrap .searchBox input{flex:1;min-width:0;min-height:44px!important;border:0!important;background:transparent!important;color:#f4f5f7;font-size:16px;padding:0!important;outline:0;box-shadow:none!important}
+.wrap.wrap .reload{display:grid!important;place-items:center;width:48px!important;min-height:48px!important;padding:0!important;border-radius:14px!important;background:#0b1117!important;border:1px solid rgba(148,163,184,.16)!important;color:#c3cbd4!important}
+.wrap.wrap .statusFilters{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px!important;margin:0!important;padding:0!important}
+.wrap.wrap .statusFilters button{display:inline-flex;align-items:center;gap:7px;min-height:40px!important;padding:0 12px!important;border-radius:999px!important;background:#0b1117!important;border:1px solid rgba(148,163,184,.18)!important;color:#c3cbd4!important;font-size:13px;font-weight:700;flex:0 0 auto}
+.wrap.wrap .statusFilters button b{min-width:22px;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.16);font-size:12px;text-align:center}
+.wrap.wrap .statusFilters button[aria-pressed=true]{background:#f5c542!important;border-color:#f5c542!important;color:#17120a!important}
+.wrap.wrap .statusFilters button[aria-pressed=true] b{background:rgba(23,18,10,.15)}
+.wrap.wrap .list{display:flex;flex-direction:column;gap:10px}
+.wrap.wrap .coupon{padding:12px!important;border-radius:18px!important;background:#0b1117!important;border:1px solid rgba(148,163,184,.12)!important}
+.wrap.wrap .couponIcon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:rgba(245,197,66,.12)!important;color:#f5c542!important;flex:0 0 auto}
+.wrap.wrap .couponInfo>strong{font-size:17px;color:#f4f5f7;letter-spacing:.01em}
+.wrap.wrap .couponValue{color:#f5c542!important;font-size:19px;font-weight:800}
+.wrap.wrap .couponDesc{color:#9aa4b0}
+.wrap.wrap .menuButton{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:transparent;border:0;color:#c3cbd4}
+.wrap.wrap .actions{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wrap.wrap .actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;background:#131c25;border:1px solid rgba(148,163,184,.16);color:#e5e9ed;font-size:13px;font-weight:700}
+.wrap.wrap .actions button[data-admin-action=danger]{color:#ff8a8a;border-color:rgba(255,138,138,.3)}
+.wrap.wrap .editor{padding:16px!important;border-radius:22px!important;background:#0f161d!important;border:1px solid rgba(245,197,66,.35)!important;box-shadow:none!important}
+.wrap.wrap .editorHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.wrap.wrap .editorHeader span{display:block;color:#9aa4b0;font-size:12px;font-weight:800;letter-spacing:.12em}
+.wrap.wrap .editorHeader strong{display:flex;align-items:center;gap:8px;font-size:20px;color:#f4f5f7;margin-top:3px}
+.wrap.wrap .editorHeader button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:700}
+.wrap.wrap .editorBody{display:flex;flex-direction:column;gap:12px}
+.wrap.wrap .editorBody .grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
+.wrap.wrap .editorBody label{display:grid;gap:7px;min-width:0}
+.wrap.wrap .editorBody label>span{color:#9aa4b0;font-size:13px;font-weight:700}
+.wrap.wrap .editorBody input,.wrap.wrap .editorBody textarea{min-height:50px;border-radius:14px!important;background:#0b1117!important;border:1px solid rgba(148,163,184,.18)!important;color:#f4f5f7;font-size:16px;padding:0 14px}
+.wrap.wrap .editorBody textarea{padding:12px 14px;min-height:84px}
+.wrap.wrap .editorBody .switchRow{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#0b1117;border:1px solid rgba(148,163,184,.14)}
+.wrap.wrap .editorBody .switchRow strong{display:block;font-size:16px;color:#f4f5f7}
+.wrap.wrap .editorBody .switchRow div span{font-size:13px;color:#9aa4b0}
+.wrap.wrap .editorBody .switchRow input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;position:relative;width:52px!important;height:30px!important;min-height:30px!important;padding:0!important;border-radius:999px!important;background:#2a3440!important;border:0!important;transition:background .15s}
+.wrap.wrap .editorBody .switchRow input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#f4f5f7;transition:transform .15s}
+.wrap.wrap .editorBody .switchRow input[type=checkbox]:checked{background:#36d887!important}
+.wrap.wrap .editorBody .switchRow input[type=checkbox]:checked::after{transform:translateX(22px)}
+.wrap.wrap .editorBody .primary{width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-size:16px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media(max-width:340px){.wrap.wrap .editorBody .grid{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){.wrap.wrap .editorBody .switchRow input[type=checkbox],.wrap.wrap .editorBody .switchRow input[type=checkbox]::after{transition:none}}
+.wrap.wrap .listCard .listHeader{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important}
+.wrap.wrap .listCard .listHeader .createCoupon{width:auto!important;flex:0 0 auto!important}
+.wrap.wrap .listCard .listTitle span{letter-spacing:0!important;text-transform:none!important;font-weight:500!important;font-size:14px!important;color:#9aa4b0!important}
+.wrap.wrap .listCard .toolsRow{display:grid!important;grid-template-columns:minmax(0,1fr) 48px!important;align-items:center}
+.wrap.wrap .listCard .toolsRow .searchBox{grid-column:1}.wrap.wrap .listCard .toolsRow .reload{grid-column:2;margin:0!important}
+.wrap.wrap .editorBody .grid{align-items:end!important}
+.wrap.wrap .listCard .toolsRow .searchBox{grid-column:1!important;grid-row:1!important;width:100%!important}.wrap.wrap .listCard .toolsRow .reload{grid-column:2!important;grid-row:1!important}
