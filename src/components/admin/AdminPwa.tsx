@@ -158,9 +158,11 @@ export function AdminPwa(){
   };
   const install=async()=>{if(!installPrompt)return;haptic("step");await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null);};
   const close=()=>{haptic("step");localStorage.setItem(DISMISSED_KEY,"1");setDismissed(true);};
+  const[signedIn,setSignedIn]=useState(false);
+  useEffect(()=>auth.onAuthStateChanged((user)=>setSignedIn(Boolean(user))),[]);
   const needsPermission=permission==="default";
   const permissionBlocked=permission==="denied";
-  const showSetup=!dismissed&&(needsPermission||permissionBlocked||Boolean(installPrompt));
+  const showSetup=signedIn&&!dismissed&&(needsPermission||permissionBlocked||Boolean(installPrompt));
   const setupMessage=installPrompt
     ? needsPermission
       ? "Ative os alertas e instale o aplicativo neste aparelho."

@@ -123,3 +123,4 @@ a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 
 a(/UX03ag[\s\S]*\.refresh\{background:#f5c542/.test(fs.readFileSync("src/components/admin/CustomerExperienceAdmin.module.css","utf8")),"experiência dos clientes: botão principal amarelo");
 a(/UX03ah[\s\S]*r294AdvancedBadge[\s\S]*font-size:12px/.test(fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8")),"cardápio: texto mínimo 12px nas ferramentas");
 a(/UX03ai[\s\S]*\.setup \.actions \.close\{position:absolute/.test(fs.readFileSync("src/components/admin/AdminPwa.module.css","utf8")),"pixel: aviso de configuração com fechar no canto");
+a(/const showSetup=signedIn&&!dismissed/.test(fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8"))&&/onAuthStateChanged/.test(fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8")),"painel: aviso de alertas só aparece depois do login");
