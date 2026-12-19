@@ -83,7 +83,7 @@ const ADMINS = [
   "viniciusrdefreitas@gmail.com",
 ];
 
-type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao";
+type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao" | "relatorios";
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
 const normalizeSearch = (value: unknown) =>
@@ -618,7 +618,7 @@ function AdminPageContent() {
     ["midia", "Central de mídia", null],
     ["fidelidade", "Fidelidade", null],
     ["mensageria", "Mensageria", null],
-    ["gestao", "Relatórios", null],
+    ["relatorios", "Relatórios", null],
   ];
 
   const isOrderTab = ["cozinha", "agendados", "expedicao", "concluidos", "cancelados"].includes(tab);
@@ -648,7 +648,7 @@ function AdminPageContent() {
               : "Atendimento em andamento",
         }
       : { label: "Fechada", tone: "closed", detail: storeDetail };
-  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao"].includes(tab);
+  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao","relatorios"].includes(tab);
   const activeOrders = counts.cozinha + counts.agendados + counts.expedicao;
 
   const queueContext = (() => {
@@ -1075,7 +1075,7 @@ function AdminPageContent() {
             <div className={styles.r64ManagementCurrent}>
               <div className={styles.r64ManagementTitle}>
                 <span>GESTÃO DA LOJA</span>
-                <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
+                <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
               </div>
             </div>
           </section>
@@ -1103,7 +1103,7 @@ function AdminPageContent() {
                 ["operacao", "Loja e horários", Store, null, "Agenda e funcionamento"],
                 ["frete", "Entregas", Truck, null, "Taxas e regras de entrega"],
                 ["mensageria", "Mensageria", MessageCircle, null, "Comunicação com clientes"],
-                ["gestao", "Relatórios", TrendingUp, null, "Vendas, pagamentos e produtos"],
+                ["relatorios", "Relatórios", TrendingUp, null, "Vendas, pagamentos e produtos"],
                 ["agendamentos", "Agendamentos", CalendarClock, null, "Pedidos futuros e horários"],
                 ["cancelados", "Cancelados", XCircle, counts.cancelados, "Pedidos cancelados carregados"],
               ]],
@@ -1174,9 +1174,12 @@ function AdminPageContent() {
                 section={"Experiência dos clientes"} onBack={() => setTab("cozinha")}><CustomerExperienceAdmin /></AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary>
+          </AdminSectionBoundary></section>
+        ) : tab === "relatorios" ? (
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>DESEMPENHO</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>
             <AdminSectionBoundary
                 section={"Relatórios"} onBack={() => setTab("cozinha")}>{ordersReady?<RelatoriosAdmin pedidos={pedidos} />:<p>Relatórios aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
-          </AdminSectionBoundary></section>
+          </section>
         ) : isOrderTab && !ordersReady ? (
           <section className={styles.management} role="status" aria-busy={loading}>{loading ? <AdminLoadingState label="Sincronizando pedidos da operação…" /> : <><h2>Pedidos ainda não confirmados</h2><p>{activeError ?? "Aguardando conexão com a loja."}</p><button type="button" onClick={retryActive}>Tentar novamente</button></>}</section>
         ) : isOrderTab ? (

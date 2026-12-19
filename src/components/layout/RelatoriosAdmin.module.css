@@ -45,3 +45,9 @@
 .answers small{display:block;margin-top:4px;color:#a1acb8;font-size:12px}
 .answersNote{margin:-3px 4px 0;color:#a1acb8;font-size:12px;line-height:1.4}
 @media(min-width:900px){.answers{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* UX03q — Relatórios no padrão bonito: filtros cabem na tela, ativo em amarelo, sem rolagem lateral. */
+.root .filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;overflow:visible}
+.root .filters button{min-width:0;padding:0 4px;border-radius:12px;font-size:13px;white-space:nowrap}
+.root .filters button[data-active=true]{background:#f5c542;border-color:#f5c542;color:#17120a;box-shadow:none}
+@media(max-width:360px){.root .filters button{font-size:12px}}
