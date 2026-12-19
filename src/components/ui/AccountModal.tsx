@@ -17,6 +17,7 @@ import {
   type SavedAddress,
 } from "@/lib/userProfile";
 import styles from "./AccountModal.module.css";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 const digits = (value: string) => value.replace(/\D/g, "");
 
@@ -201,8 +202,8 @@ export function AccountModal() {
 
         <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><span>Pedidos</span><small>Acompanhar seus pedidos</small><b>›</b></button><button type="button" onClick={() => openModal("rewards")}><span>Recompensas</span><small>Cupons e fidelidade</small><b>›</b></button></nav>
 
-        {error && <div className={styles.error}>{error}</div>}
-        {message && <div className={styles.success}>{message}</div>}
+        {error && <DflNotice tone="error">{error}</DflNotice>}
+        {message && <DflNotice tone="success">{message}</DflNotice>}
 
         <section className={styles.section}>
           <div className={styles.sectionHead}>

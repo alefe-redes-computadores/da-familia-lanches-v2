@@ -7,6 +7,7 @@ import { auth } from "@/lib/firebase";
 import { ensureUserBaseProfile } from "@/lib/userProfile";
 import { ModalBase } from "@/components/ui/ModalBase";
 import { useUIStore, type ModalType } from "@/store/ui";
+import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./LoginModal.module.css";
 
 type LoginData = { returnTo?: ModalType } | null;
@@ -55,7 +56,7 @@ export function LoginModal() {
           <p>Use sua conta Google. Seu carrinho continua intacto e, ao entrar, você volta exatamente para a etapa que estava fazendo.</p>
         </div>
 
-        {error && <div className={styles.error}>{error}</div>}
+        {error && <DflNotice tone="error">{error}</DflNotice>}
 
         <button className={styles.google} type="button" onClick={handleGoogleLogin} disabled={loading}>
           <GoogleMark/>
