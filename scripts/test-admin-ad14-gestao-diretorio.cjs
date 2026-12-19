@@ -12,7 +12,7 @@ for (const g of ["Comercial", "Operação", "Recursos e suporte"]) ok(page.inclu
 for (const [key, label] of [
   ["catalogo", "Cardápio"], ["campanhas", "Campanhas"], ["cupons", "Cupons"], ["fidelidade", "Fidelidade"],
   ["operacao", "Loja e horários"], ["agendamentos", "Agendamentos"], ["frete", "Entregas"],
-  ["gestao", "Relatórios"], ["gestao", "Saúde da operação"], ["cancelados", "Cancelados"],
+  ["relatorios", "Relatórios"], ["gestao", "Saúde da operação"], ["cancelados", "Cancelados"],
   ["midia", "Central de mídia"], ["mensageria", "Mensageria"], ["notificacoes", "Notificações"], ["preferencias", "Preferências"],
 ]) ok(page.includes(`["${key}", "${label}",`), `item ${label}`);
 ok(page.includes('setTab("diretorio")'), "botão Gestão abre o diretório");
