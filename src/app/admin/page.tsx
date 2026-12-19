@@ -1050,7 +1050,7 @@ function AdminPageContent() {
             </button>
           </nav>
 
-          {isOrderTab ? (
+          {isOrderTab && (
             <label className={styles.desktopSearch}>
               <AdminIcon name="search" />
               <input
@@ -1060,11 +1060,6 @@ function AdminPageContent() {
               />
               {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca">×</button>}
             </label>
-          ) : (
-            <div className={styles.managementContext}>
-              <span>GESTÃO DA LOJA</span>
-              <b>{storeState.label}</b>
-            </div>
           )}
         </section>
 

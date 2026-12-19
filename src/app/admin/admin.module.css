@@ -559,29 +559,6 @@
   font-size: 16px;
 }
 
-.managementContext {
-  min-height: 50px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1px solid rgba(148,163,184,.10);
-  border-radius: 13px;
-  background: #0d1217;
-}
-
-.managementContext span {
-  color: #69747f;
-  font-size: 7px;
-  font-weight: 900;
-  letter-spacing: .16em;
-}
-
-.managementContext b {
-  color: #cfd6dc;
-  font-size: 10px;
-}
-
 /* Management */
 .managementHub {
   margin: 0 0 13px;
@@ -1187,8 +1164,7 @@
     font-size: 6.5px;
   }
 
-  .desktopSearch,
-  .managementContext {
+  .desktopSearch {
     display: none;
   }
 

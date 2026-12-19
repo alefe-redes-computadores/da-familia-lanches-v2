@@ -4,7 +4,7 @@ import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import {R34MessagingAuditCard} from './R34MessagingAuditCard';
 
 import { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock3, LockKeyhole, MessageSquareText, RefreshCw, Search, ShieldCheck, ChevronDown, Layers3, ListFilter, Store, Truck, Settings2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock3, LockKeyhole, MessageSquareText, RefreshCw, Search, ShieldCheck, ChevronDown, Layers3, ListFilter, Store, Truck, Settings2, ChevronRight, Link2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import styles from './MessagingCenterAdmin.module.css';
 import { AdminChoiceSelect } from './ui/AdminChoiceSelect';
@@ -150,6 +150,15 @@ export function MessagingCenterAdmin() {
     } finally { window.clearTimeout(timer); setRetryBusy(null); }
   };
 
+  const findMessage = async () => {
+    if (!data) await consult();
+    window.setTimeout(() => {
+      const field = document.getElementById('dfl-msg-search') as HTMLInputElement | null;
+      field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      field?.focus({ preventScroll: true });
+    }, 250);
+  };
+
   const inspectBridges = async () => {
     if (bridgeBusy) return;
     setBridgeBusy(true); setBridgeError('');
@@ -226,12 +235,17 @@ export function MessagingCenterAdmin() {
       <div><ShieldCheck size={18}/><strong>{data ? metrics.suppressed : '—'}</strong><small>Suprimidas</small></div>
     </div>
 
+    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Consulte para visualizar os registros atuais. Os traços acima indicam dados ainda não consultados, não contagens zeradas.</span></div>}
+
+    <button type="button" className={styles.findRow} onClick={() => void findMessage()}>
+      <span><Search size={17}/>Localizar mensagem</span>
+      <span>Pedido, nome ou telefone <ChevronRight size={16}/></span>
+    </button>
+
     <details className={styles.advanced}>
-      <summary><span><Settings2 size={17}/>Diagnóstico avançado</span><span>Para suporte <ChevronDown size={16}/></span></summary>
+      <summary><span><Link2 size={17}/>Verificar integrações</span><span>Site, fila e Entregas <ChevronDown size={16}/></span></summary>
       <div className={styles.advancedBody}>
-        <p>Os testes de assinatura e os bloqueios de integração ficam aqui, fora da operação diária. Não há envio ao clicar em diagnosticar.</p>
-        <Dfl360OperationsCard />
-        <R32ReadyAuditCard />
+        <p>Teste somente leitura das pontes. Não há envio ao clicar em diagnosticar.</p>
         <div className={styles.advancedControls}>
           <button type="button" disabled={bridgeBusy} onClick={() => void inspectBridges()}><ShieldCheck size={16} aria-hidden="true"/>{bridgeBusy ? 'Analisando…' : 'Diagnosticar pontes'}</button>
           <span>Mensageria manual: {data?.manualBridgeEnabled ? 'habilitada pelo servidor' : 'desativada'}.</span>
@@ -256,13 +270,22 @@ export function MessagingCenterAdmin() {
       </div>
     </details>
 
+    <details className={styles.advanced}>
+      <summary><span><Settings2 size={17}/>Diagnóstico avançado</span><span>Para suporte <ChevronDown size={16}/></span></summary>
+      <div className={styles.advancedBody}>
+        <p>Auditorias para suporte, fora da operação diária. Nada aqui envia mensagem.</p>
+        <Dfl360OperationsCard />
+        <R32ReadyAuditCard />
+      </div>
+    </details>
+
     {data && <>
       <div className={styles.statusChips} role="group" aria-label="Filtrar por situação">
         {([['all','Todas',data.rows.length],['failed','Falhas',metrics.failed],['pending','Aguardando',metrics.pending],['queued','Na fila',metrics.queued],['suppressed','Suprimidas',metrics.suppressed]] as const).map(([key,label,count])=>
           <button type="button" key={key} aria-pressed={status===key||(key==='pending'&&status==='processing')} data-active={status===key} onClick={()=>setStatus(key as MessageStatus|'all')}>{label} <span>{count}</span></button>)}
       </div>
       <div className={styles.filters}>
-        <label className={styles.search}><Search size={16} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pedido, nome ou final do telefone" aria-label="Pesquisar intenções" /></label>
+        <label className={styles.search}><Search size={16} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pedido, nome ou final do telefone" aria-label="Pesquisar intenções" id="dfl-msg-search" /></label>
         <div><AdminChoiceSelect label="Status" value={status} onChange={(next:MessageStatus | 'all')=>setStatus(next)} options={[
           {value:'all',label:'Todos os estados'},...(Object.keys(statusLabels) as MessageStatus[]).map(key=>({value:key,label:statusLabels[key]}))
         ]}/></div>
@@ -328,6 +351,5 @@ export function MessagingCenterAdmin() {
         </article>)}
       </div>}
     </>}
-    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Consulte para visualizar os registros atuais. Os traços acima indicam dados ainda não consultados, não contagens zeradas.</span></div>}
   </section>;
 }
