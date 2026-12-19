@@ -122,3 +122,4 @@ const cat4=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8"
 a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 1fr 1fr/.test(cat4)&&/\.addonCard\[data-off="true"\] \.addonToggle\{background:#f5c542/.test(cat4)&&!cat4.includes("!important"),"cardápio: categorias e adicionais redesenhados");
 a(/UX03ag[\s\S]*\.refresh\{background:#f5c542/.test(fs.readFileSync("src/components/admin/CustomerExperienceAdmin.module.css","utf8")),"experiência dos clientes: botão principal amarelo");
 a(/UX03ah[\s\S]*r294AdvancedBadge[\s\S]*font-size:12px/.test(fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8")),"cardápio: texto mínimo 12px nas ferramentas");
+a(/UX03ai[\s\S]*\.setup \.actions \.close\{position:absolute/.test(fs.readFileSync("src/components/admin/AdminPwa.module.css","utf8")),"pixel: aviso de configuração com fechar no canto");
