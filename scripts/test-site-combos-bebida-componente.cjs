@@ -18,11 +18,11 @@ for(const p of list){ if(!p.bundleItems?.length) continue;
     assert.ok(p.bundleItems.some(b=>new RegExp(m[1],'i').test(b.productId)),p.id+': '+d+' sem componente');}}
 console.log('Combos com bebida: componentes OK');
 // Todo combo/promoção tem componentes cadastrados, com a mesma quantidade anunciada nos detalhes.
-// Única exceção conhecida: promo-1 (2 Uai + Coca 600ml, pausada) — não existe produto "Coca 600ml" no catálogo.
+// promo-1 usa a Coca-Cola 310ml (decisão do dono; não existe produto de 600ml).
 const norm=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const alias={uai:'uai',trembao:'trembao',trem:'trem',armaria:'armaria',peleja:'peleja',padana:'padana',purizin:'purizin',kuat:'kuat-2l',fanta:'fanta-1l'};
+const alias={uai:'uai',trembao:'trembao',trem:'trem',armaria:'armaria',peleja:'peleja',padana:'padana',purizin:'purizin',kuat:'kuat-2l',fanta:'fanta-1l',coca:'coca-310'};
 for(const p of list){
-  if(!['promocoes','combos'].includes(p.category)||p.id==='promo-1')continue;
+  if(!['promocoes','combos'].includes(p.category))continue;
   assert.ok(p.bundleItems?.length,p.id+' sem componentes');
   const got=Object.fromEntries(p.bundleItems.map(b=>[b.productId,b.quantity]));
   for(const d of p.detailsItems||[]){

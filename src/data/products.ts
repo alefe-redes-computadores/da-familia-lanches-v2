@@ -198,14 +198,18 @@ export const products: Product[] = [
   // --- PROMOÇÕES EXISTENTES ---
   {
     id: "promo-1",
-    name: "2 UAI + 1 COCA 600ml",
-    description: "Especial 4 Anos! 2 Burgers 'Uai' completinhos + Coca 600ml geladinha.",
+    name: "2 UAI + 1 COCA 310ml",
+    description: "Especial 4 Anos! 2 Burgers 'Uai' completinhos + Coca-Cola 310ml geladinha.",
     price: 29.99,
     image: "/img/promo10.webp",
     category: "promocoes",
     disponivel: false,
     detailsTitle: 'O que vem nesta promoção?',
-    detailsItems: ["2 Burgers Uai", "1 Coca-Cola 600ml"],
+    detailsItems: ["2 Burgers Uai", "1 Coca-Cola 310ml"],
+    bundleItems: [
+      { productId: "uai", quantity: 2 },
+      { productId: "coca-310", quantity: 1 },
+    ],
     includedExtras: 'Os Burgers Uai acompanham molho verde da casa e ketchup em sachê.'
   },
   {
