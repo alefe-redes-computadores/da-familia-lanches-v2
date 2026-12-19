@@ -47,6 +47,7 @@ import { haptic } from "@/lib/haptics";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { OperationHealthAdmin } from "@/components/admin/OperationHealthAdmin";
 import { PreferencesAdmin } from "@/components/admin/PreferencesAdmin";
+import { ManagementDirectory } from "@/components/admin/ManagementDirectory";
 import { StoreOperationAdmin } from "@/components/admin/StoreOperationAdmin";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
@@ -1083,59 +1084,18 @@ function AdminPageContent() {
         )}
 
         {tab === "diretorio" ? (
-          <section id="admin-management" className={styles.directory} aria-label="Gestão da loja">
-            <div className={styles.directoryHead}>
-              <h2>Gestão</h2>
-              <p>Administre sua operação</p>
-            </div>
-            <button type="button" className={styles.directoryStore} data-tone={storeState.tone} onClick={() => { haptic("step"); setStoreQuickOpen(true); }} aria-label={`Loja ${storeState.label}. ${storeState.detail}. Abrir controle rápido da loja`}>
-              <i aria-hidden="true" />
-              <span><strong>Loja {storeState.label.toLowerCase()}</strong><small>{storeState.detail}</small></span>
-              <ChevronRight size={18} aria-hidden="true" className={styles.directoryArrow} />
-            </button>
-            {([
-              ["Comercial", [
-                ["catalogo", "Cardápio", BookOpen, null, "Produtos, categorias e adicionais"],
-                ["campanhas", "Campanhas", Megaphone, null, "Banners e datas especiais"],
-                ["cupons", "Cupons", Ticket, null, "Descontos e ofertas"],
-                ["fidelidade", "Fidelidade", Gift, null, "Benefícios e relacionamento"],
-              ]],
-              ["Operação", [
-                ["operacao", "Loja e horários", Store, null, "Agenda e funcionamento"],
-                ["frete", "Entregas", Truck, null, "Taxas e regras de entrega"],
-                ["mensageria", "Mensageria", MessageCircle, null, "Comunicação com clientes"],
-                ["relatorios", "Relatórios", TrendingUp, null, "Vendas, pagamentos e produtos"],
-                ["agendamentos", "Agendamentos", CalendarClock, null, "Pedidos futuros e horários"],
-                ["cancelados", "Cancelados", XCircle, counts.cancelados, "Pedidos cancelados carregados"],
-              ]],
-              ["Recursos e suporte", [
-                ["midia", "Central de mídia", Images, null, "Imagens e materiais"],
-                ["gestao", "Saúde da operação", Activity, null, "Diagnóstico e integrações"],
-                ["notificacoes", "Notificações", Bell, counts.attention, "Avisos de pedidos e da loja"],
-                ["preferencias", "Preferências", Settings, null, "Densidade e aparência do painel"],
-              ]],
-            ] as Array<[string, Array<[string, string, typeof Bell, number | null, string]>]>).map(([group, items]) => (
-              <div key={group} className={styles.directoryGroup} role="group" aria-label={group}>
-                <h3>{group}</h3>
-                <ul className={styles.directoryGrid}>
-                  {items.map(([key, label, Icon, badge, hint]) => (
-                    <li key={`${key}-${label}`}>
-                      <button type="button" title={hint} onClick={() => {
-                        haptic("step"); setAttentionOnly(false);
-                        if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
-                        setTab(key as Tab);
-                        window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
-                      }}>
-                        <Icon size={20} aria-hidden="true" />
-                        <span className={styles.directoryText}><strong>{label}</strong></span>
-                        {badge != null && badge > 0 && <small>{badge}</small>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </section>
+          <ManagementDirectory
+            storeState={storeState}
+            canceledCount={counts.cancelados}
+            attentionCount={counts.attention}
+            onStore={() => setStoreQuickOpen(true)}
+            onSelect={(key) => {
+              setAttentionOnly(false);
+              if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
+              setTab(key as Tab);
+              window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
+            }}
+          />
         ) : tab === "preferencias" ? (
           <section className={styles.management}>
             <PreferencesAdmin density={density} onOpenNotifications={() => setNotificationCenterOpen(true)} onDensity={(value) => { setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }} />
