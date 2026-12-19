@@ -69,3 +69,7 @@ ok(server.includes('selectedAddons.reduce') && server.includes('addonSelections:
 const page = fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8');
 ok(page.includes('!privacyInView') && page.includes('Aviso de privacidade'), 'barra de compra não cobre o aviso de cookies');
 console.log('PC customization: ' + n + ' contratos OK');
+;(function(){const fs=require("fs"),a=require("assert");const c=fs.readFileSync("src/components/layout/Footer.module.css","utf8");
+a.ok(/a\[data-brand=whatsapp\] svg\{color:#25d366\}\s*$/.test(c.trim()),"rodapé: ícone do WhatsApp deve terminar verde (#25d366)");
+a.ok(/a\[data-brand=whatsapp\]\{background:rgba\(37,211,102/.test(c),"rodapé: botão do WhatsApp com fundo verde suave");
+console.log("ok footer whatsapp verde");})();
