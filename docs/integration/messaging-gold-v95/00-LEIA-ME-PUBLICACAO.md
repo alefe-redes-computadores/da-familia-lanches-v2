@@ -1,0 +1,9 @@
+# Mensageria comercial — publicação de 19/12/2026
+
+Aplicado no Supabase `bwggczkzsqcdeayyysmx` (nada foi ligado nem enviado):
+1. Migração `dfl_bot_reserve_send_allow_pix_copied` (arquivo `01-...sql`). Reversão: reaplicar a função sem `'order.pix_copied'`.
+2. `dfl-messaging-ingest` V77 (patch em `02-...md`). Reversão: reimplantar a V76 (ezbr 881dcea5…a51be).
+3. `dfl-messaging-worker` V95 = `index.ts.txt` desta pasta (verificado byte a byte). Reversão: reimplantar `../messaging-v94-baseline/index.ts.txt` (V94, ezbr 94204fe9…6899).
+
+Ainda DESLIGADO: `DFL_BOT_PIX_COPIED_ENABLED` e `order.pix_copied` em `DFL_MESSAGING_R11_APPROVED_EVENTS` (Site). O código do Site com a projeção está no branch `claude/dazzling-brown-nhjuyu`, ainda não publicado na Vercel.
+Homologação real no WhatsApp: pendente (gate do dono).
