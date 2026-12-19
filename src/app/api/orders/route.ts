@@ -546,7 +546,8 @@ export async function POST(request: NextRequest) {
       failureKind: safeOrderFailureKind(error),
       exceptionName: error instanceof Error ? error.name : "unknown",
     });
-    finishRouteTrace(trace,"error",{errorCode:errorCode(error),businessCode:known?message:"ORDER_FAILED",status:known?409:500,failureKind: safeOrderFailureKind(error)});
+    // Recusa de regra de negocio (endereco, cupom, loja fechada...) nao e falha do servidor: registra como aviso, sem alarme falso.
+    finishRouteTrace(trace,known?"degraded":"error",{errorCode:errorCode(error),businessCode:known?message:"ORDER_FAILED",status:known?409:500,failureKind: known?"BUSINESS_REJECTION":safeOrderFailureKind(error)});
     return NextResponse.json({ok:false,error:known?message:"ORDER_FAILED"},{status:known?409:500,headers:{"x-dfl-trace-id":trace.id}});
   }
 }
