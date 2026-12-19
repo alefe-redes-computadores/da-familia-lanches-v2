@@ -66,7 +66,8 @@ const swv=fs.readFileSync("public/admin-sw.js","utf8").match(/dfl-admin-v(\d+)/)
 a(swv&&pwav&&swv[1]===pwav[1]&&Number(swv[1])>=31,"PWA do painel: versão do cache renovada e igual no registro");
 console.log("test-admin-ux03p: 1 contrato OK");
 const pg=fs.readFileSync("src/app/admin/page.tsx","utf8");
-a(/\["relatorios", "Relatórios", TrendingUp/.test(pg)&&/\["gestao", "Saúde da operação", Activity/.test(pg),"Relatórios e Saúde da operação abrem telas diferentes");
+const mdir=fs.readFileSync("src/components/admin/ManagementDirectory.tsx","utf8");
+a(/\["relatorios", "Relatórios", TrendingUp/.test(mdir)&&/\["gestao", "Saúde da operação", Activity/.test(mdir),"Relatórios e Saúde da operação abrem telas diferentes");
 const gi=pg.indexOf('tab === "gestao" ? ('),ri=pg.indexOf('tab === "relatorios" ? (');
 a(gi>0&&ri>gi&&!pg.slice(gi,ri).includes("<RelatoriosAdmin")&&pg.slice(ri,ri+900).includes("<RelatoriosAdmin"),"Saúde não mostra Relatórios e Relatórios não mostra Saúde");
 console.log("test-admin-ux03q: 2 contratos OK");
@@ -92,3 +93,7 @@ const pf=fs.readFileSync("src/components/admin/PreferencesAdmin.tsx","utf8"),pgp
 a(pf.includes("Confortável")&&pf.includes("Compacto")&&pf.includes('role="radiogroup"')&&pf.includes("Atualizar o painel")&&pf.includes('key.startsWith("dfl-admin-")'),"preferências: densidade em cartões e botão Atualizar o painel (só limpa o cache do app)");
 a(/<PreferencesAdmin density=\{density\}/.test(pgp)&&pgp.includes('"dfl-admin-density-v1"'),"preferências: tela usa o componente novo e mantém a chave salva");
 console.log("test-admin-ux03v: 2 contratos OK");
+const md=fs.readFileSync("src/components/admin/ManagementDirectory.tsx","utf8"),mdc=fs.readFileSync("src/components/admin/ManagementDirectory.module.css","utf8");
+a(md.includes("styles.icon")&&/\.icon\{[^}]*background:rgba\(245,197,66,\.12\)/.test(mdc)&&/\.group button\{[^}]*min-height:112px/.test(mdc),"gestão: botões em cartões com ícone amarelo e subtítulo");
+a(/<ManagementDirectory/.test(fs.readFileSync("src/app/admin/page.tsx","utf8")),"gestão: página usa o componente novo");
+console.log("test-admin-ux03w: 2 contratos OK");
