@@ -103,3 +103,9 @@ a.ok(!/style=\{\{/.test(t),"preferência de e-mail: sem estilo solto no código"
 a.ok(t.includes('role="switch"')&&t.includes('data-brand="email"'),"preferência de e-mail: interruptor com a marca do canal");
 a.ok(/min-height:44px/.test(c)&&!/font-size:(9|10|11)px/.test(c),"preferência de e-mail: alvo 44px e fonte mínima 12px");
 console.log("ok preferência de e-mail redesenhada");})();
+
+;(function(){const fs=require("fs"),a=require("assert");const t=fs.readFileSync("src/components/ui/DflNotice.tsx","utf8"),c=fs.readFileSync("src/components/ui/DflNotice.module.css","utf8");
+a.ok(t.includes('role={tone === "error" || tone === "warning" ? "alert" : "status"}'),"aviso padrão: alert para erro/atenção, status para o resto");
+for(const k of ["error","success","warning","info"])a.ok(t.includes(k),"aviso padrão: tom "+k);
+a.ok(/data-surface=dark/.test(c)&&!/font-size:(9|10|11)px/.test(c)&&!/!important/.test(c),"aviso padrão: claro e escuro, fonte mínima 12px, sem !important");
+console.log("ok aviso padrão");})();

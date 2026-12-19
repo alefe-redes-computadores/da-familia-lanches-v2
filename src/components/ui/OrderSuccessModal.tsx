@@ -14,6 +14,7 @@ import { haptic } from "@/lib/haptics";
 import { useAuthStore } from "@/store/auth.store";
 import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 type SuccessData = {
   orderId?: string;
@@ -224,8 +225,8 @@ export function OrderSuccessModal() {
               </DflButton>
             </div>
 
-            {copyError&&<p role="alert">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</p>}
-            {copied&&<small role="status">Chave copiada.</small>}
+            {copyError&&<DflNotice tone="warning">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</DflNotice>}
+            {copied&&<DflNotice tone="success">Chave copiada.</DflNotice>}
             {data.whatsappUrl && (
               <DflButton variant="secondary" surface="light"
                 className={styles.proof}

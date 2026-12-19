@@ -8,6 +8,7 @@ import {publicOrderPresentation,sitePublicStage} from "@/lib/publicOrderProjecti
 import {normalizarStatus} from "@/lib/orderUtils";
 import {Link2,RefreshCw} from "lucide-react";
 import styles from "./LinkedGuestOrders.module.css";
+import { DflNotice } from "@/components/ui/DflNotice";
 type Linked={id:string;status:string;total:number|null;createdAt:number|null;updatedAt:number|null;deliveryMode:"delivery"|"pickup"|null;scheduledLabel:string|null;method:string|null;pixConfirmed:boolean;items:{name:string;quantity:number}[];itemLines:number};
 const idOk=(id:string)=>/^site_[a-f0-9]{40}$/.test(id);
 const money=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -55,7 +56,7 @@ export function LinkedGuestOrders({user}:{user:User}){
   {open&&<div className={styles.content}>
    <p>Consulte compras feitas como convidado em outros aparelhos depois de vinculá-las à sua conta. O vínculo é somente de consulta: não altera o pedido, fidelidade, pagamento ou mensagens.</p>
    <DflButton variant="secondary" disabled={busy} onClick={()=>void run("GET")}><RefreshCw size={16} aria-hidden="true"/>{busy?"Consultando…":"Atualizar pedidos vinculados"}</DflButton>
-   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+   {error&&<DflNotice tone="error">{error}</DflNotice>}{notice&&<DflNotice tone="info">{notice}</DflNotice>}
    {loaded&&!items.length&&!missing&&<p>Nenhum pedido vinculado nesta conta.</p>}
    {missing>0&&<p role="status">{missing} {missing===1?"registro indisponível":"registros indisponíveis"}. Atualize para consultar novamente.</p>}
    {sorted.map(order=>{const stage=order.status==="unknown"?"unknown":sitePublicStage(normalizarStatus(order.status));const view=publicOrderPresentation(stage,order.deliveryMode==="pickup"?"pickup":"delivery",false);return <article key={order.id}><header><strong>#{order.id.slice(-8).toUpperCase()}</strong><b>{order.total===null?"Valor não informado":money(order.total)}</b></header><small>{order.createdAt?new Date(order.createdAt).toLocaleDateString("pt-BR"):"Data não informada"} · {order.deliveryMode==="pickup"?"Retirada":order.deliveryMode==="delivery"?"Entrega":"Modalidade não informada"}</small><strong>{view.title}</strong>{order.scheduledLabel&&<span>Agendamento: {order.scheduledLabel}</span>}{order.pixConfirmed&&<span>Pix confirmado</span>}{order.updatedAt&&<small>Última atualização do pedido: {new Date(order.updatedAt).toLocaleString("pt-BR")}</small>}<details><summary>{order.itemLines} {order.itemLines===1?"item":"itens"}</summary>{order.items.map((item,i)=><span key={i}>{item.quantity}× {item.name}</span>)}{order.itemLines>order.items.length&&<small>Exibindo os primeiros {order.items.length} itens.</small>}</details></article>})}

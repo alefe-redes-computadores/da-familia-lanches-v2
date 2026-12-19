@@ -14,6 +14,7 @@ import { useCatalog } from "@/hooks/useCatalog";
 import { haptic } from "@/lib/haptics";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import styles from "./LastOrderCard.module.css";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 export function LastOrderCard(){const user=useAuthStore(s=>s.currentUser);return <LastOrderScoped key={user?.uid??"guest"}/>}
 function LastOrderScoped() {
@@ -189,7 +190,7 @@ function LastOrderScoped() {
             : ""}
         </p>
         {lastOrderError&&<small className={styles.meta} role="status">Último pedido disponível. Histórico em atualização.</small>}
-        {repeatError && <small className={styles.error} role="alert">{repeatError}</small>}
+        {repeatError && <DflNotice tone="error">{repeatError}</DflNotice>}
       </div>
 
       <div className={styles.actions}>

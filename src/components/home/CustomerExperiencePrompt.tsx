@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { markExperienceAnswered, markExperienceShown, shouldAskExperience } from "@/lib/customerExperience";
 import { readGuestOrders } from "@/lib/guestContinuity";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 export function CustomerExperiencePrompt() {
   const [id, setId] = useState("");
@@ -83,7 +84,7 @@ export function CustomerExperiencePrompt() {
           <button type="button" disabled={!reason || busy} onClick={() => void send("melhorar")}>{busy ? "Enviando…" : "Enviar sugestão"}</button>
         </>
       )}
-      {error && <p role="alert" style={{ color: "#b42318", fontSize: 13, lineHeight: 1.5 }}>{error}</p>}
+      {error && <DflNotice tone="error">{error}</DflNotice>}
       {busy && <span role="status">Enviando sua avaliação…</span>}
     </section>
   );
