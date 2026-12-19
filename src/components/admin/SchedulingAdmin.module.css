@@ -302,3 +302,51 @@
 .quick>div{flex-wrap:wrap!important;overflow-x:visible!important}
 .slotTools button{min-height:44px!important}
 .card .segmented button,.segmented button{min-width:44px}
+
+/* UX03t — Agendamentos no padrão bonito: título com chave, ajustes limpos, horários em blocos. */
+.card.card{padding:16px!important;background:#0f161d!important;border:1px solid rgba(148,163,184,.14)!important;border-radius:22px!important;display:flex;flex-direction:column;gap:14px}
+.card.card .head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.card.card .head>div{display:contents}
+.card.card .head>div>span{display:none}
+.card.card .head strong{grid-column:1;display:flex;align-items:center;gap:9px;font-size:19px!important;color:#f4f5f7}
+.card.card .head p{grid-column:1/-1;margin:0;color:#9aa4b0;font-size:13px!important;line-height:1.5!important}
+.card.card .head .status{grid-column:2;grid-row:1;min-height:42px!important;padding:0 16px!important;border-radius:999px!important;width:auto!important;font-size:13px;font-weight:800}
+.card.card .settings{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;margin:0!important}
+.card.card .settings label{border:0!important;background:transparent!important;padding:0!important;display:grid;gap:7px;min-width:0}
+.card.card .settings label:first-child{grid-column:1/-1}
+.card.card .settings label>span,.card.card .quick>span,.card.card .slotHead>div>span{color:#9aa4b0;font-size:12px!important;font-weight:700;letter-spacing:.1em}
+.card.card .settings input{min-height:50px!important;border-radius:14px!important;background:#0b1117!important;border:1px solid rgba(148,163,184,.16)!important;padding:0 14px}
+.card.card .suffix{position:relative}.card.card .suffix b{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#9aa4b0;font-size:13px}
+.card.card .segmented{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:#0b1117;border:1px solid rgba(148,163,184,.16)}
+.card.card .segmented button{min-height:44px!important;border-radius:12px!important;font-size:14px!important;font-weight:800;color:#c3cbd4;background:transparent;border:0}
+.card.card .segmented button[data-active=true]{background:#f5c542!important;color:#17120a!important}
+.card.card .quick{display:grid;gap:8px}
+.card.card .quick>div{display:flex;flex-wrap:wrap;gap:8px}
+.card.card .quick button{min-height:42px!important;padding:0 14px;border-radius:999px!important;font-size:13px!important;font-weight:700;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed}
+.card.card .slotHead{display:grid;gap:8px}
+.card.card .slotHead strong{display:block;font-size:16px;color:#f4f5f7;margin-top:3px}
+.card.card .slotTools{display:grid;gap:8px}
+.card.card .slotTools small{color:#9aa4b0;font-size:12px!important;line-height:1.5}
+.card.card .slotTools button{min-height:44px!important;border-radius:14px!important;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:700}
+.card.card .slots{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;padding:0}
+.card.card .slots article{display:grid;gap:6px;padding:8px!important;border-radius:14px!important;background:#0b1117;border:1px solid rgba(148,163,184,.14);text-align:center}
+.card.card .slots article[data-enabled=true]{border-color:rgba(245,197,66,.55)!important;background:rgba(245,197,66,.07)}
+.card.card .slots article>button{display:grid!important;gap:2px;justify-items:center;min-height:50px!important;border:0!important;background:transparent!important;padding:0}
+.card.card .slots article>button strong{font-size:17px;color:#f4f5f7}
+.card.card .slots article>button span{font-size:12px;color:#8a949f}
+.card.card .slots article[data-enabled=true]>button span{color:#36d887}
+.card.card .slots article label{display:grid;gap:3px;border:0!important;padding:0!important;background:transparent!important}
+.card.card .slots article label span{font-size:12px!important;color:#9aa4b0;letter-spacing:0;font-weight:600}
+.card.card .slots article label input{min-height:38px!important;text-align:center;border-radius:10px!important;font-size:16px!important;background:#0f161d!important;border:1px solid rgba(148,163,184,.2)!important}
+.card.card .save{width:100%;min-height:52px!important;border-radius:16px!important;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.card.card .save[data-dirty=true]:not(:disabled){background:#f5c542!important;border:0!important;color:#17120a!important}
+@media(max-width:340px){.card.card .slots{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.card.card[data-scheduling-enabled]{box-shadow:none!important;border-color:rgba(148,163,184,.14)!important}
+.card.card .head p{display:block!important;margin:2px 0 0!important}
+.card.card .slots article{min-height:0!important;background:#0b1117!important;border:1px solid rgba(148,163,184,.18)!important;border-left-width:1px!important;overflow:hidden}
+.card.card .slots article[data-enabled=true]{background:rgba(245,197,66,.08)!important;border-color:rgba(245,197,66,.6)!important}
+.card.card .slots article>button{min-height:48px!important}
+.card.card .slots article label{display:grid!important}
+.card.card .slots article label input{width:100%!important}
+.card.card .slotTools{max-width:100%;min-width:0}.card.card .slotTools button{width:100%}
+.card.card .slotTools{width:100%}.card.card .slotTools>button{width:100%;box-sizing:border-box}.card.card .slots article>button{text-align:center;width:100%}.card.card .slots article>button strong,.card.card .slots article>button span{width:100%;text-align:center}
