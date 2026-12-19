@@ -49,6 +49,8 @@ jobs:
         run: node scripts/test-site-addon-quantity-v1.cjs
       - name: Personalizacao PC01-PC12 (porcoes, atalho em todos, combos mistos)
         run: node scripts/test-site-pc-customization.cjs
+      - name: Mensageria BM10 Pix copiado (desligado por padrao; nunca confirma pagamento)
+        run: node scripts/test-site-bm10-pix-copied.cjs
       - name: Cabecalhos de seguranca do site (CSP so em Report-Only; /acompanhar preservado)
         run: node scripts/test-site-security-headers.cjs
       - name: CSP Report-Only - endpoint e parser de relatorios
