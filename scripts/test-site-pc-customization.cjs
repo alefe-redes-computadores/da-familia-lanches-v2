@@ -112,7 +112,7 @@ console.log("ok aviso padrão");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
 for(const f of ["src/components/ui/AccountModal.tsx","src/components/ui/CheckoutModal.tsx","src/components/auth/LoginModal.tsx","src/components/ui/CartModal.tsx","src/components/ui/OrdersModal.tsx"])a.ok(fs.readFileSync(f,"utf8").includes("<DflNotice"),f+" usa o aviso padrão");
-a.ok(fs.readFileSync("src/components/ui/CheckoutModal.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="light"'),"checkout: contingência pelo WhatsApp em verde");
+a.ok(fs.readFileSync("src/components/ui/CheckoutModal.tsx","utf8").includes('<DflButton brand="whatsapp" surface="light"'),"checkout: contingência pelo WhatsApp em verde, pelo botão padrão");a.ok(fs.readFileSync("src/components/ui/DflButton.tsx","utf8").includes("brand?:DflBrand"),"botão padrão aceita marca");
 console.log("ok avisos padrão (2ª leva)");})();
 
 ;(function(){const fs=require("fs"),a=require("assert"),path=require("path");
