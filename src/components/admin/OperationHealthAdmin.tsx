@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Activity, Bell, Database, MessageCircle, RefreshCw, ShieldCheck, ShoppingBag, Store, Truck, TriangleAlert, Wrench } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { operationalAttention, type AdminOrder } from "@/lib/adminOrders";
@@ -29,6 +29,8 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   const [clockMs,setClockMs]=useState(()=>Date.now());
   const [manualChecks,setManualChecks]=useState({storefront:false,catalog:false,hours:false,inbox:false});
   const [copyStatus,setCopyStatus]=useState("");
+  const [notifPermission,setNotifPermission]=useState<string>("unknown");
+  useEffect(()=>{setNotifPermission(typeof Notification==="undefined"?"unsupported":Notification.permission);},[]);
   useEffect(()=>{
     const timer=window.setInterval(()=>setClockMs(Date.now()),60_000);
     return ()=>window.clearInterval(timer);
@@ -112,7 +114,30 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     }
   };
 
+  // Desenho DV08: seis serviços, cada um só "verde" quando há dado real (ZERO FALSE GREEN).
+  type Level="idle"|"ok"|"warn"|"bad";
+  const plural=(n:number,um:string,varios:string)=>`${n} ${n===1?um:varios}`;
+  const services:Array<{id:string;name:string;Icon:typeof Store;level:Level;label:string}>=[
+    {id:"site",name:"Site público",Icon:Store,level:manualChecks.storefront?"ok":"idle",label:manualChecks.storefront?"Conferido por você":"A verificar"},
+    {id:"pedidos",name:"Recebimento de pedidos",Icon:ShoppingBag,...(remote||remoteError?(attention.length>0?{level:"warn" as Level,label:plural(attention.length,"pedido precisa de atenção","pedidos precisam de atenção")}:{level:"ok" as Level,label:"Sem alertas na fila"}):{level:"idle" as Level,label:"A verificar"})},
+    {id:"mensageria",name:"Mensageria",Icon:MessageCircle,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:remote.integration.messaging.quarantined>0?{level:"bad" as Level,label:`${remote.integration.messaging.quarantined} em quarentena`}:remote.integration.messaging.pending>0?{level:"warn" as Level,label:`${remote.integration.messaging.pending} na fila`}:{level:"ok" as Level,label:"Sem pendências"})},
+    {id:"entregas",name:"Integração de entregas",Icon:Truck,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:remote.integration.state==="healthy"?{level:"ok" as Level,label:"Sem pendências"}:remote.integration.state==="quarantine"?{level:"bad" as Level,label:"Em quarentena"}:{level:"warn" as Level,label:plural(remote.integration.backlog,"pendência","pendências")})},
+    {id:"notificacoes",name:"Notificações",Icon:Bell,...(notifPermission==="granted"?{level:"ok" as Level,label:"Ativas neste aparelho"}:notifPermission==="denied"?{level:"bad" as Level,label:"Bloqueadas neste aparelho"}:notifPermission==="default"?{level:"warn" as Level,label:"Não ativadas"}:{level:"idle" as Level,label:"A verificar"})},
+    {id:"sincronizacao",name:"Sincronização",Icon:Database,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:(remote.integration.outbox.failed+remote.integration.outbox.deadLetter)>0?{level:"bad" as Level,label:`${remote.integration.outbox.failed+remote.integration.outbox.deadLetter} com falha`}:(remote.integration.outbox.pending+remote.integration.outbox.processing)>0?{level:"warn" as Level,label:`${remote.integration.outbox.pending+remote.integration.outbox.processing} em andamento`}:{level:"ok" as Level,label:"Em dia"})},
+  ];
+  const checkedAtLabel=remote&&Number.isFinite(new Date(remote.checkedAt).getTime())?new Date(remote.checkedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+  const verifyNote=checking?"Consultando…":remoteError?remoteError:remote?`Última verificação às ${checkedAtLabel}.`:"Nenhuma verificação realizada nesta sessão.";
+
   return <section className={styles.root} data-attention={attention.length>0}>
+    <section className={styles.verifyCard} aria-label="Verificação operacional">
+      <span className={styles.verifyIcon}><Activity size={26}/></span>
+      <h3>Verificação operacional</h3>
+      <p>Confira a disponibilidade dos serviços da loja.</p>
+      <button type="button" className={styles.verifyBtn} disabled={checking} onClick={()=>void checkIntegration()}>{checking?"Consultando…":"Verificar agora"}</button>
+      <small data-error={Boolean(remoteError)} role="status">{verifyNote}</small>
+    </section>
+    <ul className={styles.services} aria-label="Serviços da loja">{services.map(({id,name,Icon,level,label})=><li key={id} data-level={level}><Icon size={20} aria-hidden="true"/><span>{name}</span><b>{label}</b></li>)}</ul>
+    <details data-dfl-fold="" className={styles.advanced}><summary><div><span>diagnóstico completo</span><strong><Wrench size={18} aria-hidden="true"/>Detalhes avançados</strong></div></summary><div className={styles.advancedBody}>
     <header>
       <div className={styles.healthIcon}>{attention.length?<TriangleAlert size={19}/>:<Activity size={19}/>}</div>
       <div className={styles.headCopy}>
@@ -183,6 +208,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
         {checking?"Consultando…":remote?"Atualizar":"Verificar"}
       </button>
     </div>
+    </div></details>
   </section>
 }
 // DFL-R35-HEALTH-RECENCY

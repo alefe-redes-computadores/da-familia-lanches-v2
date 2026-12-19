@@ -77,3 +77,8 @@ const rw=fs.readFileSync("src/components/admin/RewardsAdmin.module.css","utf8"),
 a(/UX03r[\s\S]*\.statusCard button\{[^}]*background:#f5c542!important/.test(rw)&&/UX03r[\s\S]*\.save\{[^}]*background:#f5c542!important/.test(rw),"fidelidade: Ativar e Salvar em amarelo legível");
 a(/<details data-dfl-fold="" className=\{styles\.rule\}>/.test(rwt),"fidelidade: regra operacional como linha com seta");
 console.log("test-admin-ux03r: 2 contratos OK");
+const oh=fs.readFileSync("src/components/admin/OperationHealthAdmin.tsx","utf8");
+for(const n of ["Site público","Recebimento de pedidos","Mensageria","Integração de entregas","Notificações","Sincronização"])a(oh.includes(`name:"${n}"`),"saúde: serviço "+n);
+a(oh.includes("Verificar agora")&&oh.includes("Nenhuma verificação realizada nesta sessão.")&&oh.includes('className={styles.advanced}'),"saúde: verificação, mensagem honesta e detalhes avançados (desenho 20)");
+a(/A verificar/.test(oh)&&!/level:"ok"[^}]*A verificar/.test(oh),"saúde: sem verde falso antes da consulta");
+console.log("test-admin-ux03s: 5 contratos OK");
