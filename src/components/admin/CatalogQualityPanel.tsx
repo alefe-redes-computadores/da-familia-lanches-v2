@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import type { Product } from "@/data/products";
 import { productGroupConfiguration } from "@/lib/catalogModifierGroups";
+import { comboDrinkGaps } from "@/lib/comboDrinkCheck";
 import type { CatalogCategory } from "@/lib/catalogCategories";
 import { AlertTriangle, CheckCircle2, ChevronDown, Image as ImageIcon, ShieldCheck } from "lucide-react";
 import styles from "./CatalogQualityPanel.module.css";
@@ -41,6 +42,7 @@ export function CatalogQualityPanel({products,categories}:{products:Product[];ca
    if(product.disponivel!==false&&categoryMap.get(product.category)?.active===false)add("review","Produto disponível dentro de categoria oculta");
    if(!categoryMap.has(product.category))add("attention","Categoria não encontrada");
    if(product.promoPlacement==="home_showcase"&&!(product.oldPrice!=null&&product.oldPrice>product.price))add("review","Destaque em Ofertas sem economia exibível");
+   for(const drink of comboDrinkGaps(product,products))add("attention",`Bebida citada (${drink.toUpperCase()}) não está na composição do combo: se ela for pausada, o combo continua à venda`);
    for(const part of product.bundleItems??[]){
     if(!available.has(part.productId))add("attention",`Combo vinculado a item inexistente: ${part.productId}`);
     else if(available.get(part.productId)?.disponivel===false)add("review",`Combo contém item pausado: ${available.get(part.productId)?.name??part.productId}`);
