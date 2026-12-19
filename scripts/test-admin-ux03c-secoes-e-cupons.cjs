@@ -73,3 +73,7 @@ console.log("test-admin-ux03q: 2 contratos OK");
 const rcss=fs.readFileSync("src/components/layout/RelatoriosAdmin.module.css","utf8");
 a(/UX03q[\s\S]*repeat\(5,minmax\(0,1fr\)\)/.test(rcss)&&/UX03q[\s\S]*background:#f5c542/.test(rcss),"relatórios: filtros cabem na tela com o ativo em amarelo");
 console.log("test-admin-ux03q2: 1 contrato OK");
+const rw=fs.readFileSync("src/components/admin/RewardsAdmin.module.css","utf8"),rwt=fs.readFileSync("src/components/admin/RewardsAdmin.tsx","utf8");
+a(/UX03r[\s\S]*\.statusCard button\{[^}]*background:#f5c542!important/.test(rw)&&/UX03r[\s\S]*\.save\{[^}]*background:#f5c542!important/.test(rw),"fidelidade: Ativar e Salvar em amarelo legível");
+a(/<details data-dfl-fold="" className=\{styles\.rule\}>/.test(rwt),"fidelidade: regra operacional como linha com seta");
+console.log("test-admin-ux03r: 2 contratos OK");
