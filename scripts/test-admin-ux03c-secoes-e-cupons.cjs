@@ -82,3 +82,6 @@ for(const n of ["Site público","Recebimento de pedidos","Mensageria","Integraç
 a(oh.includes("Verificar agora")&&oh.includes("Nenhuma verificação realizada nesta sessão.")&&oh.includes('className={styles.advanced}'),"saúde: verificação, mensagem honesta e detalhes avançados (desenho 20)");
 a(/A verificar/.test(oh)&&!/level:"ok"[^}]*A verificar/.test(oh),"saúde: sem verde falso antes da consulta");
 console.log("test-admin-ux03s: 5 contratos OK");
+const sc=fs.readFileSync("src/components/admin/SchedulingAdmin.module.css","utf8");
+a(/UX03t[\s\S]*\.slots\{display:grid!important;grid-template-columns:repeat\(3/.test(sc)&&/UX03t[\s\S]*\.segmented button\[data-active=true\]\{background:#f5c542/.test(sc),"agendamentos: horários em blocos e intervalo em amarelo");
+console.log("test-admin-ux03t: 1 contrato OK");
