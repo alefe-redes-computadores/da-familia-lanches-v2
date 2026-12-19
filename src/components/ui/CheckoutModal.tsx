@@ -58,6 +58,7 @@ type DeliveryMode = "delivery" | "pickup";
 
 import { getDefaultDeliveryFee, SAFE_DEFAULT_DELIVERY_FEE, type DeliveryRate } from "@/lib/deliveryRates";
 import { getOrderScheduleSlots, scheduleHumanLabel, type OrderScheduleSlot } from "@/lib/orderScheduling";
+import { DflNotice } from "@/components/ui/DflNotice";
 
 const DEFAULT_DELIVERY_FEE = SAFE_DEFAULT_DELIVERY_FEE;
 const DELIVERY_CACHE_TTL = 5 * 60_000;
@@ -1321,8 +1322,8 @@ function CheckoutScoped() {
     <ModalBase title={step === 1 ? "Como você quer receber?" : "Confirme seu pedido"} onClose={closeModal}>
       <div className={styles.body}>
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
-        {checkoutBlocked&&<section className={styles.offlineBanner} role="alert"><strong>Estamos em manutenção</strong><span>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</span><button type="button" onClick={()=>openModal("cart")}>Voltar ao carrinho</button></section>}
-        {!isOnline && <div className={styles.offlineBanner} role="status"><strong>Sem conexão</strong><span>Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</span></div>}
+        {checkoutBlocked&&<DflNotice tone="error" title="Estamos em manutenção" actionLabel="Voltar ao carrinho" onAction={()=>openModal("cart")}>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</DflNotice>}
+        {!isOnline && <DflNotice tone="warning" title="Sem conexão">Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</DflNotice>}
         {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Você tem um pedido não finalizado neste aparelho</strong><span>Use somente se os dados forem seus. Seus pedidos anteriores não serão alterados.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu pedido</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {(errorMessage && orderOutcomeUncertain || pendingAttempts.length>0) && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
@@ -1343,7 +1344,7 @@ function CheckoutScoped() {
              <button type="button" onClick={focusNextCheckoutField}>Ir ao campo</button>
            </div>
          )}
-        {errorMessage && <div className={styles.errorFallback}><div className={styles.error}>{errorMessage}</div>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
+        {errorMessage && <div className={styles.errorFallback}><DflNotice tone="error">{errorMessage}</DflNotice>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><button type="button" data-brand="whatsapp" data-brand-chip="light" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</button><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>

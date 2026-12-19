@@ -109,3 +109,8 @@ a.ok(t.includes('role={tone === "error" || tone === "warning" ? "alert" : "statu
 for(const k of ["error","success","warning","info"])a.ok(t.includes(k),"aviso padrão: tom "+k);
 a.ok(/data-surface=dark/.test(c)&&!/font-size:(9|10|11)px/.test(c)&&!/!important/.test(c),"aviso padrão: claro e escuro, fonte mínima 12px, sem !important");
 console.log("ok aviso padrão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["src/components/ui/AccountModal.tsx","src/components/ui/CheckoutModal.tsx","src/components/auth/LoginModal.tsx","src/components/ui/CartModal.tsx","src/components/ui/OrdersModal.tsx"])a.ok(fs.readFileSync(f,"utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+a.ok(fs.readFileSync("src/components/ui/CheckoutModal.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="light"'),"checkout: contingência pelo WhatsApp em verde");
+console.log("ok avisos padrão (2ª leva)");})();
