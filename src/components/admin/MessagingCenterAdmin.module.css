@@ -141,3 +141,13 @@
 .advanced.advanced>summary>span:first-child{grid-area:t;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#f4f5f7;min-width:0}
 .advanced.advanced>summary>span:last-child{grid-area:d;display:block;font-size:12px;font-weight:500;color:#9aa4b0;line-height:1.35;padding-left:25px}
 .advanced.advanced>summary>span:last-child svg{position:absolute;right:14px;top:50%;margin-top:-8px}
+/* UX03ad — Mensageria: ferramentas de suporte no padrão do painel (cartões escuros, ações secundárias com contorno) */
+.root .advancedBody section,.root .advancedBody article{background:#0b1117;border:1px solid rgba(148,163,184,.14);border-radius:18px;box-shadow:none}
+.root .advancedBody section section,.root .advancedBody section article{background:#0f161d}
+.root .advancedBody button{min-height:46px;border-radius:14px;background:transparent;border:1px solid rgba(245,197,66,.5);color:#f5c542;font-weight:700;box-shadow:none}
+.root .advancedBody button[type="submit"]{background:#f5c542;border-color:#f5c542;color:#17120a;font-weight:800}
+.root .advancedBody label,.root .advancedBody select,.root .advancedBody input{min-width:0;color:#f4f5f7}
+.root .advancedBody select,.root .advancedBody input{min-height:46px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);padding:0 12px}
+.root .advancedBody label>span{color:#9aa4b0;font-size:12px}
+.root .advancedBody h2,.root .advancedBody h3,.root .advancedBody strong{color:#f4f5f7}
+.root .advancedBody p,.root .advancedBody small{color:#9aa4b0}

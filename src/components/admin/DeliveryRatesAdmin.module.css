@@ -969,3 +969,10 @@ details[open]>.foldSummary{margin-bottom:8px}
 .card .list{border-radius:18px!important;background:#101820!important;padding:4px 12px!important}
 .card .list>.row{border:0!important;border-bottom:1px solid rgba(148,163,184,.12)!important;background:transparent!important;border-radius:0!important}
 .card .list>.row:last-child{border-bottom:0!important}
+/* UX03ac — Entregas e taxas: botões principais amarelos, cartões redondos */
+.card.card{border-radius:22px!important;background:#0f161d!important;border:1px solid rgba(148,163,184,.14)!important}
+.card .addFields>button,.card>button.save{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:0!important;border-radius:16px!important;background:#f5c542!important;color:#17120a!important;font-size:15px!important;font-weight:800!important}
+.card .addFields>button svg,.card>button.save svg{color:#17120a!important}
+.card>button.save:disabled{opacity:.6}
+.card .add{border-radius:18px!important;background:#101820!important;border:1px solid rgba(148,163,184,.14)!important}
+.card .addFields input{min-height:48px;border-radius:14px!important;background:#0b1117!important}
