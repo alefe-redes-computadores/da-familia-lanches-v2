@@ -130,3 +130,7 @@ console.log("ok aviso com fechar no catálogo");})();
 const bad=[["src/components/ui/TermsModal.tsx",/style=\{\{/],["src/components/admin/CatalogThumbBackfill.tsx",/style=\{\{/],["src/components/ui/DistrictQuickPicker.tsx",/style=\{\{/],["src/components/layout/DFLAssistOffers.tsx",/background:"#fffaf0"/]];
 for(const [f,re] of bad)a.ok(!re.test(fs.readFileSync(f,"utf8")),f+": sem cor/estilo solto no código");
 console.log("ok sem estilo solto (9 pontos)");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["admin/CatalogLaunchCenter","admin/MediaCenterAdmin","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+console.log("ok 12 mensagens no aviso padrão");})();

@@ -1,5 +1,7 @@
 "use client";
 
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, RotateCcw, Save, SlidersHorizontal, EyeOff } from "lucide-react";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -141,7 +143,7 @@ export function CatalogOrganizerAdmin() {
       {showPaused && <div id="dfl-catalog-paused" className={styles.pausedList}>
         {paused.length ? paused.map(item => <article key={item.id}><CatalogImage src={item.image} alt="" sizes="48px" quality={60}/><div><strong>{item.name}</strong><span>Pausado · {money(item.price)}</span></div></article>) : <p>Nenhum produto pausado nesta categoria.</p>}
       </div>}
-      {message && <div className={styles.msg} role="status">{message}</div>}
+      {message && <DflNotice surface="dark" tone={noticeTone(message)}>{message}</DflNotice>}
       <div className={styles.actions}>
         <button type="button" disabled={busy || !dirty} onClick={restore}><RotateCcw size={16}/> Desfazer prévia</button>
         <button type="button" className={styles.saveButton} disabled={busy || catalogLoading || !dirty || !validOrder} onClick={() => void save()}><Save size={16}/> {busy ? "Salvando..." : "Salvar ordem"}</button>

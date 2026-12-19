@@ -1,4 +1,5 @@
 "use client";
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useEffect,useRef,useState} from 'react';
 import {CheckCircle2,Clock3,CopyCheck,Wallet,LoaderCircle} from 'lucide-react';
 import {useAuthStore} from '@/store/auth.store';
@@ -26,6 +27,6 @@ export function AdminPixConfirmation({order}:{order:Record<string,unknown>}){
   {copied&&<div className={styles.pixConfirmationCopy}><CopyCheck size={15}/><span>Chave copiada pelo cliente · {new Date(copied).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Copiar não comprova pagamento.</span></div>}
   {!paid&&!enabled&&<><small role="status">{availability==='checking'?'Verificando disponibilidade da confirmação Pix…':availability==='off'?'Confirmação Pix temporariamente desativada.':'Não foi possível verificar a disponibilidade. O pagamento continua pendente.'}</small>{availability!=='checking'&&<button type="button" onClick={()=>{if(user)rolloutChecks.delete(user.uid);setRetry(n=>n+1);}}>Tentar novamente</button>}</>}
   {!paid&&enabled&&(!armed?<button type="button" disabled={!user||!Number.isSafeInteger(amount)||amount<=0} onClick={()=>{setArmed(true);haptic('step');}}><Wallet size={15}/> Conferir Pix</button>:<><small>Confirme somente após verificar o crédito de {(amount/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} na conta.</small><small>O aviso segue a autorização de WhatsApp registrada no pedido.</small><button type="button" disabled={busy} onClick={()=>void save()}>{busy?<LoaderCircle size={15}/>:<CheckCircle2 size={15}/>} {busy?'Confirmando…':'Confirmar recebimento'}</button><button type="button" disabled={busy} onClick={()=>setArmed(false)}>Cancelar</button></>)}
-  {error&&<p role="alert" className={styles.pixConfirmationError}>{error}</p>}
+  {error&&<DflNotice surface="dark" tone="error">{error}</DflNotice>}
  </section>;
 }

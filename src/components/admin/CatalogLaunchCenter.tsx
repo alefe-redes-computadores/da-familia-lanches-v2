@@ -1,4 +1,6 @@
 "use client";
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import {useDeferredValue,useMemo,useState} from "react";
 import {AlertCircle,CheckCircle2,ChevronDown,ClipboardCheck,Copy,Search,ShieldAlert,TrendingUp} from "lucide-react";
 import type {Product} from "@/data/products";
@@ -59,7 +61,7 @@ export function CatalogLaunchCenter({products,addons,categories,source,onEdit}:P
    {filtered.length>14&&!showMore&&<button type="button" className={styles.more} onClick={()=>setShowMore(true)}>Mostrar outros {filtered.length-14} alertas</button>}
    <div className={styles.footer}><p>*Nota heurística de triagem, não representa vendas, qualidade gastronômica ou aprovação para publicar. Nenhuma alteração é feita automaticamente.</p>
     <button type="button" onClick={()=>void copy()}><Copy size={16}/>Copiar diagnóstico</button></div>
-   {feedback&&<p role="status" className={styles.feedback}>{feedback}</p>}
+   {feedback&&<DflNotice surface="dark" tone={noticeTone(feedback)}>{feedback}</DflNotice>}
   </div>}
  </section>;
 }

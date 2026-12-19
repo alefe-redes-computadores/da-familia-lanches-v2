@@ -216,7 +216,7 @@ export function MessagingCenterAdmin() {
       </div>
       {data && <small className={styles.checked} role="status">Última consulta: {niceDate(data.checkedAt)} · {data.rows.length} intenções na amostra</small>}
       {error && <DflNotice tone="error" surface="dark">{error}</DflNotice>}
-      {retryMessage && <p className={styles.retryFeedback} role="status" aria-live="polite">{retryMessage}</p>}
+      {retryMessage && <DflNotice surface="dark" tone="info">{retryMessage}</DflNotice>}
     </div>
 
     <div className={styles.metrics} aria-label="Resumo das últimas intenções consultadas">

@@ -1,4 +1,5 @@
 "use client";
+import { DflNotice } from "@/components/ui/DflNotice";
 import { useEffect,useMemo,useState } from "react";
 import { auth } from "@/lib/firebase";
 import { CatalogImage } from "@/components/ui/CatalogImage";
@@ -19,7 +20,7 @@ export function MediaCenterAdmin(){
  const providers:Array<[string,boolean,string]>=data?[["Armazenamento principal",data.r2Available,data.r2Available?"consultado":"indisponível"],["Cópia de segurança",data.githubAvailable,data.githubAvailable?"consultada":"indisponível"],["Aposentadoria de arquivos",data.retirementComplete,data.retirementComplete?"consultada":"desativada ou parcial"]]:[];
  return <section className={styles.panel} aria-label="Central de mídia">
   <header className={styles.top}><div><span><ShieldCheck size={16}/> Mídia pública</span><h3>Biblioteca de imagens</h3><p>Onde cada imagem está guardada, onde é usada e o que vale revisar.</p></div><button type="button" className={styles.refresh} disabled={busy} onClick={()=>void load()} aria-label="Atualizar inventário"><RefreshCw size={18} className={busy?styles.spin:undefined}/><b>{busy?"Consultando…":"Atualizar"}</b></button></header>
-  {error&&<p role="alert" className={styles.alert}>{error}</p>}
+  {error&&<DflNotice surface="dark" tone="error">{error}</DflNotice>}
   {data&&stats&&<>
    <div className={styles.metrics}><div><strong>{data.items.length}</strong><small>Imagens</small></div><div><strong>{stats.both}</strong><small>Com cópia de segurança</small></div><div data-warn={stats.review>0}><strong>{stats.review}</strong><small>Para revisar</small></div></div>
    <ul className={styles.provider} aria-label="Proteção de arquivos">{providers.map(([name,ok,label])=><li key={name} data-ok={ok}><i aria-hidden="true"/><span>{name}</span><b>{label}</b></li>)}</ul>
