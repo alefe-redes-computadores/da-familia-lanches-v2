@@ -1108,3 +1108,29 @@
 .editor.editor .idBox{display:grid;gap:4px;padding:12px 14px;border-radius:16px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
 .editor.editor .idBox span{font-size:12px;color:#9aa4b0}
 .editor.editor .idBox strong{font-size:14px;color:#f4f5f7;overflow-wrap:anywhere}
+
+/* UX03af — Categorias e Adicionais redesenhados (cartões escuros, ações em uma linha, texto legível) */
+.root.root .categoryPanel,.root.root .addonsPanel{padding:16px;border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14);color:#f4f5f7}
+.root.root .categoryGrid,.root.root .addonGrid{display:grid;grid-template-columns:1fr;gap:10px}
+.root.root .categoryCard{display:grid;gap:12px;padding:14px;border-radius:18px;background:#0b1117;border:1px solid rgba(148,163,184,.14);color:#f4f5f7}
+.root.root .categoryCard[data-off="true"]{opacity:.78}
+.root.root .categoryMain{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.root.root .categoryMain strong{display:block;font-size:16px;color:#f4f5f7}
+.root.root .categoryMain span{display:block;margin-top:2px;font-size:12px;color:#9aa4b0}
+.root.root .categoryMain b{flex:none;padding:4px 10px;border-radius:999px;font-size:11px;letter-spacing:.04em;color:#36d887;background:rgba(54,216,135,.1);border:1px solid rgba(54,216,135,.35)}
+.root.root .categoryCard[data-off="true"] .categoryMain b{color:#9aa4b0;background:transparent;border-color:rgba(148,163,184,.3)}
+.root.root .categoryActions{display:grid;grid-template-columns:44px 44px 1fr 1fr;gap:8px}
+.root.root .categoryActions button{min-height:44px;min-width:0;padding:0 8px;border-radius:14px;background:transparent;border:1px solid rgba(148,163,184,.25);color:#f4f5f7;font-weight:700;font-size:14px}
+.root.root .categoryActions button:disabled{opacity:.35}
+.root.root .categoryActions .dangerAction{grid-column:1/-1;color:#ff8a8a;border-color:rgba(255,138,138,.4)}
+.root.root .categoryActions .dangerAction[data-confirm="true"]{background:#ff8a8a;color:#2a0a0a}
+.root.root .addonCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:18px;background:#0b1117;border:1px solid rgba(148,163,184,.14);color:#f4f5f7}
+.root.root .addonCard[data-off="true"]{opacity:.7}
+.root.root .addonEdit{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:52px;padding:0;background:transparent;border:0;color:#f4f5f7;text-align:left}
+.root.root .addonEdit span{display:block;font-size:15px;font-weight:700;color:#f4f5f7}
+.root.root .addonEdit small{display:block;font-size:12px;color:#9aa4b0}
+.root.root .addonEdit b{flex:none;font-size:15px;color:#f5c542}
+.root.root .addonToggle{min-height:44px;min-width:84px;padding:0 14px;border-radius:14px;background:transparent;border:1px solid rgba(148,163,184,.3);color:#f4f5f7;font-size:14px;font-weight:700}
+.root.root .addonCard[data-off="true"] .addonToggle{background:#f5c542;border-color:#f5c542;color:#17120a}
+.root.root .categoryPanel .sectionBar>button,.root.root .addonsPanel .sectionBar>button{min-height:44px;padding:0 14px;border-radius:14px;background:#f5c542;border:0;color:#17120a;font-weight:800;font-size:14px;white-space:nowrap}
+.root.root .r91AddonSearch input{min-height:48px;border-radius:14px;background:#0b1117;color:#f4f5f7;border:1px solid rgba(148,163,184,.2)}
