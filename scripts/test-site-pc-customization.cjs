@@ -148,3 +148,18 @@ console.log("ok botões de ação das telas de compra");})();
 const c=fs.readFileSync("src/components/ui/OrdersModal.module.css","utf8");
 a.ok(!/cancelActions button:(first|last)-child/.test(c),"cancelar pedido: cores vêm do botão padrão, não de regra solta");
 console.log("ok cancelar pedido sem cor solta");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["CatalogRemovalOptions","AddonGroupsEditor","ComboUnitV3AcceptancePanel","CatalogLaunchCenter","StoreOperationAdmin"])a.ok(fs.readFileSync("src/components/admin/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+// Exceções de layout próprio (decisão registrada): faixa de manutenção/offline/cardápio da vitrine (page.tsx), carregamento do painel (AdminLoadingState), cartão de preferência de notificação do cliente.
+console.log("ok 5 avisos do painel no aviso padrão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const f=fs.readFileSync("src/components/layout/Footer.module.css","utf8"),s=fs.readFileSync("src/components/layout/AppShell.module.css","utf8");
+a.ok(/\.footer\.footer\{padding-bottom:22px!important\}/.test(f),"rodapé: sem folga grande embutida");
+a.ok(s.includes('[data-dfl-site-shell=true]::after{content:"";display:block;flex:none;height:calc(72px'),"folga da barra de baixo fica uma só vez, no fim da página");
+console.log("ok sem sobra preta no rodapé");})();
+
+;(function(){const s=require("fs").readFileSync("src/components/layout/AppShell.module.css","utf8");
+require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:#0e0e0e}"),"fim da página no preto do rodapé em todas as rotas");
+console.log("ok fim da página no preto do rodapé");})();

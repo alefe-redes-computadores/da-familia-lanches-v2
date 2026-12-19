@@ -35,3 +35,7 @@
 /* VIS-CX07: o conteudo comeca abaixo do cabecalho + area segura do topo. */
 .main{padding-top:calc(84px + var(--dfl-safe-top))}
 @media(max-width:760px){.main{padding-top:calc(76px + var(--dfl-safe-top))}}
+/* ONE DFL — folga única para a barra de navegação fixa (56px + margem), depois do rodapé e do aviso de privacidade. */
+@media(max-width:760px){.shell[data-dfl-site-shell=true]::after{content:"";display:block;flex:none;height:calc(72px + env(safe-area-inset-bottom,0px))}}
+/* ONE DFL — o fim da página (aviso de privacidade e folga da barra) fica no mesmo preto do rodapé em todas as rotas do site. */
+.shell[data-dfl-site-shell=true]{background:#0e0e0e}
