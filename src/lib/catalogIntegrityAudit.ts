@@ -1,10 +1,11 @@
 /** DFL-R90-COMBO-AUDIT — verificacao local, sem gravar nem modificar o catalogo. */
 import type { Product } from "@/data/products";
+import { comboDrinkGaps } from "@/lib/comboDrinkCheck";
 
 export type CatalogBundleIssue = {
   productId: string;
   productName: string;
-  kind: "unlinked" | "missing" | "paused" | "quantity" | "self" | "duplicate";
+  kind: "unlinked" | "missing" | "paused" | "quantity" | "self" | "duplicate" | "drink";
   detail: string;
 };
 
@@ -37,6 +38,10 @@ export function auditCatalogBundles(products: readonly Product[]): CatalogBundle
       const linked = byId.get(id);
       if (!linked) warn("missing", `Componente não encontrado: ${id || "ID vazio"}.`);
       else if (linked.disponivel === false) warn("paused", `Componente pausado: ${linked.name}.`);
+    }
+    // Bebida citada no nome/itens mas fora da composicao: pausar a bebida nao pausaria o combo.
+    for (const drink of comboDrinkGaps(product, products)) {
+      warn("drink", `A bebida ${drink.toUpperCase()} aparece na descrição, mas não está na composição. Adicione-a para o combo pausar junto quando ela acabar.`);
     }
   }
   return issues;

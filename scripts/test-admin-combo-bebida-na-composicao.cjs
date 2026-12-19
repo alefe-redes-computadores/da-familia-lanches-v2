@@ -12,3 +12,6 @@ eq(comboDrinkGaps({id:'b',name:'Combo',detailsItems:['4 Trem','1 Kuat 2L'],bundl
 eq(comboDrinkGaps({id:'c',name:'4 Trem',detailsItems:['4 Trem']},cat),[],'sem composicao nao e analisado');
 eq(comboDrinkGaps({id:'d',name:'2 Uai + 1 Coca-Cola 600ml',detailsItems:[],bundleItems:[{productId:'trem',quantity:2}]},cat),['coca 600ml'],'Coca-Cola citada deve ser acusada');
 console.log('Qualidade do cardapio: bebida citada fora da composicao do combo OK');
+const audit=require('fs').readFileSync('src/lib/catalogIntegrityAudit.ts','utf8');
+if(!/comboDrinkGaps\(product, products\)/.test(audit)||!/warn\("drink"/.test(audit)) throw new Error('"Conferir composicao dos combos" nao inclui bebida fora da composicao');
+console.log('Conferir composicao dos combos: inclui bebida fora da composicao OK');
