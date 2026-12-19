@@ -37,6 +37,25 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
   const [saved, setSaved] = useState(false);
   const primaryActionRef = useRef<HTMLButtonElement>(null);
   const [floatingBuyVisible, setFloatingBuyVisible] = useState(false);
+  // O aviso de cookies fica no fim da página e a barra fixa de compra o cobriria: enquanto o aviso
+  // está visível na tela, a barra se recolhe (o botão principal da página continua disponível).
+  const [privacyInView, setPrivacyInView] = useState(false);
+  useEffect(() => {
+    const find = () => document.querySelector('aside[aria-label="Aviso de privacidade"]');
+    let observer: IntersectionObserver | undefined;
+    const attach = () => {
+      const node = find();
+      if (!node || observer || typeof IntersectionObserver === "undefined") return;
+      observer = new IntersectionObserver(([entry]) => setPrivacyInView(Boolean(entry?.isIntersecting)));
+      observer.observe(node);
+    };
+    attach();
+    const mutations = new MutationObserver(() => {
+      if (!find()) { observer?.disconnect(); observer = undefined; setPrivacyInView(false); } else attach();
+    });
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => { observer?.disconnect(); mutations.disconnect(); };
+  }, []);
   const product = useMemo(() => products.find((item) => productId ? item.id === productId : matchesProductRoute(item, section, slug)), [products, section, slug, productId]);
   const bundle = useMemo(() => product ? resolveBundleItems(product, products) : [], [product, products]);
   const extraDetails = useMemo(() => product ? unlistedDetailsItems(product, products) : [], [product, products]);
@@ -140,7 +159,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
         </section>}
       </div>
     </section>
-    {available && floatingBuyVisible && <div className={styles.floatingBuy} role="region" aria-label="Personalizar produto">
+    {available && floatingBuyVisible && !privacyInView && <div className={styles.floatingBuy} role="region" aria-label="Personalizar produto">
       <span><small>{product.name}</small><strong>{money(product.price)}</strong></span>
       <button type="button" onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingCart size={17}/><b>Personalizar</b></button>
     </div>}

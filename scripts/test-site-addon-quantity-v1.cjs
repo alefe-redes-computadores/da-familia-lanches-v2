@@ -180,14 +180,14 @@ function line(ids,quantity=1){
   assert.deepEqual(helper.groupAddonUnits(u).map(r=>[r.id,r.quantity]),[['egg',2],['bacon',1]]);
   assert.equal(helper.describeAddonUnits(u),'2× Ovo, Bacon');assert.equal(helper.describeAddonUnits([u[2]]),'Bacon');assert.equal(helper.describeAddonUnits([]),'');
   assert.equal(helper.addonUnitCount(u,'egg'),2);assert.equal(helper.addonUnitsHaveRepeats(u),true);assert.equal(helper.addonUnitsHaveRepeats([u[0],u[2]]),false);
-  assert.equal(helper.addonQuantityEnabled({}),false);assert.equal(helper.addonQuantityEnabled({DFL_ADDON_QUANTITY_V1:'true'}),true);assert.equal(helper.addonQuantityEnabled({DFL_ADDON_QUANTITY_V1:'1'}),false);
+  assert.equal(helper.addonQuantityEnabled({}),true,'ligado por padrao (aprovado pelo proprietario)');assert.equal(helper.addonQuantityEnabled({DFL_ADDON_QUANTITY_V1:'true'}),true);assert.equal(helper.addonQuantityEnabled({DFL_ADDON_QUANTITY_V1:'false'}),false);
  });
  await check('flag OFF: repeticao segue rejeitada (ADDON_DUPLICATE) e nada e gravado',async()=>{
-  delete process.env.DFL_ADDON_QUANTITY_V1;const n=docs.size;const r=await call(line(['egg','egg']));
+  process.env.DFL_ADDON_QUANTITY_V1='false';const n=docs.size;const r=await call(line(['egg','egg']));
   assert.equal(r.status,409,JSON.stringify(r.body));assert.equal(r.body.error,'ADDON_DUPLICATE');assert.equal(docs.size,n);
  });
  await check('flag OFF: pedido sem repeticao identico ao legado (sem campos novos)',async()=>{
-  delete process.env.DFL_ADDON_QUANTITY_V1;const r=await call(line(['egg','bacon']));assert.equal(r.status,201,JSON.stringify(r.body));
+  process.env.DFL_ADDON_QUANTITY_V1='false';const r=await call(line(['egg','bacon']));assert.equal(r.status,201,JSON.stringify(r.body));
   const it=docs.get('Pedidos/'+r.body.id).itens[0];assert.equal(it.addonSelections,undefined);assert.equal(it.addonContractVersion,undefined);assert.equal(it.selectedAddons.length,2);assert.equal(cents(it.price),cents(20+1.99+2.99));
  });
  process.env.DFL_ADDON_QUANTITY_V1='true';
@@ -220,5 +220,5 @@ function line(ids,quantity=1){
   assert.equal(realGroups.inspectProductSelections(product,['egg','egg']).valid,false,'legado preservado');
   assert.equal(realGroups.inspectProductSelections({maxAddonSelections:2},['egg','egg','egg'],{allowRepeat:true}).valid,false,'limite geral em unidades');
  });
- console.log('ADDON QUANTITY V1: '+ok+' cenarios aprovados. Flag OFF por padrao; ZERO producao.');
+ console.log('ADDON QUANTITY V1: '+ok+' cenarios aprovados. Flag ON por padrao (aprovado); false desliga.');
 })().catch(e=>{console.error(e);process.exitCode=1});

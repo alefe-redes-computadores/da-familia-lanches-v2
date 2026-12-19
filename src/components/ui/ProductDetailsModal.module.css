@@ -303,3 +303,35 @@
 .wrap .addon>strong,.wrap .addonSelected>strong{color:var(--dfl-green-on-light,#17683a)}
 /* CX17-AA: preco no CTA amarelo estava amarelo sobre amarelo (1.0:1). */
 .wrap .bottom .confirm strong{color:inherit}
+
+/* PC01–PC12 — personalização compacta: contadores por porção, atalho "em todos", observação recolhível */
+.wrap .addon[data-addon-quantity],.wrap .addonSelected[data-addon-quantity]{grid-template-columns:minmax(0,1fr) auto;grid-auto-rows:auto;row-gap:8px;padding:10px 4px;min-height:60px}
+.wrap .addon[data-addon-quantity] .cx02UnitPrice,.wrap .addonSelected[data-addon-quantity] .cx02UnitPrice{display:block;margin-top:2px;font-size:12px;font-weight:700;color:#5f6b63}
+.wrap .addonSelected[data-addon-quantity]{background:#fffaf0;border-radius:14px}
+.wrap .cx02Stepper{gap:6px;padding:3px;border-radius:999px;background:#f3f0e8}
+.wrap .cx02Stepper button{width:44px;height:44px}
+.wrap .cx02Stepper b{min-width:22px;font-size:16px}
+.wrap .pcApplyAll{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #e0b73a;background:#fff7dc;color:#5b4300;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.wrap .pcApplyAll:focus-visible{outline:3px solid #b18209;outline-offset:2px}
+.wrap .addon[data-chip="inline"],.wrap .addonSelected[data-chip="inline"]{grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px}
+.wrap .addon[data-chip="below"] .pcApplyAll,.wrap .addonSelected[data-chip="below"] .pcApplyAll{grid-column:1/-1;justify-self:start}
+.wrap .addon[data-addon-quantity],.wrap .addonSelected[data-addon-quantity]{row-gap:4px;padding:6px 6px}
+.wrap .cx02Breakdown [data-row="addon"] dt{color:#3b4440}
+.wrap .pcReplicate{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#f6f3ea;color:#4a4f4b;font-size:13px;line-height:1.4}
+.wrap .pcObs{border:1px solid #ece7da;border-radius:16px;background:#fff;overflow:hidden}
+.wrap .pcObs>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 14px;cursor:pointer;list-style:none}
+.wrap .pcObs>summary::-webkit-details-marker{display:none}
+.wrap .pcObs>summary strong{font-size:15px}
+.wrap .pcObs>summary span{font-size:13px;color:#5f6b63}
+.wrap .pcObs>summary::after{content:"";width:8px;height:8px;margin-left:4px;border-right:2px solid #6b7280;border-bottom:2px solid #6b7280;transform:rotate(45deg);transition:transform .15s}
+.wrap .pcObs[open]>summary::after{transform:rotate(-135deg)}
+.wrap .pcObs .observation{display:grid;gap:6px;padding:0 14px 14px}
+.wrap .pcObs .observation>span{font-size:13px;color:#4a4f4b}
+.wrap .r235BundleScope{padding:10px 14px;border-radius:14px;background:#fff9e8;border:1px solid #f0dfa8}
+.wrap .r235BundleScope>strong{display:block;font-size:15px}
+.wrap .r235BundleScope>span{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:#4a4f4b}
+.wrap .r235BundleScope .cx17ScopeMore{margin:4px 0 0;padding:0}
+.wrap .r235BundleScope .cx17ScopeMore>summary{min-height:44px;padding:0;display:flex;align-items:center;font-size:13px;font-weight:800;color:#6a4e00}
+.wrap .r235BundleScope .cx17ScopeMore[open]>span{display:block;margin:0 0 8px;font-size:13px;line-height:1.4;color:#4a4f4b}
+.wrap .r235BundleScope{display:block}
+.wrap .r235BundleScope .cx17ScopeMore:not([open])>span{display:none}
