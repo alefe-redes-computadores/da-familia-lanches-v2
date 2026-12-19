@@ -163,8 +163,8 @@ function OrdersScoped(){
        <span>CONFIRMAR CANCELAMENTO</span><h2 id="cancel-title">Cancelar agendamento?</h2>
        <p id="cancel-desc">O pedido agendado será cancelado e a vaga poderá ser liberada. Esta ação não pode ser desfeita.</p>
        <div className={styles.cancelActions}>
-         <button type="button" disabled={scheduleBusy} onClick={()=>setCancelTarget(null)}>Manter agendamento</button>
-         <button type="button" disabled={scheduleBusy} onClick={()=>{
+         <DflButton variant="secondary" surface="light" disabled={scheduleBusy} onClick={()=>setCancelTarget(null)}>Manter agendamento</DflButton>
+         <DflButton variant="danger" surface="light" disabled={scheduleBusy} onClick={()=>{
            if(!currentUser||!cancelTarget)return;
            const id=cancelTarget;
            setScheduleBusy(true);
@@ -172,7 +172,7 @@ function OrdersScoped(){
              .then(()=>{setNotice("Agendamento cancelado. A vaga foi liberada.");setCancelTarget(null)})
              .catch(()=>setNotice("Não foi possível cancelar agora. Seu agendamento foi preservado."))
              .finally(()=>setScheduleBusy(false));
-         }}>{scheduleBusy?"Cancelando…":"Sim, cancelar"}</button>
+         }}>{scheduleBusy?"Cancelando…":"Sim, cancelar"}</DflButton>
        </div>
      </div>
    </div>}

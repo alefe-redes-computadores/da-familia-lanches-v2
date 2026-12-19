@@ -134,3 +134,17 @@ console.log("ok sem estilo solto (9 pontos)");})();
 ;(function(){const fs=require("fs"),a=require("assert");
 for(const f of ["admin/CatalogLaunchCenter","admin/MediaCenterAdmin","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
 console.log("ok 12 mensagens no aviso padrão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const r=f=>fs.readFileSync("src/components/ui/"+f+".tsx","utf8");
+a.ok(r("AccountModal").includes('<DflButton variant="primary" surface="light" onClick={() => openModal("login"'),"conta: Entrar com Google pelo botão padrão");
+a.ok(r("CartModal").includes('<DflButton variant="secondary" surface="light" className={styles.guestContinue}'),"carrinho: Agora não pelo botão padrão");
+a.ok(r("OrdersModal").includes('<DflButton variant="danger" surface="light"'),"pedidos: cancelar pelo botão padrão");
+a.ok(r("ProductDetailsModal").includes('<DflButton variant="primary" surface="light" onClick={handleUpsell}'),"produto: oferta pelo botão padrão");
+a.ok(r("OrderSuccessModal").includes('<DflButton variant="secondary" surface="light" className={styles.link}'),"sucesso: voltar ao cardápio pelo botão padrão");
+console.log("ok botões de ação das telas de compra");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const c=fs.readFileSync("src/components/ui/OrdersModal.module.css","utf8");
+a.ok(!/cancelActions button:(first|last)-child/.test(c),"cancelar pedido: cores vêm do botão padrão, não de regra solta");
+console.log("ok cancelar pedido sem cor solta");})();

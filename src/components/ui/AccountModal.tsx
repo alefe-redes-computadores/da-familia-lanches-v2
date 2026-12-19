@@ -175,7 +175,7 @@ export function AccountModal() {
           <div className={styles.guestIcon}>DFL</div>
           <strong>Entre para cuidar da sua conta</strong>
           <p>Seus dados de entrega, pedidos e benefícios ficam vinculados ao seu login.</p>
-          <button type="button" onClick={() => openModal("login", { returnTo: "account" })}>Entrar com Google</button>
+          <DflButton variant="primary" surface="light" onClick={() => openModal("login", { returnTo: "account" })}>Entrar com Google</DflButton>
         </div>
       </ModalBase>
     );
