@@ -88,3 +88,7 @@ console.log("test-admin-ux03t: 1 contrato OK");
 const am=fs.readFileSync("src/app/admin/admin.module.css","utf8");
 a(/UX03u[\s\S]*\.workspace \.queueTools \.filters button\{width:auto!important;flex:1 1 auto!important/.test(am),"filas de pedidos: filtros Todos/Entrega/Retirada/Atenção cabem na tela");
 console.log("test-admin-ux03u: 1 contrato OK");
+const pf=fs.readFileSync("src/components/admin/PreferencesAdmin.tsx","utf8"),pgp=fs.readFileSync("src/app/admin/page.tsx","utf8");
+a(pf.includes("Confortável")&&pf.includes("Compacto")&&pf.includes('role="radiogroup"')&&pf.includes("Atualizar o painel")&&pf.includes('key.startsWith("dfl-admin-")'),"preferências: densidade em cartões e botão Atualizar o painel (só limpa o cache do app)");
+a(/<PreferencesAdmin density=\{density\}/.test(pgp)&&pgp.includes('"dfl-admin-density-v1"'),"preferências: tela usa o componente novo e mantém a chave salva");
+console.log("test-admin-ux03v: 2 contratos OK");
