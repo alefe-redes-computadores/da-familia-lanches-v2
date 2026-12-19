@@ -214,8 +214,8 @@ export function DeliveryRatesAdmin() {
     <details data-dfl-fold="" className={styles.add}>
       <summary className={styles.foldSummary}><div><span>NOVO BAIRRO</span><strong><MapPin size={16}/>Adicionar taxa</strong></div></summary>
       <div className={styles.addFields}>
-        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro"/>
-        <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00"/></div>
+        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro" aria-label="Nome do bairro"/>
+        <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00" aria-label="Taxa do novo bairro em reais"/></div>
         <button type="button" onClick={addRate}><Plus size={15}/>Adicionar</button>
       </div>
     </details>
