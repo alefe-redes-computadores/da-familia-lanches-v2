@@ -89,7 +89,7 @@ a.ok(/\.page\.page\{padding-bottom:calc\(28px/.test(c),"produto: sem vão morto 
 
 ;(function(){const fs=require("fs"),a=require("assert");
 const g=fs.readFileSync("src/app/globals.css","utf8");
-for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffc400"],["keeta","#ffe45c"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
+for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffc400"],["keeta","#ffd100"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
 const f=fs.readFileSync("src/components/layout/Footer.tsx","utf8");
 for(const k of ["whatsapp","instagram","maps","ifood","food99","keeta"])a.ok(f.includes('data-brand="'+k+'" data-brand-chip="true"'),"rodapé usa a marca "+k);
 a.ok(fs.readFileSync("src/components/product/CampaignLinkContext.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="true"'),"campanha: botão do WhatsApp verde");

@@ -24,3 +24,5 @@ const proj=fs.readFileSync('src/lib/integration/server/messagingProjection.ts','
 assert(/DFL_BOT_PIX_COPIED_ENABLED!=="true"\)return \{created:false,reason:"pix_copied_feature_off"/.test(proj));
 assert(/DFL_BOT_PIX_COPIED_ENABLED!=='true'/.test(fs.readFileSync('src/lib/integration/server/messagingR11Policy.ts','utf8')));
 console.log('BM10 Pix copiado: OK');
+assert(/pixCopiedApproved/.test(fs.readFileSync('src/lib/integration/server/messagingR11Policy.ts','utf8')),'Pix copiado nao depende da lista sensivel');
+console.log('BM10 Pix copiado (gate proprio): OK');
