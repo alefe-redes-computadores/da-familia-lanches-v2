@@ -120,3 +120,8 @@ const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?
 const bad=walk("src/components").filter(f=>/<p (className=\{styles\.(error|alert)\} role="alert"|role="alert" className=\{styles\.(error|alert)\})>\s*<(AlertCircle|AlertTriangle|ShieldAlert)/.test(fs.readFileSync(f,"utf8")));
 a.deepStrictEqual(bad,[],"erros feitos à mão (parágrafo + ícone) não devem voltar: use DflNotice");
 console.log("ok sem erro feito à mão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+a.ok(fs.readFileSync("src/components/ui/DflNotice.tsx","utf8").includes("onClose"),"aviso padrão: aceita fechar");
+const c=fs.readFileSync("src/components/admin/CatalogAdmin.tsx","utf8");a.ok(c.includes("<DflNotice surface=\"dark\"")&&!c.includes("styles.message}"),"catálogo: mensagem de resultado pelo aviso padrão");
+console.log("ok aviso com fechar no catálogo");})();
