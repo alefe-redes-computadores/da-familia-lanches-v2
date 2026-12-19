@@ -165,11 +165,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
               <p className={styles.r90AssistComposition}>Confira os ingredientes e adicionais ao escolher o lanche.</p>
             </details>}</div>
         <DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" onClick={()=>onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}><span>Ver<span className={styles.offerButtonLabel}> produto</span></span></DflButton>
-      </li>)}</ul>{offers.length > 2 && <button type="button" aria-expanded={showAllOffers}
-        onClick={()=>setShowAllOffers(value=>!value)}
-        style={{width:"100%",minHeight:44,marginTop:8,border:"1px solid #ddcba9",borderRadius:12,background:"#fffaf0",color:"#45331c",fontSize:13,fontWeight:850,cursor:"pointer"}}>
+      </li>)}</ul>{offers.length > 2 && <DflButton variant="secondary" surface="light" className={styles.offerMore} aria-expanded={showAllOffers} onClick={()=>setShowAllOffers(value=>!value)}>
         {showAllOffers ? "Mostrar menos sugestões" : `Ver mais ${offers.length-2} sugestões`}
-      </button>}</> :
+      </DflButton>}</> :
      <div className={styles.offerRecovery}>
        <p className={styles.offerNotice}>Não encontrei opções com esses filtros. Quer tentar de outra forma?</p>
        <div className={styles.r74RecoveryActions} role="group" aria-label="Ajustar busca sem resultados">

@@ -489,7 +489,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <span>{addressLabel || "Endereço não informado"}</span>
                 {!pickup&&<dl className={styles.addressFields}>{[["Rua",normalizedAddress.street],["Número",normalizedAddress.number],["Bairro",normalizedAddress.district],["Complemento",normalizedAddress.complement],["Referência",normalizedAddress.reference],["Cidade",normalizedAddress.city],["CEP",normalizedAddress.cep]].filter(([,value])=>Boolean(value)).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
                 {!pickup && !inspectDistrict(normalizedAddress.district).valid && (
-                  <small role="alert" style={{color:"#b45309",fontWeight:850}}><TriangleAlert size={13} style={{verticalAlign:"middle"}} /> Bairro ausente ou incompleto: confirme com o cliente antes de despachar.</small>
+                  <DflNotice tone="warning">Bairro ausente ou incompleto: confirme com o cliente antes de despachar.</DflNotice>
                 )}
                 {generalNote && inspector && (
                   <small className={styles.deliveryNote}>Observação geral: {generalNote}</small>

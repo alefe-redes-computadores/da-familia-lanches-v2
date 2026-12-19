@@ -125,3 +125,8 @@ console.log("ok sem erro feito à mão");})();
 a.ok(fs.readFileSync("src/components/ui/DflNotice.tsx","utf8").includes("onClose"),"aviso padrão: aceita fechar");
 const c=fs.readFileSync("src/components/admin/CatalogAdmin.tsx","utf8");a.ok(c.includes("<DflNotice surface=\"dark\"")&&!c.includes("styles.message}"),"catálogo: mensagem de resultado pelo aviso padrão");
 console.log("ok aviso com fechar no catálogo");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const bad=[["src/components/ui/TermsModal.tsx",/style=\{\{/],["src/components/admin/CatalogThumbBackfill.tsx",/style=\{\{/],["src/components/ui/DistrictQuickPicker.tsx",/style=\{\{/],["src/components/layout/DFLAssistOffers.tsx",/background:"#fffaf0"/]];
+for(const [f,re] of bad)a.ok(!re.test(fs.readFileSync(f,"utf8")),f+": sem cor/estilo solto no código");
+console.log("ok sem estilo solto (9 pontos)");})();

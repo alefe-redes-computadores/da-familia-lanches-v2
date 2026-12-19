@@ -34,3 +34,5 @@
 .list button[data-source="configured"] .resultOrigin{color:#366b40}
 @media(max-width:400px){.results{max-height:min(47dvh,350px);padding:9px}.list{max-height:min(30dvh,250px)}.list button{min-height:48px}.list button .resultOrigin{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.list button{scroll-behavior:auto}}
+
+.didYouMean{display:block;font-weight:600;opacity:.75}
