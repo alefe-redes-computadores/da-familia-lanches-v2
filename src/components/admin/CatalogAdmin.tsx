@@ -1,5 +1,6 @@
 "use client";
 
+import { DflNotice } from "@/components/ui/DflNotice";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { catalogProductMatchesSearch } from "@/lib/catalogAdminSearch";
 import { auditCatalogBundles } from "@/lib/catalogIntegrityAudit"; // DFL-R90-COMBO-AUDIT
@@ -714,7 +715,7 @@ export function CatalogAdmin() {
       </div>
     </section>
 
-    {message && <div className={styles.message} data-tone={/falha|erro|inválid|não foi|obrigatóri|informe|precisa|não pode/i.test(message) ? "error" : "success"} role="status" aria-live="polite"><span>{message}</span><button type="button" aria-label="Fechar aviso" onClick={() => setMessage("")}>×</button></div>}
+    {message && <DflNotice surface="dark" tone={/falha|erro|inválid|não foi|obrigatóri|informe|precisa|não pode/i.test(message) ? "error" : "success"} onClose={() => setMessage("")}>{message}</DflNotice>}
     <div id="dfl-r89-catalog-workspace" className={styles.r89WorkspaceAnchor} />
     <nav className={styles.viewTabs} aria-label="Seções do cardápio">
       {([["produtos", "Produtos", products.length], ["categorias", "Categorias", categories.length], ["adicionais", "Adicionais", allAddons.length], ["ordem", "Ordem", null]] as Array<[CatalogView, string, number | null]>).map(([key, label, count]) => (

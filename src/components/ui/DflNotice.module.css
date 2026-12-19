@@ -12,3 +12,6 @@
 .copy strong{font-size:13px;font-weight:800;color:inherit}
 .copy span{color:inherit}
 .action{grid-column:2;justify-self:start;min-height:44px}
+.notice[data-closable=true]{grid-template-columns:24px minmax(0,1fr) 44px}
+.notice[data-closable=true] .action{grid-column:2/4}
+.close{grid-column:3;grid-row:1;align-self:start;margin:-8px -10px 0 0;color:inherit}
