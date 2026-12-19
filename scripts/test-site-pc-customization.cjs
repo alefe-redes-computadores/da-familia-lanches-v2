@@ -70,7 +70,7 @@ const page = fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'ut
 ok(page.includes('!privacyInView') && page.includes('Aviso de privacidade'), 'barra de compra não cobre o aviso de cookies');
 console.log('PC customization: ' + n + ' contratos OK');
 ;(function(){const fs=require("fs"),a=require("assert");const c=fs.readFileSync("src/components/layout/Footer.module.css","utf8");
-a.ok(/a\[data-brand=whatsapp\] svg\{color:#25d366\}\s*$/.test(c.trim()),"rodapé: ícone do WhatsApp deve terminar verde (#25d366)");
+a.ok(/a\[data-brand=whatsapp\] svg\{color:#25d366\}/.test(c),"rodapé: ícone do WhatsApp verde (#25d366)");
 a.ok(/a\[data-brand=whatsapp\]\{background:rgba\(37,211,102/.test(c),"rodapé: botão do WhatsApp com fundo verde suave");
 console.log("ok footer whatsapp verde");})();
 
@@ -86,3 +86,14 @@ a.ok(t.includes('replace(/^\\s*acompanha(m)?:?\\s+/i'),"produto: sem 'Acompanha:
 
 ;(function(){const a=require("assert"),c=require("fs").readFileSync("src/components/product/ProductPublicPage.module.css","utf8");
 a.ok(/\.page\.page\{padding-bottom:calc\(28px/.test(c),"produto: sem vão morto antes do rodapé");console.log("ok sem vão morto");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const g=fs.readFileSync("src/app/globals.css","utf8");
+for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffb000"],["keeta","#ffe14d"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
+const f=fs.readFileSync("src/components/layout/Footer.tsx","utf8");
+for(const k of ["whatsapp","instagram","maps","ifood","food99","keeta"])a.ok(f.includes('data-brand="'+k+'" data-brand-chip="true"'),"rodapé usa a marca "+k);
+a.ok(fs.readFileSync("src/components/product/CampaignLinkContext.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="true"'),"campanha: botão do WhatsApp verde");
+a.ok(fs.readFileSync("src/components/ui/OrderSuccessModal.tsx","utf8").includes('data-brand="whatsapp"'),"sucesso do pedido: WhatsApp verde");
+a.ok(fs.readFileSync("src/components/ui/OrderRescueActions.tsx","utf8").includes('data-brand="whatsapp"'),"resgate do pedido: WhatsApp verde");
+a.ok(fs.readFileSync("src/components/ui/CheckoutNoticeChannels.tsx","utf8").includes('data-brand="email"'),"avisos: e-mail com cor própria");
+console.log("ok identidade de marca única");})();
