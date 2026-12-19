@@ -217,5 +217,7 @@ jobs:
         run: node scripts/test-site-acompanhar-titulo-e-toque.cjs
       - name: Painel - textos com acento
         run: node scripts/test-admin-textos-com-acento.cjs
+      - name: Combo - bebida na composicao
+        run: node scripts/test-admin-combo-bebida-na-composicao.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
