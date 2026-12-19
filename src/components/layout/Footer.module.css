@@ -30,3 +30,5 @@
 .links a[data-brand]{border:1px solid;font-weight:700}
 .links a[data-brand=food99] b{color:var(--brand-c);font-size:15px}
 .links a[data-brand] svg{color:var(--brand-c)}
+/* ONE DFL — sem sobra preta: a folga da barra de baixo fica no fim da página (AppShell), não dentro do rodapé. */
+@media(max-width:760px){.footer.footer{padding-bottom:22px!important}}
