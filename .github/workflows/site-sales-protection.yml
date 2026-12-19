@@ -203,5 +203,7 @@ jobs:
         run: node scripts/test-site-combos-bebida-componente.cjs
       - name: Gestao sem faixa vazia duplicada
         run: node scripts/test-admin-gestao-sem-faixa-vazia.cjs
+      - name: Mensageria na ordem do desenho 22
+        run: node scripts/test-admin-dv06c-mensageria-ordem-desenho22.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
