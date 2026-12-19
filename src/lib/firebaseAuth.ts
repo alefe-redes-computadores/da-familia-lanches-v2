@@ -18,7 +18,7 @@ const auth = getAuth(app);
 
 // Ambiente de teste local (Firebase de mentira, só no computador de quem desenvolve).
 // Em produção a variável não existe, então esta linha nunca roda.
-if (process.env.NEXT_PUBLIC_DFL_EMULATOR === "1" && typeof window !== "undefined" && !(auth as unknown as { __emu?: boolean }).__emu) {
+if (typeof process !== "undefined" && process.env.NEXT_PUBLIC_DFL_EMULATOR === "1" && typeof window !== "undefined" && !(auth as unknown as { __emu?: boolean }).__emu) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   (auth as unknown as { __emu?: boolean }).__emu = true;
 }

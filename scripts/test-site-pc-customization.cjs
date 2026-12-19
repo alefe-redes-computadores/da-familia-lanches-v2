@@ -165,6 +165,6 @@ require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:#0e
 console.log("ok fim da página no preto do rodapé");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
-for(const f of ["src/lib/firebaseAuth.ts","src/lib/firebase.ts"]){const s=fs.readFileSync(f,"utf8");a.ok(/process\.env\.NEXT_PUBLIC_DFL_EMULATOR === "1"/.test(s),f+": emulador só com a variável de teste");}
+for(const f of ["src/lib/firebaseAuth.ts","src/lib/firebase.ts"]){const s=fs.readFileSync(f,"utf8");a.ok(/typeof process !== "undefined" && process\.env\.NEXT_PUBLIC_DFL_EMULATOR === "1"/.test(s),f+": emulador só com a variável de teste");}
 a.ok(!fs.readFileSync("vercel.json","utf8").includes("NEXT_PUBLIC_DFL_EMULATOR"),"vercel.json não liga o emulador");
 console.log("ok emulador de teste só local");})();
