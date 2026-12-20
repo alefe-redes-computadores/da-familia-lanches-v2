@@ -2934,8 +2934,8 @@
 .workspace .queueTools .filters button{width:auto!important;flex:1 1 auto!important;min-width:0!important;padding-inline:10px!important;white-space:nowrap}
 
 /* Resumo da operacao compacto: os pedidos aparecem logo, sem rolar uma tela inteira. */
-.operationHeroSignal[data-attention="false"]{display:none}
-.operationHeroStats{gap:6px}
-.operationHeroStats button{min-height:58px;padding:6px 4px}
-.operationHeroStats button b{font-size:22px;line-height:1}
-.operationHeroTitle strong{font-size:26px;line-height:1.1}
+.operationHero .operationHeroSignal[data-attention="false"]{display:none!important}
+.operationHero .operationHeroStats{gap:6px!important}
+.operationHero .operationHeroStats button{min-height:56px!important;padding:6px 4px!important}
+.operationHero .operationHeroStats button b{font-size:22px!important;line-height:1!important}
+.operationHero .operationHeroTitle strong{font-size:26px!important;line-height:1.1!important}
