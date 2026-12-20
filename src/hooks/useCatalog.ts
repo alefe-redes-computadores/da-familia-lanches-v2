@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  availableAddonsForProduct,
   mergeAddons,
   mergeAllAddons,
   mergeProducts,
@@ -16,6 +17,10 @@ import {
 } from "@/lib/publicCatalogClient";
 import type { Product } from "@/data/products";
 import type { Addon } from "@/data/addons";
+import { adaptCatalogKnowledge, eligibleAddonsWithWitness } from "@/lib/one/catalogKnowledgeAdapter";
+import { buildCatalogKnowledgeIndex } from "@/lib/one/catalogKnowledge";
+import { addonPolicy } from "@/lib/catalogAddonPolicy";
+import { productGroupConfiguration, inspectProductSelections } from "@/lib/catalogModifierGroups";
 
 const recordData = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -24,7 +29,7 @@ const recordData = (value: unknown): Record<string, unknown> =>
 
 export const reloadCatalog = reloadPublicCatalog;
 
-export function useCatalog() {
+export function useCatalog(options:{withRelations?:boolean} = {}) {
   const [snapshot, setSnapshot] = useState(readPublicCatalog);
 
   useEffect(() => subscribePublicCatalog(setSnapshot), []);
@@ -62,7 +67,22 @@ export function useCatalog() {
   const source: CatalogSource =
     remoteProducts.length || remoteAddons.length ? "hybrid" : "fallback";
 
+  // Only Home requests the relational index. No additional listener or network.
+  // Use published normalized records, never fallback-merged composition as proof.
+  const relationIndex = useMemo(() => {
+    const revision=records?.generatedAt;
+    if(!options.withRelations || !snapshot.ready || snapshot.error || !revision) return [];
+    return buildCatalogKnowledgeIndex(adaptCatalogKnowledge(remoteProducts,remoteAddons,revision,{
+      eligibleAddons:(p,a)=>{
+        const overall=addonPolicy(p),config=productGroupConfiguration(p);
+        return eligibleAddonsWithWitness(availableAddonsForProduct(p,[...a]),{valid:overall.valid&&config.valid,min:overall.min,max:overall.max,groups:config.groups},ids=>inspectProductSelections(p,ids).valid);
+      },
+      permittedRemovals:p=>p.removableIngredients??[],
+      // No approved complete-ingredient field exists in the current public schema.
+    }));
+  },[options.withRelations,snapshot.ready,snapshot.error,records?.generatedAt,remoteProducts,remoteAddons]);
   return {
+    relationIndex,
     products,
     addons,
     allAddons,
