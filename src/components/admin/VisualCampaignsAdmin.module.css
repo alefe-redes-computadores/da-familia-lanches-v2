@@ -158,3 +158,12 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root.root .publishBar>div small{color:#9aa4b0;font-size:12px}
 .root.root .publishBar>button{min-height:50px;padding:0 20px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:800}
 .root.root .campaignList{border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
+
+/* Cabecalho compacto: o titulo da tela ja diz onde voce esta. */
+.root .hero{padding:12px 14px;gap:12px;align-items:center}
+.root .hero .heroIcon{width:40px;height:40px;border-radius:50%;flex:none}
+.root .hero span{font-size:12px}
+.root .hero h3{margin:0;font-size:19px}
+.root .hero p{display:none}
+.root .liveCard{padding:14px 16px}
+.root .liveCard strong{font-size:22px}
