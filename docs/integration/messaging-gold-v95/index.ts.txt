@@ -22,6 +22,8 @@ function rolloutAllows(row:Record<string,unknown>) {
 }
 const PICKUP_ADDRESS = "Rua Lázaro Martins Marciel, 164\nJardim Quebec"
 const PICKUP_MAP = "https://maps.app.goo.gl/LcKLBXFwgisFhmaa6"
+// Mesma chave Pix que o Site já mostra ao cliente (src/lib/businessContact.ts).
+const PIX_KEY = Deno.env.get("DFL_PIX_KEY_PUBLIC") || "34997178336"
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -117,7 +119,7 @@ function itemLines(payload: Record<string, unknown>) {
     else groups.set(key,{name,qty,emoji,price,addons,obs})
   }
   return [...groups.values()].flatMap(item=>[
-    `• ${item.qty}x ${item.name}${item.emoji}${Number.isFinite(item.price)?` — ${money(item.price)}`:""}`,
+    `• *${item.qty}x ${item.name}*${item.emoji}${Number.isFinite(item.price)?` — ${money(item.price)}`:""}`,
     ...(item.addons.length?[`  + ${item.addons.join(", ")}`]:[]),
     ...(item.obs?[`  Obs.: ${item.obs}`]:[]),
   ])
@@ -252,7 +254,7 @@ function receiptMessage(payload: Record<string, unknown>, orderId?: string | nul
     lines.push("", "🏪 *Retirada*", PICKUP_ADDRESS, "", "🧭 *Venha pelo GPS:*", PICKUP_MAP)
   } else {
     const address = addressLines(payload)
-    if (address.length) lines.push("", "📍 *Entrega*", ...address)
+    if (address.length) lines.push("", "📍 *Entrega*", ...address.map((l,i)=>i===0?`*${l}*`:l))
   }
 
   const payment = paymentBlock(payload)
@@ -264,6 +266,20 @@ function receiptMessage(payload: Record<string, unknown>, orderId?: string | nul
 
   const total = payload.total ?? payload.order_total ?? payload.orderTotal
   if (total != null) lines.push(`💰 *Total: ${money(total)}*`)
+
+  // Pedido cadastrado no Entregas com Pix ainda não pago: oferece antecipar o pagamento
+  // (o Entregas não sabe se o cliente copiou a chave, então a oferta vai no recibo).
+  if (String(orderId || "").startsWith("entregas:") && (mode === "delivery" || mode === "pickup") &&
+      paymentMethod(payload).includes("pix") && !paid(payload) && Number(total) > 0) {
+    lines.push("",
+      "⚡ *Quer antecipar o pagamento?*",
+      "Faça o Pix agora e envie o comprovante por aqui:",
+      `🔑 *Chave Pix (celular):* ${PIX_KEY}`,
+      `💰 *Valor:* ${money(total)}`,
+      mode === "pickup"
+        ? "_Se preferir, você também pode pagar na retirada._"
+        : "_Se preferir, você também pode pagar na entrega._")
+  }
 
   lines.push("", mode === "pickup"
     ? "_Avisaremos quando estiver pronto para retirada._ 🔔"
@@ -316,7 +332,7 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
       return [
         `👨‍🍳 *Seu pedido${ref(id)} está em produção!*`,
         "",
-        name ? `${name}, nossa equipe já começou a preparar seu pedido.` : "Nossa equipe já começou a preparar seu pedido.",
+        name ? `*${name}*, nossa equipe já começou a preparar seu pedido.` : "Nossa equipe já começou a preparar seu pedido.",
         "",
         mode === "pickup"
           ? "_Avisaremos assim que estiver pronto para retirada!_ 🔔"
@@ -402,7 +418,7 @@ function render(template: string, payload: Record<string, unknown>, orderId?: st
       return [
         mode === "pickup" ? `✅ *Pedido${ref(id)} retirado!*` : `❤️ *Pedido${ref(id)} entregue!*`,
         "",
-        name ? `${name}, obrigado por escolher a Da Família Lanches!` : "Obrigado por escolher a Da Família Lanches!",
+        name ? `*${name}*, obrigado por escolher a Da Família Lanches!` : "Obrigado por escolher a Da Família Lanches!",
         "Esperamos que aproveite cada mordida. 🍔",
         ...(items.length ? ["", "🧾 *Seu pedido*", "", ...items] : []),
         // Concluir entrega nao significa confirmar pagamento.

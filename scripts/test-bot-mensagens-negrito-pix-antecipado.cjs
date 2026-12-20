@@ -1,0 +1,22 @@
+// Testa o texto das mensagens do bot (worker V96) sem enviar nada a ninguém.
+const fs=require('fs'),vm=require('vm'),ts=require('typescript'),assert=require('assert');
+let src=fs.readFileSync('docs/integration/messaging-gold-v95/index.ts.txt','utf8');
+src=src.replace(/^import .*$/m,'const createClient=()=>({});').replace(/export default[\s\S]*$/,'');
+src=src.replace(/Deno\.serve[\s\S]*$/,'');
+const js=ts.transpileModule(src+'\nthis.render=render;',{compilerOptions:{target:'ES2020',module:'None'}}).outputText;
+const ctx={Deno:{env:{get:()=>undefined}},Response,TextEncoder,console,Intl,Date,Math,Number,String,Array,Object,JSON,Set,Map,Promise,Error,fetch:()=>{},setTimeout,clearTimeout,URL,crypto};
+vm.createContext(ctx);vm.runInContext(js,ctx);
+const base={order_number:'6D29E794',customer_name:'Yasmin Meira',items:[{name:'UAI',quantity:5,unit_price:11.4}],address:{street:'Rua dos Balsamos',number:'264',district:'Jardim Esperança'},total:57,fulfillment_mode:'delivery'};
+const manualPix=ctx.render('order.created',{...base,payment_method:'pix'},'entregas:dfl-abcdef123456','Yasmin Meira');
+assert(manualPix.includes('• *5x UAI*'),'item em negrito');
+assert(manualPix.includes('*Rua dos Balsamos, 264*'),'endereço em negrito');
+assert(manualPix.includes('Quer antecipar o pagamento?')&&manualPix.includes('34997178336')&&manualPix.includes('R$'),'oferta de Pix antecipado');
+const manualCard=ctx.render('order.created',{...base,payment_method:'cartao'},'entregas:dfl-abcdef123456','Yasmin');
+assert(!manualCard.includes('antecipar'),'cartão não recebe oferta');
+const paidPix=ctx.render('order.created',{...base,payment_method:'pix',is_paid:true},'entregas:dfl-abcdef123456','Yasmin');
+assert(!paidPix.includes('antecipar'),'Pix já pago não recebe oferta');
+const site=ctx.render('order.created',{...base,payment_method:'pix'},'abc12345xyz','Yasmin');
+assert(!site.includes('antecipar'),'pedido do Site usa o aviso de Pix copiado, não o recibo');
+const prod=ctx.render('order.production',{...base,payment_method:'pix'},'entregas:dfl-abcdef123456','Yasmin');
+assert(prod.includes('*Yasmin Meira*, nossa equipe'),'nome em negrito na produção');
+console.log('ok mensagens do bot: negrito e Pix antecipado');
