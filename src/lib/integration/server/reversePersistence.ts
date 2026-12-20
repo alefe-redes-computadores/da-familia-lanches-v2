@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { projectOrderById } from "@/lib/analytics/server/projector";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
 import { drainIntegrationOutboxEvent } from "./relay";
+import { TRACKING_POSITION_REVISION,trackingPositionOccurredAt,trackingPositionEventId,type TrackingPositionState } from "../trackingPositionRevision";
 
 type ReverseEventType =
   | "delivery.assigned"
@@ -43,6 +44,8 @@ type ReversePayload = {
   preparationReadyAt?: string | null;
   failedReason?: string | null;
   recoveryReplay?: boolean;
+  trackingPositionRevision?: string;
+  trackingPositionState?: TrackingPositionState;
 };
 
 export type ReverseIntegrationEvent = IntegrationEventEnvelope<ReversePayload> & {
@@ -197,6 +200,23 @@ export function assertReverseIntegrationEvent(
   if (!nonEmpty(p.externalOrderId)) throw new Error("externalOrderId ausente.");
   if (p.externalOrderSource !== "dfl_site") throw new Error("externalOrderSource inválido.");
   if (!nonEmpty(p.deliveryId)) throw new Error("deliveryId ausente.");
+  if(p.trackingPositionRevision!==undefined||p.trackingPositionState!==undefined){
+    const revision=p.trackingPositionRevision,state=p.trackingPositionState;
+    if(typeof revision!=="string"||!TRACKING_POSITION_REVISION.test(revision)||
+      !["unassigned","assigned","active","closed"].includes(String(state))||
+      event.event_type!=="delivery.position_changed"||event.entity_type!=="delivery"||
+      event.entity_id!==p.deliveryId||event.correlation_id!==p.externalOrderId||
+      event.event_id!==trackingPositionEventId(String(p.deliveryId),revision)||
+      event.occurred_at!==trackingPositionOccurredAt(revision)||
+      (state==="unassigned"?p.routeId!==null:!nonEmpty(p.routeId))||
+      (state==="active"?
+        (!Number.isSafeInteger(p.stopPosition)||Number(p.stopPosition)<=0||
+         !Number.isSafeInteger(p.totalStops)||Number(p.totalStops)<Number(p.stopPosition)||
+         !Number.isSafeInteger(p.stopsAhead)||Number(p.stopsAhead)<0||Number(p.stopsAhead)>=Number(p.totalStops)||
+         p.nextStop!==(p.stopsAhead===0)):
+        (p.stopPosition!==null||p.stopsAhead!==null||p.totalStops!==null||p.nextStop!==false)))
+      throw Error("TRACKING_POSITION_CONTRACT_INVALID");
+  }
   // A etapa deve coincidir exatamente com a data gravada pelo Entregas.
   if (event.event_type === "delivery.kitchen_preparing" || event.event_type === "delivery.kitchen_ready") {
     const proof = event.event_type === "delivery.kitchen_preparing" ? p.preparationStartedAt : p.preparationReadyAt;
@@ -232,6 +252,7 @@ function eventClock(event: ReverseIntegrationEvent) {
 }
 
 export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
+  if(event.payload.trackingPositionRevision!==undefined||event.payload.trackingPositionState!==undefined)assertReverseIntegrationEvent(event);
   const fingerprint=integrationEventFingerprint(event);
   const inboxRef = adminDb.collection("integration_inbox").doc(encodeURIComponent(event.event_id));
   const orderRef = adminDb.collection("Pedidos").doc(event.payload.externalOrderId);
@@ -264,6 +285,41 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
 
     const order = orderSnap.data() || {};
     if (String(order.sourceSystem || "") !== "dfl_site") throw new Error("Pedido não pertence ao contrato dfl_site.");
+
+    // Independent, exact Firestore observation clock for geometry only.
+    // Commercial stage, kitchen, payment and physical terminal proofs retain
+    // their existing authorities. Never create a notification from this snapshot.
+    const positionRevision=event.payload.trackingPositionRevision;
+    if(positionRevision!==undefined){
+      const p=event.payload,state=p.trackingPositionState!;
+      const known=order.deliveryTrackingPositionRevision;
+      if(known!=null&&(typeof known!=="string"||!TRACKING_POSITION_REVISION.test(known)))throw Error("TRACKING_POSITION_CHECKPOINT_CONFLICT");
+      const status=commercialStatus(order.status);
+      const eligible=(!nonEmpty(order.deliveryId)||order.deliveryId===p.deliveryId)&&
+        order.tipoEntrega!=="pickup"&&status!=="Finalizado"&&status!=="Cancelado"&&
+        order.deliveryOperationalCompleted!==true&&!nonEmpty(order.deliveryOperationalCompletedAt)&&
+        order.deliveryTrackingEvent!=="delivery.completed"&&order.deliveryTrackingEvent!=="delivery.failed"&&
+        Date.parse(event.occurred_at)<=Date.now()+30_000;
+      const applied=eligible&&(!known||positionRevision>known);
+      if(applied)tx.update(orderRef,{
+        deliveryTrackingPositionRevision:positionRevision,deliveryTrackingPositionState:state,
+        deliveryTrackingPositionEventId:event.event_id,deliveryTrackingUpdatedAt:now,
+        deliveryTrackingEvent:state==="active"?"delivery.position_changed":state==="closed"?"route.completed":"delivery.assigned",
+        deliveryId:p.deliveryId,deliveryRouteId:p.routeId??null,deliveryRouteName:p.routeName??null,
+        deliveryMotoboyId:p.motoboyId??null,deliveryMotoboyName:p.motoboyName??null,
+        deliveryStopGroupId:p.stopGroupId??null,deliveryStopPosition:p.stopPosition??null,
+        deliveryStopsAhead:p.stopsAhead??null,deliveryTotalStops:p.totalStops??null,deliveryIsNextStop:p.nextStop===true,
+      });
+      tx.set(inboxRef,{
+        event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,
+        entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,
+        event_fingerprint_v1:fingerprint,received_at:now,processed_at:now,status:"processed",
+        local_entity_type:"order",local_entity_id:p.externalOrderId,updated_at:now,
+        processing_outcome:applied?"applied":"ignored_stale",tracking_position_revision:positionRevision,
+      });
+      return {already_processed:false,orderId:p.externalOrderId,applied,stale_ignored:!applied,terminal_confirmed:false,
+        messaging_intent_doc_id:null,mirror_event_id:null,commercial_status_changed:false};
+    }
 
     const incoming = eventClock(event);
     const currentIso =
@@ -310,17 +366,23 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     const terminalCatchUp = completionProof && beforeStatus !== "Cancelado" &&
       beforeStatus !== "Finalizado" && (terminalFirst || terminalMetadataMissing || terminalSame);
     const dispatchEvent = event.event_type === "delivery.out_for_delivery";
-    const dispatchCatchUp = dispatchEvent && sameDelivery &&
+    const hasPositionAuthority=typeof order.deliveryTrackingPositionRevision==="string"&&TRACKING_POSITION_REVISION.test(order.deliveryTrackingPositionRevision);
+    const positionRouteMatches=!hasPositionAuthority||order.deliveryRouteId===p.routeId;
+    const preservePosition=hasPositionAuthority&&!terminalEvent&&event.event_type!=="delivery.failed";
+    const dispatchCatchUp = dispatchEvent && sameDelivery && positionRouteMatches &&
       !pickup && !operationalAlreadyCompleted && beforeStatus !== "Cancelado" &&
       beforeStatus !== "Finalizado" && beforeStatus !== "Saiu para Entrega" &&
       (!nonEmpty(order.deliveryRouteId) || order.deliveryRouteId === p.routeId) &&
       order.deliveryTrackingEvent !== "delivery.failed" && incoming.time <= Date.now()+30_000;
     // A position is evidence for this physical delivery, never a substitute for assignment.
     const positionEvent=event.event_type==="delivery.position_changed"||event.event_type==="delivery.next_stop";
-    const positionAuthority=!positionEvent||(sameDelivery&&!pickup&&Boolean(p.routeId)&&incoming.time<=Date.now()+30_000);
+    const positionAuthority=!positionEvent||(sameDelivery&&!pickup&&Boolean(p.routeId)&&incoming.time<=Date.now()+30_000&&
+      (!hasPositionAuthority||(event.event_type==="delivery.next_stop"&&positionRouteMatches&&order.deliveryIsNextStop===true)));
     const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" && positionAuthority &&
+      (!hasPositionAuthority||sameDelivery) &&
+      (event.event_type!=="delivery.failed"||positionRouteMatches) &&
       (terminalEvent ? (terminalFirst || terminalMetadataMissing) : (winsByClock && !trackingResurrection &&
-        (!dispatchEvent || (sameDelivery && !pickup && incoming.time <= Date.now()+30_000))));
+        (!dispatchEvent || (sameDelivery && !pickup && positionRouteMatches && incoming.time <= Date.now()+30_000))));
     const wins = beforeStatus !== "Cancelado" && (isKitchenStage
       ? !operationalAlreadyCompleted
       : trackingWins || terminalCatchUp || dispatchCatchUp);
@@ -367,10 +429,11 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       tx.update(orderRef, {
         // Etapa de cozinha nao e evento de posicao da entrega.
         ...(trackingWins ? {
-        deliveryTrackingEvent: event.event_type,
+        ...(!preservePosition?{deliveryTrackingEvent:event.event_type}:{}),
         deliveryTrackingLastEventAt: incoming.iso,
         deliveryTrackingLastEventId: event.event_id,
         deliveryTrackingUpdatedAt: now,
+        ...(!preservePosition?{
         deliveryId: p.deliveryId,
         deliveryRouteId: p.routeId ?? null,
         deliveryRouteName: p.routeName ?? null,
@@ -381,6 +444,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         deliveryStopsAhead: p.stopsAhead ?? null,
         deliveryTotalStops: p.totalStops ?? null,
         deliveryIsNextStop: p.nextStop === true,
+        }:{}),
         deliveryCompletedAt: p.completedAt ?? null,
         deliveryFailedReason: p.failedReason ?? null,
         deliveryOperationalCompleted: event.event_type === "delivery.completed" ? true : (order.deliveryOperationalCompleted === true),
@@ -594,7 +658,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     ? drainIntegrationOutboxEvent(result.mirror_event_id).catch(() => undefined)
     : Promise.resolve();
   try {
-  if (!result.already_processed && result.applied) {
+  if (!result.already_processed && result.applied && event.payload.trackingPositionRevision===undefined) {
     await projectOrderById(event.payload.externalOrderId, event.event_id);
   }
   if (!result.already_processed && result.messaging_intent_doc_id) {
