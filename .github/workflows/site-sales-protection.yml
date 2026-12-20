@@ -223,6 +223,8 @@ jobs:
         run: node scripts/test-admin-combo-componentes-editor.cjs
       - name: Avisos - pilha com saida automatica
         run: node scripts/test-site-avisos-pilha.cjs
+      - name: Combo - composicao visivel no site
+        run: node scripts/test-site-combo-composicao-visivel.cjs
       - name: Checkout - permissao de notificacao
         run: node scripts/test-site-checkout-push-permissao.cjs
       - name: Checkout - titulo na retirada

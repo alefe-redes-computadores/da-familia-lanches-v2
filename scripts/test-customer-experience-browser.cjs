@@ -8,7 +8,7 @@ const fixtures={
 "@/hooks/useCustomerOrderCount":'export const useCustomerOrderCount=()=>({count:0});',
 "@/hooks/useUserProfile":'export const useUserProfile=()=>({profile:null});',
 "@/hooks/useShopStatus":'import {useSyncExternalStore} from "react";let status={mode:"platforms_pickup_only",isOpen:false};const subs=new Set();globalThis.setShopStatus=x=>{status=x;subs.forEach(f=>f())};export const useShopStatus=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>status);',
-"@/store/ui":'const state={activeModal:null,isMobileMenuOpen:false,openModal:(kind,product)=>{globalThis.opened={kind,product}}};export const useUIStore=fn=>fn(state);',
+"@/store/ui":'const state={activeModal:null,cartToasts:[],isMobileMenuOpen:false,openModal:(kind,product)=>{globalThis.opened={kind,product}}};export const useUIStore=fn=>fn(state);',
 "@/store/auth.store":'const s={currentUser:null};export const useAuthStore=fn=>fn(s);',
 "@/store/cart.store":'const s={items:[]};export const useCartStore=fn=>fn(s);',
 "@/components/updates/AndroidUpdateNotice":'export const AndroidUpdateNotice=()=>null;',

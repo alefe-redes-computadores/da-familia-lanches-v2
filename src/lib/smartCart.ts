@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import type { CartItem } from "@/store/cart.store";
-import { resolveBundleItems } from "@/lib/catalogComposition";
+import { impliedNameItems, resolveBundleItems } from "@/lib/catalogComposition";
+import { drinksMentioned } from "@/lib/comboDrinkCheck";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 
 export type SmartCartSuggestion = {
@@ -87,7 +88,13 @@ function includedProductIds(items:CartItem[],byId:ReadonlyMap<string,Product>,ev
  }
  return {ids,complete};
 }
-function hasDrink(items:CartItem[],byId:ReadonlyMap<string,Product>,included:Set<string>){
+function hasDrink(items:CartItem[],byId:ReadonlyMap<string,Product>,included:Set<string>,products:Product[]){
+ // O nome do combo ("3 Trem + 1 Fanta 1L") tambem conta: bebida anunciada nao deve ser oferecida de novo.
+ if(items.some(item=>{
+  const owner=byId.get(item.id);
+  if(!owner?.bundleItems?.length)return false;
+  return drinksMentioned(owner).length>0||impliedNameItems(owner,products).some(part=>part.product&&isDrink(part.product));
+ }))return true;
  return items.some(item=>isDrink(byId.get(item.id)??item))||
   [...included].some(id=>{const product=byId.get(id);return !!product&&isDrink(product)});
 }
@@ -193,7 +200,7 @@ export function selectSmartCartSuggestions(
   }
 
   // 3. Bebida somente se nem o carrinho nem o conteúdo dos combos já tiver bebida.
-  if (composition.complete && !hasDrink(items,byId,included)) {
+  if (composition.complete && !hasDrink(items,byId,included,products)) {
     const drink = available
       .filter(product => isDrink(product) && Number.isFinite(product.price) && product.price > 0 && product.price <= Math.max(16, cartSubtotal * 0.8))
       .sort((a, b) =>

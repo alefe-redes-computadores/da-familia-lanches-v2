@@ -1616,7 +1616,7 @@ function CheckoutScoped() {
                 onClick={() => setReceiveWhatsappUpdates(previous => !previous)}
                 disabled={loading||orderOutcomeUncertain}
               >
-                <span className={styles.channelIcon}><MessageCircle size={20} aria-hidden="true"/></span>
+                <span className={styles.channelIcon} data-brand="whatsapp"><MessageCircle size={20} aria-hidden="true"/></span>
                 <span className={styles.r39NotificationSwitchCopy}>
                   <strong>WhatsApp <em className={styles.channelOptional}>(opcional)</em></strong>
                   <small>{receiveWhatsappUpdates ? 'Atualizações do pedido.' : 'Desativado para este pedido.'}</small>

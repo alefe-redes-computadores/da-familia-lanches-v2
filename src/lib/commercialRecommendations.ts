@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import type { CartItem } from "@/store/cart.store";
-import { resolveBundleItems } from "@/lib/catalogComposition";
+import { impliedNameItems, resolveBundleItems } from "@/lib/catalogComposition";
+import { drinksMentioned } from "@/lib/comboDrinkCheck";
 
 const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const drinkRx=/\b(bebida|refrigerante|refri|kuat|coca|guarana|suco|agua|fanta|2l|2 l|1l|1 l|600ml|600 ml|lata)\b/;
@@ -23,7 +24,8 @@ function alreadyIncluded(source:Product,candidate:Product,products:Product[]){
 function hasDrink(source:Product,products:Product[],cart:CartItem[]){
   if(isDrinkProduct(source)||drinkMention(textualComposition(source))) return true;
   if(resolveBundleItems(source,products).some(x=>x.product&&isDrinkProduct(x.product))) return true;
-  return cart.some(x=>isDrinkProduct(x));
+  if(source.bundleItems?.length&&(drinksMentioned(source).length>0||impliedNameItems(source,products).some(x=>x.product&&isDrinkProduct(x.product)))) return true;
+  return cart.some(x=>isDrinkProduct(x)||Boolean(x.bundleItems?.length&&(drinksMentioned(x).length>0||impliedNameItems(x,products).some(p=>p.product&&isDrinkProduct(p.product)))));
 }
 function containsProduct(candidate:Product,source:Product,products:Product[]){
   return resolveBundleItems(candidate,products).some(x=>x.product?.id===source.id) || words(source).some(w=>words(candidate).includes(w));

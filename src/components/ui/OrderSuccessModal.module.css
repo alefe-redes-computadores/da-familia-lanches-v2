@@ -320,3 +320,13 @@
 .pixFlow input{font-size:16px}.pixFlow button{font-size:12px;min-height:44px}
 .cartDecision>div:first-child>span{font-size:12px}.cartDecision p{font-size:12px}.cartActions button{min-height:44px;font-size:12px}
 @media(max-width:380px){.receipt span{font-size:12px}.receipt strong{font-size:12px}}
+
+/* Etapa do Pix: tudo centralizado, valor em destaque, chave e botoes em largura total. */
+.pixFlow{align-items:center;text-align:center;gap:10px;padding:18px 16px;border-radius:20px;background:linear-gradient(180deg,#fffbe8,#fff4c6);box-shadow:0 6px 18px #8a6b0022}
+.pixFlow>span{align-self:center;padding:4px 12px;border-radius:999px;background:#f6e3a0;color:#6f5600;font-size:12px}
+.pixFlow>strong{font-size:22px;line-height:1.2;letter-spacing:-.02em;color:#2b2200}
+.pixFlow>p{max-width:34ch;font-size:13px;color:#6b5f31}
+.pixFlow>div{width:100%;grid-template-columns:1fr;gap:8px}
+.pixFlow input{width:100%;text-align:center;font-size:15px;font-weight:700;letter-spacing:.02em;border-radius:14px;padding:13px}
+.pixFlow button,.pixFlow .proof{width:100%;min-height:48px;border-radius:14px;font-size:14px;justify-content:center}
+.pixFlow>small{max-width:36ch;text-align:center}

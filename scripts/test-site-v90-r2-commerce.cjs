@@ -7,7 +7,7 @@ assert.equal(s.catalogSearchScore(base,'bitela'),1000,'busca exata');
 assert(s.catalogSearchScore(base,'bitela frango')>0,'busca tokens nome + descricao');
 assert(s.catalogSearchScore(base,'frango molho')>0,'busca tokens ingredientes + descricao');
 assert.equal(s.catalogSearchScore(base,'frango suco'),0,'AND tokens evita falso positivo');
-const drinks=load('src/lib/commercialRecommendations.ts',{'@/lib/catalogComposition':{resolveBundleItems:()=>[]}});
+const drinks=load('src/lib/commercialRecommendations.ts',{'@/lib/catalogComposition':{resolveBundleItems:()=>[],impliedNameItems:()=>[]},'@/lib/comboDrinkCheck':{drinksMentioned:()=>[]}});
 const combo={...base,id:'combo',name:'Combo 4 Uai sem refrigerante',description:'Quatro Uai sem refrigerante',category:'promocoes',detailsItems:[],includedExtras:'Sem refrigerante'};
 const soda={...base,id:'soda',name:'Kuat 2L',category:'bebidas',description:'Refrigerante',detailsItems:[]};
 assert.equal(drinks.isDrinkProduct(combo),false,'combo sem refri nao vira bebida');

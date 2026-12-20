@@ -989,3 +989,15 @@
 /* ONE DFL — canais de aviso com a cor da marca: e-mail azul; aparelho amarelo DFL. */
 .channelIcon[data-brand=email]{background:#e3eeff;color:#2a5fc4}
 .r39NotificationSwitch[aria-checked="true"] .channelIcon[data-brand=email]{background:#cfe1ff;color:#1c4fb5}
+
+/* Avisos do pedido: icones redondos com a cor de cada canal, selo de permissao em pilula. */
+.channelIcon{border-radius:50%}
+.channelIcon[data-brand=email]{background:#e3eeff;color:#2a5fc4}
+.channelIcon[data-brand=whatsapp]{background:#dff5e6;color:#1f8a4c}
+.channelIcon[data-brand=push]{background:#fdeccb;color:#a2670a}
+.r39NotificationSwitch[aria-checked="true"] .channelIcon[data-brand=email]{background:#cfe1ff;color:#1f4fa8}
+.r39NotificationSwitch[aria-checked="true"] .channelIcon[data-brand=whatsapp]{background:#c6efd3;color:#176c3b}
+.permissionLabel{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#f1ede4;font-size:12px}
+.permissionLabel[data-permission="granted"]{background:#dcf2e3}
+.permissionLabel[data-permission="denied"]{background:#fbe0dc;color:#a3281d}
+.checkoutPushChannel button{border:0;border-radius:999px;background:#ffca28;color:#2b2200;font-weight:800;padding:8px 18px}

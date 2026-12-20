@@ -1137,3 +1137,5 @@
 
 /* UX03ah — nenhum texto abaixo de 12px nas ferramentas do cardápio */
 .root.root .r294AdvancedBadge,.root.root .r93LaunchChecks small,.root.root .r93LaunchActions button,.root.root .metrics span,.root.root .r89CommandBar small,.root.root .r89CommandActions b,.root.root .r90BundleAuditHeader small,.root.root .r90BundleAuditList span,.root.root .r90BundleAuditList b,.root.root .r91CommercialHeader span,.root.root .r91CommercialHeader small,.root.root .r91CommercialPanel small,.root.root .standardizeBar small{font-size:12px;line-height:1.35}
+
+.ad04Inside{display:block;margin:2px 0 4px;font-size:12px;line-height:1.4;color:#b8b2a2;overflow-wrap:anywhere}

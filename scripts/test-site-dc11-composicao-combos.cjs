@@ -3,7 +3,7 @@
 const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');
 let n=0;const ok=(v,l)=>{assert.ok(v,'DC11: '+l);n++;console.log('OK DC11:',l)};
 const src=f=>fs.readFileSync(f,'utf8');
-const mod={exports:{}};new Function('module','exports',ts.transpileModule(src('src/lib/catalogComposition.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);const C=mod.exports;
+const mod={exports:{}};const sug={exports:{}};new Function('module','exports',ts.transpileModule(src('src/lib/comboSuggest.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(sug,sug.exports);new Function('module','exports','require',ts.transpileModule(src('src/lib/catalogComposition.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports,()=>sug.exports);const C=mod.exports;
 const catalog=[
  {id:'bitela',name:'Bitela',price:20},{id:'kuat-2l',name:'Kuat 2L',price:12},{id:'peleja',name:'Peleja',price:25},
  // como esta no cadastro de producao: detalhes anunciam o Kuat, componentes so os 4 lanches
