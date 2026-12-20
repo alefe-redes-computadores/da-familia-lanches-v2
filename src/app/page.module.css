@@ -570,3 +570,6 @@
 .offersReserve{margin:4px 0 18px;border-radius:23px;background:#19191b;min-height:360px}
 @media(min-width:480px) and (max-width:699px){.offersReserve{min-height:400px}}
 @media(max-width:479px){.offersReserve{min-height:450px}}
+
+/* Selo "Sugestao da casa": cabe inteiro dentro da foto, sem encostar na borda. */
+.badges .featured{letter-spacing:.02em;text-transform:none;font-weight:850;padding:4px 9px;max-width:100%;box-shadow:0 2px 8px #0002}
