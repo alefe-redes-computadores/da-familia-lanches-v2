@@ -14,7 +14,7 @@ export function MobileBottomNav() {
   const openModal = useUIStore((state) => state.openModal);
   const currentUser = useAuthStore((state) => state.currentUser);
   const items = useCartStore((state) => state.items);
-  const cartFeedback = useUIStore(state=>state.cartToast?.kind === "add");
+  const cartFeedback = useUIStore(state=>state.cartToasts[0]?.kind === "add");
   const totalItems = items.reduce((total, item) => total + (item.quantity || 0), 0);
 
   // VIS-CX13: a barra recolhe ao rolar para baixo e ao digitar; volta ao rolar para cima, ao focar nela ou no topo.

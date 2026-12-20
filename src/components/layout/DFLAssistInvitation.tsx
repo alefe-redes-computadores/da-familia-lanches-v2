@@ -19,7 +19,7 @@ export function DFLAssistInvitation() {
   const pathname = usePathname();
   const activeModal = useUIStore(state => state.activeModal);
   const assistOpen=useUIStore(state=>state.assistOpen);
-  const toast=useUIStore(state=>state.cartToast);
+  const toast=useUIStore(state=>state.cartToasts[0]??null);
 
   useEffect(() => {
     try { setEligible(!localStorage.getItem(inviteKey) && !localStorage.getItem(tourKey) && currentVisitorKind() !== "recurring"); }

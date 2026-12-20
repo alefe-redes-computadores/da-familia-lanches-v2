@@ -17,6 +17,8 @@ export type ModalType =
   | null;
 
 export type CartToastState = {
+  /** Gerado pela loja ao exibir; use para fechar um aviso específico. */
+  id?: number;
   title: string;
   message?: string;
   kind?: "add" | "remove" | "restore" | "warning" | "info";
@@ -25,9 +27,11 @@ export type CartToastState = {
 };
 
 interface UIStore {
-  cartToast: CartToastState | null;
+  /** Pilha de avisos: o mais recente primeiro, no máximo 3 visíveis. */
+  cartToasts: CartToastState[];
   showCartToast: (toast: CartToastState) => void;
-  hideCartToast: () => void;
+  /** Sem id fecha todos; com id fecha só aquele aviso. */
+  hideCartToast: (id?: number) => void;
   isMobileMenuOpen: boolean;
   toggleMobileMenu: () => void;
   closeMobileMenu: () => void;
@@ -40,10 +44,18 @@ interface UIStore {
   closeModal: () => void;
 }
 
+let toastSeq = 0;
+const MAX_TOASTS = 3;
+
 export const useUIStore = create<UIStore>((set,get) => ({
-  cartToast: null,
-  showCartToast: (toast) => set({ cartToast: toast }),
-  hideCartToast: () => set({ cartToast: null }),
+  cartToasts: [],
+  showCartToast: (toast) => set((state) => {
+    // Mesmo aviso repetido não empilha: o novo substitui o antigo.
+    const rest = state.cartToasts.filter((item) => !(item.title === toast.title && item.message === toast.message));
+    toastSeq += 1;
+    return { cartToasts: [{ ...toast, id: toastSeq }, ...rest].slice(0, MAX_TOASTS) };
+  }),
+  hideCartToast: (id) => set((state) => ({ cartToasts: id === undefined ? [] : state.cartToasts.filter((item) => item.id !== id) })),
   isMobileMenuOpen: false,
   toggleMobileMenu: () => set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
   closeMobileMenu: () => set({ isMobileMenuOpen: false }),

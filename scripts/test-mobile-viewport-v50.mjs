@@ -12,7 +12,7 @@ ok(privacy.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"),"açõe
 ok(privacy.includes("@media(max-width:340px)")&&privacy.includes("grid-template-columns:1fr"),"ações empilham em viewport extremo");
 ok(!privacy.includes("!important"),"banner não usa prioridade artificial");
 ok(global.includes("overflow-x:clip")&&global.includes("@supports not (overflow:clip)"),"documento contém overflow lateral acidental");
-ok(toast.includes("left:12px;right:12px")&&toast.includes("width:min(100%,390px)"),"toast público já é contido");
+ok(toast.includes("left:max(12px,env(safe-area-inset-left")&&toast.includes("width:min(100%,420px)")&&toast.includes("max-width:100vw"),"toast público já é contido");
 ok(bottom.includes("left:10px;right:10px")&&bottom.includes("min-width:0"),"bottom nav já é contida");
 ok(base.includes("width:100%;max-width:none")&&base.includes("100dvh"),"ModalBase já tem sheet mobile seguro");
 ok(modal.includes("width:100%;max-width:none")&&modal.includes("100dvh"),"modal legado recebe hardening equivalente");
