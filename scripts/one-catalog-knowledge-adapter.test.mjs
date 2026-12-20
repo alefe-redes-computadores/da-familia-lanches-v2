@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {adaptCatalogKnowledge,catalogRelationLabel} from '../src/lib/one/catalogKnowledgeAdapter.ts'
+import {adaptCatalogKnowledge,catalogRelationLabel,eligibleAddonsWithWitness} from '../src/lib/one/catalogKnowledgeAdapter.ts'
 import {buildCatalogKnowledgeIndex,searchCatalogRelations} from '../src/lib/one/catalogKnowledge.ts'
 const p=(id,other={})=>({id,name:id,category:'tradicionais',disponivel:true,detailsItems:[],...other})
 const addons=[{id:'ovo',name:'Ovo',price:1.99},{id:'paused',name:'Bacon',price:2.99,disponivel:false}]
@@ -30,4 +30,13 @@ test('cyclic composition and missing child are not falsely asserted',()=>{
  const products=[p('combo',{bundleItems:[{productId:'combo',quantity:1},{productId:'drink',quantity:1}]}),p('drink',{name:'Fanta 1L',category:'bebidas'})]
  const idx=buildCatalogKnowledgeIndex(adaptCatalogKnowledge(products,addons,'v1',policy))
  assert.deepEqual(searchCatalogRelations(idx,'combo com fanta'),[])
+})
+
+test('add-on selection witness respects mandatory groups, max and paused options',()=>{
+ const items=[{id:'egg',name:'Ovo',price:1.99},{id:'cheese',name:'Queijo',price:2.99},{id:'sauce',name:'Molho',price:0}]
+ const groups=[{min:1,max:1,addonIds:['egg','cheese']},{min:1,max:1,addonIds:['sauce']}]
+ const validate=ids=>ids.length===2&&ids.includes('sauce')&&(ids.includes('egg')!==ids.includes('cheese'))
+ assert.deepEqual(eligibleAddonsWithWitness(items,{valid:true,min:2,max:2,groups},validate).map(a=>a.id),['egg','cheese','sauce'])
+ assert.deepEqual(eligibleAddonsWithWitness(items.map(a=>a.id==='sauce'?{...a,disponivel:false}:a),{valid:true,min:2,max:2,groups},validate),[])
+ assert.deepEqual(eligibleAddonsWithWitness(items,{valid:true,min:1,max:1,groups},validate),[])
 })
