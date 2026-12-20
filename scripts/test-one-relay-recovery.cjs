@@ -6,7 +6,7 @@ const ref={get:async()=>snapshot(),id:fixture.event_id};
 const snapshot=()=>({exists:true,data:()=>structuredClone(data)});
 const adminDb={collection:()=>({doc:()=>ref}),runTransaction:async fn=>fn({get:async()=>snapshot(),update:(r,value)=>{data={...data,...value}}})};
 const config={enabled:true,targetUrl:'https://fixture.invalid',signingSecret:'fixture-only-secret',workerId:'same-worker',maxAttempts:3,lockTimeoutMs:30000,requestTimeoutMs:1000};
-const mocks={'server-only':{},'node:crypto':crypto,'./admin':{adminDb},'./config':{getRelayConfig:()=>config,assertRelayRuntimeReady:c=>c},
+const mocks={'server-only':{},'node:crypto':crypto,'./admin':{adminDb},'firebase/firestore':{doc:()=>{throw Error('client writes forbidden in relay lab')}},'@/lib/firebase':{db:{}},'./config':{getRelayConfig:()=>config,assertRelayRuntimeReady:c=>c},
  './messagingProjection':{ensureCommercialMessagingIntent:async()=>{if(projectionFails)throw Error('fixture message unavailable');return {}}},
  './messagingFastLane':{drainMessagingIntentFastLane:async()=>({attempted:false})},
  '@/lib/analytics/server/projector':{projectOrderEvent:async()=>{}}};
