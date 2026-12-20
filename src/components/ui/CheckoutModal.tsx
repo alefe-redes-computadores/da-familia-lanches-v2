@@ -39,7 +39,7 @@ import styles from "./CheckoutModal.module.css";
 import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
 import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
-import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt} from "@/lib/checkoutAttemptFence";
+import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt,clearRecoveredCheckoutCart} from "@/lib/checkoutAttemptFence";
 import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
@@ -879,6 +879,11 @@ function CheckoutScoped() {
 
   useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
+  const readableCartSnapshot=()=>{
+    const cart=useCartStore.getState().items;
+    if(!inspectLegacyCartForUnitDraft(cart).safe)return null;
+    return JSON.stringify(cart.map(item=>({id:item.cartId,quantity:item.quantity,price:item.price,addons:item.selectedAddons,observation:item.observation})));
+  };
   const recoverAttempt=async(selectedKey?:string)=>{
     if(submittingRef.current||!scopeMatches())return;
     const key=selectedKey||orderAttemptRef.current||existingCheckoutFence(orderAttemptStorageKey)?.key;
@@ -892,9 +897,13 @@ function CheckoutScoped() {
       if(!currentUser){
         if(!result.receipt||!rememberGuestOrder({...result.receipt,id:result.orderId,trackingKey:key})){setErrorMessage("Pedido #"+result.orderId.slice(-8).toUpperCase()+" confirmado. Não foi possível salvar o comprovante neste aparelho. Guarde a referência; sua tentativa foi preservada.");return;}
       }
+      // Só consumir um carrinho se o recibo pertence ao mesmo snapshot e sessão.
+      const recoveredCartCleared=await clearRecoveredCheckoutCart(orderAttemptStorageKey,key,readableCartSnapshot,scopeMatches,clearCart);
+      if(!scopeMatches())return;
+      if(recoveredCartCleared)clearCheckoutDraft(currentUser?.uid??null);
       if(orderAttemptRef.current===key){clearOrderAttempt();}else{releaseCheckoutFence(orderAttemptStorageKey,key);setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));}
-      // A consulta de uma compra anterior não apaga o rascunho da compra atual.
-      setOrderOutcomeUncertain(false);setErrorMessage("");
+      // Uma compra anterior de outro snapshot mantém carrinho e rascunho atuais.
+      setOrderOutcomeUncertain(listCheckoutFences(orderAttemptStorageKey).length>0);setErrorMessage("");
       openModal("orders",{orderId:result.orderId,tab:"active"});
     }finally{submittingRef.current=false;setLoading(false)}
   };
@@ -1214,14 +1223,15 @@ function CheckoutScoped() {
           setOrderOutcomeUncertain(false);
           setFallbackWhatsAppUrl("");
           setErrorMessage("");
-          try { clearOrderAttempt(); clearCheckoutDraft(currentUser?.uid ?? null); } catch {}
+          const recoveredCartCleared=clearConfirmedCart();
+          try { clearOrderAttempt(); if(recoveredCartCleared)clearCheckoutDraft(currentUser?.uid ?? null); } catch {}
           openModal("order-success", {
             orderId: resolved.orderId,
             isScheduled: Boolean(resolved.receipt?.scheduledFor),
             deliveryMode: resolved.receipt?.deliveryMode,
             total: resolved.receipt?.total,
             whatsappUrl: "",
-            cartPreserved: true,
+            cartPreserved: !recoveredCartCleared,
           });
           return;
         }
