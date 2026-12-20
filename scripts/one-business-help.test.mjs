@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {hasPublishedStoreAuthority,DEFAULT_STORE_SETTINGS} from '../src/lib/storeSchedule.ts';
 import {resolveBusinessHelp} from '../src/lib/one/businessHelp.ts';
 const now=Date.parse('2026-12-20T21:00:00Z');
 const base={isOpen:true,confirmed:true,publicFactsConfirmed:true,mode:'auto',nextCloseLabel:'hoje às 23:15',publicSchedule:{timezone:'America/Sao_Paulo',exceptions:[],schedule:{}}};
@@ -19,4 +20,11 @@ test('fail closed: remote/default unavailable, explicit holidays and conflicts',
  assert.match(resolveBusinessHelp('Vai abrir no Natal?',withEx([ex,{...ex,closed:true}]),now).title,/não confirmado/);
  assert.match(resolveBusinessHelp('Vai abrir no Natal?',withEx([{...ex,open:undefined}]),now).title,/não confirmado/);
  assert.match(resolveBusinessHelp('Qual a história da loja?',base,now).guidance,/Não tenho uma história/);
+});
+
+test('normalization defaults are not a confirmed published fact, even if document exists',()=>{
+ for(const raw of [null,{}, {mode:'auto'}, {schedule:{sun:{enabled:true,open:'18:00',close:'22:00'}}},{mode:'platforms_pickup_only'}])assert.equal(hasPublishedStoreAuthority(raw),false);
+ assert.equal(hasPublishedStoreAuthority(DEFAULT_STORE_SETTINGS),true);
+ assert.equal(hasPublishedStoreAuthority({mode:'force_closed'}),true);
+ assert.equal(hasPublishedStoreAuthority({isOpen:false}),true);
 });

@@ -3,6 +3,7 @@ import {
   DEFAULT_STORE_SETTINGS,
   canPlaceImmediateTestOrder,
   evaluateStoreStatus,
+  hasPublishedStoreAuthority,
   normalizeStoreSettings,
   type StoreSettings,
   type OperationalNotice,
@@ -53,10 +54,11 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
     .then((snapshot) => {
       // getDoc can return cached data while offline; never certify it as a fresh authority.
       if (snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites) throw Error("STORE_STATUS_NOT_CONFIRMED");
+      const raw = snapshot.exists()?snapshot.data():null;
       const settings = snapshot.exists()
-        ? normalizeStoreSettings(snapshot.data())
+        ? normalizeStoreSettings(raw)
         : DEFAULT_STORE_SETTINGS;
-      const next = { at: Date.now(), settings, verified:true, published:snapshot.exists() };
+      const next = { at: Date.now(), settings, verified:true, published:snapshot.exists()&&hasPublishedStoreAuthority(raw) };
       cache = next;
       return next;
     })

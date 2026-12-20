@@ -77,6 +77,22 @@ export function prepareOperationalNotice(settings:StoreSettings,input:{kind:Oper
  const view=resolveOperationalNotice({...evaluateStoreStatus(settings,new Date(now)),confirmed:true,operationalNotice:notice},now);
  return view?.kind===input.kind?notice:null;
 }
+/** Facts for public Q&A require explicit data, never the normalization defaults. */
+export function hasPublishedStoreAuthority(raw:unknown):boolean {
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
+ const r=raw as Record<string,unknown>;
+ if(r.mode==="force_open"||r.mode==="force_closed"||r.mode==="test_open"||
+    (r.mode===undefined&&typeof r.isOpen==="boolean"))return true;
+ if(r.mode!==undefined&&r.mode!=="auto"&&r.mode!=="platforms_pickup_only")return false;
+ if(!r.schedule||typeof r.schedule!=="object"||Array.isArray(r.schedule))return false;
+ const schedule=r.schedule as Record<string,unknown>;
+ return DAYS.every(({key})=>{
+  const day=schedule[key];
+  if(!day||typeof day!=="object"||Array.isArray(day))return false;
+  const d=day as Record<string,unknown>;
+  return typeof d.enabled==="boolean"&&time(d.open)&&time(d.close);
+ });
+}
 export function normalizeStoreSettings(raw:unknown):StoreSettings{
  const o=raw&&typeof raw==="object"?raw as Record<string,unknown>:{};
  const rs=o.schedule&&typeof o.schedule==="object"?o.schedule as Record<string,unknown>:{};
