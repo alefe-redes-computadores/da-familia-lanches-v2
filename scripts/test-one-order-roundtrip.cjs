@@ -17,6 +17,12 @@ const adminDb={collection:c=>({doc:id=>doc(c,id)}),runTransaction:async fn=>{
 const mocks={'server-only':{},'node:crypto':crypto,'firebase-admin/firestore':{Timestamp:{fromMillis:n=>({millis:n})}},
  './admin':{adminDb},'@/lib/analytics/server/projector':{projectOrderById:async()=>{}},
  './messagingFastLane':{drainMessagingIntentFastLane:async()=>({attempted:false})},'./relay':{drainIntegrationOutboxEvent:async()=>({sent:1})}};
+Object.assign(mocks,{'next/server':{NextResponse:{json:(data,init)=>Response.json(data,init)},after:()=>{}},
+ '@/lib/customerPush/server':{notifyCustomerPickupReady:async()=>{}},
+ '@/lib/server/observability':{errorCode:()=> 'fixture',finishRouteTrace:()=>{},startRouteTrace:()=>({id:'fixture'})},
+ '@/lib/integration/server/pixConfirmation':{consumePixConfirmation:async()=>{throw Error('unexpected PIX fixture')}},
+ '@/lib/integration/server/contactCorrection':{consumeContactCorrection:async()=>{throw Error('unexpected contact fixture')}}
+ });
 const cache=new Map();
 function load(file){
  file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
@@ -39,6 +45,20 @@ const integrity=load('src/lib/integration/server/receiptIntegrity.ts');
 const producer=load('src/lib/integration/orderEvents.ts');
 const receiver=load('src/lib/integration/server/reversePersistence.ts');
 const e=fixture.forward,reverse=fixture.reverse;
+const endpoint=load('src/app/api/integration/events/route.ts');
+process.env.DFL_INTEGRATION_SIGNING_SECRET='synthetic-one-signature-test';
+async function post(event,valid=true){
+ const body=JSON.stringify(event), timestamp=ROOT==='src'?String(Date.now()):new Date().toISOString();
+ const digest=crypto.createHmac('sha256',process.env.DFL_INTEGRATION_SIGNING_SECRET).update(timestamp+'.'+body).digest('hex');
+ const signature=(ROOT==='src'?'':'sha256=')+(valid?digest:'invalid');
+ return endpoint.POST(new Request('https://fixture.invalid/api/integration/events',{method:'POST',body,headers:{'content-type':'application/json','x-dfl-event-id':event.event_id,'x-dfl-timestamp':timestamp,'x-dfl-signature':signature}}));
+}
+async function assertHttp(event,status,valid=true,already){
+ const response=await post(event,valid);const body=await response.json();assert.equal(response.status,status,JSON.stringify(body));
+ if(status<300){assert.equal(body.accepted,true);assert.equal(body.already_processed,already);assert.equal(response.headers.get('x-dfl-event-id'),event.event_id);}
+ else assert.equal(body.ok,false);
+}
+
 const raw={userId:e.payload.userId,userName:e.payload.customerSnapshot.name,customerMode:'guest',tipoEntrega:'delivery',deliverySnapshot:e.payload.deliverySnapshot,itens:[{id:'one-fixture-item',name:'Lanche sintético',category:'tradicionais',quantity:1,price:20}],subtotal:20,taxaEntrega:6,total:26,metodoPagamento:'pix',status:'Pendente'};
 assert.deepEqual(producer.buildOrderCreatedEvent({orderId:e.entity_id,order:raw,occurredAt:e.occurred_at}),e,'actual Site producer matches shared forward fixture');
 (async()=>{
@@ -46,10 +66,15 @@ assert.deepEqual(producer.buildOrderCreatedEvent({orderId:e.entity_id,order:raw,
  rows.set(key,{sourceSystem:'dfl_site',status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryId:reverse.entity_id});
  receiver.assertReverseIntegrationEvent(reverse);
  failCommit=true;await rejectUnchanged(()=>receiver.consumeDflEntregasEvent(reverse),/fixture unavailable/);failCommit=false;
- assert.equal((await receiver.consumeDflEntregasEvent(reverse)).applied,true);
+ const beforeHttp=state();await assertHttp(reverse,401,false);assert.equal(state(),beforeHttp,'invalid signature has no effects');
+ await assertHttp(reverse,201,true,false);
+ assert.equal(rows.get(key).deliveryStopsAhead,0);
  const receiptKey='integration_inbox/'+encodeURIComponent(reverse.event_id);
  assert.equal(rows.get(receiptKey).event_fingerprint_v1,integrity.integrationEventFingerprint(reverse));
  const before=state();
+ await assertHttp(reverse,200,true,true);
+ await assertHttp({...reverse,payload:{...reverse.payload,stopsAhead:1,nextStop:false}},409);
+ assert.equal(state(),before);
  assert.equal((await receiver.consumeDflEntregasEvent({...reverse,payload:Object.fromEntries(Object.entries(reverse.payload).reverse())})).already_processed,true);
  assert.equal(state(),before);
  await rejectUnchanged(()=>receiver.consumeDflEntregasEvent({...reverse,payload:{...reverse.payload,stopsAhead:1,nextStop:false}}));
