@@ -34,7 +34,7 @@ for (const [name,yes] of [
  ['DFL Assist recupera busca sem resultado',home.includes('new Event("dfl:assist-open")')],
  ['estilo guest responsivo',menuCss.includes('DFL-R32-GUEST-DRAWER')],
  ['estilo cart responsivo',cartCss.includes('DFL-R32-CART-RECOVERY')],
- ['estilo toast responsivo',toastCss.includes('DFL-R32-TOAST-ACCESSIBLE')],
+ ['estilo toast responsivo',toastCss.includes('prefers-reduced-motion:reduce') && toastCss.includes('pointer-events:auto')],
  ['estilo busca responsivo',homeCss.includes('DFL-R32-CATALOG-RECOVERY')],
 ]){assert(yes,'R32: '+name);console.log('✓',name)}
 for(const p of [

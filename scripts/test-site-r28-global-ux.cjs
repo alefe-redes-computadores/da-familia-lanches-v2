@@ -40,7 +40,7 @@ const checks=[
  ['frete invalida digitacao',c.includes('deliveryFeeRequestRef.current += 1')],
  ['frete server mantido',c.includes('getDeliveryTableCached') && c.includes('matchDeliveryRate')],
  ['pedido idempotente preservado',c.includes('orderAttemptRef') && c.includes('createCustomerOrder')],
- ['toast responsivo',t.includes('DFL R28 TOAST MOBILE POLISH')],
+ ['toast responsivo',t.includes('max-width:100vw') && t.includes('@media(max-width:760px)')],
  ['sem escrita de pedido na autocomplete',!/createCustomerOrder|addDoc\(|setDoc\(/.test(st)],
 ];
 let fails=0;

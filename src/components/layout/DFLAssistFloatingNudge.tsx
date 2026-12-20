@@ -20,7 +20,7 @@ export function DFLAssistFloatingNudge() {
   useEffect(()=>{const mq=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(mq.matches);sync();mq.addEventListener("change",sync);return()=>mq.removeEventListener("change",sync);},[]);
   const activeModal = useUIStore((state) => state.activeModal);
   const assistOpen=useUIStore(state=>state.assistOpen);
-  const toast=useUIStore(state=>state.cartToast);
+  const toast=useUIStore(state=>state.cartToasts[0]??null);
   const [pastThreshold, setPastThreshold] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [inputActive, setInputActive] = useState(false);
