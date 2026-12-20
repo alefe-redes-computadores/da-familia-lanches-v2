@@ -25,7 +25,7 @@ const fixtures={
 "@/components/layout/VisualCampaignBanner":'export const VisualCampaignBanner=()=>null;',
 };
 (async()=>{
- const b=await esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:'import React from "react";import {createRoot} from "react-dom/client";import Home from "./src/app/page";import {Header} from "./src/components/layout/Header";createRoot(document.getElementById("root")).render(<><Header/><div style={{paddingTop:76}}><Home/></div></>);',resolveDir:process.cwd(),loader:'tsx'},plugins:[{name:'offline-customer-fixture',setup(build){build.onResolve({filter:/.*/},a=>Object.hasOwn(fixtures,a.path)?{path:a.path,namespace:'fixture'}:null);build.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:fixtures[a.path],loader:'tsx',resolveDir:process.cwd()}));}}],bundle:true,write:false,outfile:'fixture.js',platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
+ const b=await esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:'import React from "react";import {createRoot} from "react-dom/client";import Home from "./src/app/page";import {Header} from "./src/components/layout/Header";import {DFLAssistInvitation} from "./src/components/layout/DFLAssistInvitation";import {DFLAssistFloatingNudge} from "./src/components/layout/DFLAssistFloatingNudge";createRoot(document.getElementById("root")).render(<><Header/><div style={{paddingTop:76}}><Home/></div><DFLAssistInvitation/><DFLAssistFloatingNudge/></>);',resolveDir:process.cwd(),loader:'tsx'},plugins:[{name:'offline-customer-fixture',setup(build){build.onResolve({filter:/.*/},a=>Object.hasOwn(fixtures,a.path)?{path:a.path,namespace:'fixture'}:null);build.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:fixtures[a.path],loader:'tsx',resolveDir:process.cwd()}));}}],bundle:true,write:false,outfile:'fixture.js',platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
  const js=b.outputFiles.find(f=>f.path.endsWith('.js')).text,css=b.outputFiles.find(f=>f.path.endsWith('.css')).text,globals=fs.readFileSync('src/app/globals.css','utf8');
  fs.mkdirSync('platform-browser-evidence',{recursive:true});
  const browser=await chromium.launch({headless:true});
@@ -110,5 +110,30 @@ const fixtures={
  await page.evaluate(()=>globalThis.setShopStatus({mode:'platforms_pickup_only',isOpen:true}));await notice.getByText(/peça sem taxa e retire/i).waitFor();
  await page.evaluate(()=>globalThis.setShopStatus({mode:'auto',isOpen:true}));assert.equal(await notice.count(),0);
  assert.deepEqual(errors,[]);await page.close();console.log('CUSTOMER_EXPERIENCE_BROWSER_PASS',width);
- }}finally{await browser.close();}
+ }
+ // C13: actual desktop invitation and nudge; advance virtual clock, not wall time.
+ const p=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ await p.route('https://fixture.invalid/**',r=>r.request().url().endsWith('/img/bitela.webp')?r.fulfill({path:'public/img/bitela.webp',contentType:'image/webp'}):r.fulfill({body:'<!doctype html><meta charset="utf-8"><style>'+globals+css+'</style><div id="root"></div>',contentType:'text/html; charset=utf-8'}));
+ await p.goto('https://fixture.invalid');await p.clock.install();await p.addScriptTag({content:js});
+ const search=p.locator('input[aria-keyshortcuts="Control+K Meta+K"]');
+ await search.waitFor();await p.clock.runFor(100);
+ const invite=p.getByRole('complementary',{name:'Ajuda para fazer seu pedido'});
+ const nudge=p.getByRole('complementary',{name:'Ajuda para comprar'});
+ await p.clock.runFor(29000);assert.equal(await invite.count(),0);
+ await search.focus();await p.clock.runFor(31000);assert.equal(await invite.count(),0);
+ await search.blur();await p.clock.runFor(30100);await invite.waitFor();
+ assert.equal(await nudge.count(),0);
+ await invite.getByRole('button',{name:'Dispensar dica de ajuda'}).click();assert.equal(await invite.count(),0);
+ await p.evaluate(()=>window.scrollTo(0,600));await p.clock.runFor(100);
+ await p.clock.runFor(30100);await nudge.waitFor();
+ await p.evaluate(()=>{const e=document.createElement('input');e.id='fixture-focus';e.style.position='fixed';e.style.top='150px';document.body.append(e);e.focus()});
+ await p.clock.runFor(100);assert.equal(await nudge.count(),0);
+ await p.evaluate(()=>document.getElementById('fixture-focus').blur());await p.clock.runFor(30100);await nudge.waitFor();
+ await nudge.getByRole('button',{name:'Ocultar sugestão de ajuda'}).click();assert.equal(await nudge.count(),0);
+ await p.clock.runFor(31000);assert.equal(await nudge.count(),0);
+ await p.evaluate(()=>{window.__manualHelp=0;window.addEventListener('dfl:assist-open',()=>window.__manualHelp++)});
+ await p.getByRole('button',{name:'Abrir DFL Assist',exact:true}).click();assert.equal(await p.evaluate(()=>window.__manualHelp),1);assert.deepEqual(errors,[]);
+ await p.close();console.log('ONE_C13_AUTOMATIC_PRESENCE_PASS');
+ }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
