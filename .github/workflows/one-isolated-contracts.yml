@@ -9,6 +9,10 @@ on:
       - 'src/app/page.tsx'
       - 'src/app/page.module.css'
       - 'scripts/test-customer-experience-browser.cjs'
+      - 'src/lib/integration/server/reversePersistence.ts'
+      - 'src/lib/deliveryTracking.ts'
+      - 'src/lib/adminDeliveryPosition.ts'
+      - 'scripts/test-site-r36-admin-route-ui.cjs'
       - 'scripts/one-*.test.mjs'
       - '.github/workflows/one-isolated-contracts.yml'
 permissions:
@@ -29,6 +33,10 @@ jobs:
       - name: Strict typecheck of isolated modules
         run: node ./node_modules/typescript/bin/tsc --noEmit --strict --target es2017 --module esnext --moduleResolution bundler --skipLibCheck src/lib/one/contextDecision.ts src/lib/one/catalogKnowledge.ts src/lib/one/catalogKnowledgeAdapter.ts
 
+      - name: Preserve existing R36 route projection and terminal catch-up
+        run: |
+          node scripts/test-site-r36-admin-route-ui.cjs
+          node scripts/test-delivery-completion-catchup-v30.mjs
       - name: Repository typecheck
         run: node ./node_modules/typescript/bin/tsc --noEmit
 

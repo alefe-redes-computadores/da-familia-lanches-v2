@@ -311,7 +311,10 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       beforeStatus !== "Finalizado" && beforeStatus !== "Saiu para Entrega" &&
       (!nonEmpty(order.deliveryRouteId) || order.deliveryRouteId === p.routeId) &&
       order.deliveryTrackingEvent !== "delivery.failed" && incoming.time <= Date.now()+30_000;
-    const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" &&
+    // A position is evidence for this physical delivery, never a substitute for assignment.
+    const positionEvent=event.event_type==="delivery.position_changed"||event.event_type==="delivery.next_stop";
+    const positionAuthority=!positionEvent||(sameDelivery&&!pickup&&Boolean(p.routeId)&&incoming.time<=Date.now()+30_000);
+    const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" && positionAuthority &&
       (terminalEvent ? (terminalFirst || terminalMetadataMissing) : (winsByClock && !trackingResurrection &&
         (!dispatchEvent || (sameDelivery && !pickup && incoming.time <= Date.now()+30_000))));
     const wins = beforeStatus !== "Cancelado" && (isKitchenStage

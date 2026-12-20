@@ -58,3 +58,8 @@ ok(schedule.includes('setInterval')&&schedule.includes('dueScheduledReminder'),'
 ok(scheduleCss.includes('data-pending="false"')&&scheduleCss.includes('[data-pending="true"]'),'reminder visual states');
 ok(!/(?:fetch\(|onSnapshot\(|\.collection\()/.test(read('src/lib/adminDeliveryPosition.ts')),'pure helper no db');
 console.log('R36 ADMIN + TRACKING: '+count+' contratos herméticos OK; zero rede/Firestore/WhatsApp.');
+
+ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.next_stop',deliveryStopsAhead:0,deliveryTotalStops:0}).isNext===false,'reject explicit next with contradictory zero total');
+ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.position_changed',deliveryIsNextStop:true,deliveryStopsAhead:2,deliveryTotalStops:6}).stopsAhead===null,'contradictory active position not shown');
+ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'route.completed',deliveryStopsAhead:1,deliveryTotalStops:4}).stopsAhead===null,'route completion clears projected position without marking delivery');
+ok(progress({...base,deliveryTrackingEvent:'route.completed'}).kind==='unavailable','admin clears closed route position');
