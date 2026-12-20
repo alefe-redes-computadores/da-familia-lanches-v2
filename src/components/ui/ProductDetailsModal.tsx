@@ -17,7 +17,8 @@ import { coverageLabel, eligiblePortions } from "@/lib/comboPortions";
 import { addonPolicy, addonPolicyHint, validAddonSelection } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
 import { AddonGroupsChoices } from "./AddonGroupsChoices";
-import { resolveBundleItems, unlistedDetailsItems } from "@/lib/catalogComposition";
+import { normalizeText } from "@/lib/comboSuggest";
+import { impliedNameItems, resolveBundleItems, unlistedDetailsItems } from "@/lib/catalogComposition";
 import { useCartStore } from "@/store/cart.store";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { useUIStore } from "@/store/ui";
@@ -76,7 +77,11 @@ export function ProductDetailsModal() {
   const quantityMode=clientAddonQuantityEnabled()&&!product.addonGroups?.length;
   const addOk=inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).valid;
   const bundleItems = resolveBundleItems(product, products);
-  const extraDetails = unlistedDetailsItems(product, products);
+  const impliedItems = impliedNameItems(product, products);
+  const extraDetails = [
+    ...impliedItems.map(({ key, quantity, label }) => ({ key, quantity, label })),
+    ...unlistedDetailsItems(product, products).filter(extra => !impliedItems.some(item => normalizeText(item.label) === normalizeText(extra.label) || normalizeText(extra.label).includes(normalizeText(item.label)) || normalizeText(item.label).includes(normalizeText(extra.label)))),
+  ];
   const hasBundle = Boolean(product.bundleItems?.length && bundleItems.length > 0);
   // R235: a linha do pedido tem UMA selecao de adicionais por combo, nao por componente.
   const bundlePieceCount = hasBundle ? bundleItems.reduce((sum, item) => sum + item.quantity, 0) : 0;
@@ -159,7 +164,7 @@ export function ProductDetailsModal() {
           <div className={styles.productMedia}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 380px) 84px, 88px" priority quality={72} /></div>
           <div className={styles.productIdentity}>
             {featured && <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
-              {featured.label}{featured.percent>0?` · -${featured.percent}%`:""}
+              <i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}
             </span>}
             <h3>{product.name}</h3>
             <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}</div>
@@ -195,10 +200,10 @@ export function ProductDetailsModal() {
           <section className={styles.comboUpsell}>
             <div className={styles.comboUpsellCopy}>
               <span>TURBINE SEU PEDIDO</span><strong>+ {upsellProduct.name} com preço especial</strong>
-              <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial no seu carrinho.` : `Adicione ${product.name} ao carrinho primeiro para liberar esta oferta.`}</p>
+              <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial no seu carrinho.` : `O preço especial vale para quem leva ${product.name}.`}</p>
               <div><s>{money(upsellProduct.price)}</s><b>{money(product.upsellUnitPrice)}</b><em>Economize {money(upsellSaving)}</em></div>
             </div>
-            <DflButton variant="primary" surface="light" onClick={handleUpsell}>{upsellRemaining > 0 ? "Adicionar oferta +" : "Como desbloquear"}</DflButton>
+            {upsellRemaining > 0 ? <DflButton variant="primary" surface="light" onClick={handleUpsell}>Adicionar oferta +</DflButton> : <span className={styles.comboUpsellLocked} role="status">Libera depois de adicionar este combo</span>}
           </section>
         )}
 

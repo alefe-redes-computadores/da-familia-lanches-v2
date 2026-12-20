@@ -236,3 +236,7 @@
 
 /* ONE DFL — sem vão morto: o rodapé já reserva a barra de navegação; a página não soma outro espaço. */
 @media(max-width:760px){.page.page{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}}
+
+.summary>.campaignBadge{gap:0;padding:0;border:0;border-radius:999px;overflow:hidden;box-shadow:0 2px 8px #0003;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
+.summary>.campaignBadge>i{font-style:normal;padding:6px 11px;background:var(--dfl-campaign-badge,#18181b);color:var(--dfl-campaign-badgeText,#facc15);font-weight:900}
+.summary>.campaignBadge>b{padding:6px 10px;background:#c62828;color:#fff;font-weight:950;letter-spacing:.02em;font-variant-numeric:tabular-nums}

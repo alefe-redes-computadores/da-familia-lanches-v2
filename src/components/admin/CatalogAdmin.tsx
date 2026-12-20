@@ -752,7 +752,7 @@ export function CatalogAdmin() {
         <button type="button" data-active={reviewFilter === "all"} aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>Todos</button>
         <button type="button" data-active={reviewFilter === "photo"} aria-pressed={reviewFilter === "photo"} onClick={() => { setReviewFilter("photo"); setOpenAllGroups(true); }}>Sem foto <b>{missingPhotos}</b></button>
         <button type="button" data-active={reviewFilter === "description"} aria-pressed={reviewFilter === "description"} onClick={() => { setReviewFilter("description"); setOpenAllGroups(true); }}>Sem descrição <b>{missingDescriptions}</b></button>
-        <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Composição a revisar <b>{productsWithBundleIssues.size}</b></button>
+        <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Combos a conferir <b>{productsWithBundleIssues.size}</b></button>
         <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
       </div>
       <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
@@ -892,7 +892,7 @@ export function CatalogAdmin() {
     {/* DFL-R90-COMBO-AUDIT: alertas locais de vinculos; nenhuma correcao automatica. */}
     {bundleAudit.length > 0 && <section className={styles.r90BundleAudit} aria-label="Revisão dos vínculos dos combos">
       <div className={styles.r90BundleAuditHeader}>
-        <div><strong>Conferir composição dos combos</strong><small>{productsWithBundleIssues.size} produto(s) com {bundleAudit.length} ponto(s) para revisar. Avisos não alteram o cardápio.</small></div>
+        <div><strong>Combos para conferir</strong><small>{productsWithBundleIssues.size === 1 ? "1 combo precisa" : `${productsWithBundleIssues.size} combos precisam`} de uma olhada ({bundleAudit.length === 1 ? "1 ponto" : `${bundleAudit.length} pontos`}). Nada muda no cardápio até você salvar.</small></div>
         <button type="button" onClick={() => { jumpToCatalog("produtos"); setReviewFilter("bundle"); setOpenAllGroups(true); }}>Ver todos</button>
       </div>
       <div className={styles.r90BundleAuditList}>

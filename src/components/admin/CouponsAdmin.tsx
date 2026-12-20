@@ -472,7 +472,7 @@ export function CouponsAdmin() {
         <div className={styles.listHeader}>
           <div className={styles.listTitle}>
             <strong>Cupons</strong>
-            <span>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}</span>
+            <span>{loading ? "Carregando cupons…" : <>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}</>}</span>
           </div>
           <button
             type="button"

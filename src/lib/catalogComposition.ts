@@ -1,4 +1,5 @@
 import type { Product } from "@/data/products";
+import { suggestComboComponents } from "@/lib/comboSuggest";
 
 export type ResolvedBundleItem = {
   key: string;
@@ -80,4 +81,27 @@ export function validateBundleItems(
       errors.push(`Componente ${index + 1}: produto "${productId}" não existe no catálogo.`);
   }
   return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Itens que o NOME do combo anuncia (ex.: "3 Trem + 1 Fanta 1L") mas que ainda nao foram vinculados no cadastro.
+ * Somente exibicao e deteccao de bebida: nunca vira estoque, preco ou pedido.
+ */
+export function impliedNameItems(product:Product, products:Product[]):ResolvedBundleItem[] {
+  if (!product.bundleItems?.length) return [];
+  const have=new Set(product.bundleItems.map(item=>item.productId));
+  const result=suggestComboComponents({id:product.id,name:product.name},products);
+  if (result.source!=="nome") return [];
+  const byId=new Map(products.map(p=>[p.id,p]));
+  return result.items.filter(item=>!have.has(item.productId)).map(item=>({
+    key:`name-${item.productId}`,
+    quantity:item.quantity,
+    label:item.name,
+    product:byId.get(item.productId),
+  }));
+}
+
+/** Composicao para exibir: o cadastro primeiro e, depois, o que o nome do combo anuncia e falta no cadastro. */
+export function displayComposition(product:Product, products:Product[]):ResolvedBundleItem[] {
+  return [...resolveBundleItems(product,products),...impliedNameItems(product,products)];
 }

@@ -59,7 +59,7 @@ export function CatalogQualityPanel({products,categories}:{products:Product[];ca
  return <section className={styles.root} aria-label="Saúde do catálogo">
   <button type="button" className={styles.header} onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded}>
    <span className={styles.symbol}>{issues.length?<AlertTriangle size={19}/>:<ShieldCheck size={19}/>}</span>
-   <span className={styles.copy}><small>QUALIDADE DO CARDÁPIO</small><strong>{issues.length?`${issues.length} pontos para revisar`:"Catálogo sem pendências detectadas"}</strong><em>{issues.length?`${attention} prioritários · análise local, sem alterar produtos`:"Fotos, preços e vínculos básicos conferidos"}</em></span>
+   <span className={styles.copy}><small>QUALIDADE DO CARDÁPIO</small><strong>{issues.length?`${issues.length} ${issues.length===1?"ponto":"pontos"} para revisar`:"Catálogo sem pendências detectadas"}</strong><em>{issues.length?`${attention} prioritários · análise local, sem alterar produtos`:"Fotos, preços e vínculos básicos conferidos"}</em></span>
    <ChevronDown className={styles.chevron} size={18} aria-hidden="true"/>
   </button>
   {expanded&&<div className={styles.content}>
