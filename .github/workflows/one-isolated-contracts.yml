@@ -35,6 +35,10 @@ on:
       - 'scripts/test-customer-experience-browser.cjs'
       - 'src/lib/integration/server/reversePersistence.ts'
       - 'src/lib/deliveryTracking.ts'
+      - 'src/lib/messaging/siteRecoveryPolicy.ts'
+      - 'src/components/ui/OrdersModal.tsx'
+      - 'src/components/ui/ActiveOrderBanner.tsx'
+      - 'scripts/test-site-bot-recovery.cjs'
       - 'src/lib/adminDeliveryPosition.ts'
       - 'scripts/test-site-r36-admin-route-ui.cjs'
       - 'scripts/one-*.test.mjs'
@@ -60,6 +64,7 @@ jobs:
       - name: Preserve existing R36 route projection and terminal catch-up
         run: |
           node scripts/test-site-r36-admin-route-ui.cjs
+          node scripts/test-site-bot-recovery.cjs
           node scripts/test-delivery-completion-catchup-v30.mjs
       - name: ONE real producer and persistence roundtrip with transaction doubles
         run: |

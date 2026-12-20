@@ -432,6 +432,8 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         ...(!preservePosition?{deliveryTrackingEvent:event.event_type}:{}),
         deliveryTrackingLastEventAt: incoming.iso,
         deliveryTrackingLastEventId: event.event_id,
+        deliveryTrackingLastEventType: event.event_type,
+        deliveryTrackingLastEventRouteId: p.routeId ?? null,
         deliveryTrackingUpdatedAt: now,
         ...(!preservePosition?{
         deliveryId: p.deliveryId,

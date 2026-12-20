@@ -11,3 +11,11 @@ export function trackingPositionEventId(deliveryId:string,revision:string):strin
  return 'evt-v1__delivery.position_changed__'+encodeURIComponent(deliveryId)+'__position-v1-'+revision;
 }
 export type TrackingPositionState='unassigned'|'assigned'|'active'|'closed';
+
+/** Presentation uses the observation clock, not the independent notification clock.
+ * Malformed authority must never silently fall back to older geometry. */
+export function trackingPositionObservedAt(revision:unknown,legacy:Date|null):Date|null {
+ if(revision==null)return legacy;
+ if(typeof revision!=="string")return null;
+ try{return new Date(trackingPositionOccurredAt(revision));}catch{return null;}
+}
