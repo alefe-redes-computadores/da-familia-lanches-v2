@@ -335,3 +335,9 @@
 .wrap .r235BundleScope .cx17ScopeMore[open]>span{display:block;margin:0 0 8px;font-size:13px;line-height:1.4;color:#4a4f4b}
 .wrap .r235BundleScope{display:block}
 .wrap .r235BundleScope .cx17ScopeMore:not([open])>span{display:none}
+
+.comboUpsellLocked{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#f1eadb;color:#6b5c33;font-size:13px;font-weight:800}
+
+.campaignBadge{gap:0;padding:0;border:0;border-radius:999px;overflow:hidden;box-shadow:0 2px 8px #0003;font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+.campaignBadge>i{font-style:normal;padding:6px 11px;background:var(--dfl-campaign-badge,#18181b);color:var(--dfl-campaign-badgeText,#facc15);font-weight:900}
+.campaignBadge>b{padding:6px 10px;background:#c62828;color:#fff;font-weight:950;letter-spacing:.02em;font-variant-numeric:tabular-nums}

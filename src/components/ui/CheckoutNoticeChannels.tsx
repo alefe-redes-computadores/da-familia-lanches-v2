@@ -55,7 +55,7 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
   </button>
   {children}
   <div className={styles.checkoutPushChannel} role="group" aria-label="Notificações neste aparelho">
-   <span className={styles.channelIcon}>{permission==="denied"||permission==="unsupported"?<BellOff size={20} aria-hidden="true"/>:<Bell size={20} aria-hidden="true"/>}</span>
+   <span className={styles.channelIcon} data-brand="push">{permission==="denied"||permission==="unsupported"?<BellOff size={20} aria-hidden="true"/>:<Bell size={20} aria-hidden="true"/>}</span>
    <div><div className={styles.channelTitle}><strong>Notificações do aparelho</strong><span className={styles.permissionLabel} data-permission={permission}>{permissionLabel}</span></div><small role="status">{pushDetail}</small>
    {user&&pushAvailable&&permission==="default"&&<button type="button" disabled={disabled||permissionBusy} onClick={()=>void allow()}>{permissionBusy?"Aguardando sua resposta…":"Permitir notificações"}</button>}
    {pushNote&&<small role="alert">{pushNote}</small>}

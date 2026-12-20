@@ -84,7 +84,7 @@ check('carrinho multiplica valor unitario pela quantidade',cartView.includes('it
 check('API recalcula subtotal autoritativo',api.includes('canonicalItems.reduce((sum, item) => sum + item.price * item.quantity, 0)')&&api.includes('PRICE_CHANGED'));
 check('API revalida adicional recebido',api.includes('addonPolicy(product)')&&api.includes('ADDON_UNAVAILABLE'));
 check('integracao preserva extras e composicao do combo sem inventar escopo por unidade',event.includes('selectedAddons: { id: string; name: string; price: number }[]')&&event.includes('components=legacyBeverageComponents'));
-check('carrinho comunica escopo de extras ao consumidor',cartView.includes('extras cobrados por porção (1 unidade = 1 porção)'));
+check('carrinho comunica escopo de extras ao consumidor',cartView.includes('Extras cobrados por porção (1 unidade = 1 porção)'));
 const shellCss=read('src/components/layout/AppShell.module.css');
 const navCss=read('src/components/layout/MobileBottomNav.module.css');
 const modalCss=read('src/components/ui/ModalBase.module.css');

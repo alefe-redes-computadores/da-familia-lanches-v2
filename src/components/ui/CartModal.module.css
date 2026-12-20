@@ -218,3 +218,7 @@
 /* CX06 — remover discreto em icone; alvo >=44px, nome acessivel via aria-label */
 .remove{width:44px;min-width:44px!important;min-height:44px!important;padding:0!important;border-color:transparent!important;background:transparent!important}
 .remove:hover,.remove:focus-visible{background:#fff1ee!important;border-color:#f2dfd9!important}
+
+.itemInfo .comboInside{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:12px;line-height:1.3}
+.itemInfo .comboInside b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7a6a3a;margin-right:2px}
+.itemInfo .comboInside span{padding:3px 8px;border-radius:999px;background:#f4ecd2;color:#4b3f1d;font-weight:700}

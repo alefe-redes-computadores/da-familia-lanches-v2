@@ -411,3 +411,8 @@
 .wrap.wrap .listCard .toolsRow .searchBox{grid-column:1}.wrap.wrap .listCard .toolsRow .reload{grid-column:2;margin:0!important}
 .wrap.wrap .editorBody .grid{align-items:end!important}
 .wrap.wrap .listCard .toolsRow .searchBox{grid-column:1!important;grid-row:1!important;width:100%!important}.wrap.wrap .listCard .toolsRow .reload{grid-column:2!important;grid-row:1!important}
+
+/* Filtros em uma unica linha rolavel (sem quebrar em 3+2). */
+.wrap.wrap .statusFilters{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;padding-bottom:2px!important}
+.wrap.wrap .statusFilters::-webkit-scrollbar{display:none}
+.wrap.wrap .statusFilters button{flex:0 0 auto!important;white-space:nowrap}

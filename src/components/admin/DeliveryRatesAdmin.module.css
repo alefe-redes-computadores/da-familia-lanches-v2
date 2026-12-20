@@ -976,3 +976,11 @@ details[open]>.foldSummary{margin-bottom:8px}
 .card>button.save:disabled{opacity:.6}
 .card .add{border-radius:18px!important;background:#101820!important;border:1px solid rgba(148,163,184,.14)!important}
 .card .addFields input{min-height:48px;border-radius:14px!important;background:#0b1117!important}
+
+/* Acabamento: cartoes de resumo compactos e titulo de "Adicionar taxa" alinhado com o icone. */
+.card .topGrid{align-items:stretch;gap:10px}
+.card .health{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:14px 16px}
+.card .health strong{font-size:30px;line-height:1.1}
+.card .fallback{padding:14px 16px}
+.card .foldSummary strong{display:flex;align-items:center;gap:8px;font-size:17px}
+.card .foldSummary span{display:block;margin-bottom:2px}

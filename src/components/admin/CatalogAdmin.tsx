@@ -28,7 +28,7 @@ import { CatalogBulkOperations } from "./CatalogBulkOperations";
 import { CatalogThumbBackfill } from "./CatalogThumbBackfill";
 import { CatalogLaunchCenter } from "./CatalogLaunchCenter";
 import { productPublicSection, productPublicSlug } from "@/lib/productRoutes";
-import { validateBundleItems } from "@/lib/catalogComposition";
+import { displayComposition, validateBundleItems } from "@/lib/catalogComposition";
 import { addonPolicy, addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { productGroupConfiguration, type AddonChoiceGroup } from "@/lib/catalogModifierGroups";
 import { AddonGroupsEditor } from "./AddonGroupsEditor";
@@ -752,7 +752,7 @@ export function CatalogAdmin() {
         <button type="button" data-active={reviewFilter === "all"} aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>Todos</button>
         <button type="button" data-active={reviewFilter === "photo"} aria-pressed={reviewFilter === "photo"} onClick={() => { setReviewFilter("photo"); setOpenAllGroups(true); }}>Sem foto <b>{missingPhotos}</b></button>
         <button type="button" data-active={reviewFilter === "description"} aria-pressed={reviewFilter === "description"} onClick={() => { setReviewFilter("description"); setOpenAllGroups(true); }}>Sem descrição <b>{missingDescriptions}</b></button>
-        <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Composição a revisar <b>{productsWithBundleIssues.size}</b></button>
+        <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Combos a conferir <b>{productsWithBundleIssues.size}</b></button>
         <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
       </div>
       <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
@@ -789,6 +789,7 @@ export function CatalogAdmin() {
                 <span className={styles.ad04Thumb}><CatalogThumb product={product} alt="" sizes="68px" quality={72} /></span>
                 <span className={styles.ad04Text}>
                   <strong>{product.name}</strong>
+                  {Boolean(product.bundleItems?.length) && <span className={styles.ad04Inside}>{displayComposition(product, products).map((part) => `${part.quantity}× ${part.product?.name || part.label}${part.key.startsWith("name-") ? " (falta vincular)" : ""}`).join(" · ")}</span>}
                   <span className={styles.ad04Price}>{hasOld && <s aria-label="Preço anterior">{money(product.oldPrice as number)}</s>}<b>{money(product.price)}</b>{hasOld && <em>-{Math.round((((product.oldPrice as number) - product.price) / (product.oldPrice as number)) * 100)}%</em>}</span>
                   <span className={styles.ad04State} data-active={Boolean(product.disponivel)}>{product.disponivel ? "Disponível" : "Pausado"}</span>
                   {(product.isSuggestion || product.promoPlacement === "home_showcase") && <span className={styles.ad04Tags}>{product.isSuggestion && <i>Sugestão da casa</i>}{(product.promoPlacement === "home_showcase" || (product.promoPlacement == null && product.isSuggestion && hasOld)) && <i>Ofertas da Família</i>}</span>}
@@ -866,8 +867,6 @@ export function CatalogAdmin() {
       <div className={styles.r93LaunchActions}>
         <button type="button" onClick={() => {setView("produtos");setSearch("");setAvailabilityFilter("paused");setCategoryFilter("all");}}>Pausados: {pausedProducts}</button>
         <button type="button" onClick={() => {setView("produtos");setSearch("");setAvailabilityFilter("active");setCategoryFilter("all");}}>Ativos: {activeProducts}</button>
-        <button type="button" onClick={() => {setView("adicionais");}}>Adicionais: {allAddons.length}</button>
-        <button type="button" onClick={() => {setView("categorias");}}>Categorias: {categories.length}</button>
       </div>
     </section>
     <section className={styles.metrics}>
@@ -880,19 +879,16 @@ export function CatalogAdmin() {
 
     {/* DFL-R89-ADMIN-MACRO: atalhos sempre visiveis antes dos paineis de auditoria. */}
     <nav className={styles.r89CommandBar} aria-label="Ações rápidas do catálogo">
-      <div className={styles.r89CommandIntro}><strong>Atalhos de operação</strong><small>Ir direto ao trabalho, sem percorrer relatórios.</small></div>
+      <div className={styles.r89CommandIntro}><strong>Ações rápidas</strong><small>Ir direto ao trabalho.</small></div>
       <div className={styles.r89CommandActions}>
-        <button type="button" onClick={() => jumpToCatalog("produtos")}>Produtos <b>{products.length}</b></button>
         <button type="button" onClick={() => jumpToCatalog("produtos", "paused")}>Pausados <b>{pausedProducts}</b></button>
         <button type="button" onClick={openCreateProduct}>+ Novo produto</button>
-        <button type="button" onClick={() => jumpToCatalog("adicionais")}>Adicionais</button>
-        <button type="button" onClick={() => jumpToCatalog("categorias")}>Categorias</button>
       </div>
     </nav>
     {/* DFL-R90-COMBO-AUDIT: alertas locais de vinculos; nenhuma correcao automatica. */}
     {bundleAudit.length > 0 && <section className={styles.r90BundleAudit} aria-label="Revisão dos vínculos dos combos">
       <div className={styles.r90BundleAuditHeader}>
-        <div><strong>Conferir composição dos combos</strong><small>{productsWithBundleIssues.size} produto(s) com {bundleAudit.length} ponto(s) para revisar. Avisos não alteram o cardápio.</small></div>
+        <div><strong>Combos para conferir</strong><small>{productsWithBundleIssues.size === 1 ? "1 combo precisa" : `${productsWithBundleIssues.size} combos precisam`} de uma olhada ({bundleAudit.length === 1 ? "1 ponto" : `${bundleAudit.length} pontos`}). Nada muda no cardápio até você salvar.</small></div>
         <button type="button" onClick={() => { jumpToCatalog("produtos"); setReviewFilter("bundle"); setOpenAllGroups(true); }}>Ver todos</button>
       </div>
       <div className={styles.r90BundleAuditList}>
@@ -929,7 +925,7 @@ export function CatalogAdmin() {
       <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "NOVA CATEGORIA" : "EDITAR CATEGORIA"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
     </div>}
 
-    {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de alterar os produtos, o servidor cria um backup bruto e restaurável.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
+    {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de mudar os produtos, o sistema guarda uma cópia para você poder desfazer.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
 
     {restoreConfirm && catalogBackupId && <div className={styles.overlay} onMouseDown={(event)=>{if(event.target===event.currentTarget&&busy!=="restore-backup")setRestoreConfirm(false);}}>
       <section className={styles.smallEditor}>
@@ -1038,7 +1034,7 @@ export function CatalogAdmin() {
                 {value:"",label:"Sem upsell"},...products.filter(candidate=>candidate.id!==productDraft.id&&candidate.disponivel!==false).map(candidate=>({value:candidate.id,label:`${candidate.name} · ${money(candidate.price)}`}))
               ]}/></div>
               <label>Preço especial<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" disabled={!productDraft.upsellProductId} value={productDraft.upsellUnitPrice} aria-label="Preço especial do upsell" onChange={(e)=>setProductDraft({...productDraft,upsellUnitPrice:moneyTyping(e.target.value)})} onBlur={(e)=>setProductDraft({...productDraft,upsellUnitPrice:moneyDraft(e.target.value)})} placeholder="0,00" /></div></label>
-            </div><p className={styles.promoHint}>Nunca calculado dividindo o combo. A API revalida a oferta no fechamento.</p>
+            </div><p className={styles.promoHint}>O preço especial nunca é calculado dividindo o combo e é conferido de novo ao fechar o pedido.</p>
           </div>}
           <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="venda">
             <div className={styles.commercialHead}><div><span>PREÇO & PROMOÇÃO</span><strong>Venda do produto</strong></div>{promoMetrics(productDraft.price, productDraft.oldPrice) ? <b>OFERTA ATIVA</b> : <small>Preço anterior é opcional</small>}</div>
@@ -1049,7 +1045,7 @@ export function CatalogAdmin() {
             {(() => { const promo=promoMetrics(productDraft.price,productDraft.oldPrice); return promo ? <div className={styles.promoPreview}><div><span>CLIENTE ECONOMIZA</span><strong>{money(promo.saving)}</strong></div><b>-{promo.percent}%</b><small>De {money(promo.oldPrice)} por {money(promo.price)}</small></div> : <p className={styles.promoHint}>Informe um preço anterior maior que o atual para ativar a apresentação promocional no cardápio.</p>; })()}
           </div>
 
-            {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Imagem / caminho<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Você também pode informar um caminho ou URL de imagem.</small></label>}
+            {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
         <div className={styles.switches} data-editor-step="venda">
