@@ -167,3 +167,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root .hero p{display:none}
 .root .liveCard{padding:14px 16px}
 .root .liveCard strong{font-size:22px}
+
+/* Campanha encerrada: aviso claro e nenhum botão amarelo de destaque. */
+.endedHint{margin:0 0 10px;padding:10px 12px;border:1px solid rgba(255,201,40,.28);border-radius:12px;background:rgba(255,201,40,.07);color:#e9d9a4;font-size:13px;line-height:1.45}
+.statusChoices[data-ended="true"] button[data-active="true"]{background:#1b2430;border-color:rgba(148,163,184,.35);color:#cfd6de}

@@ -229,6 +229,8 @@ jobs:
         run: node scripts/test-site-selo-e-aviso-compactos.cjs
       - name: Bot - negrito e Pix antecipado
         run: node scripts/test-bot-mensagens-negrito-pix-antecipado.cjs
+      - name: Painel - sem estouro e ferramentas enxutas
+        run: node scripts/test-admin-painel-sem-estouro-e-ferramentas.cjs
       - name: Checkout - permissao de notificacao
         run: node scripts/test-site-checkout-push-permissao.cjs
       - name: Checkout - titulo na retirada
