@@ -12,6 +12,8 @@ export type ShopStatus = {
   isOpen: boolean;
   /** False until the server has supplied the effective schedule. */
   confirmed?: boolean;
+  /** Explicit public configuration exists, separate from legacy fallback. */
+  publicFactsConfirmed?:boolean;
   message: string;
   nextOpenLabel?: string;
   nextCloseLabel?: string;
@@ -25,6 +27,7 @@ type StoreSnapshot = {
   at: number;
   settings: StoreSettings;
   verified?:boolean;
+  published?:boolean;
 };
 
 const CACHE_TTL = 20_000;
@@ -53,7 +56,7 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
       const settings = snapshot.exists()
         ? normalizeStoreSettings(snapshot.data())
         : DEFAULT_STORE_SETTINGS;
-      const next = { at: Date.now(), settings, verified:true };
+      const next = { at: Date.now(), settings, verified:true, published:snapshot.exists() };
       cache = next;
       return next;
     })
@@ -77,8 +80,8 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
 }
 
 export async function getEffectiveShopStatus(): Promise<ShopStatus> {
-  const { settings,verified } = await readStoreSettings(false);
-  return {...evaluateStoreStatus(settings),confirmed:verified===true,...(verified?{operationalNotice:settings.operationalNotice??null,publicSchedule:{timezone:settings.timezone,schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
+  const { settings,verified,published } = await readStoreSettings(false);
+  return {...evaluateStoreStatus(settings),confirmed:verified===true,publicFactsConfirmed:verified===true&&published===true,...(verified?{operationalNotice:settings.operationalNotice??null,publicSchedule:{timezone:settings.timezone,schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
 }
 
 /**

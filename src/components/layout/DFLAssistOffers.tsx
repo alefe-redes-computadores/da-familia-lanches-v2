@@ -3,6 +3,8 @@ import { DflButton } from "@/components/ui/DflButton";
 import { useMemo, useRef, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
+import { useShopStatus } from "@/hooks/useShopStatus";
+import { resolveBusinessHelp } from "@/lib/one/businessHelp";
 import { useCatalog } from "@/hooks/useCatalog";
 import type { Product } from "@/data/products";
 import { extractDFLIntent, prepareDFLRecommendationCatalog, recommendDFLProducts } from "@/lib/dflAssistRecommendations";
@@ -17,6 +19,7 @@ const currency = (value: number) => value.toLocaleString("pt-BR", {style:"curren
 export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: Props) {
   // DFL-R64-DIRECT-PRODUCT: nunca cria pedido ou muda precos.
   const { products, loading, error, source } = useCatalog();
+  const shopStatus=useShopStatus();
   const [people, setPeople] = useState(2);
   const [query, setQuery] = useState("");
   const queryRef=useRef<HTMLInputElement>(null);
@@ -32,7 +35,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   const formatBudget = (cents: string) => cents ? currency(Number(cents) / 100) : "";
   const validBudget = budget === undefined || (Number.isFinite(budget) && budget >= 0);
   const intent = useMemo(() => extractDFLIntent(query), [query]);
-  const help = useMemo(()=>resolveDFLAssistHelp(query),[query]);
+  const help = useMemo(()=>resolveDFLAssistHelp(query)??resolveBusinessHelp(query,shopStatus),[query,shopStatus]);
   const catalogReady = !loading && !error && source === "hybrid";
   const recommendationCatalog=useMemo(()=>prepareDFLRecommendationCatalog(products),[products]);
   const offers = useMemo(() => !help && catalogReady && validBudget
@@ -83,7 +86,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
       {query&&<DflButton variant="icon" surface="light" className={styles.offerQueryClear} aria-label="Limpar texto da busca" onClick={()=>{setQuery("");setShowAllOffers(false);editQuery();}}><X size={18} aria-hidden="true"/></DflButton>}</div>
       {!help&&<DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</DflButton>}
     </div>
-    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda com meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
+    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
       <button type="button" aria-pressed={query === "frango"} onClick={()=>quickQuery("frango")}>Frango</button>
       <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>quickQuery("sem bacon")}>Sem bacon</button>
