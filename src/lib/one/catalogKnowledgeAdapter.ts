@@ -95,3 +95,44 @@ export function catalogRelationLabel(hit:CatalogKnowledgeHit):{title:string;deta
     case 'similar':return {title:'Opção semelhante',detail:'Confira a composição antes de escolher.'}
   }
 }
+
+/** Builds an actual feasible selection with the requested add-on using the
+ * canonical configuration and final inspectProductSelections callback.
+ * Conservative: quantity-repeat mode is not assumed. No unavailable option or
+ * impossible mandatory group is promoted by a search result.
+ */
+export function eligibleAddonsWithWitness<A extends SnapshotAddon>(
+  available:readonly A[],
+  policy:{valid:boolean;min:number;max:number;groups:readonly {min:number;max:number;addonIds:readonly string[]}[]},
+  validate:(ids:readonly string[])=>boolean
+):A[]{
+  if(!policy.valid||!Number.isInteger(policy.min)||!Number.isInteger(policy.max)||policy.min<0||policy.max<1||policy.max>20||policy.min>policy.max)return []
+  const ids=new Set<string>(),duplicates=new Set<string>()
+  for(const a of available){if(ids.has(a.id))duplicates.add(a.id);ids.add(a.id)}
+  const groupOf=new Map<string,number>()
+  for(const [i,g] of policy.groups.entries()){
+    if(!Number.isInteger(g.min)||!Number.isInteger(g.max)||g.min<0||g.max<1||g.min>g.max||g.max>g.addonIds.length)return []
+    for(const id of g.addonIds){if(groupOf.has(id))return [];groupOf.set(id,i)}
+  }
+  const items=available.filter(a=>a.id&&!duplicates.has(a.id)&&a.disponivel!==false&&Number.isFinite(a.price)&&a.price>=0&&
+      (!policy.groups.length||groupOf.has(a.id)))
+  return items.filter(target=>{
+    const selected=[target.id]
+    const count=(g:number)=>selected.filter(id=>groupOf.get(id)===g).length
+    const add=(id:string)=>{
+      if(selected.length>=policy.max||selected.includes(id))return false
+      const g=groupOf.get(id)
+      if(g!==undefined&&count(g)>=policy.groups[g].max)return false
+      selected.push(id);return true
+    }
+    for(let i=0;i<policy.groups.length;i++){
+      for(const a of items){
+        if(count(i)>=policy.groups[i].min)break
+        if(groupOf.get(a.id)===i)add(a.id)
+      }
+      if(count(i)<policy.groups[i].min)return false
+    }
+    for(const a of items){if(selected.length>=policy.min)break;add(a.id)}
+    return selected.length>=policy.min&&validate(selected)
+  })
+}
