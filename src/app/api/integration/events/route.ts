@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     if(event.event_type==="delivery.contact_correction_requested"){
       const result=await consumeContactCorrection(event);
       finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
-      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store"}});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
     }
     const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload) ? event.payload as Record<string, unknown> : {};
     if (event.source_system === "dfl_entregas" && event.entity_type === "delivery" && payload.analyticsNativeDelivery === true) {
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
     return NextResponse.json(
       { ok: true, accepted: true, ...result },
-      { status: result.already_processed ? 200 : 201,headers:{"x-dfl-trace-id":trace.id} },
+      { status: result.already_processed ? 200 : 201,headers:{"x-dfl-trace-id":trace.id,"x-dfl-event-id":event.event_id,"cache-control":"private, no-store"} },
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

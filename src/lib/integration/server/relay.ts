@@ -88,18 +88,20 @@ async function sendEvent(targetUrl: string, signingSecret: string, event: Integr
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(await responseFailure(response));
+    const ack=await response.json().catch(()=>null);
     if(event.event_type==="order.payment_confirmed"&&event.payload?.cashToPixV1===true){
-      const ack=await response.json().catch(()=>null);
       if(ack?.ok!==true||ack?.accepted!==true||ack?.cash_to_pix_confirmed!==true||typeof ack?.already_processed!=="boolean"||
          response.headers.get("x-dfl-event-id")!==event.event_id)
         throw new Error("FIN01_CASH_PIX_ACK_UNCONFIRMED");
     }
     if(event.event_type==="order.contact_corrected"){
-      const ack=await response.json().catch(()=>null);
       if(ack?.ok!==true||ack?.accepted!==true||ack?.contact_revision!==event.causation_id||
          response.headers.get("x-dfl-event-id")!==event.event_id)
         throw new Error("Espelho de contato sem recibo autenticado compatível.");
     }
+    if(ack?.ok!==true || ack?.accepted!==true || typeof ack?.already_processed!=="boolean" ||
+       response.headers.get("x-dfl-event-id")!==event.event_id)
+      throw new Error("ONE_TRANSPORT_ACK_UNCONFIRMED");
     return response.status;
   } finally {
     clearTimeout(timer);
