@@ -13,7 +13,7 @@ const fixtures={
 "@/store/cart.store":'const s={items:[]};export const useCartStore=fn=>fn(s);',
 "@/components/updates/AndroidUpdateNotice":'export const AndroidUpdateNotice=()=>null;',
 "@/lib/orderScheduling":'export const getOrderScheduleSlots=async()=>[{disabled:false}];',
-"@/hooks/useCatalog":'const products=Array.from({length:9},(_,i)=>({id:"p"+i,name:i===8?"Trem especial":"Combo teste "+(i+1),description:"Lanche para teste",category:i===8?"tradicionais":"promocoes",price:20+i,oldPrice:40+i,promoPlacement:i<6?"home_showcase":"catalog",disponivel:true,image:"/img/bitela.webp"}));export const useCatalog=()=>({products,source:"hybrid",loading:false,error:null,reload:async()=>{}});',
+"@/hooks/useCatalog":'import {buildCatalogKnowledgeIndex} from "@/lib/one/catalogKnowledge";const products=Array.from({length:9},(_,i)=>({id:"p"+i,name:i===8?"Trem especial":"Combo teste "+(i+1),description:"Lanche para teste",category:i===8?"tradicionais":"promocoes",price:20+i,oldPrice:40+i,promoPlacement:i<6?"home_showcase":"catalog",disponivel:true,image:"/img/bitela.webp"}));const relationIndex=buildCatalogKnowledgeIndex([{id:"p8",name:"Trem especial",category:"tradicionais lanche lanches",available:true,revision:"fixture",compositionComplete:false,relations:[{id:"ovo",label:"Ovo",kind:"contains",sourceId:"p8",revision:"fixture"}]}]);export const useCatalog=()=>({products,relationIndex,source:"hybrid",loading:false,error:null,reload:async()=>{}});',
 "@/hooks/useCatalogCategories":'const activeCategories=[{id:"promocoes",label:"Promoções",active:true},{id:"tradicionais",label:"Tradicionais",active:true}];export const useCatalogCategories=()=>({activeCategories});',
 "@/lib/catalog":'export const compareCatalogProducts=(a,b)=>a.price-b.price;',
 "@/components/ui/ActiveOrderBanner":'export const ActiveOrderBanner=()=>null;',
@@ -62,6 +62,18 @@ const fixtures={
  await page.locator('#dfl-search-preview').getByRole('button',{name:/Trem especial/}).click();
  assert.equal(await page.evaluate(()=>globalThis.opened?.product?.id),'p8');
  assert.equal(await mainSearch.inputValue(),'Trem');
+ // ONE C08: explicit relation query in existing Home, both preview and full result.
+ await mainSearch.click();await mainSearch.fill('lanche com ovo');
+ const relationPreview=page.locator('#dfl-search-preview');
+ await relationPreview.getByRole('button',{name:/Trem especial/}).waitFor();
+ await relationPreview.getByText('Já faz parte',{exact:true}).waitFor();
+ await mainSearch.press('Enter');
+ await page.locator('article').filter({hasText:'Trem especial'}).getByText('Já faz parte',{exact:true}).waitFor();
+ await page.screenshot({path:'platform-browser-evidence/one-c08-relation-'+width+'.png'});
+ await mainSearch.click();await mainSearch.fill('lanche sem ovo');await mainSearch.press('Enter');
+ await page.getByText('Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.',{exact:true}).waitFor();
+ assert.equal(await page.locator('article').filter({hasText:'Trem especial'}).count(),0);
+ assert.equal(await page.getByLabel('Buscas alternativas do cardápio').count(),0);
  await mainSearch.fill('');await mainSearch.blur();
  await rail.waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

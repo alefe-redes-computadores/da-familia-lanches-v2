@@ -8,6 +8,7 @@ on:
       - 'src/hooks/useCatalog.ts'
       - 'src/app/page.tsx'
       - 'src/app/page.module.css'
+      - 'scripts/test-customer-experience-browser.cjs'
       - 'scripts/one-*.test.mjs'
       - '.github/workflows/one-isolated-contracts.yml'
 permissions:
@@ -30,3 +31,24 @@ jobs:
 
       - name: Repository typecheck
         run: node ./node_modules/typescript/bin/tsc --noEmit
+
+  customer-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Existing customer browser lab with ONE relation scenarios
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dfl-platform-browser" --no-save --package-lock=false playwright@1.51.1 esbuild@0.25.12
+          "$RUNNER_TEMP/dfl-platform-browser/node_modules/.bin/playwright" install --with-deps chromium
+          node scripts/test-customer-experience-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: one-customer-browser-evidence
+          path: platform-browser-evidence/
+          if-no-files-found: warn
