@@ -32,6 +32,8 @@ import { CustomerExperiencePrompt } from "@/components/home/CustomerExperiencePr
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 
 import { CATALOG_SEARCH_EVENT, rankCatalogProducts } from "@/lib/catalogSearch";
+import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
+import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
 import { clearSavedProductIds, readSavedProductIds } from "@/lib/savedProductIds";
@@ -72,7 +74,7 @@ export default function Home() {
   const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
-  const { products, source: catalogSource, loading: catalogLoading, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog } = useCatalog();
+  const { products, source: catalogSource, loading: catalogLoading, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:true});
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
   const [search, setSearch] = useState("");
@@ -189,6 +191,10 @@ export default function Home() {
 
   // R30: categorias visiveis indexadas uma unica vez por atualizacao.
   const visibleCategoryIds = useMemo(() => new Set(categories.map((category) => category.id)), [categories]);
+  const relationQuery=isCatalogRelationQuery(deferredSearch);
+  const liveRelationQuery=isCatalogRelationQuery(search);
+  const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
+  const liveRelationHits=useMemo(()=>liveRelationQuery?new Map(searchCatalogRelations(relationIndex??[],search).map(h=>[h.id,h])):new Map(),[relationIndex,liveRelationQuery,search]);
   const filtered = useMemo(() => {
     const term = normalize(deferredSearch);
     const visibleCategories = visibleCategoryIds;
@@ -199,15 +205,17 @@ export default function Home() {
       // O filtro por categoria só limita a navegação sem uma busca ativa.
       return Boolean(term) || activeCategory === "todos" || product.category === activeCategory;
     });
+    if(relationQuery){const byId=new Map(base.map(p=>[p.id,p]));return Array.from(relationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     return term ? rankCatalogProducts(base, term) : base;
-  }, [activeCategory, visibleCategoryIds, products, deferredSearch]);
+  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits]);
 
   // R62: sugestoes derivadas somente do catalogo local ja carregado.
   const liveSearchMatches = useMemo(() => {
     if (search.trim().length < 2) return [];
     const eligible = products.filter(product => product.disponivel !== false && visibleCategoryIds.has(product.category));
+    if(liveRelationQuery){const byId=new Map(eligible.map(p=>[p.id,p]));return Array.from(liveRelationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     return rankCatalogProducts(eligible, search);
-  }, [products, visibleCategoryIds, search]);
+  }, [products, visibleCategoryIds, search,liveRelationQuery,liveRelationHits]);
   const submitCatalogSearch = (selected?: string) => {
     const term = (selected ?? search).trim();
     if (!term) return;
@@ -233,10 +241,10 @@ export default function Home() {
 
   // R33: alternativas reais somente quando a busca nao retornou produtos.
   const catalogRecovery = useMemo(() => {
-    if (catalogLoading || filtered.length || !deferredSearch.trim() || search.trim() !== deferredSearch.trim()) return [];
+    if (relationQuery || catalogLoading || filtered.length || !deferredSearch.trim() || search.trim() !== deferredSearch.trim()) return [];
     const available = products.filter(candidate => candidate.disponivel !== false && visibleCategoryIds.has(candidate.category));
     return suggestCatalogQueries(available, deferredSearch, 4);
-  }, [catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch, search]);
+  }, [catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch, search,relationQuery]);
 
   useEffect(() => {
     const onSearch = (event: Event) => {
@@ -337,9 +345,9 @@ export default function Home() {
       if (current) current.push(product);
       else groups.set(product.category, [product]);
     }
-    for (const group of groups.values()) group.sort(compareCatalogProducts);
+    if(!relationQuery)for (const group of groups.values()) group.sort(compareCatalogProducts);
     return groups;
-  }, [activeCategory, filtered, showcaseProducts, search]);
+  }, [activeCategory, filtered, showcaseProducts, search,relationQuery]);
 
   // R29: favoritos e recentes consultam indice local em O(1), sem novas consultas.
   const productById = useMemo(() => new Map(products.map(product => [product.id, product])), [products]);
@@ -404,10 +412,10 @@ export default function Home() {
               </div>
               {liveSearchMatches.slice(0, 4).map(product => (
                 <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => { setSearchSuggestionsOpen(false); searchInputRef.current?.blur(); openProduct(product); }}>
-                  <span>{product.name}</span><b>{money(product.price)}</b>
+                  <span>{product.name}{liveRelationHits.has(product.id)&&<small className={styles.relationPreview}>{catalogRelationLabel(liveRelationHits.get(product.id)!).title}</small>}</span><b>{money(product.price)}</b>
                 </button>
               ))}
-              {!catalogLoading && liveSearchMatches.length === 0 && <p className={styles.searchPreviewEmpty}>Não encontrei esse nome. Veja outras opções na busca.</p>}
+              {!catalogLoading && liveSearchMatches.length === 0 && <p className={styles.searchPreviewEmpty}>{liveRelationQuery?"Não consegui confirmar essa composição. Confira as opções com a equipe.":"Não encontrei esse nome. Veja outras opções na busca."}</p>}
               <button className={styles.searchPreviewAll} type="button" onClick={() => submitCatalogSearch()}>
                 Ver resultados da pesquisa <span aria-hidden="true">↓</span>
               </button>
@@ -546,6 +554,7 @@ export default function Home() {
                       </div>
                       <div className={styles.cardBody}>
                         <h3 data-dfl-theme-text="true">{product.name}</h3>
+                        {relationHits.has(product.id)&&<div className={styles.relationEvidence}><strong>{catalogRelationLabel(relationHits.get(product.id)!).title}</strong><span>{catalogRelationLabel(relationHits.get(product.id)!).detail}</span></div>}
                         {variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}<p className={styles.cardDescription} data-dfl-theme-muted="true">{product.description}</p>
 
                         <div className={styles.cardFooter}>
@@ -568,12 +577,12 @@ export default function Home() {
         {!catalogLoading && filtered.length === 0 && (
           <div className={styles.empty}>
             <strong>Nenhum item encontrado.</strong>
-            <span>{search.trim() ? "Tente outro nome, confira a escrita ou procure uma sugestão." : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            <span>{relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? "Tente outro nome, confira a escrita ou procure uma sugestão." : "Tente outra categoria ou volte ao cardápio completo."}</span>
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Produtos parecidos no cardápio. Toque para procurar:</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>
             </div>}
-            {Boolean(search.trim()) && <div className={styles.emptyRecovery}>
+            {Boolean(search.trim()) && !relationQuery && <div className={styles.emptyRecovery}>
               <button type="button" onClick={() => { setSearch("combo"); setActiveCategory("todos"); }}>Buscar combos</button>
               <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Usar DFL Assist</button>
             </div>}

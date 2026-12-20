@@ -570,3 +570,8 @@
 .offersReserve{margin:4px 0 18px;border-radius:23px;background:#19191b;min-height:360px}
 @media(min-width:480px) and (max-width:699px){.offersReserve{min-height:400px}}
 @media(max-width:479px){.offersReserve{min-height:450px}}
+
+/* ONE: evidência breve de composição apenas durante pesquisa relacional. */
+.relationPreview{display:block;font-size:11px;line-height:1.35;font-weight:500;opacity:.85}
+.relationEvidence{display:flex;flex-direction:column;gap:2px;padding:6px 0;font-size:11px;line-height:1.35;color:var(--dfl-muted-on-light,#5f5a52);overflow-wrap:anywhere}
+.relationEvidence strong{font-size:12px;color:inherit}

@@ -31,6 +31,9 @@ export function buildCatalogKnowledgeIndex(input:readonly CatalogKnowledgeProduc
  * Negative result 'not-listed' means not listed in complete commercial composition,
  * NOT medically safe or a guarantee of absence. 'removable' requires explicit policy.
  */
+export function isCatalogRelationQuery(query:string):boolean {
+  return /^(?:(.+?) )?(com|sem) (.+)$/.test(normalize(query).slice(0,100))
+}
 export function searchCatalogRelations(index:readonly IndexedProduct[],query:string):CatalogKnowledgeHit[] {
   const q=normalize(query).slice(0,100)
   const m=/^(?:(.+?) )?(com|sem) (.+)$/.exec(q)
