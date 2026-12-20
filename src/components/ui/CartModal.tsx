@@ -26,6 +26,8 @@ import { haptic } from "@/lib/haptics";
 import { CartPromotionInsight } from "@/components/ui/CartPromotionInsight";
 import { selectSmartCartSuggestions } from "@/lib/smartCart";
 import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { readCheckoutDraft } from "@/lib/checkoutDraft";
+import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { availableAddonsForProduct } from "@/lib/catalog";
 import { validAddonSelection, addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
@@ -38,6 +40,10 @@ const money = (value: number) => value.toLocaleString("pt-BR", { style: "currenc
 export function CartModal() {
   const { closeModal, openModal, showCartToast } = useUIStore();
   const currentUser = useAuthStore((state) => state.currentUser);
+  const authLoading = useAuthStore(state=>state.loading);
+  const scope = authLoading ? null : currentUser?.uid ? `account:${currentUser.uid}` : "guest";
+  const [draftContext,setDraftContext]=useState<{scope:string;mode:"pickup"|"delivery";district:string}|null>(null);
+  useEffect(()=>{if(!scope)return;const draft=readCheckoutDraft(currentUser?.uid??null);setDraftContext(draft?{scope,mode:draft.deliveryMode,district:draft.bairro}:null);},[scope,currentUser?.uid]);
   const shopStatus=useShopStatus();
   useEffect(()=>{void refreshShopStatus();},[]);
   const [checkingOperation,setCheckingOperation]=useState(false);
@@ -115,9 +121,8 @@ export function CartModal() {
     return !review.valid ? [{name:item.name,hint:review.reason||addonPolicyHint(product)}] : [];
   }),[items,products,catalogIndex]);
   const total = getCartTotal();
-  const freeDeliveryTarget = commercial?.freeDeliveryEnabled ? commercial.globalMinimum : null;
-  const freeDeliveryMissing = freeDeliveryTarget === null ? 0 : Math.max(0, freeDeliveryTarget - total);
-  const freeDeliveryProgress = freeDeliveryTarget && freeDeliveryTarget > 0 ? Math.min(100, (total / freeDeliveryTarget) * 100) : 100;
+  const context=draftContext?.scope===scope?draftContext:null;
+  const benefit=projectDeliveryBenefit(commercial,total,{mode:shopStatus.mode==="platforms_pickup_only"||context?.mode==="pickup"?"pickup":"delivery",district:context?.district??"",quoteConfirmed:false,estimate:true});
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const catalogConfirmed=!catalogLoading&&!catalogError&&catalogSource==="hybrid";
   const productSavings=useMemo(()=>confirmedCartSavings(items,catalogIndex,catalogConfirmed&&!reconciliation),[items,catalogIndex,catalogConfirmed,reconciliation]);
@@ -243,7 +248,8 @@ export function CartModal() {
             <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={18} aria-hidden="true"/></button></div>
           </article>)}</div>
 
-          {shopStatus.mode!=="platforms_pickup_only" && freeDeliveryTarget !== null && <section className={styles.freeDeliveryProgress} data-earned={freeDeliveryMissing <= 0}><div className={styles.freeDeliveryCopy}><span>{freeDeliveryMissing <= 0 ? "META PARA ENTREGA GRÁTIS ALCANÇADA" : "CAMINHO PARA ENTREGA GRÁTIS"}</span><strong>{freeDeliveryMissing <= 0 ? "Você bateu a meta" : `Faltam ${money(freeDeliveryMissing)}`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{ width: `${freeDeliveryProgress}%` }} /></div><small>{freeDeliveryMissing <= 0 ? "Confira se o seu endereço tem direito à entrega grátis. O valor final é confirmado no endereço, na próxima etapa." : `Entrega grátis a partir de ${money(freeDeliveryTarget)} em produtos${suggestions.length > 0 ? " — veja as sugestões abaixo" : ""}. Vale só para entrega e é confirmada pelo bairro, na próxima etapa.`}</small></section>}
+          {benefit.state==="address_needed" && <section className={styles.freeDeliveryProgress}><div className={styles.freeDeliveryCopy}><span>BENEFÍCIO DE ENTREGA</span><strong>Depende do endereço</strong></div><small>Há regras diferentes por bairro. Confira o endereço na próxima etapa para saber se há entrega grátis.</small></section>}
+          {benefit.state==="estimate" && benefit.threshold!==null && benefit.missing!==null && <section className={styles.freeDeliveryProgress} data-earned={false}><div className={styles.freeDeliveryCopy}><span>ESTIMATIVA DE ENTREGA GRÁTIS</span><strong>{benefit.missing===0?"Meta estimada alcançada":`Faltam ${money(benefit.missing)} pela regra estimada`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{width:`${benefit.progress??0}%`}}/></div><small>{context?.district?"Considera o bairro do rascunho, sujeito à confirmação.":"Considera a regra geral, sem endereço confirmado."} O valor final será conferido na próxima etapa.</small></section>
           {catalogSource === "hybrid" && invalidSelections.length > 0 && <DflNotice tone="warning">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Seu carrinho foi preservado.</DflNotice>}{!reconciliation&&catalogConfirmed&&<CartPromotionInsight />}{productSavings > 0 && <div className={styles.savings}><span>Você economizou nos produtos</span><strong>{money(productSavings)}</strong></div>}<div className={styles.summary}><div><span>Subtotal</span><strong>{money(total)}</strong></div><small>{shopStatus.mode==="platforms_pickup_only"?"Retirada no balcão, sem taxa de entrega.":"Entrega, descontos e forma de pagamento são confirmados na próxima etapa."}</small><DflButton variant="primary" surface="light" className={styles.checkout} data-dfl-theme-primary="true" type="button" onClick={handleFinish} disabled={!comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0) || checkingOperation}>{reconciliation ? "Revise as mudanças acima" : checkingOperation ? "Conferindo funcionamento…" : shopStatus.mode==="platforms_pickup_only" ? "Continuar para retirada" : "Continuar para finalizar"}</DflButton><DflButton variant="danger" surface="light" className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</DflButton>{clearArmed && <DflButton variant="secondary" surface="light" className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</DflButton>}</div>
           {!currentUser && !loginIntentAlreadyShown ? <div className={styles.loginCard}><strong>Quer agilizar os próximos pedidos?</strong><p>Entrar com Google é opcional: salva seu histórico e seus dados entre dispositivos. Você também pode finalizar como convidado.</p><DflButton variant="primary" onClick={() => openModal("login", { returnTo: "cart" })}><GoogleMark/> Entrar com Google</DflButton><DflButton variant="secondary" surface="light" className={styles.guestContinue} onClick={() => {
             // DFL-R100-FINAL-POLISH: dispensar convite sem bloquear pedido de convidado.

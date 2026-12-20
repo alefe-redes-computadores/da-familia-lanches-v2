@@ -40,7 +40,8 @@ import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
 import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
 import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt} from "@/lib/checkoutAttemptFence";
-import { freeDeliveryThreshold, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
 import { buildOrderWhatsAppMessage } from "@/lib/orderWhatsApp";
 import { haptic } from "@/lib/haptics";
@@ -224,11 +225,13 @@ function CheckoutScoped() {
 
   const subtotal = getCartTotal();
   const isPickup = deliveryMode === "pickup";
-  const freeThreshold = commercialSettings ? freeDeliveryThreshold(commercialSettings, bairro) : null;
-  const freightConfirmed=isPickup||Boolean(commercialSettings&&confirmedFeeDistrict&&confirmedFeeDistrict===normalizeDistrict(bairro));
-  const hasFreeDelivery = !isPickup && freeThreshold !== null && subtotal >= freeThreshold;
-  const missingForFreeDelivery = freeThreshold === null ? 0 : Math.max(0, freeThreshold - subtotal);
-  const finalFee = isPickup || hasFreeDelivery ? 0 : deliveryFee;
+  const quoteConfirmed=Boolean(commercialSettings&&confirmedFeeDistrict&&confirmedFeeDistrict===normalizeDistrict(bairro));
+  const benefit=projectDeliveryBenefit(commercialSettings,subtotal,{mode:deliveryMode,district:bairro,quoteConfirmed,referenceFee:deliveryFee});
+  const freeThreshold=benefit.threshold;
+  const freightConfirmed=isPickup||benefit.fee!==null;
+  const hasFreeDelivery=benefit.state==="threshold";
+  const missingForFreeDelivery=benefit.missing??0;
+  const finalFee=benefit.fee??deliveryFee;
   const linkedDiscount = linked.reward ? rewardDiscount(linked.reward, subtotal) : 0;
   const manualOwnerValid = (!manualAppliedRewardId || manualRewardOwnerRef.current === currentUser?.uid)&&couponEvidenceMatches(manualEvidence,currentUser?.uid??"",subtotal);
   const manualReviewNeeded=Boolean(manualAppliedCouponCode&&!manualOwnerValid&&!linked.reward);
@@ -1458,7 +1461,7 @@ function CheckoutScoped() {
                    <div className={styles.addressFormActions}><button className={styles.cepToggle} type="button" aria-expanded={cepExpanded} onClick={()=>{setCepExpanded(v=>!v);setManualMode(true);}}>{cepExpanded?"Ocultar busca pelo CEP":"Prefiro buscar pelo CEP (opcional)"}</button>{savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}</div>
                 </div>}
               </section>
-              {freightConfirmed && !isPickup && freeThreshold !== null && !hasFreeDelivery && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{freightConfirmed && hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
+              {benefit.state==="paid" && freeThreshold !== null && benefit.missing!==null && benefit.missing>0 && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{benefit.state==="pending" && bairro.trim() && <div className={styles.freightProgress} role="status">Taxa e benefícios de entrega a confirmar para este endereço.</div>}{benefit.state==="rate_zero" && <div className={styles.successHint}>Entrega sem taxa para este endereço conforme a cotação atual.</div>}{freightConfirmed && hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
             </> : <div className={styles.pickupCard}><strong>Retirada no balcão</strong><span>Sem taxa de entrega. O pedido ficará identificado pelo seu nome e referência.</span></div>}
             {!maintenance&&(shopClosed || wantsSchedule) && (
               <section ref={scheduleSectionRef} className={styles.scheduleCard}>

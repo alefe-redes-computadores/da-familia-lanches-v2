@@ -1,5 +1,6 @@
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { deliveryBenefitThreshold, normalizeBenefitDistrict } from "@/lib/one/deliveryBenefit";
 
 export type CommercialSettings = {
   freeDeliveryEnabled: boolean;
@@ -13,8 +14,7 @@ export const DEFAULT_COMMERCIAL_SETTINGS: CommercialSettings = {
   neighborhoodMinimum: 0,
   freeNeighborhoods: [],
 };
-export const normalizeCommercialText = (value: unknown) =>
-  String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+export const normalizeCommercialText = normalizeBenefitDistrict;
 const safeMoney = (value: unknown, fallback: number) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
@@ -61,8 +61,5 @@ export function invalidateCommercialSettingsCache() {
   commercialCache = null;
 }
 export function freeDeliveryThreshold(settings: CommercialSettings, district: string) {
-  if (!settings.freeDeliveryEnabled) return null;
-  const key = normalizeCommercialText(district);
-  const special = Boolean(key) && settings.freeNeighborhoods.some((name) => normalizeCommercialText(name) === key);
-  return special ? settings.neighborhoodMinimum : settings.globalMinimum;
+  return deliveryBenefitThreshold(settings,district);
 }
