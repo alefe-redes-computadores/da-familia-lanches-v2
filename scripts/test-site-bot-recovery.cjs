@@ -16,6 +16,12 @@ assert.deepEqual(policy.siteRecoveryStages({...base,whatsappNotificationsConsent
 assert.deepEqual(policy.siteRecoveryStages({...base,status:'Finalizado'},flags,now).map(x=>x.eventType),['order.pickup_completed']);
 assert.deepEqual(policy.siteRecoveryStages({...base,tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.next_stop',deliveryTrackingLastEventAt:stamp,deliveryIsNextStop:true,deliveryStopsAhead:0},flags,now).map(x=>x.eventType),['delivery.next_stop']);
 assert.deepEqual(policy.siteRecoveryStages({...base,statusUpdatedAt:null},flags,now),[]);
+const revisionBase={...base,status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.position_changed',deliveryTrackingPositionRevision:'001797802486.168301000',deliveryTrackingPositionState:'active',deliveryRouteId:'route-a',deliveryTrackingLastEventRouteId:'route-a',deliveryTrackingLastEventType:'delivery.next_stop',deliveryTrackingLastEventAt:stamp,deliveryIsNextStop:true,deliveryStopsAhead:0};
+assert.deepEqual(policy.siteRecoveryStages(revisionBase,flags,now).map(x=>x.eventType),['delivery.next_stop']);
+for(const change of [{deliveryTrackingLastEventRouteId:'route-b'},{deliveryTrackingPositionState:'unassigned'},{deliveryStopsAhead:2},{deliveryIsNextStop:false},{deliveryTrackingLastEventType:undefined}]){
+ assert.deepEqual(policy.siteRecoveryStages({...revisionBase,...change},flags,now),[],'position must not fabricate or resurrect messaging proof');
+}
+
 let order={...base},docs=new Map(),writes=0,available=['order.ready'];
 const ref=(collection,id)=>({key:collection+'/'+id,get:async()=>snapshot(collection+'/'+id)});
 function snapshot(key){const data=key==='Pedidos/'+orderId?order:docs.get(key);return {exists:!!data,data:()=>data?structuredClone(data):undefined};}

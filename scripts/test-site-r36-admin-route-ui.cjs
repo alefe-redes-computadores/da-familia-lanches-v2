@@ -63,3 +63,14 @@ ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingE
 ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.position_changed',deliveryIsNextStop:true,deliveryStopsAhead:2,deliveryTotalStops:6}).stopsAhead===null,'contradictory active position not shown');
 ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'route.completed',deliveryStopsAhead:1,deliveryTotalStops:4}).stopsAhead===null,'route completion clears projected position without marking delivery');
 ok(progress({...base,deliveryTrackingEvent:'route.completed'}).kind==='unavailable','admin clears closed route position');
+
+const observed=load(read('src/lib/integration/trackingPositionRevision.ts')).trackingPositionObservedAt;
+const legacyDate=new Date('2026-12-20T10:00:00Z'),authoritative='001797802486.168301000';
+ok(observed(undefined,legacyDate)===legacyDate,'legacy clock preserved');
+ok(observed(authoritative,legacyDate).getTime()===1797802486168,'revision clock and nanos floor override legacy');
+ok(observed('invalid',legacyDate)===null,'malformed position fails closed');
+ok(progress({...base,deliveryTrackingPositionState:'unassigned',deliveryRouteId:null}).kind==='waiting','admin clears unassigned position');
+const unassigned=tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.assigned',deliveryTrackingPositionState:'unassigned',deliveryStopsAhead:0,deliveryTotalStops:6});
+ok(unassigned.title==='Aguardando rota'&&!unassigned.isNext&&unassigned.stopsAhead===null,'public clears unassigned position');
+for(const component of ['OrdersModal','ActiveOrderBanner'])ok(read('src/components/ui/'+component+'.tsx').includes('trackingPositionObservedAt(order.deliveryTrackingPositionRevision'),'customer UI reads authoritative time '+component);
+console.log('ONE C17 authoritative timestamp and unassignment UI projection PASS');

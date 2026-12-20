@@ -8,6 +8,7 @@ import { normalizarStatus } from "@/lib/orderUtils";
 import { orderDateToDate } from "@/lib/orderCompat";
 import { isPublicRouteFresh,publicOrderPresentation,sitePublicStage } from "@/lib/publicOrderProjection";
 import { deliveryTrackingPresentation } from "@/lib/deliveryTracking";
+import { trackingPositionObservedAt } from "@/lib/integration/trackingPositionRevision";
 import styles from "./ActiveOrderBanner.module.css";
 export function ActiveOrderBanner(){
  const currentUser=useAuthStore(s=>s.currentUser),openModal=useUIStore(s=>s.openModal); const {activeOrders,loading,error,activeStale}=useCustomerOrders(currentUser);
@@ -16,12 +17,13 @@ export function ActiveOrderBanner(){
  if(!currentUser||loading)return null;
  if(error&&!activeOrders.length)return <section className={styles.banner} aria-label="Acompanhamento temporariamente indisponível"><div className={styles.top}><div><span className={styles.eyebrow}>ACOMPANHAMENTO</span><strong>Não conseguimos atualizar seus pedidos agora</strong></div></div><p>Não foi possível consultar a situação atual. Tente novamente em Meus pedidos.</p><div className={styles.bottom}><span>Seu pedido não foi alterado.</span><DflButton variant="secondary" onClick={()=>openModal("orders")}>Ver pedidos</DflButton></div></section>;
  if(!activeOrders.length)return null; const order=activeOrders[0],pickup=order.tipoEntrega==="pickup",status=normalizarStatus(order.status),extra=activeOrders.length-1,tracking=deliveryTrackingPresentation(order);
- const routeFresh=isPublicRouteFresh(orderDateToDate(order.deliveryTrackingLastEventAt)?.getTime(),activeStale,now);
+ const routeTime=trackingPositionObservedAt(order.deliveryTrackingPositionRevision,orderDateToDate(order.deliveryTrackingLastEventAt));
+ const routeFresh=isPublicRouteFresh(routeTime?.getTime(),activeStale,now);
  const routeStale=tracking.visible&&(tracking.tone==="next"||tracking.tone==="route")&&!routeFresh;
  const publicState=publicOrderPresentation(sitePublicStage(status,Boolean(order.acceptedAt)),pickup?"pickup":"delivery",routeFresh);
  return <section className={`${styles.banner} ${tracking.visible?styles.tracking:""}`} data-tone={routeStale?"commercial":tracking.visible?tracking.tone:"commercial"} aria-label="Pedido em andamento">
   <div className={styles.top}><div><span className={styles.eyebrow}>{routeStale?"ROTA EM ATUALIZAÇÃO":tracking.visible?tracking.eyebrow:(status==="Agendado"?"PEDIDO AGENDADO":"PEDIDO EM ANDAMENTO")}</span><strong>{routeStale?"Última posição registrada":tracking.visible?tracking.title:publicState.title}</strong></div><span className={styles.id}>#{String(order.id).slice(-8).toUpperCase()}</span></div>
   <p>{routeStale?"A rota ainda precisa de uma nova atualização. A posição pode ter mudado.":tracking.visible?tracking.description:publicState.description}</p>{tracking.detail&&!routeStale&&<div className={styles.deliveryDetail}>{tracking.detail}</div>}
-  <div className={styles.bottom}><span>{activeStale?"Última informação confirmada":extra>0?`+ ${extra} outro${extra>1?"s":""} em andamento`:"Atualiza automaticamente"}</span><DflButton variant="primary" onClick={()=>openModal("orders",{orderId:order.id,tab:"active"})}>Acompanhar</DflButton></div>
+  <div className={styles.bottom}><span>{activeStale?"Última informação confirmada":extra>0?`+ ${extra} outro${extra>1?"s":""} em andamento`:tracking.visible&&routeTime?`Posição às ${routeTime.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`:"Atualiza automaticamente"}</span><DflButton variant="primary" onClick={()=>openModal("orders",{orderId:order.id,tab:"active"})}>Acompanhar</DflButton></div>
  </section>;
 }

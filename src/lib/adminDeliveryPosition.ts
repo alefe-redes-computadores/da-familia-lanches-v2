@@ -20,6 +20,7 @@ export function adminDeliveryPosition(order: Record<string, unknown>): AdminDeli
     return {kind:'completed',label:'Entrega concluída',verified:true,stopsAhead:null};
   const event = order.deliveryTrackingEvent;
   if(event==='route.completed'||event==='delivery.failed'||order.status==='Cancelado')return {kind:'unavailable',label:'Posição indisponível · operação encerrada ou em revisão',verified:false,stopsAhead:null};
+  if(order.deliveryTrackingPositionState==='unassigned')return {kind:'waiting',label:'Sem rota vinculada · aguardando organização',verified:false,stopsAhead:null};
   // R83: o Admin pode mostrar a ordem *prevista* antes da partida real,
   // mas nunca converte previsao em proxima parada confirmada do cliente.
   // Posicao sempre se refere a parada fisica e depende de total valido.
