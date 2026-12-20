@@ -1,7 +1,7 @@
 "use client";
 
 import { DflNotice } from "@/components/ui/DflNotice";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { catalogProductMatchesSearch } from "@/lib/catalogAdminSearch";
 import { auditCatalogBundles } from "@/lib/catalogIntegrityAudit"; // DFL-R90-COMBO-AUDIT
 import { auditCommercialCatalog, countValidPromotions } from "@/lib/catalogCommercialAudit"; // DFL-R91-GESTAO-COMERCIAL
@@ -150,6 +150,13 @@ const draftFromAddon = (addon: Addon): AddonDraft => ({
   sortOrder: addon.sortOrder == null ? "" : String(addon.sortOrder),
 });
 
+function ToolFold({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return <details className={styles.toolFold}>
+    <summary><span><strong>{title}</strong>{hint && <small>{hint}</small>}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+    <div className={styles.toolFoldBody}>{children}</div>
+  </details>;
+}
+
 export function CatalogAdmin() {
   const { products, addons, allAddons, source, remoteProducts, remoteAddons, loading, error:catalogError, refreshing:catalogRefreshing } = useCatalog();
   const { categories, remoteCategories, loading: categoriesLoading } = useCatalogCategories();
@@ -280,12 +287,12 @@ export function CatalogAdmin() {
       return (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER);
     });
   }, [allAddons, deferredAddonSearch, addonFilter, addonSort]);
-  const jumpToCatalog = (target: CatalogView, mode: "all" | "paused" = "all") => {
+  const jumpToCatalog = (target: CatalogView, mode: "all" | "paused" | "active" = "all") => {
     setView(target);
     setSearch("");
     setCategoryFilter("all");
     setReviewFilter("all");
-    setAvailabilityFilter(mode === "paused" ? "paused" : "all");
+    setAvailabilityFilter(mode === "paused" ? "paused" : mode === "active" ? "active" : "all");
     setOpenAllGroups(mode === "paused");
     window.requestAnimationFrame(() => document.getElementById("dfl-r89-catalog-workspace")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
@@ -861,30 +868,13 @@ export function CatalogAdmin() {
         <ChevronDown size={18} aria-hidden="true" />
       </summary>
       <div className={styles.r294AdvancedContent}>
-    {/* DFL-R93-OPERACAO-MACRO — atalhos de abertura. Nao salvam no Firebase. */}
-    <section className={styles.r93LaunchChecks} aria-label="Conferencia rapida para abertura">
-      <div><strong>Antes de abrir a loja</strong><small>Revise disponibilidade e ofertas pelo catalogo atual.</small></div>
-      <div className={styles.r93LaunchActions}>
-        <button type="button" onClick={() => {setView("produtos");setSearch("");setAvailabilityFilter("paused");setCategoryFilter("all");}}>Pausados: {pausedProducts}</button>
-        <button type="button" onClick={() => {setView("produtos");setSearch("");setAvailabilityFilter("active");setCategoryFilter("all");}}>Ativos: {activeProducts}</button>
-      </div>
+    {/* Resumo único (antes eram três blocos com os mesmos números). Cada número leva à lista certa. */}
+    <section className={`${styles.toolSummary} ${styles.r93LaunchChecks} ${styles.r89CommandBar}`} aria-label="Resumo do catálogo">
+      <button type="button" onClick={() => jumpToCatalog("produtos", "all")}><span>Produtos</span><strong>{products.length}</strong></button>
+      <button type="button" onClick={() => jumpToCatalog("produtos", "active")}><span>Ativos</span><strong>{activeProducts}</strong></button>
+      <button type="button" onClick={() => jumpToCatalog("produtos", "paused")}><span>Pausados</span><strong>{pausedProducts}</strong></button>
+      <button type="button" onClick={() => setView("adicionais")}><span>Adicionais</span><strong>{activeAddons}</strong></button>
     </section>
-    <section className={styles.metrics}>
-      <div><span>Produtos</span><strong>{products.length}</strong></div>
-      <div><span>Disponíveis</span><strong>{activeProducts}</strong></div>
-      <div><span>Pausados</span><strong>{pausedProducts}</strong></div>
-      <div><span>Adicionais ativos</span><strong>{activeAddons}</strong></div>
-    </section>
-
-
-    {/* DFL-R89-ADMIN-MACRO: atalhos sempre visiveis antes dos paineis de auditoria. */}
-    <nav className={styles.r89CommandBar} aria-label="Ações rápidas do catálogo">
-      <div className={styles.r89CommandIntro}><strong>Ações rápidas</strong><small>Ir direto ao trabalho.</small></div>
-      <div className={styles.r89CommandActions}>
-        <button type="button" onClick={() => jumpToCatalog("produtos", "paused")}>Pausados <b>{pausedProducts}</b></button>
-        <button type="button" onClick={openCreateProduct}>+ Novo produto</button>
-      </div>
-    </nav>
     {/* DFL-R90-COMBO-AUDIT: alertas locais de vinculos; nenhuma correcao automatica. */}
     {bundleAudit.length > 0 && <section className={styles.r90BundleAudit} aria-label="Revisão dos vínculos dos combos">
       <div className={styles.r90BundleAuditHeader}>
@@ -900,7 +890,7 @@ export function CatalogAdmin() {
         </button>)}
       </div>
     </section>}
-    {/* DFL-R91-GESTAO-COMERCIAL: orientacoes comerciais sem alteracao automatica. */}
+    <ToolFold title="Revisão e qualidade" hint={commercialIssueIds.size||bundleAudit.length?"Há itens para olhar":"Tudo certo por enquanto"}>
     <section className={styles.r91CommercialPanel} aria-label="Saúde comercial do catálogo">
       <div className={styles.r91CommercialHeader}>
         <div><span>REVISÃO COMERCIAL</span><strong>{commercialOfferCount} produto(s) com desconto válido</strong><small>{commercialIssueIds.size ? `${commercialIssueIds.size} produto(s) merecem conferência` : "Nenhuma inconsistência comercial detectada pelos critérios básicos."}</small></div>
@@ -913,11 +903,14 @@ export function CatalogAdmin() {
       </div>}
       <small>Diagnóstico informativo. A precificação é conferida ao cadastrar e ao salvar.</small>
     </section>
-    <CatalogConversionPulse products={products} categories={categories} source={source} />
-    <CatalogQualityPanel products={products} categories={categories} />
+      <CatalogQualityPanel products={products} categories={categories} />
+    </ToolFold>
     <CatalogBulkOperations products={products} categories={categories} source={source} />
-    <CatalogThumbBackfill products={products} source={source} />
     <CatalogLaunchCenter products={products} addons={allAddons} categories={categories} source={source} onEdit={openEditProduct} />
+    <ToolFold title="Diagnóstico técnico" hint="Para suporte · copiar relatório e miniaturas">
+      <CatalogConversionPulse products={products} categories={categories} source={source} />
+      <CatalogThumbBackfill products={products} source={source} />
+    </ToolFold>
       </div>
     </details>
 

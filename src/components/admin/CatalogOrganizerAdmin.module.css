@@ -66,3 +66,10 @@
 .actions .saveButton{border-color:#ffc928;background:#ffc928;color:#18150a}.actions button:disabled{opacity:.42}.msg{font-size:12px!important;line-height:1.4!important;margin-bottom:8px}
 .empty{padding:24px 10px;text-align:center;color:#9facb7;font-size:12px}
 @media(max-width:560px){.root{padding:12px!important}.header{flex-wrap:wrap}.tools{display:grid;gap:10px}.sortActions button{flex:1}.list article{grid-template-columns:25px 40px minmax(0,1fr) auto!important;gap:6px!important}.list article img{width:40px;height:40px}.list nav{gap:3px}.list nav button{width:37px!important;height:43px!important}.actions{margin:15px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}}
+
+/* Mobile: o cartão nunca passa da largura da tela (a Ordem estourava para a direita). */
+.root{min-width:0;max-width:100%;box-sizing:border-box}
+.header,.tools,.orderFeedback,.list,.actions,.pausedToggle{min-width:0;max-width:100%}
+.header>div{min-width:0}
+.header p{overflow-wrap:anywhere}
+.categoryChips{max-width:100%}
