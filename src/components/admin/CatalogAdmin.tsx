@@ -20,6 +20,7 @@ import { CATALOG_ADDONS_COLLECTION, CATALOG_PRODUCTS_COLLECTION } from "@/lib/ca
 import { CATALOG_CATEGORIES_COLLECTION, type CatalogCategory } from "@/lib/catalogCategories";
 import styles from "./CatalogAdmin.module.css";
 import { AdminChoiceSelect as ChoicePicker } from "./ui/AdminChoiceSelect";
+import { ComboComponentsEditor } from "./ComboComponentsEditor";
 import { CatalogOrganizerAdmin } from "./CatalogOrganizerAdmin";
 import { CatalogQualityPanel } from "./CatalogQualityPanel";
 import { CatalogConversionPulse } from "./CatalogConversionPulse";
@@ -1027,29 +1028,8 @@ export function CatalogAdmin() {
             </div>
             <p className={styles.promoHint}>dafamilialanches.com.br/{productDraft.publicSection || (productDraft.showInOffers ? "ofertas-da-familia" : productDraft.category)}/{productDraft.publicSlug || slugify(productDraft.name) || "produto"}</p>
           </div>}
-          <div className={`${styles.full} ${styles.bundleEditor}`} data-editor-step="conteudo">
-            <div className={styles.bundleEditorHead}><div><strong>Produtos incluídos no combo</strong><small>Fonte operacional do pedido: adicione somente produtos completos: por exemplo, 5 × Uai e 1 × refrigerante. Pão, bacon e outros ingredientes ficam no campo Ingredientes acima.</small></div><button type="button" onClick={() => { const existing=new Set(productDraft.bundleItems.map((item)=>item.productId)); const candidate=products.find((item)=>item.id!==productDraft.id && !existing.has(item.id) && item.disponivel!==false); if(candidate)setProductDraft({...productDraft,bundleItems:[...productDraft.bundleItems,{productId:candidate.id,quantity:1,note:""}]}); else setMessage("Não há outro produto disponível para vincular. Confira os componentes já adicionados."); }}>+ Adicionar componente</button></div>
-            {/* DFL-R90-COMBO-AUDIT: espelho dos componentes operacionais realmente vinculados. */}
-            <div className={styles.r90BundlePreview} aria-label="Composição operacional em conferência">
-              <strong>Resumo do que será vinculado</strong>
-              {productDraft.bundleItems.length ? productDraft.bundleItems.map((component, index) => {
-                const linked = products.find((product) => product.id === component.productId);
-                const qtyOk = Number.isInteger(component.quantity) && component.quantity > 0;
-                const ready = Boolean(linked && linked.disponivel !== false && qtyOk && linked.id !== productDraft.id);
-                return <div key={`${component.productId}-${index}`} data-ready={ready}>
-                  <b>{qtyOk ? `${component.quantity}×` : "Qtd.?"}</b>
-                  <span>{linked?.name ?? "Produto não encontrado"}</span>
-                  <small>{!qtyOk ? "Quantidade inválida" : !linked ? "Vínculo ausente" : linked.id === productDraft.id ? "Não pode incluir ele mesmo" : linked.disponivel === false ? "Item pausado" : "Vínculo identificado"}</small>
-                </div>;
-              }) : <small>Não há produtos completos vinculados. Isso pode ser normal para um item avulso.</small>}
-              <small>Ingredientes são descrições. Os itens vinculados representam produtos completos na composição do pedido.</small>
-            </div>
-            {productDraft.bundleItems.length ? <div className={styles.bundleRows}>{productDraft.bundleItems.map((item,index)=><div className={styles.bundleRow} key={`${item.productId}-${index}`}>
-              <ChoicePicker label="Produto incluído no combo" value={item.productId} onChange={(productId)=>{const next=[...productDraft.bundleItems];next[index]={...next[index],productId};setProductDraft({...productDraft,bundleItems:next});}} options={categories.flatMap(category=>products.filter(candidate=>candidate.id!==productDraft.id&&candidate.category===category.id).map(candidate=>({value:candidate.id,label:`${candidate.name}${candidate.disponivel===false?" · pausado":""}`,group:category.label})))}/>
-              <input aria-label="Qtd. inclusa" type="number" min="1" value={item.quantity} onChange={(e)=>{const next=[...productDraft.bundleItems];next[index]={...next[index],quantity:Math.max(1,Number(e.target.value)||1)};setProductDraft({...productDraft,bundleItems:next});}} />
-              <input aria-label="Observação do item" value={item.note} placeholder="Ex.: Brinde" onChange={(e)=>{const next=[...productDraft.bundleItems];next[index]={...next[index],note:e.target.value};setProductDraft({...productDraft,bundleItems:next});}} />
-              <button type="button" aria-label="Remover item" onClick={()=>setProductDraft({...productDraft,bundleItems:productDraft.bundleItems.filter((_,i)=>i!==index)})}>×</button>
-            </div>)}</div> : <p className={styles.bundleEmpty}>Nenhum componente estruturado. Para combos, cadastre aqui lanches, bebidas, acompanhamentos ou outros itens inclusos.</p>}
+          <div className={styles.full} data-editor-step="conteudo">
+            <ComboComponentsEditor selfId={productDraft.id} name={productDraft.name} description={productDraft.description} ingredients={productDraft.detailsItems} items={productDraft.bundleItems} products={products} categories={categories} onChange={(bundleItems)=>setProductDraft({...productDraft,bundleItems})} />
           </div>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">
             <div className={styles.commercialHead}><div><span>UPSELL EXPLÍCITO</span><strong>Oferta vinculada</strong></div><small>Preço definido pela loja</small></div>
