@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Sparkles, X } from "lucide-react";
 import { useUIStore } from "@/store/ui";
 import styles from "./DFLAssistInvitation.module.css";
+import { useAutomaticAssistPresence } from "@/hooks/useAutomaticAssistPresence";
 
 const inviteKey = "dfl:assist-invite-dismissed-v1";
 const tourKey = "dfl:assist-tour-v1";
@@ -32,7 +33,8 @@ export function DFLAssistInvitation() {
     return () => { window.removeEventListener("scroll", update); window.removeEventListener("dfl:assist-open", onOpened); };
   }, []);
 
-  if (!eligible || !atTop || pathname !== "/" || activeModal || assistOpen || toast || mobile) return null;
+  const ready = useAutomaticAssistPresence(eligible && atTop && pathname === "/" && !activeModal && !assistOpen && !toast && !mobile);
+  if (!ready || !eligible || !atTop || pathname !== "/" || activeModal || assistOpen || toast || mobile) return null;
   const dismiss = () => { setEligible(false); try { localStorage.setItem(inviteKey, "1"); } catch {} };
   const launch = () => { dismiss(); window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { mode: "guide" } })); };
 
