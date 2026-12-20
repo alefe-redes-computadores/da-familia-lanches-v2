@@ -264,3 +264,9 @@ details[open]>.foldSummary{margin-bottom:10px}
 .weekChips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .weekChips li{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#1a232b;color:#7e8995;font-size:15px;font-weight:700}
 .weekChips li[data-on="true"]{background:rgba(54,216,135,.16);color:#62dda0}
+
+/* Estado da loja: titulo proporcional, divisoria inteira e aviso de "nao confirmado" em amarelo (nao verde). */
+.root .current>div{width:100%;max-width:none}
+.root .current>div>strong{font-size:24px!important;line-height:1.15!important}
+.root .current .publishedLine[data-error="true"]{color:#f2b84b!important}
+.root .current .nextEvent{max-width:none!important;width:100%!important}
