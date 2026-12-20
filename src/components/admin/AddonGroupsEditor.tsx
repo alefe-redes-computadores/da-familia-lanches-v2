@@ -23,6 +23,6 @@ export function AddonGroupsEditor({value,addons,onChange}:Props){
     {group.min>group.addonIds.length&&<p className={styles.warning}>O mínimo é maior que as opções disponíveis neste grupo.</p>}
   </div>)}
   {!check.valid&&value.length>0&&<DflNotice tone="warning" surface="dark">{check.reason}</DflNotice>}
-  {!value.length&&<p className={styles.empty}>Sem grupos: o produto mantém a escolha livre com as regras gerais da R4.</p>}
+  {!value.length&&<p className={styles.empty}>Sem grupos: o produto mantém a escolha livre com as regras gerais de adicionais.</p>}
  </section>;
 }

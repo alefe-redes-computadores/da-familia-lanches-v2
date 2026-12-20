@@ -31,14 +31,18 @@ export function MobileBottomNav() {
       else if (delta < -12) { scrollHide = false; last = y; }
       apply(scrollHide);
     };
-    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(measure); };
+    const onScroll = () => { if (typing && !isField(document.activeElement)) { typing = false; } if (!frame) frame = window.requestAnimationFrame(measure); };
     const isField = (node: EventTarget | null) => node instanceof HTMLElement && Boolean(node.closest("input,textarea,select,[contenteditable=true]"));
-    const onFocusIn = (event: FocusEvent) => { typing = isField(event.target); apply(scrollHide); };
-    const onFocusOut = () => { typing = false; apply(scrollHide); };
+    // Le o foco real a cada evento: se o campo some da tela (modal fechado) sem "focusout", a barra nao fica escondida.
+    const sync = () => { typing = isField(document.activeElement); apply(scrollHide); };
+    const onFocusIn = () => sync();
+    const onFocusOut = () => window.setTimeout(sync, 0);
+    document.addEventListener("pointerdown", onFocusOut, { passive: true });
+    document.addEventListener("visibilitychange", sync);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
-    return () => { window.removeEventListener("scroll", onScroll); document.removeEventListener("focusin", onFocusIn); document.removeEventListener("focusout", onFocusOut); if (frame) window.cancelAnimationFrame(frame); };
+    return () => { window.removeEventListener("scroll", onScroll); document.removeEventListener("focusin", onFocusIn); document.removeEventListener("focusout", onFocusOut); document.removeEventListener("pointerdown", onFocusOut); document.removeEventListener("visibilitychange", sync); if (frame) window.cancelAnimationFrame(frame); };
   }, []);
 
   // DFL-R100-FINAL-POLISH: pedidos de convidados ja existem no OrdersModal.

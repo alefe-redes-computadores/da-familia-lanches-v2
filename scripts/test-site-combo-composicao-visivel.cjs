@@ -17,3 +17,4 @@ if(!/drinksMentioned\(owner\)/.test(sc)||!/impliedNameItems\(owner,products\)/.t
 if(!/displayComposition/.test(fs.readFileSync('src/components/ui/CartModal.tsx','utf8')))throw new Error('carrinho mostra o que vem no combo');
 if(/Como desbloquear/.test(fs.readFileSync('src/components/ui/ProductDetailsModal.tsx','utf8')))throw new Error('botao Como desbloquear confuso voltou');
 console.log('Composicao do combo visivel OK');
+if(!/displayComposition\(product, products\)/.test(fs.readFileSync('src/components/admin/CatalogAdmin.tsx','utf8')))throw new Error('lista do painel mostra o que vem no combo');
