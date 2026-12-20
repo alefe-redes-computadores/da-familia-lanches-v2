@@ -997,7 +997,7 @@
 .channelIcon[data-brand=push]{background:#fdeccb;color:#a2670a}
 .r39NotificationSwitch[aria-checked="true"] .channelIcon[data-brand=email]{background:#cfe1ff;color:#1f4fa8}
 .r39NotificationSwitch[aria-checked="true"] .channelIcon[data-brand=whatsapp]{background:#c6efd3;color:#176c3b}
-.permissionLabel{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#f1ede4;font-size:11.5px}
+.permissionLabel{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#f1ede4;font-size:12px}
 .permissionLabel[data-permission="granted"]{background:#dcf2e3}
 .permissionLabel[data-permission="denied"]{background:#fbe0dc;color:#a3281d}
 .checkoutPushChannel button{border:0;border-radius:999px;background:#ffca28;color:#2b2200;font-weight:800;padding:8px 18px}
