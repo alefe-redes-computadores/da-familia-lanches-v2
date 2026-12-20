@@ -25,6 +25,7 @@ on:
       - 'src/app/page.tsx'
       - 'src/app/page.module.css'
       - 'scripts/test-customer-experience-browser.cjs'
+      - 'scripts/test-one-tracking-browser.cjs'
       - 'src/lib/integration/server/reversePersistence.ts'
       - 'src/lib/deliveryTracking.ts'
       - 'src/lib/messaging/siteRecoveryPolicy.ts'
@@ -81,6 +82,8 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/dfl-platform-browser" --no-save --package-lock=false playwright@1.51.1 esbuild@0.25.12
           "$RUNNER_TEMP/dfl-platform-browser/node_modules/.bin/playwright" install --with-deps chromium
           node scripts/test-customer-experience-browser.cjs
+      - name: C17 actual tracking banner and protected link accessibility
+        run: node scripts/test-one-tracking-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
