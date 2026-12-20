@@ -219,6 +219,8 @@ jobs:
         run: node scripts/test-admin-textos-com-acento.cjs
       - name: Combo - bebida na composicao
         run: node scripts/test-admin-combo-bebida-na-composicao.cjs
+      - name: Checkout - permissao de notificacao
+        run: node scripts/test-site-checkout-push-permissao.cjs
       - name: Checkout - titulo na retirada
         run: node scripts/test-site-checkout-titulo-retirada.cjs
       - name: Busca - combobox acessivel
