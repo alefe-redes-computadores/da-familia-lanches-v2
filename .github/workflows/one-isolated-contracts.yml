@@ -6,6 +6,11 @@ on:
       - claude/dazzling-brown-nhjuyu
     paths:
       - 'src/lib/one/**'
+      - 'src/lib/integration/**'
+      - 'src/app/api/integration/events/route.ts'
+      - 'scripts/test-one-order-roundtrip.cjs'
+      - 'scripts/fixtures/one-order-roundtrip-v1.json'
+      - 'scripts/test-fin01-cash-pix-receiver.cjs'
       - 'src/lib/commercialSettings.ts'
       - 'src/lib/cartCatalogReconciliation.ts'
       - 'src/lib/checkoutPaymentMethods.ts'
@@ -55,6 +60,10 @@ jobs:
         run: |
           node scripts/test-site-r36-admin-route-ui.cjs
           node scripts/test-delivery-completion-catchup-v30.mjs
+      - name: ONE real producer and persistence roundtrip with transaction doubles
+        run: |
+          node scripts/test-one-order-roundtrip.cjs
+          node scripts/test-fin01-cash-pix-receiver.cjs
       - name: Repository typecheck
         run: node ./node_modules/typescript/bin/tsc --noEmit
 
