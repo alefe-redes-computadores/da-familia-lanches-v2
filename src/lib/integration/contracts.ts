@@ -86,6 +86,7 @@ export interface IntegrationOutboxRecord<
 }
 
 export interface IntegrationInboxReceipt {
+  event_fingerprint_v1?: string;
   event_id: string;
   event_type: IntegrationEventType;
   source_system: IntegrationSourceSystem;

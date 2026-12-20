@@ -1,6 +1,7 @@
 import "server-only";
 import { Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
+import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
 import { buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
 import { buildOrderUpdatedEvent } from "../orderEvents";
 import { createHash } from "node:crypto";
@@ -231,6 +232,7 @@ function eventClock(event: ReverseIntegrationEvent) {
 }
 
 export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
+  const fingerprint=integrationEventFingerprint(event);
   const inboxRef = adminDb.collection("integration_inbox").doc(encodeURIComponent(event.event_id));
   const orderRef = adminDb.collection("Pedidos").doc(event.payload.externalOrderId);
   const now = new Date().toISOString();
@@ -252,7 +254,9 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
   const result = await adminDb.runTransaction(async (tx) => {
     const [inboxSnap, orderSnap] = await Promise.all([tx.get(inboxRef), tx.get(orderRef)]);
 
-    if (inboxSnap.exists && inboxSnap.data()?.status === "processed") {
+    if (inboxSnap.exists) {
+      assertIntegrationReceipt(event,inboxSnap.data(),"order",event.payload.externalOrderId,fingerprint);
+      if(!orderSnap.exists||orderSnap.data()?.sourceSystem!=="dfl_site")throw Error("INTEGRATION_EVENT_CONFLICT");
       return { already_processed: true, orderId: event.payload.externalOrderId, applied: false, stale_ignored: false,
         terminal_confirmed: orderSnap.exists && confirmedTerminal(event,orderSnap.data()||{}) };
     }
@@ -545,6 +549,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
       entity_type: event.entity_type,
       entity_id: event.entity_id,
       schema_version: event.schema_version,
+      event_fingerprint_v1:fingerprint,
       received_at: now,
       processed_at: now,
       status: "processed",

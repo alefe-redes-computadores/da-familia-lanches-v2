@@ -1,0 +1,64 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),path=require('node:path'),crypto=require('node:crypto');
+const fixture=require('./fixtures/one-order-roundtrip-v1.json');
+const rows=new Map();let failCommit=false;
+const doc=(collection,id)=>({key:collection+'/'+id,id,get:async()=>snap(collection+'/'+id)});
+const snap=key=>({exists:rows.has(key),id:key.split('/').at(-1),data:()=>rows.has(key)?structuredClone(rows.get(key)):undefined});
+const adminDb={collection:c=>({doc:id=>doc(c,id)}),runTransaction:async fn=>{
+ const writes=new Map();
+ const tx={get:async r=>snap(r.key),create:(r,v)=>{assert(!rows.has(r.key)&&!writes.has(r.key),'create is unique');writes.set(r.key,structuredClone(v));},
+ update:(r,v)=>{assert(rows.has(r.key)||writes.has(r.key));writes.set(r.key,{...(writes.get(r.key)||rows.get(r.key)),...structuredClone(v)});},
+ set:(r,v,opts)=>writes.set(r.key,opts?.merge?{...(writes.get(r.key)||rows.get(r.key)),...structuredClone(v)}:structuredClone(v))};
+ const out=await fn(tx);
+ if(failCommit)throw Error('fixture unavailable before commit');
+ for(const [k,v] of writes)rows.set(k,v);
+ return out;
+}};
+const mocks={'server-only':{},'node:crypto':crypto,'firebase-admin/firestore':{Timestamp:{fromMillis:n=>({millis:n})}},
+ './admin':{adminDb},'@/lib/analytics/server/projector':{projectOrderById:async()=>{}},
+ './messagingFastLane':{drainMessagingIntentFastLane:async()=>({attempted:false})},'./relay':{drainIntegrationOutboxEvent:async()=>({sent:1})}};
+const cache=new Map();
+function load(file){
+ file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
+ const m={exports:{}};cache.set(file,m);
+ const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+ assert(!(out.diagnostics||[]).some(d=>d.category===ts.DiagnosticCategory.Error),file);
+ new Function('require','module','exports',out.outputText)(name=>{
+  if(name in mocks)return mocks[name];
+  const resolved=name.startsWith('@/')?path.resolve(ROOT,name.slice(2)):name.startsWith('.')?path.resolve(path.dirname(file),name):null;
+  if(!resolved)throw Error('Unexpected module '+name);
+  return load(fs.existsSync(resolved)&&fs.statSync(resolved).isFile()?resolved:resolved+'.ts');
+ },m,m.exports);
+ return m.exports;
+}
+const state=()=>JSON.stringify([...rows]);
+async function rejectUnchanged(fn,pattern=/INTEGRATION_EVENT_CONFLICT/){const before=state();await assert.rejects(fn,pattern);assert.equal(state(),before,'no mutation on rejection');}
+
+const ROOT='src';
+const integrity=load('src/lib/integration/server/receiptIntegrity.ts');
+const producer=load('src/lib/integration/orderEvents.ts');
+const receiver=load('src/lib/integration/server/reversePersistence.ts');
+const e=fixture.forward,reverse=fixture.reverse;
+const raw={userId:e.payload.userId,userName:e.payload.customerSnapshot.name,customerMode:'guest',tipoEntrega:'delivery',deliverySnapshot:e.payload.deliverySnapshot,itens:[{id:'one-fixture-item',name:'Lanche sintético',category:'tradicionais',quantity:1,price:20}],subtotal:20,taxaEntrega:6,total:26,metodoPagamento:'pix',status:'Pendente'};
+assert.deepEqual(producer.buildOrderCreatedEvent({orderId:e.entity_id,order:raw,occurredAt:e.occurred_at}),e,'actual Site producer matches shared forward fixture');
+(async()=>{
+ const key='Pedidos/'+reverse.payload.externalOrderId;
+ rows.set(key,{sourceSystem:'dfl_site',status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryId:reverse.entity_id});
+ receiver.assertReverseIntegrationEvent(reverse);
+ failCommit=true;await rejectUnchanged(()=>receiver.consumeDflEntregasEvent(reverse),/fixture unavailable/);failCommit=false;
+ assert.equal((await receiver.consumeDflEntregasEvent(reverse)).applied,true);
+ const receiptKey='integration_inbox/'+encodeURIComponent(reverse.event_id);
+ assert.equal(rows.get(receiptKey).event_fingerprint_v1,integrity.integrationEventFingerprint(reverse));
+ const before=state();
+ assert.equal((await receiver.consumeDflEntregasEvent({...reverse,payload:Object.fromEntries(Object.entries(reverse.payload).reverse())})).already_processed,true);
+ assert.equal(state(),before);
+ await rejectUnchanged(()=>receiver.consumeDflEntregasEvent({...reverse,payload:{...reverse.payload,stopsAhead:1,nextStop:false}}));
+ await rejectUnchanged(()=>receiver.consumeDflEntregasEvent({...reverse,payload:{...reverse.payload,externalOrderId:'wrong'}}));
+ const stale={...reverse,event_id:reverse.event_id+'-stale',occurred_at:'2026-12-20T10:04:00.000Z',payload:{...reverse.payload,stopsAhead:1,nextStop:false}};
+ assert.equal((await receiver.consumeDflEntregasEvent(stale)).stale_ignored,true);
+ assert.equal(rows.get(key).deliveryStopsAhead,0);
+ const legacy={...rows.get(receiptKey)};delete legacy.event_fingerprint_v1;rows.set(receiptKey,legacy);
+ assert.equal((await receiver.consumeDflEntregasEvent(reverse)).already_processed,true);
+ assert.equal(rows.get(receiptKey).event_fingerprint_v1,undefined,'never retroactively certify an old payload');
+ console.log('ONE Site producer + reverse persistence: create, replay, collision, out-of-order, failed commit and legacy PASS (transaction doubles)');
+})().catch(e=>{console.error(e);process.exitCode=1});

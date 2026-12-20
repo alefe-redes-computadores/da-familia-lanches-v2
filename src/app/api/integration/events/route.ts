@@ -63,6 +63,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     finishRouteTrace(trace,"error",{errorCode:errorCode(error),authentication:/assinatura|timestamp|SIGNING_SECRET|Cabeçalhos/i.test(message)});
-    return failure(error, /assinatura|timestamp|SIGNING_SECRET|Cabeçalhos/i.test(message) ? 401 : 400);
+    return failure(error, message==="INTEGRATION_EVENT_CONFLICT"?409:/assinatura|timestamp|SIGNING_SECRET|Cabeçalhos/i.test(message) ? 401 : 400);
   }
 }
