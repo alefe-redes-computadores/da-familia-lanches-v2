@@ -13,6 +13,14 @@ Responder ao dono (Álefe, não técnico) em português simples, sem jargão.
 - Evidência honesta (ZERO FALSE GREEN): nunca declarar pronto, persistido ou publicado sem verificar; dizer o que não foi feito.
 - Respeitar HOLDs: só retomar engenharia com autorização expressa do dono.
 
+## Design DNA sistêmico (adendo permanente — "Absolute Design DNA & Systemic Experience")
+- PDFs, cadernos, protótipos e capturas aprovados são patrimônio oficial e piso de qualidade; usar o que já foi absorvido (docs/DFL-ONE-DESIGN-DNA-ABSORCAO-20261221.md), sem reiniciar leituras; absorver só o que falta.
+- Aplicar o padrão de forma transversal, não só nas telas apontadas: cabeçalhos/navegação, cards, botões/seletores, tipografia/densidade, cores semânticas, ícones Lucide, modais/menus, estados vazio/carregando/erro, formulários/listas e mensagens. Remover implementações isoladas antigas em vez de somar camadas.
+- Dark premium real = hierarquia, densidade equilibrada, divulgação progressiva, linguagem humana; sem código técnico/nome interno, texto truncado, contador inconsistente, alerta indevido, caixa em excesso ou área vazia sem motivo.
+- Tratar a causa (autoridade dos dados, contratos, estado real), nunca só o sintoma: nenhum refinamento visual pode esconder inconsistência financeira, comercial ou operacional.
+- Certificação visual = laboratório local com cenários representativos (vazio/cheio, valores pequenos/grandes, singular/plural, carregando/erro/sucesso, 360/412 px) e comparação com as referências. Sem overflow, `tsc` e CI verde NÃO bastam.
+- Aproveitar o patrimônio GPT só por incorporação seletiva (`cherry-pick -x`, sem merge integral, sem módulos transacionais); sem branches concorrentes.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.
