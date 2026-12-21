@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
+import { DflToast, type DflToastTone } from '@/components/ui/DflToast';
 import styles from './HmlCenter.module.css';
 
 type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
@@ -13,15 +14,18 @@ export function HmlCenter() {
   const [uid, setUid] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [toast, setToast] = useState<{ tone: DflToastTone; title: string; message?: string } | null>(null);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => { if (toast?.tone !== 'success') return; const t = setTimeout(() => setToast(null), 9000); return () => clearTimeout(t); }, [toast]);
   const call = useCallback(async (body: Record<string, unknown>) => {
     if (!user) return null;
     setBusy(true); setMsg('');
+    if (body.action !== 'status') setToast({ tone: 'progress', title: 'Executando…', message: 'Aguarde a confirmação; não feche a tela.' });
     try {
       const token = await user.getIdToken();
       const res = await fetch('/api/internal/hml-seed', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setMsg(`Não foi possível (${data.reason || data.error || res.status}).`);
+      if (!res.ok) { const why = `${data.reason || data.error || res.status}`; setMsg(`Não foi possível (${why}).`); if (body.action !== 'status') setToast({ tone: 'error', title: 'Não foi possível concluir', message: `Motivo: ${why}. Nada foi alterado além do que já aparece no Estado.` }); }
       return data;
     } finally { setBusy(false); }
   }, [user]);
@@ -29,7 +33,13 @@ export function HmlCenter() {
   useEffect(() => { if (user) void refresh(); }, [user, refresh]);
   const run = async (body: Record<string, unknown>, ok: string, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
-    const d = await call(body); if (d?.ok) { setMsg(ok); await refresh(); }
+    const d = await call(body);
+    if (d?.ok) {
+      const counts = d.synthetic ? Object.entries(d.synthetic as Record<string, number>).map(([k, v]) => `${k} ${v}`).join(' · ') : '';
+      const wrote = typeof d.written === 'number' ? `${d.written} documentos gravados. ` : '';
+      setMsg(ok); setToast({ tone: 'success', title: ok, message: `${wrote}${counts ? `Sintéticos agora: ${counts}.` : ''}`.trim() || undefined });
+      await refresh();
+    } else if (!d) setToast({ tone: 'error', title: 'Sem resposta do servidor', message: 'Verifique a conexão e confira o Estado antes de repetir.' });
   };
   if (user === undefined) return <main className={styles.page}><p>Carregando…</p></main>;
   if (!user) return <AdminAuthGate />;
@@ -75,6 +85,7 @@ export function HmlCenter() {
         {!reg && <p className={styles.note}>Para apagar também os pedidos feitos pela conta de teste, cadastre o UID dela acima.</p>}
       </section>}
       {msg && <p role="status" className={styles.msg}>{msg}</p>}
+      {toast && <div className={styles.toastHost}><DflToast tone={toast.tone} title={toast.title} message={toast.message} onClose={toast.tone === 'progress' ? undefined : () => setToast(null)} /></div>}
     </main>
   );
 }

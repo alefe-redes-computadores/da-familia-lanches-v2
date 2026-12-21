@@ -47,4 +47,7 @@ const page=fs.readFileSync('src/app/hml/page.tsx','utf8');assert(page.includes('
  assert(/\.page\{[^}]*background:#faf7f2/.test(css)&&/\.page h1\{[^}]*color:#1c1b1a/.test(css),'contraste do Centro independente do tema');
  assert(!/version\?\.env/.test(cmp)&&cmp.includes('Homologação isolada (HML)'),'ambiente identificado como HML, sem rótulo ambíguo');
  assert(rt2.includes('countForeign')&&cmp.includes('Documentos não fictícios'),'status mostra documentos não fictícios');}
+{const cmp2=fs.readFileSync('src/components/hml/HmlCenter.tsx','utf8'),css2=fs.readFileSync('src/components/hml/HmlCenter.module.css','utf8');
+ assert(cmp2.includes('DflToast')&&/tone: 'progress'/.test(cmp2)&&/tone: 'success'/.test(cmp2)&&/tone: 'error'/.test(cmp2),'ONE TOAST: progresso, sucesso e erro');
+ assert(/\.toastHost\{position:fixed/.test(css2),'toast visível sem rolar a tela');}
 console.log('ok hml seed gate');
