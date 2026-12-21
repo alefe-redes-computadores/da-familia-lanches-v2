@@ -33,3 +33,26 @@ const legacy=receipt.buildThermalReceiptHtml({itens:[{...combo,detailsItems:['De
 assert(legacy.includes('Detalhe registrado: Detalhe histórico &lt;texto&gt;'));
 assert(!legacy.includes('Componente do catálogo'),'legacy receipt never invents a component from another catalog version');
 console.log('ONE composition: immutable live-catalog snapshot, quantities, missing references, paper 58/80, historical and escaping PASS');
+
+const fanta={id:'fanta-1l',name:'Fanta 1L',category:'bebidas',price:7,disponivel:true};
+const textOnly={...combo,name:'Combo + Fanta 1L',bundleItems:[{productId:child.id,quantity:2}]};
+for(const source of [textOnly,{...textOnly,bundleItems:[...textOnly.bundleItems,{productId:'unresolved-beverage',quantity:1}]}]){
+ const result=producer.snapshotOrderBundleComponents(source,[child,fanta],2);
+ assert.equal(result.compositionSnapshotVersion,2);
+ assert.equal(result.compositionMissingCount,1);
+ assert.deepEqual(result.components.map(c=>c.id),[child.id]);
+ const item={...source,quantity:2,...result};
+ const wire=producer.orderItemsSnapshot([item])[0];
+ assert.equal(wire.compositionSnapshotVersion,2);
+ assert.equal(wire.compositionMissingCount,1);
+ assert(!wire.components.some(c=>c.id===fanta.id));
+ for(const width of ['58','80']){
+   const html=receipt.buildThermalReceiptHtml({itens:[item]},width);
+   assert(!html.includes('2× Fanta 1L'),'name is commercial text, never a physical component');
+   assert(html.includes('composição incompleta no registro'));
+ }
+}
+const withLink=producer.snapshotOrderBundleComponents({...textOnly,bundleItems:[...textOnly.bundleItems,{productId:fanta.id,quantity:1}]},[child,fanta],2);
+assert.equal(withLink.compositionMissingCount,0);
+assert.equal(withLink.components.find(c=>c.id===fanta.id).quantity,2);
+console.log('M01: actual linked drink, text-only, unresolved link, wire and both paper widths PASS');
