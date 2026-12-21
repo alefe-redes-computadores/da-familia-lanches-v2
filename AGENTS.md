@@ -7,6 +7,7 @@ Responder ao dono (Álefe, não técnico) em português simples, sem jargão.
 - Fazer funcionar é o mínimo. Excelência visual, inteligência contextual, autonomia proativa, consistência e eficiência são requisitos obrigatórios de conclusão.
 - Régua de satisfação alta: melhoria relativa ou "passa nos testes" não basta. Avaliar como produto profissional contemporâneo e bonito, agradável, intuitivo, proporcional e coerente. Vitrine valoriza comercialmente o produto; painel admin transmite organização, modernidade e eficiência.
 - Não preservar estrutura inadequada só porque funciona (botão ruim, deformação, redundância, má composição). Não acumular cartões/CTAs/bordas sem repensar a composição.
+- Design DNA ONE (norma compartilhada Muse/Claude): padrão aprovado é o piso; telas novas nascem conformes (dark premium, Lucide, cores semânticas, sem caixas dentro de caixas, sem jargão, área segura). Resumo e reconciliação em `docs/DFL-ONE-DESIGN-DNA-ABSORCAO-20261221.md`.
 - Autonomia proativa: identificar, conceber e implementar melhorias não pedidas, preservando patrimônio funcional, contratos e proteções. Não depender do dono para apontar cada defeito. Protótipos são régua e princípios, não lista fechada.
 - Eficiência: conceber melhor já na 1ª implementação; sem segunda engenharia estética, auditorias intermináveis, laboratório repetido sem necessidade ou consumo excessivo de contexto.
 - Evidência honesta (ZERO FALSE GREEN): nunca declarar pronto, persistido ou publicado sem verificar; dizer o que não foi feito.
