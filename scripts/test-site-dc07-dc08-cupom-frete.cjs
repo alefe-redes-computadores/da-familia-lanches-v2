@@ -17,7 +17,7 @@ ok(!/campaignOrigin[^\n]*(discount|desconto|coupon|cupom)/i.test(api),'origem da
 // DC08: frete gratis decidido pelo servidor, por bairro
 ok(/freeDeliveryThreshold\(settings, district\)/.test(api)&&/subtotal >= threshold\) fee = 0/.test(api)&&/DELIVERY_CHANGED/.test(api),'taxa zero so quando o servidor confirma o bairro e o minimo');
 const cart=src('src/components/ui/CartModal.tsx');
-ok(/Entrega grátis a partir de/.test(cart)&&/Vale só para entrega e é confirmada pelo bairro/.test(cart),'carrinho diz a regra sem prometer antes de saber o bairro');
-ok(/veja as sugestões abaixo/.test(cart)&&/suggestions\.length > 0/.test(cart),'sugestoes para completar o minimo so quando existem');
+ok(/confirmedCartSubtotal/.test(cart)&&/projectDeliveryBenefit\(confirmedSubtotal===null\?null:commercial/.test(cart)&&/ESTIMATIVA DE ENTREGA GRÁTIS/.test(cart)&&/valor final será conferido/.test(cart)&&/Depende do endereço/.test(cart),'carrinho estima apenas subtotal conferido e não promete antes de confirmar endereço');
+ok(/selectSmartCartSuggestions/.test(cart)&&/catalogConfirmed&&!reconciliation/.test(cart)&&!/veja as sugestões abaixo/.test(cart),'sugestões gerais não são anunciadas como complemento garantido; cálculo exato coberto pelo runtime deliveryBenefit e commercialContextHelp');
 ok(!/Você ganhou entrega grátis|entrega grátis garantida/i.test(cart),'sem promessa de gratuidade no carrinho');
 console.log(`DC07/DC08 cupom e frete: ${n} contratos OK`);
