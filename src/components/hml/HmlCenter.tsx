@@ -1,0 +1,78 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
+import styles from './HmlCenter.module.css';
+
+type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+
+export function HmlCenter() {
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [uid, setUid] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  const call = useCallback(async (body: Record<string, unknown>) => {
+    if (!user) return null;
+    setBusy(true); setMsg('');
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/internal/hml-seed', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setMsg(`Não foi possível (${data.reason || data.error || res.status}).`);
+      return data;
+    } finally { setBusy(false); }
+  }, [user]);
+  const refresh = useCallback(async () => { const d = await call({ action: 'status' }); if (d?.ok) setStatus(d); }, [call]);
+  useEffect(() => { if (user) void refresh(); }, [user, refresh]);
+  const run = async (body: Record<string, unknown>, ok: string, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    const d = await call(body); if (d?.ok) { setMsg(ok); await refresh(); }
+  };
+  if (user === undefined) return <main className={styles.page}><p>Carregando…</p></main>;
+  if (!user) return <AdminAuthGate />;
+  const ready = status?.ready === true;
+  const reg = (status?.accounts || []).some(a => a.uid === uid.trim());
+  return (
+    <main className={styles.page}>
+      <h1>Centro de Homologação</h1>
+      <p className={styles.note}>Ambiente de teste isolado. Dados fictícios; nada aqui envia mensagem, cobra ou toca a produção.</p>
+      <section className={styles.card}>
+        <h2>Estado</h2>
+        {!status ? <p>Consultando…</p> : (
+          <ul>
+            <li>Preparação: <b>{ready ? 'pronta' : `bloqueada (${status.reason})`}</b></li>
+            <li>Versão: <b>{status.version?.sha}</b> ({status.version?.env})</li>
+            <li>Firebase do servidor: <b>{status.version?.adminProject}</b> · do navegador: <b>{status.version?.clientProject}</b></li>
+            {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')}</li>}
+            {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
+          </ul>
+        )}
+      </section>
+      {ready && <section className={styles.card}>
+        <h2>Cenários</h2>
+        <ul>{(status?.scenarios || []).map(s => <li key={s.id}>{s.ready ? '✅' : '⬜'} {s.label}</li>)}</ul>
+      </section>}
+      {ready && <section className={styles.card}>
+        <h2>Conta fictícia de cliente</h2>
+        <ul>{(status?.accounts || []).map(a => <li key={a.uid}>{a.email} · {a.uid}</li>)}{!(status?.accounts || []).length && <li>Nenhuma conta cadastrada.</li>}</ul>
+        <label className={styles.field}>UID da conta (Firebase → Authentication)
+          <input value={uid} onChange={e => setUid(e.target.value)} placeholder="cole o UID aqui" autoComplete="off" />
+        </label>
+        <button disabled={busy || uid.trim().length < 6} onClick={() => run({ action: 'register-account', customerUid: uid.trim() }, 'Conta cadastrada para homologação.')}>Cadastrar como conta de homologação</button>
+      </section>}
+      {ready && <section className={styles.card}>
+        <h2>Dados de teste</h2>
+        <div className={styles.actions}>
+          <button disabled={busy} onClick={() => run({ action: 'seed', ...(reg ? { customerUid: uid.trim() } : {}) }, 'Dados de teste preparados.')}>Preparar dados</button>
+          <button disabled={busy} onClick={() => run({ action: 'reset', reseed: true, ...(reg ? { customerUid: uid.trim(), includeJourneyOrders: true } : {}) }, 'Cenários restaurados.', 'Restaurar cenários? Apaga só dados sintéticos e os pedidos da conta cadastrada.')}>Restaurar cenários</button>
+          <button disabled={busy} className={styles.danger} onClick={() => run({ action: 'reset', ...(reg ? { customerUid: uid.trim(), includeJourneyOrders: true } : {}) }, 'Reset concluído.', 'Apagar os dados sintéticos de homologação? A conta cadastrada mantém o login.')}>Reset seguro</button>
+        </div>
+        {!reg && <p className={styles.note}>Para apagar também os pedidos feitos pela conta de teste, cadastre o UID dela acima.</p>}
+      </section>}
+      {msg && <p role="status" className={styles.msg}>{msg}</p>}
+    </main>
+  );
+}

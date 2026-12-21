@@ -45,3 +45,6 @@ Próximo passo exige GO do dono: criar contas fictícias, seed/reset no Firebase
 - Authentication: sem usuários de clientes; apenas 2 contas do próprio dono, nunca usadas.
 - Conclusão: o Firebase de homologação é um projeto limpo e separado do Site de produção (`da-familia-lanches`). Evidência vinda de conferência visual do dono; não há prova técnica independente de qual Firebase o login do Finance usa (campo ilegível), mas nada do Finance aparece nesse projeto.
 - Pendências para liberar o Muse: criar contas fictícias (cliente e administrador) por canal seguro, seed/reset hospedado, link de bypass da Vercel entregue fora do chat, e rodar a jornada piloto. Nada disso foi feito ainda.
+
+## 8. Correção (21/12): o navegador da HML usava o Firebase de produção
+Ao implementar o Centro de Homologação constatou-se que `src/lib/firebaseAuth.ts` tinha o Firebase de produção fixo no código; as variáveis `NEXT_PUBLIC_FIREBASE_*` da HML não eram lidas. A conclusão de isolamento da seção 7 valia só para o servidor/banco `dfl-finance`; o navegador da candidata anterior da HML (commit 232515d) apontava para produção. Corrigido na candidata seguinte (seletor fail-closed `firebaseConfigSelect.ts`, produção inalterada sem a marca HML). Nenhum seed foi executado antes da correção.

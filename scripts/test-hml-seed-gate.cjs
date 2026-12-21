@@ -23,7 +23,24 @@ assert(new Set(orders.map(o=>o.data.tipoEntrega)).size>=2&&new Set(orders.map(o=
 assert(docs.filter(d=>d.path.startsWith('Cupons/')).length>=5,'cupons válidos e de erro');
 assert(P.validUid('abc123_-XY')&&!P.validUid('a/b')&&!P.validUid('x'));
 const route=fs.readFileSync('src/app/api/internal/hml-seed/route.ts','utf8');
-assert(route.indexOf('hmlSeedGate(')<route.indexOf('verifyIdToken')&&route.indexOf('hmlSeedGate(')<route.indexOf('adminDb.'),'gate antes de auth e de qualquer acesso ao banco');
+assert(route.indexOf('hmlBuildEnabled(env())')<route.indexOf('verifyIdToken'),'rota inexistente (404) antes de qualquer autenticação');
+assert(route.indexOf('hmlSeedGate(')<route.indexOf('adminDb.'),'gate completo antes de qualquer acesso ao banco');
+assert(/mayResetJourney\(customerUid/.test(route)&&route.includes('ACCOUNT_NOT_REGISTERED'),'reset/seed só para conta cadastrada');
 assert(route.includes('isAdminEmail')&&route.includes("'NOT_FOUND'"));
 assert(!/integration_|fetch\(|relay|outbox|messag/i.test(route.replace(/FORBIDDEN_WRITE_PREFIXES/g,'')),'rota sem integrações');
+assert.equal(P.hmlBuildEnabled({}),false);assert.equal(P.hmlBuildEnabled({DFL_HML_SEED_ENABLED:'1'}),false);assert.equal(P.hmlBuildEnabled({DFL_HML_SEED_ENABLED:'1',NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION:'1'}),true);
+assert.equal(P.mayResetJourney('abc123',new Set()),false,'UID isolado não autoriza');assert.equal(P.mayResetJourney('abc123',new Set(['abc123'])),true);
+assert(P.maskEmail('fulano@exemplo.invalid').startsWith('fu***@')&&!P.maskEmail('fulano@exemplo.invalid').includes('fulano'));
+assert(P.SCENARIOS.length>=5);
+// Firebase do navegador: produção por padrão; homologação só identificada; nunca cai em produção.
+const sel=(()=>{const m2={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/firebaseConfigSelect.ts','utf8'),{compilerOptions:{module:'commonjs',target:'es2020'}}).outputText,{module:m2,exports:m2.exports});return m2.exports.selectFirebaseConfig})();
+const prod={apiKey:'p',authDomain:'da-familia-lanches.firebaseapp.com',projectId:'da-familia-lanches',appId:'p'};
+assert.equal(sel(prod,{}).projectId,'da-familia-lanches','sem marca HML: produção intacta');
+assert.equal(sel(prod,{NEXT_PUBLIC_FIREBASE_PROJECT_ID:'dfl-finance',NEXT_PUBLIC_FIREBASE_API_KEY:'k',NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:'d',NEXT_PUBLIC_FIREBASE_APP_ID:'a'}).projectId,'da-familia-lanches','variáveis sem a marca HML são ignoradas');
+const hmlEnv={NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION:'1',NEXT_PUBLIC_FIREBASE_API_KEY:'k',NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:'dfl-finance.firebaseapp.com',NEXT_PUBLIC_FIREBASE_PROJECT_ID:'dfl-finance',NEXT_PUBLIC_FIREBASE_APP_ID:'a'};
+assert.equal(sel(prod,hmlEnv).projectId,'dfl-finance');
+assert.notEqual(sel(prod,{...hmlEnv,NEXT_PUBLIC_FIREBASE_PROJECT_ID:'da-familia-lanches'}).projectId,'da-familia-lanches','HML nunca usa produção');
+assert.notEqual(sel(prod,{...hmlEnv,NEXT_PUBLIC_FIREBASE_API_KEY:''}).projectId,'da-familia-lanches','config incompleta falha fechada');
+assert(fs.readFileSync('src/lib/firebaseAuth.ts','utf8').includes('selectFirebaseConfig('),'firebaseAuth usa o seletor');
+const page=fs.readFileSync('src/app/hml/page.tsx','utf8');assert(page.includes('notFound()')&&page.includes('DFL_HML_SEED_ENABLED'),'centro inexistente fora da HML');
 console.log('ok hml seed gate');
