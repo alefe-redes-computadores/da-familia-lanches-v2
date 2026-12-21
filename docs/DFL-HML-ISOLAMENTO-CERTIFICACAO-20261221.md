@@ -29,11 +29,14 @@ Segurança independente do Admin SDK: seed/reset/Centro dependem do gate do serv
 **Reversão imediata:** publicar de volta exatamente o texto DENY ALL acima (uma ação no console; o histórico de versões da aba Regras também guarda o anterior). O estado DENY ALL não bloqueia o Admin SDK.
 Limites honestos: o teste é de emulador, não do console real; a vitrine pode precisar de ajuste fino de regra só se o teste ao vivo mostrar leitura negada.
 
+### 3.1 Registro de publicação
+21/12/2026: o proprietário autorizou e informou ter publicado `firestore.hml.rules` no Firebase `dfl-finance` (banco `(default)`). **Não verificado por este executor** (sem acesso ao console); a prova ao vivo é o estado do Centro `/hml` e os testes de vitrine após o deploy da HML. Reversão: republicar o texto DENY ALL.
+
 ## 4. Sequência única das intervenções do dono (nada disto antes do OK expresso)
 | # | Projeto / caminho | Finalidade e impacto | Evidência esperada | Reversão |
 |---|---|---|---|---|
 | 1 | (feito) Baseline DENY ALL confirmada | — | — | — |
-| 2 | Mesma tela: Publicar o conteúdo de `firestore.hml.rules` **somente após autorização específica** | Libera o navegador do Site na HML; Admin não muda | Teste de vitrine na HML | Publicar o texto guardado |
+| 2 | (feito pelo proprietário em 21/12, não verificado) Mesma tela: Publicar o conteúdo de `firestore.hml.rules` **somente após autorização específica** | Libera o navegador do Site na HML; Admin não muda | Teste de vitrine na HML | Publicar o texto guardado |
 | 3 | Firebase `dfl-finance` → Authentication → Método de login: ativar Google; Configurações → Domínios autorizados: `dfl-site-tracking-hml.vercel.app` e `dfl-entregas-tracking-hml.vercel.app` | Permite login na HML | Login Google abre | Remover domínio / desativar Google |
 | 4 | Vercel `dfl-entregas-tracking-hml` → Settings → Environment Variables: `DFL_HML_TRACKING_ENABLED=1`; conferir `DFL_TRACKING_GATE1_ACTIVE=1`, `DFL_TRACKING_CUSTOMER_ACCESS_CERTIFIED=1`, `DFL_TRACKING_HML_OWNER_OPT_IN=1` (só depois que o executor do Entregas absorver e publicar o Centro) | Liga o Centro do Acompanhamento só na HML | `/hml` do Entregas mostra "Firebase do servidor: dfl-finance" | Remover a variável |
 | 5 | Vercel `dfl-site-tracking-hml`: `DFL_SITE_TRACKING_ENABLED=1` (nenhuma `DFL_SITE_TRACKING_AUTO_*`) | Liga `/acompanhar` na HML | Página responde | Voltar a `0` |
