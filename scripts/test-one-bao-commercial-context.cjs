@@ -13,3 +13,22 @@ assert.equal(engine.recommendDFLProducts(items,{query:'Qual combo mais compensa?
 assert(!engine.recommendDFLProducts(items,{query:'combo'}).some(x=>x.product.id==='missing'));
 assert(engine.recommendDFLProducts(items,{query:'até R$ 59,98'}).every(x=>x.product.price<=59.98));
 console.log('V20 Bão: no implicit group, first visit, explicit budget/people, incomplete/unavailable combo and exact cents PASS');
+// Exercise the actual hook projection in a synchronous React harness. The
+// published normalized values and static fallback must remain separate.
+const snapshot={ready:true,error:'',payload:{generatedAt:new Date().toISOString(),products:[
+ {id:'uai',data:{id:'uai',name:'Uai',price:12,disponivel:true}},
+ {id:'unknown',data:{id:'unknown',name:'Incerto',price:4}},
+ {id:'paused',data:{id:'paused',name:'Pausado',price:1,disponivel:false}},
+ {id:'duplicate',data:{id:'duplicate',name:'A',price:4,disponivel:true}},
+ {id:'duplicate2',data:{id:'duplicate',name:'B',price:5,disponivel:true}}
+],addons:[]}};
+const hook=load('src/hooks/useCatalog.ts',{
+ react:{useEffect:()=>{},useMemo:run=>run(),useState:initial=>[initial()]},
+ '@/lib/catalog':{normalizeRemoteProductRecord:(id,raw)=>({...raw,id:raw.id||id,disponivel:raw.disponivel??true}),normalizeRemoteAddonRecord:()=>null,mergeProducts:rows=>[...rows,p('legacy','Preço antigo',1)],mergeAllAddons:rows=>rows,mergeAddons:rows=>rows},
+ '@/lib/publicCatalogClient':{readPublicCatalog:()=>snapshot},
+ '@/lib/one/catalogKnowledgeAdapter':{},'@/lib/one/catalogKnowledge':{},'@/lib/catalogAddonPolicy':{},'@/lib/catalogModifierGroups':{}
+});
+assert.deepEqual(hook.useCatalog().confirmedProducts.map(x=>[x.id,x.price]),[['uai',12]]);
+assert(hook.useCatalog().products.some(x=>x.id==='legacy'));
+snapshot.error='offline';assert.deepEqual(hook.useCatalog().confirmedProducts,[]);
+console.log('V20 Bão: actual hook projection excludes legacy fallback, unknown/paused/ambiguous availability and offline facts PASS');
