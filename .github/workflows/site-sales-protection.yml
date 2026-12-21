@@ -247,6 +247,8 @@ jobs:
         run: node scripts/test-site-pagina-404.cjs
       - name: Bao Voice - sem repeticao e neutra em mensagens criticas
         run: node scripts/test-site-bao-voice.cjs
+      - name: Catalogo de reserva nao aparece durante o carregamento (autoridade dos dados)
+        run: node scripts/test-site-catalogo-autoridade-carregamento.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)
