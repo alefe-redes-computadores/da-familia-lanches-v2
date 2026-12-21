@@ -567,8 +567,8 @@ export default function Home() {
 
         {!catalogLoading && filtered.length === 0 && (
           <div className={styles.empty}>
-            <strong>Nenhum item encontrado.</strong>
-            <span>{search.trim() ? "Tente outro nome, confira a escrita ou procure uma sugestão." : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            <strong>{search.trim() ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
+            <span>{search.trim() ? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Produtos parecidos no cardápio. Toque para procurar:</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>
