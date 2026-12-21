@@ -33,8 +33,11 @@ export function getCommercialRecommendations(source:Product,products:Product[],c
     source.category,
     cartSignature,
   ].join("|");
-  const scored=products.filter(p=>p.id!==source.id&&p.disponivel!==false&&Number.isFinite(p.price)&&p.price>=0&&evidence(p).complete&&!cartIds.has(p.id)&&!cartIncluded.has(p.id)&&!alreadyIncluded(source,p,sourceIncluded)).map((p):CommercialRecommendation|null=>{
-    const drink=isDrinkProduct(p); const same=sourceWords.some(w=>words(p).includes(w)); const upgrade=evidence(p).ids.has(source.id)&&Boolean(p.bundleItems?.length);
+  // Product-detail recommendations are complements, not replacement offers.
+  // Equivalent combo swaps already belong to the cart's authoritative engine;
+  // without explicit group/replacement intent a family combo is disproportionate.
+  const scored=products.filter(p=>!p.bundleItems?.length&&!/\bcombos?\b/.test(norm(p.name+" "+p.category))&&p.id!==source.id&&p.disponivel!==false&&Number.isFinite(p.price)&&p.price>=0&&evidence(p).complete&&!cartIds.has(p.id)&&!cartIncluded.has(p.id)&&!alreadyIncluded(source,p,sourceIncluded)).map((p):CommercialRecommendation|null=>{
+    const drink=isDrinkProduct(p); const same=sourceWords.some(w=>words(p).includes(w));
     let score=0,eyebrow="VAI BEM COM SEU PEDIDO",reason="Uma opção para completar o pedido.",kind:CommercialRecommendation["kind"]="complement";
     if(drink){
       if(sourceDrink!=="absent"||cartIds.has(p.id)) return null;
@@ -54,12 +57,6 @@ export function getCommercialRecommendations(source:Product,products:Product[],c
       score+=stableHash(
         `${source.id}|drink|${p.id}`
       )%23;
-    }
-    else if(upgrade){
-      score=132;
-      eyebrow="LEVE MAIS";
-      reason="Uma versão maior para compartilhar.";
-      kind="upgrade";
     }
     else if(same){
       score=66;

@@ -42,3 +42,9 @@ test('unknown or paused nested components do not prove an absence or commercial 
  const like=product('like','Trem especial','tradicionais',{detailsItems:['Trem']})
  assert.equal(getCommercialRecommendations(burger,[burger,like]).some(x=>x.kind==='upgrade'),false)
 })
+
+test('V20 product-detail complements never auto-recommend a family combo as an addition',()=>{
+ const family={...burger,id:'family',name:'Combo Família',category:'combos',price:60,isSuggestion:true,bundleItems:[{productId:burger.id,quantity:4}]}
+ const catalog=[burger,family,{...burger,id:'unstructured',name:'Combo Especial',category:'combos',isSuggestion:true,price:50}]
+ assert.equal(getCommercialRecommendations(burger,catalog).some(x=>x.product.id==='family'||x.product.id==='unstructured'),false)
+})
