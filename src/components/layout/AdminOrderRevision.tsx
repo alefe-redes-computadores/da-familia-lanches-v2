@@ -9,7 +9,6 @@ import styles from "./AdminOrderRevision.module.css";
 
 const errors:Record<string,string>={
  REVISION_STALE:"O pedido mudou. Feche a revisão e confira a versão atual antes de editar.",
- REVISION_UNAVAILABLE:"O pedido já avançou ou não pode ser revisado por aqui.",
  REVISION_PAYMENT_REVIEW:"A alteração muda o valor. É necessário reconciliar pagamento ou frete antes de editar.",
  REVISION_BENEFIT_REVIEW:"Há oferta vinculada, cupom ou benefício. Preserve a condição comercial.",
  REVISION_COMPOSITION_REVIEW:"A composição deste item precisa de confirmação no catálogo antes de mudar sua quantidade.",
@@ -20,6 +19,9 @@ const errors:Record<string,string>={
  REVISION_TERMS_REVIEW:"As condições originais de frete ou benefício não estão comprovadas. Preserve o acordo com o cliente.",
  REVISION_CATALOG_REVIEW:"Produto ou adicionais indisponíveis ou configuração incompleta.",
  REVISION_QUOTE_CHANGED:"Os valores mudaram. Consulte a cotação novamente.",
+ REVISION_OPERATIONAL_CONFLICT:"O pedido avançou no Entregas ou existe uma revisão operacional em andamento. Nenhum valor foi alterado.",
+ REVISION_PENDING:"Há uma revisão ainda não concluída. Retome a mesma proposta ou cancele a revisão pendente antes de editar.",
+ REVISION_UNAVAILABLE:"Não foi possível confirmar a conciliação. Tente novamente com a mesma proposta ou cancele a revisão pendente.",
  REVISION_CONFLICT:"Já existe uma alteração diferente com esta referência. Atualize o pedido.",
 };
 const money=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -67,6 +69,19 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
   }catch(e){setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível consultar os valores. Tente novamente.")}
   finally{locked.current=false;setBusy(false);}
  };
+ const [recoverable,setRecoverable]=useState(false);
+ const cancelPending=async()=>{
+  if(locked.current||disabled)return;
+  locked.current=true;setBusy(true);
+  try{
+   const user=auth.currentUser;if(!user)throw Error("AUTH_REQUIRED");
+   const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,attempt:attempt.current,cancelPending:true}),signal:AbortSignal.timeout(15000)});
+   const payload=await res.json().catch(()=>null);
+   if(!res.ok||payload?.ok!==true)throw Error(payload?.error??"REVISION_UNAVAILABLE");
+   setRecoverable(false);setDraft(null);setQuote(null);setFeedback("Conciliação encerrada. Confira a versão atual do pedido; nenhuma revisão já contratada foi desfeita.");
+  }catch(e){setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível cancelar a revisão pendente.");}
+  finally{locked.current=false;setBusy(false);}
+ };
  const save=async()=>{
   if(!draft||!quote?.changed||locked.current||disabled)return;
   locked.current=true;setBusy(true);setFeedback("");
@@ -75,8 +90,8 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
    const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,base,attempt:attempt.current,lines:draft,additions,quote:quote.quote}),signal:AbortSignal.timeout(15000)});
    const payload=await res.json().catch(()=>null);
    if(!res.ok||payload?.ok!==true)throw Error(payload?.error??"REVISION_UNAVAILABLE");
-   setDraft(null);setQuote(null);setSuccess(true);setFeedback("Pedido revisado. A cozinha recebe somente as alterações para conferência.");
-  }catch(e){if(e instanceof Error&&e.message==="REVISION_QUOTE_CHANGED")setQuote(null);setSuccess(false);setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível confirmar a revisão. Tente novamente sem alterar o formulário.")}
+   setRecoverable(false);setDraft(null);setQuote(null);setSuccess(true);setFeedback("Pedido revisado. A cozinha recebe somente as alterações para conferência.");
+  }catch(e){setRecoverable(true);if(e instanceof Error&&e.message==="REVISION_QUOTE_CHANGED")setQuote(null);setSuccess(false);setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível confirmar a revisão. Tente novamente sem alterar o formulário.")}
   finally{locked.current=false;setBusy(false);}
  };
  return <section className={styles.box} aria-label="Revisão comercial do pedido">
@@ -84,23 +99,24 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
    <div className={styles.heading}><strong>Revisar itens</strong><small>Preserve os itens já conferidos. Altere somente o necessário.</small></div>
    {draft.map((line,i)=><div className={styles.line} key={i}>
     <div className={styles.row}><strong>{String(items[i]?.name??"Item")}</strong><div className={styles.stepper}>
-      <button type="button" disabled={busy||line.quantity===0} aria-label={"Remover uma unidade de "+String(items[i]?.name??"item")} onClick={()=>edit(i,{quantity:line.quantity-1})}><Minus size={15}/></button>
+      <button type="button" disabled={busy||recoverable||line.quantity===0} aria-label={"Remover uma unidade de "+String(items[i]?.name??"item")} onClick={()=>edit(i,{quantity:line.quantity-1})}><Minus size={15}/></button>
       <span aria-label="Quantidade">{line.quantity}</span>
-      <button type="button" disabled={busy||line.quantity>=99} aria-label={"Adicionar uma unidade de "+String(items[i]?.name??"item")} onClick={()=>edit(i,{quantity:line.quantity+1})}><Plus size={15}/></button>
+      <button type="button" disabled={busy||recoverable||line.quantity>=99} aria-label={"Adicionar uma unidade de "+String(items[i]?.name??"item")} onClick={()=>edit(i,{quantity:line.quantity+1})}><Plus size={15}/></button>
     </div></div>
-    {line.quantity===0?<small>Item será removido.</small>:<label className={styles.note}>Observação<textarea disabled={busy} maxLength={500} value={line.observation} onChange={e=>edit(i,{observation:e.target.value})} rows={2}/></label>}
+    {line.quantity===0?<small>Item será removido.</small>:<label className={styles.note}>Observação<textarea disabled={busy||recoverable} maxLength={500} value={line.observation} onChange={e=>edit(i,{observation:e.target.value})} rows={2}/></label>}
    </div>)}
    <div className={styles.line}>
-    <label className={styles.note}>Acrescentar produto<select disabled={busy} value={candidate} onChange={e=>{setCandidate(e.target.value);setCandidateAddons([]);}}><option value="">Selecione do catálogo</option>{products.filter(p=>p.disponivel!==false).map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}</select></label>
-    {selectedProduct&&eligible.length>0&&<details><summary>Adicionais do produto</summary>{eligible.map(a=><label key={a.id} className={styles.note}><span><input type="checkbox" disabled={busy} checked={candidateAddons.includes(a.id)} onChange={e=>setCandidateAddons(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/> {a.name} · {money(a.price)}</span></label>)}</details>}
-    <button type="button" className={styles.open} disabled={busy||!selectedProduct||additions.length>=20} onClick={()=>{setAdditions(old=>[...old,{id:candidate,quantity:1,observation:"",addonIds:candidateAddons}]);setCandidate("");setCandidateAddons([]);invalidate();}}><Plus size={15}/> Adicionar ao pedido</button>
+    <label className={styles.note}>Acrescentar produto<select disabled={busy||recoverable} value={candidate} onChange={e=>{setCandidate(e.target.value);setCandidateAddons([]);}}><option value="">Selecione do catálogo</option>{products.filter(p=>p.disponivel!==false).map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}</select></label>
+    {selectedProduct&&eligible.length>0&&<details><summary>Adicionais do produto</summary>{eligible.map(a=><label key={a.id} className={styles.note}><span><input type="checkbox" disabled={busy||recoverable} checked={candidateAddons.includes(a.id)} onChange={e=>setCandidateAddons(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/> {a.name} · {money(a.price)}</span></label>)}</details>}
+    <button type="button" className={styles.open} disabled={busy||recoverable||!selectedProduct||additions.length>=20} onClick={()=>{setAdditions(old=>[...old,{id:candidate,quantity:1,observation:"",addonIds:candidateAddons}]);setCandidate("");setCandidateAddons([]);invalidate();}}><Plus size={15}/> Adicionar ao pedido</button>
    </div>
-   {additions.map((line,i)=><div className={styles.line} key={i}><div className={styles.row}><strong>{products.find(p=>p.id===line.id)?.name??"Produto"}</strong><div className={styles.stepper}><button type="button" disabled={busy} aria-label="Diminuir quantidade" onClick={()=>{setAdditions(old=>old.flatMap((x,j)=>j!==i?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[]));invalidate();}}><Minus size={15}/></button><span>{line.quantity}</span><button type="button" disabled={busy||line.quantity>=30} aria-label="Aumentar quantidade" onClick={()=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,quantity:x.quantity+1}:x));invalidate();}}><Plus size={15}/></button></div></div>
-    <label className={styles.note}>Observação<textarea disabled={busy} maxLength={300} value={line.observation} onChange={e=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,observation:e.target.value}:x));invalidate();}} rows={2}/></label></div>)}
+   {additions.map((line,i)=><div className={styles.line} key={i}><div className={styles.row}><strong>{products.find(p=>p.id===line.id)?.name??"Produto"}</strong><div className={styles.stepper}><button type="button" disabled={busy||recoverable} aria-label="Diminuir quantidade" onClick={()=>{setAdditions(old=>old.flatMap((x,j)=>j!==i?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[]));invalidate();}}><Minus size={15}/></button><span>{line.quantity}</span><button type="button" disabled={busy||recoverable||line.quantity>=30} aria-label="Aumentar quantidade" onClick={()=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,quantity:x.quantity+1}:x));invalidate();}}><Plus size={15}/></button></div></div>
+    <label className={styles.note}>Observação<textarea disabled={busy||recoverable} maxLength={300} value={line.observation} onChange={e=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,observation:e.target.value}:x));invalidate();}} rows={2}/></label></div>)}
    {problem&&!quote?<p role="status" className={styles.warning}>{problem}</p>:null}
    {quote?<><div className={styles.total}><span>Subtotal</span><strong>{money(quote.subtotal)}</strong></div><div className={styles.total}><span>Entrega · benefício</span><strong>{money(quote.fee)} · −{money(quote.discount)}</strong></div><div className={styles.total}><span>Total confirmado para revisão</span><strong>{money(quote.total)}</strong></div></>:preview&&<div className={styles.total}><span>Estimativa</span><strong>{money(preview.total)}</strong></div>}
-   <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>{setDraft(null);setFeedback("");setQuote(null);}}>Voltar</button>{quote?<button type="button" disabled={busy||disabled||!quote.changed} onClick={()=>void save()}>{busy?"Salvando…":"Confirmar revisão"}</button>:<button type="button" disabled={busy||disabled} onClick={()=>void requestQuote()}>{busy?"Conferindo…":"Conferir valores"}</button>}</div>
+   <div className={styles.actions}><button type="button" disabled={busy||recoverable} onClick={()=>{setDraft(null);setFeedback("");setQuote(null);}}>Voltar</button>{quote?<button type="button" disabled={busy||disabled||!quote.changed} onClick={()=>void save()}>{busy?"Salvando…":"Confirmar revisão"}</button>:<button type="button" disabled={busy||disabled} onClick={()=>void requestQuote()}>{busy?"Conferindo…":"Conferir valores"}</button>}</div>
   </>}
+  {recoverable&&<button type="button" className={styles.open} disabled={busy||disabled} onClick={()=>void cancelPending()}>Cancelar esta revisão ainda pendente</button>}
   {feedback&&<p role={success?"status":"alert"} className={success?styles.success:styles.warning}>{feedback}</p>}
  </section>
 }
