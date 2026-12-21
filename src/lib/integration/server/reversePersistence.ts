@@ -4,6 +4,7 @@ import { adminDb } from "./admin";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
 import { buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
 import { buildOrderUpdatedEvent } from "../orderEvents";
+import { integrationEventId } from "../idempotency";
 import { createHash } from "node:crypto";
 import { projectOrderById } from "@/lib/analytics/server/projector";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
@@ -18,6 +19,7 @@ type ReverseEventType =
   | "delivery.pickup_ready"
   | "delivery.kitchen_preparing"
   | "delivery.kitchen_ready"
+  | "delivery.preparation_review_acknowledged"
   | "delivery.completed"
   | "delivery.failed"
   | "route.started"
@@ -44,6 +46,8 @@ type ReversePayload = {
   preparationReadyAt?: string | null;
   failedReason?: string | null;
   recoveryReplay?: boolean;
+  commercialRevisionRef?: {revision:number;eventId:string};
+  acknowledgedAt?:string;
   trackingPositionRevision?: string;
   trackingPositionState?: TrackingPositionState;
 };
@@ -60,6 +64,7 @@ const SUPPORTED = new Set<ReverseEventType>([
   "delivery.pickup_ready",
   "delivery.kitchen_preparing",
   "delivery.kitchen_ready",
+  "delivery.preparation_review_acknowledged",
   "delivery.completed",
   "delivery.failed",
   "route.started",
@@ -227,6 +232,15 @@ export function assertReverseIntegrationEvent(
         Date.parse(p.preparationStartedAt) > Date.parse(proof)))
       throw new Error("Ordem temporal da cozinha invalida.");
   }
+  if(event.event_type==="delivery.preparation_review_acknowledged"){
+    const ref=p.commercialRevisionRef as Record<string,unknown>|undefined;
+    if(!ref||typeof ref!=="object"||!Number.isSafeInteger(ref.revision)||Number(ref.revision)<1||
+      typeof ref.eventId!=="string"||!ref.eventId.startsWith("evt-v1__order.updated__"+encodeURIComponent(p.externalOrderId)+"__commercial-")||
+      event.causation_id!==ref.eventId||event.entity_type!=="delivery"||event.entity_id!==p.deliveryId||
+      p.deliveryId!=="site-order-v1__"+encodeURIComponent(p.externalOrderId.trim())||event.correlation_id!==p.externalOrderId||
+      event.event_id!==integrationEventId({event_type:event.event_type,entity_id:p.deliveryId,occurrence_id:"revision-"+ref.revision})||
+      p.acknowledgedAt!==event.occurred_at||!Number.isFinite(Date.parse(event.occurred_at)))throw Error("REVISION_ACK_INVALID");
+  }
   if (!optionalCount(p.stopPosition) || !optionalCount(p.stopsAhead) || !optionalCount(p.totalStops)) {
     throw new Error("Contadores de parada inválidos.");
   }
@@ -252,7 +266,7 @@ function eventClock(event: ReverseIntegrationEvent) {
 }
 
 export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
-  if(event.payload.trackingPositionRevision!==undefined||event.payload.trackingPositionState!==undefined)assertReverseIntegrationEvent(event);
+  if(event.event_type==="delivery.preparation_review_acknowledged"||event.payload.trackingPositionRevision!==undefined||event.payload.trackingPositionState!==undefined)assertReverseIntegrationEvent(event);
   const fingerprint=integrationEventFingerprint(event);
   const inboxRef = adminDb.collection("integration_inbox").doc(encodeURIComponent(event.event_id));
   const orderRef = adminDb.collection("Pedidos").doc(event.payload.externalOrderId);
@@ -285,6 +299,29 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
 
     const order = orderSnap.data() || {};
     if (String(order.sourceSystem || "") !== "dfl_site") throw new Error("Pedido não pertence ao contrato dfl_site.");
+
+    // Kitchen ACK is not a tracking, payment or commercial status event.
+    // Only the exact current commercial revision can be acknowledged.
+    if(event.event_type==="delivery.preparation_review_acknowledged"){
+      const p=event.payload,ref=p.commercialRevisionRef!;
+      const current=Number(order.commercialRevision??0);
+      if(ref.revision>current)throw Error("REVISION_ACK_NOT_YET_KNOWN");
+      if(ref.revision===current&&order.commercialRevisionEventId!==ref.eventId)throw Error("INTEGRATION_EVENT_CONFLICT");
+      const applied=ref.revision===current&&commercialStatus(order.status)!=="Cancelado"&&
+        (!nonEmpty(order.deliveryId)||order.deliveryId===p.deliveryId);
+      if(applied){
+        const revisedAt=typeof order.commercialRevisedAt?.toMillis==="function"?order.commercialRevisedAt.toMillis():Date.parse(String(order.commercialRevisedAt??""));
+        if(!Number.isFinite(revisedAt)||Date.parse(event.occurred_at)<revisedAt||Date.parse(event.occurred_at)>Date.now()+30_000)throw Error("REVISION_ACK_INVALID");
+        tx.update(orderRef,{commercialRevisionAcknowledgement:{revision:ref.revision,eventId:ref.eventId,
+          receiptId:event.event_id,deliveryId:p.deliveryId,acknowledgedAt:p.acknowledgedAt}});
+      }
+      tx.set(inboxRef,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,
+        entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,event_fingerprint_v1:fingerprint,
+        received_at:now,processed_at:now,status:"processed",local_entity_type:"order",local_entity_id:p.externalOrderId,
+        processing_outcome:applied?"applied":"ignored_stale",updated_at:now});
+      return {already_processed:false,orderId:p.externalOrderId,applied,stale_ignored:!applied,terminal_confirmed:false,
+        messaging_intent_doc_id:null,mirror_event_id:null,commercial_status_changed:false};
+    }
 
     // Independent, exact Firestore observation clock for geometry only.
     // Commercial stage, kitchen, payment and physical terminal proofs retain
@@ -660,7 +697,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     ? drainIntegrationOutboxEvent(result.mirror_event_id).catch(() => undefined)
     : Promise.resolve();
   try {
-  if (!result.already_processed && result.applied && event.payload.trackingPositionRevision===undefined) {
+  if (!result.already_processed && result.applied && event.event_type!=="delivery.preparation_review_acknowledged" && event.payload.trackingPositionRevision===undefined) {
     await projectOrderById(event.payload.externalOrderId, event.event_id);
   }
   if (!result.already_processed && result.messaging_intent_doc_id) {

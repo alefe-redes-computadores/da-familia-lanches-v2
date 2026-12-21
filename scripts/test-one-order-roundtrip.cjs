@@ -85,5 +85,29 @@ assert.deepEqual(producer.buildOrderCreatedEvent({orderId:e.entity_id,order:raw,
  const legacy={...rows.get(receiptKey)};delete legacy.event_fingerprint_v1;rows.set(receiptKey,legacy);
  assert.equal((await receiver.consumeDflEntregasEvent(reverse)).already_processed,true);
  assert.equal(rows.get(receiptKey).event_fingerprint_v1,undefined,'never retroactively certify an old payload');
+ // Revision acknowledgements use a different authority from tracking.
+ const {integrationEventId}=load('src/lib/integration/idempotency.ts');
+ const orderId=reverse.payload.externalOrderId,deliveryId=reverse.entity_id;
+ const refId=revision=>integrationEventId({event_type:'order.updated',entity_id:orderId,occurrence_id:'commercial-test-revision-'+revision});
+ const revisedAt=new Date(Date.now()-1000).toISOString(),ackAt=new Date().toISOString();
+ const ackFor=revision=>({event_id:integrationEventId({event_type:'delivery.preparation_review_acknowledged',entity_id:deliveryId,occurrence_id:'revision-'+revision}),
+  event_type:'delivery.preparation_review_acknowledged',source_system:'dfl_entregas',entity_type:'delivery',entity_id:deliveryId,
+  schema_version:1,correlation_id:orderId,causation_id:refId(revision),occurred_at:ackAt,payload:{externalOrderId:orderId,
+  externalOrderSource:'dfl_site',deliveryId,commercialRevisionRef:{revision,eventId:refId(revision)},acknowledgedAt:ackAt}});
+ rows.set(key,{...rows.get(key),commercialRevision:2,commercialRevisionEventId:refId(2),commercialRevisedAt:revisedAt});
+ const ack=ackFor(2),prior=structuredClone(rows.get(key));
+ failCommit=true;await rejectUnchanged(()=>receiver.consumeDflEntregasEvent(ack),/fixture unavailable/);failCommit=false;
+ await rejectUnchanged(()=>receiver.consumeDflEntregasEvent(ackFor(3)),/REVISION_ACK_NOT_YET_KNOWN/);
+ await assertHttp(ack,401,false);
+ await assertHttp(ack,201,true,false);
+ assert.equal(rows.get(key).commercialRevisionAcknowledgement.eventId,refId(2));
+ const {commercialRevisionAcknowledgement,...withoutAck}=rows.get(key);assert.deepEqual(withoutAck,prior);
+ await assertHttp(ack,200,true,true);
+ const staleAck=await post(ackFor(1));assert.equal(staleAck.status,201);assert.equal((await staleAck.json()).stale_ignored,true);
+ assert.equal(rows.get(key).commercialRevisionAcknowledgement.eventId,refId(2));
+ const later=new Date(Date.parse(ackAt)+1).toISOString();
+ await assertHttp({...ack,occurred_at:later,payload:{...ack.payload,acknowledgedAt:later}},409);
+ assert.equal(rows.get(key).commercialRevisionAcknowledgement.acknowledgedAt,ackAt);
+ console.log('V20 ACK signed handler, rollback, future revision rejected, stale ignored, replay/collision, tracking unchanged PASS (transaction doubles)');
  console.log('ONE Site producer + reverse persistence: create, replay, collision, out-of-order, failed commit and legacy PASS (transaction doubles)');
 })().catch(e=>{console.error(e);process.exitCode=1});

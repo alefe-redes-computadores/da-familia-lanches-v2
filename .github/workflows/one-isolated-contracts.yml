@@ -6,6 +6,8 @@ on:
       - claude/dazzling-brown-nhjuyu
     paths:
       - 'src/lib/one/**'
+      - 'src/lib/dflAssistRecommendations.ts'
+      - 'scripts/test-one-bao-commercial-context.cjs'
       - 'src/lib/integration/**'
       - 'src/app/api/integration/events/route.ts'
       - 'scripts/test-one-order-roundtrip.cjs'
@@ -69,6 +71,7 @@ jobs:
       - name: ONE real producer and persistence roundtrip with transaction doubles
         run: |
           node scripts/test-one-order-roundtrip.cjs
+          node scripts/test-one-bao-commercial-context.cjs
           node scripts/test-fin01-cash-pix-receiver.cjs
           node scripts/test-one-relay-recovery.cjs
           node scripts/test-site-r228-relay-separation.cjs

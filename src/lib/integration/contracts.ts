@@ -22,6 +22,7 @@ export const INTEGRATION_EVENT_TYPES = [
   "delivery.pickup_ready",
   "delivery.kitchen_preparing",
   "delivery.kitchen_ready",
+  "delivery.preparation_review_acknowledged",
   "delivery.completed",
   "delivery.failed",
   "route.created",

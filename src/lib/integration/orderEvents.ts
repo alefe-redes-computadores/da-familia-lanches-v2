@@ -22,6 +22,7 @@ export type DflSiteOrderItemSnapshotV1 = {
 };
 
 export type DflSiteOrderEventPayloadV1 = {
+  commercialRevisionRef?: {revision:number;eventId:string};
   orderId: string;
   sourceSystem: "dfl_site";
   orderSchemaVersion: number;
@@ -271,6 +272,7 @@ export function buildDflSiteOrderPayloadV1(
   return {
     orderId,
     sourceSystem: "dfl_site",
+    ...(Number.isSafeInteger(rawOrder.commercialRevision)&&Number(rawOrder.commercialRevision)>0&&typeof rawOrder.commercialRevisionEventId==="string"?{commercialRevisionRef:{revision:Number(rawOrder.commercialRevision),eventId:rawOrder.commercialRevisionEventId}}:{}),
     orderSchemaVersion:
       Number(rawOrder.orderSchemaVersion) ||
       2,
