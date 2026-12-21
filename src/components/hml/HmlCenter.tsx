@@ -5,7 +5,7 @@ import { auth } from '@/lib/firebase';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import styles from './HmlCenter.module.css';
 
-type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
 
 export function HmlCenter() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -44,8 +44,10 @@ export function HmlCenter() {
         {!status ? <p>Consultando…</p> : (
           <ul>
             <li>Preparação: <b>{ready ? 'pronta' : `bloqueada (${status.reason})`}</b></li>
-            <li>Versão: <b>{status.version?.sha}</b> ({status.version?.env})</li>
+            <li>Ambiente: <b>{ready ? 'Homologação isolada (HML)' : 'não liberado'}</b> · versão <b>{status.version?.sha}</b></li>
             <li>Firebase do servidor: <b>{status.version?.adminProject}</b> · do navegador: <b>{status.version?.clientProject}</b></li>
+            {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca.' : ''}</li>}
+            {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
             {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')}</li>}
             {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
           </ul>
