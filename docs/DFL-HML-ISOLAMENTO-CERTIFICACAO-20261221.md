@@ -35,6 +35,16 @@ Limites honestos: o teste é de emulador, não do console real; a vitrine pode p
 ### 3.2 Registro do login
 21/12/2026: o proprietário informou ter ativado o login Google e autorizado `dfl-site-tracking-hml.vercel.app` e `dfl-entregas-tracking-hml.vercel.app` no Firebase `dfl-finance` (não verificado por este executor). Nenhuma conta fictícia criada.
 
+### 3.3 Evidência ao vivo e reconciliação das coleções (proprietário, 21/12 às 16h40 e 17h13)
+Tela `/hml` (versão `ba41cdc7085d`): Preparação pronta; ambiente Homologação isolada (HML); Firebase do servidor **e** do navegador `dfl-finance`; Pedidos/Cupons **não** fictícios 0; sintéticos 0; nenhuma conta cadastrada. Os dois gates de isolamento (credencial do servidor e Firebase do navegador) estão provados ao vivo.
+Coleções existentes e sua origem (por código):
+| Coleção | Quem grava | Conteúdo | Tocada por seed/reset? |
+|---|---|---|---|
+| `Usuarios` | Site (perfil do próprio usuário logado: `src/lib/userProfile.ts`, contador `pedidosFeitos` em `/api/orders`) | perfil de quem entrou na HML (hoje: contas do próprio proprietário) | Não (fora da lista de escrita/reset) |
+| `public_materialized` | Site (`publicCatalogSnapshot.ts`, documento `catalog_v1`) | snapshot do cardápio público (código + `Catalogo*` vazias) | Não |
+| `tracking_replay_nonces_v1`, `tracking_rate_limits_v1` | Entregas HML (`lib/tracking/gate1/security.ts`) | nonces e limites de taxa da ponte S2S (identificadores em hash; sem dado de cliente) | Não |
+Conclusão: nenhuma coleção contém dado de cliente real ou financeiro; todas são artefatos dos próprios apps de homologação. `Usuarios` merece atenção: se o proprietário salvou endereço real no perfil, ele é dado pessoal dele (não de cliente) e permanece intocado.
+
 ## 4. Sequência única das intervenções do dono (nada disto antes do OK expresso)
 | # | Projeto / caminho | Finalidade e impacto | Evidência esperada | Reversão |
 |---|---|---|---|---|
