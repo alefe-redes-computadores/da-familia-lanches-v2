@@ -19,6 +19,7 @@ import { adminOrderAddress } from "@/lib/adminOrderAddress";
 import { inspectDistrict } from "@/lib/addressIntelligence";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { AdminPixConfirmation } from "./AdminPixConfirmation";
+import { AdminOrderRevision } from "./AdminOrderRevision";
 import { DflNotice } from "@/components/ui/DflNotice";
 
 export type OrderInspectorTab="resumo"|"itens"|"cliente"|"entrega"|"pagamento";
@@ -515,6 +516,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                   {item.observation && <div className={styles.obs}><strong>Observação deste item</strong><span>{item.observation}</span></div>}
                 </div>
               )) : <span>Pedido antigo sem itens reconhecíveis.</span>}
+              {inspector&&<AdminOrderRevision key={String(pedido.id)} order={pedido} disabled={updating}/>}
             </div>
           )}
 

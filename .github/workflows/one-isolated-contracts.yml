@@ -40,6 +40,10 @@ on:
       - 'src/components/ui/ActiveOrderBanner.tsx'
       - 'scripts/test-site-bot-recovery.cjs'
       - 'src/lib/adminDeliveryPosition.ts'
+      - 'src/lib/adminOrderRevision.ts'
+      - 'src/app/api/admin/orders/revise/route.ts'
+      - 'src/components/layout/AdminOrderRevision*'
+      - 'scripts/test-one-admin-order-revision.cjs'
       - 'scripts/test-site-r36-admin-route-ui.cjs'
       - 'scripts/one-*.test.mjs'
       - '.github/workflows/one-isolated-contracts.yml'
@@ -72,6 +76,8 @@ jobs:
           node scripts/test-fin01-cash-pix-receiver.cjs
           node scripts/test-one-relay-recovery.cjs
           node scripts/test-site-r228-relay-separation.cjs
+      - name: Commercial revision authority and payment guards
+        run: node scripts/test-one-admin-order-revision.cjs
       - name: Shared immutable composition and paper receipt
         run: node scripts/test-one-receipt-composition.cjs
       - name: Repository typecheck
