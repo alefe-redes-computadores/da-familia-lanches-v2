@@ -12,8 +12,12 @@ eq(impliedNameItems(c,P).map(i=>i.quantity+'x'+i.product.id),['1xfanta-1l'],'beb
 eq(displayComposition(c,P).map(i=>i.quantity+'x'+(i.product&&i.product.id)),['3xtrem','1xfanta-1l'],'composicao exibida junta cadastro e nome');
 eq(impliedNameItems(P[3],P),[],'combo sem bebida no nome nao ganha bebida');
 if(drinksMentioned(c).length!==1)throw new Error('bebida citada no nome deve ser detectada');
-const sc=fs.readFileSync('src/lib/smartCart.ts','utf8');
-if(!/drinksMentioned\(owner\)/.test(sc)||!/impliedNameItems\(owner,products\)/.test(sc))throw new Error('carrinho nao pode sugerir bebida se o combo ja cita uma');
+const {selectSmartCartSuggestions}=load('src/lib/smartCart.ts');
+const {catalogDrinkPresence}=load('src/lib/one/catalogDrinkPresence.ts');
+const cart=p=>({...p,cartId:p.id,quantity:1,selectedAddons:[],observation:''});
+eq(catalogDrinkPresence([c],new Map(P.map(p=>[p.id,p]))),'uncertain','texto anunciado nao e componente confirmado');
+eq(selectSmartCartSuggestions([cart(c)],P).some(x=>x.kind==='drink'),false,'carrinho nao pode sugerir bebida se o combo ja cita uma');
+eq(selectSmartCartSuggestions([cart(P[0])],P).some(x=>x.kind==='drink'),true,'lanche sem bebida admite sugestao');
 if(!/displayComposition/.test(fs.readFileSync('src/components/ui/CartModal.tsx','utf8')))throw new Error('carrinho mostra o que vem no combo');
 if(/Como desbloquear/.test(fs.readFileSync('src/components/ui/ProductDetailsModal.tsx','utf8')))throw new Error('botao Como desbloquear confuso voltou');
 console.log('Composicao do combo visivel OK');
