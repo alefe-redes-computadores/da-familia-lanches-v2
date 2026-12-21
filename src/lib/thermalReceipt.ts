@@ -74,10 +74,11 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
     const raw=obj(rawItems[index]);
     // Old orders without an immutable composition may be incomplete. Never
     // reconstruct a historical receipt from a later catalog as if confirmed.
-    const snapshot=raw.compositionSnapshotVersion===1?orderItemsSnapshot([raw])[0]:undefined;
+    const hasSnapshot=raw.compositionSnapshotVersion===1||raw.compositionSnapshotVersion===2;
+    const snapshot=hasSnapshot?orderItemsSnapshot([raw])[0]:undefined;
     const missing=Number(raw.compositionMissingCount);
     const composition=snapshot?.components.map(component=>`<div class="subitem component">${escapeThermalText(component.quantity)}× ${escapeThermalText(component.name)}${component.note?` · ${escapeThermalText(component.note)}`:""}</div>`).join("")??"";
-    const missingNotice=raw.compositionSnapshotVersion===1&&Number.isFinite(missing)&&missing>0?'<div class="itemnote"><b>CONFERIR:</b> composição incompleta no registro.</div>':"";
+    const missingNotice=hasSnapshot&&Number.isFinite(missing)&&missing>0?'<div class="itemnote"><b>CONFERIR:</b> composição incompleta no registro.</div>':"";
     const historical=!snapshot&&Array.isArray(raw.detailsItems)?raw.detailsItems.filter(v=>typeof v==="string"&&v.trim()).map(v=>`<div class="subitem">Detalhe registrado: ${escapeThermalText(v)}</div>`).join(""):"";
     const additions = groupAddonUnits(item.selectedAddons).map(addon => `<div class="subitem">+ ${addon.quantity > 1 ? `${addon.quantity}× ` : ""}${escapeThermalText(addon.name)}</div>`).join("");
     return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${composition}${missingNotice}${historical}${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;

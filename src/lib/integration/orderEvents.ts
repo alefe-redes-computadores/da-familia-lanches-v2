@@ -9,11 +9,13 @@ import {
 } from "./idempotency";
 import { products as fallbackProducts } from "@/data/products";
 import { resolveBundleItems } from "@/lib/catalogComposition";
+import { comboDrinkGaps, drinksMentioned } from "@/lib/comboDrinkCheck";
 
 export type DflSiteOrderItemSnapshotV1 = {
   id: string; name: string; quantity: number; unitPrice: number; lineTotal: number;
   category: string | null;
   detailsTitle: string | null; detailsItems: string[]; includedExtras: string | null;
+  compositionSnapshotVersion?: 2;
   compositionMissingCount?: number;
   components: { id: string; name: string; category: string | null; quantity: number; origin: "included_in_bundle"; note: string | null }[];
   selectedAddons: { id: string; name: string; price: number }[]; observation: string | null;
@@ -164,12 +166,14 @@ function legacyBeverageComponents(
 }
 
 /** Persist the composition from the same authoritative catalog read used for checkout.
- * Quantities are the total per order line, not per unit. Existing legacy inference
- * is retained, but a stored snapshot is never rebuilt from a later catalog. */
+ * Quantities are total per order line. Only resolved catalog links are operational.
+ * Text is a warning, never a component. Earlier records keep their historical semantics. */
 export function snapshotOrderBundleComponents(product:typeof fallbackProducts[number],catalog:typeof fallbackProducts,quantity:number) {
   const resolved=resolveBundleItems(product,catalog);
   const explicit=resolved.flatMap(component=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
-  return {compositionSnapshotVersion:1 as const,components:legacyBeverageComponents(product as unknown as Record<string,unknown>,quantity,explicit),compositionMissingCount:resolved.filter(component=>!component.product).length};
+  const textHints=product.bundleItems?.length?comboDrinkGaps(product,catalog).length:
+    /combo|promo/i.test(product.category+" "+product.name)?drinksMentioned(product).length:0;
+  return {compositionSnapshotVersion:2 as const,components:explicit,compositionMissingCount:Math.max(resolved.filter(component=>!component.product).length,textHints)};
 }
 function storedOrderComponents(value:unknown):OrderComponent[] {
   if(!Array.isArray(value))return [];
@@ -194,8 +198,9 @@ export const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[]
     const fallback=fallbackProducts.find((product)=>product.id===id);
     const productForComposition={...(fallback??{}),...item,id,name,quantity,price:unitPrice,category:text(item.category)||fallback?.category||""} as typeof fallbackProducts[number];
     const explicitComponents=resolveBundleItems(productForComposition,fallbackProducts).flatMap((component)=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
-    const components=item.compositionSnapshotVersion===1?storedOrderComponents(item.components):legacyBeverageComponents(item,quantity,explicitComponents);
-    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, ...(item.compositionSnapshotVersion===1&&Number.isSafeInteger(item.compositionMissingCount)&&Number(item.compositionMissingCount)>0?{compositionMissingCount:Number(item.compositionMissingCount)}:{}), selectedAddons, observation: nullableText(item.observation) }];
+    const stored=item.compositionSnapshotVersion===1||item.compositionSnapshotVersion===2;
+    const components=stored?storedOrderComponents(item.components):legacyBeverageComponents(item,quantity,explicitComponents);
+    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, ...(item.compositionSnapshotVersion===2?{compositionSnapshotVersion:2 as const}:{}), ...(stored&&Number.isSafeInteger(item.compositionMissingCount)&&Number(item.compositionMissingCount)>0?{compositionMissingCount:Number(item.compositionMissingCount)}:{}), selectedAddons, observation: nullableText(item.observation) }];
   });
 };
 
