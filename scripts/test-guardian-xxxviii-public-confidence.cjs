@@ -5,6 +5,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  let fromCache=true,pending=false,fail=false,calls=0;
  const firestore={doc:(_db,...path)=>path.join("/"),getDoc:async(path)=>{calls++;if(fail)throw Error("OFFLINE");return{metadata:{fromCache,hasPendingWrites:pending},exists:()=>true,data:()=>path==="settings/commercial"?{freeDeliveryEnabled:true,globalMinimum:70}:{defaultFee:7}}}};
  const modules={"firebase/firestore":firestore,"@/lib/firebase":{db:{}}};
+ modules["@/lib/one/deliveryBenefit"]=load("src/lib/one/deliveryBenefit.ts",{}); // commercialSettings consome o contrato único de benefício de entrega (módulo real, sem dublê)
  const commercial=load("src/lib/commercialSettings.ts",modules),rates=load("src/lib/deliveryRates.ts",modules);
  await assert.rejects(()=>commercial.getCommercialSettings(),/NOT_CONFIRMED/);
  await assert.rejects(()=>rates.getDefaultDeliveryFee(true),/NOT_CONFIRMED/);
@@ -18,7 +19,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(await rates.getDefaultDeliveryFee(true),7);
  fail=true;await assert.rejects(()=>rates.getDefaultDeliveryFee(true),/OFFLINE/);assert.equal(await rates.getDefaultDeliveryFee(),6);
  const checkout=read("src/components/ui/CheckoutModal.tsx"),cart=read("src/components/ui/CartModal.tsx"),header=read("src/components/layout/Header.tsx"),orders=read("src/components/ui/OrdersModal.tsx");
- assert.match(checkout,/commercialSettings\? |commercialSettings \? freeDeliveryThreshold/);
+ assert.match(checkout,/projectDeliveryBenefit\(commercialSettings,subtotal,\{mode:deliveryMode,district:bairro,quoteConfirmed/); // benefício vem do contrato único, sempre amarrado ao bairro confirmado
  assert.match(checkout,/confirmedFeeDistrict===normalizeDistrict\(bairro\)/);
  assert.match(checkout,/if \(!freightConfirmed\)/);
  assert.match(checkout,/freightConfirmed\?money\(total\):"A confirmar"/);
