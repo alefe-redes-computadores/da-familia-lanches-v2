@@ -28,13 +28,13 @@ export function CatalogConversionPulse({products,categories,source}:{products:Pr
   ];
   return <section className={styles.root} aria-label="Panorama de apresentação comercial">
     <header className={styles.header}>
-      <div><span>APRESENTAÇÃO COMERCIAL</span><strong>Prontidão do cardápio</strong><small>Indicadores calculados dos dados já carregados. Não são métricas de conversão ou vendas.</small></div>
-      <b>{source==="hybrid"?"Catálogo conectado":"Base de contingência"}</b>
+      <div><span>INDICADORES</span><strong>Resumo do cardápio</strong><small>Indicadores calculados dos dados já carregados. Não são métricas de conversão ou vendas.</small></div>
+      <b>{source==="hybrid"?"Catálogo conectado":"Cardápio local"}</b>
     </header>
-    <div className={styles.r36CopyRow}><small>Resumo editorial agregado, sem dados de clientes ou histórico de pedidos.</small><button type="button" onClick={()=>void copySnapshot()}>Copiar diagnostico</button></div>
+    <div className={styles.r36CopyRow}><small>Resumo editorial agregado, sem dados de clientes ou histórico de pedidos.</small><button type="button" onClick={()=>void copySnapshot()}>Copiar relatório</button></div>
     {copyStatus!=="idle"&&<small className={styles.r36CopyResult} role="status">{copyStatus==="done"?"Resumo copiado. Verifique antes de compartilhar.":"Nao foi possivel copiar automaticamente. Confira a permissao do navegador."}</small>}
     <div className={styles.metrics}>{cards.map(({key,label,value,detail,Icon})=><div className={styles.metric} key={key}><Icon size={17} aria-hidden="true"/><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>)}</div>
-    <details className={styles.details}><summary>{report.suggestions.length?`${report.suggestions.length} pontos de revisão editorial`:`Nenhuma recomendação editorial neste recorte`} <span aria-hidden="true">›</span></summary>
+    <details className={styles.details}><summary>{report.suggestions.length?`${report.suggestions.length} ${report.suggestions.length===1?"ponto":"pontos"} de revisão editorial`:`Nenhuma recomendação editorial neste recorte`} <span aria-hidden="true">›</span></summary>
       {report.suggestions.length?<ul>{report.suggestions.map(text=><li key={text}>{text}</li>)}</ul>:<p>As informações básicas deste recorte foram identificadas. Continue usando a auditoria detalhada do catálogo para conferir regras e adicionais.</p>}
       <p>Somente leitura. Nenhum produto, preço ou disponibilidade será alterado por esta análise.</p>
     </details>

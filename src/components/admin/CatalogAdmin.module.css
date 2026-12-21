@@ -1139,3 +1139,28 @@
 .root.root .r294AdvancedBadge,.root.root .r93LaunchChecks small,.root.root .r93LaunchActions button,.root.root .metrics span,.root.root .r89CommandBar small,.root.root .r89CommandActions b,.root.root .r90BundleAuditHeader small,.root.root .r90BundleAuditList span,.root.root .r90BundleAuditList b,.root.root .r91CommercialHeader span,.root.root .r91CommercialHeader small,.root.root .r91CommercialPanel small,.root.root .standardizeBar small{font-size:12px;line-height:1.35}
 
 .ad04Inside{display:block;margin:2px 0 4px;font-size:12px;line-height:1.4;color:#b8b2a2;overflow-wrap:anywhere}
+.root.root .viewTabs button{align-content:center}
+
+/* ===== Ferramentas do catálogo: resumo único e blocos recolhidos ===== */
+.root{grid-template-columns:minmax(0,1fr)}
+.root>*{min-width:0;max-width:100%}
+.root section.toolSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px;padding:0;border:0;background:none}
+.toolSummary>button{display:grid;gap:2px;min-width:0;min-height:56px;padding:9px 6px;text-align:center;border:1px solid #2a2f37;border-radius:14px;background:#12161c;color:#e8eaec;cursor:pointer}
+.toolSummary>button span{font-size:12px;color:#97a2ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toolSummary>button strong{font-size:20px;line-height:1.1}
+.toolSummary>button:active{background:#18202a}
+.toolFold{border:1px solid #2a2f37;border-radius:16px;background:#12161c;overflow:hidden}
+.toolFold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 14px;cursor:pointer;list-style:none;color:#e8eaec}
+.toolFold>summary::-webkit-details-marker{display:none}
+.toolFold>summary span{display:grid;gap:2px;min-width:0}
+.toolFold>summary strong{font-size:15px;font-weight:800}
+.toolFold>summary small{font-size:12px;color:#97a2ad;line-height:1.35}
+.toolFold>summary svg{flex:0 0 auto;color:#ffc928;transition:transform .18s}
+.toolFold[open]>summary svg{transform:rotate(180deg)}
+.toolFold[open]>summary{border-bottom:1px solid #232831}
+.toolFoldBody{display:grid;gap:12px;padding:12px}
+.toolFoldBody>*{min-width:0}
+
+/* Editor de produto, aba 4: oferta vinculada empilhada (rótulo nunca espremido). */
+.editor div[data-editor-step="opcoes"].commercialBlock .priceFields{grid-template-columns:minmax(0,1fr);gap:12px}
+.editor div[data-editor-step="opcoes"].commercialBlock .moneyInput input{background:transparent;border:0;box-shadow:none}

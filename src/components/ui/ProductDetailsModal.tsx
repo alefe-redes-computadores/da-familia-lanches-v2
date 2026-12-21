@@ -181,7 +181,7 @@ export function ProductDetailsModal() {
             <details className={styles.bundleItem} key={item.key}>
               <summary><span className={styles.bundleQty}>{item.quantity}×</span><span className={styles.bundleName}>{item.product?.name || item.label}</span>{item.note && <span className={styles.bundleNote}>{item.note}</span>}{item.product?.detailsItems?.length ? <b>›</b> : null}</summary>
               {item.product?.detailsItems?.length ? <div className={styles.bundleInside}><small>{item.product.detailsTitle || `O que vem no ${item.product.name}?`}</small><div className={styles.detailChips}>{uniqueDetails(item.product.detailsItems).map((detail) => <span key={detail}>{detail}</span>)}</div>{item.product.includedExtras && <p><b>Acompanha:</b> {item.product.includedExtras}</p>}</div> : null}
-            </details>)}{extraDetails.map((extra) => <details className={styles.bundleItem} key={extra.key} data-testid="bundle-extra"><summary><span className={styles.bundleQty}>{extra.quantity}×</span><span className={styles.bundleName}>{extra.label}</span></summary></details>)}</div>
+            </details>)}{extraDetails.map((extra) => <details className={styles.bundleItem} key={extra.key} data-testid="bundle-extra"><summary><span className={styles.bundleQty}>{extra.quantity}×</span><span className={styles.bundleName}>{extra.label} <small>(anunciado; confirmar)</small></span></summary></details>)}</div>
           : product.detailsItems?.length ? <div className={styles.detailChips}>{uniqueDetails(product.detailsItems).map((item) => <span key={item}>{item}</span>)}</div> : null}
           {product.includedExtras && !hasBundle && <p><b>Acompanha:</b> {product.includedExtras}</p>}
         </section>}
