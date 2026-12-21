@@ -8,3 +8,16 @@
 .help :is(button,input,a):focus-visible{outline:3px solid #e5a91a;outline-offset:2px}
 @media(max-width:350px){.search>div{flex-direction:column}.search button{width:100%}.quick button{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.heading>svg:last-child{transition:none!important}}
+
+/* ONE · Bão: ajuda em superfície escura (tokens definidos no painel). */
+:global([data-bao]) .help{background:var(--bao-surface,#1e1b17);border-color:var(--bao-line,#3b3327);color:var(--bao-text,#f6efe2)}
+:global([data-bao]) .heading{background:var(--bao-surface-2,#27231d);color:var(--bao-text,#f6efe2)}
+:global([data-bao]) .heading small{color:var(--bao-muted,#c2b49b)}
+:global([data-bao]) .heading>svg:first-child{color:var(--bao-gold,#f9be43)}
+:global([data-bao]) .content{border-top-color:var(--bao-line,#3b3327)}
+:global([data-bao]) .quick button{background:var(--bao-surface-2,#27231d);color:var(--bao-text,#f6efe2);border-color:var(--bao-line,#3b3327)}
+:global([data-bao]) .search label{color:var(--bao-text,#f6efe2)}
+:global([data-bao]) .search input{background:var(--bao-surface,#1e1b17);color:var(--bao-text,#f6efe2);border-color:var(--bao-line,#3b3327)}
+:global([data-bao]) .search button{background:var(--bao-gold,#f9be43);color:var(--bao-gold-ink,#241b0b);border-color:transparent}
+:global([data-bao]) .answer{background:var(--bao-surface-2,#27231d);border-color:var(--bao-line,#3b3327)}
+:global([data-bao]) .answer strong,:global([data-bao]) .answer p{color:var(--bao-text,#f6efe2)}

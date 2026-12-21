@@ -1001,3 +1001,6 @@
 .permissionLabel[data-permission="granted"]{background:#dcf2e3}
 .permissionLabel[data-permission="denied"]{background:#fbe0dc;color:#a3281d}
 .checkoutPushChannel button{border:0;border-radius:999px;background:#ffca28;color:#2b2200;font-weight:800;padding:8px 18px}
+
+/* Design DNA: sem caixa dentro de caixa — a introdução do endereço é texto simples dentro do cartão do endereço. */
+.addressForm .newAddressIntro{background:none;border:0;box-shadow:none;padding:0 0 4px;border-radius:0}

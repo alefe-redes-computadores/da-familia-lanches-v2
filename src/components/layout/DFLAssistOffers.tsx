@@ -80,7 +80,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
     <div className={styles.offerSearchRow} data-help={Boolean(help)}>
       <div className={styles.offerQueryField} data-has-query={Boolean(query)}><input ref={queryRef} id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
-        placeholder="Escolher lanche ou tirar dúvida" value={query}
+        placeholder="O que você procura?" value={query}
         onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
         onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
       {query&&<DflButton variant="icon" surface="light" className={styles.offerQueryClear} aria-label="Limpar texto da busca" onClick={()=>{setQuery("");setShowAllOffers(false);editQuery();}}><X size={18} aria-hidden="true"/></DflButton>}</div>

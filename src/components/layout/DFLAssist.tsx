@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Bot, BookOpen, Search, ShoppingCart, MessageCircle, X } from "lucide-react";
+import { Sparkles, BookOpen, Search, ShoppingCart, MessageCircle, X } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { useUIStore } from "@/store/ui";
+import { useCartStore } from "@/store/cart.store";
 import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import styles from "./DFLAssist.module.css";
@@ -26,6 +27,7 @@ export function DFLAssist() {
   const router = useRouter();
   const pathname = usePathname();
   const openModal = useUIStore((s) => s.openModal);
+  const cartUnits = useCartStore((s) => s.items.reduce((total, item) => total + (item.quantity || 0), 0));
   useEffect(() => {
     const show = (event: Event) => {
       if(!openAssist())return;
@@ -90,26 +92,21 @@ export function DFLAssist() {
   };
   if (!visible) return null;
   return <div className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
-    <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} role="dialog" aria-modal="true" aria-label="DFL Assist">
-      <header className={styles.header} data-dfl-theme-modal-header="true"><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
+    <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} data-bao="true" role="dialog" aria-modal="true" aria-label="DFL Assist">
+      <header className={styles.header} data-dfl-theme-modal-header="true"><span className={styles.avatar}><Sparkles size={22} aria-hidden="true"/></span><div><strong>Bão</strong><small>{tour ? "Conheça nosso guia de compra" : "Que bão ter você por aqui!"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
       {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
 
+        {cartUnits>0&&<button type="button" className={styles.baoResume} onClick={()=>{hideAssist();openModal("cart")}}><ShoppingCart size={19} aria-hidden="true"/><span><strong>Continue sua compra</strong><small>{cartUnits===1?"1 item na sua sacola":`${cartUnits} itens na sua sacola`}</small></span><b aria-hidden="true">›</b></button>}
         <DFLAssistOffers onFindProduct={search} onHelpAction={action=>{if(action==="orders"){hideAssist();openModal("orders");}else if(action==="cart"){hideAssist();openModal("cart");}else if(action==="tour"){setTour(true);}}} onOpenProduct={(product: Product) => {
           // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
           hideAssist();
           openModal("product-details", product);
         }} />
         <details className={styles.assistMore}>
-          <summary>Ajuda e passo a passo</summary>
+          <summary>Mais ajuda</summary>
           <div className={styles.assistMoreBody}>
-            <p className={styles.assistHint}>Encontre lanches, tire dúvidas ou acompanhe seu pedido. {/* DFL-R43-ASSIST */}</p>
             <button type="button" className={styles.openTour} onClick={()=>setTour(true)}><BookOpen size={17} aria-hidden="true"/> Como fazer meu pedido? Ver passo a passo</button>
             <DFLAssistHelpDesk onTour={() => setTour(true)} onOpenCart={() => { hideAssist(); openModal("cart"); }} onOpenOrders={() => { hideAssist(); openModal("orders"); }} />
-          </div>
-        </details>
-        <details className={styles.assistMore}>
-          <summary>Outras ações</summary>
-          <div className={styles.assistMoreBody}>
             <div className={styles.actions}><button type="button" onClick={()=>{hideAssist();openModal("cart")}}><ShoppingCart size={19}/> Ver carrinho</button><button type="button" onClick={()=>search("combo")}><Search size={19}/> Ver combos</button><a href={businessWhatsAppUrl("Olá! Preciso de ajuda para escolher ou finalizar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={19}/> Falar com a equipe</a></div>
             <p className={styles.note}>O WhatsApp é atendimento, não confirma nem cria um pedido. Seus dados e carrinho não são enviados automaticamente.</p>
           </div>

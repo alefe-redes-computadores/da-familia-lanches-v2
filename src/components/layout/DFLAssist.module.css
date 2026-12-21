@@ -263,6 +263,9 @@
 .offers .quickSearch button{width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:normal;line-height:1.25;padding:7px 5px}
 .offerList>li>button{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .offerList>li>button .offerButtonLabel{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+/* Design DNA: botão Buscar nunca quebra em duas linhas; a coluna acompanha o texto. */
+.offers .offerSearchRow{grid-template-columns:minmax(0,1fr) auto}
+.offers .offerSearchAction{width:auto;min-width:76px;max-width:none;padding:8px 14px;white-space:nowrap}
 @media(max-width:340px){
  .offers .offerSearchRow{grid-template-columns:minmax(0,1fr)}
  .offers .offerSearchAction{width:100%;max-width:none}
@@ -278,3 +281,45 @@
 .offers .offerList>li>button[data-dfl-action]{display:block;box-sizing:border-box;white-space:nowrap;overflow-wrap:normal;word-break:normal;line-height:1.3;padding:8px 5px;min-height:44px}
 .offers .offerList>li>button[data-dfl-action] .offerButtonLabel{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .offerMore{width:100%;margin-top:8px}
+
+/* ONE · Bão — casca definitiva (dark premium). Mesma janela, mesma lógica e mesmos motores do assistente: só a experiência evolui.
+   Tokens locais; os componentes internos herdam por variáveis, sem criar um segundo assistente. */
+.panel[data-bao]{--bao-bg:#141210;--bao-surface:#1e1b17;--bao-surface-2:#27231d;--bao-line:#3b3327;--bao-text:#f6efe2;--bao-muted:#c2b49b;--bao-gold:#f9be43;--bao-gold-ink:#241b0b;
+  background:linear-gradient(180deg,#1a1713,var(--bao-bg) 38%);color:var(--bao-text);border:1px solid var(--bao-line);box-shadow:0 28px 90px #000a}
+.panel[data-bao] .header small{color:var(--bao-gold)}
+.panel[data-bao] .avatar{background:linear-gradient(135deg,#f9be43,#d99a1c);color:var(--bao-gold-ink)}
+.panel[data-bao] .close{color:var(--bao-text)}
+.baoResume{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:58px;padding:11px 14px;border:1px solid var(--bao-line,#3b3327);border-radius:16px;background:var(--bao-surface,#1e1b17);color:var(--bao-text,#f6efe2);font:inherit;text-align:left;cursor:pointer}
+.baoResume svg{color:var(--bao-gold,#f9be43)}.baoResume span{display:grid;gap:2px;min-width:0}.baoResume strong{font-size:14px}.baoResume small{font-size:12px;color:var(--bao-muted,#c2b49b)}.baoResume b{font-size:22px;color:var(--bao-gold,#f9be43)}
+.baoResume:focus-visible{outline:3px solid var(--bao-gold,#f9be43);outline-offset:2px}
+
+/* Superfícies internas herdam os tokens do Bão. Regras genéricas primeiro; exceções (ação principal em dourado) depois, com maior especificidade. */
+.panel[data-bao] :is(p,span,label,li,h3,strong,summary,div,details){color:inherit}
+.panel[data-bao] :is(small){color:var(--bao-muted)}
+.panel[data-bao] :is(input,select){background:var(--bao-surface);color:var(--bao-text);border-color:var(--bao-line)}
+.panel[data-bao] input::placeholder{color:var(--bao-muted);opacity:1}
+.panel[data-bao] :is(button,a[href]):not(.close){background:var(--bao-surface-2);color:var(--bao-text);border-color:var(--bao-line)}
+.panel[data-bao] :is(.offers,.assistMoreBody,.contextAnswer,.offerRecovery){background:transparent;border-color:var(--bao-line)}
+.panel[data-bao] :is(.offerList li,.assistMore,.contextAnswer,.activeAssistFilters,.offerDiscovery,.r97BudgetGuide,.queryFilterAuthority,.offerFilters,.peopleStepper,.assistComposition,.offerIntent,.message,.caution,.answer,.help,.heading,.content,.tour,.tourStep,.step){background:var(--bao-surface);color:var(--bao-text);border-color:var(--bao-line);box-shadow:none}
+.panel[data-bao] .offerImage{background:var(--bao-surface-2);color:var(--bao-gold)}
+.panel[data-bao] .peopleStepper button{background:var(--bao-surface-2);color:var(--bao-text)}
+.panel[data-bao] :is(.offerPrice,.offerCopy b){color:var(--bao-gold)}
+.panel[data-bao] :is(.quickSearch button[aria-pressed="true"],.offerList li>button,.offerSearchAction,.r89OfferSort button[data-active="true"],.r98BudgetPresets button[data-active="true"],.openTour,.offerMore){background:var(--bao-gold);color:var(--bao-gold-ink);border-color:transparent}
+.panel[data-bao] .quickSearch button[aria-pressed="true"] *,.panel[data-bao] .offerList li>button *,.panel[data-bao] .offerSearchAction *{color:inherit}
+.panel[data-bao] :is(button,a[href]):focus-visible,.panel[data-bao] :is(input,summary):focus-visible{outline:3px solid var(--bao-gold);outline-offset:2px}
+.panel[data-bao] .baoResume{background:var(--bao-surface);color:var(--bao-text);border-color:var(--bao-line)}
+.panel[data-bao] .baoResume small{color:var(--bao-muted)}
+.panel[data-bao] .assistMore summary{color:var(--bao-text)}
+.panel[data-bao] .header{position:sticky;top:0;z-index:3;background:#1e1b17;border:1px solid var(--bao-line);border-radius:18px}
+.panel[data-bao] :is(.r89OfferSort,.r98BudgetPresets,.advancedSection,.offerFilterFooter){background:transparent;color:var(--bao-text);border-color:var(--bao-line);box-shadow:none}
+.panel[data-bao] .r89OfferSort>span,.panel[data-bao] .r98BudgetPresets>span{color:var(--bao-muted)}
+.panel[data-bao] .contextAnswer small{background:var(--bao-surface-2);color:var(--bao-muted);border:1px solid var(--bao-line)}
+.panel[data-bao] .tourHero{background:var(--bao-surface);border-color:var(--bao-line)}
+.panel[data-bao] .tourIcon{background:var(--bao-gold);color:var(--bao-gold-ink)}
+.panel[data-bao] .tourEyebrow{color:var(--bao-gold)}
+.panel[data-bao] :is(.tourSkip,.tourBack,.tourWhatsApp){background:var(--bao-surface-2);color:var(--bao-text);border-color:var(--bao-line)}
+.panel[data-bao] .tourNext{background:var(--bao-gold);color:var(--bao-gold-ink)}
+.panel[data-bao] .tourLegal{color:var(--bao-muted)}
+.panel[data-bao] .tourProgress>*{background:var(--bao-line)}
+.panel[data-bao] .tourProgress span[data-complete=true]{background:#8a6a24}
+.panel[data-bao] .tourProgress span[data-current=true]{background:var(--bao-gold)}

@@ -1362,7 +1362,7 @@ function CheckoutScoped() {
           <span aria-hidden="true">/</span>
           <span data-active={step === 2}>2 · Revisão e pagamento</span>
         </div>
-         {step === 1 && !readiness.ready && readiness.next && (
+         {step === 1 && !readiness.ready && readiness.next && Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor) && (
            <div className={styles.r55CheckoutHint} role="status" aria-label="Proximo campo do pedido">
              <span>{readiness.next.hint}</span>
              <button type="button" onClick={focusNextCheckoutField}>Ir ao campo</button>
@@ -1377,7 +1377,7 @@ function CheckoutScoped() {
               <button type="button" data-active={deliveryMode === "pickup"} onClick={() => setDeliveryMode("pickup")}><b>Retirada</b><small>Buscar no balcão</small></button>
             </div>
             {/* DFL R293: acesso ao agendamento visivel antes de preencher o endereco. */}
-            {!maintenance&&<button type="button" className={styles.cepToggle} onClick={() => {
+            {!maintenance&&!shopClosed&&<button type="button" className={styles.cepToggle} onClick={() => {
               if (!shopClosed) setWantsSchedule(true);
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
@@ -1390,7 +1390,7 @@ function CheckoutScoped() {
                 <div className={styles.addressHeading}>
                   <span>ONDE VOCÊ QUER RECEBER?</span>
                   <strong>{addressReady && !addressEditorOpen ? "Vamos entregar aqui" : "Informe o endereço da entrega"}</strong>
-                  <small>{addressReady && !addressEditorOpen ? "Confira o endereço antes de continuar." : "Salve uma vez e os próximos pedidos ficam mais rápidos."}</small>
+                  {addressReady && !addressEditorOpen && <small>Confira o endereço antes de continuar.</small>}
                 </div>
                 {addressReady && !addressEditorOpen && <>
                   <div className={styles.selectedAddress}>

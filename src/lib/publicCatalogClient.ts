@@ -18,6 +18,8 @@ type State = {
   ready: boolean;
   error: string;
   refreshing: boolean;
+  /** true = conteúdo veio do último cardápio confirmado guardado no aparelho e ainda aguarda confirmação do servidor. */
+  stale?: boolean;
 };
 
 let state: State = {
@@ -26,6 +28,26 @@ let state: State = {
   error: "",
   refreshing: false,
 };
+
+// Continuidade visual: o último cardápio CONFIRMADO fica guardado por pouco tempo no aparelho. Enquanto o servidor
+// confirma, a vitrine reaproveita esse conteúdo (marcado como stale: nunca vale como confirmado para carrinho/checkout).
+const SNAPSHOT_KEY = "dfl:public-catalog:v1";
+const SNAPSHOT_MAX_AGE_MS = 30 * 60_000;
+function readStoredSnapshot(): PublicCatalogPayload | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const raw = window.localStorage.getItem(SNAPSHOT_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { savedAt?: number; payload?: PublicCatalogPayload };
+    const p = saved?.payload;
+    if (!saved?.savedAt || Date.now() - saved.savedAt > SNAPSHOT_MAX_AGE_MS || Date.now() < saved.savedAt) return null;
+    if (!p || p.degraded === true || !Array.isArray(p.products) || !p.products.length || !Array.isArray(p.addons) || !Array.isArray(p.categories)) return null;
+    return p;
+  } catch { return null; }
+}
+function storeSnapshot(payload: PublicCatalogPayload) {
+  try { window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ savedAt: Date.now(), payload })); } catch { /* armazenamento indisponível: segue sem continuidade */ }
+}
 
 let inflight: Promise<State> | null = null;
 let recoveryFailures = 0;
@@ -37,7 +59,7 @@ const emit = () => listeners.forEach((listener) => listener(state));
 
 async function load(force = false): Promise<State> {
   if (inflight) return inflight;
-  if (state.ready && !force) return state;
+  if (state.ready && !state.stale && !force) return state;
   const requestedRevision=revision;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
@@ -56,13 +78,14 @@ async function load(force = false): Promise<State> {
     // A GET started before an acknowledged mutation cannot overwrite it.
     if(requestedRevision!==revision)return state;
     recoveryFailures=0;
-    state={payload,ready:true,error:"",refreshing:false};
+    state={payload,ready:true,error:"",refreshing:false,stale:false};
+    storeSnapshot(payload);
     emit();
     return state;
   }).catch(()=>{
     if(requestedRevision!==revision)return state;
     recoveryFailures=Math.min(recoveryFailures+1,4);
-    state={payload: state.payload,ready:true,error:"Não foi possível atualizar o cardápio agora.",refreshing:false};
+    state={payload: state.payload,ready:true,error:"Não foi possível atualizar o cardápio agora.",refreshing:false,stale:false};
     emit();
     return state;
   }).finally(()=>{
@@ -101,6 +124,10 @@ export function subscribePublicCatalog(listener: (value: State) => void) {
   if (first && typeof window !== "undefined") {
     window.addEventListener("online", recoverOnConnection);
     document.addEventListener("visibilitychange", recoverOnVisibility);
+  }
+  if (first && !state.ready && !state.payload && !inflight) {
+    const stored = readStoredSnapshot();
+    if (stored) state = { payload: stored, ready: true, error: "", refreshing: false, stale: true };
   }
   listener(state);
   void load();

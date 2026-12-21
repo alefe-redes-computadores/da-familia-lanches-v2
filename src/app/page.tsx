@@ -74,10 +74,13 @@ export default function Home() {
   const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
-  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:true});
-  // Autoridade dos dados: enquanto o cardápio confirmado não chegou, o catálogo local de reserva NÃO é exibido
-  // (preços/ofertas/contagens provisórios mudavam depois do carregamento). Só o esqueleto aparece.
-  const products = useMemo(() => (catalogLoading ? [] : catalogProducts), [catalogLoading, catalogProducts]);
+  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, stale: catalogStale, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:true});
+  // Autoridade dos dados: sem cardápio confirmado nem guardado, o catálogo local de reserva NÃO é exibido
+  // (preços/ofertas/contagens provisórios mudavam depois do carregamento): só o esqueleto aparece.
+  // Com o último cardápio confirmado guardado (`catalogStale`), a vitrine mantém a continuidade visual enquanto o
+  // servidor confirma; ofertas, banner e dados estruturados continuam aguardando a confirmação.
+  const catalogRevealed = !catalogLoading || catalogStale;
+  const products = useMemo(() => (catalogRevealed ? catalogProducts : []), [catalogRevealed, catalogProducts]);
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
   const [search, setSearch] = useState("");
@@ -480,14 +483,14 @@ export default function Home() {
           </section>
         )}
         {/* Perf: o esqueleto fica ABAIXO das ofertas; antes empurrava a vitrine ao sumir (CLS). */}
-        {catalogLoading && <section className={styles.catalogSkeleton} aria-label="Carregando cardápio" aria-busy="true"><div className={styles.skeletonTitle}/><div className={styles.skeletonGrid}>{[0,1,2,3].map((item)=><div className={styles.skeletonCard} key={item}><i/><span/><b/></div>)}</div></section>}
+        {!catalogRevealed && <section className={styles.catalogSkeleton} aria-label="Carregando cardápio" aria-busy="true"><div className={styles.skeletonTitle}/><div className={styles.skeletonGrid}>{[0,1,2,3].map((item)=><div className={styles.skeletonCard} key={item}><i/><span/><b/></div>)}</div></section>}
 
 
 
 
 
         {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
-        {(Boolean(search.trim()) || activeCategory !== "todos") && !catalogLoading && (
+        {(Boolean(search.trim()) || activeCategory !== "todos") && catalogRevealed && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           <div className={styles.searchSummary} role="status" aria-live="polite">
             <div>

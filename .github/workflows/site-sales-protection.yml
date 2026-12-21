@@ -251,6 +251,10 @@ jobs:
         run: node scripts/test-site-catalogo-autoridade-carregamento.cjs
       - name: Aviso Ver carrinho nao se repete dentro do carrinho aberto
         run: node scripts/test-site-aviso-carrinho-redundante.cjs
+      - name: Checkout simplificado (sem aviso prematuro, acao duplicada ou caixa aninhada)
+        run: node scripts/test-site-checkout-simplificado.cjs
+      - name: Bao - experiencia definitiva sobre o assistente unico
+        run: node scripts/test-site-bao-experiencia-hub.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)

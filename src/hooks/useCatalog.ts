@@ -71,7 +71,7 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
   // Use published normalized records, never fallback-merged composition as proof.
   const relationIndex = useMemo(() => {
     const revision=records?.generatedAt;
-    if(!options.withRelations || !snapshot.ready || snapshot.error || !revision) return [];
+    if(!options.withRelations || !snapshot.ready || snapshot.stale || snapshot.error || !revision) return [];
     return buildCatalogKnowledgeIndex(adaptCatalogKnowledge(remoteProducts,remoteAddons,revision,{
       eligibleAddons:(p,a)=>{
         const overall=addonPolicy(p),config=productGroupConfiguration(p);
@@ -80,14 +80,16 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
       permittedRemovals:p=>p.removableIngredients??[],
       // No approved complete-ingredient field exists in the current public schema.
     }));
-  },[options.withRelations,snapshot.ready,snapshot.error,records?.generatedAt,remoteProducts,remoteAddons]);
+  },[options.withRelations,snapshot.ready,snapshot.stale,snapshot.error,records?.generatedAt,remoteProducts,remoteAddons]);
   return {
     relationIndex,
     products,
     addons,
     allAddons,
     source,
-    loading: !snapshot.ready,
+    // loading = ainda não confirmado pelo servidor (inclui o cardápio guardado). Só a vitrine pode exibir `stale`.
+    loading: !snapshot.ready || Boolean(snapshot.stale),
+    stale: Boolean(snapshot.stale),
     error: snapshot.error,
     refreshing: snapshot.refreshing,
     reload: reloadCatalog,
