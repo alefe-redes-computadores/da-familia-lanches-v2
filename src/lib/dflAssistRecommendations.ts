@@ -13,6 +13,8 @@ export type AssistRecommendation = {
   reason: string;
   score: number;
   estimatedServings: number | null;
+  suggestedQuantity:number;
+  estimatedProductTotal:number;
 };
 
 const normalize = (value: unknown) => String(value ?? "")
@@ -44,7 +46,7 @@ export function extractDFLIntent(query: string): {
   const budget = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : null;
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
-  const exclusionPattern = /\bsem\s+([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  const exclusionPattern = /\b(?:sem|n[aã]o quer|n[aã]o gosta de|retirar|tirar)\s+([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
   const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
     .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
@@ -63,12 +65,24 @@ export function extractDFLIntent(query: string): {
   return { terms, people, budget, comboOnly, hasExclusion, excludedTerms };
 }
 
-function servings(product: Product): number | null {
-  if (!product.bundleItems?.length) return null;
-  const food = product.bundleItems.filter(x => !/refri|kuat|fanta|coca|agua|suco/i.test(x.productId));
-  if (!food.length) return null;
-  const n = food.reduce((sum, item) => sum + (Number.isFinite(item.quantity) ? Math.max(0, item.quantity) : 0), 0);
-  return n > 0 ? n : null;
+/** Count declared sandwich units, not a guess based on a drink's SKU or appetite.
+ * A nested bundle is traversed with multiplicity; incomplete/cyclic data is unknown. */
+function servings(product:Product,byId:ReadonlyMap<string,Product>):number|null{
+ if(!product.bundleItems?.length)return /^(tradicionais|artesanais|lanches)$/.test(normalize(product.category))?1:null;
+ const stack=[{product,multiplicity:1,ancestors:new Set<string>()}];let n=0,work=0;
+ while(stack.length){
+  const {product:p,multiplicity,ancestors}=stack.pop()!;
+  if(++work>4096||ancestors.has(p.id)||p.disponivel!==true||!Number.isSafeInteger(multiplicity))return null;
+  if(p.bundleItems?.length){
+   const next=new Set(ancestors).add(p.id);
+   for(const child of p.bundleItems){
+    const found=byId.get(child.productId);
+    if(!found||!Number.isSafeInteger(child.quantity)||child.quantity<1)return null;
+    stack.push({product:found,multiplicity:multiplicity*child.quantity,ancestors:next});
+   }
+  }else if(/^(tradicionais|artesanais|lanches)$/.test(normalize(p.category)))n+=multiplicity;
+ }
+ return Number.isSafeInteger(n)&&n>0?n:null;
 }
 function isCombo(p: Product) { return Boolean(p.bundleItems?.length) || /combo|promoc/i.test(p.name + " " + p.category); }
 
@@ -99,7 +113,7 @@ export function prepareDFLRecommendationCatalog(products:readonly Product[]):Rec
    for(const part of children){const child=byId.get(part.productId);if(child)stack.push({product:child,exit:false});else{unavailable=true;break;}}
   }
   const full=normalize(parts.join(" "));
-  facts.set(root,{name:normalize(root.name),full,tokens:new Set(full.split(" ")),unavailable,portions:servings(root)});
+  facts.set(root,{name:normalize(root.name),full,tokens:new Set(full.split(" ")),unavailable,portions:servings(root,byId)});
  }
  return {products,facts};
 }
@@ -120,7 +134,12 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
     if (product.disponivel === false || !Number.isFinite(product.price) || product.price < 0 || !product.id || !product.name) return [];
     const facts=factsFor(product);
     if (!facts||facts.unavailable) return [];
-    if (budget !== null && Math.round(product.price*100) > Math.round(budget*100)) return [];
+    const portions=facts.portions;
+    // No unstated group size. For an explicit group, count actual declared
+    // food units and price the quantity needed, not only one item.
+    const suggestedQuantity=people===null?1:portions===null?0:Math.ceil(people/portions);
+    const estimatedProductTotal=Math.round(product.price*100)*suggestedQuantity/100;
+    if(suggestedQuantity<1||suggestedQuantity>30||budget!==null&&Math.round(estimatedProductTotal*100)>Math.round(budget*100))return [];
     if (combos && !isCombo(product)) return [];
     const {name,full,tokens}=facts;
     // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
@@ -129,12 +148,11 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
     const hits = words.filter(w => full.includes(w));
     if (words.length && hits.length!==words.length) return [];
     let score = hits.reduce((a,w) => a + (name.includes(w) ? 8 : 3), 0);
-    const portions = facts.portions;
-    if (people !== null && portions !== null) score += portions >= people ? 9 - Math.min(5, portions - people) : -10;
+    if (people !== null && portions !== null) score += 12-Math.min(8,portions*suggestedQuantity-people)-Math.min(6,suggestedQuantity-1);
     if (combos && isCombo(product)) score += 4;
-    if (budget !== null) score += Math.min(3, (budget - product.price) / Math.max(1, budget) * 3);
-    const reason = hits.length ? `Encontrado por: ${hits.join(", ")}` : "Opção do cardápio";
-    return [{product, reason, score, estimatedServings: portions}];
+    if (budget !== null) score += Math.min(3, (budget - estimatedProductTotal) / Math.max(1, budget) * 3);
+    const reason = suggestedQuantity>1 ? `Para comparar: ${suggestedQuantity} unidades de ${product.name}` : hits.length ? `Encontrado por: ${hits.join(", ")}` : "Opção do cardápio";
+    return [{product, reason, score, estimatedServings: portions,suggestedQuantity,estimatedProductTotal}];
   });
   // DFL-R46-SEARCH-RECOVERY: alternativas somente sem resultados diretos.
   // A disponibilidade, o orcamento e o filtro de combos permanecem obrigatorios.
@@ -148,9 +166,12 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
           (budget !== null && Math.round(product.price*100) > Math.round(budget*100)) ||
           (combos && !isCombo(product)) ||
           intent.excludedTerms.some(word => facts.tokens.has(word)||facts.tokens.has(word+"s"))) continue;
-      results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: facts.portions});
+      const suggestedQuantity=people===null?1:facts.portions===null?0:Math.ceil(people/facts.portions);
+      const estimatedProductTotal=Math.round(product.price*100)*suggestedQuantity/100;
+      if(suggestedQuantity<1||suggestedQuantity>30||budget!==null&&Math.round(estimatedProductTotal*100)>Math.round(budget*100))continue;
+      results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: facts.portions,suggestedQuantity,estimatedProductTotal});
     }
   }
-  return results.sort((a,b) => (request.sort==="cheapest"?a.product.price-b.product.price:request.sort==="expensive"?b.product.price-a.product.price:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(8, Math.floor(limit))));
+  return results.sort((a,b) => (request.sort==="cheapest"?a.estimatedProductTotal-b.estimatedProductTotal:request.sort==="expensive"?b.estimatedProductTotal-a.estimatedProductTotal:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(8, Math.floor(limit))));
 }
 // DFL-R33-INTENT-PRIORITY

@@ -1,3 +1,4 @@
+import { isCheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
 import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
 import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
@@ -358,7 +359,7 @@ export async function POST(request: NextRequest) {
         slotData = { scheduledFor, date: scheduledFor.slice(0, 10), time, reserved: reserved + 1, capacity, updatedAt: FieldValue.serverTimestamp() };
       }
 
-      const method = ["pix", "cartao", "dinheiro"].includes(String(incoming.metodoPagamento)) ? String(incoming.metodoPagamento) : "";
+      const method = isCheckoutPaymentMethod(incoming.metodoPagamento) ? incoming.metodoPagamento : "";
       if (!method) throw new Error("PAYMENT_INVALID");
       const phoneE164 = phoneCanonicalE164BR(incoming.userPhone);
       if (!phoneE164) throw new Error("PHONE_INVALID");

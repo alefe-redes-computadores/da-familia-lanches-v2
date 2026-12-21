@@ -1,4 +1,5 @@
 "use client";
+import { CHECKOUT_PAYMENT_METHODS,CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
 import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
@@ -55,7 +56,7 @@ import {
   type CheckoutDraft,
 } from "@/lib/checkoutDraft";
 
-type PaymentMethod = "pix" | "cartao" | "dinheiro";
+type PaymentMethod = CheckoutPaymentMethod;
 type DeliveryMode = "delivery" | "pickup";
 
 import { getDefaultDeliveryFee, SAFE_DEFAULT_DELIVERY_FEE, type DeliveryRate } from "@/lib/deliveryRates";
@@ -1610,7 +1611,7 @@ function CheckoutScoped() {
             <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage || manualReviewNeeded) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || (manualReviewNeeded?"O pedido ou a conta mudou. Valide o cupom novamente.":couponMessage)}</span>}{manualReviewNeeded&&<DflButton variant="secondary" surface="light" onClick={()=>{changeCouponCode("");setAppliedCouponCode("");setAppliedRewardId("");setDiscount(0);setManualEvidence(null);setCouponMessage("");}}>Remover cupom</DflButton>}{linked.error&&<DflButton variant="secondary" surface="light" onClick={linked.retry}>Atualizar benefício</DflButton>}{linked.code && <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</DflButton>}</section>
             </details>
             <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
-            <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{(["pix", "cartao", "dinheiro"] as PaymentMethod[]).map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>
+            <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{CHECKOUT_PAYMENT_METHODS.map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option==="pix"?"PIX":CHECKOUT_PAYMENT_LABELS[option]}</button>)}</div></section>
             {method === "pix" && <div className={styles.pixCard}><div><strong>Pagamento via PIX</strong><span>Primeiro registraremos o pedido. Na tela seguinte você poderá copiar a chave, conferir o valor e enviar o comprovante.</span></div></div>}
             {method === "dinheiro" && <label className={styles.label}>Troco para quanto? <span>(opcional)</span><input className={styles.input} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></label>}
             <label className={styles.label}>Observação do pedido <span>(opcional)</span><textarea className={`${styles.input} ${styles.orderObservation}`} placeholder="Ex.: tocar o interfone, retirar ingrediente de todos os itens…" value={orderObservation} onChange={(event) => setOrderObservation(event.target.value.slice(0, 300))} maxLength={300}/><small className={styles.counter}>{orderObservation.length}/300</small></label>
@@ -1641,7 +1642,7 @@ function CheckoutScoped() {
               </CheckoutNoticeChannels>
               <div className={styles.r35NoticeSummary} role="status" aria-live="polite" data-testid="checkout-summary">
                 <div><span>Total do pedido</span><b>{money(total)}</b></div>
-                <div><span>Pagamento</span><b>{method === "pix" ? "Pix" : method === "cartao" ? "Cartão" : "Dinheiro"}</b></div>
+                <div><span>Pagamento</span><b>{CHECKOUT_PAYMENT_LABELS[method]}</b></div>
                 <div><span>Avisos selecionados</span><b>{selectedNoticeLabels.length ? selectedNoticeLabels.join(", ") : "Nenhum"}</b></div>
               </div>
               <div className={styles.r35NotificationActions}>

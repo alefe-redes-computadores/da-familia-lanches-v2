@@ -1,9 +1,17 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
-import { useMemo, useRef, useState } from "react";
+import { useEffect,useMemo, useRef, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useShopStatus } from "@/hooks/useShopStatus";
+import { resolveCommercialContextHelp,isBenefitQuestion } from "@/lib/one/commercialContextHelp";
+import { getConfirmedCommercialSettings,type CommercialSettings } from "@/lib/commercialSettings";
+import { confirmedCartSubtotal } from "@/lib/cartCatalogReconciliation";
+import { useCartStore } from "@/store/cart.store";
+import { useAuthStore } from "@/store/auth.store";
+import { readCheckoutDraft } from "@/lib/checkoutDraft";
+import { readCampaignOrigin } from "@/lib/commercialLinks";
+import { clientAddonQuantityEnabled } from "@/lib/addonQuantity";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
 import { useCatalog } from "@/hooks/useCatalog";
 import type { Product } from "@/data/products";
@@ -18,7 +26,10 @@ const currency = (value: number) => value.toLocaleString("pt-BR", {style:"curren
 /** Recomenda apenas itens do catalogo atual; nunca cria ou altera pedido. */
 export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: Props) {
   // DFL-R64-DIRECT-PRODUCT: nunca cria pedido ou muda precos.
-  const { confirmedProducts: products, loading, error, source } = useCatalog();
+  const { confirmedProducts: products,allAddons, loading, error, source } = useCatalog();
+  const cart=useCartStore(state=>state.items);
+  const uid=useAuthStore(state=>state.currentUser?.uid??null);
+  const authLoading=useAuthStore(state=>state.loading);
   const shopStatus=useShopStatus();
   const [people, setPeople] = useState<number | undefined>(undefined);
   const [query, setQuery] = useState("");
@@ -35,8 +46,20 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   const formatBudget = (cents: string) => cents ? currency(Number(cents) / 100) : "";
   const validBudget = budget === undefined || (Number.isFinite(budget) && budget >= 0);
   const intent = useMemo(() => extractDFLIntent(query), [query]);
-  const help = useMemo(()=>resolveDFLAssistHelp(query)??resolveBusinessHelp(query,shopStatus),[query,shopStatus]);
   const catalogReady = !loading && !error && source === "hybrid" && products.length>0;
+  const benefitQuestion=isBenefitQuestion(query);
+  const [commercialResult,setCommercialResult]=useState<{query:string;value:CommercialSettings|null}|null>(null);
+  const commercial=commercialResult?.query===query?commercialResult.value:null;
+  useEffect(()=>{if(!benefitQuestion)return;let alive=true;void getConfirmedCommercialSettings().then(value=>{if(alive)setCommercialResult({query,value})}).catch(()=>{if(alive)setCommercialResult({query,value:null})});return()=>{alive=false};},[benefitQuestion,query]);
+  const draft=authLoading?null:readCheckoutDraft(uid);
+  const confirmedSubtotal=useMemo(()=>benefitQuestion?confirmedCartSubtotal(cart,products,allAddons,catalogReady,clientAddonQuantityEnabled()):null,[benefitQuestion,cart,products,allAddons,catalogReady]);
+  const help=useMemo(()=>{
+   const existing=resolveDFLAssistHelp(query);
+   if(existing?.topic==="order")return existing;
+   return resolveCommercialContextHelp(query,{products,catalogConfirmed:catalogReady,cart,confirmedSubtotal,commercial,
+    mode:shopStatus.mode==="platforms_pickup_only"||draft?.deliveryMode==="pickup"?"pickup":"delivery",district:draft?.bairro??"",shop:shopStatus,origin:readCampaignOrigin()})
+    ??existing??resolveBusinessHelp(query,shopStatus);
+  },[query,shopStatus,products,catalogReady,cart,confirmedSubtotal,commercial,draft?.deliveryMode,draft?.bairro]);
   const recommendationCatalog=useMemo(()=>prepareDFLRecommendationCatalog(products),[products]);
   const offers = useMemo(() => !help && catalogReady && validBudget
     ? recommendDFLProducts(products, { people, budget, onlyCombos, query, sort:offerSort }, 4, recommendationCatalog)
@@ -58,7 +81,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   // DFL-R61-ASSIST-NAVIGATION: texto conversacional nunca vira busca literal por frase inteira.
   // Prioriza produto realmente recomendado, respeitando orcamento e disponibilidade do catalogo.
   const findFromIntent = () => {
-    if(help){if(help.action!=="human")onHelpAction?.(help.action);return;}
+    if(help){if(help.action==="catalog")clearFilters();else if(help.action!=="human")onHelpAction?.(help.action);return;}
     if (orderedOffers.length > 0) {
       // DFL-R74-ASSIST-PURCHASE: produto confirmado, sem pesquisa intermediaria.
       onOpenProduct(orderedOffers[0].product);
@@ -86,7 +109,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
       {query&&<DflButton variant="icon" surface="light" className={styles.offerQueryClear} aria-label="Limpar texto da busca" onClick={()=>{setQuery("");setShowAllOffers(false);editQuery();}}><X size={18} aria-hidden="true"/></DflButton>}</div>
       {!help&&<DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</DflButton>}
     </div>
-    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
+    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>help.action==="catalog"?clearFilters():onHelpAction?.(help.action)} disabled={help.action!=="catalog"&&!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
     <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
       <button type="button" aria-pressed={query === "frango"} onClick={()=>quickQuery("frango")}>Frango</button>
       <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>quickQuery("sem bacon")}>Sem bacon</button>
@@ -147,9 +170,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {!validBudget ? <p className={styles.offerNotice}>Confira o orçamento informado.</p> :
      loading ? <p className={styles.offerNotice} role="status">Carregando sugestões do cardápio…</p> :
      !catalogReady ? <p className={styles.offerNotice} role="status">Não consegui atualizar o cardápio agora. Você pode pesquisar ou falar com a equipe.</p> :
-     offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason})=><li key={product.id}>
+     offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason,suggestedQuantity,estimatedProductTotal,estimatedServings})=><li key={product.id}>
         <div className={styles.offerImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span aria-hidden="true">DFL</span>}</div>
-        <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
+        <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b>{effectivePeople!=null&&estimatedServings!==null&&<small>{suggestedQuantity} × {product.name} · {estimatedServings*suggestedQuantity} lanches no total · {currency(estimatedProductTotal)} sem extras ou entrega</small>}<small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
           {/* DFL-R91-GESTAO-COMERCIAL: desconto apenas quando preco anterior valido. */}
           {typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price &&
             <small className={styles.r91AssistDiscount}>De {currency(product.oldPrice)} · economia de {currency(product.oldPrice - product.price)}</small>}
