@@ -3,7 +3,7 @@ const fs=require('fs'),assert=require('assert');
 const r=p=>fs.readFileSync(p,'utf8');
 const bi=r('src/lib/buildInfo.ts'),strip=r('src/components/layout/HmlEnvironmentStrip.tsx'),shell=r('src/components/layout/AppShell.tsx'),next=r('next.config.ts'),css=r('src/components/layout/HmlEnvironmentStrip.module.css');
 // R01: faixa só em HML, persistente no shell comercial, sem texto de produção.
-assert(/IS_HML\s*=\s*process\.env\.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === '1'/.test(bi));
+assert(/process\.env\.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION/.test(bi)&&/IS_HML = hmlFlag === '1'/.test(bi)&&/typeof process !== 'undefined'/.test(bi),'buildInfo seguro sem process');
 assert(/if \(!IS_HML\) return null/.test(strip),'faixa não renderiza fora da HML');
 assert(shell.includes('<HmlEnvironmentStrip />'),'faixa montada no shell');
 assert(/font-size:12px/.test(css)&&!/!important/.test(css),'fonte mínima 12px, sem !important');
