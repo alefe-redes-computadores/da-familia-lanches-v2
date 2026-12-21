@@ -28,6 +28,18 @@ on:
       - 'src/lib/smartCart.ts'
       - 'src/lib/comboDrinkCheck.ts'
       - 'src/hooks/useCatalog.ts'
+      - 'src/lib/catalog.ts'
+      - 'src/lib/orderCatalogAuthority.ts'
+      - 'src/lib/publicCatalogClient.ts'
+      - 'src/lib/adminCatalogClient.ts'
+      - 'src/app/api/admin/catalog/route.ts'
+      - 'src/app/api/public/catalog/route.ts'
+      - 'src/components/ui/ProductDetailsModal.tsx'
+      - 'src/components/product/ProductPublicPage.tsx'
+      - 'scripts/test-one-catalog-current-authority.cjs'
+      - 'scripts/test-public-seo-catalog.cjs'
+      - 'scripts/test-cx-catalog-authority.cjs'
+      - 'scripts/test-site-addon-quantity-browser.cjs' 
       - 'src/hooks/useAutomaticAssistPresence.ts'
       - 'src/components/layout/DFLAssistInvitation.tsx'
       - 'src/components/layout/DFLAssistFloatingNudge.tsx'
@@ -79,6 +91,11 @@ jobs:
           node scripts/test-fin01-cash-pix-receiver.cjs
           node scripts/test-one-relay-recovery.cjs
           node scripts/test-site-r228-relay-separation.cjs
+      - name: Current catalog authority across public data and transactional pricing
+        run: |
+          node scripts/test-one-catalog-current-authority.cjs
+          node scripts/test-public-seo-catalog.cjs
+          node scripts/test-cx-catalog-authority.cjs
       - name: Commercial revision authority and payment guards
         run: node scripts/test-one-admin-order-revision.cjs
       - name: Shared immutable composition and paper receipt
@@ -104,6 +121,8 @@ jobs:
         run: node scripts/test-one-tracking-browser.cjs
       - name: Bão commercial and confirmed operating facts
         run: node scripts/test-cx-assist-browser.cjs
+      - name: Existing product addon quantity in actual browser
+        run: node scripts/test-site-addon-quantity-browser.cjs
       - name: Thermal composition in actual 58/80 mm preview
         run: node scripts/test-cx-thermal-browser.cjs
       - uses: actions/upload-artifact@v4

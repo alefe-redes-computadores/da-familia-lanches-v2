@@ -24,11 +24,13 @@ const snapshot={ready:true,error:'',payload:{generatedAt:new Date().toISOString(
 ],addons:[]}};
 const hook=load('src/hooks/useCatalog.ts',{
  react:{useEffect:()=>{},useMemo:run=>run(),useState:initial=>[initial()]},
- '@/lib/catalog':{normalizeRemoteProductRecord:(id,raw)=>({...raw,id:raw.id||id,disponivel:raw.disponivel??true}),normalizeRemoteAddonRecord:()=>null,mergeProducts:rows=>[...rows,p('legacy','Preço antigo',1)],mergeAllAddons:rows=>rows,mergeAddons:rows=>rows},
+ '@/lib/catalog':{publishedProducts:rows=>rows.filter(x=>x.id===x.data.id&&rows.filter(y=>y.data.id===x.data.id).length===1).map(x=>({...x.data,disponivel:x.data.disponivel===true})),publishedAddons:()=>[]},
  '@/lib/publicCatalogClient':{readPublicCatalog:()=>snapshot},
  '@/lib/one/catalogKnowledgeAdapter':{},'@/lib/one/catalogKnowledge':{},'@/lib/catalogAddonPolicy':{},'@/lib/catalogModifierGroups':{}
 });
 assert.deepEqual(hook.useCatalog().confirmedProducts.map(x=>[x.id,x.price]),[['uai',12]]);
-assert(hook.useCatalog().products.some(x=>x.id==='legacy'));
+assert(!hook.useCatalog().products.some(x=>x.id==='legacy'));
+assert.deepEqual(hook.useCatalog().products.map(x=>[x.id,x.price]),[['uai',12],['unknown',4],['paused',1]]);
+const saved=snapshot.payload;snapshot.payload=null;snapshot.ready=false;assert.deepEqual(hook.useCatalog().products,[],'cold start contains no legacy prices');snapshot.payload=saved;snapshot.ready=true;
 snapshot.error='offline';assert.deepEqual(hook.useCatalog().confirmedProducts,[]);
 console.log('V20 Bão: actual hook projection excludes legacy fallback, unknown/paused/ambiguous availability and offline facts PASS');

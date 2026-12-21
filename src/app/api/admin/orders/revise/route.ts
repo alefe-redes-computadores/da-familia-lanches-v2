@@ -27,11 +27,15 @@ export async function POST(req:NextRequest){
  }catch{return reply({ok:false,error:"UNAUTHORIZED"},401);}
  const body=await req.json().catch(()=>null);
  if(!body||typeof body.orderId!=="string"||!/^[A-Za-z0-9_-]{8,80}$/.test(body.orderId)||
- (body.cancelPending!==true&&(typeof body.base!=="string"||body.base.length>180000||typeof body.attempt!=="string"||!/^[a-zA-Z0-9-]{16,80}$/.test(body.attempt)||
+ (body.cancelPending!==true&&body.pendingStatus!==true&&(typeof body.base!=="string"||body.base.length>180000||typeof body.attempt!=="string"||!/^[a-zA-Z0-9-]{16,80}$/.test(body.attempt)||
  !Array.isArray(body.lines)||body.lines.length>80)))return reply({ok:false,error:"REVISION_INVALID"},400);
  try{
   const ref=adminDb.collection("Pedidos").doc(body.orderId);
   const pending=ref.collection("CommercialRevisionState").doc("current");
+  if(body.pendingStatus===true){
+   const value=(await pending.get()).data();
+   return reply({ok:true,attempt:typeof value?.attempt==="string"?value.attempt:null,state:value?.state??null});
+  }
   // Cancellation is itself a durable decision. A delayed reserve cannot
   // resurrect a cancelled attempt; release only after the Site transaction.
   const cancelPending=async(expectedEventId?:string)=>{

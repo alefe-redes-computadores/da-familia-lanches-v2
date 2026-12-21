@@ -3,11 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   availableAddonsForProduct,
-  mergeAddons,
-  mergeAllAddons,
-  mergeProducts,
-  normalizeRemoteAddonRecord,
-  normalizeRemoteProductRecord,
+  publishedProducts,
+  publishedAddons,
   type CatalogSource,
 } from "@/lib/catalog";
 import {
@@ -22,11 +19,6 @@ import { buildCatalogKnowledgeIndex } from "@/lib/one/catalogKnowledge";
 import { addonPolicy } from "@/lib/catalogAddonPolicy";
 import { productGroupConfiguration, inspectProductSelections } from "@/lib/catalogModifierGroups";
 
-const recordData = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-
 export const reloadCatalog = reloadPublicCatalog;
 
 export function useCatalog(options:{withRelations?:boolean} = {}) {
@@ -35,51 +27,16 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
   useEffect(() => subscribePublicCatalog(setSnapshot), []);
 
   const records = snapshot.payload;
-  const remoteProducts = useMemo(
-    () =>
-      (Array.isArray(records?.products) ? records.products : [])
-        .map((item) =>
-          normalizeRemoteProductRecord(
-            String(item?.id ?? ""),
-            recordData(item?.data),
-          ),
-        )
-        .filter((item): item is Product => Boolean(item)),
-    [records],
-  );
-
-  // The assistant must not present a static fallback as a confirmed product.
-  // Same published snapshot and normalizer; explicit availability is required
-  // for advice, while legacy fallback remains available to existing browsing.
-  const confirmedProducts = useMemo(() => {
-    if(!snapshot.ready || snapshot.error || !records?.generatedAt || !Number.isFinite(Date.parse(records.generatedAt))) return [];
-    const byId=new Map<string,boolean>();
-    for(const item of records.products??[]){
-      const raw=recordData(item?.data),id=String(raw.id??"").trim()||String(item?.id??"").trim();
-      if(!id)continue;
-      byId.set(id,!byId.has(id)&&(raw.disponivel??raw.available)===true);
-    }
-    return remoteProducts.filter(product=>byId.get(product.id)===true&&product.disponivel===true);
-  },[records,remoteProducts,snapshot.ready,snapshot.error]);
-
-  const remoteAddons = useMemo(
-    () =>
-      (Array.isArray(records?.addons) ? records.addons : [])
-        .map((item) =>
-          normalizeRemoteAddonRecord(
-            String(item?.id ?? ""),
-            recordData(item?.data),
-          ),
-        )
-        .filter((item): item is Addon => Boolean(item)),
-    [records],
-  );
-
-  const products = useMemo(() => mergeProducts(remoteProducts), [remoteProducts]);
-  const allAddons = useMemo(() => mergeAllAddons(remoteAddons), [remoteAddons]);
-  const addons = useMemo(() => mergeAddons(remoteAddons), [remoteAddons]);
-  const source: CatalogSource =
-    remoteProducts.length || remoteAddons.length ? "hybrid" : "fallback";
+  const remoteProducts=useMemo(()=>publishedProducts(records?.products??[]),[records]);
+  const remoteAddons=useMemo(()=>publishedAddons(records?.addons??[]),[records]);
+  const verified=Boolean(snapshot.ready&&!snapshot.error&&records?.generatedAt&&Number.isFinite(Date.parse(records.generatedAt)));
+  // Never promote static seed prices, missing products or stale snapshots to
+  // current offers. Last-confirmed cart/order snapshots are handled separately.
+  const products=remoteProducts;
+  const allAddons=remoteAddons;
+  const addons=useMemo(()=>allAddons.filter(a=>a.disponivel===true),[allAddons]);
+  const confirmedProducts=useMemo(()=>verified?products.filter(product=>product.disponivel===true):[],[products,verified]);
+  const source:CatalogSource=verified?"hybrid":"fallback";
 
   // Only Home requests the relational index. No additional listener or network.
   // Use published normalized records, never fallback-merged composition as proof.

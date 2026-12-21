@@ -70,15 +70,16 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
   finally{locked.current=false;setBusy(false);}
  };
  const [recoverable,setRecoverable]=useState(false);
+ const [recoveryAttempt,setRecoveryAttempt]=useState<string|null>(null);
  const cancelPending=async()=>{
   if(locked.current||disabled)return;
   locked.current=true;setBusy(true);
   try{
    const user=auth.currentUser;if(!user)throw Error("AUTH_REQUIRED");
-   const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,attempt:attempt.current,cancelPending:true}),signal:AbortSignal.timeout(15000)});
+   const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,attempt:recoveryAttempt??attempt.current,cancelPending:true}),signal:AbortSignal.timeout(15000)});
    const payload=await res.json().catch(()=>null);
    if(!res.ok||payload?.ok!==true)throw Error(payload?.error??"REVISION_UNAVAILABLE");
-   setRecoverable(false);setDraft(null);setQuote(null);setFeedback("Conciliação encerrada. Confira a versão atual do pedido; nenhuma revisão já contratada foi desfeita.");
+   setRecoverable(false);setRecoveryAttempt(null);setDraft(null);setQuote(null);setFeedback("Conciliação encerrada. Confira a versão atual do pedido; nenhuma revisão já contratada foi desfeita.");
   }catch(e){setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível cancelar a revisão pendente.");}
   finally{locked.current=false;setBusy(false);}
  };
@@ -90,8 +91,18 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
    const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,base,attempt:attempt.current,lines:draft,additions,quote:quote.quote}),signal:AbortSignal.timeout(15000)});
    const payload=await res.json().catch(()=>null);
    if(!res.ok||payload?.ok!==true)throw Error(payload?.error??"REVISION_UNAVAILABLE");
-   setRecoverable(false);setDraft(null);setQuote(null);setSuccess(true);setFeedback("Pedido revisado. A cozinha recebe somente as alterações para conferência.");
-  }catch(e){setRecoverable(true);if(e instanceof Error&&e.message==="REVISION_QUOTE_CHANGED")setQuote(null);setSuccess(false);setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível confirmar a revisão. Tente novamente sem alterar o formulário.")}
+   setRecoverable(false);setRecoveryAttempt(null);setDraft(null);setQuote(null);setSuccess(true);setFeedback("Pedido revisado. A cozinha recebe somente as alterações para conferência.");
+  }catch(e){
+   const code=e instanceof Error?e.message:"";
+   if(["REVISION_PENDING","REVISION_UNAVAILABLE","REVISION_STALE","REVISION_CONFLICT"].includes(code)||!errors[code]){
+    setRecoverable(true);
+    const user=auth.currentUser;
+    if(user)try{
+     const response=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,pendingStatus:true}),signal:AbortSignal.timeout(5000)});
+     const recovery=await response.json();if(response.ok&&recovery?.ok===true){setRecoveryAttempt(typeof recovery.attempt==="string"?recovery.attempt:null);setRecoverable(Boolean(recovery.attempt));}
+    }catch{/* an uncertain request retains the exact locally known attempt */}
+   }
+   if(e instanceof Error&&e.message==="REVISION_QUOTE_CHANGED")setQuote(null);setSuccess(false);setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível confirmar a revisão. Tente novamente sem alterar o formulário.")}
   finally{locked.current=false;setBusy(false);}
  };
  return <section className={styles.box} aria-label="Revisão comercial do pedido">
@@ -116,7 +127,7 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
    {quote?<><div className={styles.total}><span>Subtotal</span><strong>{money(quote.subtotal)}</strong></div><div className={styles.total}><span>Entrega · benefício</span><strong>{money(quote.fee)} · −{money(quote.discount)}</strong></div><div className={styles.total}><span>Total confirmado para revisão</span><strong>{money(quote.total)}</strong></div></>:preview&&<div className={styles.total}><span>Estimativa</span><strong>{money(preview.total)}</strong></div>}
    <div className={styles.actions}><button type="button" disabled={busy||recoverable} onClick={()=>{setDraft(null);setFeedback("");setQuote(null);}}>Voltar</button>{quote?<button type="button" disabled={busy||disabled||!quote.changed} onClick={()=>void save()}>{busy?"Salvando…":"Confirmar revisão"}</button>:<button type="button" disabled={busy||disabled} onClick={()=>void requestQuote()}>{busy?"Conferindo…":"Conferir valores"}</button>}</div>
   </>}
-  {recoverable&&<button type="button" className={styles.open} disabled={busy||disabled} onClick={()=>void cancelPending()}>Cancelar esta revisão ainda pendente</button>}
+  {recoverable&&<button type="button" className={styles.open} disabled={busy||disabled} onClick={()=>void cancelPending()}>Cancelar revisão ainda pendente</button>}
   {feedback&&<p role={success?"status":"alert"} className={success?styles.success:styles.warning}>{feedback}</p>}
  </section>
 }

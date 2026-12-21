@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),vm=require('node:vm');
 const source=ts.transpileModule(fs.readFileSync('src/lib/publicCatalogClient.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const api={},requests=[],events=new Map(),timers=new Map();let seq=0;
-const payload=(price,extra={})=>({products:[{id:'a',data:{price}}],addons:[],categories:[],...extra});
+const payload=(price,extra={})=>({products:[{id:'a',data:{price}}],addons:[],categories:[],generatedAt:new Date().toISOString(),...extra});
 const context={exports:api,Promise,Date,AbortController,console,window:{addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)},document:{visibilityState:'visible',addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)},navigator:{onLine:true},setTimeout:(f,ms)=>{assert.equal(ms,12000);timers.set(++seq,f);return seq;},clearTimeout:n=>timers.delete(n),fetch:(_,opt)=>new Promise((resolve,reject)=>{const item={resolve:v=>resolve({ok:true,json:async()=>v}),reject,signal:opt.signal};requests.push(item);opt.signal.addEventListener('abort',()=>reject(Error('ABORT')));})};
 vm.runInNewContext(source,context);
 const turn=()=>new Promise(r=>setImmediate(r));

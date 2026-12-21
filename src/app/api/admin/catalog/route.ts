@@ -99,9 +99,11 @@ function addon(data:Raw){
  if(!name||price==null||price<0)throw new Error("ADDON_INVALID");
  return {...data,name,price,updatedAt:FieldValue.serverTimestamp()};
 }
+const catalogSnapshot=()=>adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT);
 async function invalidate(){
- await adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT).delete().catch(()=>undefined);
- revalidateTag("public-catalog","max");
+ // Legacy SEO caches are expired immediately; the authoritative materialized
+ // snapshot was already deleted atomically with the actual mutation.
+ try{revalidateTag("public-catalog",{expire:0});}catch{/* no cached authority in the current runtime */}
 }
 export async function POST(request:NextRequest){
  try{
@@ -119,6 +121,7 @@ export async function POST(request:NextRequest){
       // Miniatura não declarada: vale só enquanto a foto principal for a mesma (nunca mostrar miniatura de foto antiga).
       if(action==="saveProduct"&&!("thumbImage" in payload)&&before?.thumbImage&&before.image!==payload.image)(payload as Raw).thumbImage=FieldValue.delete();
       tx.set(ref,payload,{merge:true});
+      tx.delete(catalogSnapshot());
       if(retire){
         const keptThumb="thumbImage" in payload?thumbOf(payload.thumbImage):before?.thumbImage;
         queueMediaRetirement(adminDb,tx,productRetirement(id,before?.image,payload.image,before?.thumbImage,keptThumb));
@@ -139,6 +142,7 @@ export async function POST(request:NextRequest){
       const storedImage=String(current.image??"");
       if((storedImage!==expected&&optimizeLegacyCatalogImage(storedImage)!==expected)||current.thumbImage)throw new Error("THUMB_STALE");
       tx.update(ref,{thumbImage:thumb,updatedAt:FieldValue.serverTimestamp()});
+      tx.delete(catalogSnapshot());
     });
   }
   else if(action==="bulkAvailability"){
@@ -158,15 +162,17 @@ export async function POST(request:NextRequest){
         if(current!==items[index].expected)throw new Error("BULK_AVAILABILITY_STALE");
       });
       refs.forEach(ref=>tx.update(ref,{disponivel:enabled,updatedAt:FieldValue.serverTimestamp()}));
+      tx.delete(catalogSnapshot());
     });
    }
-   else if(action==="saveCategory"||action==="toggleCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const label=cleanString(data.label,100);if(!label)throw new Error("CATEGORY_INVALID");await categories.doc(id).set({...data,id,label,updatedAt:FieldValue.serverTimestamp()},{merge:true});}
-  else if(action==="deleteCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const used=await products.where("category","==",id).limit(1).get();if(!used.empty)throw new Error("CATEGORY_IN_USE");await categories.doc(id).delete();}
-  else if(action==="saveAddon"||action==="toggleAddon"){if(!id||!validId(id))throw new Error("ID_REQUIRED");await addons.doc(id).set({...addon(data),id},{merge:true});}
+   else if(action==="saveCategory"||action==="toggleCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const label=cleanString(data.label,100);if(!label)throw new Error("CATEGORY_INVALID");const batch=adminDb.batch();batch.set(categories.doc(id),{...data,id,label,updatedAt:FieldValue.serverTimestamp()},{merge:true});batch.delete(catalogSnapshot());await batch.commit();}
+  else if(action==="deleteCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const used=await products.where("category","==",id).limit(1).get();if(!used.empty)throw new Error("CATEGORY_IN_USE");const batch=adminDb.batch();batch.delete(categories.doc(id));batch.delete(catalogSnapshot());await batch.commit();}
+  else if(action==="saveAddon"||action==="toggleAddon"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const batch=adminDb.batch();batch.set(addons.doc(id),{...addon(data),id},{merge:true});batch.delete(catalogSnapshot());await batch.commit();}
   else if(action==="reorderCategories"||action==="reorderProducts"){
    const items=Array.isArray(body.items)?body.items as Array<Raw>:[]; if(!items.length||items.length>200)throw new Error("ORDER_INVALID");
    const col=action==="reorderCategories"?categories:products,batch=adminDb.batch();
    items.forEach(item=>{const itemId=cleanString(item.id,100),sortOrder=finite(item.sortOrder);if(!itemId||!validId(itemId)||sortOrder==null)throw new Error("ORDER_INVALID");batch.set(col.doc(itemId),{sortOrder,updatedAt:FieldValue.serverTimestamp()},{merge:true});});
+   batch.delete(catalogSnapshot());
    await batch.commit();
   }
   else if(action==="standardizeProducts"){
@@ -184,6 +190,7 @@ export async function POST(request:NextRequest){
     const itemData=(item.data&&typeof item.data==="object"?item.data:{}) as Raw;
     batch.set(refs[index],product(itemData),{merge:true});
    });
+   batch.delete(catalogSnapshot());
    await batch.commit();
    await invalidate();
    return NextResponse.json({ok:true,backupId:backupRef.id},{headers:{"Cache-Control":"no-store"}});
@@ -198,6 +205,7 @@ export async function POST(request:NextRequest){
    const batch=adminDb.batch();
    saved.docs.forEach(snapshot=>batch.set(products.doc(snapshot.id),snapshot.data(),{merge:false}));
    batch.set(backupRef,{restoredAt:FieldValue.serverTimestamp(),restoredBy:cleanString(admin.email,200)},{merge:true});
+   batch.delete(catalogSnapshot());
    await batch.commit();
    await invalidate();
    return NextResponse.json({ok:true,restoredCount:saved.size},{headers:{"Cache-Control":"no-store"}});

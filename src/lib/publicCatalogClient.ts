@@ -30,6 +30,8 @@ let state: State = {
 let inflight: Promise<State> | null = null;
 let recoveryFailures = 0;
 let revision=0;
+let lastConfirmedAt=0;
+const REVALIDATE_ON_RETURN_MS=60_000;
 const REQUEST_TIMEOUT_MS=12_000;
 const listeners = new Set<(value: State) => void>();
 
@@ -37,18 +39,18 @@ const emit = () => listeners.forEach((listener) => listener(state));
 
 async function load(force = false): Promise<State> {
   if (inflight) return inflight;
-  if (state.ready && !force) return state;
+  if (state.ready && !force && Date.now()-lastConfirmedAt<REVALIDATE_ON_RETURN_MS) return state;
   const requestedRevision=revision;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
   const request=Promise.resolve().then(()=>fetch("/api/public/catalog", {
     headers: { Accept: "application/json" },
-    cache: force ? "no-store" : "default",
+    cache: "no-store",
     signal:controller.signal,
   })).then(async (response) => {
     if (!response.ok) throw new Error(`catalog_http_${response.status}`);
     const payload = await response.json() as PublicCatalogPayload;
-    if (!payload || payload.degraded===true || !Array.isArray(payload.products) || !Array.isArray(payload.addons) || !Array.isArray(payload.categories)) {
+    if (!payload || payload.degraded===true || typeof payload.generatedAt!=="string" || !Number.isFinite(Date.parse(payload.generatedAt)) || Date.now()-Date.parse(payload.generatedAt)>60*60_000 || Date.parse(payload.generatedAt)>Date.now()+30_000 || !Array.isArray(payload.products) || !Array.isArray(payload.addons) || !Array.isArray(payload.categories)) {
       throw new Error("catalog_payload_invalid");
     }
     return payload;
@@ -56,6 +58,7 @@ async function load(force = false): Promise<State> {
     // A GET started before an acknowledged mutation cannot overwrite it.
     if(requestedRevision!==revision)return state;
     recoveryFailures=0;
+    lastConfirmedAt=Date.now();
     state={payload,ready:true,error:"",refreshing:false};
     emit();
     return state;
@@ -83,7 +86,7 @@ async function load(force = false): Promise<State> {
 const RECOVERY_COOLDOWN_MS = 30_000;
 let lastRecoveryAt = 0;
 function recoverOnConnection() {
-  if (!listeners.size || !state.error || inflight) return;
+  if (!listeners.size || inflight || (!state.error && Date.now()-lastConfirmedAt<REVALIDATE_ON_RETURN_MS)) return;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;
   const now = Date.now();
   const cooldown = Math.min(5 * 60_000, RECOVERY_COOLDOWN_MS * (2 ** Math.max(0, recoveryFailures - 1)));

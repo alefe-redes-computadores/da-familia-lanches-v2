@@ -9,8 +9,6 @@ import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/integration/server/admin";
 import { sendAdminNewOrderPush } from "@/lib/adminPush/server";
-import { products as fallbackProducts } from "@/data/products";
-import { ADDONS as fallbackAddons } from "@/data/addons";
 import { buildOrderCreatedEvent, snapshotOrderBundleComponents } from "@/lib/integration/orderEvents";
 import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
@@ -200,8 +198,6 @@ export async function POST(request: NextRequest) {
       if (incoming.isAgendamento !== true && !mayOrderImmediately) {
         throw new Error("SCHEDULE_REQUIRED");
       }
-      const productFallback = new Map(fallbackProducts.map((p) => [p.id, p]));
-      const addonFallback = new Map(fallbackAddons.map((a) => [a.id, a]));
       const productIds = [...new Set(lines.flatMap(line=>[line.id,line.upsellSourceId].filter(Boolean) as string[]))];
       const addonIds = [...new Set(lines.flatMap((line) => line.selectedAddons.map((a) => a.id)))];
       const productSnaps = await Promise.all(productIds.map((id) => tx.get(adminDb.collection("CatalogoProdutos").doc(id))));
@@ -211,8 +207,8 @@ export async function POST(request: NextRequest) {
       // Resolve children of the actual selected products in the same transaction.
       // The immutable composition is not accepted from the browser payload.
       const readProduct=(id:string)=>{
-        const fallback=productFallback.get(id),remote=remoteProducts.get(id);
-        return remote?remoteProduct(id,remote,fallback):fallback;
+        const remote=remoteProducts.get(id);
+        return remote?remoteProduct(id,remote):null;
       };
       const componentIds=[...new Set(lines.flatMap(line=>(readProduct(line.id)?.bundleItems??[]).map(item=>item.productId)))];
       const missingComponentIds=componentIds.filter(id=>!productIds.includes(id));
@@ -222,9 +218,8 @@ export async function POST(request: NextRequest) {
 
 
       const canonicalItems = lines.map((line) => {
-        const fallback = productFallback.get(line.id);
         const remote = remoteProducts.get(line.id);
-        const product = remote ? remoteProduct(line.id, remote, fallback) : fallback;
+        const product = remote ? remoteProduct(line.id, remote) : null;
         if (!product || product.disponivel === false) throw new Error("PRODUCT_UNAVAILABLE");
         if (!addonPolicy(product).valid) throw new Error("ADDON_POLICY_INVALID");
         if (!validAddonSelection(product,line.selectedAddons.length)) throw new Error("ADDON_SELECTION_INVALID");
@@ -232,16 +227,16 @@ export async function POST(request: NextRequest) {
         if (!inspectProductSelections(product,line.selectedAddons.map(item=>item.id),{allowRepeat:addonQuantityEnabled(process.env)}).valid) throw new Error("ADDON_GROUP_SELECTION_INVALID");
         const allowed = product.category === "bebidas" ? new Set<string>() : product.addonIds ? new Set(product.addonIds) : null;
         const selectedAddons = line.selectedAddons.map(({ id }) => {
-          const base = addonFallback.get(id); const remoteRaw = remoteAddons.get(id);
-          const addon = remoteRaw ? remoteAddon(id, remoteRaw, base) : base;
+          const remoteRaw = remoteAddons.get(id);
+          const addon = remoteRaw ? remoteAddon(id, remoteRaw) : null;
           if (!addon || addon.disponivel === false || (allowed && !allowed.has(id))) throw new Error("ADDON_UNAVAILABLE");
           return { id: addon.id, name: addon.name, price: addon.price };
         });
         let basePrice=product.price;
         if(line.upsellSourceId){
           if(selectedAddons.length) throw new Error("UPSELL_INVALID");
-          const sf=productFallback.get(line.upsellSourceId), sr=remoteProducts.get(line.upsellSourceId);
-          const source=sr?remoteProduct(line.upsellSourceId,sr,sf):sf;
+          const sr=remoteProducts.get(line.upsellSourceId);
+          const source=sr?remoteProduct(line.upsellSourceId,sr):null;
           const sourceQty=lines.filter(x=>x.id===line.upsellSourceId&&!x.upsellSourceId).reduce((n,x)=>n+x.quantity,0);
           const usedQty=lines.filter(x=>x.id===line.id&&x.upsellSourceId===line.upsellSourceId).reduce((n,x)=>n+x.quantity,0);
           if(!source||source.disponivel===false||source.upsellProductId!==product.id||source.upsellUnitPrice==null||source.upsellUnitPrice<0||source.upsellUnitPrice>=product.price||sourceQty<1||usedQty>sourceQty) throw new Error("UPSELL_CHANGED");
