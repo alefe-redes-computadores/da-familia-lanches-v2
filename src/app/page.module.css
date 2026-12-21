@@ -560,14 +560,14 @@
 /* Reserva o lugar do banner de campanha e do aviso operacional (altura medida na ultima visita, so neste aparelho)
    enquanto cardapio/campanha/horarios carregam: evita o salto de layout. */
 .campaignReserve,.noticeReserve{display:none}
-:global(html[data-dfl-banner-hint="1"]) .campaignReserve{display:block;height:var(--dfl-banner-reserve)}
+:global(html[data-dfl-banner-hint="1"]) .campaignReserve{display:block;height:var(--dfl-banner-reserve);margin:4px 0 14px;border-radius:23px;background:#ece7de;animation:v43pulse 1.35s ease-in-out infinite}@media(prefers-reduced-motion:reduce){:global(html[data-dfl-banner-hint="1"]) .campaignReserve{animation:none}}
 :global(html[data-dfl-notice-hint="1"]) .noticeReserve{display:block;height:var(--dfl-notice-reserve)}
 
 /* CLS: em tablet/computador o carrossel ganha pontos e setas (88 px) depois da primeira montagem; reserva a altura medida (362 px) com o bloco fechado */
 @media(min-width:700px){.promoShowcase[data-expanded="false"]{min-height:360px}}
 
 /* DC10: reserva da vitrine enquanto o cardapio real e a campanha nao chegaram (alturas medidas em producao) */
-.offersReserve{margin:4px 0 18px;border-radius:23px;background:#19191b;min-height:360px}
+.offersReserve{margin:4px 0 18px;border-radius:23px;background:#19191b;min-height:360px;animation:v43pulse 1.35s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.offersReserve{animation:none}}
 @media(min-width:480px) and (max-width:699px){.offersReserve{min-height:400px}}
 @media(max-width:479px){.offersReserve{min-height:450px}}
 

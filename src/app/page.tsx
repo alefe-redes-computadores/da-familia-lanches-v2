@@ -72,7 +72,10 @@ export default function Home() {
   const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
-  const { products, source: catalogSource, loading: catalogLoading, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog } = useCatalog();
+  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog } = useCatalog();
+  // Autoridade dos dados: enquanto o cardápio confirmado não chegou, o catálogo local de reserva NÃO é exibido
+  // (preços/ofertas/contagens provisórios mudavam depois do carregamento). Só o esqueleto aparece.
+  const products = useMemo(() => (catalogLoading ? [] : catalogProducts), [catalogLoading, catalogProducts]);
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
   const [search, setSearch] = useState("");
