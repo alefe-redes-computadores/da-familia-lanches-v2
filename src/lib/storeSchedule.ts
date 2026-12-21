@@ -22,10 +22,12 @@ export const DAYS:Array<{key:DayKey;label:string}>=[
  {key:"wed",label:"Quarta"},{key:"thu",label:"Quinta"},{key:"fri",label:"Sexta"},{key:"sat",label:"Sábado"}
 ];
 export const DEFAULT_STORE_SETTINGS:StoreSettings={mode:"auto",timezone:"America/Sao_Paulo",schedule:{
- sun:{enabled:true,open:"18:00",close:"23:15"},mon:{enabled:false,open:"18:00",close:"22:45"},
- tue:{enabled:false,open:"18:00",close:"22:45"},wed:{enabled:false,open:"18:00",close:"22:45"},
- thu:{enabled:true,open:"18:00",close:"22:45"},fri:{enabled:true,open:"18:00",close:"23:15"},
- sat:{enabled:true,open:"18:00",close:"23:15"}},exceptions:[],testAllowedEmails:[]};
+// Horário regular autorizado pelo proprietário (21/12/2026): qui–dom 18h–23h; seg–qua fechado. É só o ponto de partida:
+// a autoridade é a configuração do Admin (dias, exceções e feriados), que pode voltar a quarta–segunda sem mexer no código.
+ sun:{enabled:true,open:"18:00",close:"23:00"},mon:{enabled:false,open:"18:00",close:"23:00"},
+ tue:{enabled:false,open:"18:00",close:"23:00"},wed:{enabled:false,open:"18:00",close:"23:00"},
+ thu:{enabled:true,open:"18:00",close:"23:00"},fri:{enabled:true,open:"18:00",close:"23:00"},
+ sat:{enabled:true,open:"18:00",close:"23:00"}},exceptions:[],testAllowedEmails:[]};
 
 const time=(v:unknown):v is string=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const mins=(v:string)=>{const [h,m]=v.split(":").map(Number);return h*60+m};
