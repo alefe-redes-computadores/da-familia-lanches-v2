@@ -1,0 +1,65 @@
+/** Seed/reset sintético exclusivo da homologação. Bloqueado por padrão (fail-closed). Sem imports de servidor: testável. */
+export const HML_FIREBASE_PROJECT_ID = 'dfl-finance';           // Firebase de homologação (identificação positiva)
+export const PRODUCTION_FIREBASE_PROJECT_IDS = ['da-familia-lanches'] as const;
+export const HML_MARK = 'hmlSynthetic';
+export const HML_SEED_VERSION = 1;
+const PRODUCTIVE_ENV = /^(DFL_BOT_|DFL_MESSAGING_|DFL_MANUAL_MESSAGING_|DFL_SITE_TRACKING_AUTO_)|SUPABASE|WHATSAPP|STRIPE|MERCADO|ASAAS|PAGARME/i;
+const OFF = new Set(['', '0', 'false', 'off']);
+
+export type Gate = { allowed: true } | { allowed: false; reason: string };
+export function hmlSeedGate(env: Record<string, string | undefined>, adminProjectId: string | undefined): Gate {
+  if (env.DFL_HML_SEED_ENABLED !== '1') return { allowed: false, reason: 'FLAG_OFF' };
+  if (env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION == null || env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === '') return { allowed: false, reason: 'NOT_HML_BUILD' };
+  const client = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if (client !== HML_FIREBASE_PROJECT_ID) return { allowed: false, reason: 'CLIENT_PROJECT_NOT_HML' };
+  if (adminProjectId !== HML_FIREBASE_PROJECT_ID) return { allowed: false, reason: 'ADMIN_PROJECT_NOT_HML' };
+  if ((PRODUCTION_FIREBASE_PROJECT_IDS as readonly string[]).includes(String(client)) || (PRODUCTION_FIREBASE_PROJECT_IDS as readonly string[]).includes(String(adminProjectId))) return { allowed: false, reason: 'PRODUCTION_PROJECT' };
+  for (const [key, value] of Object.entries(env)) {
+    if (PRODUCTIVE_ENV.test(key) && !OFF.has(String(value ?? '').trim().toLowerCase())) return { allowed: false, reason: 'PRODUCTIVE_INTEGRATION_CONFIGURED' };
+  }
+  return { allowed: true };
+}
+
+export type SeedDoc = { path: string; data: Record<string, unknown> };
+const mark = (data: Record<string, unknown>) => ({ ...data, [HML_MARK]: true, hmlSeedVersion: HML_SEED_VERSION });
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Documentos de configuração e promoções sintéticos. Cardápio, combos, adicionais e campanhas vêm do código do Site (fallback). */
+export function buildConfigDocs(nowMs: number): SeedDoc[] {
+  const day = 86400000;
+  const open = (enabled = true) => ({ enabled, open: '10:00', close: '23:30' });
+  const docs: SeedDoc[] = [
+    { path: 'settings/loja', data: mark({ mode: 'force_open', timezone: 'America/Sao_Paulo', schedule: { sun: open(), mon: open(), tue: open(), wed: open(), thu: open(), fri: open(), sat: open() }, exceptions: [{ date: iso(nowMs + 14 * day), closed: true, label: 'Feriado fictício (HML)' }], testAllowedEmails: [] }) },
+    { path: 'settings/commercial', data: mark({ freeDeliveryEnabled: true, globalMinimum: 60, neighborhoodMinimum: 30, freeNeighborhoods: ['Centro Teste'] }) },
+    { path: 'settings/delivery', data: mark({ defaultFee: 6 }) },
+    { path: 'settings/orderScheduling', data: mark({ enabled: true, intervalMinutes: 30, defaultCapacity: 3, leadMinutes: 30, enabledTimes: [], capacityByTime: {} }) },
+    { path: 'TaxasDeEntrega/bairros/lista/tabela', data: mark({ data: [{ nome: 'Centro Teste', taxa: 0 }, { nome: 'Jardim Fictício', taxa: 5 }, { nome: 'Vila Exemplo', taxa: 8 }, { nome: 'Distrito Distante', taxa: 12 }] }) },
+    { path: 'RecompensasConfig/loyalty', data: mark({ active: true, title: 'Fidelidade HML', description: 'A cada 3 pedidos você ganha 15% de desconto.', everyOrders: 3, discountType: 'percent', discountValue: 15, minOrder: 30, expiresDays: 30 }) },
+  ];
+  const coupon = (code: string, extra: Record<string, unknown>) => docs.push({ path: `Cupons/${code}`, data: mark({ ativo: true, tipo: 'percent', valor: 10, minOrder: 0, descricao: '', ...extra }) });
+  coupon('HML10', { tipo: 'percent', valor: 10, minOrder: 40, descricao: '10% a partir de R$ 40 (HML)' });
+  coupon('HML5OFF', { tipo: 'fixed', valor: 5, minOrder: 30, descricao: 'R$ 5 a partir de R$ 30 (HML)' });
+  coupon('HMLINATIVO', { ativo: false, descricao: 'Cupom inativo (teste de erro)' });
+  coupon('HMLEXPIRADO', { validade: { __ms: nowMs - day }, descricao: 'Cupom expirado (teste de erro)' });
+  coupon('HMLFUTURO', { inicio: { __ms: nowMs + 7 * day }, descricao: 'Cupom que ainda não começou (teste de erro)' });
+  return docs;
+}
+
+const STATUSES = ['Pendente', 'Em Produção', 'Pronto', 'Saiu para Entrega', 'Entregue', 'Agendado', 'Cancelado'] as const;
+/** Pedidos fictícios: modalidades, pagamentos e estados variados. userId = conta de teste informada (ou marcador). */
+export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
+  const items = [[{ nome: 'Uai', quantidade: 1, preco: 24.99 }, { nome: 'Coca-Cola 1L', quantidade: 1, preco: 9 }], [{ nome: 'Combo Família', quantidade: 1, preco: 79.9 }], [{ nome: 'Uai', quantidade: 2, preco: 24.99 }]];
+  const modes = [['Entrega', 'Pix'], ['Retirada', 'Cartão'], ['Entrega', 'Dinheiro'], ['Retirada', 'Pix']] as const;
+  return Array.from({ length: 14 }, (_, i) => {
+    const [tipoEntrega, metodoPagamento] = modes[i % modes.length];
+    const itens = items[i % items.length];
+    const subtotal = itens.reduce((s, x) => s + x.quantidade * x.preco, 0);
+    const taxa = tipoEntrega === 'Entrega' ? 5 : 0;
+    const at = nowMs - i * 11 * 60000;
+    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId: customerUid, userName: `Cliente Fictício ${String.fromCharCode(65 + (i % 6))}`, userPhone: `(00) 00000-00${String(10 + i)}`, userEmail: `cliente${i}@exemplo.invalid`, endereco: tipoEntrega === 'Entrega' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: STATUSES[i % STATUSES.length], at }) };
+  });
+}
+export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;
+export const RESET_DOC_PATHS = ['settings/loja', 'settings/commercial', 'settings/delivery', 'settings/orderScheduling', 'TaxasDeEntrega/bairros/lista/tabela', 'RecompensasConfig/loyalty'] as const;
+export const FORBIDDEN_WRITE_PREFIXES = ['integration_', 'AdminPushDispatches', 'analytics_'] as const;
+export const validUid = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(v);
