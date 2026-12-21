@@ -53,3 +53,20 @@ Autorizada pelo dono apenas para módulos **independentes**, preservando autoria
 
 ## Autoridade dos dados no carregamento (Muse HML-06)
 Causa confirmada em laboratório local (Pixel 7, catálogo atrasado): durante o carregamento aparecia o catálogo local de reserva — 45 preços provisórios, ordem diferente e ofertas que mudavam depois. Agora `products` fica vazio até o cardápio confirmado chegar; só o esqueleto aparece, e as reservas de campanha/ofertas pulsam como esqueleto. Teste `test-site-catalogo-autoridade-carregamento.cjs` (registrado no CI). O selo "Sugestão da casa" deixou de ser cortado em 360px. Observação: o selo compacto "FECHADO" no cabeçalho reduzido é a forma curta do mesmo estado (o texto completo "Abre quinta às 18:00" continua no cabeçalho cheio e para leitores de tela).
+
+## Bão — mapa de convergência (preservar / evoluir / absorver / substituir / aguardar)
+Referência: caderno "DFL Site & Bão" (S07, BAO-D10…D49), capturas conceituais do Bão e módulos GPT. **Há um só assistente**: o `DFLAssist` existente evolui para o Bão; não foi criado segundo assistente (teste `test-site-bao-experiencia-hub.cjs`).
+
+| Parte | Decisão | Onde |
+|---|---|---|
+| Janela, foco, rolagem, `assistOpen`, convite/aviso silencioso | **Preservar** | `DFLAssist`, `useAutomaticAssistPresence` (GPT) |
+| Motor de recomendação (pessoas, orçamento, combos, exclusões, "sem X") e catálogo só confirmado | **Preservar** (+ `confirmedProducts` da GPT: reserva estática nunca é recomendada como confirmada) | `dflAssistRecommendations`, `useCatalog` |
+| Ajuda de pedido/pagamento/horário/fatos da loja | **Preservar** (GPT `businessHelp`, `contextDecision`) | `DFLAssistOffers`, `HelpDesk` |
+| Voz do Bão (sem repetir, neutra em avisos) | **Preservar** | `baoVoice` |
+| Casca visual (claro/legado) | **Evoluída** para dark premium Bão: cabeçalho "Que bão ter você por aqui!", tokens, ajuda e guia no tema | `DFLAssist.module.css` |
+| "Continue sua compra" (sacola) | **Novo**, só contagem real de itens | `DFLAssist.tsx` |
+| Dois blocos de ajuda ("Ajuda e passo a passo" + "Outras ações") | **Absorvidos** em "Mais ajuda" | `DFLAssist.tsx` |
+| Pedido de sempre / "Meu Bão" (memória e preferências, aprendizado controlado pelo cliente) | **Aguardando** contratos: histórico de pedidos, consentimento e armazenamento de preferências | não iniciado |
+| Comunicação multicanal e "Bão te conta" (acompanhamento com eventos) | **Aguardando** (eventos/outbox/relay em HOLD de convergência controlada) | isolado |
+| Comparar opções por menor preço/favoritos (BAO-D46) | **Próximo**: usa o motor já existente (ordenação) com a hierarquia visual da referência | — |
+Nota: a revisão visual do Bão foi feita com laboratório local (360 px): hub, sugestões, filtros, ajuda, pedido e guia. A comparação com as referências foi por composição e hierarquia (as capturas são conceituais e ilustrativas, sem valores reais).
