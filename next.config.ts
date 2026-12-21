@@ -40,6 +40,8 @@ export const DFL_CSP_REPORT_ONLY = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Identidade real da versão: derivada dos metadados do build (Vercel), exposta ao navegador.
+  env: { NEXT_PUBLIC_DFL_BUILD_SHA: process.env.VERCEL_GIT_COMMIT_SHA || "" },
   async headers() {
     return [
       { source: "/((?!acompanhar).*)", headers: DFL_SECURITY_HEADERS },

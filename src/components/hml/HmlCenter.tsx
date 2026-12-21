@@ -4,9 +4,12 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import { DflToast, type DflToastTone } from '@/components/ui/DflToast';
+import { BUILD_SHA } from '@/lib/buildInfo';
 import styles from './HmlCenter.module.css';
 
 type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+
+const maskEmailLocal = (v: string) => { const [u = '', d = ''] = v.split('@'); return u ? `${u.slice(0, 2)}***@${d}` : ''; };
 
 export function HmlCenter() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -14,6 +17,7 @@ export function HmlCenter() {
   const [uid, setUid] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [denied, setDenied] = useState(false);
   const [toast, setToast] = useState<{ tone: DflToastTone; title: string; message?: string } | null>(null);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
   useEffect(() => { if (toast?.tone !== 'success') return; const t = setTimeout(() => setToast(null), 9000); return () => clearTimeout(t); }, [toast]);
@@ -25,6 +29,7 @@ export function HmlCenter() {
       const token = await user.getIdToken();
       const res = await fetch('/api/internal/hml-seed', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
+      if (body.action === 'status') setDenied(res.status === 401 || res.status === 403 ? res.status === 401 : false);
       if (!res.ok) { const why = `${data.reason || data.error || res.status}`; setMsg(`Não foi possível (${why}).`); if (body.action !== 'status') setToast({ tone: 'error', title: 'Não foi possível concluir', message: `Motivo: ${why}. Nada foi alterado além do que já aparece no Estado.` }); }
       return data;
     } finally { setBusy(false); }
@@ -43,6 +48,20 @@ export function HmlCenter() {
   };
   if (user === undefined) return <main className={styles.page}><p>Carregando…</p></main>;
   if (!user) return <AdminAuthGate />;
+  if (denied) return (
+    <main className={styles.page}>
+      <h1>Centro de Homologação</h1>
+      <section className={styles.card}>
+        <h2>Esta conta não administra o Centro</h2>
+        <p>Você entrou como <b>{user.email ? maskEmailLocal(user.email) : 'conta de teste'}</b>. As ações de preparar, restaurar e reset são só do proprietário do ambiente (e-mail administrador verificado). Contas de teste de cliente usam o Site normalmente e não precisam deste Centro.</p>
+        <ul>
+          <li>Ambiente: <b>Homologação isolada (HML)</b> · dados fictícios</li>
+          <li>Versão em execução: <b>{BUILD_SHA ? BUILD_SHA.slice(0, 12) : 'indisponível neste build'}</b></li>
+          <li>Se esta conta deveria ser administradora, avise o proprietário; nenhuma permissão foi alterada.</li>
+        </ul>
+      </section>
+    </main>
+  );
   const ready = status?.ready === true;
   const reg = (status?.accounts || []).some(a => a.uid === uid.trim());
   return (
