@@ -39,3 +39,9 @@ Próximo passo exige GO do dono: criar contas fictícias, seed/reset no Firebase
 - Também não há credencial administrativa do Firebase de homologação disponível para criar contas/seed hospedados, e a jornada exige o acesso protegido por login Vercel (bypass é decisão do dono).
 - Por isso **nenhuma conta, seed ou pedido foi criado** e o ambiente **não foi liberado ao Muse**.
 - Para destravar (ações do dono, sem custo): (1) no console do Firebase, confirmar se o projeto de ID `dfl-finance` é o mesmo usado pelo app Finance; se for, criar um projeto Firebase novo só de homologação e trocar as variáveis `NEXT_PUBLIC_FIREBASE_*` dos dois projetos HML; (2) autorizar o acesso de teste do Muse por link de bypass gerado na Vercel e entregue fora do chat; (3) então executar contas fictícias, seed/reset e a jornada piloto.
+
+## 7. Isolamento da homologação — conferência do dono (21/12, console do Firebase, projeto `dfl-finance`)
+- Firestore: apenas `public_materialized`, `tracking_rate_limits_v1`, `tracking_replay_nonces_v1` (coleções do sistema de acompanhamento HML; sem pedidos, clientes ou dados financeiros).
+- Authentication: sem usuários de clientes; apenas 2 contas do próprio dono, nunca usadas.
+- Conclusão: o Firebase de homologação é um projeto limpo e separado do Site de produção (`da-familia-lanches`). Evidência vinda de conferência visual do dono; não há prova técnica independente de qual Firebase o login do Finance usa (campo ilegível), mas nada do Finance aparece nesse projeto.
+- Pendências para liberar o Muse: criar contas fictícias (cliente e administrador) por canal seguro, seed/reset hospedado, link de bypass da Vercel entregue fora do chat, e rodar a jornada piloto. Nada disso foi feito ainda.
