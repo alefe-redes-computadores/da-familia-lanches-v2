@@ -4,3 +4,10 @@
 @media(max-height:620px){.invite{bottom:calc(82px + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:5px}}
 @media(prefers-reduced-motion:reduce){.invite *{transition:none!important;animation:none!important}}
 .invite .close{min-width:44px;min-height:44px}
+
+/* ONE · Bão: o convite silencioso usa a mesma superfície escura do assistente. */
+.invite{background:#1e1b17;border-color:#3b3327;color:#f6efe2}
+.invite .title svg{color:#f9be43}.invite p{color:#c2b49b}
+.invite .launch{background:#f9be43;color:#241b0b}
+.invite .close{background:transparent;color:#f6efe2}
+.invite button:focus-visible{outline-color:#f9be43}
