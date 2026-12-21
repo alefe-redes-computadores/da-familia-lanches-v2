@@ -236,7 +236,9 @@ jobs:
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)
-        run: node scripts/test-hml-isolamento-doc.cjs
+        run: |
+          node scripts/test-hml-isolamento-doc.cjs
+          node scripts/test-hml-rules-certificacao.cjs
       - name: Instrucoes permanentes ONE (AGENTS/CLAUDE)
         run: node scripts/test-instrucoes-permanentes-one.cjs
       - name: Checkout - permissao de notificacao

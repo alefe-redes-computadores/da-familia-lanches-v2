@@ -9,4 +9,4 @@ cp <repo>/firestore.rules <repo>/tools/hml-rules-lab/rules-test.cjs .
 echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8187},"ui":{"enabled":false},"singleProjectMode":true}}' > firebase.json
 npx firebase emulators:exec --only firestore --project demo-dfl-hml "node rules-test.cjs"
 ```
-Resultado esperado: `RULES_OK 15 verificações`. Fora do CI (baixa o emulador); rodar antes de pedir publicação de regras.
+Resultado esperado: `RULES_OK 36` com `firestore.rules` e `RULES_OK 38` com `RULES_FILE=firestore.hml.rules`. Fora do CI (baixa o emulador); rodar antes de pedir publicação de regras.
