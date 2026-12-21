@@ -1,6 +1,8 @@
 "use client";
 import { useRef,useState } from "react";
 import { PencilLine, Minus, Plus } from "lucide-react";
+import { useCatalog } from "@/hooks/useCatalog";
+import { availableAddonsForProduct } from "@/lib/catalog";
 import { auth } from "@/lib/firebase";
 import { revisionFingerprint, revisionLines, reviseExistingOrderLines, type RevisionLine } from "@/lib/adminOrderRevision";
 import styles from "./AdminOrderRevision.module.css";
@@ -15,12 +17,23 @@ const errors:Record<string,string>={
  REVISION_EMPTY:"Mantenha pelo menos um item ou use a ação de cancelamento do pedido.",
  REVISION_CHANGE_REVIEW:"O valor para troco ficou abaixo do novo total.",
  REVISION_INVALID:"Confira quantidades e observações.",
+ REVISION_TERMS_REVIEW:"As condições originais de frete ou benefício não estão comprovadas. Preserve o acordo com o cliente.",
+ REVISION_CATALOG_REVIEW:"Produto ou adicionais indisponíveis ou configuração incompleta.",
+ REVISION_QUOTE_CHANGED:"Os valores mudaram. Consulte a cotação novamente.",
  REVISION_CONFLICT:"Já existe uma alteração diferente com esta referência. Atualize o pedido.",
 };
 const money=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 
 export function AdminOrderRevision({order,disabled=false}:{order:Record<string,unknown>;disabled?:boolean}){
  const initial=revisionLines(order);
+ const {products,addons}=useCatalog();
+ const [additions,setAdditions]=useState<{id:string;quantity:number;observation:string;addonIds:string[]}[]>([]);
+ const [candidate,setCandidate]=useState("");
+ const [candidateAddons,setCandidateAddons]=useState<string[]>([]);
+ const [quote,setQuote]=useState<{quote:string;changed:boolean;subtotal:number;fee:number;discount:number;total:number;items:{name:string;price:number;quantity:number}[]}|null>(null);
+ const selectedProduct=products.find(p=>p.id===candidate);
+ const eligible=selectedProduct?availableAddonsForProduct(selectedProduct,addons):[];
+ const invalidate=()=>{setQuote(null);attempt.current=crypto.randomUUID();setFeedback("");setSuccess(false);};
  const [draft,setDraft]=useState<RevisionLine[]|null>(null);
  const [base,setBase]=useState("");
  const [busy,setBusy]=useState(false);
@@ -32,26 +45,38 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
  const items=Array.isArray(order.itens)?order.itens:[];
  const start=()=>{
    if(!initial)return;
-   setBase(revisionFingerprint(order));setDraft(initial);setFeedback("");setSuccess(false);attempt.current=crypto.randomUUID();
+   setBase(revisionFingerprint(order));setDraft(initial);setAdditions([]);setCandidate("");setCandidateAddons([]);setQuote(null);setFeedback("");setSuccess(false);attempt.current=crypto.randomUUID();
  };
  const edit=(index:number,patch:Partial<RevisionLine>)=>{
    if(busy)return;
    setDraft(previous=>previous?.map((row,i)=>i===index?{...row,...patch}:row)??null);
-   attempt.current=crypto.randomUUID();setFeedback("");setSuccess(false);
+   invalidate();
  };
  let preview:ReturnType<typeof reviseExistingOrderLines>|null=null;
  let problem="";
- if(draft){try{preview=reviseExistingOrderLines(order,base,draft);}catch(e){problem=errors[e instanceof Error?e.message:""]??"Revise os dados do pedido."}}
+ if(draft&&!additions.length){try{preview=reviseExistingOrderLines(order,base,draft);}catch(e){problem=errors[e instanceof Error?e.message:""]??"Revise os dados do pedido."}}
+ const requestQuote=async()=>{
+  if(!draft||locked.current||disabled)return;
+  locked.current=true;setBusy(true);setQuote(null);setFeedback("");
+  try{
+   const user=auth.currentUser;if(!user)throw Error("AUTH_REQUIRED");
+   const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,base,attempt:attempt.current,lines:draft,additions,preview:true}),signal:AbortSignal.timeout(15000)});
+   const payload=await res.json().catch(()=>null);
+   if(!res.ok||payload?.ok!==true)throw Error(payload?.error??"REVISION_UNAVAILABLE");
+   setQuote(payload);
+  }catch(e){setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível consultar os valores. Tente novamente.")}
+  finally{locked.current=false;setBusy(false);}
+ };
  const save=async()=>{
-  if(!draft||!preview?.changed||locked.current||disabled)return;
+  if(!draft||!quote?.changed||locked.current||disabled)return;
   locked.current=true;setBusy(true);setFeedback("");
   try{
    const user=auth.currentUser;if(!user)throw Error("AUTH_REQUIRED");
-   const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,base,attempt:attempt.current,lines:draft}),signal:AbortSignal.timeout(15000)});
+   const res=await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,base,attempt:attempt.current,lines:draft,additions,quote:quote.quote}),signal:AbortSignal.timeout(15000)});
    const payload=await res.json().catch(()=>null);
    if(!res.ok||payload?.ok!==true)throw Error(payload?.error??"REVISION_UNAVAILABLE");
-   setDraft(null);setSuccess(true);setFeedback("Pedido revisado. A cozinha recebe somente as alterações para conferência.");
-  }catch(e){setSuccess(false);setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível confirmar a revisão. Tente novamente sem alterar o formulário.")}
+   setDraft(null);setQuote(null);setSuccess(true);setFeedback("Pedido revisado. A cozinha recebe somente as alterações para conferência.");
+  }catch(e){if(e instanceof Error&&e.message==="REVISION_QUOTE_CHANGED")setQuote(null);setSuccess(false);setFeedback(errors[e instanceof Error?e.message:""]??"Não foi possível confirmar a revisão. Tente novamente sem alterar o formulário.")}
   finally{locked.current=false;setBusy(false);}
  };
  return <section className={styles.box} aria-label="Revisão comercial do pedido">
@@ -65,8 +90,16 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
     </div></div>
     {line.quantity===0?<small>Item será removido.</small>:<label className={styles.note}>Observação<textarea disabled={busy} maxLength={500} value={line.observation} onChange={e=>edit(i,{observation:e.target.value})} rows={2}/></label>}
    </div>)}
-   {problem?<p role="status" className={styles.warning}>{problem}</p>:preview&&<div className={styles.total}><span>Total do pedido</span><strong>{money(preview.total)}</strong></div>}
-   <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>{setDraft(null);setFeedback("");}}>Voltar</button><button type="button" disabled={busy||disabled||!preview?.changed} onClick={()=>void save()}>{busy?"Salvando…":"Confirmar revisão"}</button></div>
+   <div className={styles.line}>
+    <label className={styles.note}>Acrescentar produto<select disabled={busy} value={candidate} onChange={e=>{setCandidate(e.target.value);setCandidateAddons([]);}}><option value="">Selecione do catálogo</option>{products.filter(p=>p.disponivel!==false).map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}</select></label>
+    {selectedProduct&&eligible.length>0&&<details><summary>Adicionais do produto</summary>{eligible.map(a=><label key={a.id} className={styles.note}><span><input type="checkbox" disabled={busy} checked={candidateAddons.includes(a.id)} onChange={e=>setCandidateAddons(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/> {a.name} · {money(a.price)}</span></label>)}</details>}
+    <button type="button" className={styles.open} disabled={busy||!selectedProduct||additions.length>=20} onClick={()=>{setAdditions(old=>[...old,{id:candidate,quantity:1,observation:"",addonIds:candidateAddons}]);setCandidate("");setCandidateAddons([]);invalidate();}}><Plus size={15}/> Adicionar ao pedido</button>
+   </div>
+   {additions.map((line,i)=><div className={styles.line} key={i}><div className={styles.row}><strong>{products.find(p=>p.id===line.id)?.name??"Produto"}</strong><div className={styles.stepper}><button type="button" disabled={busy} aria-label="Diminuir quantidade" onClick={()=>{setAdditions(old=>old.flatMap((x,j)=>j!==i?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[]));invalidate();}}><Minus size={15}/></button><span>{line.quantity}</span><button type="button" disabled={busy||line.quantity>=30} aria-label="Aumentar quantidade" onClick={()=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,quantity:x.quantity+1}:x));invalidate();}}><Plus size={15}/></button></div></div>
+    <label className={styles.note}>Observação<textarea disabled={busy} maxLength={300} value={line.observation} onChange={e=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,observation:e.target.value}:x));invalidate();}} rows={2}/></label></div>)}
+   {problem&&!quote?<p role="status" className={styles.warning}>{problem}</p>:null}
+   {quote?<><div className={styles.total}><span>Subtotal</span><strong>{money(quote.subtotal)}</strong></div><div className={styles.total}><span>Entrega · benefício</span><strong>{money(quote.fee)} · −{money(quote.discount)}</strong></div><div className={styles.total}><span>Total confirmado para revisão</span><strong>{money(quote.total)}</strong></div></>:preview&&<div className={styles.total}><span>Estimativa</span><strong>{money(preview.total)}</strong></div>}
+   <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>{setDraft(null);setFeedback("");setQuote(null);}}>Voltar</button>{quote?<button type="button" disabled={busy||disabled||!quote.changed} onClick={()=>void save()}>{busy?"Salvando…":"Confirmar revisão"}</button>:<button type="button" disabled={busy||disabled} onClick={()=>void requestQuote()}>{busy?"Conferindo…":"Conferir valores"}</button>}</div>
   </>}
   {feedback&&<p role={success?"status":"alert"} className={success?styles.success:styles.warning}>{feedback}</p>}
  </section>

@@ -1,3 +1,4 @@
+import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
 import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
 import { commitCouponUsage, evaluateCouponInTransaction, type CouponCartItem, type CouponUsagePlan } from "@/lib/server/couponTransaction";
 import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
@@ -9,8 +10,8 @@ import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/integration/server/admin";
 import { sendAdminNewOrderPush } from "@/lib/adminPush/server";
-import { products as fallbackProducts, type Product } from "@/data/products";
-import { ADDONS as fallbackAddons, type Addon } from "@/data/addons";
+import { products as fallbackProducts } from "@/data/products";
+import { ADDONS as fallbackAddons } from "@/data/addons";
 import { buildOrderCreatedEvent, snapshotOrderBundleComponents } from "@/lib/integration/orderEvents";
 import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
@@ -36,11 +37,6 @@ const MAX_BODY = 180_000;
 const cents = (value: number) => Math.round(value * 100);
 const text = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const object = (value: unknown): Raw => value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
-const finiteMoney = (value: unknown): number | null => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-};
-const bool = (value: unknown, fallback = true) => typeof value === "boolean" ? value : fallback;
 const timestampMillis = (value: unknown) => {
   if (value instanceof Timestamp) return value.toMillis();
   if (value && typeof value === "object" && "toMillis" in value && typeof (value as {toMillis?: unknown}).toMillis === "function") {
@@ -55,16 +51,6 @@ function fail(error: string, status = 400) {
 
 // DFL-INCIDENT-20261025: Firestore nao permite undefined em objetos de itens.
 // Preserva null, arrays, valores definidos e instancias especiais (Timestamp etc.).
-function stripUndefinedOrderFields(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripUndefinedOrderFields);
-  if (value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
-    return Object.fromEntries(Object.entries(value)
-      .filter(([, field]) => field !== undefined)
-      .map(([key, field]) => [key, stripUndefinedOrderFields(field)]));
-  }
-  return value;
-}
-
 function safeOrderFailureKind(error: unknown): string {
   const cause = error instanceof Error ? error.message : "";
   if (/undefined.*(?:firestore|value)|(?:firestore|value).*undefined|cannot use.*undefined/i.test(cause)) return "INVALID_UNDEFINED_FIELD";
@@ -77,34 +63,6 @@ function safeOrderFailureKind(error: unknown): string {
   return "UNCLASSIFIED_SERVER_EXCEPTION";
 }
 
-function remoteProduct(id: string, raw: Raw, fallback?: Product): Product | null {
-  const price = finiteMoney(raw.price ?? raw.preco ?? fallback?.price);
-  const name = text(raw.name ?? raw.nome ?? fallback?.name, 120);
-  const description = text(raw.description ?? raw.descricao ?? fallback?.description, 800);
-  const image = text(raw.image ?? raw.imagem ?? fallback?.image, 500);
-  const category = text(raw.category ?? raw.categoria ?? fallback?.category, 80);
-  if (!id || !name || price === null || !category) return null;
-  const ids = raw.addonIds ?? raw.adicionaisIds;
-  const addonIds = Array.isArray(ids) ? ids.map((v) => text(v, 100)).filter(Boolean) : fallback?.addonIds;
-  const upsellProductId=text(raw.upsellProductId ?? raw.upsellProdutoId ?? fallback?.upsellProductId,120)||undefined;
-  const upsellUnitPrice=finiteMoney(raw.upsellUnitPrice ?? raw.precoUpsell ?? fallback?.upsellUnitPrice);
-  const detailsTitle=text(raw.detailsTitle ?? fallback?.detailsTitle,180)||undefined;
-  const detailRaw=raw.detailsItems; const detailsItems=Array.isArray(detailRaw)?detailRaw.map(v=>text(v,180)).filter(Boolean):fallback?.detailsItems;
-  const bundleRaw=raw.bundleItems ?? raw.itensCombo; const bundleItems=Array.isArray(bundleRaw)?bundleRaw.flatMap(v=>{const x=object(v),productId=text(x.productId??x.id,120);return productId?[{productId,quantity:Math.max(1,Math.trunc(Number(x.quantity??x.qtd)||1)),...(text(x.note,180)?{note:text(x.note,180)}:{})}]:[]}):fallback?.bundleItems;
-  const includedExtras=text(raw.includedExtras ?? fallback?.includedExtras,600)||undefined;
-  return { ...(fallback ?? { id, name, description, image, category, price, disponivel: true }), id, name, description, image, category, price,
-    disponivel: bool(raw.disponivel ?? raw.available, fallback?.disponivel ?? true), ...(addonIds ? { addonIds } : {}),
-    minAddonSelections: raw.minAddonSelections == null ? fallback?.minAddonSelections : Number(raw.minAddonSelections),
-    maxAddonSelections: raw.maxAddonSelections == null ? fallback?.maxAddonSelections : Number(raw.maxAddonSelections),
-    addonGroups: (raw.addonGroups === undefined ? fallback?.addonGroups : raw.addonGroups) as Product["addonGroups"],
-    ...(detailsTitle?{detailsTitle}:{}), ...(detailsItems?{detailsItems}:{}), ...(bundleItems?{bundleItems}:{}), ...(includedExtras?{includedExtras}:{}), ...(upsellProductId?{upsellProductId}:{}), ...(upsellUnitPrice!==null?{upsellUnitPrice}:{}) };
-}
-function remoteAddon(id: string, raw: Raw, fallback?: Addon): Addon | null {
-  const price = finiteMoney(raw.price ?? raw.preco ?? fallback?.price);
-  const name = text(raw.name ?? raw.nome ?? fallback?.name, 120);
-  if (!id || !name || price === null) return null;
-  return { id, name, price, disponivel: bool(raw.disponivel ?? raw.available, fallback?.disponivel ?? true) };
-}
 function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
   if (!Array.isArray(value) || value.length < 1 || value.length > 40) throw new Error("CART_INVALID");
   return value.map((entry) => {
@@ -339,6 +297,7 @@ export async function POST(request: NextRequest) {
         tx.get(adminDb.doc("TaxasDeEntrega/bairros/lista/tabela")), tx.get(adminDb.doc("settings/delivery")), tx.get(adminDb.doc("settings/commercial")),
       ]);
       let fee = 0;
+      let deliveryBaseFee=0, deliveryThreshold:number|null=null;
       if (deliveryMode === "delivery") {
         const configured = Number(deliverySettingsSnap.data()?.defaultFee);
         fee = Number.isFinite(configured) && configured >= 0 ? configured : 6;
@@ -349,6 +308,7 @@ export async function POST(request: NextRequest) {
         if (found && Number.isFinite(selected) && selected >= 0) fee = selected;
         const settings = normalizeCommercialSettings(commercialSnap.exists ? commercialSnap.data() as Raw : undefined);
         const threshold = freeDeliveryThreshold(settings, district);
+        deliveryBaseFee=fee;deliveryThreshold=threshold;
         if (threshold !== null && subtotal >= threshold) fee = 0;
       }
       if (cents(fee) !== cents(Number(incoming.taxaEntrega))) throw new Error("DELIVERY_CHANGED");
@@ -357,6 +317,7 @@ export async function POST(request: NextRequest) {
       const code = text(discountInput.code, 80).toUpperCase();
       const rewardId = text(discountInput.rewardId, 160);
       let discount = 0;
+      let discountTerms:{type:"percent"|"fixed";value:number;minOrder:number}|null=null;
       let rewardRef: FirebaseFirestore.DocumentReference | null = null;
       let couponUsage: CouponUsagePlan | null = null;
       let couponSnapshot: Raw | null = null;
@@ -368,11 +329,12 @@ export async function POST(request: NextRequest) {
         if (text(reward.code).toUpperCase() !== code || reward.used === true) throw new Error("REWARD_INVALID");
         const expires = timestampMillis(reward.expiresAt); if (expires && expires < Date.now()) throw new Error("REWARD_EXPIRED");
         const minOrder = Math.max(0, Number(reward.minOrder) || 0); if (subtotal < minOrder) throw new Error("REWARD_CHANGED");
-        discount = discountAmount(reward.discountType === "percent" ? "percent" : "fixed", Math.max(0, Number(reward.discountValue) || 0), subtotal);
+        discountTerms={type:reward.discountType === "percent" ? "percent" : "fixed",value:Math.max(0, Number(reward.discountValue)||0),minOrder};
+        discount = discountAmount(discountTerms.type,discountTerms.value,subtotal);
       } else if (code) {
         // Autoridade única (couponPolicy + couponTransaction): elegibilidade, primeira compra, limites e itens elegíveis decididos AQUI, na transação.
         const evaluation = await evaluateCouponInTransaction(tx, adminDb, { code, uid: decoded?.uid ?? null, items: canonicalItems as unknown as CouponCartItem[], subtotal, now: Date.now(), millis: v => timestampMillis(v) ?? null });
-        discount = evaluation.discount; couponSnapshot = evaluation.snapshot; couponUsage = evaluation.usage;
+        discount = evaluation.discount; couponSnapshot = evaluation.snapshot; couponUsage = evaluation.usage; discountTerms = evaluation.terms;
       }
       if (cents(discount) !== cents(Number(discountInput.expectedDiscount ?? incoming.desconto ?? 0))) throw new Error(code ? "COUPON_CHANGED" : "PRICE_CHANGED");
       const total = Math.max(0, subtotal + fee - discount);
@@ -419,6 +381,7 @@ export async function POST(request: NextRequest) {
         status: isScheduled ? "Agendado" : "Pendente",
         isAgendamento: isScheduled,
         pricingIntegrityVersion: 1,
+        commercialTerms:{version:1,mode:deliveryMode,district:deliveryMode==="pickup"?"":district,deliveryBaseFee,deliveryThreshold,discount:discountTerms},
         scheduledFor: isScheduled ? scheduledFor : null, scheduledLabel: isScheduled ? text(incoming.scheduledLabel, 100) : null,
         scheduleWindowMinutes: isScheduled ? 30 : null, sourceSystem: "dfl_site", orderSchemaVersion: 3,
         customerMode,

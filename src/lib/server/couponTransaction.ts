@@ -3,12 +3,14 @@
  * Compartilhado pela rota de pedidos e pelo laboratório de concorrência (Firestore Emulator).
  */
 import { FieldValue } from "firebase-admin/firestore";
-import { isPromotionalProduct, needsServerCheck, parseCouponRules, quoteCoupon, type CouponLine } from "@/lib/couponPolicy";
+import { isAdvancedCoupon, isPromotionalProduct, needsServerCheck, parseCouponRules, quoteCoupon, type CouponLine } from "@/lib/couponPolicy";
 
 type Raw = Record<string, unknown>;
 export type CouponCartItem = { id: unknown; category?: unknown; price: number; quantity: number; oldPrice?: number; pricingSnapshot: { catalogUnitPrice: number; type: string } };
 export type CouponUsagePlan = { couponRef: FirebaseFirestore.DocumentReference; markerRef: FirebaseFirestore.DocumentReference | null; code: string };
-export type CouponEvaluation = { discount: number; snapshot: Raw; usage: CouponUsagePlan | null };
+/** Condições contratadas que uma revisão comercial consegue recalcular. Cupom com regra avançada fica `null`: a revisão pede conferência em vez de recalcular. */
+export type CouponTerms = { type: "percent" | "fixed"; value: number; minOrder: number } | null;
+export type CouponEvaluation = { discount: number; snapshot: Raw; usage: CouponUsagePlan | null; terms: CouponTerms };
 
 const DENIAL_CODES: Record<string, string> = {
   "login-required": "COUPON_LOGIN_REQUIRED", "not-first-purchase": "COUPON_NOT_FIRST_PURCHASE", "limit-reached": "COUPON_LIMIT",
@@ -40,7 +42,8 @@ export async function evaluateCouponInTransaction(tx: FirebaseFirestore.Transact
   const quote = quoteCoupon(rules, lines, subtotal, { loggedIn: Boolean(uid), priorOrders, couponUsesByCustomer: usesByCustomer, couponUsesTotal: Math.max(0, Number(couponRaw.usos) || 0) }, now);
   if (!quote.ok) throw new Error(DENIAL_CODES[quote.reason] ?? "COUPON_CHANGED");
   const snapshot: Raw = { code, type: rules.type, value: rules.value, eligibleSubtotal: quote.eligible, excludedPromotionalSubtotal: quote.excludedPromotional, excludedOtherSubtotal: quote.excludedOther, discount: quote.discount, policyVersion: 1 };
-  return { discount: quote.discount, snapshot, usage: needsServerCheck(rules) ? { couponRef, markerRef, code } : null };
+  const terms: CouponTerms = isAdvancedCoupon(rules) ? null : { type: rules.type as "percent" | "fixed", value: rules.value, minOrder: rules.minOrder };
+  return { discount: quote.discount, snapshot, usage: needsServerCheck(rules) ? { couponRef, markerRef, code } : null, terms };
 }
 
 /** Grava o uso no MESMO commit do pedido (chamar depois de todas as leituras). */
