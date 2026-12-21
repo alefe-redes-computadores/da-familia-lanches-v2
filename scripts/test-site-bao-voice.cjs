@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('fs'),assert=require('assert'),ts=require('typescript');
+const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/baoVoice.ts','utf8'),{compilerOptions:{module:1,target:9}}).outputText)(m,m.exports,()=>({}));
+const {baoVoice}=m.exports;
+let store=[];const mem={get:()=>store,set:v=>{store=v}};
+assert.equal(baoVoice('confirmation','critical',mem),'','crítico: neutro');
+assert.equal(baoVoice('discovery','warning',mem),'','aviso: neutro');
+assert.equal(store.length,0,'crítico não consome memória');
+const seen=[];for(let i=0;i<6;i++)seen.push(baoVoice('discovery','info',mem,()=>0));
+for(let i=1;i<seen.length;i++)assert.notEqual(seen[i],seen[i-1],'não repete a frase anterior');
+assert(store.length<=3,'memória curta');
+assert.notEqual(baoVoice('welcome','success',undefined,()=>0.99),undefined);
+const src=fs.readFileSync('src/components/layout/DFLAssistHelpDesk.tsx','utf8');
+assert(/useMemo\(\(\) => \(submitted \? baoVoice/.test(src),'escolha por consulta, não por renderização');
+assert(!/baoVoice\(/.test(fs.readFileSync('src/components/ui/CheckoutModal.tsx','utf8')),'checkout/pagamento nunca usa a voz');
+console.log('ok bao voice');

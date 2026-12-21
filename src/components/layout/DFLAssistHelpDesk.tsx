@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BookOpen, ChevronDown, ClipboardList, HelpCircle, MessageCircle, ShoppingCart } from "lucide-react";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getDFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import { channelById, channelSentence, channelState, visibleChannels } from "@/lib/officialChannels";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
+import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import styles from "./DFLAssistHelpDesk.module.css";
 
 const quickHelp = [
@@ -24,6 +25,8 @@ export function DFLAssistHelpDesk({ onTour, onOpenCart, onOpenOrders }: {
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const channels = useOfficialChannels();
+  // A frase é escolhida por consulta (não a cada renderização) e nunca altera o conteúdo da orientação.
+  const voice = useMemo(() => (submitted ? baoVoice("discovery", "info", browserVoiceMemory()) : ""), [submitted]);
   const answer = submitted ? getDFLHelpAnswer(submitted) : null;
   // Canais oficiais: o Bão responde com o que o gestor configurou (nada de contato inventado; plataformas externas nunca "abertas agora").
   const asksChannels = /\b(canal|canais|whats|zap|instagram|insta|ifood|keeta|99|aplicativo|app de entrega|onde pe[cç]o|como pe[cç]o)/i.test(submitted.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
@@ -50,7 +53,7 @@ export function DFLAssistHelpDesk({ onTour, onOpenCart, onOpenOrders }: {
             <button type="submit" disabled={!query.trim()}>Entender</button></div>
         </form>
         {channelLines.length > 0 && <div className={styles.answer} role="status">
-          <strong>Canais oficiais</strong>
+          <strong>{voice ? `${voice}: canais oficiais` : "Canais oficiais"}</strong>
           {channelLines.map(line => <p key={line}>{line}</p>)}
         </div>}
         {answer && !channelLines.length && <div className={styles.answer} role="status">
