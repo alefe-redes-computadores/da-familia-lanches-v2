@@ -18,9 +18,14 @@ Cardápio, combos, adicionais e campanhas: do código do Site. Seed sintético (
 Investigação: o acompanhamento do Site (`/acompanhar`) fala com o Entregas **HML** (já configurado: origem, tenant, chave S2S, cookie) e só usa o Supabase produtivo na entrega por WhatsApp (flags `DFL_SITE_TRACKING_AUTO_*`, desligadas e bloqueadas pelo gate). Caminho isolado recomendado, sem custo: ligar `DFL_SITE_TRACKING_ENABLED=1` somente na HML, manter `AUTO_*` desligadas e emitir o link de teste manualmente no Entregas HML (sem WhatsApp). Falta o botão de emissão manual no Entregas (outra frente) — **não implementado**; nada de acompanhamento foi ligado. Qualquer simulação futura deve ser rotulada como simulada, nunca como integração real homologada.
 
 ## Passos do proprietário (em ordem)
-1. **Regras do Firestore:** console.firebase.google.com → projeto **dfl-finance** → Firestore Database → Regras → apagar o texto atual, colar o conteúdo de `firestore.rules` (branch `main` deste repositório) → Publicar.
+1. **Regras do Firestore:** console.firebase.google.com → projeto **dfl-finance** → Firestore Database → Regras → apagar o texto atual, colar o conteúdo de `firestore.hml.rules` (NÃO o `firestore.rules` de produção; ver `DFL-HML-ISOLAMENTO-CERTIFICACAO-20261221.md`; publicado em 21/12) (branch `main` deste repositório) → Publicar.
 2. **Login Google no Firebase de homologação:** Authentication → Sign-in method → Google → ativar. Authentication → Settings → Authorized domains → adicionar o domínio da HML (`dfl-site-tracking-hml.vercel.app`).
 3. **Conta fictícia de cliente:** use uma conta Google de teste sem dados pessoais. Entre uma vez em `/` da HML com ela (isso a cria no Authentication). Depois, Authentication → Users → copie o **UID** dela.
 4. **Administrador de teste:** entre em `/hml` com a sua conta (administrador). Abra `/hml`: o estado deve mostrar "pronta" e os dois projetos `dfl-finance`.
 5. **Primeira execução:** no `/hml`, cole o UID → "Cadastrar como conta de homologação" → "Preparar dados" → confira os cenários marcados.
 6. **Acesso do Muse:** Vercel → `dfl-site-tracking-hml` → Settings → Deployment Protection → Protection Bypass for Automation → gerar e entregar ao Muse por canal privado (nunca no chat/documento). O Muse usa uma conta Google de teste própria como cliente.
+
+
+## Identidade do Muse e liberação controlada (21/12)
+- O Site só tem login Google. A **identidade do Muse é uma conta Google dedicada a testes, criada pelo proprietário, sem dados pessoais**; ela é a "conta fictícia de cliente" (passos 3 e 5). Credenciais e o bypass da Vercel são entregues ao Muse por canal privado, nunca em chat ou documento.
+- Escopo liberado ao Muse nesta etapa: **somente o Site** (vitrine, carrinho, agendamento, benefícios, cupons, pedido fictício e painel de administrador não, pois exige a conta do proprietário). Acompanhamento do pedido segue **desligado** até o Centro do Acompanhamento do Entregas estar publicado (executor do Entregas) e `DFL_SITE_TRACKING_ENABLED=1`.
