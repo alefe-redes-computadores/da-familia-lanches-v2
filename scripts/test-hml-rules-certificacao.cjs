@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert');
+const main=fs.readFileSync('firestore.rules','utf8'),hml=fs.readFileSync('firestore.hml.rules','utf8');
+const strip=t=>t.replace(/^\s*\/\/.*$/gm,'').replace(/function isAdmin\(\) \{[\s\S]*?\n    \}\n/,'').replace(/\s+/g,' ').trim();
+assert.strictEqual(strip(hml).replace(/^rules_version/,'rules_version'),strip(main),'firestore.hml.rules só pode diferir de firestore.rules na função isAdmin e em comentários');
+assert(/allow read, write: if false;\s*\}\s*\}\s*\}\s*$/.test(hml),'default deny final ausente');
+const fn=hml.match(/function isAdmin\(\) \{[\s\S]*?\n    \}/)[0];
+assert(/email_verified == true/.test(fn)&&(fn.match(/\.matches\(/g)||[]).length===1,'isAdmin HML deve exigir e-mail verificado e uma única conta');
+assert(!/request\.auth\.token\.email\.matches\("\(\?i\)(?!alefejohsefe)/.test(fn),'isAdmin HML restrito ao dono');
+const doc=fs.readFileSync('docs/DFL-HML-ISOLAMENTO-CERTIFICACAO-20261221.md','utf8');
+for(const k of ['DENY ALL','firestore.hml.rules','38 verificações','Reversão imediata'])assert(doc.includes(k),'falta no doc: '+k);
+console.log('ok hml rules certificacao');
