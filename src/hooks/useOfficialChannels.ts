@@ -13,7 +13,10 @@ export function useOfficialChannels(): OfficialChannel[] {
   useEffect(() => {
     if (cache && Date.now() - cache.at < TTL) return;
     let active = true;
-    void getDoc(doc(db, "settings", "officialChannels")).then((snap) => {
+    let request: Promise<unknown>;
+    try { request = getDoc(doc(db, "settings", "officialChannels")); } catch { return; } // sem Firestore disponível: mantém os padrões
+    void request.then((raw) => {
+      const snap = raw as Awaited<ReturnType<typeof getDoc>>;
       const value = snap.exists() ? normalizeOfficialChannels(snap.data()) : defaultChannels();
       cache = { at: Date.now(), value };
       if (active) setChannels(value);

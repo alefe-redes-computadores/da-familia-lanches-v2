@@ -4,7 +4,7 @@ import { MapPinOff, UtensilsCrossed } from "lucide-react";
 import { NotFoundAssistButton } from "./NotFoundAssistButton";
 import styles from "./not-found.module.css";
 
-export const metadata: Metadata = { title: "Página não encontrada | Da Família Lanches", robots: { index: false } };
+export const metadata: Metadata = { title: "Página não encontrada", robots: { index: false } };
 
 export default function NotFound() {
   return (

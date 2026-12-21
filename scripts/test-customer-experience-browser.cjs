@@ -4,7 +4,7 @@ const deps=path.join(process.env.RUNNER_TEMP,'dfl-platform-browser','node_module
 const {chromium}=require(path.join(deps,'playwright')),esbuild=require(path.join(deps,'esbuild'));
 const fixtures={
 "next/navigation":'export const usePathname=()=>"/";export const useRouter=()=>({push(){}});',
-"@/lib/firebase":'export const auth={signOut:async()=>{}};',
+"@/lib/firebase":'export const auth={signOut:async()=>{}};export const db={};',
 "@/hooks/useCustomerOrderCount":'export const useCustomerOrderCount=()=>({count:0});',
 "@/hooks/useUserProfile":'export const useUserProfile=()=>({profile:null});',
 "@/hooks/useShopStatus":'import {useSyncExternalStore} from "react";let status={mode:"platforms_pickup_only",isOpen:false};const subs=new Set();globalThis.setShopStatus=x=>{status=x;subs.forEach(f=>f())};export const useShopStatus=()=>useSyncExternalStore(f=>{subs.add(f);return()=>subs.delete(f)},()=>status);',
