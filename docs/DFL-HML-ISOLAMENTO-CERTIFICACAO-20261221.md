@@ -32,6 +32,9 @@ Limites honestos: o teste é de emulador, não do console real; a vitrine pode p
 ### 3.1 Registro de publicação
 21/12/2026: o proprietário autorizou e informou ter publicado `firestore.hml.rules` no Firebase `dfl-finance` (banco `(default)`). **Não verificado por este executor** (sem acesso ao console); a prova ao vivo é o estado do Centro `/hml` e os testes de vitrine após o deploy da HML. Reversão: republicar o texto DENY ALL.
 
+### 3.2 Registro do login
+21/12/2026: o proprietário informou ter ativado o login Google e autorizado `dfl-site-tracking-hml.vercel.app` e `dfl-entregas-tracking-hml.vercel.app` no Firebase `dfl-finance` (não verificado por este executor). Nenhuma conta fictícia criada.
+
 ## 4. Sequência única das intervenções do dono (nada disto antes do OK expresso)
 | # | Projeto / caminho | Finalidade e impacto | Evidência esperada | Reversão |
 |---|---|---|---|---|
