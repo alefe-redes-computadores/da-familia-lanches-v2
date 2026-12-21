@@ -44,3 +44,29 @@ export function projectDeliveryBenefit(
  if(missing===0)return {...values,state:"threshold",fee:0};
  return {...values,state:"paid",fee:fee/100};
 }
+
+/** Candidates come from the existing catalog/cart eligibility authority.
+ * Price must be the exact addition to the eligible subtotal in cents, not
+ * a guessed list price, promo reference, or a replacement/discount. */
+export type BenefitTopUpCandidate={productId:string;incrementCents:number;eligible:true;available:true};
+export type BenefitTopUpSuggestion={productId:string;incrementCents:number;excessCents:number;certainty:"conditional"|"estimated"};
+/** Pure read model for future cart/Bão UX. Even confirmed current quotes do
+ * not authorize a future cart: re-quote after selection. */
+export function rankBenefitTopUps(benefit:DeliveryBenefit,candidates:readonly BenefitTopUpCandidate[],limit=3):BenefitTopUpSuggestion[]{
+ const missing=benefit.missing===null?null:cents(benefit.missing);
+ if((benefit.state!=="paid"&&benefit.state!=="estimate")||missing===null||missing<=0||!Number.isSafeInteger(limit)||limit<1)return [];
+ const byId=new Map<string,BenefitTopUpCandidate>(),ambiguous=new Set<string>();
+ for(const candidate of candidates){
+  if(typeof candidate.productId!=="string"||!candidate.productId.trim())continue;
+  if(candidate.available!==true||candidate.eligible!==true||!Number.isSafeInteger(candidate.incrementCents)||candidate.incrementCents<0){
+    ambiguous.add(candidate.productId);continue;
+  }
+  const prior=byId.get(candidate.productId);
+  if(prior&&prior.incrementCents!==candidate.incrementCents)ambiguous.add(candidate.productId);
+  byId.set(candidate.productId,candidate);
+ }
+ return [...byId.values()].filter(candidate=>!ambiguous.has(candidate.productId)&&candidate.incrementCents>=missing).map(candidate=>({
+  productId:candidate.productId,incrementCents:candidate.incrementCents,excessCents:candidate.incrementCents-missing,
+  certainty:benefit.state==="estimate"?"estimated" as const:"conditional" as const,
+ })).sort((a,b)=>a.excessCents-b.excessCents||a.productId.localeCompare(b.productId)).slice(0,Math.min(20,limit));
+}
