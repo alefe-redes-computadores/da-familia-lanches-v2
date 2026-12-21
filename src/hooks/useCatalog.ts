@@ -48,6 +48,20 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
     [records],
   );
 
+  // The assistant must not present a static fallback as a confirmed product.
+  // Same published snapshot and normalizer; explicit availability is required
+  // for advice, while legacy fallback remains available to existing browsing.
+  const confirmedProducts = useMemo(() => {
+    if(!snapshot.ready || snapshot.stale || snapshot.error || !records?.generatedAt || !Number.isFinite(Date.parse(records.generatedAt))) return [];
+    const byId=new Map<string,boolean>();
+    for(const item of records.products??[]){
+      const raw=recordData(item?.data),id=String(raw.id??"").trim()||String(item?.id??"").trim();
+      if(!id)continue;
+      byId.set(id,!byId.has(id)&&(raw.disponivel??raw.available)===true);
+    }
+    return remoteProducts.filter(product=>byId.get(product.id)===true&&product.disponivel===true);
+  },[records,remoteProducts,snapshot.ready,snapshot.stale,snapshot.error]);
+
   const remoteAddons = useMemo(
     () =>
       (Array.isArray(records?.addons) ? records.addons : [])
@@ -83,6 +97,7 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
   },[options.withRelations,snapshot.ready,snapshot.stale,snapshot.error,records?.generatedAt,remoteProducts,remoteAddons]);
   return {
     relationIndex,
+    confirmedProducts,
     products,
     addons,
     allAddons,

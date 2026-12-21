@@ -18,7 +18,7 @@ const currency = (value: number) => value.toLocaleString("pt-BR", {style:"curren
 /** Recomenda apenas itens do catalogo atual; nunca cria ou altera pedido. */
 export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: Props) {
   // DFL-R64-DIRECT-PRODUCT: nunca cria pedido ou muda precos.
-  const { products, loading, error, source } = useCatalog();
+  const { confirmedProducts: products, loading, error, source } = useCatalog();
   const shopStatus=useShopStatus();
   const [people, setPeople] = useState(2);
   const [query, setQuery] = useState("");
@@ -36,7 +36,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   const validBudget = budget === undefined || (Number.isFinite(budget) && budget >= 0);
   const intent = useMemo(() => extractDFLIntent(query), [query]);
   const help = useMemo(()=>resolveDFLAssistHelp(query)??resolveBusinessHelp(query,shopStatus),[query,shopStatus]);
-  const catalogReady = !loading && !error && source === "hybrid";
+  const catalogReady = !loading && !error && source === "hybrid" && products.length>0;
   const recommendationCatalog=useMemo(()=>prepareDFLRecommendationCatalog(products),[products]);
   const offers = useMemo(() => !help && catalogReady && validBudget
     ? recommendDFLProducts(products, { people, budget, onlyCombos, query, sort:offerSort }, 4, recommendationCatalog)
