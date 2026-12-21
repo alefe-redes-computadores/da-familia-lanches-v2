@@ -14,6 +14,7 @@ export type DflSiteOrderItemSnapshotV1 = {
   id: string; name: string; quantity: number; unitPrice: number; lineTotal: number;
   category: string | null;
   detailsTitle: string | null; detailsItems: string[]; includedExtras: string | null;
+  compositionMissingCount?: number;
   components: { id: string; name: string; category: string | null; quantity: number; origin: "included_in_bundle"; note: string | null }[];
   selectedAddons: { id: string; name: string; price: number }[]; observation: string | null;
 };
@@ -162,7 +163,23 @@ function legacyBeverageComponents(
   return [...explicit, ...inferred];
 }
 
-const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
+/** Persist the composition from the same authoritative catalog read used for checkout.
+ * Quantities are the total per order line, not per unit. Existing legacy inference
+ * is retained, but a stored snapshot is never rebuilt from a later catalog. */
+export function snapshotOrderBundleComponents(product:typeof fallbackProducts[number],catalog:typeof fallbackProducts,quantity:number) {
+  const resolved=resolveBundleItems(product,catalog);
+  const explicit=resolved.flatMap(component=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
+  return {compositionSnapshotVersion:1 as const,components:legacyBeverageComponents(product as unknown as Record<string,unknown>,quantity,explicit),compositionMissingCount:resolved.filter(component=>!component.product).length};
+}
+function storedOrderComponents(value:unknown):OrderComponent[] {
+  if(!Array.isArray(value))return [];
+  return value.flatMap(raw=>{
+    const c=objectValue(raw);const id=text(c.id),name=text(c.name),quantity=Number(c.quantity);
+    if(!id||!name||!Number.isSafeInteger(quantity)||quantity<=0)return [];
+    return [{id,name,quantity,category:nullableText(c.category),origin:"included_in_bundle" as const,note:nullableText(c.note)}];
+  });
+}
+export const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
   if (!Array.isArray(value)) return [];
   return value.flatMap((raw) => {
     const item = objectValue(raw); const id = text(item.id); const name = text(item.name);
@@ -177,8 +194,8 @@ const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
     const fallback=fallbackProducts.find((product)=>product.id===id);
     const productForComposition={...(fallback??{}),...item,id,name,quantity,price:unitPrice,category:text(item.category)||fallback?.category||""} as typeof fallbackProducts[number];
     const explicitComponents=resolveBundleItems(productForComposition,fallbackProducts).flatMap((component)=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
-    const components=legacyBeverageComponents(item,quantity,explicitComponents);
-    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, selectedAddons, observation: nullableText(item.observation) }];
+    const components=item.compositionSnapshotVersion===1?storedOrderComponents(item.components):legacyBeverageComponents(item,quantity,explicitComponents);
+    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, ...(item.compositionSnapshotVersion===1&&Number.isSafeInteger(item.compositionMissingCount)&&Number(item.compositionMissingCount)>0?{compositionMissingCount:Number(item.compositionMissingCount)}:{}), selectedAddons, observation: nullableText(item.observation) }];
   });
 };
 

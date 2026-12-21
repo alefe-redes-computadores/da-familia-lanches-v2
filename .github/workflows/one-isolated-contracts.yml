@@ -6,6 +6,10 @@ on:
     paths:
       - 'src/lib/one/**'
       - 'src/lib/integration/**'
+      - 'src/app/api/orders/route.ts'
+      - 'src/lib/thermalReceipt.ts'
+      - 'scripts/test-one-receipt-composition.cjs'
+      - 'scripts/test-cx-thermal-browser.cjs'
       - 'src/app/api/integration/events/route.ts'
       - 'scripts/test-one-order-roundtrip.cjs'
       - 'scripts/test-one-relay-recovery.cjs'
@@ -68,6 +72,8 @@ jobs:
           node scripts/test-fin01-cash-pix-receiver.cjs
           node scripts/test-one-relay-recovery.cjs
           node scripts/test-site-r228-relay-separation.cjs
+      - name: Shared immutable composition and paper receipt
+        run: node scripts/test-one-receipt-composition.cjs
       - name: Repository typecheck
         run: node ./node_modules/typescript/bin/tsc --noEmit
 
@@ -89,6 +95,8 @@ jobs:
         run: node scripts/test-one-tracking-browser.cjs
       - name: Bão commercial and confirmed operating facts
         run: node scripts/test-cx-assist-browser.cjs
+      - name: Thermal composition in actual 58/80 mm preview
+        run: node scripts/test-cx-thermal-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

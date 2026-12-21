@@ -1,4 +1,5 @@
 import { groupAddonUnits } from "./addonQuantity";
+import { orderItemsSnapshot } from "./integration/orderEvents";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { pixPaid } from "./integration/pixCustomerPolicy";
 import { getOrderItems, orderDateToDate, paymentLabel } from "./orderCompat";
@@ -66,9 +67,20 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const scheduled = timeLabel(order.scheduledFor);
   const note = String(order.observacao || "").trim();
   const items = getOrderItems(order);
-  const entries = items.map((item) => {
+  // Use the same immutable operational composition as order.updated and Entregas.
+  const source=Array.isArray(order.itens)?order.itens:Array.isArray(order.items)?order.items:Array.isArray(order.itensObj)?order.itensObj:[];
+  const rawItems=source.filter(raw=>getOrderItems({itens:[raw]}).length);
+  const entries = items.map((item,index) => {
+    const raw=obj(rawItems[index]);
+    // Old orders without an immutable composition may be incomplete. Never
+    // reconstruct a historical receipt from a later catalog as if confirmed.
+    const snapshot=raw.compositionSnapshotVersion===1?orderItemsSnapshot([raw])[0]:undefined;
+    const missing=Number(raw.compositionMissingCount);
+    const composition=snapshot?.components.map(component=>`<div class="subitem component">${escapeThermalText(component.quantity)}× ${escapeThermalText(component.name)}${component.note?` · ${escapeThermalText(component.note)}`:""}</div>`).join("")??"";
+    const missingNotice=raw.compositionSnapshotVersion===1&&Number.isFinite(missing)&&missing>0?'<div class="itemnote"><b>CONFERIR:</b> composição incompleta no registro.</div>':"";
+    const historical=!snapshot&&Array.isArray(raw.detailsItems)?raw.detailsItems.filter(v=>typeof v==="string"&&v.trim()).map(v=>`<div class="subitem">Detalhe registrado: ${escapeThermalText(v)}</div>`).join(""):"";
     const additions = groupAddonUnits(item.selectedAddons).map(addon => `<div class="subitem">+ ${addon.quantity > 1 ? `${addon.quantity}× ` : ""}${escapeThermalText(addon.name)}</div>`).join("");
-    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;
+    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${composition}${missingNotice}${historical}${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;
   }).join("") || '<p class="notice">Itens não disponíveis no registro antigo.</p>';
   const discount = moneyInput(order.desconto);
   const fee = moneyInput(order.taxaEntrega);
