@@ -43,4 +43,8 @@ assert.notEqual(sel(prod,{...hmlEnv,NEXT_PUBLIC_FIREBASE_PROJECT_ID:'da-familia-
 assert.notEqual(sel(prod,{...hmlEnv,NEXT_PUBLIC_FIREBASE_API_KEY:''}).projectId,'da-familia-lanches','config incompleta falha fechada');
 assert(fs.readFileSync('src/lib/firebaseAuth.ts','utf8').includes('selectFirebaseConfig('),'firebaseAuth usa o seletor');
 const page=fs.readFileSync('src/app/hml/page.tsx','utf8');assert(page.includes('notFound()')&&page.includes('DFL_HML_SEED_ENABLED'),'centro inexistente fora da HML');
+{const css=fs.readFileSync('src/components/hml/HmlCenter.module.css','utf8'),cmp=fs.readFileSync('src/components/hml/HmlCenter.tsx','utf8'),rt2=fs.readFileSync('src/app/api/internal/hml-seed/route.ts','utf8');
+ assert(/\.page\{[^}]*background:#faf7f2/.test(css)&&/\.page h1\{[^}]*color:#1c1b1a/.test(css),'contraste do Centro independente do tema');
+ assert(!/version\?\.env/.test(cmp)&&cmp.includes('Homologação isolada (HML)'),'ambiente identificado como HML, sem rótulo ambíguo');
+ assert(rt2.includes('countForeign')&&cmp.includes('Documentos não fictícios'),'status mostra documentos não fictícios');}
 console.log('ok hml seed gate');

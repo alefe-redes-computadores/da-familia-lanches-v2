@@ -1,5 +1,6 @@
-.page{max-width:720px;margin:0 auto;padding:20px 16px 64px;font-family:system-ui,sans-serif;color:#1c1b1a}
-.page h1{font-size:24px;margin:0 0 6px}
+.page{max-width:720px;margin:0 auto;padding:20px 16px 64px;font-family:system-ui,sans-serif;color:#1c1b1a;background:#faf7f2;min-height:100vh;border-radius:0 0 20px 20px}
+@media (prefers-color-scheme:dark){.page{background:#faf7f2;color:#1c1b1a}}
+.page h1{font-size:24px;margin:0 0 6px;color:#1c1b1a}
 .note{font-size:14px;color:#5c5750;margin:0 0 16px;line-height:1.45}
 .card{background:#fff;border:1px solid #e6e1d8;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 2px rgb(0 0 0 / 5%)}
 .card h2{font-size:16px;margin:0 0 10px}

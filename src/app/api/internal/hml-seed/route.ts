@@ -50,9 +50,11 @@ export async function POST(req: NextRequest) {
   const registered = new Set(accountsSnap.docs.map(d => d.id));
   const countMarked = async () => Object.fromEntries(await Promise.all(RESET_COLLECTIONS.map(async c => [c, (await adminDb.collection(c).where(HML_MARK, '==', true).count().get()).data().count])));
 
+  const countForeign = async () => Object.fromEntries(await Promise.all(RESET_COLLECTIONS.map(async c => { const all = (await adminDb.collection(c).count().get()).data().count; const own = (await adminDb.collection(c).where(HML_MARK, '==', true).count().get()).data().count; return [c, all - own]; })));
+
   if (action === 'status') {
     const scenarios = await Promise.all(SCENARIOS.map(async s => { const d = await adminDb.doc(s.path).get(); return { id: s.id, label: s.label, ready: d.exists && d.data()?.[HML_MARK] === true }; }));
-    return json({ ok: true, ready: true, version, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), synthetic: await countMarked(), scenarios, tracking: { state: 'off', note: 'Acompanhamento desligado: depende de adaptador isolado (sem Supabase produtivo nem WhatsApp).' } });
+    return json({ ok: true, ready: true, version, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), synthetic: await countMarked(), foreign: await countForeign(), collections: (await adminDb.listCollections()).map(c => c.id).sort(), scenarios, tracking: { state: 'off', note: 'Acompanhamento desligado: depende de adaptador isolado (sem Supabase produtivo nem WhatsApp).' } });
   }
   if (action === 'register-account') {
     const uid = body.customerUid;
