@@ -1,6 +1,6 @@
 /** Correções comerciais sobre linhas já contratadas. Não recalcula catálogo histórico.
- * Aumentos/reduções do valor são restritos a retirada em dinheiro sem benefício ou cobrança confirmada.
- * Frete, descontos, pagamentos, dados históricos e composição sem autoridade não são reescritos. */
+ * Novas linhas são exclusivamente resolvidas por autoridade no servidor.
+ * Valores só mudam quando cobrança pendente e condições contratadas verificáveis permitem. */
 import { normalizarStatus } from "@/lib/orderUtils";
 import { pixPaid } from "@/lib/integration/pixCustomerPolicy";
 
@@ -12,7 +12,7 @@ const validQty=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeIntege
 const canonical=(v:unknown):unknown=>Array.isArray(v)?v.map(canonical):record(v)?Object.fromEntries(Object.keys(v as Raw).sort().map(k=>[k,canonical((v as Raw)[k])])):v??null;
 export function revisionFingerprint(order:Raw) {
   // Only commercial facts: excludes tracking positions and ephemeral transport metadata.
-  return JSON.stringify(canonical({items:order.itens,status:normalizarStatus(String(order.status??"")),subtotal:order.subtotal,total:order.total,fee:order.taxaEntrega,discount:order.desconto,coupon:order.cupom,reward:order.rewardId,payment:order.metodoPagamento,paid:pixPaid(order),paymentStatus:order.paymentStatus,statusPagamento:order.statusPagamento,change:order.trocoPara,mode:order.tipoEntrega,tracking:order.deliveryTrackingEvent,revision:order.commercialRevision??0}));
+  return JSON.stringify(canonical({items:order.itens,status:normalizarStatus(String(order.status??"")),subtotal:order.subtotal,total:order.total,fee:order.taxaEntrega,discount:order.desconto,coupon:order.cupom,reward:order.rewardId,payment:order.metodoPagamento,paid:pixPaid(order),paymentStatus:order.paymentStatus,statusPagamento:order.statusPagamento,change:order.trocoPara,mode:order.tipoEntrega,tracking:order.deliveryTrackingEvent,terms:order.commercialTerms,deliverySnapshot:order.deliverySnapshot,pixConfirmation:order.dflPixConfirmationAt,revision:order.commercialRevision??0}));
 }
 export function revisionLines(order:Raw):RevisionLine[]|null {
   if(order.sourceSystem!=="dfl_site"||!["Em Produção","Pronto"].includes(normalizarStatus(String(order.status??"")))||
@@ -22,7 +22,31 @@ export function revisionLines(order:Raw):RevisionLine[]|null {
   if(rows.some(r=>!r||typeof r.id!=="string"||typeof r.name!=="string"||!validQty(r.quantity)||r.quantity===0||cents(r.price)===null))return null;
   return rows.map(r=>({quantity:Number(r!.quantity),observation:String(r!.observation??"")}));
 }
-export function reviseExistingOrderLines(order:Raw,base:string,changes:unknown) {
+type RevisionAuthority={additions?:Raw[]};
+function repriceTerms(order:Raw,subtotal:number,oldSubtotal:number,fee:number,discount:number){
+ const terms=record(order.commercialTerms);
+ if(!terms||terms.version!==1||terms.mode!==order.tipoEntrega||terms.district!==(order.tipoEntrega==="pickup"?"":record(order.deliverySnapshot)?.district))throw Error("REVISION_TERMS_REVIEW");
+ const rate=cents(terms.deliveryBaseFee), threshold=terms.deliveryThreshold===null?null:cents(terms.deliveryThreshold);
+ if(rate===null||terms.deliveryThreshold!==null&&threshold===null)throw Error("REVISION_TERMS_REVIEW");
+ if(order.tipoEntrega==="pickup"&&(rate!==0||threshold!==null))throw Error("REVISION_TERMS_REVIEW");
+ const quoted=(sub:number)=>order.tipoEntrega==="pickup"||threshold!==null&&sub>=threshold?0:rate;
+ const benefit=record(terms.discount);
+ const calc=(sub:number)=>{
+   if(!benefit){if(terms.discount!==null||order.cupom||order.rewardId||discount!==0)throw Error("REVISION_TERMS_REVIEW");return 0;}
+   const min=cents(benefit.minOrder);
+   if(min===null||sub<min||typeof benefit.value!=="number"||!Number.isFinite(benefit.value)||benefit.value<0||
+      !["percent","fixed"].includes(String(benefit.type))||!(order.cupom||order.rewardId))throw Error("REVISION_BENEFIT_REVIEW");
+   const amount=benefit.type==="percent"?Math.round(sub*benefit.value/100):cents(benefit.value);
+   if(amount===null||!Number.isSafeInteger(amount))throw Error("REVISION_TERMS_REVIEW");
+   return Math.min(sub,amount);
+ };
+ if(quoted(oldSubtotal)!==fee||calc(oldSubtotal)!==discount)throw Error("REVISION_TERMS_REVIEW");
+ const nextFee=quoted(subtotal),nextDiscount=calc(subtotal);
+ // Never silently withdraw an already contracted free-delivery benefit.
+ if(nextFee>fee)throw Error("REVISION_BENEFIT_REVIEW");
+ return {fee:nextFee,discount:nextDiscount};
+}
+export function reviseExistingOrderLines(order:Raw,base:string,changes:unknown,authority:RevisionAuthority={}) {
   if(revisionFingerprint(order)!==base)throw Error("REVISION_STALE");
   const rows=revisionLines(order);
   if(!rows||!Array.isArray(changes)||changes.length!==rows.length)throw Error("REVISION_UNAVAILABLE");
@@ -39,7 +63,7 @@ export function reviseExistingOrderLines(order:Raw,base:string,changes:unknown) 
     const qty=patch.quantity;
     if(qty!==old.quantity){
       // Entitlement, linked offers and historical/uncertain components cannot be silently changed.
-      if(stored.some(line=>line.upsellSourceId||line.upsellSourceCartId)||order.cupom||order.rewardId||discount>0)
+      if(stored.some(line=>line.upsellSourceId||line.upsellSourceCartId)||(!order.commercialTerms&&(order.cupom||order.rewardId||discount>0)))
         throw Error("REVISION_BENEFIT_REVIEW");
       if(item.compositionSnapshotVersion!==2||Number(item.compositionMissingCount||0)>0||!Array.isArray(item.components))
         throw Error("REVISION_COMPOSITION_REVIEW");
@@ -55,13 +79,21 @@ export function reviseExistingOrderLines(order:Raw,base:string,changes:unknown) 
       next.push({...item,quantity:qty,components,observation:patch.observation.trim()});
     }else next.push({...item,observation:patch.observation.trim()});
   }
+  const additions=authority.additions??[];
+  if(additions.length&&stored.some(line=>line.upsellSourceId||line.upsellSourceCartId))throw Error("REVISION_BENEFIT_REVIEW");
+  if(additions.length&& !order.commercialTerms&&(order.cupom||order.rewardId||discount>0))throw Error("REVISION_BENEFIT_REVIEW");
+  if(additions.length+next.length>80||additions.some(i=>!validQty(i.quantity)||i.quantity===0||cents(i.price)===null||i.compositionSnapshotVersion!==2))throw Error("REVISION_INVALID");
+  next.push(...additions);
   if(!next.length)throw Error("REVISION_EMPTY");
   const subtotal=next.reduce((sum,item)=>sum+cents(item.price)!*Number(item.quantity),0);
   if(!Number.isSafeInteger(subtotal)||subtotal<=0)throw Error("REVISION_INVALID");
-  const total=subtotal+fee-discount;
+  let nextFee=fee,nextDiscount=discount;
+  if(subtotal!==previousSubtotal&&order.commercialTerms){
+    const reconciled=repriceTerms(order,subtotal,previousSubtotal,fee,discount);nextFee=reconciled.fee;nextDiscount=reconciled.discount;
+  }
+  const total=subtotal+nextFee-nextDiscount;
   if(total!==previousTotal){
-    if(order.tipoEntrega!=="pickup"||order.metodoPagamento!=="dinheiro"||fee!==0||discount!==0||
-       order.cupom||order.rewardId||pixPaid(order)||order.dflPixConfirmationAt||
+    if((!order.commercialTerms&&(order.tipoEntrega!=="pickup"||fee!==0||discount!==0||order.cupom||order.rewardId))||order.metodoPagamento!=="dinheiro"||pixPaid(order)||order.dflPixConfirmationAt||
        [order.paymentStatus,order.statusPagamento].some(v=>v!==undefined&&v!==null&&v!==""&&!/^(pending|pendente|unpaid|nao pago)$/i.test(String(v))))
       throw Error("REVISION_PAYMENT_REVIEW");
     if(order.trocoPara!=null&&String(order.trocoPara).trim()){
@@ -69,6 +101,6 @@ export function reviseExistingOrderLines(order:Raw,base:string,changes:unknown) 
       if(!Number.isFinite(value)||Math.round(value*100)<total)throw Error("REVISION_CHANGE_REVIEW");
     }
   }
-  const changed=next.length!==stored.length||next.some((item,index)=>item.quantity!==stored[index].quantity||String(item.observation??"")!==String(stored[index].observation??""));
-  return {changed,itens:next,subtotal:subtotal/100,total:total/100};
+  const changed=additions.length>0||next.length!==stored.length||next.some((item,index)=>item.quantity!==stored[index].quantity||String(item.observation??"")!==String(stored[index].observation??""));
+  return {changed,itens:next,subtotal:subtotal/100,total:total/100,taxaEntrega:nextFee/100,desconto:nextDiscount/100};
 }

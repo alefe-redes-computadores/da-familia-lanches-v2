@@ -32,3 +32,17 @@ assert.throws(()=>adjust(order,[{quantity:1,observation:'',price:1},lines[1]]),/
 assert.equal(adjust(order,revisionLines(order)).changed,false);
 assert.equal(adjust({...order,isPaid:true},[{quantity:2,observation:'sem cebola'},lines[1]].map((x,i)=>i===1?{...x,quantity:1}:x)).total,30);
 console.log('M02 commercial revision: immutable pricing, quantity and components, verified totals, payment/benefit/route/stale guards PASS');
+// V18: snapshot of terms is immutable; only unpaid cash can change net amount.
+const terms={version:1,mode:'delivery',district:'Centro',deliveryBaseFee:6,deliveryThreshold:40,discount:{type:'percent',value:10,minOrder:20}};
+const contracted={...order,tipoEntrega:'delivery',deliverySnapshot:{district:'Centro'},taxaEntrega:6,desconto:3,total:33,cupom:'CUPOM',commercialTerms:terms,trocoPara:'100'};
+const extra=item('extra',1,20);
+const plus=reviseExistingOrderLines(contracted,revisionFingerprint(contracted),revisionLines(contracted),{additions:[extra]});
+assert.equal(plus.subtotal,50);assert.equal(plus.taxaEntrega,0);assert.equal(plus.desconto,5);assert.equal(plus.total,45);
+assert.equal(contracted.total,33);assert.equal(plus.itens.length,3);
+const discounted={...contracted,itens:plus.itens,subtotal:50,taxaEntrega:0,desconto:5,total:45};
+assert.throws(()=>reviseExistingOrderLines(discounted,revisionFingerprint(discounted),[{quantity:2,observation:''},{quantity:1,observation:''},{quantity:0,observation:''}]),/REVISION_BENEFIT_REVIEW/);
+assert.throws(()=>reviseExistingOrderLines({...contracted,isPaid:true},revisionFingerprint({...contracted,isPaid:true}),revisionLines(contracted),{additions:[extra]}),/REVISION_PAYMENT_REVIEW/);
+assert.throws(()=>reviseExistingOrderLines({...contracted,taxaEntrega:5,total:32},revisionFingerprint({...contracted,taxaEntrega:5,total:32}),revisionLines(contracted),{additions:[extra]}),/REVISION_TERMS_REVIEW/);
+assert.throws(()=>reviseExistingOrderLines({...contracted,metodoPagamento:'pix'},revisionFingerprint({...contracted,metodoPagamento:'pix'}),revisionLines(contracted),{additions:[extra]}),/REVISION_PAYMENT_REVIEW/);
+assert.throws(()=>reviseExistingOrderLines({...contracted,trocoPara:'40'},revisionFingerprint({...contracted,trocoPara:'40'}),revisionLines(contracted),{additions:[extra]}),/REVISION_CHANGE_REVIEW/);
+console.log('V18: additional line, contractual coupon/free delivery, no benefit withdrawal, paid/Pix/change protection PASS');
