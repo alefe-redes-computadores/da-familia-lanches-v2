@@ -11,6 +11,11 @@ export type StoreCoupon = {
   startsAt: Timestamp | null;
   expiresAt: Timestamp | null;
   description: string;
+  /** Regras avançadas (couponPolicy). Ausentes = comportamento antigo. */
+  firstPurchaseOnly?: boolean;
+  stackWithPromotions?: boolean;
+  maxUses?: number | null;
+  perCustomerLimit?: number | null;
 };
 
 const clean = (value: unknown) => String(value ?? "").trim();
@@ -31,6 +36,10 @@ export function normalizeCoupon(code: string, data: unknown): StoreCoupon {
     startsAt: timestampOrNull(raw.startsAt ?? raw.inicio),
     expiresAt: timestampOrNull(raw.expiresAt ?? raw.validade),
     description: clean(raw.description ?? raw.descricao),
+    ...(raw.firstPurchaseOnly === true || raw.primeiraCompra === true ? { firstPurchaseOnly: true } : {}),
+    ...(typeof (raw.stackWithPromotions ?? raw.cumulativoComPromocoes) === "boolean" ? { stackWithPromotions: (raw.stackWithPromotions ?? raw.cumulativoComPromocoes) as boolean } : {}),
+    ...(finite(raw.maxUses ?? raw.limiteTotal, 0) > 0 ? { maxUses: Math.floor(finite(raw.maxUses ?? raw.limiteTotal, 0)) } : {}),
+    ...(finite(raw.perCustomerLimit ?? raw.limitePorCliente, 0) > 0 ? { perCustomerLimit: Math.floor(finite(raw.perCustomerLimit ?? raw.limitePorCliente, 0)) } : {}),
   };
 }
 

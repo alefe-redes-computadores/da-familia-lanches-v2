@@ -237,6 +237,8 @@ jobs:
         run: node scripts/test-hml-conformidade-p0.cjs
       - name: Horario - autoridade unica configuravel
         run: node scripts/test-site-horario-autoridade-unica.cjs
+      - name: Cupom - autoridade unica e BEMVINDO10
+        run: node scripts/test-site-cupom-autoridade-unica.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)

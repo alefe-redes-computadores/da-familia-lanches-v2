@@ -96,11 +96,14 @@ const realPolicy=loadReal('src/lib/catalogAddonPolicy.ts');
 const realGroups=loadReal('src/lib/catalogModifierGroups.ts',{'@/lib/catalogAddonPolicy':realPolicy});
 const commercialLinksModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/commercialLinks.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(commercialLinksModule,commercialLinksModule.exports);
+const couponPolicyModule={exports:{}};
+new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/couponPolicy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(couponPolicyModule,couponPolicyModule.exports);
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
 const fakeModules={
   '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,id,uid,_email,verified,requested)=>{assert.equal(verified,verifiedEmail);assert.equal(typeof requested,'boolean');if(verified&&requested)emailIntents.push({id,uid});},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
+  '@/lib/couponPolicy':couponPolicyModule.exports,
   '@/lib/commercialLinks':commercialLinksModule.exports,
   '@/lib/addonQuantity':addonQuantityModule.exports,
   'next/server':{

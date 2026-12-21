@@ -22,6 +22,10 @@ type Editor = {
   minOrder: string;
   startsAt: string;
   expiresAt: string;
+  firstPurchaseOnly: boolean;
+  stackWithPromotions: boolean;
+  maxUses: string;
+  perCustomerLimit: string;
 };
 
 const emptyEditor = (): Editor => ({
@@ -34,6 +38,10 @@ const emptyEditor = (): Editor => ({
   minOrder: "0,00",
   startsAt: "",
   expiresAt: "",
+  firstPurchaseOnly: false,
+  stackWithPromotions: true,
+  maxUses: "",
+  perCustomerLimit: "",
 });
 
 const localDateValue = (timestamp: Timestamp | null) => {
@@ -132,6 +140,10 @@ export function CouponsAdmin() {
       minOrder: adminMoneyText(coupon.minOrder),
       startsAt: localDateValue(coupon.startsAt),
       expiresAt: localDateValue(coupon.expiresAt),
+      firstPurchaseOnly: coupon.firstPurchaseOnly === true,
+      stackWithPromotions: coupon.stackWithPromotions !== false,
+      maxUses: coupon.maxUses ? String(coupon.maxUses) : "",
+      perCustomerLimit: coupon.perCustomerLimit ? String(coupon.perCustomerLimit) : "",
     });
     setEditorOpen(true);
   };
@@ -146,6 +158,8 @@ export function CouponsAdmin() {
     const minOrder = Math.max(0, parseAdminMoney(editor.minOrder, 0));
     const startsAt = toTimestamp(editor.startsAt);
     const expiresAt = toTimestamp(editor.expiresAt);
+    const maxUses = Math.max(0, Math.floor(Number(editor.maxUses) || 0)) || null;
+    const perCustomerLimit = Math.max(0, Math.floor(Number(editor.perCustomerLimit) || 0)) || null;
 
     if (!code) {
       show({ tone: "error", title: "Código obrigatório", message: "Informe um código para o cupom.", key: "coupon-editor" });
@@ -187,6 +201,10 @@ export function CouponsAdmin() {
           startsAt,
           expiresAt,
           description: editor.description.trim(),
+          firstPurchaseOnly: editor.firstPurchaseOnly,
+          stackWithPromotions: editor.stackWithPromotions,
+          maxUses,
+          perCustomerLimit,
           updatedAt: serverTimestamp(),
           ...(editor.originalCode ? {} : { createdAt: serverTimestamp() }),
         },
@@ -202,6 +220,10 @@ export function CouponsAdmin() {
         startsAt,
         expiresAt,
         description: editor.description.trim(),
+        firstPurchaseOnly: editor.firstPurchaseOnly,
+        stackWithPromotions: editor.stackWithPromotions,
+        maxUses,
+        perCustomerLimit,
       };
 
       setCoupons((current) =>
@@ -390,6 +412,42 @@ export function CouponsAdmin() {
                     minOrder: adminMoneyText(state.minOrder),
                   }))
                 }
+              />
+            </label>
+
+            <label>
+              <span>Só primeira compra</span>
+              <input
+                type="checkbox"
+                checked={editor.firstPurchaseOnly}
+                onChange={(event) => setEditor((state) => ({ ...state, firstPurchaseOnly: event.target.checked }))}
+              />
+            </label>
+
+            <label>
+              <span>Vale também em itens promocionais</span>
+              <input
+                type="checkbox"
+                checked={editor.stackWithPromotions}
+                onChange={(event) => setEditor((state) => ({ ...state, stackWithPromotions: event.target.checked }))}
+              />
+            </label>
+
+            <label>
+              <span>Limite total de usos (vazio = sem limite)</span>
+              <input
+                inputMode="numeric"
+                value={editor.maxUses}
+                onChange={(event) => setEditor((state) => ({ ...state, maxUses: event.target.value.replace(/\D/g, "").slice(0, 7) }))}
+              />
+            </label>
+
+            <label>
+              <span>Limite por cliente (vazio = sem limite)</span>
+              <input
+                inputMode="numeric"
+                value={editor.perCustomerLimit}
+                onChange={(event) => setEditor((state) => ({ ...state, perCustomerLimit: event.target.value.replace(/\D/g, "").slice(0, 4) }))}
               />
             </label>
 

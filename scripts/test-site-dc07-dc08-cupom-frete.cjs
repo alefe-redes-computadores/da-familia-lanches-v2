@@ -6,8 +6,10 @@ const src=f=>fs.readFileSync(f,'utf8');
 const api=src('src/app/api/orders/route.ts');
 // DC07: cupom so vale se o servidor confirma
 ok(/collection\("Cupons"\)\.doc\(code\)/.test(api)&&/COUPON_NOT_FOUND/.test(api),'cupom e lido do banco no servidor');
-ok(/!coupon\.active[\s\S]{0,200}subtotal < coupon\.minOrder[\s\S]{0,200}coupon\.startsAt > now[\s\S]{0,120}coupon\.expiresAt < now/.test(api),'servidor confere ativo, minimo, inicio e validade');
-ok(/discountAmount\(coupon\.type, coupon\.value, subtotal\)/.test(api)&&/cents\(discount\) !== cents\(Number\(discountInput\.expectedDiscount/.test(api),'desconto e recalculado; valor do aparelho so e conferido');
+// Autoridade única (couponPolicy): o servidor decide via quoteCoupon; ativo, mínimo, início e validade são verificados no módulo.
+const policy=src('src/lib/couponPolicy.ts');
+ok(/quoteCoupon\(rules, lines, subtotal/.test(api)&&/!rules\.active[\s\S]{0,400}rules\.startsAt > now[\s\S]{0,200}rules\.expiresAt < now[\s\S]{0,200}rules\.minOrder/.test(policy),'servidor confere ativo, minimo, inicio e validade');
+ok(/discount = quote\.discount/.test(api)&&/cents\(discount\) !== cents\(Number\(discountInput\.expectedDiscount/.test(api),'desconto e recalculado; valor do aparelho so e conferido');
 ok(/REWARD_INVALID/.test(api)&&/reward\.used === true/.test(api)&&/REWARD_AUTH_REQUIRED/.test(api),'recompensa exige login, nao usada e valida');
 ok(/cents\(total\) !== cents\(Number\(incoming\.total\)\)/.test(api),'total tambem e recalculado');
 // nada de desconto vindo do aparelho

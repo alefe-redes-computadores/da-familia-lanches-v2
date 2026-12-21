@@ -35,6 +35,7 @@ import { getCheckoutStoreAccess } from "@/lib/shopStatus";
 import { findCustomerRewardByCode, rewardDiscount, rewardIsExpired } from "@/lib/rewards";
 import { setRetentionIntent, useLinkedReward } from "@/lib/customerEmail/retentionIntent";
 import { couponAvailability, couponDiscount, normalizeCoupon } from "@/lib/coupons";
+import { isAdvancedCoupon, isPromotionalProduct, parseCouponRules, type CouponLine } from "@/lib/couponPolicy";
 import styles from "./CheckoutModal.module.css";
 import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
@@ -789,6 +790,26 @@ function CheckoutScoped() {
       if(publicCoupon.metadata.fromCache||publicCoupon.metadata.hasPendingWrites)throw Error("COUPON_UNCONFIRMED");
       if (publicCoupon.exists()) {
         const coupon = normalizeCoupon(publicCoupon.id, publicCoupon.data());
+        const rules = parseCouponRules(publicCoupon.id, publicCoupon.data() as Record<string, unknown>, v => (v && typeof (v as { toMillis?: () => number }).toMillis === "function") ? (v as { toMillis: () => number }).toMillis() : null);
+        if (isAdvancedCoupon(rules)) {
+          // Regras avançadas (primeira compra, limites, itens elegíveis): quem decide é o servidor; o pedido revalida na transação.
+          const lines: CouponLine[] = items.map(item => {
+            const addons = (item.selectedAddons || []).reduce((n, a) => n + (Number(a.price) || 0), 0);
+            return { productId: item.id, category: String(item.category ?? ""), unitPrice: item.price, quantity: item.quantity,
+              promotional: isPromotionalProduct({ price: item.price - addons, oldPrice: item.oldPrice, category: String(item.category ?? "") }, Boolean(item.upsellSourceId)) };
+          });
+          const token = currentUser ? await currentUser.getIdToken() : "";
+          const response = await couponTimeout(fetch("/api/coupons/quote", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ code, lines }) }));
+          const quote = await response.json().catch(() => null) as { ok?: boolean; discount?: number; message?: string } | null;
+          if (!stillCurrent()) return;
+          if (quote?.ok && Number(quote.discount) > 0) {
+            const bounded = Number(quote.discount);
+            setCouponCode(code); setAppliedCouponCode(code); setDiscount(bounded); setManualEvidence(evidence);
+            setCouponMessage(`${money(bounded)} de desconto aplicado.`);
+            return;
+          }
+          return setCouponMessage(quote?.message || "Não foi possível validar este cupom agora. Tente novamente.");
+        }
         const availability = couponAvailability(coupon, subtotal);
         if (availability.ok) {
           const bounded = couponDiscount(coupon, subtotal);

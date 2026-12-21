@@ -1,4 +1,5 @@
 import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
+import { isPromotionalProduct, needsServerCheck, parseCouponRules, quoteCoupon } from "@/lib/couponPolicy";
 import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
@@ -122,14 +123,12 @@ function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
     return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}) };
   });
 }
-function couponData(code: string, raw: Raw) {
-  const type = raw.tipo === "percent" || raw.tipo === "porcentagem" || raw.type === "percent" ? "percent" : "fixed";
-  return { code, active: raw.ativo === true || raw.active === true, type, value: Math.max(0, Number(raw.valor ?? raw.percent) || 0),
-    minOrder: Math.max(0, Number(raw.minOrder ?? raw.pedidoMinimo) || 0), startsAt: timestampMillis(raw.startsAt ?? raw.inicio), expiresAt: timestampMillis(raw.expiresAt ?? raw.validade) };
-}
 function discountAmount(type: string, value: number, subtotal: number) {
   return Math.min(subtotal, Math.max(0, type === "percent" ? subtotal * value / 100 : value));
 }
+
+/** Cupom que precisa gravar uso no mesmo commit do pedido (limites / primeira compra). */
+type CouponUsageWrite = { couponRef: FirebaseFirestore.DocumentReference; markerRef: FirebaseFirestore.DocumentReference | null; code: string; snapshot: Raw };
 
 export async function POST(request: NextRequest) {
   const trace=startRouteTrace("orders.create");
@@ -349,6 +348,8 @@ export async function POST(request: NextRequest) {
       const rewardId = text(discountInput.rewardId, 160);
       let discount = 0;
       let rewardRef: FirebaseFirestore.DocumentReference | null = null;
+      let couponUsage: CouponUsageWrite | null = null;
+      let couponSnapshot: Raw | null = null;
       if (rewardId) {
         if (!decoded) throw new Error("REWARD_AUTH_REQUIRED");
         rewardRef = adminDb.doc(`Usuarios/${decoded.uid}/RecompensasRecebidas/${rewardId}`);
@@ -360,9 +361,28 @@ export async function POST(request: NextRequest) {
         discount = discountAmount(reward.discountType === "percent" ? "percent" : "fixed", Math.max(0, Number(reward.discountValue) || 0), subtotal);
       } else if (code) {
         const snap = await tx.get(adminDb.collection("Cupons").doc(code)); if (!snap.exists) throw new Error("COUPON_NOT_FOUND");
-        const coupon = couponData(code, snap.data() as Raw); const now = Date.now();
-        if (!coupon.active || coupon.value <= 0 || subtotal < coupon.minOrder || (coupon.startsAt && coupon.startsAt > now) || (coupon.expiresAt && coupon.expiresAt < now)) throw new Error("COUPON_CHANGED");
-        discount = discountAmount(coupon.type, coupon.value, subtotal);
+        const couponRaw = snap.data() as Raw; const now = Date.now();
+        // Autoridade única (couponPolicy): elegibilidade, primeira compra, limites e itens elegíveis decididos AQUI, na transação.
+        const rules = parseCouponRules(code, couponRaw, v => timestampMillis(v) ?? null);
+        const lines = canonicalItems.map(item => ({
+          productId: String(item.id), category: String(item.category ?? ""), unitPrice: item.price, quantity: item.quantity,
+          promotional: isPromotionalProduct({ price: item.pricingSnapshot.catalogUnitPrice, oldPrice: (item as { oldPrice?: number }).oldPrice, category: String(item.category ?? "") }, item.pricingSnapshot.type === "upsell"),
+        }));
+        let priorOrders = 0, usesByCustomer = 0;
+        const markerRef = decoded && needsServerCheck(rules) ? adminDb.doc(`Usuarios/${decoded.uid}/CupomUsos/${code}`) : null;
+        if (decoded && markerRef) {
+          const marker = await tx.get(markerRef); usesByCustomer = Math.max(0, Number(marker.data()?.count) || 0);
+          if (rules.firstPurchaseOnly) {
+            const prior = await tx.get(adminDb.collection("Pedidos").where("userId", "==", decoded.uid).limit(25));
+            // Pedidos sintéticos de homologação não contam como compra anterior.
+            priorOrders = prior.docs.filter(d => d.data().hmlSynthetic !== true).length;
+          }
+        }
+        const quote = quoteCoupon(rules, lines, subtotal, { loggedIn: Boolean(decoded), priorOrders, couponUsesByCustomer: usesByCustomer, couponUsesTotal: Math.max(0, Number(couponRaw.usos) || 0) }, now);
+        if (!quote.ok) throw new Error(({ "login-required": "COUPON_LOGIN_REQUIRED", "not-first-purchase": "COUPON_NOT_FIRST_PURCHASE", "limit-reached": "COUPON_LIMIT", "customer-limit-reached": "COUPON_LIMIT", "no-eligible-items": "COUPON_NO_ELIGIBLE_ITEMS" } as Record<string, string>)[quote.reason] ?? "COUPON_CHANGED");
+        discount = quote.discount;
+        couponSnapshot = { code, type: rules.type, value: rules.value, eligibleSubtotal: quote.eligible, excludedPromotionalSubtotal: quote.excludedPromotional, excludedOtherSubtotal: quote.excludedOther, discount: quote.discount, policyVersion: 1 };
+        if (needsServerCheck(rules)) couponUsage = { couponRef: snap.ref, markerRef, code, snapshot: couponSnapshot };
       }
       if (cents(discount) !== cents(Number(discountInput.expectedDiscount ?? incoming.desconto ?? 0))) throw new Error(code ? "COUPON_CHANGED" : "PRICE_CHANGED");
       const total = Math.max(0, subtotal + fee - discount);
@@ -397,7 +417,7 @@ export async function POST(request: NextRequest) {
         userId: actorId,
         clientRequestId,
         requestFingerprint, userName: text(incoming.userName, 120) || text(decoded?.name, 120) || "Cliente", userEmail: decoded?.email || "", userPhone: phone,
-        itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, rewardId: rewardId || null, total,
+        itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, ...(couponSnapshot && discount > 0 ? { couponSnapshot } : {}), rewardId: rewardId || null, total,
         metodoPagamento: method, trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
         endereco: deliveryMode === "pickup" ? "RETIRADA NO LOCAL" : [
           [text(delivery.street, 180), text(delivery.number, 30)].filter(Boolean).join(", "),
@@ -427,6 +447,11 @@ export async function POST(request: NextRequest) {
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
       tx.create(orderRef, canonicalOrder);
+      // Uso do cupom gravado no MESMO commit do pedido (sem corrida: leituras acima bloqueiam o concorrente).
+      if (couponUsage && discount > 0) {
+        tx.set(couponUsage.couponRef, { usos: FieldValue.increment(1), ultimoUsoEm: FieldValue.serverTimestamp() }, { merge: true });
+        if (couponUsage.markerRef) tx.set(couponUsage.markerRef, { code: couponUsage.code, count: FieldValue.increment(1), lastOrderId: orderRef.id, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      }
       if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true,canonicalOrder.orderEmailRequested===true);
       // R291: fila termica nasce atomicamente com o pedido, somente se TODOS os gates estiverem ON.
       // Checkout reusado e agendado nao criam jobs; nenhuma impressao ocorre nesta API.
