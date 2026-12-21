@@ -141,6 +141,8 @@ const fakeModules={
   '@/lib/integration/server/relay':{drainIntegrationOutboxEvent:async()=>{actions.relay++;return {sent:1,failed:0}}},
   '@/lib/server/observability':{errorCode:(e)=>e?.code||e?.name||'Error',startRouteTrace:()=>({id:'trace-test',startedAt:Date.now(),route:'orders.create'}),finishRouteTrace:(tr,outcome,details)=>actions.traces.push({outcome,details})}
 };
+// Módulo real de cupom na transação (mesmo código do servidor), com os dublês deste laboratório.
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/server/couponTransaction.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>n==='@/lib/couponPolicy'?couponPolicyModule.exports:fakeModules[n]);fakeModules['@/lib/server/couponTransaction']=m.exports;}
 const exportsObject={};
 const sandboxModule={exports:exportsObject};
 function fakeRequire(name){ if(name==='node:crypto') return crypto; if(Object.hasOwn(fakeModules,name)) return fakeModules[name]; throw Error(`Sales gate: unexpected import ${name}`); }

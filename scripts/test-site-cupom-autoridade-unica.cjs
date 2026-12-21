@@ -34,11 +34,12 @@ assert.equal(P.isPromotionalProduct({price:59.99,oldPrice:82}),true);assert.equa
 assert.equal(P.isPromotionalProduct({price:13,category:'promocoes'}),true);assert.equal(P.isPromotionalProduct({price:13},true),true);
 // 5) Ligações: servidor decide na transação, grava uso no mesmo commit, prévia e Admin usam a mesma política.
 const r=f=>fs.readFileSync(f,'utf8'),api=r('src/app/api/orders/route.ts'),quote=r('src/app/api/coupons/quote/route.ts'),chk=r('src/components/ui/CheckoutModal.tsx'),adm=r('src/components/admin/CouponsAdmin.tsx');
-assert(/quoteCoupon\(rules, lines, subtotal/.test(api)&&/CupomUsos/.test(api),'pedido usa a política e marca uso por cliente');
-assert(api.indexOf('tx.get(markerRef)')<api.indexOf('tx.create(orderRef, canonicalOrder)'),'leituras antes das escritas na transação');
-assert(/tx\.set\(couponUsage\.couponRef[\s\S]{0,200}usos: FieldValue\.increment\(1\)/.test(api)&&/couponSnapshot/.test(api),'uso e valores históricos gravados com o pedido');
+const ctx=r('src/lib/server/couponTransaction.ts');
+assert(/evaluateCouponInTransaction\(tx, adminDb/.test(api)&&/quoteCoupon\(rules, lines, subtotal/.test(ctx)&&/CupomUsos/.test(ctx),'pedido usa a política e marca uso por cliente');
+assert(api.indexOf('evaluateCouponInTransaction(')<api.indexOf('tx.create(orderRef, canonicalOrder)')&&ctx.indexOf('tx.get(markerRef)')<ctx.indexOf('export function commitCouponUsage'),'leituras antes das escritas na transação');
+assert(/commitCouponUsage\(tx, couponUsage, orderRef\.id\)/.test(api)&&/usos: FieldValue\.increment\(1\)/.test(ctx)&&/couponSnapshot/.test(api),'uso e valores históricos gravados com o pedido');
 assert(!/function couponData/.test(api),'sem segunda cópia do cálculo no servidor');
-assert(/quoteCoupon\(rules, lines, subtotal/.test(quote)&&/hmlSynthetic !== true/.test(quote)&&/hmlSynthetic !== true/.test(api),'prévia = mesma política; sintéticos HML não contam como compra anterior');
+assert(/quoteCoupon\(rules, lines, subtotal/.test(quote)&&/hmlSynthetic !== true/.test(quote)&&/hmlSynthetic !== true/.test(ctx),'prévia = mesma política; sintéticos HML não contam como compra anterior');
 assert(chk.includes('/api/coupons/quote')&&chk.includes('isAdvancedCoupon(rules)'),'checkout consulta o servidor nas regras avançadas');
 assert(adm.includes('firstPurchaseOnly')&&adm.includes('stackWithPromotions')&&adm.includes('perCustomerLimit'),'Admin configura as regras por cupom');
 console.log('ok cupom autoridade unica');
