@@ -45,6 +45,9 @@ Coleções existentes e sua origem (por código):
 | `tracking_replay_nonces_v1`, `tracking_rate_limits_v1` | Entregas HML (`lib/tracking/gate1/security.ts`) | nonces e limites de taxa da ponte S2S (identificadores em hash; sem dado de cliente) | Não |
 Conclusão: nenhuma coleção contém dado de cliente real ou financeiro; todas são artefatos dos próprios apps de homologação. `Usuarios` merece atenção: se o proprietário salvou endereço real no perfil, ele é dado pessoal dele (não de cliente) e permanece intocado.
 
+### 3.4 Evidência do seed (proprietário, 21/12 às 17h37)
+Versão `ba41cdc7085d`; Pedidos sintéticos **14**, Cupons sintéticos **5**; Pedidos e Cupons **não** fictícios **0**; cinco cenários verdes; conta fictícia cadastrada; Firebase do servidor e do navegador `dfl-finance`. Todos os contadores coincidem com o esperado do seed. Seed executado uma única vez; nenhum reset. Isolamento ao vivo e carga fictícia **certificados**; sem mensagens, cobranças ou Supabase produtivo envolvidos.
+
 ## 4. Sequência única das intervenções do dono (nada disto antes do OK expresso)
 | # | Projeto / caminho | Finalidade e impacto | Evidência esperada | Reversão |
 |---|---|---|---|---|
