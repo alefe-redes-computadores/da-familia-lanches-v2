@@ -91,7 +91,10 @@ a.ok(/\.page\.page\{padding-bottom:calc\(28px/.test(c),"produto: sem vão morto 
 const g=fs.readFileSync("src/app/globals.css","utf8");
 for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffc400"],["keeta","#ffd100"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
 const f=fs.readFileSync("src/components/layout/Footer.tsx","utf8");
-for(const k of ["whatsapp","instagram","maps","ifood","food99","keeta"])a.ok(f.includes('data-brand="'+k+'" data-brand-chip="true"'),"rodapé usa a marca "+k);
+// Os canais passaram a sair de um único ajudante (Central de canais): a marca continua obrigatória em cada chip.
+a.ok(f.includes('data-brand={brand} data-brand-chip="true"'),"rodapé: chip de canal carrega a marca");
+for(const k of ["whatsapp","instagram","ifood","food99","keeta"])a.ok(f.includes('"'+k+'")}'),"rodapé usa a marca "+k);
+a.ok(f.includes('data-brand="maps" data-brand-chip="true"'),"rodapé usa a marca maps");
 a.ok(fs.readFileSync("src/components/product/CampaignLinkContext.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="true"'),"campanha: botão do WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/OrderSuccessModal.tsx","utf8").includes('data-brand="whatsapp"'),"sucesso do pedido: WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/OrderRescueActions.tsx","utf8").includes('data-brand="whatsapp"'),"resgate do pedido: WhatsApp verde");

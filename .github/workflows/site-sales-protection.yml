@@ -239,6 +239,8 @@ jobs:
         run: node scripts/test-site-horario-autoridade-unica.cjs
       - name: Cupom - autoridade unica e BEMVINDO10
         run: node scripts/test-site-cupom-autoridade-unica.cjs
+      - name: Canais oficiais - central unica
+        run: node scripts/test-site-canais-oficiais.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)
