@@ -11,7 +11,7 @@ import { adminDb } from "@/lib/integration/server/admin";
 import { sendAdminNewOrderPush } from "@/lib/adminPush/server";
 import { products as fallbackProducts, type Product } from "@/data/products";
 import { ADDONS as fallbackAddons, type Addon } from "@/data/addons";
-import { buildOrderCreatedEvent } from "@/lib/integration/orderEvents";
+import { buildOrderCreatedEvent, snapshotOrderBundleComponents } from "@/lib/integration/orderEvents";
 import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/lib/schedulingConfig";
@@ -246,6 +246,18 @@ export async function POST(request: NextRequest) {
       const addonSnaps = await Promise.all(addonIds.map((id) => tx.get(adminDb.collection("CatalogoAdicionais").doc(id))));
       const remoteProducts = new Map(productSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() as Raw]));
       const remoteAddons = new Map(addonSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() as Raw]));
+      // Resolve children of the actual selected products in the same transaction.
+      // The immutable composition is not accepted from the browser payload.
+      const readProduct=(id:string)=>{
+        const fallback=productFallback.get(id),remote=remoteProducts.get(id);
+        return remote?remoteProduct(id,remote,fallback):fallback;
+      };
+      const componentIds=[...new Set(lines.flatMap(line=>(readProduct(line.id)?.bundleItems??[]).map(item=>item.productId)))];
+      const missingComponentIds=componentIds.filter(id=>!productIds.includes(id));
+      const componentSnaps=await Promise.all(missingComponentIds.map(id=>tx.get(adminDb.collection("CatalogoProdutos").doc(id))));
+      for(const snap of componentSnaps)if(snap.exists)remoteProducts.set(snap.id,snap.data() as Raw);
+      const componentCatalog=componentIds.flatMap(id=>{const product=readProduct(id);return product?[product]:[];});
+
 
       const canonicalItems = lines.map((line) => {
         const fallback = productFallback.get(line.id);
@@ -300,6 +312,7 @@ export async function POST(request: NextRequest) {
 
         return {
           ...product,
+          ...snapshotOrderBundleComponents(product,componentCatalog,line.quantity),
           price: unitPrice,
           quantity: line.quantity,
           selectedAddons,
