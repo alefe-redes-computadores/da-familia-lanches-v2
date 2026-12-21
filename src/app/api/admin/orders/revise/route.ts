@@ -3,6 +3,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
 import { isAdminEmail } from "@/lib/adminAuthorization";
+import { integrationEventId } from "@/lib/integration/idempotency";
 import { buildOrderUpdatedEvent } from "@/lib/integration/orderEvents";
 import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { drainIntegrationOutboxEvent } from "@/lib/integration/server/relay";
@@ -56,7 +57,7 @@ export async function POST(req:NextRequest){
    if(!Number.isSafeInteger(revision)||revision<1)throw Error("REVISION_INVALID");
    const now=Timestamp.fromMillis(Math.max(Date.now(),orderDateToMillis(order.statusUpdatedAt)+1,orderDateToMillis(order.commercialRevisedAt)+1));
    const at=now.toDate().toISOString();
-   const patch={itens:change.itens,subtotal:change.subtotal,total:change.total,taxaEntrega:change.taxaEntrega,desconto:change.desconto,commercialRevision:revision,commercialRevisedAt:now,commercialRevisedBy:uid};
+   const patch={itens:change.itens,subtotal:change.subtotal,total:change.total,taxaEntrega:change.taxaEntrega,desconto:change.desconto,commercialRevision:revision,commercialRevisionAcknowledgement:null,commercialRevisionEventId:integrationEventId({event_type:"order.updated",entity_id:body.orderId,occurrence_id:"commercial-"+body.attempt}),commercialRevisedAt:now,commercialRevisedBy:uid};
    const event=buildOrderUpdatedEvent({orderId:body.orderId,order:{...order,...patch},status:String(order.status),occurredAt:at,occurrenceId:"commercial-"+body.attempt});
    const eventRef=adminDb.collection("integration_outbox").doc(encodeURIComponent(event.event_id));
    if((await tx.get(eventRef)).exists)throw Error("REVISION_CONFLICT");

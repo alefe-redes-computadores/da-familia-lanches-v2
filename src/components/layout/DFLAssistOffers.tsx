@@ -20,7 +20,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
   // DFL-R64-DIRECT-PRODUCT: nunca cria pedido ou muda precos.
   const { products, loading, error, source } = useCatalog();
   const shopStatus=useShopStatus();
-  const [people, setPeople] = useState(2);
+  const [people, setPeople] = useState<number | undefined>(undefined);
   const [query, setQuery] = useState("");
   const queryRef=useRef<HTMLInputElement>(null);
   const [budgetInput, setBudgetInput] = useState("");
@@ -45,7 +45,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     ? suggestCatalogQueries(products, query, 3)
     : [], [help, intent, budget, onlyCombos, catalogReady, validBudget, offers.length, products, query]);
   // DFL-R100-FINAL-POLISH: limpeza inclui ordenacao, mesmo sem filtros textuais.
-  const clearFilters = () => { setQuery(""); setPeople(2); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
+  const clearFilters = () => { setQuery(""); setPeople(undefined); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
   const orderedOffers=offers;
   const visibleOffers = showAllOffers ? orderedOffers : orderedOffers.slice(0, 2);
   // R102: indice somente em memoria; evita varrer o catalogo para cada componente do combo.
@@ -100,7 +100,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     {/* DFL-R60-ASSIST-UX: transparencia sobre filtros reais, nunca promessa de porcao ou ingrediente */}
     {catalogReady && (query.trim() || budgetInput || onlyCombos) && <div className={styles.activeAssistFilters} role="status" aria-live="polite">
       <strong>Considerando sua escolha</strong>
-      <span>{intent.people ?? people} { (intent.people ?? people) === 1 ? "pessoa" : "pessoas"}{(intent.budget ?? budget) != null ? ` · até ${currency((intent.budget ?? budget)!)}` : " · sem limite de preço"}{(onlyCombos || intent.comboOnly) ? " · somente combos" : ""}</span>
+      <span>{effectivePeople === undefined ? "Quantidade não informada" : `${effectivePeople} ${effectivePeople === 1 ? "pessoa" : "pessoas"}`}{(intent.budget ?? budget) != null ? ` · até ${currency((intent.budget ?? budget)!)}` : " · sem limite de preço"}{(onlyCombos || intent.comboOnly) ? " · somente combos" : ""}</span>
       {effectiveBudget!=null&&<small>Valores dos produtos, sem entrega ou adicionais.</small>}
     </div>}
     {intent.hasExclusion && <p className={styles.offerSafety}>Evitar: {intent.excludedTerms.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
@@ -111,9 +111,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
       <div className={styles.peopleFilter} role="group" aria-label="Quantidade de pessoas">
         <span>Quantas pessoas?</span>
         <div className={styles.peopleStepper}>
-          <button type="button" aria-label="Diminuir pessoas" disabled={intent.people!==null || people === 1} onClick={() => setPeople(n => Math.max(1,n-1))}><Minus size={18}/></button>
-          <strong aria-live="polite">{effectivePeople} {effectivePeople === 1 ? "pessoa" : "pessoas"}</strong>
-          <button type="button" aria-label="Aumentar pessoas" disabled={intent.people!==null || people === 8} onClick={() => setPeople(n => Math.min(8,n+1))}><Plus size={18}/></button>
+          <button type="button" aria-label="Diminuir pessoas" disabled={intent.people!==null || people === undefined} onClick={() => setPeople(n => n === undefined || n === 1 ? undefined : n-1)}><Minus size={18}/></button>
+          <strong aria-live="polite">{effectivePeople === undefined ? "Não informado" : `${effectivePeople} ${effectivePeople === 1 ? "pessoa" : "pessoas"}`}</strong>
+          <button type="button" aria-label="Aumentar pessoas" disabled={intent.people!==null || people === 8} onClick={() => setPeople(n => Math.min(8,(n??0)+1))}><Plus size={18}/></button>
         </div>
       </div>
       <label className={styles.budgetFilter}>Orçamento (R$)
@@ -133,7 +133,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: P
     </div>
     <div className={styles.offerFilterFooter}>
       <label className={styles.offerToggle}><input type="checkbox" checked={effectiveCombos} disabled={intent.comboOnly} onChange={e=>{setOnlyCombos(e.target.checked);setShowAllOffers(false);}}/> Mostrar somente combos</label>
-      <button type="button" className={styles.offerClearFilters} onClick={clearFilters} disabled={!query && !budgetInput && !onlyCombos && people === 2 && offerSort === "relevance"}>Limpar filtros</button>
+      <button type="button" className={styles.offerClearFilters} onClick={clearFilters} disabled={!query && !budgetInput && !onlyCombos && people === undefined && offerSort === "relevance"}>Limpar filtros</button>
     </div>
     {catalogReady && offers.length > 1 && <div className={styles.r89OfferSort} role="group" aria-label="Ordenar sugestões">
       <span>Comparar sugestões</span>

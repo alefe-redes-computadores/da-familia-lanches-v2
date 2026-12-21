@@ -5,6 +5,8 @@ on:
       - engineering/one-absolute-intelligence-gold
     paths:
       - 'src/lib/one/**'
+      - 'src/lib/dflAssistRecommendations.ts'
+      - 'scripts/test-one-bao-commercial-context.cjs'
       - 'src/lib/integration/**'
       - 'src/app/api/orders/route.ts'
       - 'src/lib/thermalReceipt.ts'
@@ -73,6 +75,7 @@ jobs:
       - name: ONE real producer and persistence roundtrip with transaction doubles
         run: |
           node scripts/test-one-order-roundtrip.cjs
+          node scripts/test-one-bao-commercial-context.cjs
           node scripts/test-fin01-cash-pix-receiver.cjs
           node scripts/test-one-relay-recovery.cjs
           node scripts/test-site-r228-relay-separation.cjs

@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "lab/*": false,
-      "claude/*": false
+      "claude/*": false,
+      "engineering/one-absolute-intelligence-gold": false
     }
   }
 }
