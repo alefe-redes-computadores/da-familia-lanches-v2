@@ -18,5 +18,8 @@ assert(/isAdminEmail\(claims\.email\)/.test(r('src/app/api/internal/hml-seed/rou
 // R04: consulta de pedidos tem caminho sem índice composto.
 const h=r('src/hooks/useCustomerOrders.ts');
 assert(h.includes('failed-precondition')&&h.includes('fallbackUids'),'fallback por índice ausente');
-assert(h.includes('where("userId","==",uid)))'),'fallback só por userId (escopo da conta)');
+assert(h.includes('where("userId","==",uid),limit(FALLBACK_LIMIT)'),'fallback só por userId (escopo da conta)');
+assert(strip.includes('data-dfl-hml-pill')&&/z-index:2147483000/.test(css)&&/pointer-events:none/.test(css),'selo HML sobre modais de tela cheia, sem capturar toque');
+assert(/IS_HML&&\(r as/.test(h),'contingência de pedidos só em HML (produção intacta)');
+assert(h.includes('FALLBACK_LIMIT=200')&&h.split('limit(FALLBACK_LIMIT)').length>=4,'contingência com teto de leituras');
 console.log('ok hml conformidade P0');

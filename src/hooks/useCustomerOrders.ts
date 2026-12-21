@@ -4,11 +4,14 @@ import type { QueryDocumentSnapshot,Unsubscribe } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { loadFirestore } from "@/lib/firestoreClient";
 import { orderDateToMillis } from "@/lib/orderCompat";
+import { IS_HML } from "@/lib/buildInfo";
 export type CustomerOrder=Record<string,any>&{id:string};
 type State={activeOrders:CustomerOrder[];pastOrders:CustomerOrder[];activeLoading:boolean;historyLoading:boolean;historyReady:boolean;hasMore:boolean;error:string;activeStale:boolean;lastConfirmedAt:number|null};
 type Entry={state:State;listeners:Set<(state:State)=>void>;stop?:Unsubscribe;refs:number;cleanupTimer?:ReturnType<typeof setTimeout>;cursor?:QueryDocumentSnapshot;historyRequest?:Promise<void>;historyRefreshPending?:boolean;activeInitialized:boolean;generation:number};
-// HML/ambientes sem índice composto: consulta só por userId (índice automático) e filtra no cliente.
-const fallbackUids=new Set<string>(),isMissingIndex=(r:unknown)=>(r as {code?:string})?.code==="failed-precondition";
+// Contingência SÓ de homologação (IS_HML): sem índice composto, consulta limitada só por userId (índice automático) e filtra/ordena no cliente.
+// Em produção nada muda: o erro segue visível. O teto evita leitura sem limite em históricos grandes; a correção definitiva é publicar os índices de firestore.indexes.json.
+const FALLBACK_LIMIT=200,fallbackUids=new Set<string>(),isMissingIndex=(r:unknown)=>IS_HML&&(r as {code?:string})?.code==="failed-precondition";
+const errorCode=(r:unknown)=>IS_HML&&(r as {code?:string})?.code?` (código ${(r as {code:string}).code})`:"";
 const entries=new Map<string,Entry>(),LISTENER_GRACE_MS=90_000,HISTORY_PAGE_SIZE=12;
 const ACTIVE_STATUSES=["Agendado","Pendente","Em Produção","Pronto","Saiu para Entrega"],TERMINAL_STATUSES=["Finalizado","Cancelado"];
 const newestFirst=(a:CustomerOrder,b:CustomerOrder)=>orderDateToMillis(b.data??b.createdAt??b.statusUpdatedAt)-orderDateToMillis(a.data??a.createdAt??a.statusUpdatedAt);
@@ -22,8 +25,8 @@ async function loadHistory(uid:string,current:Entry,reset=false){
   const {fs,db}=await loadFirestore();const {collection,getDocs,limit,orderBy,query,startAfter,where}=fs;
   const fallback=fallbackUids.has(uid);
   const filters=[where("userId","==",uid),where("status","in",TERMINAL_STATUSES),orderBy("data","desc"),limit(HISTORY_PAGE_SIZE)] as const;
-  const request=fallback?query(collection(db,"Pedidos"),where("userId","==",uid)):reset||!current.cursor?query(collection(db,"Pedidos"),...filters):query(collection(db,"Pedidos"),...filters,startAfter(current.cursor));
-  let snapshot;try{snapshot=await getDocs(request)}catch(reason){if(!fallback&&isMissingIndex(reason)){fallbackUids.add(uid);snapshot=await getDocs(query(collection(db,"Pedidos"),where("userId","==",uid)))}else throw reason}if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("HISTORY_NOT_CONFIRMED");
+  const request=fallback?query(collection(db,"Pedidos"),where("userId","==",uid),limit(FALLBACK_LIMIT)):reset||!current.cursor?query(collection(db,"Pedidos"),...filters):query(collection(db,"Pedidos"),...filters,startAfter(current.cursor));
+  let snapshot;try{snapshot=await getDocs(request)}catch(reason){if(!fallback&&isMissingIndex(reason)){fallbackUids.add(uid);snapshot=await getDocs(query(collection(db,"Pedidos"),where("userId","==",uid),limit(FALLBACK_LIMIT)))}else throw reason}if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("HISTORY_NOT_CONFIRMED");
   const usingFallback=fallbackUids.has(uid);
   const page=snapshot.docs.map(document=>({id:document.id,...document.data()} as CustomerOrder)).filter(order=>!usingFallback||TERMINAL_STATUSES.includes(String(order.status)));
   // Atualizar a primeira página não descarta páginas antigas já confirmadas.
@@ -31,23 +34,23 @@ async function loadHistory(uid:string,current:Entry,reset=false){
   const preserveCursor=reset&&Boolean(current.cursor)&&current.state.pastOrders.length>=HISTORY_PAGE_SIZE&&page.some(order=>knownIds.has(order.id));
   const merged=new Map(current.state.pastOrders.map(order=>[order.id,order]));page.forEach(order=>merged.set(order.id,order));
   if(!preserveCursor)current.cursor=snapshot.docs[snapshot.docs.length-1];current.state={...current.state,pastOrders:[...merged.values()].sort(newestFirst),historyLoading:false,historyReady:true,hasMore:usingFallback?false:preserveCursor?current.state.hasMore:snapshot.size===HISTORY_PAGE_SIZE};
- }catch(reason){console.error(reason);current.state={...current.state,historyLoading:false,historyReady:true,error:"Não foi possível carregar seu histórico agora."}}
+ }catch(reason){console.error(reason);current.state={...current.state,historyLoading:false,historyReady:true,error:`Não foi possível carregar seu histórico agora.${errorCode(reason)}`}}
  finally{current.historyRequest=undefined;emit(current);if(current.historyRefreshPending){current.historyRefreshPending=false;void loadHistory(uid,current,true)}}})();return current.historyRequest;
 }
 function start(uid:string,current:Entry){
  if(current.stop)return;
  const generation=++current.generation;
  current.state={...current.state,activeStale:true};
- const failed=(reason:unknown)=>{if(generation!==current.generation)return;console.error(reason);current.stop=undefined;current.state={...current.state,activeLoading:false,activeStale:true,error:"Não foi possível acompanhar seus pedidos agora."};emit(current)};
+ const failed=(reason:unknown)=>{if(generation!==current.generation)return;console.error(reason);current.stop=undefined;current.state={...current.state,activeLoading:false,activeStale:true,error:`Não foi possível acompanhar seus pedidos agora.${errorCode(reason)}`};emit(current)};
  const onFail=(reason:unknown)=>{if(generation!==current.generation)return;if(!fallbackUids.has(uid)&&isMissingIndex(reason)){fallbackUids.add(uid);const previous=current.stop;current.stop=undefined;previous?.();start(uid,current);return}failed(reason)};
  // O SDK do Firestore carrega sob demanda; "stop" já existe para o ciclo de vida do ouvinte.
  let realStop:Unsubscribe|undefined,cancelled=false;
  current.stop=()=>{cancelled=true;realStop?.()};
  loadFirestore().then(({fs,db})=>{
  if(cancelled)return;
- const {collection,onSnapshot,orderBy,query,where}=fs;
+ const {collection,limit,onSnapshot,orderBy,query,where}=fs;
  const usingFallback=fallbackUids.has(uid);
- const activeQuery=usingFallback?query(collection(db,"Pedidos"),where("userId","==",uid)):query(collection(db,"Pedidos"),where("userId","==",uid),where("status","in",ACTIVE_STATUSES),orderBy("data","desc"));
+ const activeQuery=usingFallback?query(collection(db,"Pedidos"),where("userId","==",uid),limit(FALLBACK_LIMIT)):query(collection(db,"Pedidos"),where("userId","==",uid),where("status","in",ACTIVE_STATUSES),orderBy("data","desc"));
  realStop=onSnapshot(activeQuery,{includeMetadataChanges:true},snapshot=>{
   if(generation!==current.generation)return;
   if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){current.state={...current.state,activeStale:true,activeLoading:false};emit(current);return;}
