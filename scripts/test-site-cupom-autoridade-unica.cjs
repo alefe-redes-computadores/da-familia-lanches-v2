@@ -42,4 +42,8 @@ assert(!/function couponData/.test(api),'sem segunda cópia do cálculo no servi
 assert(/quoteCoupon\(rules, lines, subtotal/.test(quote)&&/hmlSynthetic !== true/.test(quote)&&/hmlSynthetic !== true/.test(ctx),'prévia = mesma política; sintéticos HML não contam como compra anterior');
 assert(chk.includes('/api/coupons/quote')&&chk.includes('isAdvancedCoupon(rules)'),'checkout consulta o servidor nas regras avançadas');
 assert(adm.includes('firstPurchaseOnly')&&adm.includes('stackWithPromotions')&&adm.includes('perCustomerLimit'),'Admin configura as regras por cupom');
+const ins=r('src/components/ui/CartPromotionInsight.tsx'),pp=r('src/lib/publicPromotions.ts'),pa=r('src/components/admin/PublicPromotionsAdmin.tsx');
+assert(/isPromotionalProduct/.test(ins)&&/eligibleBase/.test(ins)&&/firstPurchaseOnly/.test(ins),'anúncio do carrinho usa a mesma elegibilidade (itens promocionais e primeira compra)');
+assert(/couponDiscount\(coupon, eligibleBase \? Math\.min\(subtotal, eligibleBase\(coupon\)\) : subtotal\)/.test(pp)&&/eligibleBase\(coupon\) > 0/.test(pp),'desconto anunciado nunca incide sobre o subtotal cheio quando há regra');
+assert(/firstPurchaseOnly/.test(pa)&&/stackWithPromotions/.test(pa),'vitrine pública publica as regras do cupom');
 console.log('ok cupom autoridade unica');
