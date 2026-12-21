@@ -1,23 +1,26 @@
-# Homologação do Site (dfl-site-tracking-hml) — seed/reset sintético e acesso do Muse
+# Centro de Homologação (HML) — dfl-site-tracking-hml
 
-Sem senhas, tokens ou segredos neste documento.
+Ferramenta permanente: reutilizar ao término de cada engenharia ONE. O Muse homologa de forma independente **antes** da homologação final do proprietário. Sem senhas, tokens ou segredos neste documento.
 
-## O que o ambiente tem
-- Cardápio, combos, adicionais e campanhas: vêm do código do Site (cardápio de contingência), não do banco. Representam a loja real, sem dado de cliente.
-- Seed sintético no Firebase de homologação (`dfl-finance`): loja aberta (sempre), horários, agendamento, taxas por bairro (incluindo bairro com frete grátis), regra de frete grátis/mínimos, fidelidade, 5 cupons (2 válidos, 3 de erro: inativo, expirado, futuro) e 14 pedidos fictícios (entrega/retirada, Pix/cartão/dinheiro, 7 estados) ligados à conta de cliente de teste.
-- Tudo marcado `hmlSynthetic: true`; pedidos `HML-1001…`; e-mails `@exemplo.invalid`.
+## O que é
+Tela `/hml` (só existe no build de homologação; 404 em produção) + rota `POST /api/internal/hml-seed`. Mostra versão/SHA, estado de preparação, projetos Firebase do servidor e do navegador, cenários disponíveis, contas de teste e contagem de dados sintéticos. Ações: preparar dados, restaurar cenários (reset + seed), reset seguro, cadastrar conta de teste.
 
-## Isolamento (provado por código e por teste `scripts/test-hml-seed-gate.cjs`)
-- Rota `POST /api/internal/hml-seed` responde 404 por padrão. Só funciona se: `DFL_HML_SEED_ENABLED=1` (variável existe apenas no projeto de homologação) E build de homologação E Firebase do cliente e da credencial admin = `dfl-finance` (identificação positiva; produção `da-familia-lanches` e qualquer outro projeto bloqueados) E nenhuma integração produtiva configurada (Supabase, WhatsApp, bot, mensageria, pagamento, `DFL_SITE_TRACKING_AUTO_*`) E o chamador é administrador autenticado.
-- O seed não grava `integration_*`, notificações nem analytics; a rota não faz chamadas de rede.
-- Reset apaga somente documentos `hmlSynthetic: true` (+ opcionalmente os pedidos da conta de teste declarada).
-- Atenção: o acompanhamento (`/acompanhar`) fica desligado (`DFL_SITE_TRACKING_ENABLED=0`). O código de acompanhamento aponta para o Supabase de produção (ponte de WhatsApp); ligá-lo na homologação exige decisão explícita e isolamento próprio. A etapa "abrir link de acompanhamento" da jornada fica pendente até lá.
+## Cenários e dados
+Cardápio, combos, adicionais e campanhas: do código do Site. Seed sintético (marcado `hmlSynthetic`): loja aberta e horários, agendamento, bairros/frete (inclui frete grátis), mínimos, fidelidade, 5 cupons (2 válidos; inativo, expirado e futuro para testar erros) e 14 pedidos fictícios (entrega/retirada, Pix/cartão/dinheiro, 7 estados), e-mails `@exemplo.invalid`.
 
-## Passos do dono (uma vez)
-1. Firebase Console → projeto `dfl-finance` → Firestore Database → aba **Regras** → colar o conteúdo do arquivo `firestore.rules` deste repositório (branch `main`) → **Publicar**.
-2. Authentication → Adicionar usuário: criar a conta de cliente de teste (e-mail fictício, senha definida por você). Copiar o **UID** dela.
-3. Chamar o seed (ou pedir ao Claude): ação `seed` com `customerUid` = esse UID, autenticado como administrador de teste.
-4. Link de bypass para o Muse: Vercel → `dfl-site-tracking-hml` → Settings → Deployment Protection → Protection Bypass for Automation. Entregar ao Muse por canal privado; nunca no chat/documento.
+## Isolamento (código + teste `scripts/test-hml-seed-gate.cjs`)
+- **Navegador:** `src/lib/firebaseConfigSelect.ts`. Achado de 21/12: antes desta candidata o navegador da HML usava o Firebase de **produção** (configuração fixa no código), ignorando as variáveis de homologação. Agora, com `NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION=1`, usa somente o projeto `dfl-finance`; variável incompleta ou de outro projeto **falha fechada** (nunca cai em produção). Sem a marca, produção permanece idêntica.
+- **Servidor:** a rota só responde com `DFL_HML_SEED_ENABLED=1` + build HML; senão 404 (antes de qualquer autenticação). Exige administrador autenticado no Firebase da credencial do servidor e identificação positiva de `dfl-finance` no navegador e na credencial; produção/qualquer outro projeto e qualquer integração produtiva configurada (Supabase, WhatsApp, bot, mensageria, pagamento, `DFL_SITE_TRACKING_AUTO_*`) bloqueiam.
+- **Reset:** apaga só documentos `hmlSynthetic: true`. Pedidos da jornada só de contas **cadastradas** na coleção `hml_test_accounts` (UID sozinho não basta). Não grava `integration_*`, notificações nem analytics; a rota não faz chamadas de rede.
+- Firebase `dfl-finance`: conferência do proprietário (21/12) — Firestore só com coleções de acompanhamento HML e Authentication sem clientes. Não modifica regras nem dados produtivos.
 
-## Uso
-`{ "action": "status" }`, `{ "action": "seed", "customerUid": "<uid>" }`, `{ "action": "reset", "includeJourneyOrders": true, "customerUid": "<uid>" }`, `{ "action": "reset", "reseed": true, "customerUid": "<uid>" }`.
+## Acompanhamento do cliente (Site → Admin → Entregas → cliente)
+Investigação: o acompanhamento do Site (`/acompanhar`) fala com o Entregas **HML** (já configurado: origem, tenant, chave S2S, cookie) e só usa o Supabase produtivo na entrega por WhatsApp (flags `DFL_SITE_TRACKING_AUTO_*`, desligadas e bloqueadas pelo gate). Caminho isolado recomendado, sem custo: ligar `DFL_SITE_TRACKING_ENABLED=1` somente na HML, manter `AUTO_*` desligadas e emitir o link de teste manualmente no Entregas HML (sem WhatsApp). Falta o botão de emissão manual no Entregas (outra frente) — **não implementado**; nada de acompanhamento foi ligado. Qualquer simulação futura deve ser rotulada como simulada, nunca como integração real homologada.
+
+## Passos do proprietário (em ordem)
+1. **Regras do Firestore:** console.firebase.google.com → projeto **dfl-finance** → Firestore Database → Regras → apagar o texto atual, colar o conteúdo de `firestore.rules` (branch `main` deste repositório) → Publicar.
+2. **Login Google no Firebase de homologação:** Authentication → Sign-in method → Google → ativar. Authentication → Settings → Authorized domains → adicionar o domínio da HML (`dfl-site-tracking-hml.vercel.app`).
+3. **Conta fictícia de cliente:** use uma conta Google de teste sem dados pessoais. Entre uma vez em `/` da HML com ela (isso a cria no Authentication). Depois, Authentication → Users → copie o **UID** dela.
+4. **Administrador de teste:** entre em `/hml` com a sua conta (administrador). Abra `/hml`: o estado deve mostrar "pronta" e os dois projetos `dfl-finance`.
+5. **Primeira execução:** no `/hml`, cole o UID → "Cadastrar como conta de homologação" → "Preparar dados" → confira os cenários marcados.
+6. **Acesso do Muse:** Vercel → `dfl-site-tracking-hml` → Settings → Deployment Protection → Protection Bypass for Automation → gerar e entregar ao Muse por canal privado (nunca no chat/documento). O Muse usa uma conta Google de teste própria como cliente.

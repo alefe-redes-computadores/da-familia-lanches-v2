@@ -63,3 +63,17 @@ export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;
 export const RESET_DOC_PATHS = ['settings/loja', 'settings/commercial', 'settings/delivery', 'settings/orderScheduling', 'TaxasDeEntrega/bairros/lista/tabela', 'RecompensasConfig/loyalty'] as const;
 export const FORBIDDEN_WRITE_PREFIXES = ['integration_', 'AdminPushDispatches', 'analytics_'] as const;
 export const validUid = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(v);
+
+export const HML_ACCOUNTS_COLLECTION = 'hml_test_accounts';
+/** Etapa 1 (barata): só existe rota/painel se a flag e o build de homologação estiverem presentes. */
+export const hmlBuildEnabled = (env: Record<string, string | undefined>) => env.DFL_HML_SEED_ENABLED === '1' && !!env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION;
+export const maskEmail = (v: unknown) => { const [u = '', d = ''] = String(v ?? '').split('@'); return u ? `${u.slice(0, 2)}***@${d}` : ''; };
+/** Reset de pedidos da jornada só para UID previamente cadastrado como conta de homologação. */
+export const mayResetJourney = (uid: string, registered: ReadonlySet<string>) => registered.has(uid);
+export const SCENARIOS = [
+  { id: 'loja', label: 'Loja aberta e horários', path: 'settings/loja' },
+  { id: 'entrega', label: 'Entrega, bairros e frete', path: 'TaxasDeEntrega/bairros/lista/tabela' },
+  { id: 'comercial', label: 'Frete grátis e mínimos', path: 'settings/commercial' },
+  { id: 'agendamento', label: 'Agendamento de pedidos', path: 'settings/orderScheduling' },
+  { id: 'fidelidade', label: 'Fidelidade e benefícios', path: 'RecompensasConfig/loyalty' },
+] as const;

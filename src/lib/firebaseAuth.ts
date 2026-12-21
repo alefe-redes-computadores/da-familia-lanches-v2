@@ -1,7 +1,8 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { selectFirebaseConfig } from "@/lib/firebaseConfigSelect";
 
-const firebaseConfig = {
+const productionFirebaseConfig = {
   apiKey: "AIzaSyATQBcbYuzKpKlSwNlbpRiAM1XyHqhGeak",
   authDomain: "da-familia-lanches.firebaseapp.com",
   projectId: "da-familia-lanches",
@@ -13,6 +14,16 @@ const firebaseConfig = {
 // Lógica para garantir que o Firebase só inicie uma vez.
 // Apenas app + auth: o SDK do Firestore (grande) fica fora da primeira carga e
 // só entra via "@/lib/firebase" (db estático) ou via loadFirestore().
+// Homologação (build com NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION=1) usa só o Firebase de homologação; em produção a seleção devolve a configuração acima.
+const firebaseConfig = selectFirebaseConfig(productionFirebaseConfig, {
+  NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION: process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION,
+  NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+});
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 

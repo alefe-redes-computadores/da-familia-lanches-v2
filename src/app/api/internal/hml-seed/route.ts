@@ -1,15 +1,16 @@
-/** Seed/reset sintético da HOMOLOGAÇÃO. Fail-closed: 404 fora da homologação. Nunca toca integrações, mensagens ou pagamentos. */
+/** Centro de Homologação (servidor). Fail-closed: 404 fora da homologação. Nunca toca integrações, mensagens ou pagamentos. */
 import { NextRequest, NextResponse } from 'next/server';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
-import { buildConfigDocs, buildOrders, hmlSeedGate, validUid, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES } from '@/lib/hmlSeed/policy';
+import { buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const json = (v: unknown, status = 200) => NextResponse.json(v, { status, headers });
+const env = () => process.env as Record<string, string | undefined>;
 
 const revive = (v: unknown): unknown => {
   if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -19,41 +20,61 @@ const revive = (v: unknown): unknown => {
   }
   return Array.isArray(v) ? v.map(revive) : v;
 };
-
 function adminProjectId(): string | undefined {
   try { const id = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '{}').project_id; if (typeof id === 'string' && id) return id; } catch { /* sem credencial legível */ }
   return adminApp.options.projectId;
 }
 
 export async function POST(req: NextRequest) {
-  // 1) Gate de ambiente ANTES de qualquer outra coisa: fora da homologação a rota não existe.
-  const gate = hmlSeedGate(process.env as Record<string, string | undefined>, adminProjectId());
-  if (!gate.allowed) return json({ ok: false, error: 'NOT_FOUND' }, 404);
-  // 2) Administrador autenticado.
+  // 1) Fora da homologação a rota não existe.
+  if (!hmlBuildEnabled(env())) return json({ ok: false, error: 'NOT_FOUND' }, 404);
+  // 2) Administrador autenticado (token verificado no Firebase da credencial do servidor).
   const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || '';
   if (!bearer) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+  let adminUid = '';
   try {
     const claims = await adminAuth.verifyIdToken(bearer);
     if (!claims.email || !isAdminEmail(claims.email)) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+    adminUid = claims.uid;
   } catch { return json({ ok: false, error: 'UNAUTHORIZED' }, 401); }
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const action = body?.action;
-  if (!body || (action !== 'seed' && action !== 'reset' && action !== 'status')) return json({ ok: false, error: 'INVALID_REQUEST' }, 400);
+  const actions = ['status', 'seed', 'reset', 'register-account'];
+  if (!body || typeof action !== 'string' || !actions.includes(action)) return json({ ok: false, error: 'INVALID_REQUEST' }, 400);
+  // 3) Gate completo: identificação positiva do Firebase + nenhuma integração produtiva.
+  const gate = hmlSeedGate(env(), adminProjectId());
+  const version = { sha: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 12), env: process.env.VERCEL_ENV || 'local', adminProject: adminProjectId() || null, clientProject: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || null };
+  if (!gate.allowed) return action === 'status' ? json({ ok: true, ready: false, reason: gate.reason, version }) : json({ ok: false, error: 'BLOCKED', reason: gate.reason }, 403);
+
+  const accountsSnap = await adminDb.collection(HML_ACCOUNTS_COLLECTION).get();
+  const registered = new Set(accountsSnap.docs.map(d => d.id));
+  const countMarked = async () => Object.fromEntries(await Promise.all(RESET_COLLECTIONS.map(async c => [c, (await adminDb.collection(c).where(HML_MARK, '==', true).count().get()).data().count])));
+
+  if (action === 'status') {
+    const scenarios = await Promise.all(SCENARIOS.map(async s => { const d = await adminDb.doc(s.path).get(); return { id: s.id, label: s.label, ready: d.exists && d.data()?.[HML_MARK] === true }; }));
+    return json({ ok: true, ready: true, version, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), synthetic: await countMarked(), scenarios, tracking: { state: 'off', note: 'Acompanhamento desligado: depende de adaptador isolado (sem Supabase produtivo nem WhatsApp).' } });
+  }
+  if (action === 'register-account') {
+    const uid = body.customerUid;
+    if (!validUid(uid)) return json({ ok: false, error: 'INVALID_CUSTOMER_UID' }, 400);
+    let email = '';
+    try { const u = await adminAuth.getUser(uid); email = u.email || ''; } catch { return json({ ok: false, error: 'ACCOUNT_NOT_FOUND_IN_HML_FIREBASE' }, 404); }
+    if (!email || isAdminEmail(email)) return json({ ok: false, error: 'ACCOUNT_NOT_ELIGIBLE' }, 400);
+    await adminDb.collection(HML_ACCOUNTS_COLLECTION).doc(uid).set({ uid, email, role: 'customer', [HML_MARK]: true, registeredBy: adminUid, registeredAt: FieldValue.serverTimestamp() });
+    return json({ ok: true, registered: uid, email: maskEmail(email) });
+  }
   const customerUid = body.customerUid;
   if (customerUid !== undefined && !validUid(customerUid)) return json({ ok: false, error: 'INVALID_CUSTOMER_UID' }, 400);
+  if (customerUid && !mayResetJourney(customerUid as string, registered)) return json({ ok: false, error: 'ACCOUNT_NOT_REGISTERED' }, 403);
   const uid = (customerUid as string | undefined) || 'hml-demo-customer';
   const now = Date.now();
 
-  const countMarked = async () => Object.fromEntries(await Promise.all(RESET_COLLECTIONS.map(async c => [c, (await adminDb.collection(c).where(HML_MARK, '==', true).count().get()).data().count])));
-  if (action === 'status') return json({ ok: true, synthetic: await countMarked() });
-
-  if (action === 'reset' || body.reseed === true) {
+  if (action === 'reset') {
     let deleted = 0;
     for (const c of RESET_COLLECTIONS) {
       const snap = await adminDb.collection(c).where(HML_MARK, '==', true).get();
       for (const d of snap.docs) { await d.ref.delete(); deleted++; }
     }
-    // Pedidos feitos pelo Muse na jornada: somente os da conta de teste informada.
     if (body.includeJourneyOrders === true && customerUid) {
       const snap = await adminDb.collection('Pedidos').where('userId', '==', uid).get();
       for (const d of snap.docs) { await d.ref.delete(); deleted++; }
@@ -62,7 +83,7 @@ export async function POST(req: NextRequest) {
       const ref = adminDb.doc(p); const s = await ref.get();
       if (s.exists && s.data()?.[HML_MARK] === true) { await ref.delete(); deleted++; }
     }
-    if (action === 'reset' && body.reseed !== true) return json({ ok: true, deleted });
+    if (body.reseed !== true) return json({ ok: true, deleted });
   }
   const docs = [...buildConfigDocs(now), ...buildOrders(now, uid)];
   for (const d of docs) {

@@ -19,6 +19,7 @@ Responder ao dono (Álefe, não técnico) em português simples, sem jargão.
 - Não editar `CatalogImage.tsx`; não enfraquecer testes (atualizar os obsoletos); fonte mínima 12px; sem `!important` em `CatalogAdmin.module.css`.
 - Um PR por assunto, com teste novo registrado em `.github/workflows/site-sales-protection.yml`; merge só com checks obrigatórios verdes.
 - Git: desenvolver na branch designada da sessão; PR e deploy só quando o dono pedir.
+- Homologação (HML): ao término de cada engenharia ONE, reutilizar o Centro de Homologação (`/hml` no `dfl-site-tracking-hml`, ver `docs/DFL-HML-SEED-MUSE-20261221.md`). A homologação independente do Muse antecede a homologação final do dono. Publicar na HML só com `[hml]` no commit.
 
 ## Consulta sob demanda (não carregar tudo)
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
