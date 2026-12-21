@@ -16,13 +16,13 @@ const productionFirebaseConfig = {
 // só entra via "@/lib/firebase" (db estático) ou via loadFirestore().
 // Homologação (build com NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION=1) usa só o Firebase de homologação; em produção a seleção devolve a configuração acima.
 const firebaseConfig = selectFirebaseConfig(productionFirebaseConfig, {
-  NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION: process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION,
-  NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION : undefined,
+  NEXT_PUBLIC_FIREBASE_API_KEY: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_FIREBASE_API_KEY : undefined,
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN : undefined,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID : undefined,
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET : undefined,
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID : undefined,
+  NEXT_PUBLIC_FIREBASE_APP_ID: typeof process !== "undefined" ? process.env.NEXT_PUBLIC_FIREBASE_APP_ID : undefined,
 });
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
