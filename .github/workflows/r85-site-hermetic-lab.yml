@@ -84,6 +84,7 @@ jobs:
           node scripts/test-cx-campaign-theme-browser.cjs
           node scripts/test-customer-experience-browser.cjs
           node scripts/test-cx-assist-browser.cjs
+          node scripts/test-site-catalogo-completude-browser.cjs
           node scripts/test-dfl-email-visual-browser.cjs
           node scripts/test-dfl-checkout-notices-browser.cjs
           node scripts/test-site-addon-quantity-browser.cjs
