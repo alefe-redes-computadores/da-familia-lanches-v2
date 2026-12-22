@@ -1611,7 +1611,7 @@ function CheckoutScoped() {
             </DflSection>
             {method === "pix" && <p className={styles.payNote}>Primeiro registramos o pedido. Na tela seguinte você copia a chave, confere o valor e envia o comprovante.</p>}
             {method === "dinheiro" && <DflField label="Troco para quanto?" aside={<span>opcional</span>}><input className={dflInput} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></DflField>}
-            
+
             <CommunicationNotice context="checkout" enabled={receiveWhatsappUpdates}/>
             {/* R35: uma acao afirmativa para opt-in; a outra conclui sem WhatsApp. */}
             <section className={styles.r35NotificationChoice} aria-label="Escolha de avisos sobre este pedido">
@@ -1639,7 +1639,7 @@ function CheckoutScoped() {
                 </div>
               </DflRow>
             </section>
-            
+
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><DflLinkButton onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</DflLinkButton></div>
             <DflFooterBar note={selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."} summary={<><span>Total do pedido · {CHECKOUT_PAYMENT_LABELS[method]}</span><b>{money(total)}</b></>}>
