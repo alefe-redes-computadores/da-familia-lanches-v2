@@ -19,6 +19,7 @@ assert(!/ExternalLink/.test(modal),'sem ícone externo sem finalidade: a ação 
 assert(/background-clip:content-box/.test(mcss),'controles de adicionais proporcionais (círculo visível menor, toque de 44px)');
 const mb=read('src/components/ui/ModalBase.tsx');
 assert(/data-tone=\{tone \?\? "light"\}/.test(mb),'cabeçalho claro é o padrão de todos os modais de cliente');
-assert(/tone="brand"/.test(read('src/components/ui/OrderSuccessModal.tsx')),'barra amarela só na celebração do pedido');
+// Atualizado (22/12): a confirmação do pedido deixou de ter barra amarela; todos os modais de cliente usam o cabeçalho claro padrão.
+assert(/tone="light"/.test(read('src/components/ui/OrderSuccessModal.tsx'))&&!/tone="brand"/.test(read('src/components/ui/OrderSuccessModal.tsx')),'confirmação do pedido usa o cabeçalho claro padrão');
 assert(/\$\{itemCount === 1 \? "item" : "itens"\}/.test(read('src/components/ui/CartModal.tsx')),'plural correto: itens');
 console.log('OK Bão: identidade única, menu compacto e personalização do item protegidos');

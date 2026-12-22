@@ -144,7 +144,8 @@ a.ok(r("AccountModal").includes('<DflButton variant="primary" surface="light" on
 a.ok(r("CartModal").includes('<DflButton variant="secondary" surface="light" className={styles.guestContinue}'),"carrinho: Agora não pelo botão padrão");
 a.ok(r("OrdersModal").includes('<DflButton variant="danger" surface="light"'),"pedidos: cancelar pelo botão padrão");
 a.ok(r("ProductDetailsModal").includes('<DflButton variant="primary" surface="light" onClick={handleUpsell}'),"produto: oferta pelo botão padrão");
-a.ok(r("OrderSuccessModal").includes('<DflButton variant="secondary" surface="light" className={styles.link}'),"sucesso: voltar ao cardápio pelo botão padrão");
+// Atualizado (22/12): "Voltar ao cardápio" é ação secundária em texto (uma só ação principal na confirmação).
+a.ok(r("OrderSuccessModal").includes('className={styles.link} onClick={closeModal}>Voltar ao cardápio</button>'),"sucesso: voltar ao cardápio como ação secundária discreta");
 console.log("ok botões de ação das telas de compra");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");

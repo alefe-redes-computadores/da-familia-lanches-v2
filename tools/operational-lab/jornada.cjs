@@ -52,7 +52,7 @@ let p;
  await shot('resultado');
  out.dialogo=(await p.locator('[role=dialog]').last().innerText().catch(()=>'')).replace(/\s+/g,' ').slice(0,400);
  out.pedidoRecebido=/Pedido recebido|Pedido agendado/.test(out.dialogo);
- if(opt.rastreio&&out.pedidoRecebido){const ref=(out.dialogo.match(/REFERÊNCIA #([0-9A-F]{8})/)||[])[1];
+ if(opt.rastreio&&out.pedidoRecebido){const ref=(out.dialogo.match(/REFER[ÊE]NCIA #([0-9A-F]{8})/i)||[])[1];
   await p.getByRole('button',{name:/Acompanhar meu pedido/}).click();await p.waitForTimeout(2500);
   const t=(await p.locator('[role=dialog]').last().innerText()).replace(/\s+/g,' ');
   out.rastreio={referencia:ref||null,aparece:Boolean(ref&&t.includes('#'+ref)),trecho:t.slice(0,160)};

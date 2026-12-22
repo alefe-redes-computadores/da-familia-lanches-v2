@@ -215,3 +215,10 @@ Ainda pendente (honesto): mesma consolidação de campos para Fidelidade, Conta 
 
 ### Certificação visual efetiva (acompanhamento, 22/12/2026)
 Defeito apontado pelo Guardian na captura anterior: cinco etapas quebravam em duas linhas e o conector passava do cartão. Causa: grade fixa de 4 colunas. Correção: colunas por número de etapas, rótulos curtos ("Preparo", "A caminho"), sem quebra no meio da palavra e, abaixo de 340 px, etapas só como pontos (o título do status já diz a etapa; rótulos seguem acessíveis). Cartão de convidado e de conta usam a mesma estrutura. Proteção: o laboratório (`tools/operational-lab/jornada.cjs --rastreio`) mede a geometria renderizada (mesma linha, dentro do cartão, sem corte/sobreposição) e foi verificado em 320, 360, 390 e 412 px; capturas inspecionadas visualmente contra o desenho aprovado. Pendente equivalente: a página pública de rastreio (`TrackingExperience`) ainda é escura e vertical, e `OrderCard` do layout tem estilo próprio; entram na próxima rodada de consolidação.
+
+### Autodiagnóstico de execução (22/12/2026, resumo)
+- Limitador real: método. Cada rodada tratava a tela apontada; a estrutura visual (CSS escuro em camadas, cartões aninhados, caixa alta) ficava em módulos não apontados. Corrigido: começar pela fonte compartilhada (`DflForm`), reescrever módulos inteiros (`OrdersModal`, `OrderSuccessModal`, `TrackingLinkEntry`, `LinkedGuestOrders`) e medir a geometria renderizada no laboratório.
+- Testes legados: condicionavam decisões só quando fixavam classe/estrutura; foram atualizados na mesma entrega. Falhas antigas fora do CI (r65, r264, v16 e outras) existem também na `main` e seguem no inventário proporcional.
+- Sem impedimento de ferramenta/autoridade. Limite honesto: o laboratório usa emulador (sem login Google real) e o CI só valida o que está registrado.
+- Patrimônio GPT: checkout já idêntico/incorporado; contratos críticos isolados até convergência coordenada com o Entregas.
+- Próxima transformação transversal: `TrackingExperience` (página pública escura), `OrderCard`, `CartModal`, `ProductDetailsModal`, fidelidade e conta consumindo `DflForm` e o mesmo cartão claro.
