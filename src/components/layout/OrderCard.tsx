@@ -10,7 +10,7 @@ import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUti
 import { canTransitionOrderStatus, statusTitle } from "@/lib/orderStatus";
 import { ageLabel, operationalAttention, scheduledOrderUrgency } from "@/lib/adminOrders";
 import { openDflEntregas } from "@/lib/adminDeliveryBridge";
-import { ORDER_CANCELLATION_REASONS, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
+import { ORDER_CANCELLATION_REASONS, cancellationPublicMessage, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
 import styles from "./OrderCard.module.css";
 import { SiteMessagingRecovery } from "./SiteMessagingRecovery";
 import { phoneCanonicalE164BR } from "@/lib/phoneBR";
@@ -582,6 +582,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             )}
             {cancelReasonCode && (
               <div>
+                <p data-testid="cancel-preview">O cliente vai ler: “{cancellationPublicMessage(cancelReasonCode)}”</p>
                 <label htmlFor={`cancel-public-${pedido.id}`}>Explicação adicional ao cliente (opcional)</label>
                 <textarea id={`cancel-public-${pedido.id}`} value={cancelPublicNote} onChange={(event) => setCancelPublicNote(event.target.value)} placeholder="Ex.: infelizmente o ingrediente principal acabou hoje." maxLength={240}/>
                 <small>Esta informação aparece em Meus Pedidos e no evento enviado à integração. Não inclua dados internos.</small>

@@ -1,0 +1,32 @@
+'use strict';
+// Conferência de oferta no Admin (Bão): equivalentes, soma dos avulsos, preço anterior e itens pausados. Pura, sem gravação.
+const fs=require('fs'),assert=require('assert'),ts=require('typescript');
+const m={exports:{}};const load=(file,mod)=>new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports,req);
+const cache={};const req=(id)=>{if(!id.startsWith('@/')&&!id.startsWith('./'))return require(id);const file='src/lib/'+id.split('/').pop()+'.ts';if(!cache[file]){cache[file]={exports:{}};load(file,cache[file]);}return cache[file].exports;};
+load('src/lib/offerCheck.ts',m);
+const {checkOffer}=m.exports;
+const p=(id,price,extra={})=>({id,name:id,price,disponivel:true,...extra});
+const combo=[{productId:'uai',quantity:5},{productId:'kuat',quantity:1}];
+const catalog=[p('uai',12),p('kuat',15),p('familia',59.99,{bundleItems:combo}),p('outra',64.99,{bundleItems:[...combo].reverse()}),p('pausada',50,{bundleItems:combo,disponivel:false})];
+const draft={id:'familia',price:59.99,oldPrice:82,disponivel:true,bundleItems:combo};
+const r=checkOffer(draft,catalog);
+assert.deepEqual(r.equivalents,[{id:'outra',name:'outra',price:64.99,difference:5}]);
+assert.equal(r.itemsSum,75);assert.equal(r.savingOverItems,15.01);assert.equal(r.previousAboveSum,true);
+assert.equal(checkOffer({...draft,oldPrice:70},catalog).previousAboveSum,false);
+assert.equal(checkOffer({...draft,disponivel:false},catalog).equivalents.length,0);
+assert.equal(checkOffer({...draft,bundleItems:[{productId:'sumiu',quantity:1}]},catalog).itemsSum,null);
+assert.deepEqual(checkOffer({id:'kuat',price:15,oldPrice:null,disponivel:false,bundleItems:[]},catalog).affectedCombos,['familia','outra']);
+const ui=fs.readFileSync('src/components/admin/OfferConference.tsx','utf8');
+assert(!/pessoa|serve /i.test(ui),'não presume quantidade de pessoas');
+const admin=fs.readFileSync('src/components/admin/CatalogAdmin.tsx','utf8');
+assert(/<OfferConference/.test(admin)&&/Salvar mesmo assim/.test(admin));
+// composição incompleta: o nome anuncia a bebida e ela não está vinculada -> sem soma, sem falso "mais caro que avulsos"
+const trem=[p('t',14,{name:'Trem',category:'tradicionais'}),p('f',9,{name:'Fanta 1L',category:'bebidas'})];
+const inc=checkOffer({id:'c',name:'3 Trem + 1 Fanta 1L',price:44.99,oldPrice:52,disponivel:true,bundleItems:[{productId:'t',quantity:3}]},trem);
+assert.equal(inc.itemsSum,null);assert(inc.unlinkedItems.length===1&&/Fanta/.test(inc.unlinkedItems[0]));
+const kuat=[p('b',22,{name:'Bitela',category:'tradicionais'}),p('k',10,{name:'Kuat Guaraná 2L',category:'bebidas'})];
+assert.equal(checkOffer({id:'c',name:'Combo Bitela',detailsItems:['4 lanches Bitela','1 Kuat 2L'],price:72.99,oldPrice:105,disponivel:true,bundleItems:[{productId:'b',quantity:4}]},kuat).itemsSum,null,'bebida anunciada e não vinculada');
+const coupons=fs.readFileSync('src/components/admin/CouponsAdmin.tsx','utf8');
+assert(/coupon-visibility/.test(coupons)&&/normalizeWelcome/.test(coupons),'cupom mostra onde é anunciado');
+assert(/cancellationPublicMessage\(cancelReasonCode\)/.test(fs.readFileSync('src/components/layout/OrderCard.tsx','utf8')),'cancelamento mostra o que o cliente vai ler');
+console.log('ok conferencia de oferta');

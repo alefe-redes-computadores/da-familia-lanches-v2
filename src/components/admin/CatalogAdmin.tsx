@@ -23,6 +23,8 @@ import { AdminChoiceSelect as ChoicePicker } from "./ui/AdminChoiceSelect";
 import { ComboComponentsEditor } from "./ComboComponentsEditor";
 import { CatalogOrganizerAdmin } from "./CatalogOrganizerAdmin";
 import { CatalogQualityPanel } from "./CatalogQualityPanel";
+import { OfferConference } from "./OfferConference";
+import { checkOffer } from "@/lib/offerCheck";
 import { CatalogConversionPulse } from "./CatalogConversionPulse";
 import { CatalogBulkOperations } from "./CatalogBulkOperations";
 import { CatalogThumbBackfill } from "./CatalogThumbBackfill";
@@ -182,6 +184,7 @@ export function CatalogAdmin() {
   const productBaseline = useRef("");
   const addonBaseline = useRef(""); // DFL-R91-GESTAO-COMERCIAL
   const confirmProductClose = useAdminConfirm();
+  const confirmOffer = useAdminConfirm();
   useEffect(() => {
     if (!message) return;
     haptic(/falha|erro|inválid|não foi|obrigatóri|informe|precisa|não pode/i.test(message) ? "error" : "success");
@@ -520,6 +523,12 @@ export function CatalogAdmin() {
       setProductStep("essencial");
       return setMessage("Esta categoria está oculta. Reative a categoria ou pause o produto antes de salvar.");
     }
+    // Só pergunta quando ESTA edição cria a repetição (composição, preço ou disponibilidade mudou).
+    const offer = checkOffer({ name: productDraft.name, detailsItems: productDraft.detailsItems.split("\n").map((x) => x.trim()).filter(Boolean), id: productMode === "edit" ? productDraft.id : "", price, oldPrice, disponivel: productDraft.disponivel, bundleItems: productDraft.bundleItems }, products);
+    const before = productMode === "edit" ? products.find((item) => item.id === productDraft.id) : undefined;
+    const offerChanged = !before || before.price !== price || before.disponivel === false || JSON.stringify((before.bundleItems ?? []).map((i) => [i.productId, i.quantity, i.note ?? ""])) !== JSON.stringify(productDraft.bundleItems.map((i) => [i.productId, i.quantity, i.note ?? ""]));
+    if (offer.equivalents.length && offerChanged && !(await confirmOffer({ title: "Oferta repetida no cardápio", message: `${offer.equivalents.map((o) => o.name).join(", ")} tem a mesma composição. O cliente vai ver as duas.`, confirmLabel: "Salvar mesmo assim" }))) { setProductStep("venda"); return; }
+
     const usedIds = new Set(products.map((product) => product.id));
     const id = productMode === "edit" ? productDraft.id : nextId(productDraft.name, usedIds);
 
@@ -1048,6 +1057,7 @@ export function CatalogAdmin() {
               <label>Preço especial<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" disabled={!productDraft.upsellProductId} value={productDraft.upsellUnitPrice} aria-label="Preço especial do upsell" onChange={(e)=>setProductDraft({...productDraft,upsellUnitPrice:moneyTyping(e.target.value)})} onBlur={(e)=>setProductDraft({...productDraft,upsellUnitPrice:moneyDraft(e.target.value)})} placeholder="0,00" /></div></label>
             </div><p className={styles.promoHint}>O preço especial nunca é calculado dividindo o combo e é conferido de novo ao fechar o pedido.</p>
           </div>}
+          <div className={styles.full} data-editor-step="venda"><OfferConference check={checkOffer({ name: productDraft.name, detailsItems: productDraft.detailsItems.split("\n").map((x) => x.trim()).filter(Boolean), id: productMode === "edit" ? productDraft.id : "", price: parseMoneyInput(productDraft.price), oldPrice: productDraft.oldPrice.trim() ? parseMoneyInput(productDraft.oldPrice) : null, disponivel: productDraft.disponivel, bundleItems: productDraft.bundleItems }, products)} /></div>
           <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="venda">
             <div className={styles.commercialHead}><div><span>PREÇO & PROMOÇÃO</span><strong>Venda do produto</strong></div>{promoMetrics(productDraft.price, productDraft.oldPrice) ? <b>OFERTA ATIVA</b> : <small>Preço anterior é opcional</small>}</div>
             <div className={styles.priceFields}>

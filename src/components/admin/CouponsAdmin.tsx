@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
 import { MoreVertical, Pencil, Pause, Play, Plus, RefreshCw, Save, Search, Trash2, X, TicketPercent } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { normalizeCoupon, type CouponDiscountType, type StoreCoupon } from "@/lib/coupons";
@@ -11,6 +11,8 @@ import { useAdminConfirm, useAdminFeedback } from "@/components/admin/ui/AdminEx
 import { AdminLoadingState } from "@/components/admin/ui/AdminState";
 import styles from "./CouponsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
+import { WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
+import { AUDIENCE_LABEL, normalizeWelcome, todayInBrazil, type WelcomeCampaign } from "@/lib/welcomeCampaign";
 
 type Editor = {
   originalCode: string;
@@ -67,7 +69,22 @@ function couponState(item: StoreCoupon, now: number): Exclude<CouponFilter,"all"
 function couponSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g," ");
 }
+/** Onde o cupom de boas-vindas aparece: lê a faixa configurada em Canais oficiais (mesma autoridade). */
+function welcomeVisibility(campaign: WelcomeCampaign, today = todayInBrazil()): string {
+  const off = !campaign.enabled || (campaign.startsOn && today < campaign.startsOn) || (campaign.endsOn && today > campaign.endsOn);
+  return off ? "Faixa de boas-vindas desligada ou fora da vigência: ative em Canais oficiais para o cliente descobrir o cupom."
+    : `Anunciado na faixa de boas-vindas · ${AUDIENCE_LABEL[campaign.audience].toLowerCase()}.`;
+}
+
 export function CouponsAdmin() {
+  const [welcome, setWelcome] = useState<WelcomeCampaign | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getDoc(doc(db, "settings", "officialChannels"))
+      .then((snapshot) => { if (alive) setWelcome(normalizeWelcome(snapshot.data()?.welcome)); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const [coupons, setCoupons] = useState<StoreCoupon[]>([]);
   const [editor, setEditor] = useState<Editor>(emptyEditor);
   const [search, setSearch] = useState("");
@@ -593,6 +610,7 @@ export function CouponsAdmin() {
                               <span>{coupon.expiresAt ? `Até ${coupon.expiresAt.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" })}` : "Sem validade"}</span>
                             </p>
                             {coupon.description ? <small className={styles.couponDesc}>{coupon.description}</small> : null}
+                            {coupon.code === WELCOME_COUPON_CODE && currentState === "active" && welcome ? <small className={styles.couponDesc} data-testid="coupon-visibility">{welcomeVisibility(welcome)}</small> : null}
                           </div>
                           <b className={styles.couponValue}>
                             {coupon.type === "percent" ? `${coupon.value}%` : adminMoneyBRL(coupon.value)}

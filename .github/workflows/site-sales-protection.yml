@@ -324,5 +324,7 @@ jobs:
         run: node scripts/test-site-canais-origem.cjs
       - name: HML - conta de teste no Admin isolada da producao (protecao permanente)
         run: node scripts/test-hml-admin-teste.cjs
+      - name: Admin - conferencia de oferta antes de salvar (protecao permanente)
+        run: node scripts/test-site-conferencia-oferta.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
