@@ -7,6 +7,7 @@ const entry=`
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
 import {CheckoutNoticeChannels} from "./src/components/ui/CheckoutNoticeChannels";
 import {DflButton} from "./src/components/ui/DflButton";
+import {CHECKOUT_PAYMENT_LABELS} from "./src/lib/checkoutPaymentMethods";
 import styles from "./src/components/ui/CheckoutModal.module.css";import {MessageCircle,Check} from "lucide-react";
 const user={uid:"synthetic",email:"synthetic@example.invalid",emailVerified:true,getIdToken:async()=>"synthetic"};
 function Fixture(){const [receiveOrderEmail,setReceiveOrderEmail]=useState(false),[,setEmailChoiceExplicit]=useState(false),[deviceNoticeActive,setDeviceNoticeActive]=useState(false),[method]=useState("pix"),[receiveWhatsappUpdates,setReceiveWhatsappUpdates]=useState(true),[isPickup,setPickup]=useState(true),[signed,setSigned]=useState(true),[isOnline,setOnline]=useState(true),[loading,setLoading]=useState(false);globalThis.setPickup=setPickup;globalThis.setSigned=setSigned;globalThis.setOnline=setOnline;globalThis.setLoading=setLoading;const currentUser=signed?user:null,emailEligible=Boolean(currentUser?.emailVerified&&currentUser.email),selectedNoticeLabels=[...(receiveWhatsappUpdates?["WhatsApp"]:[]),...(emailEligible&&receiveOrderEmail?["E-mail"]:[]),...(deviceNoticeActive?["Notificações do aparelho"]:[])],orderOutcomeUncertain=false,total=41.99,money=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}),finishOrder=choice=>globalThis.confirmations.push(choice);

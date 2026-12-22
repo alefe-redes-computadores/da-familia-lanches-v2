@@ -269,6 +269,10 @@ jobs:
         run: node scripts/test-site-r55-compra-facil.cjs
       - name: Sacola, menu e checkout — contrato de itens, consentimento e idempotência (proteção permanente)
         run: node scripts/test-site-r77p2-cart-menu-checkout.cjs
+      - name: Laboratório operacional — cenários da loja determinísticos e só em emulador (proteção permanente)
+        run: node scripts/test-site-laboratorio-operacional.cjs
+      - name: Convergência do checkout com a engenharia GPT e Design DNA do checkout (proteção permanente)
+        run: node scripts/test-site-checkout-convergencia.cjs
       - name: Bão — identidade única, menu compacto e personalização do item (proteção permanente)
         run: node scripts/test-site-bao-identidade.cjs
       - name: Catálogo — servidor, lote só nos campos pertinentes, confirmações explícitas e restauração segura (proteção permanente)

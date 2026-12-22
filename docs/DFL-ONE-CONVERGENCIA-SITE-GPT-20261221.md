@@ -171,3 +171,25 @@ Não incorporado (aguarda decisão/HOLD): contratos de pedido/pagamento, cerca d
 **Admin, ingredientes e retiradas.** Lista plana (sem caixa por linha), caixas de marcação próprias, busca de lanche quando há mais de 6, situação por lanche em linguagem simples (lista confirmada ou aguardando; retiradas configuradas, sem retirada ou não configuradas) e texto de apoio curto.
 
 **Testes legados.** Pins que fixavam o desenho antigo foram atualizados com a mesma finalidade funcional (`test-cx-first-impression`, `test-campaign-banner-reserve`, `test-customer-experience-browser`, `test-site-r10-assist`, `test-site-catalogo-completude`).
+
+## Convergência controlada da jornada de checkout e laboratório operacional (22/12/2026)
+
+**Método.** Comparei a branch GPT (`engineering/one-absolute-intelligence-gold`, `33cc1a5`) com a base comum (`e480dae`): 98 arquivos alterados; filtrei os que tocam carrinho, checkout, pedido, pagamento, entrega, cupom, fidelidade, rastreio e integração. Cada arquivo foi comparado com o estado atual da linha do Site (`IGUAL` = já integrado). Nenhum merge integral; só incorporação seletiva de trechos.
+
+| Item da jornada | Situação | Detalhe |
+|---|---|---|
+| Benefício de entrega (`one/deliveryBenefit`, "falta p/ frete grátis"), contexto comercial, recomendações, `smartCart`, `cartCatalogReconciliation`, lista de pagamentos (`checkoutPaymentMethods`), conhecimento de catálogo | **Já integrado** | Arquivos idênticos ao da GPT; o checkout já usava `projectDeliveryBenefit`. |
+| Recuperação segura do carrinho após pedido confirmado (`clearRecoveredCheckoutCart` + contrato `one-checkout-recovery`) | **Incorporado nesta rodada** | Só consome o carrinho do mesmo recibo, mesma sessão e mesmo instantâneo; o teste da GPT entrou no CI isolado. |
+| Lista única de formas de pagamento no checkout; recarregar catálogo público quando o preço/cardápio mudou | **Incorporado nesta rodada** | Sem novo meio de pagamento (mesmos 3); sem regra comercial nova. |
+| Revisão comercial de pedido pelo Admin (`admin/orders/revise`, `commercialRevisionFence`, `revisionCatalog`), recibos (`receiptIntegrity`), eventos/outbox/relay, `pixConfirmation`, projeção financeira, `trackingPositionRevision`, `orderCatalogAuthority` | **Exclusivo da GPT — isolado** | Contratos críticos de pedido/pagamento/integração. Continuam fora até a convergência controlada com o Entregas (mudam persistência e eventos). |
+| Rastreio no navegador (`test-one-tracking-browser`), `ActiveOrderBanner`/`OrdersModal`/`deliveryTracking` alterados | **Parcial / sobreposição** | Dependem do contrato de posição do Entregas; a interface do Site já foi modernizada por outra linha; avaliar junto com o Entregas. |
+| Cupom: concorrência e autoridade única | **Sobreposição** | Implementado no Site e testado no laboratório de cupons; a cerca de revisão da GPT fica para a convergência controlada. |
+| Fidelidade, regras de cancelamento/primeira compra, BEMVINDO10, Natal | **Depende do dono** | Decisões comerciais; nada foi ativado. |
+
+**Checkout — modernização.** "Agendar para mais tarde" deixou de ser caixa amarela e virou link discreto (só aparece com a loja aberta); "Precisa de ajuda?" virou linha discreta sem caixa; os avisos do pedido viraram lista plana (sem caixa dentro de caixa); a ajuda do bairro não se repete; aviso de manutenção aparece uma vez só. Teste novo: `test-site-checkout-convergencia.cjs`. O teste de navegador dos avisos (`test-dfl-checkout-notices-browser`) foi atualizado porque a montagem do trecho passou a depender da lista única de pagamentos (importação do rótulo); a verificação funcional (3 avisos, 44 px, sem estouro de 320 a 768) permaneceu.
+
+**Laboratório operacional independente do horário.** `tools/operational-lab/` (ver `LEIA-ME.md`): `scenarios.cjs` (8 cenários determinísticos relativos a um "agora" fixo: aberta/fechada regular, exceção aberta/fechada, aberta/fechada manual, manutenção, somente retirada), `seed-scenario.cjs` (grava `settings/loja` **só no emulador**; recusa qualquer outro destino) e `jornada.cjs` (compra do visitante até o PIX fictício, ou o bloqueio esperado). A regra de horário continua sendo a única autoridade (`evaluateStoreStatus`); a validação do servidor em `/api/orders` não foi tocada; nenhum código de produção referencia o laboratório. Teste de proteção: `test-site-laboratorio-operacional.cjs`.
+
+**Evidência (nível emulador, não é homologação real).** Jornada de visitante com retirada e PIX fictício concluída em `aberta-regular`, `aberta-manual`, `excecao-aberta` e `somente-retirada` (tela "Pedido recebido"); `fechada-regular`, `excecao-fechada` e `fechada-manual` levam ao agendamento (sem botão de confirmar imediato); `manutencao` bloqueia na sacola com um único aviso.
+
+**Resíduos honestos.** Entrega com taxa por bairro, cupom, cartão/dinheiro, cliente logado, fidelidade e rastreio ainda não têm jornada automatizada no laboratório; não houve login real no Admin; os contratos críticos da GPT seguem isolados; 10 testes antigos fora do CI (r14, r27, r30, r34, r35, r36, r37, r235, r250, v88-r3) já falhavam antes desta rodada e continuam na varredura pendente.

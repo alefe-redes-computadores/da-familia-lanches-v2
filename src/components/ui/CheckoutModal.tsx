@@ -1,4 +1,6 @@
 "use client";
+import { CHECKOUT_PAYMENT_METHODS,CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
+import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
 import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
@@ -40,7 +42,7 @@ import styles from "./CheckoutModal.module.css";
 import { canOfferManualOrderFallback } from "@/lib/checkoutFallbackSafety";
 import { orderOutcomeNeedsReview } from "@/lib/orderOutcomeRecovery";
 import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
-import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt} from "@/lib/checkoutAttemptFence";
+import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt,clearRecoveredCheckoutCart} from "@/lib/checkoutAttemptFence";
 import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
@@ -55,7 +57,7 @@ import {
   type CheckoutDraft,
 } from "@/lib/checkoutDraft";
 
-type PaymentMethod = "pix" | "cartao" | "dinheiro";
+type PaymentMethod = CheckoutPaymentMethod;
 type DeliveryMode = "delivery" | "pickup";
 
 import { getDefaultDeliveryFee, SAFE_DEFAULT_DELIVERY_FEE, type DeliveryRate } from "@/lib/deliveryRates";
@@ -900,6 +902,11 @@ function CheckoutScoped() {
 
   useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
+  const readableCartSnapshot=()=>{
+    const cart=useCartStore.getState().items;
+    if(!inspectLegacyCartForUnitDraft(cart).safe)return null;
+    return JSON.stringify(cart.map(item=>({id:item.cartId,quantity:item.quantity,price:item.price,addons:item.selectedAddons,observation:item.observation})));
+  };
   const recoverAttempt=async(selectedKey?:string)=>{
     if(submittingRef.current||!scopeMatches())return;
     const key=selectedKey||orderAttemptRef.current||existingCheckoutFence(orderAttemptStorageKey)?.key;
@@ -913,9 +920,13 @@ function CheckoutScoped() {
       if(!currentUser){
         if(!result.receipt||!rememberGuestOrder({...result.receipt,id:result.orderId,trackingKey:key})){setErrorMessage("Pedido #"+result.orderId.slice(-8).toUpperCase()+" confirmado. Não foi possível salvar o comprovante neste aparelho. Guarde a referência; sua tentativa foi preservada.");return;}
       }
+      // Só consumir um carrinho se o recibo pertence ao mesmo snapshot e sessão.
+      const recoveredCartCleared=await clearRecoveredCheckoutCart(orderAttemptStorageKey,key,readableCartSnapshot,scopeMatches,clearCart);
+      if(!scopeMatches())return;
+      if(recoveredCartCleared)clearCheckoutDraft(currentUser?.uid??null);
       if(orderAttemptRef.current===key){clearOrderAttempt();}else{releaseCheckoutFence(orderAttemptStorageKey,key);setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));}
-      // A consulta de uma compra anterior não apaga o rascunho da compra atual.
-      setOrderOutcomeUncertain(false);setErrorMessage("");
+      // Uma compra anterior de outro snapshot mantém carrinho e rascunho atuais.
+      setOrderOutcomeUncertain(listCheckoutFences(orderAttemptStorageKey).length>0);setErrorMessage("");
       openModal("orders",{orderId:result.orderId,tab:"active"});
     }finally{submittingRef.current=false;setLoading(false)}
   };
@@ -1235,14 +1246,15 @@ function CheckoutScoped() {
           setOrderOutcomeUncertain(false);
           setFallbackWhatsAppUrl("");
           setErrorMessage("");
-          try { clearOrderAttempt(); clearCheckoutDraft(currentUser?.uid ?? null); } catch {}
+          const recoveredCartCleared=clearConfirmedCart();
+          try { clearOrderAttempt(); if(recoveredCartCleared)clearCheckoutDraft(currentUser?.uid ?? null); } catch {}
           openModal("order-success", {
             orderId: resolved.orderId,
             isScheduled: Boolean(resolved.receipt?.scheduledFor),
             deliveryMode: resolved.receipt?.deliveryMode,
             total: resolved.receipt?.total,
             whatsappUrl: "",
-            cartPreserved: true,
+            cartPreserved: !recoveredCartCleared,
           });
           return;
         }
@@ -1313,6 +1325,7 @@ function CheckoutScoped() {
         setErrorMessage("Revise o cupom ou benefício antes de confirmar. Seu carrinho foi preservado.");
       } else if (["PRICE_CHANGED", "DELIVERY_CHANGED", "PRODUCT_UNAVAILABLE", "ADDON_UNAVAILABLE", "ADDON_SELECTION_INVALID", "ADDON_POLICY_INVALID", "ADDON_GROUP_INVALID", "ADDON_GROUP_SELECTION_INVALID", "UPSELL_CHANGED", "UPSELL_INVALID"].includes(code)) {
         setErrorMessage("O cardápio ou a taxa mudou. Feche o checkout, confira o carrinho atualizado e tente novamente.");
+        void reloadPublicCatalog();
       } else if (code === "ADDRESS_INVALID") {
         setStep(1);
         setAddressEditorOpen(true);
@@ -1377,7 +1390,7 @@ function CheckoutScoped() {
               <button type="button" data-active={deliveryMode === "pickup"} onClick={() => setDeliveryMode("pickup")}><b>Retirada</b><small>Buscar no balcão</small></button>
             </div>
             {/* DFL R293: acesso ao agendamento visivel antes de preencher o endereco. */}
-            {!maintenance&&!shopClosed&&<button type="button" className={styles.cepToggle} onClick={() => {
+            {!maintenance&&!shopClosed&&<button type="button" className={styles.cepToggle} data-quiet="true" onClick={() => {
               if (!shopClosed) setWantsSchedule(true);
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
@@ -1619,7 +1632,7 @@ function CheckoutScoped() {
             <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage || manualReviewNeeded) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || (manualReviewNeeded?"O pedido ou a conta mudou. Valide o cupom novamente.":couponMessage)}</span>}{manualReviewNeeded&&<DflButton variant="secondary" surface="light" onClick={()=>{changeCouponCode("");setAppliedCouponCode("");setAppliedRewardId("");setDiscount(0);setManualEvidence(null);setCouponMessage("");}}>Remover cupom</DflButton>}{linked.error&&<DflButton variant="secondary" surface="light" onClick={linked.retry}>Atualizar benefício</DflButton>}{linked.code && <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</DflButton>}</section>
             </details>
             <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
-            <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{(["pix", "cartao", "dinheiro"] as PaymentMethod[]).map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>
+            <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{CHECKOUT_PAYMENT_METHODS.map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>
             {method === "pix" && <div className={styles.pixCard}><div><strong>Pagamento via PIX</strong><span>Primeiro registraremos o pedido. Na tela seguinte você poderá copiar a chave, conferir o valor e enviar o comprovante.</span></div></div>}
             {method === "dinheiro" && <label className={styles.label}>Troco para quanto? <span>(opcional)</span><input className={styles.input} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></label>}
             <label className={styles.label}>Observação do pedido <span>(opcional)</span><textarea className={`${styles.input} ${styles.orderObservation}`} placeholder="Ex.: tocar o interfone, retirar ingrediente de todos os itens…" value={orderObservation} onChange={(event) => setOrderObservation(event.target.value.slice(0, 300))} maxLength={300}/><small className={styles.counter}>{orderObservation.length}/300</small></label>
@@ -1650,7 +1663,7 @@ function CheckoutScoped() {
               </CheckoutNoticeChannels>
               <div className={styles.r35NoticeSummary} role="status" aria-live="polite" data-testid="checkout-summary">
                 <div><span>Total do pedido</span><b>{money(total)}</b></div>
-                <div><span>Pagamento</span><b>{method === "pix" ? "Pix" : method === "cartao" ? "Cartão" : "Dinheiro"}</b></div>
+                <div><span>Pagamento</span><b>{CHECKOUT_PAYMENT_LABELS[method]}</b></div>
                 <div><span>Avisos selecionados</span><b>{selectedNoticeLabels.length ? selectedNoticeLabels.join(", ") : "Nenhum"}</b></div>
               </div>
               <div className={styles.r35NotificationActions}>

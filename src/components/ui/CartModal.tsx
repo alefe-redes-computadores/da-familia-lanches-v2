@@ -186,7 +186,7 @@ export function CartModal() {
         <CartToast placement="cart"/>
         {shopStatus.mode==="platforms_pickup_only"&&<PlatformPickupNotice compact/>}
         {shopStatus.confirmed!==false&&!shopStatus.isOpen&&shopStatus.mode==="auto"&&<div className={styles.catalogNotice} role="status">Pedidos imediatos fechados agora. Você pode consultar horários de agendamento ao continuar.</div>}
-        {shopStatus.mode==="test_open"&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Seu carrinho está salvo.</div>}
+        {shopStatus.mode==="test_open"&&!catalogNotice&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Seu carrinho está salvo.</div>}
         {!comboDraftSafety.safe && <DflNotice tone="warning">Personalização individual de combo ainda não habilitada para compras. Seus outros itens foram preservados; remova apenas o item experimental para continuar.</DflNotice>}
         {catalogNotice && <div className={styles.catalogNotice} role="status"><span>{catalogNotice}</span><DflButton variant="icon" surface="light" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}><X size={18} aria-hidden="true"/></DflButton></div>}
         {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status"><span>{catalogRefreshing?"Atualizando cardápio…":"Não conseguimos conferir o cardápio atualizado agora."} Seu carrinho foi mantido intacto; preços e disponibilidade serão conferidos ao finalizar.</span><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={()=>void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}

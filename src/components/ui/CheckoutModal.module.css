@@ -1004,3 +1004,13 @@
 
 /* Design DNA: sem caixa dentro de caixa — a introdução do endereço é texto simples dentro do cartão do endereço. */
 .addressForm .newAddressIntro{background:none;border:0;box-shadow:none;padding:0 0 4px;border-radius:0}
+
+/* ONE: ações secundárias do checkout viram links discretos; a ação principal é a única destacada. */
+.cepToggle[data-quiet="true"]{justify-self:start;width:auto;min-height:44px;padding:0 4px;border:0;background:transparent;box-shadow:none;color:#7a5800;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* ONE: avisos do pedido em lista plana (sem caixa dentro de caixa); o resumo é só texto e a ação principal é a única destacada. */
+.r35NotificationChoice{padding:4px 0 0;border:0;border-radius:0;background:transparent;gap:0}
+.r35NotificationIntro>span{display:none}.r35NotificationIntro>strong{font-size:16px}.r35NotificationIntro{margin-bottom:6px}
+.r35NotificationChoice .r39NotificationSwitch,.r35NotificationChoice .checkoutPushChannel{border:0;border-bottom:1px solid #ece4d3;border-radius:0;background:transparent;min-height:60px;padding:8px 2px}
+.r35NotificationChoice .r39NotificationSwitch[aria-checked="true"]{border-color:#ece4d3;background:transparent}
+.r35NoticeSummary{margin-top:10px;padding:10px 2px 0;border:0;border-radius:0;background:transparent}

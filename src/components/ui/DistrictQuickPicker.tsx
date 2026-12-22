@@ -39,7 +39,6 @@ export function DistrictQuickPicker({ query, configured, onSelect, onOpen }: {
   const titleCase = (name: string) => name.toLocaleLowerCase("pt-BR").replace(/(^|[\s-])([\p{L}])/gu, (_all, before: string, letter: string) => before + letter.toLocaleUpperCase("pt-BR"));
   return (
     <section className={styles.picker} data-source={catalog.source} aria-label="Escolher bairro da entrega">
-      {!typed && <p className={styles.searchHelp}>Digite qualquer parte do nome: Jardim, América, São José, Nossa Senhora…</p>}
       {/* DFL-R44-DISTRICT-CLARITY: evidencia quando o texto bate com bairro configurado. */}
       {selectedInConfigured && query.trim().length > 1 && <DflNotice tone="success">Bairro encontrado na lista da loja. O frete será confirmado no checkout.</DflNotice>}
       {selectedFromReference && !selectedInConfigured && !expanded && <p className={styles.referenceSelected} role="status">Nome completo reconhecido na lista da cidade. A entrega e a taxa ainda serão verificadas.</p>}

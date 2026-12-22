@@ -97,8 +97,12 @@ ok(
   !recoveryGuard.includes('canOfferManualOrderFallback(') &&
   checkout.slice(successCalls[2], successCalls[3]).includes('resolved.outcome === "found"') &&
   checkout.slice(successCalls[2], successCalls[3]).includes('setFallbackWhatsAppUrl("")') &&
-  !checkout.slice(successCalls[2], successCalls[3]).includes('clearConfirmedCart()') &&
-  checkout.slice(successCalls[3], checkout.indexOf('return;', successCalls[3])+7).includes('cartPreserved: true'),
+  // Convergência GPT (22/12/2026): a recuperação pode consumir o carrinho SOMENTE pelo mesmo caminho seguro
+  // (clearConfirmedCart compara o instantâneo enviado com o carrinho atual e recusa combos experimentais);
+  // a tela de sucesso informa a verdade sobre o carrinho em vez de sempre dizer "preservado".
+  checkout.slice(successCalls[2], successCalls[3]).includes('const recoveredCartCleared=clearConfirmedCart()') &&
+  checkout.includes('if (submittedCart !== currentCart) return false;') &&
+  checkout.slice(successCalls[3], checkout.indexOf('return;', successCalls[3])+7).includes('cartPreserved: !recoveredCartCleared'),
   "convidado e cliente Google devem limpar somente após pedido criado",
 );
 
