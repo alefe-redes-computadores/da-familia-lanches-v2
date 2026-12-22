@@ -342,106 +342,6 @@
 .mobileTopbar { display: none; }
 
 /* Overview */
-.overviewGrid {
-  display: grid;
-  grid-template-columns: 1.15fr repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.metricCard {
-  position: relative;
-  min-width: 0;
-  min-height: 142px;
-  padding: 16px 15px 13px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  border: 1px solid rgba(148,163,184,.10);
-  border-radius: 14px;
-  background: linear-gradient(155deg,#10161b,#0b1014);
-  color: #eef2f5;
-  text-align: left;
-  overflow: hidden;
-}
-
-.metricCard::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(120deg, rgba(255,255,255,.025), transparent 35%);
-}
-
-.metricLead {
-  border-color: rgba(255,201,40,.34);
-  background:
-    radial-gradient(circle at 20% 5%, rgba(255,201,40,.18), transparent 43%),
-    linear-gradient(150deg,#25200e,#12140f 65%);
-  box-shadow: inset 0 0 0 1px rgba(255,201,40,.04);
-}
-
-.metricIcon {
-  position: absolute;
-  left: 15px;
-  top: 14px;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: #171d23;
-  color: #98a3ae;
-}
-
-.metricLead .metricIcon {
-  background: rgba(255,201,40,.16);
-  color: #ffd448;
-}
-
-.metricIcon svg { width: 18px; height: 18px; }
-
-.metricCard > b {
-  position: relative;
-  z-index: 1;
-  margin-bottom: 5px;
-  font-size: 28px;
-  line-height: .9;
-  letter-spacing: -.05em;
-  font-variant-numeric: tabular-nums;
-}
-
-.metricCard > strong {
-  position: relative;
-  z-index: 1;
-  color: #cdd4da;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.metricCard > small {
-  position: relative;
-  z-index: 1;
-  margin-top: 5px;
-  color: #626e79;
-  font-size: 7px;
-}
-
-.metricCard > small[data-attention=true] {
-  color: #ff6b73;
-}
-
-.metricCard > small[data-attention=true]::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  display: inline-block;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: #ff5f68;
-  vertical-align: 1px;
-}
 
 /* Operation tabs/search */
 .operationBar {
@@ -560,23 +460,7 @@
 }
 
 /* Management */
-.managementHub {
-  margin: 0 0 13px;
-  padding: 10px;
-  border: 1px solid rgba(148,163,184,.10);
-  border-radius: 14px;
-  background: linear-gradient(180deg,#0e1318,#0a0f13);
-}
 
-.managementHubHead {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 1px 2px 8px;
-}
-
-.managementHubHead span,
 .sectionHeading > div > span,
 .queueHead span {
   display: block;
@@ -584,56 +468,6 @@
   font-size: 7px;
   font-weight: 950;
   letter-spacing: .17em;
-}
-
-.managementHubHead strong {
-  display: block;
-  margin-top: 3px;
-  font-size: 11px;
-}
-
-.managementHubHead small {
-  color: #626d77;
-  font-size: 8px;
-}
-
-.managementNav {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.managementNav button {
-  min-width: 0;
-  min-height: 38px;
-  padding: 6px 8px;
-  border: 1px solid rgba(148,163,184,.10);
-  border-radius: 9px;
-  background: #0c1115;
-  color: #7f8994;
-  text-align: left;
-  font-size: 8px;
-  font-weight: 800;
-}
-
-.managementNav button span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.managementNav button small {
-  display: block;
-  margin-top: 2px;
-  color: #59636d;
-  font-size: 6.5px;
-}
-
-.managementNav button[data-active=true] {
-  border-color: rgba(255,201,40,.27) !important;
-  background: rgba(255,201,40,.09) !important;
-  color: #f5d261 !important;
 }
 
 /* Queue */
@@ -846,78 +680,6 @@
 }
 
 /* Feedback */
-.toast {
-  position: fixed;
-  z-index: 130;
-  top: max(18px, env(safe-area-inset-top));
-  right: max(18px, env(safe-area-inset-right));
-  width: min(360px, calc(100vw - 28px));
-  padding: 11px 11px;
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 28px;
-  align-items: center;
-  gap: 9px;
-  border: 1px solid rgba(54,216,135,.40);
-  border-radius: 13px;
-  background: linear-gradient(140deg, rgba(13,57,39,.98), rgba(7,22,17,.98));
-  box-shadow: 0 18px 60px rgba(0,0,0,.45);
-  animation: toastIn .18s ease-out;
-}
-
-.toast > i {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #36d887;
-  box-shadow: 0 0 0 5px rgba(54,216,135,.10);
-}
-
-.toast > i::after {
-  content: "✓";
-  color: #062416;
-  font-size: 14px;
-  font-weight: 1000;
-}
-
-.toast > div { min-width: 0; }
-.toast strong { display: block; color: #effff7; font-size: 10px; }
-.toast span {
-  display: block;
-  margin-top: 3px;
-  overflow: hidden;
-  color: #9bb9aa;
-  font-size: 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toast button {
-  width: 28px;
-  height: 28px;
-  min-height: 28px !important;
-  border: 0;
-  border-radius: 8px;
-  background: rgba(255,255,255,.05);
-  color: #9fb4aa;
-  font-size: 16px;
-}
-
-.toast[data-tone=error] {
-  border-color: rgba(255,95,104,.42);
-  background: linear-gradient(140deg, rgba(70,20,26,.98), rgba(28,10,13,.98));
-}
-
-.toast[data-tone=error] > i {
-  background: #ff5f68;
-  box-shadow: 0 0 0 5px rgba(255,95,104,.10);
-}
-
-.toast[data-tone=error] > i::after {
-  content: "!";
-  color: #30070a;
-}
 
 .alarm {
   position: sticky;
@@ -950,9 +712,6 @@
 @media (max-width: 1180px) and (min-width: 821px) {
   .page { grid-template-columns: 184px minmax(0,1fr); }
   .workspace { padding-inline: 15px; }
-  .overviewGrid { grid-template-columns: repeat(5, minmax(0,1fr)); }
-  .metricCard { min-height: 126px; padding-inline: 12px; }
-  .metricCard > strong { font-size: 8px; }
   .orderWorkspace { grid-template-columns: minmax(0,1fr) 360px; }
   .orderWorkspace:not([data-inspector-open=true]) .grid { grid-template-columns: 1fr; }
   .operationBar { grid-template-columns: minmax(0,1fr) 300px; }
@@ -1051,77 +810,8 @@
   .mobileStore[data-tone=maintenance] { border-color: rgba(255,201,40,.28); background: rgba(255,201,40,.06); }
   .mobileStore[data-tone=maintenance] > i { background: #ffc928; box-shadow: 0 0 0 4px rgba(255,201,40,.08); }
 
-  .overviewGrid {
-    grid-template-columns: repeat(5, minmax(0,1fr));
-    gap: 5px;
-    margin-bottom: 7px;
-  }
-
-  .metricCard {
-    min-width: 0;
-    min-height: 50px;
-    padding: 7px 3px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    text-align: center;
-  }
-
-  .metricLead {
-    grid-column: 1 / -1;
-    min-height: 58px;
-    padding: 8px 10px 8px 47px;
-    align-items: flex-start;
-    text-align: left;
-  }
-
   .metricCard:not(.metricLead) .metricIcon {
     display: none;
-  }
-
-  .metricIcon {
-    left: 9px;
-    top: 50%;
-    width: 27px;
-    height: 27px;
-    border-radius: 8px;
-    transform: translateY(-50%);
-  }
-
-  .metricLead .metricIcon {
-    left: 10px;
-    width: 28px;
-    height: 28px;
-  }
-
-  .metricIcon svg { width: 15px; height: 15px; }
-
-  .metricCard > b {
-    margin-bottom: 3px;
-    font-size: 18px;
-  }
-
-  .metricLead > b {
-    font-size: 20px;
-  }
-
-  .metricCard > strong {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 7px;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .metricCard > small {
-    display: none;
-  }
-
-  .metricLead > small {
-    display: block;
-    margin-top: 2px;
-    font-size: 6px;
   }
 
   .operationBar {
@@ -1167,27 +857,6 @@
   .desktopSearch {
     display: none;
   }
-
-  .managementHub {
-    margin-top: -2px;
-    padding: 9px;
-  }
-
-  .managementHubHead small { display: none; }
-
-  .managementNav {
-    grid-template-columns: repeat(4, minmax(0,1fr));
-    gap: 4px;
-  }
-
-  .managementNav button {
-    min-height: 34px;
-    padding: 5px 6px;
-    font-size: 7.5px;
-    text-align: center;
-  }
-
-  .managementNav button small { font-size: 6px; }
 
   .queueHead {
     margin: 8px 2px 7px;
@@ -1335,12 +1004,6 @@
     text-align: left;
   }
 
-  .toast {
-    top: max(10px, env(safe-area-inset-top));
-    right: 10px;
-    width: calc(100vw - 20px);
-  }
-
   .empty {
     min-height: 96px;
     padding: 14px;
@@ -1349,8 +1012,6 @@
 
 @media (max-width: 430px) {
   .mobileBrand strong { font-size: 16px; }
-  .metricCard > small { display: none; }
-  .metricLead > small { display: block; }
   .primaryNav button svg { display: none; }
   .primaryNav button { gap: 3px; font-size: 7.6px; }
 }
@@ -1431,25 +1092,6 @@
   background: #fff;
 }
 
-.toast[data-tone="progress"] {
-  border-color: rgba(96,165,250,.42);
-  background: linear-gradient(140deg,rgba(18,48,82,.98),rgba(8,21,38,.98));
-}
-.toast[data-tone="progress"] > i {
-  background: transparent;
-  border: 3px solid rgba(122,184,255,.24);
-  border-top-color: #74b7ff;
-  box-shadow: none;
-  animation: adminToastSpin .72s linear infinite;
-}
-.toast[data-tone="progress"] > i::after { content: ""; }
-.toast[data-tone="info"] {
-  border-color: rgba(96,165,250,.34);
-  background: linear-gradient(140deg,rgba(20,46,76,.98),rgba(9,22,38,.98));
-}
-.toast[data-tone="info"] > i { background: #60a5fa; box-shadow: 0 0 0 5px rgba(96,165,250,.10); }
-.toast[data-tone="info"] > i::after { content: "i"; color: #071b34; }
-
 .sheetBackdrop:disabled { cursor: wait; }
 .inspectorHead button:disabled { opacity: .45; cursor: wait; }
 
@@ -1480,13 +1122,8 @@
   .mobileTopbar { height: 62px; }
   .mobileBrandMark { width: 44px; height: 44px; flex-basis: 44px; }
   .mobileBrand strong { font-size: 18px; letter-spacing: -.03em; }
-  .metricCard { min-height: 58px; }
-  .metricLead { min-height: 68px; }
-  .metricCard > strong { font-size: 8.5px; }
-  .metricLead > small { font-size: 7.5px; }
   .primaryNav button { height: 44px; font-size: 9px; }
   .primaryNav button b { min-width: 18px; height: 18px; font-size: 7px; }
-  .managementNav button { min-height: 40px; font-size: 8px; }
   .filters button { height: 40px; font-size: 8.5px; }
   .searchTrigger { width: 42px; height: 40px; min-height: 40px!important; }
   .queueTools { grid-template-columns: 42px minmax(0,1fr); }
@@ -1494,7 +1131,6 @@
   .orderInspector { max-height: 91dvh; padding: 11px 11px max(18px,env(safe-area-inset-bottom)); }
   .inspectorHead { position: sticky; top: -11px; z-index: 8; margin: 0 -2px; padding: 10px 4px 11px; background: rgba(13,19,24,.94); backdrop-filter: blur(16px); }
   .inspectorHead strong { font-size: 13px; }
-  .toast span { white-space: normal; line-height: 1.35; }
 }
 
 @media (max-width: 430px) {
@@ -1505,81 +1141,15 @@
 @keyframes adminToastSpin { to { transform: rotate(360deg); } }
 @keyframes inspectorIn { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .toast[data-tone="progress"] > i,
   .orderInspector { animation: none; }
 }
 
 
 /* V24 — Operational Experience */
-.operationHero {
-  min-height: 92px;
-  margin-bottom: 12px;
-  padding: 15px 17px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  border: 1px solid rgba(148,163,184,.11);
-  border-radius: 17px;
-  background:
-    radial-gradient(circle at 8% 0%, rgba(255,201,40,.08), transparent 36%),
-    linear-gradient(145deg,#10161b,#0a0f13);
-  box-shadow: inset 0 1px rgba(255,255,255,.025);
-}
-.operationHero[data-tone=open] { border-color: rgba(54,216,135,.20); }
-.operationHero[data-tone=closed] { border-color: rgba(255,95,104,.15); }
-.operationEyebrow {
-  display:block; color:#6d7883; font-size:12px; font-weight:950; letter-spacing:.17em;
-}
-.operationHeroTitle { display:flex; align-items:center; gap:8px; margin-top:5px; }
-.operationHeroTitle strong { font-size:21px; letter-spacing:-.035em; }
-.operationHeroTitle i { width:5px; height:5px; border-radius:50%; background:#59636d; }
-.operationHero[data-tone=open] .operationHeroTitle i { background:#36d887; box-shadow:0 0 0 5px rgba(54,216,135,.08); }
-.operationHero[data-tone=closed] .operationHeroTitle i { background:#ff5f68; }
-.operationHeroTitle span { color:#9aa4ad; font-size:12px; font-weight:800; }
-.operationHeroMain small { display:block; margin-top:5px; color:#65707b; font-size:12px; }
-.operationHeroStats { display:grid; grid-template-columns:repeat(3,minmax(78px,1fr)); gap:6px; }
-.operationHeroStats button {
-  min-width:78px; padding:9px 11px; border:1px solid rgba(148,163,184,.09); border-radius:11px;
-  background:#0b1014; color:#d7dde2; text-align:left;
-}
-.operationHeroStats button b { display:block; font-size:17px; line-height:1; font-variant-numeric:tabular-nums; }
-.operationHeroStats button span { display:block; margin-top:4px; color:#68737d; font-size:12px; font-weight:850; }
-
-@media (max-width: 760px) {
-  .operationHero { margin:8px 0 10px; padding:12px; display:block; border-radius:15px; }
-  .operationHeroTitle strong { font-size:18px; }
-  .operationHeroMain small { max-width:92%; }
-  .operationHeroStats { margin-top:11px; grid-template-columns:repeat(3,1fr); }
-  .operationHeroStats button { min-width:0; padding:8px 9px; }
-  .operationHeroStats button b { font-size:15px; }
-  .overviewGrid { gap:6px; }
-  .metricCard { min-height:112px; padding:12px 10px 10px; }
-  .metricIcon { width:29px; height:29px; left:10px; top:10px; }
-  .metricCard > b { font-size:23px; }
-  .metricCard > strong { font-size:12px; }
-  .metricCard > small { font-size:12px; }
-}
 
 /* ============================================================
    V27 — FINAL EXPERIENCE
    ============================================================ */
-
-.operationHeroSignal {
-  width: fit-content;
-  margin-top: 10px;
-  padding: 7px 9px;
-  display: grid;
-  gap: 2px;
-  border: 1px solid rgba(54,216,135,.16);
-  border-radius: 10px;
-  background: rgba(54,216,135,.055);
-}
-.operationHeroSignal span { color: #67a98a; font-size: 6.5px; font-weight: 950; letter-spacing: .14em; }
-.operationHeroSignal strong { color: #bfe7d2; font-size: 8px; font-weight: 850; }
-.operationHeroSignal[data-attention=true] { border-color: rgba(255,95,104,.22); background: rgba(255,95,104,.06); }
-.operationHeroSignal[data-attention=true] span { color: #df757b; }
-.operationHeroSignal[data-attention=true] strong { color: #ffc0c4; }
 
 .queueHead p { max-width: 640px; margin: 6px 0 0; color: #69747f; font-size: 8px; line-height: 1.45; }
 .emptyIcon { width: 42px; height: 42px; margin-bottom: 10px; display: grid; place-items: center; border: 1px solid rgba(148,163,184,.10); border-radius: 13px; background: #11171c; color: #6e7984; }
@@ -1589,16 +1159,8 @@
 .empty[data-tab="expedicao"] .emptyIcon { color: #56b4ff; background: rgba(96,165,250,.07); }
 
 @media (max-width: 780px) {
-  .operationHero { background: radial-gradient(circle at 85% 0%, rgba(255,201,40,.065), transparent 34%), linear-gradient(155deg,#10161b,#0b1014); }
-  .operationHeroSignal { width: 100%; box-sizing: border-box; }
-  .overviewGrid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 7px !important; }
-  .metricLead { grid-column: 1 / -1; min-height: 84px !important; }
-  .metricCard { min-height: 78px !important; padding: 11px 10px 10px !important; }
   .metricCard:not(.metricLead) .metricIcon { width: 29px; height: 29px; left: 10px; top: 10px; }
   .metricCard:not(.metricLead) .metricIcon svg { width: 15px; height: 15px; }
-  .metricCard > b { font-size: 22px !important; }
-  .metricCard > strong { font-size: 8px !important; }
-  .metricCard > small { display: block !important; max-width: 100%; overflow: hidden; font-size: 6.5px !important; text-overflow: ellipsis; white-space: nowrap; }
   .operationBar { position: sticky; z-index: 22; top: 0; margin-inline: -10px; padding: 7px 10px; grid-template-columns: 1fr !important; background: rgba(7,11,14,.92); backdrop-filter: blur(18px); border-bottom: 1px solid rgba(148,163,184,.08); }
   .primaryNav { grid-template-columns: repeat(5,minmax(0,1fr)); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
   .primaryNav button { min-width: 0; height: 45px !important; padding: 0 4px !important; gap: 4px !important; font-size: 7.7px !important; }
@@ -1630,17 +1192,14 @@
    V31 — ADMIN CONTROL CENTER RESPONSIVO
    ============================================================ */
 .mobileTopActions{display:flex;align-items:center;gap:7px}.mobileBell{position:relative;display:none;width:40px;height:40px;place-items:center;border:1px solid rgba(148,163,184,.14);border-radius:13px;background:#11171c;color:#89939c}.mobileBell svg{width:18px;height:18px}.mobileBell b{position:absolute;right:-3px;top:-4px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid #090d10;border-radius:999px;background:#ef5a67;color:#fff;font-size:12px;font-weight:950}.mobileBell[data-active=true]{border-color:rgba(239,90,103,.25);color:#ff8791}.mobileBrand>span{min-width:0;display:grid;gap:2px}.mobileBrand small{display:none;color:#68737d;font-size:12px;font-weight:700;white-space:nowrap}
-@media(max-width:820px){.mobileTopbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:30;padding-top:max(10px,env(safe-area-inset-top));background:rgba(8,12,15,.92);backdrop-filter:blur(18px)}.mobileBrand{min-width:0;flex:1}.mobileBrand small{display:block}.mobileBell{display:grid;flex:0 0 40px}.mobileStore{flex:0 0 auto;max-width:132px;min-height:40px}.operationHero{margin-top:10px}.operationHeroStats{grid-template-columns:repeat(3,minmax(0,1fr))}.overviewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metricLead{grid-column:1/-1}.operationBar{position:sticky;top:62px;z-index:22}.primaryNav{overflow-x:auto;scrollbar-width:none}.primaryNav::-webkit-scrollbar{display:none}}
-@media(max-width:430px){.mobileTopbar{padding-left:11px;padding-right:11px}.mobileBrandMark{width:34px;height:34px}.mobileBrand strong{font-size:12px}.mobileBrand small{font-size:12px}.mobileStore{max-width:112px;padding-inline:8px}.metricCard{min-width:0}}
+@media(max-width:820px){.mobileTopbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:30;padding-top:max(10px,env(safe-area-inset-top));background:rgba(8,12,15,.92);backdrop-filter:blur(18px)}.mobileBrand{min-width:0;flex:1}.mobileBrand small{display:block}.mobileBell{display:grid;flex:0 0 40px}.mobileStore{flex:0 0 auto;max-width:132px;min-height:40px}.operationBar{position:sticky;top:62px;z-index:22}.primaryNav{overflow-x:auto;scrollbar-width:none}.primaryNav::-webkit-scrollbar{display:none}}
+@media(max-width:430px){.mobileTopbar{padding-left:11px;padding-right:11px}.mobileBrandMark{width:34px;height:34px}.mobileBrand strong{font-size:12px}.mobileBrand small{font-size:12px}.mobileStore{max-width:112px;padding-inline:8px}}
 
 
 /* ============================================================
    V33 — COCKPIT POLISH
-   ============================================================ */
-.toast{display:grid!important;grid-template-columns:40px 1fr auto!important;align-items:center!important;gap:10px!important;width:min(430px,calc(100vw - 24px))!important;padding:11px 12px!important;border:1px solid rgba(148,163,184,.16)!important;border-radius:16px!important;background:rgba(12,18,24,.96)!important;box-shadow:0 22px 60px rgba(0,0,0,.48)!important;backdrop-filter:blur(18px)!important}
-.toastIcon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#182129;color:#8d9aa5}.toast[data-tone=success] .toastIcon{background:rgba(54,216,135,.12);color:#62e1a2}.toast[data-tone=error] .toastIcon{background:rgba(255,102,116,.12);color:#ff7e89}.toast[data-tone=info] .toastIcon{background:rgba(109,168,255,.12);color:#82b6ff}.toast[data-tone=progress] .toastIcon{background:rgba(255,201,40,.10);color:#ffd44a}.toast[data-tone=progress] .toastIcon svg{animation:v33ToastSpin .9s linear infinite}.toast>i{display:none!important}.toast strong{font-size:12px!important}.toast span:not(.toastIcon){font-size:12px!important;color:#89949f!important}.toast button{width:34px;height:34px;border:0!important;background:transparent!important;color:#77828d!important;font-size:18px!important}
-.metricCard{border-color:rgba(148,163,184,.12)!important;background:linear-gradient(145deg,#0f161d,#0b1015)!important;box-shadow:0 12px 30px rgba(0,0,0,.20)!important}.sectionHeading{border-radius:18px!important;background:linear-gradient(145deg,#0f161d,#0b1015)!important;border-color:rgba(148,163,184,.12)!important}
-@keyframes v33ToastSpin{to{transform:rotate(360deg)}}@media(max-width:820px){.toast{left:12px!important;right:12px!important;width:auto!important}.operationHero{border-radius:18px!important}.metricCard{border-radius:16px!important}}@media(prefers-reduced-motion:reduce){.toast[data-tone=progress] .toastIcon svg{animation:none}}
+   ============================================================ */.toast span:not(.toastIcon){font-size:12px!important;color:#89949f!important}.sectionHeading{border-radius:18px!important;background:linear-gradient(145deg,#0f161d,#0b1015)!important;border-color:rgba(148,163,184,.12)!important}
+@keyframes v33ToastSpin{to{transform:rotate(360deg)}}
 
 
 /* ============================================================
@@ -1648,14 +1207,6 @@
    ============================================================ */
 .mobileBell{display:grid!important;visibility:visible!important;opacity:1!important;background:#121920!important;border-color:rgba(255,255,255,.11)!important;color:#d8dee4!important}
 .mobileBell::after{content:"";position:absolute;inset:-4px;border:1px solid transparent;border-radius:16px}
-.managementNav{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
-.managementNav button{min-height:64px!important;display:grid!important;grid-template-columns:20px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;gap:2px 7px!important;padding:9px 10px!important;text-align:left!important;border-radius:14px!important}
-.managementNav button svg{grid-row:1/3;width:17px!important;height:17px!important;color:#77838e!important}
-.managementNav button span{font-size:12px!important}.managementNav button small{font-size:12px!important;color:#65717c!important}
-.managementNav button[data-active=true] svg,.managementNav button[data-attention=true] svg{color:#ffd44a!important}
-.managementNotifications{border-color:rgba(255,201,40,.13)!important}
-.managementNotifications[data-attention=true]{border-color:rgba(255,102,116,.24)!important;background:rgba(255,102,116,.06)!important}
-@media(max-width:560px){.managementNav{grid-template-columns:1fr 1fr!important}.managementNav button{min-height:58px!important}}
 
 
 /* ============================================================
@@ -1673,124 +1224,9 @@
 }
 
 /* Hero operacional */
-@media(max-width:820px){
-  .operationHero{
-    min-height:0!important;
-    padding:13px 14px!important;
-    margin:8px 0 10px!important;
-    gap:10px!important;
-  }
-
-  .operationHeroTitle{
-    margin-top:5px!important;
-    gap:7px!important;
-    flex-wrap:wrap!important;
-  }
-
-  .operationHeroTitle strong{
-    font-size:21px!important;
-    line-height:1!important;
-  }
-
-  .operationHeroTitle span{
-    font-size:12px!important;
-  }
-
-  .operationHeroMain>small{
-    margin-top:7px!important;
-    color:#7c8792!important;
-    font-size:12px!important;
-    line-height:1.35!important;
-  }
-
-  .operationHeroSignal{
-    margin-top:9px!important;
-    padding:8px 10px!important;
-  }
-
-  .operationHeroStats{
-    margin-top:10px!important;
-    gap:6px!important;
-  }
-
-  .operationHeroStats button{
-    min-height:55px!important;
-    padding:8px 10px!important;
-    display:flex!important;
-    flex-direction:column!important;
-    justify-content:center!important;
-  }
-
-  .operationHeroStats button b{
-    font-size:18px!important;
-  }
-
-  .operationHeroStats button span{
-    font-size:12px!important;
-  }
-}
 
 /* Overview */
 @media(max-width:780px){
-  .overviewGrid{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:8px!important;
-  }
-
-  .metricLead{
-    grid-column:1/-1!important;
-    min-height:92px!important;
-    display:grid!important;
-    grid-template-columns:44px 48px minmax(0,1fr)!important;
-    grid-template-rows:auto auto!important;
-    column-gap:10px!important;
-    row-gap:2px!important;
-    align-items:center!important;
-    justify-content:stretch!important;
-    padding:13px 14px!important;
-  }
-
-  .metricLead .metricIcon{
-    position:static!important;
-    grid-row:1/3!important;
-    grid-column:1!important;
-    width:40px!important;
-    height:40px!important;
-    margin:0!important;
-  }
-
-  .metricLead>b{
-    grid-column:2!important;
-    grid-row:1/3!important;
-    align-self:center!important;
-    margin:0!important;
-    font-size:30px!important;
-    line-height:1!important;
-  }
-
-  .metricLead>strong{
-    grid-column:3!important;
-    grid-row:1!important;
-    align-self:end!important;
-    margin:0!important;
-    font-size:12px!important;
-    line-height:1.15!important;
-  }
-
-  .metricLead>small{
-    grid-column:3!important;
-    grid-row:2!important;
-    align-self:start!important;
-    margin:2px 0 0!important;
-    font-size:12px!important;
-    white-space:normal!important;
-    overflow:visible!important;
-    text-overflow:clip!important;
-  }
-
-  .overviewGrid>.metricCard:last-child{
-    grid-column:1/-1!important;
-  }
 
   .overviewGrid>.metricCard:last-child:not(.metricLead){
     min-height:72px!important;
@@ -1954,33 +1390,6 @@
     padding-inline:7px!important;
   }
 
-  .operationHero{
-    padding:12px!important;
-  }
-
-  .operationHeroStats button{
-    padding:7px 6px!important;
-  }
-
-  .metricLead{
-    grid-template-columns:38px 40px minmax(0,1fr)!important;
-    column-gap:8px!important;
-    padding:12px!important;
-  }
-
-  .metricLead .metricIcon{
-    width:36px!important;
-    height:36px!important;
-  }
-
-  .metricLead>b{
-    font-size:27px!important;
-  }
-
-  .metricLead>strong{
-    font-size:12px!important;
-  }
-
   .filters button{
     font-size:12px!important;
   }
@@ -1992,59 +1401,6 @@
    ============================================================ */
 
 /* KPI principal */
-@media(max-width:780px){
-
-  .metricLead{
-    min-height:88px!important;
-    display:grid!important;
-    grid-template-columns:42px minmax(0,1fr) auto!important;
-    grid-template-rows:auto auto!important;
-    column-gap:11px!important;
-    row-gap:2px!important;
-    padding:13px 15px!important;
-    align-items:center!important;
-  }
-
-  .metricLead .metricIcon{
-    position:static!important;
-    grid-column:1!important;
-    grid-row:1/3!important;
-    width:40px!important;
-    height:40px!important;
-    margin:0!important;
-    align-self:center!important;
-  }
-
-  .metricLead>strong{
-    grid-column:2!important;
-    grid-row:1!important;
-    align-self:end!important;
-    margin:0!important;
-    font-size:12px!important;
-    line-height:1.15!important;
-  }
-
-  .metricLead>small{
-    grid-column:2!important;
-    grid-row:2!important;
-    align-self:start!important;
-    margin:3px 0 0!important;
-    font-size:12px!important;
-    white-space:normal!important;
-    overflow:visible!important;
-    text-overflow:clip!important;
-  }
-
-  .metricLead>b{
-    grid-column:3!important;
-    grid-row:1/3!important;
-    align-self:center!important;
-    justify-self:end!important;
-    margin:0!important;
-    font-size:34px!important;
-    line-height:1!important;
-  }
-}
 
 /* Navegação operacional mobile/TWA */
 @media(max-width:820px){
@@ -2189,64 +1545,9 @@
 /* Toasts */
 @media(max-width:780px){
 
-  .toast{
-    grid-template-columns:36px minmax(0,1fr) 30px!important;
-    gap:9px!important;
-    padding:10px!important;
-    border-radius:14px!important;
-  }
-
-  .toastIcon{
-    width:34px!important;
-    height:34px!important;
-    border-radius:10px!important;
-  }
-
-  .toast strong{
-    font-size:12px!important;
-    line-height:1.25!important;
-  }
-
   .toast span:not(.toastIcon){
     font-size:12px!important;
     line-height:1.35!important;
-  }
-
-  .toast button{
-    width:30px!important;
-    height:30px!important;
-  }
-}
-
-@media(max-width:390px){
-
-  .toast{
-    left:8px!important;
-    right:8px!important;
-    width:auto!important;
-  }
-
-  .metricLead{
-    grid-template-columns:38px minmax(0,1fr) auto!important;
-    column-gap:9px!important;
-    padding:11px 12px!important;
-  }
-
-  .metricLead .metricIcon{
-    width:36px!important;
-    height:36px!important;
-  }
-
-  .metricLead>strong{
-    font-size:12px!important;
-  }
-
-  .metricLead>small{
-    font-size:12px!important;
-  }
-
-  .metricLead>b{
-    font-size:30px!important;
   }
 }
 
@@ -2256,7 +1557,7 @@
 .workspace{padding-bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 28px))}
 .page button{min-height:44px}
 .page input,.page select,.page textarea{min-height:48px}
-.sectionHeading p,.queueHead p,.managementHubHead small,.operationHero small,.metricCard small,.empty span,.historyMessage,.historyEnd{font-size:12px;line-height:1.45}
+.sectionHeading p,.queueHead p,.empty span,.historyMessage,.historyEnd{font-size:12px;line-height:1.45}
 @media(max-width:479px){.workspace{padding-left:12px;padding-right:12px}}
 @media(min-width:480px) and (max-width:899px){.workspace{padding-left:16px;padding-right:16px}}
 @media(min-width:900px) and (max-width:1279px){.workspace{padding-left:20px;padding-right:20px}}
@@ -2266,34 +1567,10 @@
    DFL ADMIN V37 R3 — OPERATIONAL PERFORMANCE UI
    Cockpit > dashboard. Gestão > configuração.
    ============================================================ */
-.workspace[data-mode="operation"] .operationHero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.75fr);gap:16px;padding:18px 19px;border:1px solid rgba(148,163,184,.13);border-radius:22px;background:radial-gradient(520px 180px at 0 0,rgba(255,201,40,.075),transparent 62%),linear-gradient(145deg,#10171d,#0a0f13);box-shadow:0 16px 42px rgba(0,0,0,.16)}
-.workspace[data-mode="operation"] .operationHero[data-attention=true]{border-color:rgba(255,102,116,.25);background:radial-gradient(520px 180px at 0 0,rgba(255,102,116,.075),transparent 62%),linear-gradient(145deg,#11171d,#0a0f13)}
-.workspace[data-mode="operation"] .operationEyebrow{color:#8d98a3;font-size:12px;font-weight:900;letter-spacing:.11em}
-.workspace[data-mode="operation"] .operationHero[data-attention=true] .operationEyebrow{color:#ff8993}
-.workspace[data-mode="operation"] .operationHeroTitle{margin-top:6px}
-.workspace[data-mode="operation"] .operationHeroTitle strong{font-size:clamp(25px,3.5vw,38px);line-height:1.02;letter-spacing:-.055em}
-.workspace[data-mode="operation"] .operationHeroMain>small{display:block;margin-top:7px;color:#9ba6af;font-size:13px}
-.workspace[data-mode="operation"] .operationHeroSignal{width:100%;min-height:58px;margin-top:15px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;border:1px solid rgba(148,163,184,.11);border-radius:15px;background:rgba(255,255,255,.025);color:#dce2e7;text-align:left}
-.workspace[data-mode="operation"] .operationHeroSignal:not(:disabled){cursor:pointer}
-.workspace[data-mode="operation"] .operationHeroSignal[data-attention=true]{border-color:rgba(255,102,116,.23);background:rgba(255,102,116,.055)}
-.workspace[data-mode="operation"] .operationHeroSignal span{color:#76828d;font-size:12px;font-weight:900;letter-spacing:.09em}
-.workspace[data-mode="operation"] .operationHeroSignal[data-attention=true] span{color:#ff8993}
-.workspace[data-mode="operation"] .operationHeroSignal strong{margin-top:3px;font-size:14px;line-height:1.25}
-.workspace[data-mode="operation"] .operationHeroStats{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:stretch}
-.workspace[data-mode="operation"] .operationHeroStats button{min-height:74px;padding:9px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;border:1px solid rgba(148,163,184,.10);border-radius:15px;background:rgba(255,255,255,.025);color:#e8edf1;text-align:left}
-.workspace[data-mode="operation"] .operationHeroStats b{font-size:24px;line-height:1;letter-spacing:-.04em}
-.workspace[data-mode="operation"] .operationHeroStats span{margin-top:5px;color:#85919c;font-size:12px;font-weight:750}
-.workspace[data-mode="operation"] .overviewGrid{gap:7px;margin-top:8px}
-.workspace[data-mode="operation"] .metricCard{min-height:88px!important;padding:10px!important;box-shadow:none!important}
-.workspace[data-mode="operation"] .metricCard b{font-size:19px!important}
-.workspace[data-mode="operation"] .metricCard strong,.workspace[data-mode="operation"] .metricCard small{font-size:12px!important}
-.workspace[data-mode="management"] .operationHero,.workspace[data-mode="management"] .overviewGrid{display:none!important}
 .workspace[data-mode="management"] .operationBar{margin-top:10px}
-.workspace[data-mode="management"] .managementHub{margin-top:8px}
 .queueHead{margin-top:14px}.queueHead>div>span{font-size:12px!important;letter-spacing:.11em!important}.queueHead h2{margin-top:3px!important;font-size:22px!important;letter-spacing:-.04em!important}.queueHead p{margin-top:3px!important;color:#85919c!important;font-size:13px!important}
 .grid[data-density="comfortable"]{gap:10px}.grid[data-density="compact"]{gap:7px}.grid[data-density="rush"]{gap:5px}
-@media(max-width:820px){.workspace[data-mode="operation"] .operationHero{grid-template-columns:1fr;gap:11px;padding:15px;border-radius:19px}.workspace[data-mode="operation"] .operationHeroTitle strong{font-size:27px}.workspace[data-mode="operation"] .operationHeroStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.workspace[data-mode="operation"] .operationHeroStats button{min-height:61px;padding:7px 6px;align-items:center;text-align:center}.workspace[data-mode="operation"] .operationHeroStats b{font-size:19px}.workspace[data-mode="operation"] .operationHeroStats span{font-size:12px}.workspace[data-mode="operation"] .overviewGrid{display:none!important}.queueHead{margin-top:11px}.queueHead h2{font-size:20px!important}}
-@media(max-width:430px){.workspace[data-mode="operation"] .operationHero{margin-inline:-2px;padding:14px 13px}.workspace[data-mode="operation"] .operationHeroTitle strong{font-size:25px}.workspace[data-mode="operation"] .operationHeroMain>small{font-size:12px}.workspace[data-mode="operation"] .operationHeroSignal{min-height:54px;margin-top:12px}.workspace[data-mode="operation"] .operationHeroStats span{font-size:12px}}
+@media(max-width:820px){.queueHead{margin-top:11px}.queueHead h2{font-size:20px!important}}
 
 /* ============================================================
    DFL ADMIN V37.1 R2 — FINAL MOBILE PROPORTION POLISH
@@ -2394,20 +1671,6 @@
 /* DFL V85.1 R2 - MOBILE OPERATION DENSITY
    Zero additional Firestore queries; compact only while preserving action sizes. */
 @media (max-width:820px){
-  .workspace[data-mode="operation"] .operationHero{gap:9px!important;padding:13px 14px!important;border-radius:18px!important}
-  .workspace[data-mode="operation"] .operationHeroTitle strong{font-size:25px!important;letter-spacing:-.045em;line-height:1.08}
-  .workspace[data-mode="operation"] .operationEyebrow{font-size:12px!important;letter-spacing:.11em}
-  .workspace[data-mode="operation"] .operationHeroMain>small{font-size:12px!important;margin-top:5px!important;line-height:1.4}
-  .workspace[data-mode="operation"] .operationHero[data-idle=true] .operationHeroSignal{display:none!important}
-  .workspace[data-mode="operation"] .operationHero[data-idle=true] .operationHeroStats{margin-top:5px}
-  .workspace[data-mode="operation"] .operationHeroSignal{margin-top:9px!important;min-height:50px!important;padding:9px 11px!important;border-radius:12px!important}
-  .workspace[data-mode="operation"] .operationHeroSignal span{font-size:12px}
-  .workspace[data-mode="operation"] .operationHeroSignal strong{font-size:12px}
-  .workspace[data-mode="operation"] .operationHeroStats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
-  .workspace[data-mode="operation"] .operationHeroStats button{min-width:0!important;min-height:56px!important;padding:7px 2px!important;border-radius:12px!important}
-  .workspace[data-mode="operation"] .operationHeroStats b{font-size:19px!important}
-  .workspace[data-mode="operation"] .operationHeroStats span{font-size:12px!important;line-height:1.2;margin-top:5px}
-  .workspace[data-mode="operation"] .overviewGrid{display:none!important}
   .workspace .operationBar{margin:10px 0 0!important;padding:5px!important;border-radius:14px!important;min-width:0!important}
   .workspace .operationBar .primaryNav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:visible!important;gap:3px!important;width:100%;min-width:0!important;scroll-snap-type:none!important}
   .workspace .operationBar .primaryNav button{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:3px!important;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:59px!important;padding:6px 1px!important;border-radius:11px!important;overflow:hidden;white-space:normal!important;scroll-snap-align:none!important}
@@ -2442,14 +1705,9 @@
 
 /* DFL V85.1 R10 - ADMIN FINISH: alcance de toque e legibilidade */
 @media(max-width:700px){
- .managementNav button{min-height:48px;touch-action:manipulation}
  .filterSummary button{min-height:44px;touch-action:manipulation}
  .queueTools button{touch-action:manipulation}
- .operationHeroStats button{min-height:54px;touch-action:manipulation}
  .mobileBell,.mobileStore{touch-action:manipulation}
-}
-@media(prefers-reduced-motion:reduce){
- .managementNav button,.operationHeroStats button{scroll-behavior:auto;transition:none}
 }
 
 /* DFL SITE V87 R3 — ADMIN QUICK ACCESS */
@@ -2462,13 +1720,6 @@
 @media(max-width:380px){.quickJumpMobile{width:40px;min-width:40px}}
 
 /* DFL SITE V89-STAGE-FOCUS */
-.stageFocusBar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:6px 0 10px;min-width:0}
-.stageFocusBar>span{color:#93a3af;letter-spacing:.08em;font-size:12px;font-weight:900;padding-right:4px}
-.stageFocusBar button{display:inline-flex;align-items:center;gap:8px;justify-content:center;min-height:42px;padding:7px 12px;border:1px solid rgba(148,163,184,.19);border-radius:12px;background:#121b22;color:#d2dce4;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;touch-action:manipulation}
-.stageFocusBar button b{font-variant-numeric:tabular-nums;color:#aebdcb}
-.stageFocusBar button[data-active=true]{border-color:rgba(250,204,75,.62);background:#3b321c;color:#ffdf82}
-.stageFocusBar button:focus-visible{outline:3px solid #f5c84a;outline-offset:2px}
-@media(max-width:520px){.stageFocusBar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;padding:2px 0 8px}.stageFocusBar>span{position:sticky;left:0;background:#0c1218;padding:12px 8px 12px 0}.stageFocusBar button{flex:0 0 auto;min-height:44px}}
 
 /* DFL-R3:ADMIN-OVERDUE-FILTER */
 .overdueScheduleBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0 11px;padding:10px 12px;background:rgba(250,204,75,.08);border:1px solid rgba(250,204,75,.33);border-radius:13px;color:#ffe3a3}
@@ -2487,12 +1738,6 @@
 
 /* DFL-R69-ADMIN-DENSITY — mobile-first, sem alterar regras dos pedidos */
 @media(max-width:700px){
- .operationHero{padding:14px!important;gap:10px!important;border-radius:18px!important}
- .operationHeroTitle{font-size:clamp(24px,7vw,31px)!important;line-height:1.09!important}
- .operationHeroStats{gap:7px!important}
- .operationHeroStats button{min-height:64px!important;padding:8px 5px!important;border-radius:13px!important}
- .operationHeroStats button b{font-size:22px!important;line-height:1.1!important}
- .operationHeroStats button span{font-size:12px!important;line-height:1.25!important}
  .operationBar{gap:8px!important}
  .primaryNav{gap:4px!important;padding:6px!important;border-radius:16px!important}
  .primaryNav button{min-width:0!important;padding:9px 3px!important;gap:4px!important}
@@ -2500,12 +1745,10 @@
  .queueHead{gap:7px!important;margin-block:12px 8px!important}
  .queueHead h2{font-size:clamp(23px,6vw,29px)!important;line-height:1.1!important}
  .queueHead p{font-size:12px!important;line-height:1.35!important}
- .stageFocusBar{margin-block:3px 7px!important}
- .stageFocusBar button{min-height:42px!important;border-radius:11px!important}
  .orderInspector{overscroll-behavior:contain!important}
  .inspectorHead{gap:8px!important}
 }
-@media(max-width:390px){.operationHero{padding:12px!important}.operationHeroStats{gap:5px!important}.operationHeroStats button{min-height:60px!important}.primaryNav button span{font-size:12px!important}}
+@media(max-width:390px){.primaryNav button span{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){.orderInspector,.primaryNav{scroll-behavior:auto!important}}
 
 /* DFL-R70-ADMIN-ORDER-FOCUS: leitura mobile mais compacta, sem esconder acoes */
@@ -2521,26 +1764,14 @@
 
 /* DFL-R73-ADMIN-GESTAO */
 @media(max-width:640px){
-.managementHub{min-width:0}
-.managementHubHead{gap:8px}
-.managementNav{overscroll-behavior-inline:contain;scrollbar-width:thin}
-.managementNav button{min-height:44px;touch-action:manipulation}
 .sectionHeading{min-width:0;overflow-wrap:anywhere}
 .sectionHeading h2{font-size:clamp(17px,5vw,23px);line-height:1.2}
 .sectionHeading p{font-size:12px;line-height:1.45}
 .management{min-width:0}
 }
-@media(prefers-reduced-motion:reduce){.managementNav *{scroll-behavior:auto!important;transition:none!important}}
 
 
 /* DFL-R80-ADMIN-FOCUS — etapa legivel sem barra lateral cortada */
-@media(max-width:700px){
- .stageFocusBar{display:flex!important;align-items:stretch!important;gap:7px!important;flex-wrap:wrap!important;overflow:visible!important;padding:0!important;margin:8px 0 12px!important}
- .stageFocusBar>span{flex:0 0 100%!important;position:static!important;display:block!important;padding:0 1px 2px!important;background:transparent!important;color:#94a4af!important;font-size:12px!important;letter-spacing:.12em!important;line-height:1.2!important}
- .stageFocusBar button{flex:1 1 auto!important;min-width:0!important;min-height:44px!important;padding:9px 10px!important;white-space:normal!important}
- .stageFocusBar button b{white-space:nowrap!important}
-}
-@media(max-width:360px){.stageFocusBar button{font-size:12px!important;padding-inline:7px!important}}
 
 /* DFL-R82-ADMIN-LISTS: hierarchy and mobile browsing; do not hide actions */
 @media(max-width:700px){
@@ -2563,12 +1794,6 @@
 
 /* R36 — Hierarquia da fila operacional: conteúdo primeiro, filtros auxiliares. */
 @media(max-width:700px){
- .workspace[data-mode="operation"] .operationHero{margin:5px 0 9px!important;padding:12px 13px!important;gap:9px!important;border-radius:17px!important}
- .workspace[data-mode="operation"] .operationHeroTitle strong{font-size:clamp(20px,5.5vw,25px)!important;line-height:1.18!important}
- .workspace[data-mode="operation"] .operationHeroStats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
- .workspace[data-mode="operation"] .operationHeroStats button{min-height:51px!important;border-radius:11px!important;padding:7px 3px!important}
- .workspace[data-mode="operation"] .operationHeroStats b{font-size:20px!important}
- .workspace[data-mode="operation"] .operationHeroStats span{font-size:12px!important;line-height:1.18!important;overflow-wrap:anywhere!important}
  .workspace .operationBar{margin:8px 0 6px!important;padding:5px!important;border-radius:16px!important}
  .workspace .operationBar .primaryNav{gap:4px!important;min-width:0!important}
  .workspace .operationBar .primaryNav button{min-width:0!important;min-height:59px!important;padding:7px 2px!important;gap:4px!important;border-radius:12px!important}
@@ -2577,9 +1802,6 @@
  .workspace .queueHead{margin:8px 0 7px!important;gap:8px!important}
  .workspace .queueHead h2{font-size:clamp(22px,6vw,27px)!important;line-height:1.1!important}
  .workspace .queueHead p{font-size:12px!important;line-height:1.35!important;margin-top:4px!important}
- .workspace .stageFocusBar{margin:7px 0 5px!important;gap:6px!important}
- .workspace .stageFocusBar>span{font-size:12px!important;letter-spacing:.06em!important}
- .workspace .stageFocusBar button{min-height:43px!important;border-radius:11px!important;font-size:12px!important;line-height:1.2!important}
  .workspace .queueTools{display:flex!important;flex-wrap:nowrap!important;min-width:0!important;gap:7px!important;margin:7px 0 10px!important}
  .workspace .queueTools>.searchTrigger{flex:0 0 44px!important;width:44px!important;min-width:44px!important;min-height:44px!important;padding:7px!important;border-radius:12px!important}
  .workspace .queueTools>.searchTrigger b{display:none!important}
@@ -2607,20 +1829,6 @@
   --r37-radius:18px;--r37-control:12px;
   min-width:0;
 }
-.workspace[data-r37-stage] .operationHero{
-  box-shadow:none!important;border-color:var(--r37-line)!important;
-  background:linear-gradient(155deg,#121b24 0%,#0d141b 85%)!important;
-  border-radius:var(--r37-radius)!important;
-}
-.workspace[data-r37-stage] .operationHeroTitle strong{font-weight:820!important;letter-spacing:-.035em!important;color:var(--r37-ink)!important}
-.workspace[data-r37-stage] .operationHeroMain>small{color:var(--r37-muted)!important;line-height:1.45!important}
-.workspace[data-r37-stage] .operationHeroStats button{
-  box-shadow:none!important;background:rgba(255,255,255,.025)!important;
-  border-color:rgba(160,177,194,.11)!important;
-  border-radius:var(--r37-control)!important;
-}
-.workspace[data-r37-stage] .operationHeroStats b{color:#f0f3f5!important;font-variant-numeric:tabular-nums}
-.workspace[data-r37-stage] .operationHeroStats span{color:var(--r37-muted)!important;font-weight:730!important}
 .workspace[data-r37-stage] .operationBar{
   border:1px solid var(--r37-line)!important;border-radius:16px!important;
   background:#101820!important;box-shadow:none!important;
@@ -2647,15 +1855,11 @@
   padding:5px 9px;border-radius:12px;border:1px solid var(--r37-line);
   background:#172029;color:#dce4ea;font-size:14px;font-variant-numeric:tabular-nums;
 }
-.workspace[data-r37-stage] .stageFocusBar{align-items:center!important}
-.workspace[data-r37-stage] .stageFocusBar>span{color:#8796a3!important;font-weight:850!important}
-.workspace[data-r37-stage] .stageFocusBar button,
 .workspace[data-r37-stage] .queueTools .filters button{
   background:#121b24!important;border:1px solid var(--r37-line)!important;
   box-shadow:none!important;color:#d0d9e1!important;border-radius:12px!important;
   font-size:12px!important;line-height:1.25!important;font-weight:750!important;
 }
-.workspace[data-r37-stage] .stageFocusBar button[data-active=true],
 .workspace[data-r37-stage] .queueTools .filters button[data-active=true]{
   background:#2d291e!important;border-color:rgba(242,195,77,.66)!important;color:#ffe19a!important;
 }
@@ -2675,20 +1879,6 @@
   border-radius:var(--r37-radius)!important;background:var(--r37-panel)!important;
   border:1px dashed rgba(160,177,194,.23)!important;box-shadow:none!important;
 }
-.workspace[data-r37-stage] .managementHub{
-  border:1px solid var(--r37-line)!important;background:#0f171f!important;
-  box-shadow:none!important;border-radius:20px!important;
-}
-.workspace[data-r37-stage] .managementHubHead{min-width:0}
-.workspace[data-r37-stage] .managementHubHead strong{color:var(--r37-ink)!important;letter-spacing:-.028em!important}
-.workspace[data-r37-stage] .managementNav button{
-  border:1px solid var(--r37-line)!important;background:#151f27!important;
-  color:#c9d5df!important;border-radius:13px!important;box-shadow:none!important;
-  min-height:48px!important;
-}
-.workspace[data-r37-stage] .managementNav button[data-active=true]{
-  border-color:rgba(242,195,77,.54)!important;background:#30291b!important;color:#ffe19a!important;
-}
 .workspace[data-r37-stage] .management{
   min-width:0!important;background:transparent!important;box-shadow:none!important;
 }
@@ -2702,56 +1892,29 @@
   background:rgba(17,25,33,.96)!important;border-bottom:1px solid var(--r37-line)!important;
 }
 .workspace[data-r37-stage] .loadMore{border-radius:14px!important;box-shadow:none!important}
-.workspace[data-r37-stage] :is(.stageFocusBar button,.queueTools button,.primaryNav button,.managementNav button,.filterSummary button):focus-visible{
-  outline:3px solid var(--r37-gold)!important;outline-offset:2px!important;
-}
 @media(max-width:820px){
-  .workspace[data-r37-stage] .operationHero{margin:7px 0 8px!important;padding:13px!important}
-  .workspace[data-r37-stage] .operationHeroStats button{min-height:55px!important}
   .workspace[data-r37-stage] .operationBar{margin:9px 0 7px!important;padding:5px!important}
   .workspace[data-r37-stage] .queueHead{margin-top:11px!important}
   .workspace[data-r37-stage] .queueHead h2{font-size:clamp(22px,6vw,27px)!important}
   .workspace[data-r37-stage] .queueTools{gap:7px!important;margin:6px 0 10px!important}
   .workspace[data-r37-stage] .queueTools .filters{gap:5px!important;min-width:0!important}
-  .workspace[data-r37-stage] .stageFocusBar{margin:7px 0!important;gap:7px!important}
-  .workspace[data-r37-stage] .managementNav{min-width:0!important;gap:7px!important}
-  .workspace[data-r37-stage] .managementNav button{min-height:51px!important}
   .workspace[data-r37-stage] .orderInspector{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 5px)!important}
 }
 @media(max-width:420px){
-  .workspace[data-r37-stage] .operationHeroStats{gap:5px!important}
-  .workspace[data-r37-stage] .operationHeroStats button{padding:7px 3px!important}
-  .workspace[data-r37-stage] .operationHeroStats span{font-size:12px!important}
   .workspace[data-r37-stage] .operationBar .primaryNav button{min-height:58px!important;padding:7px 2px!important}
   .workspace[data-r37-stage] .operationBar .primaryNav button span{font-size:12px!important}
-  .workspace[data-r37-stage] .stageFocusBar button{min-height:44px!important;padding:8px 9px!important}
   .workspace[data-r37-stage] .queueHead p{font-size:12px!important;line-height:1.45!important}
   .workspace[data-r37-stage] .grid{gap:10px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .workspace[data-r37-stage] .operationBar .primaryNav button,
-  .workspace[data-r37-stage] .managementNav button{transition:none!important}
+  .workspace[data-r37-stage] .operationBar .primaryNav button{transition:none!important}
 }
 
 /* DFL SITE R55 — COMPRA FACIL E ADMIN ENXUTO */
-.workspace[data-r37-stage] .r55StatsDisclosure{margin:4px 0 11px;border:1px solid rgba(148,163,184,.13);border-radius:12px;background:#0e1418}
-.workspace[data-r37-stage] .r55StatsDisclosure>summary{min-height:43px;padding:10px 14px;display:flex;align-items:center;cursor:pointer;color:#b2bdc7;font-size:12px;font-weight:800;letter-spacing:.01em}
-.workspace[data-r37-stage] .r55StatsDisclosure[open]>summary{color:#ffcf53;border-bottom:1px solid rgba(148,163,184,.13)}
-.workspace[data-r37-stage] .r55StatsDisclosure .overviewGrid{padding:10px;margin:0}
-.workspace[data-r37-stage] .r55StatsDisclosure>summary:focus-visible{outline:2px solid #ffca28;outline-offset:2px}
 /* A fila operacional aparece antes dos seis indicadores; manter alertas de prioridade sempre visiveis. */
-.workspace[data-mode="operation"] .operationHero{padding:11px 15px!important;margin-bottom:8px!important;gap:8px!important}
-.workspace[data-mode="operation"] .operationHeroStats button{min-height:46px!important;padding:7px!important}
 @media(min-width:821px){
  .workspace[data-mode="operation"] .operationBar{grid-template-columns:minmax(0,1fr)!important}
  .workspace[data-mode="operation"] .operationBar .primaryNav{display:none}
- .workspace[data-r37-stage] .r55StatsDisclosure .overviewGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
-}
-@media(max-width:700px){
- .workspace[data-r37-stage] .r55StatsDisclosure .overviewGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- .workspace[data-r37-stage] .r55StatsDisclosure .metricCard{min-height:95px!important;padding:11px!important}
- .workspace[data-r37-stage] .r55StatsDisclosure .metricIcon{display:none}
- .workspace[data-mode="operation"] .operationHero{padding:10px 12px!important}
 }
 
 /* DFL R63 — Admin unico compacto e legivel */
@@ -2761,39 +1924,16 @@
  .primaryNav{display:none}
  .operationBar{display:block;padding:8px 0;min-height:0}
  .desktopSearch{width:min(100%,520px)}
- .operationHero{padding:13px 16px;gap:12px;margin-bottom:10px;border-radius:15px}
- .operationHeroTitle strong{font-size:19px}
- .operationHeroStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
- .operationHeroStats button{padding:8px 10px}
- .managementNav{gap:7px}
- .managementNav button{min-height:40px}
 }
-.operationHeroSignal:disabled{display:none}
-.r55StatsDisclosure{margin-block:6px 10px}
 /* Em telas pequenas, fila e ações primeiro, sem um painel gigante de estatísticas. */
 @media(max-width:820px){
  .workspace{padding:10px 10px 56px}
- .operationHero{padding:11px 12px;margin:7px 0 9px;border-radius:14px}
- .operationHeroTitle strong{font-size:18px}
- .operationHeroMain small{font-size:12px;line-height:1.45}
- .operationHeroStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
- .operationHeroStats button{min-width:0;padding:8px 3px;border-radius:10px}
- .operationHeroStats button b{font-size:17px}
- .operationHeroStats button span{font-size:12px;line-height:1.2}
  .primaryNav button{font-size:12px!important;line-height:1.2;min-height:49px!important}
  .primaryNav button span{font-size:12px}
- .managementNav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;padding-bottom:5px}
- .managementNav button{flex:0 0 auto;min-width:85px;min-height:44px;padding:8px 10px;font-size:12px}
- .managementNav button span{font-size:12px}
- .managementNav button small{font-size:12px}
- .metricCard > strong{font-size:12px!important}
- .metricCard > small{font-size:12px!important}
 }
 @media(max-width:380px){
- .operationHeroStats button span{font-size:12px}
  .primaryNav button,.primaryNav button span{font-size:12px!important}
 }
-@media(prefers-reduced-motion:reduce){.managementNav{scroll-behavior:auto}}
 
 /* DFL R64 VIDEO — GESTAO SEM GRID REPETIDA */
 /* A ferramenta aberta vem primeiro; a grade de gestão vira um seletor recolhido. */
@@ -2808,41 +1948,17 @@
 .workspace[data-r37-stage] .r64ManagementTitle{min-width:0;display:grid;gap:2px}
 .workspace[data-r37-stage] .r64ManagementTitle span{font-size:12px;line-height:1.35;letter-spacing:.11em;color:#a1acb8;font-weight:900}
 .workspace[data-r37-stage] .r64ManagementTitle strong{font-size:16px;line-height:1.25;letter-spacing:-.025em;color:#f3f5f6;overflow-wrap:anywhere}
-.workspace[data-r37-stage] .r64ManagementToggle{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:7px;min-height:44px;max-width:53%;padding:8px 11px;border:1px solid rgba(250,202,86,.28);border-radius:11px;background:#302819;color:#ffe18a;font:inherit;font-size:12px;line-height:1.2;font-weight:850;text-align:center;cursor:pointer}
-.workspace[data-r37-stage] .r64ManagementToggle svg{flex:0 0 auto}
-.workspace[data-r37-stage] .r64ManagementTools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.13)}
-.workspace[data-r37-stage] .r64ManagementTools button{min-width:0;min-height:48px;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:9px 10px;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:#171f26;color:#cbd5de;font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer}
-.workspace[data-r37-stage] .r64ManagementTools button svg{flex:0 0 auto;width:16px;height:16px}
-.workspace[data-r37-stage] .r64ManagementTools button span{min-width:0;white-space:normal;overflow-wrap:anywhere}
-.workspace[data-r37-stage] .r64ManagementTools button small{margin-left:auto;font-size:12px;color:#f4ce77}
-.workspace[data-r37-stage] .r64ManagementTools button[data-active=true]{background:#332c1c;border-color:#b68e40;color:#ffdf93}
-.workspace[data-r37-stage] :is(.r64ManagementToggle,.r64ManagementTools button):focus-visible{outline:3px solid #f5cf6b;outline-offset:2px}
 /* O cabeçalho externo repetia exatamente o título que os painéis internos já exibem. */
 .workspace[data-mode="management"] .management>.sectionHeading{display:none}
 @media(max-width:820px){
  .workspace[data-r37-stage] .r64ManagementSwitch{padding:9px 10px;margin:5px 0 9px;scroll-margin-top:75px;border-radius:12px}
  .workspace[data-r37-stage] .r64ManagementTitle strong{font-size:14px}
- .workspace[data-r37-stage] .r64ManagementToggle{min-height:44px;padding:7px 9px;font-size:12px}
- .workspace[data-r37-stage] .r64ManagementTools{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .workspace[data-r37-stage] .r64ManagementTools button{font-size:12px;min-height:47px}
 }
 @media(max-width:370px){
  .workspace[data-r37-stage] .r64ManagementTitle strong{font-size:13px}
- .workspace[data-r37-stage] .r64ManagementToggle{font-size:12px;gap:4px;max-width:55%}
- .workspace[data-r37-stage] .r64ManagementTools button{padding-inline:7px;font-size:12px}
 }
-@media(prefers-reduced-motion:reduce){.workspace[data-r37-stage] :is(.r64ManagementToggle,.r64ManagementTools button){transition:none!important;animation:none!important}}
 
 /* R83 P1: melhorias mobile sem esconder ações nem alterar a densidade comercial. */
-.workspace[data-r37-stage] .r55StatsDisclosure[open]>.overviewGrid { display:grid; }
-.workspace[data-r37-stage] .r55StatsDisclosure[open]>summary { color:#ffe08b; }
-.workspace[data-r37-stage] .r55StatsDisclosure>summary { touch-action:manipulation; }
-@media(max-width:820px) {
-  .workspace[data-r37-stage] .operationHeroStats button { min-height:48px; }
-  .workspace[data-r37-stage] .r55StatsDisclosure>summary { min-height:46px; font-size:12px; }
-  .workspace[data-r37-stage] .r55StatsDisclosure .metricCard { min-height:96px!important; }
-  .workspace[data-r37-stage] .r55StatsDisclosure .metricCard>strong { white-space:normal; line-height:1.25; overflow-wrap:anywhere; }
-}
 
 /* CX print: one clear action, no fake orders. */
 .printTools{margin:14px 0;display:grid;gap:12px;padding:16px;border:1px solid #454135;border-radius:14px;background:#1b1e20;color:#f5f3ee}.printTools>div{display:flex;gap:10px;align-items:flex-start}.printTools>div>svg{color:#ffca28;flex:none}.printTools h3{margin:0;font-size:16px}.printTools p{margin:5px 0 0;font-size:13px;color:#c2c2bd;line-height:1.5}.printTools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;background:#ffca28;color:#171713;font:inherit;font-weight:750;border:1px solid #d6a518;border-radius:10px}.printTools button:focus-visible{outline:3px solid #ffca28;outline-offset:3px}
@@ -2859,23 +1975,9 @@
   .mobileStore{min-height:40px!important;max-width:104px!important;padding:5px 8px!important}
 }
 /* Fila zerada: os quatro contadores em 0 repetem a mesma informacao; aparecem de novo assim que houver pedido. */
-@media(max-width:820px){.operationHero[data-idle="true"] .operationHeroStats{display:none}}
 
 /* DFL ADMIN AD14 — Gestão como diretório de capacidades (3 grupos). */
-.workspace[data-r37-stage] .directory{display:grid;gap:14px;margin:7px 0 14px;scroll-margin-top:80px}
-.workspace[data-r37-stage] .directoryHead h2{margin:0;font-size:22px;line-height:1.2;color:#f3f5f6;letter-spacing:-.02em}
-.workspace[data-r37-stage] .directoryHead p{margin:3px 0 0;font-size:14px;color:#a1acb8}
-.workspace[data-r37-stage] .directoryGroup h3{margin:0 0 7px 4px;font-size:12px;line-height:1.35;letter-spacing:.11em;color:#a1acb8;font-weight:800}
-.workspace[data-r37-stage] .directoryGroup ul{list-style:none;margin:0;padding:0;border-radius:14px;background:#141b23;overflow:hidden}
-.workspace[data-r37-stage] .directoryGroup li+li{border-top:1px solid rgba(148,163,184,.12)}
-.workspace[data-r37-stage] .directoryGroup button{width:100%;min-height:56px;display:flex;align-items:center;gap:13px;padding:10px 14px;border:0;background:transparent;color:#eef2f5;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
-.workspace[data-r37-stage] .directoryGroup button svg:first-child{flex:0 0 auto;color:#eec65e}
-.workspace[data-r37-stage] .directoryGroup button span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.workspace[data-r37-stage] .directoryGroup button small{flex:0 0 auto;min-width:22px;padding:2px 7px;border-radius:999px;background:#332c1c;color:#f4ce77;font-size:12px;font-weight:800;text-align:center}
-.workspace[data-r37-stage] .directoryArrow{flex:0 0 auto;color:#7f8b97}
 .workspace[data-r37-stage] .directoryBack{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-4px 0 4px -4px;padding:6px 8px;border:0;background:transparent;color:#eec65e;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.workspace[data-r37-stage] :is(.directoryGroup button,.directoryBack):focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
-@media(prefers-reduced-motion:reduce){.workspace[data-r37-stage] :is(.directoryGroup button,.directoryBack){transition:none!important}}
 
 /* DFL ADMIN AD02 — navegação inferior persistente no celular (Cozinha, Agendados, Expedição, Histórico, Gestão). */
 @media (max-width: 820px) {
@@ -2902,40 +2004,9 @@
   .workspace[data-r37-stage] .operationBar .primaryNav button:focus-visible { outline: 3px solid #f5cf6b; outline-offset: -3px; }
 }
 
-.workspace[data-r37-stage] .directoryText{display:grid;gap:2px;min-width:0}
-.workspace[data-r37-stage] .directoryGroup button .directoryText strong{font-size:15px;font-weight:600;color:#eef2f5}
-.workspace[data-r37-stage] .directoryGroup button .directoryText small{background:transparent;padding:0;min-width:0;border-radius:0;font-size:13px;font-weight:400;color:#a1acb8;text-align:left}
-.workspace[data-r37-stage] .directoryStore{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;border-radius:14px;background:#141b23;color:#eef2f5;font:inherit;text-align:left;cursor:pointer}
-.workspace[data-r37-stage] .directoryStore i{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#f08e8e}
-.workspace[data-r37-stage] .directoryStore[data-tone=open] i,.workspace[data-r37-stage] .directoryStore[data-tone=test] i{background:#63d5a8}
-.workspace[data-r37-stage] .directoryStore span{flex:1 1 auto;display:grid;gap:2px;min-width:0}
-.workspace[data-r37-stage] .directoryStore strong{font-size:15px;font-weight:600}
-.workspace[data-r37-stage] .directoryStore small{font-size:13px;color:#a1acb8}
-.workspace[data-r37-stage] .directoryStore:focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
-
 /* DFL ADMIN DV01 — Gestão em grade de 2 colunas + Preferências (densidade). */
-.workspace[data-r37-stage] .directoryGroup ul.directoryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:transparent;border-radius:0;overflow:visible}
-.workspace[data-r37-stage] .directoryGroup ul.directoryGrid li+li{border-top:0}
-.workspace[data-r37-stage] .directoryGroup ul.directoryGrid li{border-radius:14px;background:#141b23;overflow:hidden}
-.workspace[data-r37-stage] .directoryGroup ul.directoryGrid button{min-height:52px;gap:10px;padding:8px 12px}
-.workspace[data-r37-stage] .directoryGroup h3{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:#a1acb8}
-.workspace[data-r37-stage] .prefsCard{display:grid;gap:10px;padding:16px;border-radius:14px;background:#141b23}
-.workspace[data-r37-stage] .prefsCard h2{margin:0;font-size:18px;color:#f3f5f6}
-.workspace[data-r37-stage] .prefsCard p{margin:0;font-size:14px;color:#a1acb8}
-.workspace[data-r37-stage] .prefsCard small{font-size:12px;color:#a1acb8}
-.workspace[data-r37-stage] .prefsSegment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#0f151b}
-.workspace[data-r37-stage] .prefsSegment button{min-height:46px;border:0;border-radius:9px;background:transparent;color:#d7dde3;font:inherit;font-size:15px;cursor:pointer}
-.workspace[data-r37-stage] .prefsSegment button[data-active=true]{background:rgba(245,197,66,.14);color:#f5c542}
-.workspace[data-r37-stage] .prefsSegment button:focus-visible{outline:3px solid #f5cf6b;outline-offset:-3px}
-.workspace[data-density=compact] .directoryGroup ul.directoryGrid button{min-height:44px}
-@media(max-width:340px){.workspace[data-r37-stage] .directoryGroup ul.directoryGrid{grid-template-columns:minmax(0,1fr)}}
 
 /* UX03u — filtros da fila (Todos/Entrega/Retirada/Atenção) cabem na tela: cada botão com a largura do texto. */
 .workspace .queueTools .filters button{width:auto!important;flex:1 1 auto!important;min-width:0!important;padding-inline:10px!important;white-space:nowrap}
 
 /* Resumo da operacao compacto: os pedidos aparecem logo, sem rolar uma tela inteira. */
-.operationHero .operationHeroSignal[data-attention="false"]{display:none!important}
-.operationHero .operationHeroStats{gap:6px!important}
-.operationHero .operationHeroStats button{min-height:56px!important;padding:6px 4px!important}
-.operationHero .operationHeroStats button b{font-size:22px!important;line-height:1!important}
-.operationHero .operationHeroTitle strong{font-size:26px!important;line-height:1.1!important}

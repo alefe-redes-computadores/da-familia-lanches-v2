@@ -41,6 +41,7 @@ import { imprimirPedido, imprimirPedidoExemplo } from "@/lib/printOrder";
 import { adminOrderSearchText, compareOperationalOrders, ageLabel, operationalAttention, orderAgeMinutes, isAwaitingCommercialAcceptance } from "@/lib/adminOrders";
 import { orderMatchesStageFocus, stageFocusForTab, type StageFocus } from "@/lib/adminOrderStageFocus";
 import { isOverdueScheduledOrder } from "@/lib/scheduledOrderFocus";
+import { OrderPulse } from "@/components/admin/OrderPulse";
 import { ScheduledReminderSettings } from "@/components/admin/ScheduledReminderSettings";
 import styles from "./admin.module.css";
 import { haptic } from "@/lib/haptics";
@@ -657,7 +658,6 @@ function AdminPageContent() {
   const queueContext = (() => {
     if (attentionOnly) {
       return {
-        eyebrow: "ATENÇÃO",
         title: "Pedidos que pedem ação",
         detail: counts.attention > 0
           ? `${counts.attention} ${counts.attention === 1 ? "pedido precisa" : "pedidos precisam"} de atenção agora.`
@@ -665,19 +665,12 @@ function AdminPageContent() {
       };
     }
 
-    if (tab === "cozinha") {
-      return {
-        eyebrow: "OPERAÇÃO",
-        title: "Cozinha",
-        detail: counts.cozinha > 0
-          ? `${counts.pendentes} novo(s) · ${counts.producao} em preparo`
-          : "",
-      };
-    }
+    // Cozinha e expedição: as contagens já estão no topo da fila; sem linha repetida.
+    if (tab === "cozinha") return { title: "Cozinha", detail: "" };
+    if (tab === "expedicao") return { title: "Expedição", detail: "" };
 
     if (tab === "agendados") {
       return {
-        eyebrow: "AGENDA",
         title: "Agendados",
         detail: counts.agendados > 0
           ? `${counts.agendados} ${counts.agendados === 1 ? "pedido programado" : "pedidos programados"}`
@@ -685,26 +678,14 @@ function AdminPageContent() {
       };
     }
 
-    if (tab === "expedicao") {
-      return {
-        eyebrow: "SAÍDA",
-        title: "Expedição",
-        detail: counts.expedicao > 0
-          ? `${counts.prontos} pronto(s) · ${counts.rota} em rota`
-          : "Nenhum pedido aguardando saída ou em rota.",
-      };
-    }
-
     if (tab === "concluidos") {
       return {
-        eyebrow: "HISTÓRICO",
         title: "Concluídos",
         detail: "Pedidos finalizados carregados no histórico.",
       };
     }
 
     return {
-      eyebrow: "HISTÓRICO",
       title: "Cancelados",
       detail: "Pedidos cancelados carregados no histórico.",
     };
@@ -861,72 +842,18 @@ function AdminPageContent() {
 
         {/* O painel de gestao deve abrir diretamente nas ferramentas, sem repetir cards da cozinha. */}
         {isOrderTab && ordersReady && <>
-        <section
-          className={styles.operationHero}
-          data-tone={storeState.tone}
-          data-attention={counts.attention > 0}
-          data-idle={activeOrders === 0 && counts.attention === 0}
-        >
-          <div className={styles.operationHeroMain}>
-            <span className={styles.operationEyebrow}>
-              {counts.attention > 0 ? "Atenção agora" : activeOrders > 0 ? "Operação agora" : "Operação tranquila"}
-            </span>
-
-            <div className={styles.operationHeroTitle}>
-              <strong>
-                {counts.attention > 0
-                  ? `${counts.attention} ${counts.attention === 1 ? "pedido precisa" : "pedidos precisam"} de ação`
-                  : activeOrders > 0
-                    ? `${activeOrders} ${activeOrders === 1 ? "pedido ativo" : "pedidos ativos"}`
-                    : "Fila zerada"}
-              </strong>
-            </div>
-
-            <small>
-              {counts.attention > 0 && priorityOrder
-                ? `${String(priorityOrder.userName || priorityOrder.nomeCliente || priorityOrder.customerName || "Pedido")} · ${ageLabel(priorityOrder)}`
-                : storeState.detail}
-            </small>
-
-            <button
-              type="button"
-              className={styles.operationHeroSignal}
-              data-attention={counts.attention > 0}
-              disabled={!priorityOrder}
-              onClick={() => {
-                if (!priorityOrder) return;
-                setAttentionOnly(true);
-                setSelectedOrderId(String(priorityOrder.id));
-              }}
-            >
-              <span>
-                {counts.attention > 0 ? "Prioridade" : storeStatus.isOpen ? "Fluxo sob controle" : "Status da loja"}
-              </span>
-              <strong>
-                {counts.attention > 0
-                  ? "Abrir pedido que precisa de atenção"
-                  : activeOrders > 0
-                    ? `${counts.producao} preparando · ${counts.prontos} pronto(s) · ${counts.rota} em rota`
-                    : "Aguardando novos pedidos"}
-              </strong>
-            </button>
-          </div>
-
-          <div className={styles.operationHeroStats} aria-label="Distribuição da operação">
-            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("pendentes"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.pendentes}</b><span>Novos</span>
-            </button>
-            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("producao"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.producao}</b><span>Preparo</span>
-            </button>
-            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("prontos"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.prontos}</b><span>Prontos</span>
-            </button>
-            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("rota"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.rota}</b><span>Em rota</span>
-            </button>
-          </div>
-        </section>
+        <OrderPulse
+          counts={{ pendentes: counts.pendentes, producao: counts.producao, prontos: counts.prontos, rota: counts.rota, attention: counts.attention }}
+          active={(tab === "cozinha" || tab === "expedicao") ? visibleStageFocus : "all"}
+          priority={priorityOrder ? { name: String(priorityOrder.userName || priorityOrder.nomeCliente || priorityOrder.customerName || "Pedido"), age: ageLabel(priorityOrder) } : null}
+          calm={storeState.detail}
+          onPriority={() => {
+            if (!priorityOrder) return;
+            setAttentionOnly(true);
+            setSelectedOrderId(String(priorityOrder.id));
+          }}
+          onStage={(target, focus) => { haptic("step"); setTab(target); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus(focus); setSelectedOrderId(null); }}
+        />
 
         {/* R21: painel montado em todas as abas para nao perder os avisos internos. */}
         <ScheduledReminderSettings alwaysShow={tab === "agendados"} orders={operationalPedidos} onOpenSchedules={() => {
@@ -939,60 +866,6 @@ function AdminPageContent() {
               Ver agendamentos
             </button>
           </section>
-        )}
-        {counts.attention > 0 && (
-        <details className={styles.r55StatsDisclosure}>
-          <summary>{counts.attention === 1 ? "1 alerta · ver indicadores detalhados" : `${counts.attention} alertas · ver indicadores detalhados`}</summary>
-        <section className={styles.overviewGrid} aria-label="Visão geral da operação">
-          <button
-            type="button"
-            className={`${styles.metricCard} ${styles.metricLead}`}
-            onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}
-          >
-            <span className={styles.metricIcon}><AdminIcon name="orders" /></span>
-            <b>{activeOrders}</b>
-            <strong>Pedidos em andamento</strong>
-            <small data-attention={counts.attention > 0}>
-              {counts.attention > 0 ? `${counts.attention} precisam de atenção` : "Fila sob controle"}
-            </small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="history" /></span>
-            <b>{counts.pendentes}</b>
-            <strong>Novos</strong>
-            <small>{counts.pendentes > 0 ? "Aguardando aceite" : "Sem pendências"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="kitchen" /></span>
-            <b>{counts.producao}</b>
-            <strong>Em preparo</strong>
-            <small>{counts.producao > 0 ? "Na cozinha" : "Sem pedidos"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("agendados"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="calendar" /></span>
-            <b>{ordersReady?counts.agendados:"—"}</b>
-            <strong>Agendados</strong>
-            <small>{counts.agendados > 0 ? "Pedidos futuros" : "Agenda livre"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="orders" /></span>
-            <b>{counts.prontos}</b>
-            <strong>Prontos</strong>
-            <small>{counts.prontos > 0 ? "Aguardando expedição" : "Sem pedidos"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="dispatch" /></span>
-            <b>{counts.rota}</b>
-            <strong>Em rota</strong>
-            <small>{counts.rota > 0 ? "Com entregadores" : "Sem entregas"}</small>
-          </button>
-        </section>
-        </details>
         )}
         </>}
 
@@ -1134,7 +1007,6 @@ function AdminPageContent() {
           <>
             <div id="dfl-admin-order-queue" className={styles.queueHead}>
               <div>
-                <span>{queueContext.eyebrow}</span>
                 <h2>{queueContext.title}</h2>
                 {queueContext.detail && <p>{queueContext.detail}</p>}
               </div>
@@ -1148,26 +1020,6 @@ function AdminPageContent() {
                   onClick={() => { haptic("step"); setAttentionOnly(false); setScheduledOverdueOnly((value) => !value); }}>
                   {scheduledOverdueOnly ? "Ver todos" : "Ver somente esses"}
                 </button>
-              </div>
-            )}
-            {(tab === "cozinha" || tab === "expedicao") && (tab === "cozinha" ? counts.cozinha : counts.expedicao) > 0 && (
-              <div className={styles.stageFocusBar} role="group" aria-label="Filtrar pedidos por etapa">
-                {([
-                  ["all", "Todas", tab === "cozinha" ? counts.cozinha : counts.expedicao],
-                  ...(tab === "cozinha" ? [
-                    ["pendentes", "Novos", counts.pendentes],
-                    ["producao", "Em preparo", counts.producao],
-                  ] : [
-                    ["prontos", "Prontos", counts.prontos],
-                    ["rota", "Em rota", counts.rota],
-                  ]),
-                ] as Array<[StageFocus, string, number]>).map(([key, label, count]) => (
-                  <button type="button" key={key} aria-pressed={visibleStageFocus === key}
-                    data-active={visibleStageFocus === key}
-                    onClick={() => { haptic("step"); setStageFocus(key); }}>
-                    {label} <b>{count}</b>
-                  </button>
-                ))}
               </div>
             )}
             <div className={styles.queueTools}>
@@ -1253,7 +1105,7 @@ function AdminPageContent() {
                   <button type="button" disabled={Boolean(updatingOrderId)} className={styles.sheetBackdrop} aria-label="Fechar detalhes" onClick={() => setSelectedOrderId(null)} />
                   <aside className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
                     <div className={styles.inspectorHead}>
-                      <div><span>Pedido selecionado</span><strong>#{String(selectedOrder.id).slice(-8).toUpperCase()} · Detalhes e ações</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
+                      <div><strong>Pedido #{String(selectedOrder.id).slice(-8).toUpperCase()}</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
                     </div>
                     <OrderCard

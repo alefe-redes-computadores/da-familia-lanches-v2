@@ -36,9 +36,10 @@ ok(x.checkout.includes('whatsappNotificationsConsent: consentChoice'),'consentim
 ok(x.checkout.includes('resolveCheckoutAttempt('),'idempotencia e recuperacao preservadas');
 ok(x.checkout.includes('getOrderScheduleSlots()'),'agenda backend preservada');
 ok(x.checkout.includes('role="switch"')&&x.checkout.includes('aria-checked={receiveWhatsappUpdates}')&&x.checkout.includes('finishOrder(receiveWhatsappUpdates)'),'opt-out segue acessivel: o cliente escolhe e a escolha vai para a finalização');
-ok(x.admin.includes('<details className={styles.r55StatsDisclosure}>')&&x.admin.includes('styles.overviewGrid'),'indicadores disponiveis sob demanda');
+// 22/12: os indicadores recolhidos repetiam o topo; agora ficam sempre visíveis no OrderPulse.
+ok(x.admin.includes('<OrderPulse')&&!x.admin.includes('overviewGrid'),'indicadores visiveis uma unica vez');
 ok(x.admin.includes('<OrderCard')&&x.admin.includes('AdminQuickSwitcher'),'pedidos e navegacao mantidos');
-ok(x.adminCss.includes('r55StatsDisclosure')&&x.adminCss.includes('@media(min-width:821px)'),'admin condensado desktop');
+ok(x.adminCss.includes('@media(min-width:821px)'),'admin condensado desktop');
 ok(/\.host\{top:calc\(\d+px \+ env\(safe-area-inset-top[^}]*bottom:auto/.test(x.toast),'toast deixa CTA inferior livre');
 ok(
   x.header.includes('shopStatus.mode==="test_open" ? "Em manutenção"') &&
