@@ -26,7 +26,7 @@ for (const [name,yes] of [
  ['restauracao nao altera API do pedido',!safety.includes('fetch(') && !safety.includes('firebase')],
  ['vinculo upsell preservado',cart.includes('remainingUpsellUnits(')],
  ['limite 30 preservado',cart.includes('disabled={item.quantity >= 30}')],
- ['entrega gratis depende de bairro',cart.includes('sujeita à confirmação do bairro')],
+ ['entrega gratis depende de bairro',(cart.includes('Depende do endereço')&&cart.includes('regras diferentes por bairro'))],
  ['toast com duracao maior para acao',toast.includes('toast.onAction ? 9000 : 3000')],
  ['toast pausa em foco',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onFocusCapture') && sharedToast.includes('onBlurCapture')],
  ['toast pausa ao tocar/hover',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onMouseEnter') && sharedToast.includes('onMouseLeave')],

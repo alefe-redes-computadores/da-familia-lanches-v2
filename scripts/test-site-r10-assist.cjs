@@ -7,8 +7,10 @@ assert(menu.includes('dfl:assist-open')&&menu.includes('<span>Bão</span>')&&!/D
 assert(shell.includes('<DFLAssist />')&&shell.includes('import { DFLAssist }'));
 assert(a.includes('window.addEventListener("dfl:assist-open"')&&a.includes('window.removeEventListener("dfl:assist-open"'));
 assert(a.includes('CATALOG_SEARCH_EVENT')&&a.includes('dfl:pending-catalog-search'));
-assert(a.includes('openModal("cart")')&&a.includes('businessWhatsAppUrl('));
-assert(!a.includes('createCustomerOrder')&&!a.includes('api/orders')&&!a.includes('fetch('));
-assert(a.includes('não confirma nem cria um pedido')&&a.includes('não são enviados automaticamente'));
+// O Bão agora divide a conversa em módulos: sacola no shell, WhatsApp na ajuda e nas ofertas. O contrato (abrir sacola e falar com a loja) continua protegido no conjunto.
+const bao=a+rd('src/components/layout/DFLAssistOffers.tsx')+rd('src/components/layout/DFLAssistHelpDesk.tsx');
+assert(a.includes('openModal("cart")')&&bao.includes('businessWhatsAppUrl('));
+assert(!bao.includes('createCustomerOrder')&&!bao.includes('api/orders')&&!/\bfetch\(/.test(bao),'o Bão nunca registra pedido nem chama a rede por conta própria');
+assert(bao.includes('não confirma nem cria um pedido')&&/não são enviados/.test(bao),'o WhatsApp é atendimento: não cria pedido e não envia carrinho nem dados');
 assert(css.includes('safe-area-inset-bottom')&&css.includes('focus-visible'));
 console.log('R10 DFL ASSIST GLOBAL — 9 contratos OK');

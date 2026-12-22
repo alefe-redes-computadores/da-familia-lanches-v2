@@ -35,18 +35,18 @@ ok(x.checkout.includes('inspectCheckoutReadiness')&&x.checkout.includes('finishO
 ok(x.checkout.includes('whatsappNotificationsConsent: consentChoice'),'consentimento intacto');
 ok(x.checkout.includes('resolveCheckoutAttempt('),'idempotencia e recuperacao preservadas');
 ok(x.checkout.includes('getOrderScheduleSlots()'),'agenda backend preservada');
-ok(x.checkout.includes('role="switch"')&&x.checkout.includes('finishOrder(false)'),'opt-out segue acessivel');
+ok(x.checkout.includes('role="switch"')&&x.checkout.includes('aria-checked={receiveWhatsappUpdates}')&&x.checkout.includes('finishOrder(receiveWhatsappUpdates)'),'opt-out segue acessivel: o cliente escolhe e a escolha vai para a finalização');
 ok(x.admin.includes('<details className={styles.r55StatsDisclosure}>')&&x.admin.includes('styles.overviewGrid'),'indicadores disponiveis sob demanda');
 ok(x.admin.includes('<OrderCard')&&x.admin.includes('AdminQuickSwitcher'),'pedidos e navegacao mantidos');
 ok(x.adminCss.includes('r55StatsDisclosure')&&x.adminCss.includes('@media(min-width:821px)'),'admin condensado desktop');
-ok(x.toast.includes('.host{top:calc(72px')&&x.toast.includes('bottom:auto!important'),'toast deixa CTA inferior livre');
+ok(/\.host\{top:calc\(\d+px \+ env\(safe-area-inset-top[^}]*bottom:auto/.test(x.toast),'toast deixa CTA inferior livre');
 ok(
   x.header.includes('shopStatus.mode==="test_open" ? "Em manutenção"') &&
   x.header.includes('shopStatus.mode==="test_open" ? "Loja em manutenção"') &&
   x.header.includes('shopStatus.nextOpenLabel') &&
-  x.drawer.includes('shopStatus.mode === "test_open" ? "AGENDAMENTO"') &&
-  x.drawer.includes('shopStatus.mode === "test_open" ? "Em manutenção · Consulte os horários de agendamento"'),
-  'modo teste distingue manutenção no cabeçalho, agendamento no menu e horários reais'
+  x.drawer.includes('shopStatus.mode === "test_open" ? "MANUTENÇÃO"') &&
+  x.drawer.includes('"Em manutenção · Pedidos temporariamente indisponíveis"'),
+  'modo manutenção é dito com clareza no cabeçalho e no menu (pedidos indisponíveis), sem fingir loja aberta'
 );
 ok(x.checkoutCss.includes('.r55ScheduleReveal')&&x.checkoutCss.includes('.r55CheckoutHint'),'estilos do checkout progressivo');
 console.log(`R55 SITE: ${checks} contratos locais aprovados; sem rede e sem pedidos reais.`);

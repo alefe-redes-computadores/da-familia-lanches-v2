@@ -259,6 +259,16 @@ jobs:
         run: node scripts/test-site-bao-linguagem.cjs
       - name: Bão — retorno do item para a mesma conversa e pedido levado ao item (proteção permanente)
         run: node scripts/test-site-bao-retorno.cjs
+      - name: Bão — ajuda global, sacola e WhatsApp sem pedido (proteção permanente)
+        run: node scripts/test-site-r10-assist.cjs
+      - name: Experiência global — rolagem, foco e menu acessíveis (proteção permanente)
+        run: node scripts/test-site-r28-global-ux.cjs
+      - name: Visitante — recuperação de sacola e busca sem resultado (proteção permanente)
+        run: node scripts/test-site-r32-guest-cart-recovery.cjs
+      - name: Compra fácil — toast, checkout e modo manutenção (proteção permanente)
+        run: node scripts/test-site-r55-compra-facil.cjs
+      - name: Sacola, menu e checkout — contrato de itens, consentimento e idempotência (proteção permanente)
+        run: node scripts/test-site-r77p2-cart-menu-checkout.cjs
       - name: Bão — identidade única, menu compacto e personalização do item (proteção permanente)
         run: node scripts/test-site-bao-identidade.cjs
       - name: Catálogo — servidor, lote só nos campos pertinentes, confirmações explícitas e restauração segura (proteção permanente)

@@ -19,10 +19,10 @@ for(const [path,content] of [
  check(path+' sintaxe',a.parseDiagnostics.length===0);
 }
 check('revisao de itens na etapa 2',checkout.includes('aria-labelledby="r77-checkout-items-title"')&&checkout.indexOf('r77ItemsReview')>checkout.indexOf('step === 1 ? ('));
-check('nome, quantidade, preco e adicionais sem inferencia',checkout.includes('item.quantity}× {item.name}')&&checkout.includes('item.price * item.quantity')&&checkout.includes('(item.selectedAddons ?? []).map((addon) => addon.name)'));
+check('nome, quantidade, preco e adicionais sem inferencia',checkout.includes('item.quantity}× {item.name}')&&checkout.includes('item.price * item.quantity')&&checkout.includes('describeAddonUnits(item.selectedAddons ?? [])'));
 check('edicao retorna ao carrinho',checkout.includes('onClick={() => openModal("cart")} disabled={loading}>Editar itens'));
 check('resumo com CSS responsivo',checkoutCss.includes('.r77ItemsReview')&&checkoutCss.includes('@media(max-width:420px)'));
-check('checkout idempotente e consentimiento preservados',checkout.includes('submittingRef.current')&&checkout.includes('receiveWhatsappUpdates')&&checkout.includes('finishOrder(true)')&&checkout.includes('finishOrder(false)'));
+check('checkout idempotente e consentimiento preservados',checkout.includes('submittingRef.current')&&checkout.includes('receiveWhatsappUpdates')&&checkout.includes('finishOrder(receiveWhatsappUpdates)')&&checkout.includes('whatsappNotificationsConsent: consentChoice'));
 check('carrinho mantem reconciliacao',cart.includes('applyCatalogReview')&&cart.includes('inspectLegacyCartForUnitDraft'));
 check('carrinho mantem exclusao reversivel e CTA',cart.includes('canRestoreClearedCart')&&cart.includes('Continuar para finalizar'));
 check('carrinho vazio icon Lucide',cart.includes('<ShoppingCart size={40}')&&cartCss.includes('.empty>svg'));
