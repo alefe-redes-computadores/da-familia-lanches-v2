@@ -14,6 +14,8 @@ try{for(const width of [320,390,768]){const page=await browser.newPage({viewport
 await page.route("**/*",r=>r.request().url()==="https://fixture.invalid/"?r.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+fs.readFileSync('src/app/globals.css','utf8')+'body{margin:0;background:#0b0c0e;padding:12px}'+css+'</style><div id="root"></div>'}):r.abort());
 await page.goto("https://fixture.invalid/");await page.addScriptTag({content:js});
 const root=page.getByRole("region",{name:"Ingredientes e retiradas do cardápio"});await root.waitFor();
+// Recolhido por padrão: a lista de produtos vem primeiro; o trabalho em lote abre sob demanda.
+assert.equal(await root.locator("details").first().evaluate(e=>e.open),false);await root.locator("summary").first().click();
 await root.getByText("3 de 4").first().waitFor();await root.getByText("0 de 3").first().waitFor();await root.getByText("1 de 3").waitFor();
 assert(await root.getByText(/Nada é marcado sem a sua escolha/).count()===1);
 assert.equal(await root.getByRole("button",{name:/1 lanche sem ingredientes/}).count(),1,"singular");

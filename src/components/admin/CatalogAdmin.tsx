@@ -1097,15 +1097,15 @@ export function CatalogAdmin() {
             {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
-        {productMode === "edit" && !productDraft.disponivel && <div className={styles.pauseFields} data-editor-step="venda">
-          <label>Por que está pausado? (só você vê)<input maxLength={140} value={productDraft.pauseReason ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReason: e.target.value })} placeholder="Ex.: acabou o pão" /></label>
-          <label>Deve voltar em<input type="date" value={productDraft.pauseReturn ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReturn: e.target.value })} /></label>
-        </div>}
         <div className={styles.switches} data-editor-step="venda">
           <button type="button" aria-pressed={productDraft.disponivel} data-on={productDraft.disponivel} onClick={() => setProductDraft({ ...productDraft, disponivel: !productDraft.disponivel })}><i />Disponível</button>
           <button type="button" aria-pressed={productDraft.isSuggestion} data-on={productDraft.isSuggestion} onClick={() => setProductDraft({ ...productDraft, isSuggestion: !productDraft.isSuggestion })}><i />Sugestão da casa</button>
           <button type="button" aria-pressed={productDraft.showInOffers} data-on={productDraft.showInOffers} onClick={() => setProductDraft({ ...productDraft, showInOffers: !productDraft.showInOffers })}><i />Exibir em Ofertas da Família</button>
         </div>
+        {productMode === "edit" && !productDraft.disponivel && <div className={styles.pauseFields} data-editor-step="venda">
+          <label>Por que está pausado? (só você vê)<input maxLength={140} value={productDraft.pauseReason ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReason: e.target.value })} placeholder="Ex.: acabou o pão" /></label>
+          <label>Deve voltar em<input type="date" value={productDraft.pauseReturn ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReturn: e.target.value })} /></label>
+        </div>}
         {productDraft.category !== "bebidas" && <div className={styles.addonPicker} data-editor-step="venda">
           <div className={styles.addonPickerHead}><div><strong>Adicionais permitidos</strong><span>{productDraft.addonIds === undefined ? "Todos os adicionais ativos" : `${productDraft.addonIds.length} selecionados`}</span></div><button type="button" onClick={() => setProductDraft({ ...productDraft, addonIds: undefined })}>Permitir todos</button></div>
           <button type="button" className={styles.addonDisclosure} onClick={() => setShowAddonChoices(value => !value)}>{showAddonChoices ? "Ocultar seleção" : "Personalizar adicionais permitidos"}</button>

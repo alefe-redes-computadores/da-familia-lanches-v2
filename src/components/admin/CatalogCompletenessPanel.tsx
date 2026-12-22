@@ -62,21 +62,24 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
   };
   const shown = showAll ? candidates : candidates.slice(0, VISIBLE);
   return <section className={styles.root} aria-label="Ingredientes e retiradas do cardápio">
-    <header className={styles.head}>
+    <details className={styles.fold}>
+    <summary className={styles.head}>
       <span className={styles.icon} aria-hidden="true">{done ? <CheckCircle2 size={20} /> : <ListChecks size={20} />}</span>
-      <div><strong>Ingredientes e retiradas</strong><small>{done ? "Tudo informado. O Bão e o cardápio já respondem com segurança." : "O que falta para o Bão e o cardápio responderem com segurança."}</small></div>
-    </header>
+      <span><strong>Ingredientes e retiradas</strong><small>{done ? "Tudo informado." : `${summary.withIngredients} de ${summary.eligible} lanches com ingredientes informados.`}</small></span>
+    </summary>
+    <p className={styles.note}>{done ? "O Bão e o cardápio já respondem com segurança." : "O que falta para o Bão e o cardápio responderem com segurança."}</p>
     <div className={styles.meters}>
       <div><span>Ingredientes informados</span><b>{summary.withIngredients} de {summary.eligible}</b><progress max={100} value={pct(summary.withIngredients)} aria-label={`${pct(summary.withIngredients)}% dos lanches com ingredientes`} /></div>
       <div><span>Listas confirmadas</span><b>{summary.confirmedComplete} de {summary.withIngredients}</b><progress max={100} value={summary.withIngredients ? Math.round((summary.confirmedComplete / summary.withIngredients) * 100) : 0} aria-label="Lanches com lista de ingredientes confirmada como completa" /></div>
       <div><span>Retiradas decididas</span><b>{summary.removalsDecided} de {summary.withIngredients}</b><progress max={100} value={summary.withIngredients ? Math.round((summary.removalsDecided / summary.withIngredients) * 100) : 0} aria-label="Lanches com retirada decidida" /></div>
     </div>
     {!done && <div className={styles.actions}>
-      {summary.missingRemovals > 0 && <button type="button" className={styles.primary} onClick={() => setOpen(true)}>Definir retiradas por ingrediente</button>}
+      {summary.missingRemovals > 0 && <button type="button" onClick={() => setOpen(true)}>Definir retiradas por ingrediente</button>}
       {rows.length > 0 && <button type="button" onClick={() => setSheet("decide")}>Confirmar por lanche</button>}
       {summary.missingIngredients > 0 && <button type="button" onClick={() => onFilter("ingredients")}>Ver {plural(summary.missingIngredients, "lanche sem ingredientes", "lanches sem ingredientes")}</button>}
     </div>}
     <small className={styles.note}>Sem decisão, o cliente combina a retirada na observação do item. Nada é marcado sem a sua escolha.</small>
+    </details>
     {open && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Definir retiradas por ingrediente">
         <header><div><span>RETIRADAS</span><h3>{review ? "Revisar antes de salvar" : "O que a cozinha consegue tirar?"}</h3></div><button type="button" onClick={close} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
