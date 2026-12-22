@@ -144,13 +144,13 @@ export function MobileDrawerMenu() {
             <div><span>{currentUser ? `Olá, ${firstName}` : guestSummary.firstName ? `Olá, ${guestSummary.firstName}` : "Bem-vindo"}</span><strong>{currentUser ? "Tudo pronto para pedir de novo." : guestSummary.count ? `${guestSummary.count} pedido(s) salvo(s) neste aparelho.` : "Você pode pedir sem criar conta."}</strong></div>
             <i data-open={shopStatus.confirmed!==false&&shopStatus.isOpen} data-pending={shopStatus.confirmed===false}>{shopStatus.confirmed===false?"HORÁRIO A CONFIRMAR":shopStatus.mode === "test_open" ? "MANUTENÇÃO"  : shopStatus.mode === "platforms_pickup_only" ? (shopStatus.isOpen?"ABERTO PARA RETIRADA":"FECHADO") : shopStatus.isOpen ? "ABERTO" : "FECHADO"}</i>
           </div>
-          <small className={styles.r77OperationInfo}>
-            {shopStatus.confirmed===false?"Consultando horário de atendimento":shopStatus.mode === "test_open" ? "Em manutenção · Pedidos temporariamente indisponíveis" :
+          {shopStatus.confirmed!==false && <small className={styles.r77OperationInfo}>
+            {shopStatus.mode === "test_open" ? "Em manutenção · Pedidos temporariamente indisponíveis" :
               shopStatus.mode === "platforms_pickup_only" ? "Site somente retirada · Entregas nas plataformas" :
               shopStatus.mode === "force_closed" ? "Pausa temporária · Aguarde a reabertura" :
               shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora") :
               (shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}` : "Fechado agora")}
-          </small>
+          </small>}
           {!currentUser && guestSummary.count > 0 && <small className={styles.guestLocalHint}>Histórico deste aparelho. Entre para sincronizar em outros dispositivos.</small>}
           {!currentUser && <button type="button" onClick={() => modal("account")}><GoogleMark size={19}/><span>Entrar com Google</span><b aria-hidden="true">›</b></button>}
         </section>
@@ -164,7 +164,8 @@ export function MobileDrawerMenu() {
 
         <div className={styles.utility}>
           <button type="button" onClick={() => { closeModal(); window.dispatchEvent(new Event("dfl:assist-open")); }}><Bot size={21} aria-hidden="true" /><span>DFL Assist</span></button>
-          <button type="button" onClick={() => modal("account")}><Icon name="user" /><span>{currentUser ? "Minha conta" : "Entrar"}</span></button>
+          {/* Visitante já tem "Entrar com Google" logo acima: não repete a mesma ação. */}
+          {currentUser && <button type="button" onClick={() => modal("account")}><Icon name="user" /><span>Minha conta</span></button>}
           <button type="button" onClick={share}><Icon name="share" /><span>{shared === "copied" ? "Link copiado" : shared === "shared" ? "Compartilhado" : shared === "failed" ? "Tente novamente" : "Compartilhar"}</span></button>
           <a href={businessWhatsAppUrl("Olá! Preciso de ajuda com um pedido no site.")} onClick={closeModal} target="_blank" rel="noopener noreferrer" data-brand="whatsapp"><Icon name="chat" /><span>Falar com a loja</span></a>
           <button type="button" onClick={()=>{closeModal();router.push("/atualizacoes")}}><Smartphone size={21}/><span>Sobre o aplicativo</span></button>

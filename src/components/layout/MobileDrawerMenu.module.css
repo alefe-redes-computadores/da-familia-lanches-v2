@@ -47,3 +47,7 @@
 .drawer .utility{grid-template-columns:1fr 1fr}.drawer .utility button,.drawer .utility a{min-height:48px;flex-direction:row;justify-content:flex-start;padding:9px 10px;gap:8px}.drawer .utility span{text-align:left;font-size:12px}.drawer .utility svg{flex-shrink:0}
 .welcome>button{min-height:44px;align-items:center;justify-content:flex-start;gap:10px;background:#fff;color:#1d1d1d}.welcome>button b{margin-left:auto}
 @media(max-width:350px){.drawer .actionGrid{grid-template-columns:1fr}.drawer .actionGrid button{min-height:58px}}
+
+/* Último atalho sozinho na linha ocupa a largura toda, em vez de ficar órfão. */
+.utility>:last-child:nth-child(odd){grid-column:1/-1}
+@media(min-width:400px){.utility>:last-child:nth-child(odd){grid-column:auto}.utility>:last-child:nth-child(4n+1){grid-column:1/-1}}
