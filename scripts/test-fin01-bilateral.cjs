@@ -28,7 +28,9 @@ const siteContracts=site('src/lib/integration/contracts.ts'),entContracts=ent('l
 const finance=ent('lib/delivery-finance.ts'),policy=site('src/lib/integration/pixCustomerPolicy.ts');
 const siteSign=site('src/lib/integration/server/signature.ts'),entSign=ent('lib/integration/server/signature.ts');
 const deliveryIdFor=id=>'site-order-v1__'+encodeURIComponent(id);
-const entReceiver=ent('lib/integration/server/sitePixConfirmation.ts',{'./admin':{adminDb:d.db},'../identity':identity,'../site-order':{siteDeliveryId:deliveryIdFor},'@/lib/delivery-finance':finance});
+// Versões novas do Entregas separam a integridade do recibo num módulo próprio; usa o real quando ele existe.
+const entReceipt=fs.existsSync(path.join(peer,'lib/integration/server/receiptIntegrity.ts'))?{'./receiptIntegrity':ent('lib/integration/server/receiptIntegrity.ts')}:{};
+const entReceiver=ent('lib/integration/server/sitePixConfirmation.ts',{'./admin':{adminDb:d.db},...entReceipt,'../identity':identity,'../site-order':{siteDeliveryId:deliveryIdFor},'@/lib/delivery-finance':finance});
 const producer=ent('lib/integration/atomicPixRecord.ts',{'./contracts':entContracts,'@/lib/phone':{explicitBrazilPhone:()=>null},'./site-order':{siteDeliveryId:deliveryIdFor},'@/lib/delivery-finance':finance});
 const siteRelay=site('src/lib/integration/server/relay.ts',{'../contracts':siteContracts,'./config':{},'./outboxRepository':{},'./signature':siteSign,'./messagingProjection':{},'./messagingFastLane':{},'@/lib/analytics/server/projector':{}},'\nexport {sendEvent};');
 const entRelay=ent('lib/integration/server/reverseRelay.ts',{'./reverseConfig':{},'./reverseOutboxRepository':{}},'\nexport {sendOne};');
