@@ -10,6 +10,7 @@ import { DflButton } from "@/components/ui/DflButton";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { resolveOperationalNotice } from "@/lib/storeSchedule";
 import { OperationalNoticeArt } from "@/components/ui/OperationalNoticeArt";
+import { OriginWelcome } from "@/components/home/OriginWelcome";
 import { VisualCampaignBanner } from "@/components/layout/VisualCampaignBanner";
 import { campaignMatchesCatalogOffer, useVisualCampaign, useVisualCampaignDate, useVisualCampaignSettled } from "@/components/layout/VisualCampaignProvider";
 import { resolveShowcaseVariant } from "@/lib/visualCampaigns";
@@ -457,6 +458,7 @@ export default function Home() {
             <span>{shopStatus.mode === "test_open" ? "Você pode explorar o cardápio, mas os pedidos e agendamentos estão temporariamente indisponíveis." : "Você ainda pode explorar o cardápio e montar seu pedido para agendamento."}</span>
           </div>
         )}
+        {!search.trim() && activeCategory === "todos" && <OriginWelcome />}
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}

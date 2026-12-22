@@ -5,10 +5,16 @@ const load=(f,map)=>{const m={exports:{}};new Function('module','exports','requi
 const bc=load('src/lib/businessContact.ts',{});
 const oc=load('src/lib/officialChannels.ts',{'@/lib/businessContact':bc});
 const d=oc.defaultChannels();
-assert.deepEqual(d.map(c=>c.id),['site','whatsapp','instagram','ifood','food99-normal','food99-premium','keeta','bao']);
-// padrões = exatamente o que o Footer já publicava
+assert.deepEqual(d.map(c=>c.id),['site','whatsapp','instagram','ifood','ifood-premium','food99-normal','food99-premium','keeta','bao']);
+// padrões = exatamente os links já publicados (a lista fica aqui; as telas não repetem endereços)
+const published={ifood:'https://www.ifood.com.br/delivery/patos-de-minas-mg/da-familia-lanches-caramuru/9aadff75-b014-4e7f-a9b4-b3e478e38af8?UTM_Medium=share','food99-normal':'https://oia.99app.com/dlp9/4K0zJq','food99-premium':'https://oia.99app.com/dlp9/dR7KYG',keeta:'https://url-eu.mykeeta.com/holO5cUz','ifood-premium':null};
+for(const c of d.filter(c=>c.kind==='platform'))assert.equal(c.url,published[c.id],'padrão publicado: '+c.id);
 const footer=fs.readFileSync('src/components/layout/Footer.tsx','utf8');
-for(const c of d.filter(c=>c.kind==='platform'))assert(footer.includes(c.url),'padrão publicado: '+c.id);
+for(const f of ['src/components/layout/Footer.tsx','src/components/ui/PlatformPickupNotice.tsx'])assert(!/oia\.99app|mykeeta|ifood\.com\.br/.test(fs.readFileSync(f,'utf8')),'link repetido fora da central: '+f);
+// iFood Premium: não aparece sem link; aparece quando o gestor informa um link seguro
+assert(!oc.visibleChannels(d).some(c=>c.id==='ifood-premium'));
+assert(oc.visibleChannels(oc.normalizeOfficialChannels({channels:{'ifood-premium':{url:'https://exemplo.com.br/premium'}}})).some(c=>c.id==='ifood-premium'));
+assert(!oc.visibleChannels(oc.normalizeOfficialChannels({channels:{'ifood-premium':{url:'javascript:1'}}})).some(c=>c.id==='ifood-premium'));
 assert.equal(oc.channelById(d,'whatsapp').url,bc.BUSINESS_CONTACT.whatsappUrl);
 // normalização
 let n=oc.normalizeOfficialChannels({channels:{ifood:{enabled:false},keeta:{temporarilyUnavailable:true,note:'Sem entregador hoje'},food99_x:{enabled:false},instagram:{url:'javascript:alert(1)'},'food99-normal':{url:'https://exemplo.com.br/loja'}}});
@@ -20,7 +26,7 @@ assert(!oc.visibleChannels(n).some(c=>c.id==='ifood'),'desativado some');
 assert(oc.visibleChannels(n).some(c=>c.id==='keeta'),'pausado continua listado (como indisponível)');
 assert.match(oc.channelSentence(oc.channelById(n,'keeta')),/indisponível por enquanto/);
 assert.equal(oc.channelSentence(oc.channelById(n,'ifood')),'');
-assert.equal(oc.normalizeOfficialChannels(null).length,8);assert.equal(oc.normalizeOfficialChannels('x').every(c=>c.enabled),true);
+assert.equal(oc.normalizeOfficialChannels(null).length,9);assert.equal(oc.normalizeOfficialChannels('x').every(c=>c.enabled),true);
 assert.equal(oc.safeChannelUrl('http://x.com'),null);assert.equal(oc.safeChannelUrl('https://u:p@x.com'),null);assert.equal(oc.safeChannelUrl('https://localhost'),null);
 for(const c of d)assert(!/aberto agora|aberta agora/i.test(c.purpose),'sem afirmar abertura de plataforma externa');
 // ligações

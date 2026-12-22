@@ -38,7 +38,7 @@ export function normalizeCommercialLinks(raw: unknown): CommercialLink[] {
     const item = entry as Record<string, unknown>;
     const code = typeof item.code === "string" ? item.code.trim().toLowerCase() : "";
     const productId = typeof item.productId === "string" ? item.productId.trim().slice(0, 160) : "";
-    if (!COMMERCIAL_LINK_CODE.test(code) || !productId || seen.has(code)) continue;
+    if (!COMMERCIAL_LINK_CODE.test(code) || code.startsWith("canal-") || !productId || seen.has(code)) continue;
     seen.add(code);
     out.push({
       code,

@@ -10,7 +10,7 @@
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 
 export type ChannelKind = "own" | "support" | "social" | "platform" | "assistant";
-export type ChannelId = "site" | "whatsapp" | "instagram" | "ifood" | "food99-normal" | "food99-premium" | "keeta" | "bao";
+export type ChannelId = "site" | "whatsapp" | "instagram" | "ifood" | "ifood-premium" | "food99-normal" | "food99-premium" | "keeta" | "bao";
 export type ChannelState = "enabled" | "unavailable" | "disabled";
 
 export type OfficialChannel = {
@@ -33,6 +33,8 @@ const DEFAULTS: Array<Omit<OfficialChannel, "enabled" | "temporarilyUnavailable"
   { id: "whatsapp", label: "WhatsApp", kind: "support", purpose: "Atendimento e suporte.", url: BUSINESS_CONTACT.whatsappUrl },
   { id: "instagram", label: "Instagram", kind: "social", purpose: "Novidades e promoções.", url: BUSINESS_CONTACT.instagramUrl },
   { id: "ifood", label: "iFood", kind: "platform", purpose: "Pedidos externos com entrega.", url: "https://www.ifood.com.br/delivery/patos-de-minas-mg/da-familia-lanches-caramuru/9aadff75-b014-4e7f-a9b4-b3e478e38af8?UTM_Medium=share" },
+  // Sem link publicado: só aparece ao cliente depois que o gestor colar o endereço no Admin (nada é inventado).
+  { id: "ifood-premium", label: "iFood · Premium", kind: "platform", purpose: "Pedidos externos com entrega.", url: null },
   { id: "food99-normal", label: "99Food · Normal", kind: "platform", purpose: "Pedidos externos com entrega.", url: "https://oia.99app.com/dlp9/4K0zJq" },
   { id: "food99-premium", label: "99Food · Premium", kind: "platform", purpose: "Pedidos externos com entrega.", url: "https://oia.99app.com/dlp9/dR7KYG" },
   { id: "keeta", label: "Keeta", kind: "platform", purpose: "Pedidos externos com entrega.", url: "https://url-eu.mykeeta.com/holO5cUz" },
@@ -40,6 +42,9 @@ const DEFAULTS: Array<Omit<OfficialChannel, "enabled" | "temporarilyUnavailable"
 ];
 
 export const CHANNEL_IDS = DEFAULTS.map((d) => d.id);
+
+/** Canais externos cujo link o gestor pode configurar (o Site e o Bão são do próprio domínio). */
+export const channelTakesUrl = (kind: ChannelKind) => kind !== "own" && kind !== "assistant";
 
 /** Aceita apenas https público; qualquer outra coisa volta ao padrão. */
 export function safeChannelUrl(value: unknown): string | null {
@@ -65,14 +70,14 @@ export function normalizeOfficialChannels(raw: unknown): OfficialChannel[] {
     const entry = saved[channel.id];
     if (!entry || typeof entry !== "object") return channel;
     const e = entry as Record<string, unknown>;
-    const custom = channel.url !== null || channel.kind === "own" ? safeChannelUrl(e.url) : null;
+    const custom = channelTakesUrl(channel.kind) ? safeChannelUrl(e.url) : null;
     return {
       ...channel,
       enabled: e.enabled !== false,
       temporarilyUnavailable: e.temporarilyUnavailable === true,
       note: typeof e.note === "string" ? e.note.trim().slice(0, 140) : "",
-      url: custom && channel.url !== null ? custom : channel.url,
-      customUrl: Boolean(custom && channel.url !== null && custom !== channel.url),
+      url: custom ?? channel.url,
+      customUrl: Boolean(custom && custom !== channel.url),
     };
   });
 }
@@ -86,7 +91,7 @@ export const channelById = (channels: OfficialChannel[], id: ChannelId) => chann
 
 /** Canais que o cliente pode ver (desativados somem; pausados aparecem como indisponíveis, sem link). */
 export const visibleChannels = (channels: OfficialChannel[], kind?: ChannelKind) =>
-  channels.filter((c) => c.enabled && (!kind || c.kind === kind));
+  channels.filter((c) => c.enabled && (!channelTakesUrl(c.kind) || c.url !== null) && (!kind || c.kind === kind));
 
 export const STATE_LABEL: Record<ChannelState, string> = { enabled: "Ativo", unavailable: "Indisponível por enquanto", disabled: "Desativado" };
 
