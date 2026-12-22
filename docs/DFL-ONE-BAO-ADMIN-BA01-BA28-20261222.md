@@ -19,17 +19,17 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | 10 | Cupom visível | F/P | Faixa de boas-vindas, Bão responde, sacola anuncia; a tela de cupons diz onde o BEMVINDO10 aparece. |
 | 11 | Origem e resultados | F | Acessos, pedidos, vendas e ticket por origem. |
 | 12 | Respostas com link | F | Respostas prontas para copiar; nada é enviado sozinho. |
-| 13 | Central de atenção | P | Pulso de pedidos por etapa e central de avisos. Ordem por risco com motivo ainda não existe. |
+| 13 | Central de atenção | P | Pulso por etapa, motivo no cartão e agendado vencido no topo da fila. Sem prazo inventado; risco por tempo de preparo depende do dono. |
 | 14 | Consequência antes da ação | P/F | Cancelamento mostra o texto que o cliente vai ler. Efeito em pontos/Entregas não é calculado. |
 | 15 | Falha em linguagem humana | P | Cartões de saúde e erros tratados; não padronizado em todas as telas. |
 | 16 | Variação explicada | P | Frase do Bão nos resultados por link; painel geral não explica variação. |
-| 17 | Cliente como relação | N/D | Sem visão de cliente; envolve dados pessoais e consentimento: decisão do dono. |
-| 18 | Fidelidade | P/D | Regras no Admin; simulação de mudança não feita; parâmetros são do dono. |
+| 17 | Cliente como relação | F/P | Ficha na janela do pedido com os pedidos carregados e o consentimento registrado; sem base de clientes própria. |
+| 18 | Fidelidade | F/D | Simulação da regra (salva × nesta tela) sobre pedidos carregados; parâmetros são do dono. |
 | 19 | Notificações | E/P | Central de avisos do Admin; sem silenciar por turno. |
 | 20 | Permissões/HML | F | Conta de teste só na HML, revogável. Papéis de produção: decisão do dono. |
 | 21 | Identidade do ambiente | E | Faixa HML e versão. A conferir na próxima candidata. |
 | 22 | Saúde das integrações | E/D | Painéis de saúde/360. Prova ponta a ponta depende de homologação Site↔Entregas. |
-| 23 | Prévia e histórico de mudança | P/N | Prévia em boas-vindas, produto e cupom; histórico com desfazer exige contrato de dados novo. |
+| 23 | Prévia e histórico de mudança | F/P | Histórico com desfazer em fidelidade, funcionamento e canais. Cupons e catálogo não entram (catálogo tem backup de lote). |
 | 24 | Busca do Admin | E | Busca global do Admin. Buscas salvas inteligentes não existem. |
 | 25 | Formulário preventivo | P | Validações antes de salvar; rascunho recuperável não em todos. |
 | 26 | Padrão visual no Admin | P | Pedidos e canais refeitos; demais telas pendentes. |

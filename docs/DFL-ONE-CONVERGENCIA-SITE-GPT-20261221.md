@@ -262,7 +262,7 @@ Trazidos da `engineering/one-absolute-intelligence-gold` por `cherry-pick -x` (s
 Resoluções próprias desta linha (não voltar atrás): o cupom continua com a autoridade única (`couponTransaction`), que agora também informa as condições simples (`terms`) para a revisão; cupom com regra avançada fica sem condições e a revisão pede conferência. As telas do Bão e do acompanhamento mantêm o desenho atual, recebendo só os dados novos.
 
 **Não trazido, com motivo:**
-- `04256a6` (catálogo publicado como única fonte): remove o catálogo de reserva embutido no Site. Sem conferir que o catálogo publicado em produção está completo, um produto ausente sumiria da vitrine e o pedido seria recusado. Depende dessa conferência (decisão/dado do dono).
+- `04256a6` (catálogo publicado como única fonte): **trazido depois** (22/12), com o cardápio de produção conferido pela rota pública (47 produtos cobrindo os 46 da reserva, todos com disponibilidade explícita). Consequência: ambiente sem catálogo publicado mostra vitrine vazia; a HML ganhou a ação "Carregar cardápio fictício".
 - `adbf5fd` (projeção financeira): Finance permanece só como base proporcional.
 - `abd7138`, `498f87b`, `6d2bd83`, `3dfd669` (telas): superados pelo desenho atual.
 
@@ -276,5 +276,26 @@ PR #188, sem merge, publicação ou troca da candidata HML.
 
 - Feito: rotas próprias e central de canais, boas-vindas com cupom, resultados por origem, respostas para copiar, conta de teste no Admin só na HML, conferência de oferta, reconciliação BA01–BA28 (`docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md`), ajustes de cabeçalho, horários, relatórios e Saúde.
 - Depende do dono: link do iFood Premium; publicar `firestore.hml.rules` no projeto dfl-finance e liberar a conta do Muse em `/hml` após a próxima candidata; decisão do Natal; cupom BEMVINDO10 no Admin; vincular bebidas em Combo Apruma, Combo Bitela e 3 Trem + 1 Fanta.
-- Depende de coordenação: Entregas publicar a rota de cerca de revisão comercial antes ou junto do Site; conferir completude do catálogo de produção antes de trazer `04256a6` do GPT.
+- Depende de coordenação: Entregas publicar a rota de cerca de revisão comercial antes ou junto do Site; catálogo publicado já é a única fonte (conferido em 22/12; reconferir antes de publicar).
 - Não feito: simulação de fidelidade, visão de cliente, histórico de mudanças com desfazer, ordem de atenção por risco, homologação física.
+
+## Maturidade cumulativa (22/12/2026)
+
+Feito e testado em laboratório sintético (não é homologação):
+- Catálogo publicado como única fonte de preço e disponibilidade (`04256a6`).
+- Ficha do cliente na janela do pedido e simulação de fidelidade (somente leitura, sobre os pedidos carregados; não é todo o histórico).
+- Agendado com horário vencido sobe na fila logo depois dos pedidos novos.
+- Histórico com desfazer para fidelidade, funcionamento e canais oficiais (servidor; cupons e catálogo ainda não entram; o botão rápido de abrir/fechar loja não registra).
+- Defeitos vistos na renderização: botão Imprimir e aba Pagamento quebrando, título da janela colado na borda, marca repetida e horário longo na primeira dobra.
+
+Falhas antigas classificadas: `test-fin01-bilateral` era regressão do arreio de teste nesta branch (corrigida); `r260` e `customer-experience-browser` esperavam comportamento superado (atualizados); contingência, worker de borda, seleção Android e resumo de auditoria só precisam do preparo que o GitHub faz (passam com ele); `test-dfl-edge-public-origin` exige acesso ao endereço da Vercel, bloqueado neste ambiente (não executado aqui).
+
+Mapa B01–B19: o documento não está no repositório nem nos anexos desta sessão; não foi reconciliado item a item.
+
+### Próxima candidata HML (preparada, não publicada)
+1. Publicar na HML o HEAD da PR #188 (commit marcado para a HML), só com autorização.
+2. Publicar `firestore.hml.rules` no Firebase `dfl-finance` (ver `DFL-HML-ISOLAMENTO-CERTIFICACAO-20261221.md` §3.5).
+3. No Centro (`/hml`): "Preparar dados" e "Carregar cardápio fictício" (sem o cardápio a vitrine fica vazia).
+4. Liberar a conta de teste do Muse e revogar ao terminar.
+5. Antes de produção: Entregas publicar `commercial-revision-fence` e reconferir o catálogo publicado.
+
