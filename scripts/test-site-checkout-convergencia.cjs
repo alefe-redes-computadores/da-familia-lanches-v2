@@ -25,6 +25,13 @@ assert(!picker.includes("Digite qualquer parte do nome"),"ajuda do bairro não s
 assert(checkout.includes("Pode digitar só parte do nome"),"uma ajuda do bairro permanece");
 // 5) manutenção: um único aviso na sacola
 assert(cart.includes('shopStatus.mode==="test_open"&&!catalogNotice&&'),"aviso de manutenção não duplica");
+// 5b) ação coerente com o estado: visitante em manutenção não vê "Continuar" disponível
+assert(cart.includes('"Pedidos indisponíveis no momento"')&&cart.includes('shopStatus.mode==="test_open" && !currentUser)}'),"finalizar bloqueado em manutenção para visitante");
+// 5c) revisão enxuta: sem eyebrow em caixa alta, sem frase redundante, sem cartão "tudo pronto" quando nada a corrigir, telefone != consentimento
+assert(!checkout.includes("CONFIRA SUA ESCOLHA")&&!checkout.includes("Confira produtos, quantidades e adicionais antes de confirmar."),"revisão sem texto redundante");
+assert(checkout.includes("{(!finalReview.ready||orderOutcomeUncertain)&&<section"),"cartão de verificação só aparece quando há algo a corrigir");
+assert(checkout.includes("Telefone para contato")&&checkout.includes("os avisos você escolhe no fim"),"telefone de contato distinto do consentimento de avisos");
+assert(css.includes(".label,.sectionLabel,.stepCaption{text-transform:none"),"títulos em frase normal");
 // 6) fonte mínima 12px nos acréscimos
 for(const block of [css.slice(css.indexOf("/* ONE: ações secundárias")),help.slice(help.indexOf("/* ONE: ajuda"))])for(const m of block.matchAll(/font-size:(\d+(?:\.\d+)?)px/g))assert(Number(m[1])>=12,"fonte mínima 12px");
 console.log("Convergência de checkout GPT→Site e Design DNA: contratos verificados; nenhum pedido real.");

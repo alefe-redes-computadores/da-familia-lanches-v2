@@ -1395,9 +1395,9 @@ function CheckoutScoped() {
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
             }}>{shopClosed ? "Ver horários para agendar" : wantsSchedule ? "Ver horários de agendamento" : "Agendar para mais tarde"}</button>}
-            <div className={styles.profileHint} data-loaded={Boolean(profile)}><div><strong>{profile ? "Dados carregados da sua conta" : isPickup ? "Seus dados para retirada" : "Seus dados de entrega"}</strong><span>{profile ? "Você pode alterar aqui. Salvamos a atualização depois do pedido." : "Preencha uma vez e os próximos pedidos ficam mais rápidos."}</span></div>{profileLoading && <b>Carregando…</b>}</div>
+            <div className={styles.profileHint} data-loaded={Boolean(profile)}><div><strong>{profile ? "Dados carregados da sua conta" : isPickup ? "Seus dados para retirada" : "Seus dados de entrega"}</strong><span>{profile ? "Você pode alterar aqui. Salvamos a atualização depois do pedido." : ""}</span></div>{profileLoading && <b>Carregando…</b>}</div>
             <label className={styles.label}>Nome para o pedido<input ref={r35NameRef} className={styles.input} data-invalid={Boolean(customerName && !nameReady)} placeholder="Seu nome" value={customerName} onChange={(event) => { customerEditingRef.current = true; setCustomerName(event.target.value); }} autoComplete="name" /></label>
-            <label className={styles.label}>WhatsApp para contato e atualizações <span>(obrigatório)</span><input ref={r35PhoneRef} className={styles.input} data-invalid={Boolean(userPhone && !phoneReady)} placeholder="(34) 99999-9999" value={userPhone} onChange={(event) => { customerEditingRef.current = true; setUserPhone(formatPhoneBR(event.target.value)); }} inputMode="tel" autoComplete="tel" /></label>
+            <label className={styles.label}>Telefone para contato <span>(obrigatório · os avisos você escolhe no fim)</span><input ref={r35PhoneRef} className={styles.input} data-invalid={Boolean(userPhone && !phoneReady)} placeholder="(34) 99999-9999" value={userPhone} onChange={(event) => { customerEditingRef.current = true; setUserPhone(formatPhoneBR(event.target.value)); }} inputMode="tel" autoComplete="tel" /></label>
             {deliveryMode === "delivery" ? <>
               <section className={styles.addressChoice}>
                 <div className={styles.addressHeading}>
@@ -1604,15 +1604,15 @@ function CheckoutScoped() {
           </div>
         ) : (
           <div className={styles.stack}>
-            <section className={styles.r36ReviewCard} data-kind={finalReview.kind} role="status" aria-label="Verificacao da revisao final">
+            {(!finalReview.ready||orderOutcomeUncertain)&&<section className={styles.r36ReviewCard} data-kind={finalReview.kind} role="status" aria-label="Verificacao da revisao final">
               <div><strong>{finalReview.title}</strong><p>{finalReview.message}</p></div>
               {!finalReview.ready && !orderOutcomeUncertain && <button type="button" onClick={() => setStep(1)}>Corrigir dados</button>}
               {orderOutcomeUncertain && <button type="button" onClick={() => openModal("orders")}>Conferir Meus Pedidos</button>}
-            </section>
+            </section>}
             <section className={styles.receiveCard}><div><strong>{customerName || (isPickup ? "Retirada no balcão" : "Entrega no endereço")}</strong><span>{isPickup ? "Retirada no balcão · sem taxa de entrega" : `${rua}, ${numero} - ${bairro}${complemento ? ` · ${complemento}` : ""}${referencia ? ` · Ref.: ${referencia}` : ""}`}</span><small>{userPhone}</small></div><button type="button" onClick={() => setStep(1)}>Editar</button></section>
             <section className={styles.r77ItemsReview} aria-labelledby="r77-checkout-items-title">
               <div className={styles.r77ItemsReviewHead}>
-                <div><span>CONFIRA SUA ESCOLHA</span><strong id="r77-checkout-items-title">Itens do pedido</strong></div>
+                <div><strong id="r77-checkout-items-title">Itens do pedido</strong></div>
                 <button type="button" onClick={() => openModal("cart")} disabled={loading}>Editar itens</button>
               </div>
               <ul className={styles.r77ItemsReviewList}>
@@ -1625,7 +1625,6 @@ function CheckoutScoped() {
                   <b>{money(item.price * item.quantity)}</b>
                 </li>)}
               </ul>
-              <small>Confira produtos, quantidades e adicionais antes de confirmar.</small>
             </section>
             <details className={styles.r63CouponDisclosure} open={linked.code ? true : undefined}>
               <summary>Tem cupom ou benefício? <span>Adicionar código</span></summary>

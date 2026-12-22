@@ -20,10 +20,11 @@ let p;
  await p.goto(base+'/',{waitUntil:'load'});await p.waitForTimeout(3500);
  await p.locator('nav button, nav a',{hasText:/Carrinho/}).last().click();await p.waitForTimeout(900);
  const seguir=p.getByRole('button',{name:/Continuar para (finalizar|retirada)/});
- if(cenario==='manutencao'){await seguir.click();await p.waitForTimeout(1500);
+
+ if(cenario==='manutencao'){const rotulo=await p.getByRole('button',{name:/Pedidos indisponíveis no momento/});out.acaoBloqueada=(await rotulo.count())===1&&await rotulo.isDisabled();await p.waitForTimeout(300);
   const avisos=await p.locator('[role=dialog] [role=status]').filter({hasText:/manuten/i}).count();out.bloqueadoNaSacola=!(await p.getByText('Como você quer receber?').count());out.avisosDeManutencao=avisos;
   out.dialogo=(await p.locator('[role=dialog]').last().innerText()).replace(/\s+/g,' ').slice(0,260);
-  if(process.env.LAB_SHOTS)await p.screenshot({path:path.join(process.env.LAB_SHOTS,cenario+'-sacola.png')});if(!out.bloqueadoNaSacola||out.avisosDeManutencao!==1){console.error('FALHA manutenção: esperado bloqueio e um único aviso',JSON.stringify(out));process.exit(1)}console.log(JSON.stringify(out));await b.close();return}
+  if(process.env.LAB_SHOTS)await p.screenshot({path:path.join(process.env.LAB_SHOTS,cenario+'-sacola.png')});if(!out.acaoBloqueada||!out.bloqueadoNaSacola||out.avisosDeManutencao!==1){console.error('FALHA manutenção: esperado bloqueio e um único aviso',JSON.stringify(out));process.exit(1)}console.log(JSON.stringify(out));await b.close();return}
  await seguir.click();await p.waitForTimeout(1500);
  const retirada=p.getByRole('button',{name:/Retirada/}).first();if(await retirada.count()){await retirada.click();await p.waitForTimeout(600)}
  await p.getByPlaceholder('Seu nome').fill('Cliente Fictício');await p.getByPlaceholder('(34) 99999-9999').fill('34999990000');

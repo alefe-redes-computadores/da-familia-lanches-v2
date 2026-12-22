@@ -3,3 +3,8 @@
 .keeta{background:#221d0d;border-color:#ffd10050}.keeta .brandKeeta,.keeta a svg{color:#ffd100}.keeta a:focus-visible{outline-color:#ffd100}.keeta .partnerHeading>small{color:#f3e7b0}.notice[data-compact=true] .heading h2{font-size:16px}.notice[data-compact=true] .heading p{line-height:1.3}.notice[data-compact=true] .divider{margin:6px 0 3px}
 
 .paused{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px dashed #514426;color:#cfc6b0;font-weight:700}.paused small{font-size:12px;font-weight:600;color:#a89f88}
+
+/* ONE: versão compacta enxuta — uma faixa só, sem etiqueta em caixa alta; plataformas abrem sob demanda. */
+.notice[data-compact="true"]{padding:12px 14px;border-radius:14px;box-shadow:none}
+.notice[data-compact="true"] .eyebrow{display:none}
+.notice[data-compact="true"] .heading h2{font-size:15px}

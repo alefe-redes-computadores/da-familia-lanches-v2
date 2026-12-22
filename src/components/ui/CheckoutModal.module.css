@@ -1014,3 +1014,12 @@
 .r35NotificationChoice .r39NotificationSwitch,.r35NotificationChoice .checkoutPushChannel{border:0;border-bottom:1px solid #ece4d3;border-radius:0;background:transparent;min-height:60px;padding:8px 2px}
 .r35NotificationChoice .r39NotificationSwitch[aria-checked="true"]{border-color:#ece4d3;background:transparent}
 .r35NoticeSummary{margin-top:10px;padding:10px 2px 0;border:0;border-radius:0;background:transparent}
+
+/* ONE (checkout, 22/12): títulos em frase normal, revisão como uma superfície única (sem cartão dentro de cartão). */
+.label,.sectionLabel,.stepCaption{text-transform:none;letter-spacing:0}
+.label{font-size:13px;font-weight:700;color:#2b2519}.label>span{font-weight:500;color:#6b6252}
+.sectionLabel{font-size:14px;font-weight:800;color:#242017}
+.stack>.receiveCard,.stack>.r77ItemsReview,.stack>.r63CouponDisclosure{border-radius:0;border-width:0 0 1px;border-color:#e8e1d2;box-shadow:none;background:transparent}
+.stack>.r77ItemsReview{padding:12px 0}.stack>.receiveCard{padding:10px 0}
+.stack>.r63CouponDisclosure>summary{padding:12px 0}
+.r77ItemsReviewHead button{border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;padding:0 4px;color:#7a5800}
