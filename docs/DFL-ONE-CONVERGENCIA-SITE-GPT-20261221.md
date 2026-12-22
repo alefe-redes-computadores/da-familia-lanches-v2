@@ -290,7 +290,7 @@ Feito e testado em laboratório sintético (não é homologação):
 
 Falhas antigas classificadas: `test-fin01-bilateral` era regressão do arreio de teste nesta branch (corrigida); `r260` e `customer-experience-browser` esperavam comportamento superado (atualizados); contingência, worker de borda, seleção Android e resumo de auditoria só precisam do preparo que o GitHub faz (passam com ele); `test-dfl-edge-public-origin` exige acesso ao endereço da Vercel, bloqueado neste ambiente (não executado aqui).
 
-Mapa B01–B19: o documento não está no repositório nem nos anexos desta sessão; não foi reconciliado item a item.
+Mapa B01–B19: recebido em 22/12 e reconciliado item a item em `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md`. Originais (mapa, BA01–BA28 e índice do caderno em PDF) em `docs/one/originais/`.
 
 ### Próxima candidata HML (preparada, não publicada)
 1. Publicar na HML o HEAD da PR #188 (commit marcado para a HML), só com autorização.

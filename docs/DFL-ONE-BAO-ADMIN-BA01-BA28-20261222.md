@@ -8,7 +8,7 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | BA | Tema | Estado | O que existe / o que falta |
 |----|------|--------|----------------------------|
 | 01 | Oferta duplicada/canibalização | F | Conferência no editor (`offerCheck`), pergunta antes de salvar repetida; auditoria comercial já apontava preços diferentes. Falta registrar a justificativa (dado novo). |
-| 02 | Preço "de" e economia | F/P | Soma dos avulsos, economia e aviso de "de" acima da soma, sem trocar preço. Não há histórico do preço praticado; não há "por pessoa" (não presumir). |
+| 02 | Preço "de" e economia | F/P | Soma dos avulsos, economia e aviso de "de" acima da soma, sem trocar preço. Não há histórico do preço praticado; o cliente vê "por lanche" nas ofertas; "por pessoa" segue sem presumir. |
 | 03 | Composição única | P | `bundleItems` + editor de composição; agora avisa item anunciado e não vinculado. "Serve X" depende do dono. |
 | 04 | Qualidade do catálogo | E/P | `CatalogQualityPanel`, completude, auditorias. Falta ordenar por vendas e limite de sugestão (dono define). |
 | 05 | Adicionais e retiradas | E/P | Grupos, mínimo/máximo e retiradas por ingrediente. Falta aviso de preço vizinho. |
