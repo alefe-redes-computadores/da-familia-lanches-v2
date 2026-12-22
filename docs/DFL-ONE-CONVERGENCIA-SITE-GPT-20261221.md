@@ -324,4 +324,3 @@ PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/comm
 - Entregas: o teste bilateral passa também contra a PR #33 em `066ce408` (leitura apenas, bancos simulados).
 - Desempenho da página inicial, `main` x esta PR (laboratório, 360 px, CPU 4x, rede lenta, mediana de 9): maior conteúdo visível 4,58 s → 3,68 s; primeiro conteúdo 1,06 s → 0,94 s; salto de tela 0,066 → 0,030; script com a página parada 880 ms → 21 ms a cada 10 s. PIOROU: tempo de bloqueio 241 ms → 278 ms e JavaScript 376 KB → 387 KB.
 - Em aberto: central de atenção ampliada, histórico completo do cliente, buscas salvas, rascunho em todos os formulários, desfazer no cardápio, revisão visual de Funcionamento, Canais e Experiência dos clientes, homologação em aparelho real.
-
