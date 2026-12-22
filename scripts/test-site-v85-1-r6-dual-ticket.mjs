@@ -12,6 +12,7 @@ const sandbox = { module:mod,exports:mod.exports,Intl,Date,String,Number,require
     if(id==="./integration/pixCustomerPolicy"){const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/integration/pixCustomerPolicy.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports});return m.exports;}
  if(id==="./adminOrderAddress")return {adminOrderAddress:(o)=>({full:o.deliverySnapshot?`${o.deliverySnapshot.street}, ${o.deliverySnapshot.number} — ${o.deliverySnapshot.district}`:""})};
  if(id==="./orderCompat")return {getOrderItems:o=>o.itens||[],paymentLabel:v=>String(v).toUpperCase(),orderDateToDate:v=>v?new Date(v):null};
+ if(id.startsWith("./"))return require("./lib/ts-module-loader.cjs").loadTs(`src/lib/${id.slice(2)}.ts`);
  throw new Error(`Import inesperado: ${id}`);
 }};
 vm.runInNewContext(compiled,sandbox);

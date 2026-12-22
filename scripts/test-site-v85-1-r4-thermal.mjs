@@ -23,6 +23,7 @@ const sandbox = {
       paymentLabel(method) {return method === "dinheiro" ? "DINHEIRO" : "PIX";},
       orderDateToDate(v) { if(!v)return null;const d=new Date(v);return Number.isFinite(d.getTime())?d:null; },
     };
+    if(name.startsWith("./"))return require("./lib/ts-module-loader.cjs").loadTs(`src/lib/${name.slice(2)}.ts`);
     throw Error(`Import inesperado: ${name}`);
   },
   Intl, Date, String, Number,

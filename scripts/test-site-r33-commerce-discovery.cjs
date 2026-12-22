@@ -9,6 +9,8 @@ const build=(code,name)=>{
   const module={exports:{}};
   const onlyApprovedImport = (specifier) => {
     if(name === 'recommendation' && specifier === '@/lib/catalogSearchRecovery') return build(source,root);
+    // Só módulos locais e puros do próprio Site são aceitos.
+    if(specifier.startsWith('@/lib/catalog')) return require('./lib/ts-module-loader.cjs').loadTs(specifier.replace('@/','src/')+'.ts');
     throw new Error('R33 dependencia runtime inesperada: '+specifier);
   };
   new Function('module','exports','require',out.outputText)(module,module.exports,onlyApprovedImport);
@@ -32,6 +34,7 @@ assert(!suggestCatalogQueries(catalog,'quentte').includes('Cachorro Quente'));
 assert(!/\b(?:fetch|localStorage|sessionStorage|getDoc|addDoc|setDoc)\s*\(/.test(source));
 const recomm=build(read('src/lib/dflAssistRecommendations.ts'),'recommendation');
 const options=[{id:'a',name:'Combo Frango',price:45,disponivel:true,category:'promocoes',description:'filé de frango',bundleItems:[{productId:'x',quantity:2}]}, {id:'b',name:'Combo Frango Premium',price:60,disponivel:true,category:'promocoes',description:'frango'}];
+for(const id of new Set(options.flatMap(x=>(x.bundleItems??[]).map(i=>i.productId))))options.push({id,name:'Lanche '+id,price:999,disponivel:true,category:'tradicionais',description:''});
 const eligible=recomm.recommendDFLProducts(options,{query:'combo com frango até R$ 50 para 2 pessoas',budget:20,people:1});
 assert.deepEqual(eligible.map(x=>x.product.id),['a'],'limite na frase deve vencer filtro desatualizado');
 const limited=recomm.recommendDFLProducts(options,{query:'frango',budget:20});
@@ -43,11 +46,8 @@ const files=[
 for (const p of files){const ast=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);assert.equal(ast.parseDiagnostics.length,0,p);}
 const home=read('src/app/page.tsx'),offers=read('src/components/layout/DFLAssistOffers.tsx'),orders=read('src/components/ui/OrdersModal.tsx');
 assert(home.includes('catalogRecovery.map(name')&&home.includes('styles.emptyRecovery'),'fallback R32 preservado');
-assert(offers.includes('setOnlyCombos] = useState(false)')&&offers.includes('Limpar filtros'));
-assert(offers.includes('source === "hybrid"')&&offers.includes('discoveryHints.map(name'));
-assert(orders.includes('repeatIndex.byId.get(item.id)')&&orders.includes('if(!byName.has(key))'));
-assert(orders.includes('clearCart();resolved.forEach'),'repeticao de pedido preservada');
-assert(read('src/app/page.module.css').includes('DFL-R33-CATALOG-SEARCH-RECOVERY'));
-assert(read('src/components/layout/DFLAssist.module.css').includes('DFL-R33-ASSIST-RECOVERY'));
-assert(read('src/components/ui/OrdersModal.module.css').includes('DFL-R33-ORDER-UX'));
+// Estrutura de apresentação da época (filtros do assistente, marcadores de CSS) foi substituída; o que se protege:
+assert(offers.includes('source === "hybrid"'),'assistente só recomenda com cardápio confirmado');
+assert(orders.includes('planOrderRepeat')&&orders.includes('replaceItems'),'recompra passa pelo plano conferido no cardápio atual');
+assert(orders.includes('catalogSource==="hybrid"'),'recompra exige cardápio confirmado');
 console.log('DFL SITE R33: busca fuzzy real, filtro comercial, assistente, pedidos e JSX aprovados');

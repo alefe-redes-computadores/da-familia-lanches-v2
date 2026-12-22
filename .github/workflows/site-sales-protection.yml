@@ -295,6 +295,11 @@ jobs:
         run: node scripts/test-site-bao-busca-memoria.cjs
       - name: Admin — histórico mostra os pedidos mais recentes mesmo acima do teto de leitura
         run: node scripts/test-admin-history-recentes.cjs
+      - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)
+        run: |
+          for t in r11-assist.cjs r33-commerce-discovery.cjs v85-1-r4-thermal.mjs v85-1-r5-usb-calibration.mjs v85-1-r6-dual-ticket.mjs v88-r2-draft.cjs v88-r4-status.cjs v90-r2-commerce.cjs; do
+            node scripts/test-site-$t || exit 1
+          done
       - name: Bão — identidade única, menu compacto e personalização do item (proteção permanente)
         run: node scripts/test-site-bao-identidade.cjs
       - name: Catálogo — servidor, lote só nos campos pertinentes, confirmações explícitas e restauração segura (proteção permanente)
