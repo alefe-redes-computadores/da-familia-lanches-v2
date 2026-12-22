@@ -292,6 +292,9 @@ Falhas antigas classificadas: `test-fin01-bilateral` era regressão do arreio de
 
 Mapa B01–B19: recebido em 22/12 e reconciliado item a item em `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md`. Originais (mapa, BA01–BA28 e índice do caderno em PDF) em `docs/one/originais/`.
 
+### Contrato com o Entregas (conferido em 22/12/2026, sem alterar o repositório do Entregas)
+PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/commercial-revision-fence`. Rodado em cópia isolada, com o Site desta branch e Firestore Emulator: `test-one-revision-fence` PASSOU com o cliente real do Site; `test-one-real-tracking` passou as etapas Site↔Entregas (edição comercial, catálogo, ACK de revisão, trava contra saída, recusa e retomada). A última etapa, dos três aplicativos, pede a projeção financeira (`financeProjectionDev.ts`), que o Site não incorporou de propósito (Finance só como fundação): **não executada**. Falta publicar o PR #33 antes ou junto do Site.
+
 ### Próxima candidata HML (preparada, não publicada)
 1. Publicar na HML o HEAD da PR #188 (commit marcado para a HML), só com autorização.
 2. Publicar `firestore.hml.rules` no Firebase `dfl-finance` (ver `DFL-HML-ISOLAMENTO-CERTIFICACAO-20261221.md` §3.5).
