@@ -1,6 +1,8 @@
 "use client";
 import{useEffect,useMemo,useRef,useState}from"react";import{Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{db}from"@/lib/firebase";
 import{DAYS,evaluateStoreStatus,resolveOperationalNotice,normalizeOperationalNotice,normalizeStoreSettings,prepareOperationalNotice,operationalNoticeMaxMinutes,OPERATIONAL_EDITORIAL_TITLES,OPERATIONAL_EDITORIAL_SUPPORT,type OperationalNoticeKind,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
+import { ChangeHistory } from "./ChangeHistory";
+import { recordChange } from "@/lib/changeHistoryClient";
 import styles from"./StoreOperationAdmin.module.css";
 import {storeSettingsPatch,type StoreEditField} from "@/lib/storeSettingsPatch";
 import {validCampaignImage} from "@/lib/visualCampaigns";
@@ -62,15 +64,18 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
   saveLock.current=true;setBusy(true);
   const expected={...s,schedule:scheduleBase.current};
   try{
+   let previous:unknown=null;
    const merged=await runTransaction(db,async tx=>{
     const ref=doc(db,"settings","loja"),snap=await tx.get(ref);
     if(!snap.exists())throw Error("OPERATION_UNCONFIRMED");
+    previous=snap.data();
     const actual=normalizeStoreSettings(snap.data()),patch=storeSettingsPatch(expected,next,actual,fields);
     if(Object.keys(patch).length)tx.set(ref,{...patch,updatedAt:serverTimestamp()},{merge:true});
     return {...actual,...patch};
    });
    if(fields.includes("schedule")||!scheduleDirty){scheduleBase.current=merged.schedule;setS(merged);editingSchedule.current=false;}
    else setS({...merged,schedule:s.schedule});
+   recordChange("store",previous);
    setMsg(text);haptic("success");return true;
   }catch(e){setMsg(e instanceof Error&&e.message==="STORE_SETTINGS_CONFLICT"?"Outra alteração foi publicada. Confira a configuração atual; suas edições foram preservadas.":"Falha ao salvar funcionamento.");haptic("error");return false}
   finally{saveLock.current=false;setBusy(false)}
@@ -158,5 +163,6 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
    <label className={styles.note}>Observação<input value={ex.label??""} onChange={e=>setEx({...ex,label:e.target.value})} placeholder="Ex.: feriado"/></label><button disabled={busy} onClick={addEx}><Plus size={15}/>Adicionar</button>
   </div>{s.exceptions.length>0&&<div className={styles.exceptions}>{s.exceptions.map(x=><div key={x.date}><span><strong>{x.date.split("-").reverse().join("/")}</strong><small>{x.label||"Exceção"}</small></span><b>{x.closed?"FECHADO":`${x.open}–${x.close}`}</b><button onClick={()=>void save({...s,exceptions:s.exceptions.filter(y=>y.date!==x.date)},"Exceção removida.",["exceptions"])}><Trash2 size={14}/></button></div>)}</div>}</details>
 
+  <ChangeHistory target="store" onReverted={()=>{editingSchedule.current=false;setMsg("Configuração anterior restaurada.");}} />
  </section>}
 // DFL-R35-OPERATION-DRAFT

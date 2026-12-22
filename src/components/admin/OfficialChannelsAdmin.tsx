@@ -1,4 +1,6 @@
 "use client";
+import { ChangeHistory } from "./ChangeHistory";
+import { recordChange } from "@/lib/changeHistoryClient";
 import { useEffect, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { Bike, Camera, ChevronRight, Copy, Globe, MessageCircle, Save, ShoppingBag, Sparkles, Ticket } from "lucide-react";
@@ -29,17 +31,20 @@ export function OfficialChannelsAdmin() {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     void getDoc(doc(db, "settings", "officialChannels")).then((snap) => {
       if (snap.exists()) { setChannels(normalizeOfficialChannels(snap.data())); setWelcome(normalizeWelcome(snap.data().welcome)); }
       setLoaded(true);
     }).catch(() => setMessage("Não consegui carregar os canais agora. Nada foi alterado."));
-  }, []);
+  }, [reloadKey]);
 
   const persist = async (data: Record<string, unknown>, done: string) => {
     setSaving(true); setMessage("");
     try {
+      const previous = await getDoc(doc(db, "settings", "officialChannels")).then((snap) => snap.data() ?? null).catch(() => null);
       await setDoc(doc(db, "settings", "officialChannels"), { schemaVersion: 1, ...data, updatedAt: serverTimestamp() }, { merge: true });
+      recordChange("channels", previous);
       invalidateOfficialChannelsCache(); setMessage(done); haptic("success"); return true;
     } catch (error) { console.error(error); setMessage("Não foi possível salvar."); haptic("error"); return false; }
     finally { setSaving(false); }
@@ -114,6 +119,7 @@ export function OfficialChannelsAdmin() {
         </div>
       </ModalBase>}
       {campaignOpen && <WelcomeCampaignEditor initial={welcome} saving={saving} onClose={() => setCampaignOpen(false)} onSave={(next) => void saveWelcome(next)} />}
+      <ChangeHistory target="channels" onReverted={() => { invalidateOfficialChannelsCache(); setReloadKey((key) => key + 1); }} />
     </section>
   );
 }

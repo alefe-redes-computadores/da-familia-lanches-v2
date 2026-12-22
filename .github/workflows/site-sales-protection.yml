@@ -328,5 +328,7 @@ jobs:
         run: node scripts/test-site-conferencia-oferta.cjs
       - name: Admin - ficha do cliente, simulacao de fidelidade e urgencia
         run: node scripts/test-site-fichas-e-simulacao.cjs
+      - name: Admin - historico de alteracoes e reversao segura
+        run: node scripts/test-site-historico-alteracoes.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

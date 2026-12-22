@@ -16,6 +16,8 @@ import { haptic } from "@/lib/haptics";
 import styles from "./RewardsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { LoyaltySimulationPanel } from "./LoyaltySimulationPanel";
+import { ChangeHistory } from "./ChangeHistory";
+import { recordChange } from "@/lib/changeHistoryClient";
 import type { AdminOrder } from "@/lib/adminOrders";
 import type { LoyaltyRule } from "@/lib/adminInsights";
 
@@ -99,9 +101,10 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         ...validated.value,
         updatedAt: serverTimestamp(),
       };
-      await runTransaction(db,async tx=>{const latest=await tx.get(ref);if(rewardConfigFingerprint(latest.exists()?latest.data():undefined)!==loadedFingerprint)throw Error("CAMPAIGN_CHANGED");tx.set(ref,payload,{merge:true});});
+      let previous:unknown=null;await runTransaction(db,async tx=>{const latest=await tx.get(ref);previous=latest.data()??null;if(rewardConfigFingerprint(latest.exists()?latest.data():undefined)!==loadedFingerprint)throw Error("CAMPAIGN_CHANGED");tx.set(ref,payload,{merge:true});});
       // A fresh read is required before a second edit, including the committed timestamp.
       setLoadedFingerprint(null);setReloadKey(k=>k+1);
+      recordChange("loyalty",previous);
 
       setFeedback("Campanha salva.");
       haptic("success");
@@ -142,6 +145,8 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         </div>
 
         {pedidos && <LoyaltySimulationPanel orders={pedidos} saved={savedRule} draft={{ everyOrders, discountType, discountValue, minOrder, expiresDays }} />}
+
+        <ChangeHistory target="loyalty" onReverted={()=>{setFeedback("");setReloadKey(k=>k+1);}} />
 
         <details data-dfl-fold="" className={styles.rule}><summary><div><span>como funciona</span><strong>Regra operacional</strong></div></summary><p>A recompensa é criada quando você finaliza o pedido que completa uma meta. Cada meta gera uma só recompensa, sem duplicar.</p></details>
 
