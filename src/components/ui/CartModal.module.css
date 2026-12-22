@@ -222,3 +222,12 @@
 .itemInfo .comboInside{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:12px;line-height:1.3}
 .itemInfo .comboInside b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7a6a3a;margin-right:2px}
 .itemInfo .comboInside span{padding:3px 8px;border-radius:999px;background:#f4ecd2;color:#4b3f1d;font-weight:700}
+
+/* ONE: convite de login discreto (claro, sem competir com o botão principal da sacola). */
+.loginCard{background:#fff;border:1px solid #e9e4da;color:#171717;box-shadow:none}
+.loginCard strong{font-size:14px}.loginCard p{color:#5f5a52;font-size:12px;line-height:1.45}
+.loginCard .loginGoogle{width:100%;min-height:44px}
+.loginCard .guestContinue{border-color:transparent;background:transparent;color:#5f5a52;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+/* ONE: mesmo controle de quantidade do item (neutro, ação principal fica no botão amarelo). */
+.stepper{background:#f0eee9}
+.stepper button:last-child{background:#ffca28;color:#111}

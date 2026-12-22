@@ -142,6 +142,7 @@ export function OrderSuccessModal() {
           : "Pedido recebido"
       }
       onClose={closeModal}
+      tone="brand"
     >
       <div className={styles.body}>
         <div

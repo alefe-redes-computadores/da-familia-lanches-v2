@@ -17,4 +17,8 @@ const modal=read('src/components/ui/ProductDetailsModal.tsx'),mcss=read('src/com
 assert(/tone="light"/.test(modal)&&/\.header\[data-tone=light\]\{background:/.test(base),'cabeçalho claro no personalizar');
 assert(!/ExternalLink/.test(modal),'sem ícone externo sem finalidade: a ação mostra o nome "Página completa"');
 assert(/background-clip:content-box/.test(mcss),'controles de adicionais proporcionais (círculo visível menor, toque de 44px)');
+const mb=read('src/components/ui/ModalBase.tsx');
+assert(/data-tone=\{tone \?\? "light"\}/.test(mb),'cabeçalho claro é o padrão de todos os modais de cliente');
+assert(/tone="brand"/.test(read('src/components/ui/OrderSuccessModal.tsx')),'barra amarela só na celebração do pedido');
+assert(/\$\{itemCount === 1 \? "item" : "itens"\}/.test(read('src/components/ui/CartModal.tsx')),'plural correto: itens');
 console.log('OK Bão: identidade única, menu compacto e personalização do item protegidos');

@@ -13,8 +13,8 @@ type Props = {
   initialFocus?: string;
   /** Título em uma linha com reticências (nomes longos de produto). */
   compactTitle?: boolean;
-  /** "light": cabeçalho claro e leve, para modais de conteúdo (ex.: personalizar item). */
-  tone?: "light";
+  /** "light" (padrão): cabeçalho claro e leve para modais de conteúdo. "dark": para modais de corpo escuro (ex.: Meus pedidos). "brand": barra amarela, reservada a momentos de celebração. */
+  tone?: "light" | "dark" | "brand";
 };
 
 export function ModalBase({ title, children, onClose, initialFocus, compactTitle, tone }: Props) {
@@ -68,7 +68,7 @@ export function ModalBase({ title, children, onClose, initialFocus, compactTitle
         onClick={onClose}
       />
       <section ref={dialogRef} tabIndex={-1} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className={styles.header} data-dfl-theme-modal-header="true" data-tone={tone}>
+        <header className={styles.header} data-dfl-theme-modal-header="true" data-tone={tone ?? "light"}>
           <strong className={styles.title} data-compact={compactTitle ? "true" : undefined} id={titleId}>{title}</strong>
           <DflButton variant="icon" surface="gold" className={styles.close} onClick={onClose} aria-label="Fechar janela"><X size={22} aria-hidden="true"/></DflButton>
         </header>

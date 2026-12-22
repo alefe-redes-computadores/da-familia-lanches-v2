@@ -45,7 +45,7 @@ function publicOrderSummary(order:CustomerOrder){
 
 export function OrdersModal(){
  const user=useAuthStore(s=>s.currentUser),loading=useAuthStore(s=>s.loading),close=useUIStore(s=>s.closeModal);
- if(loading)return <ModalBase title="Meus pedidos" onClose={close}><div className={styles.body} role="status">Conferindo sua sessão…</div></ModalBase>;
+ if(loading)return <ModalBase title="Meus pedidos" onClose={close} tone="dark"><div className={styles.body} role="status">Conferindo sua sessão…</div></ModalBase>;
  return <OrdersScoped key={user?.uid??"guest"}/>;
 }
 function OrdersScoped(){
@@ -134,7 +134,7 @@ function OrdersScoped(){
   if(!plan.items.length||repeatTarget.plan!==plan.signature||repeatTarget.cart!==cartSignature(useCartStore.getState().items)){setNotice("O cardápio ou o carrinho mudou. Confira novamente antes de repetir.");setRepeatTarget(null);return;}
   replaceItems(plan.items);setRepeatTarget(null);closeModal();openModal("cart");
  };
- return <ModalBase title="Meus pedidos" onClose={closeModal}><div className={styles.body}>
+ return <ModalBase title="Meus pedidos" onClose={closeModal} tone="dark"><div className={styles.body}>
    <TrackingLinkEntry compact />
    {currentUser&&<LinkedGuestOrders key={currentUser.uid} user={currentUser}/>}
    {error&&<DflNotice tone="error" actionLabel="Tentar novamente" onAction={retry}>{error}</DflNotice>}{currentUser&&activeStale&&!loading&&<div className={styles.notice} role="status">Mostrando apenas informações já confirmadas. {lastConfirmedAt?`Última consulta confirmada: ${new Date(lastConfirmedAt).toLocaleString("pt-BR")}.`:"Aguardando conexão com seus pedidos."}<button type="button" onClick={retry}>Atualizar</button></div>}{notice&&<div className={styles.notice}>{notice}</div>}
