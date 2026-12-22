@@ -12,6 +12,6 @@ assert(/SNAPSHOT_MAX_AGE_MS = 30 \* 60_000/.test(client)&&/stale: true/.test(cli
 assert(/!state\.stale && !force/.test(client),'stale sempre dispara a confirmação');
 assert(/loading: !snapshot\.ready \|\| Boolean\(snapshot\.stale\)/.test(hook),'carrinho/checkout/Assist seguem tratando stale como NÃO confirmado');
 assert(/snapshot\.stale \|\| snapshot\.error/.test(hook),'relações de composição só com dado confirmado');
-assert(/\.offersReserve\{animation:v43pulse[^}]*\}/.test(css)&&/prefers-reduced-motion:reduce\)\{\.offersReserve\{animation:none\}\}/.test(css),'reserva de ofertas pulsa como esqueleto e respeita movimento reduzido');
+assert(/\.offersReserve\{[^}]*animation:v43pulse[^}]*\}/.test(css)&&/prefers-reduced-motion:reduce\)\{\.offersReserve\{animation:none\}/.test(css),'reserva de ofertas pulsa como esqueleto e respeita movimento reduzido');
 assert(/\.campaignReserve\{[^}]*animation:v43pulse/.test(css),'reserva de campanha também sinaliza carregamento');
 console.log('OK catálogo de reserva não é exibido durante o carregamento; reservas sinalizam esqueleto');

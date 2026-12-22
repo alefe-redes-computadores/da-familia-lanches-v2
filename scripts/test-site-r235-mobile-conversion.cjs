@@ -45,9 +45,9 @@ ok(cart.includes('item.price * item.quantity'),'carrinho preserva preco das linh
 ok(cartStyle.includes('.r235ComboScope'),'observacao do carrinho compacta');
 ok(shell.includes('padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))'),'ultimo conteudo fica acima da barra e gestos do Android');
 ok(shell.includes('.adminShell{padding-bottom:0!important}'),'layout do Admin nao perde isolamento');
-ok(homeStyle.includes('scroll-padding-inline:10px')&&homeStyle.includes('object-position:center center'),'carrossel rolavel e imagem centralizada sem refazer identidade');
+ok(homeStyle.includes('scroll-snap-type:x mandatory')&&homeStyle.includes('scroll-padding-inline')&&homeStyle.includes('object-position:center center'),'carrossel rolavel e imagem centralizada sem refazer identidade');
 ok(home.includes('showcaseProducts.map((product,index)=>renderShowcaseOffer')&&home.includes('showAllOffers'),'vitrine de seis ofertas conserva comportamento');
-ok(home.includes('data-dfl-campaign-badge="true"')&&home.includes('"OFERTA"'),'campanha vem do estado; fallback neutro permanece');
+ok(home.includes('data-dfl-campaign-badge="true"')&&home.includes('"Oferta"'),'campanha vem do estado; fallback neutro permanece');
 for(const [name,source] of [['Home',home],['Checkout',checkout]]){
  ok(source.includes('const [isOnline, setIsOnline] = useState(true);'),`${name}: estado inicial compativel com SSR`);
  ok(source.includes('syncConnectivity();')&&source.includes('navigator.onLine'),`${name}: consulta conexao na montagem`);

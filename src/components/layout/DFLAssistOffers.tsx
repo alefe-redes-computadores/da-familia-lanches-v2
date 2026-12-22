@@ -272,7 +272,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       // Diagnóstico com evidência: só aponta o que realmente impede, e oferece tirar exatamente isso.
       const diagnosis = diagnoseBaoEmpty(ctx, (candidate) => computeResults(candidate).length);
       const hints = ctx.terms.length === 1 && !ctx.excluded.length && ctx.budget === null && !ctx.comboOnly ? suggestCatalogQueries(products, ctx.terms[0], 3) : [];
-      return <div className={styles.say} role="status"><strong>Não encontrei opções com esse pedido.</strong><p>{describeBaoDiagnosis(diagnosis)}</p><p className={styles.why}>{why}.</p>
+      return <div className={styles.say} role="status"><strong>Uai, não achei opção com esse pedido.</strong><p>{describeBaoDiagnosis(diagnosis)}</p><p className={styles.why}>{why}.</p>
         <div className={styles.chips} role="group" aria-label="Ajustar o pedido">
           {diagnosis.blockers.map((blocker) => <button type="button" className={styles.chip} key={blocker.key} onClick={() => addTurn(`Tirar ${blocker.label}`, dropFromBaoContext(ctx, blocker.key))}>Tirar {blocker.label}</button>)}
           {hints.map((name) => <button type="button" className={styles.chip} key={name} onClick={() => onFindProduct(name)}>{name}</button>)}

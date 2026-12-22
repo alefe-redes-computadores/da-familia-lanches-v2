@@ -1,11 +1,11 @@
 /* ONE · Bão — resposta de ajuda como fala natural da conversa (tokens definidos em DFLAssist.module.css). */
-.reply{display:grid;gap:8px;color:var(--bao-text,#f6efe2)}
+.reply{display:grid;gap:8px;color:var(--bao-text,#1f1b14)}
 .reply strong{font-size:16px;line-height:1.3}
-.reply p{margin:0;font-size:14px;line-height:1.5;color:var(--bao-text,#f6efe2)}
-.reply small{font-size:12px;line-height:1.5;color:var(--bao-muted,#c2b49b)}
-.caution{padding-left:10px;border-left:2px solid var(--bao-gold,#f9be43)}
+.reply p{margin:0;font-size:14px;line-height:1.5;color:var(--bao-text,#1f1b14)}
+.reply small{font-size:12px;line-height:1.5;color:var(--bao-muted,#5f5a52)}
+.caution{padding-left:10px;border-left:2px solid var(--bao-gold,#ffc928)}
 .row{display:flex;flex-wrap:wrap;gap:6px 8px}
-.reply :is(button,a){min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;justify-self:start;padding:6px 14px;border:1px solid var(--bao-line,#3b3327);border-radius:999px;background:transparent;color:var(--bao-text,#f6efe2);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
-.reply :is(button,a) svg{color:var(--bao-gold,#f9be43)}
-.reply :is(button,a):focus-visible{outline:3px solid var(--bao-gold,#f9be43);outline-offset:2px}
+.reply :is(button,a){min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;justify-self:start;padding:6px 14px;border:1px solid var(--bao-line,#e4dccb);border-radius:999px;background:transparent;color:var(--bao-text,#1f1b14);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+.reply :is(button,a) svg{color:var(--bao-accent,#75540f)}
+.reply :is(button,a):focus-visible{outline:3px solid var(--bao-gold,#ffc928);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.reply :is(button,a){transition:none}}

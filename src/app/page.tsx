@@ -336,7 +336,7 @@ export default function Home() {
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
       <div className={styles.r104OfferImage}><CatalogThumb product={product} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
-        <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{"OFERTA"}{pct>0?` · -${pct}%`:""}</span>
+        <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{pct>0?`${pct}% de desconto`:"Oferta"}</span>
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b data-dfl-theme-text="true">{money(product.price)}</b></div>
         {validDiscount&&<span className={styles.offerSavings}>Economize {money(product.oldPrice!-product.price)}</span>}
@@ -477,7 +477,7 @@ export default function Home() {
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
           <section className={styles.promoShowcase} data-dfl-theme-surface="true" id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} data-expanded={showAllOffers?"true":"false"} aria-label="Ofertas da Família">
             <div className={styles.promoShowcaseHead}>
-              <div><span data-dfl-campaign-heading="true">{(campaign?.scopes.includes("offers") && campaign.offersTitle)||"Ofertas da família"}</span><h2 data-dfl-theme-text="true">Ofertas para aproveitar</h2></div>
+              <h2 data-dfl-theme-text="true" data-dfl-campaign-heading="true">{(campaign?.scopes.includes("offers") && campaign.offersTitle)||"Ofertas da família"}</h2>
               <button type="button" data-dfl-campaign-expand="true" aria-expanded={showAllOffers} aria-controls="dfl-offers-products" className={styles.allOffersButton}
                 onClick={()=>setShowAllOffers(value=>!value)}>{showAllOffers?"Mostrar menos":`Ver todas (${showcaseProducts.length})`}</button>
             </div>

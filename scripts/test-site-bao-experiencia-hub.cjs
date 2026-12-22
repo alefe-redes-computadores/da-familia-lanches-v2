@@ -10,8 +10,11 @@ assert(/data-bao="true" data-tour=\{tour\} role="dialog" aria-modal="true"/.test
 // cabeçalho fixo; só o corpo rola (nada se sobrepõe ao conteúdo)
 assert(/\.panel\{[^}]*display:flex;flex-direction:column[^}]*overflow:hidden/.test(css)&&/\.header\{flex:none/.test(css)&&/\.body\{flex:1;min-height:0;overflow-y:auto/.test(css)&&/\.composerWrap\{flex:none/.test(css),'cabeçalho e campo fixos, corpo rolável');
 assert(!/position:sticky/.test(css),'sem cabeçalho sobreposto na rolagem');
-// tema único (sem mistura de claro/escuro)
-assert(!/#fff(?:[^0-9a-f]|$)|#fffaf1|#fff7df|background:white|color:white/i.test(css.replace(/#fff[0-9a-f]{3}/gi,'')),'sem superfícies claras no assistente');
+// tema coerente por tokens e LEGÍVEL (contraste WCAG AA), sem congelar a paleta: o tema pode evoluir (claro ou escuro) desde que mantenha legibilidade.
+const tok=n=>{const m=css.match(new RegExp('--bao-'+n+':(#[0-9a-fA-F]{6})'));assert(m,'token --bao-'+n+' definido');return m[1]};
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
+for(const [fg,bg] of [['text','bg'],['text','surface'],['muted','bg'],['muted','surface'],['accent','surface'],['gold-ink','gold']])assert(ratio(tok(fg),tok(bg))>=4.5,'contraste AA '+fg+' sobre '+bg+': '+ratio(tok(fg),tok(bg)).toFixed(2));
 // conversa orientada por intenção, com motores preservados
 for(const k of ['mergeBaoTurn','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','recommendDFLProducts','prepareDFLRecommendationCatalog','resolveDFLAssistHelp','resolveBusinessHelp','selectSmartCartSuggestions','confirmedProducts','businessWhatsAppUrl','suggestCatalogQueries'])assert(conv.includes(k),'motor preservado: '+k);
 assert(/data-photo=/.test(conv)&&!/>DFL<\/span>/.test(conv),'sem foto não há quadro vazio nem sigla no lugar');

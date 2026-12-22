@@ -55,7 +55,7 @@
 
 /* Histórico */
 .timeline{background:#fff;border:1px solid #e4dccb;border-radius:18px;padding:16px}
-.timeline h2{font-size:16px;margin:0 0 10px;color:#1f1b14}
+.timeline summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;list-style:none}.timeline summary::-webkit-details-marker{display:none}.timeline summary::after{content:"Ver";font-size:13px;font-weight:700;color:#75540f}.timeline[open] summary::after{content:"Ocultar"}.timeline h2{font-size:16px;margin:0;color:#1f1b14}.timeline ol{margin-top:10px}
 .timeline ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .timeline li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4}
 .timeline li strong{display:block;color:#1f1b14;font-weight:700}
