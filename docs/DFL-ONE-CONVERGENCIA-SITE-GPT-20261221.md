@@ -91,3 +91,11 @@ A interface antiga do assistente (formulário de pessoas/orçamento/filtros, aju
 
 **Testes atualizados com justificativa** (a finalidade — nunca criar pedido, só catálogo confirmado, produto abre pelo catálogo, ajuda com ação real, estado indisponível honesto — foi mantida): `test-cx-assist-browser.cjs` (cenários agora em conversa, + continuidade), `test-site-r102-preopening.cjs` (orçamento por chip único, sem faixa de presets), `test-site-bao-voice.cjs` (voz usa o seletor ONE), `test-site-bao-experiencia-hub.cjs`.
 Não incorporado (aguarda decisão/HOLD): contratos de pedido/pagamento, cerca de revisão comercial, eventos/outbox de integração, recibos, invalidação de autoridade do catálogo, persistência de rastreio, projeção financeira.
+
+### Bão — inteligência comercial e composição conversacional (rodada seguinte)
+
+- **Proporcionalidade (BAO-R01):** a linguagem do progresso de entrega grátis segue o percentual real da meta publicada: “Falta pouco” só a partir de 80%; abaixo disso “Faltam R$ X” ou “Ainda faltam R$ X”, com barra de progresso (R$ atual → meta). A sugestão proativa só aparece a partir de 60% da meta.
+- **Diagnóstico (BAO-R02):** sem resultado, o Bão testa cada critério sozinho contra o cardápio publicado e só aponta o que realmente impede (um critério, uma combinação, ou nada que o cardápio atenda), oferecendo tirar exatamente isso.
+- **Continuidade (BAO-R03):** cada fala é classificada como recomeço, intenção nova, refinamento ou mudança de preferência. Intenção nova começa limpa (só as pessoas ficam) e o Bão avisa o que deixou de lado; “pode ter X” desfaz “sem X”.
+- **Economia (BAO-R04):** compara a sacola, a meta e complementos relevantes do carrinho (módulo único do carrinho) que sozinhos fechariam a diferença; com taxa confirmada compara custo do item × taxa; sem taxa confirmada diz que depende do bairro e não promete economia. Nenhum complemento que não feche a diferença é vendido como solução.
+- **Apresentação:** cabeçalho compacto (“Seu assistente de compras”), sacola com quantidade e valor, fala do cliente à direita, respostas naturais (card só para produto), ações como chips proporcionais, “Ajuda” e “Nova conversa” agrupadas discretamente acima do campo fixo, sem links sublinhados.

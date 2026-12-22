@@ -17,22 +17,42 @@ const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u
 const CONVERSATION_WORDS = new Set([
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
-  "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
+  "pode", "ter", "tenha", "aceito", "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
 ]);
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
 export function isBaoRestart(text: string) { return /\b(comecar de novo|comecar do zero|esquece(?:r)? tudo|limpar tudo|outra coisa)\b/.test(plain(text)); }
 export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.sort === "cheapest");
 
-/** Junta a nova fala ao que já foi dito. Pessoas e orçamento são substituídos quando repetidos; restrições se acumulam;
- * ingrediente novo troca o anterior, a menos que a frase continue o assunto ("e com…", "também…"). */
-export function mergeBaoTurn(previous: BaoContext, text: string): BaoContext {
-  if (isBaoRestart(text)) return { ...EMPTY_BAO_CONTEXT };
+export type BaoTurnKind = "restart" | "new" | "refine" | "change";
+const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word));
+const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
+
+/** Distingue o que o cliente fez: recomeçou, trouxe uma intenção nova, refinou o pedido ou mudou algo que já tinha dito. */
+export function classifyBaoTurn(previous: BaoContext, text: string): BaoTurnKind {
+  if (isBaoRestart(text)) return "restart";
+  if (!hasBaoConstraint(previous)) return "new";
+  const raw = String(text ?? "").slice(0, 100), said = plain(raw), intent = extractDFLIntent(raw);
+  const terms = stripConversation(intent.terms);
+  // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
+  if (terms.some((word) => !previous.excluded.includes(word)) && !CONTINUES.test(said)) return "new";
+  const changesValue = (intent.people !== null && previous.people !== null && intent.people !== previous.people)
+    || (intent.budget !== null && previous.budget !== null && intent.budget !== previous.budget)
+    || /\b(sem (?:a |uma )?(?:bebidas?|refrigerantes?|refri)|nao quero combo|sem combo|lanche solto|pode ter|aceito)\b/.test(said)
+    || terms.some((word) => previous.excluded.includes(word));
+  return changesValue ? "change" : "refine";
+}
+
+/** Junta a nova fala ao que já foi dito e informa que tipo de fala foi. Pessoas e orçamento são substituídos quando repetidos;
+ * restrições se acumulam; uma intenção nova começa limpa (só a quantidade de pessoas é mantida); "pode ter X" desfaz "sem X". */
+export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx: BaoContext; kind: BaoTurnKind } {
+  const kind = classifyBaoTurn(previous, text);
+  if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT }, kind };
   const raw = String(text ?? "").slice(0, 100);
   const said = plain(raw);
   const intent = extractDFLIntent(raw);
-  const continues = /^\s*(e|tambem|alem disso|mas|agora|com)\b/.test(said);
-  const next: BaoContext = { ...previous, terms: [...previous.terms], excluded: [...previous.excluded] };
+  const base: BaoContext = kind === "new" ? { ...EMPTY_BAO_CONTEXT, people: previous.people } : previous;
+  const next: BaoContext = { ...base, terms: [...base.terms], excluded: [...base.excluded] };
   if (intent.people) next.people = intent.people;
   if (intent.budget !== null) next.budget = intent.budget;
   const noCombo = /\b(nao quero combo|sem combo|so lanche|lanche solto)\b/.test(said);
@@ -42,9 +62,24 @@ export function mergeBaoTurn(previous: BaoContext, text: string): BaoContext {
   if (/\b(mais barat[oa]s?|menor preco|mais em conta|economic[oa]s?)\b/.test(said)) next.sort = "cheapest";
   const excluded = intent.excludedTerms.filter((word) => !/^combos?$/.test(word) && !/^bebidas?$/.test(word) && !CONVERSATION_WORDS.has(word));
   next.excluded = [...new Set([...next.excluded, ...excluded])];
-  const terms = intent.terms.filter((word) => !CONVERSATION_WORDS.has(word));
-  if (terms.length) next.terms = continues ? [...new Set([...next.terms, ...terms])] : terms;
-  return next;
+  let terms = stripConversation(intent.terms);
+  // "com bacon" / "pode ter bacon": a preferência mudou, então a restrição antiga sai.
+  const allowed = terms.filter((word) => next.excluded.includes(word));
+  if (allowed.length) { next.excluded = next.excluded.filter((word) => !allowed.includes(word)); if (/\b(pode ter|aceito)\b/.test(said)) terms = terms.filter((word) => !allowed.includes(word)); }
+  if (terms.length) next.terms = CONTINUES.test(said) && kind !== "new" ? [...new Set([...next.terms, ...terms])] : terms;
+  return { ctx: next, kind };
+}
+export const mergeBaoTurn = (previous: BaoContext, text: string): BaoContext => mergeBaoTurnWithKind(previous, text).ctx;
+
+/** O que ficou para trás quando uma intenção nova começou (para avisar o cliente com transparência). */
+export function describeDroppedBaoContext(previous: BaoContext, next: BaoContext): string[] {
+  const dropped: string[] = [];
+  if (previous.budget !== null && next.budget === null) dropped.push(`o limite de ${money(previous.budget)}`);
+  if (previous.comboOnly && !next.comboOnly) dropped.push("“só combos”");
+  if (previous.withDrink && !next.withDrink) dropped.push("“com bebida”");
+  if (previous.excluded.length && !next.excluded.length) dropped.push(`“sem ${previous.excluded.join(", ")}”`);
+  if (previous.sort === "cheapest" && next.sort !== "cheapest") dropped.push("a ordem por preço");
+  return dropped;
 }
 
 /** Retira um item do contexto (usado para relaxar uma busca sem resultado). */
@@ -76,8 +111,9 @@ export function describeBaoContext(ctx: BaoContext): string {
 }
 
 /** Resposta de entrega grátis a partir do benefício já calculado pelo carrinho (sempre estimativa; o bairro decide no checkout). */
+export const isBaoDeliveryQuestion = (query: string) => /\b(entrega|frete)\s+gratis|\bgratis\b.*\b(entrega|frete)\b|falta(?:m)?\b.*\b(entrega|frete)\b/.test(plain(query));
 export function baoDeliveryAnswer(query: string, benefit: DeliveryBenefit | null, cartUnits: number): DFLHelpAnswer | null {
-  if (!/\b(entrega|frete)\s+gratis|\bgratis\b.*\b(entrega|frete)\b|falta(?:m)?\b.*\b(entrega|frete)\b/.test(plain(query))) return null;
+  if (!isBaoDeliveryQuestion(query)) return null;
   const base = { topic: "address", action: "cart", actionLabel: "Ver carrinho" } as const;
   if (benefit?.state === "pickup") return { ...base, title: "Retirada sem taxa de entrega", guidance: "Para retirada não há taxa de entrega. A entrega grátis só vale para pedidos com entrega." };
   if (!benefit || benefit.state === "unavailable" || (benefit.state === "estimate" && benefit.threshold === null)) {
@@ -86,8 +122,73 @@ export function baoDeliveryAnswer(query: string, benefit: DeliveryBenefit | null
   if (benefit.state === "address_needed") return { ...base, title: "Depende do bairro", guidance: "A regra de entrega grátis muda de bairro para bairro. Informe o endereço no carrinho para ver o valor exato." };
   if (benefit.threshold !== null && benefit.missing !== null) {
     if (!cartUnits) return { ...base, title: "Entrega grátis", guidance: `A estimativa de entrega grátis começa em ${money(benefit.threshold)} em pedidos. Escolha seus itens e o carrinho mostra quanto falta.`, caution: "O bairro informado no checkout confirma o valor." };
-    if (benefit.missing > 0) return { ...base, title: `Faltam ${money(benefit.missing)}`, guidance: `Faltam cerca de ${money(benefit.missing)} para chegar à estimativa de entrega grátis (${money(benefit.threshold)}).`, caution: "É uma estimativa: o bairro informado no checkout confirma a taxa." };
+    // Com itens na sacola a conversa usa baoDeliveryEconomy (progresso real e linguagem proporcional); este texto é só o plano B.
+    if (benefit.missing > 0) return { ...base, title: `Faltam ${money(benefit.missing)}`, guidance: `A estimativa de entrega grátis começa em ${money(benefit.threshold)}, dependendo do bairro.`, caution: "É uma estimativa: o bairro informado no checkout confirma a taxa." };
     return { ...base, title: "Meta estimada alcançada", guidance: "Seu carrinho já alcança a estimativa de entrega grátis.", caution: "O bairro informado no checkout confirma a taxa." };
   }
   return null;
+}
+
+/** Diagnóstico de busca sem resultado: descobre, com evidência, o que realmente impede — um critério sozinho, uma combinação, ou nada que o cardápio publicado atenda. */
+export type BaoBlocker = { key: BaoDrop; label: string };
+export type BaoDiagnosis = { kind: "single" | "combination" | "none"; blockers: BaoBlocker[] };
+export function diagnoseBaoEmpty(ctx: BaoContext, count: (candidate: BaoContext) => number): BaoDiagnosis {
+  const present: BaoBlocker[] = [];
+  if (ctx.budget !== null) present.push({ key: "budget", label: `o limite de ${money(ctx.budget)}` });
+  if (ctx.withDrink) present.push({ key: "withDrink", label: "a bebida incluída" });
+  if (ctx.comboOnly) present.push({ key: "comboOnly", label: "“só combos”" });
+  if (ctx.excluded.length) present.push({ key: "excluded", label: `“sem ${ctx.excluded.join(", ")}”` });
+  if (ctx.terms.length) present.push({ key: "terms", label: `“${ctx.terms.join(", ")}”` });
+  // Evidência: um critério "impede sozinho" quando, aplicado sozinho ao cardápio, já não sobra nada.
+  const only = (keys: BaoDrop[]): BaoContext => {
+    let next: BaoContext = { ...ctx, terms: [...ctx.terms], excluded: [...ctx.excluded] };
+    for (const item of present) if (!keys.includes(item.key)) next = dropFromBaoContext(next, item.key);
+    return dropFromBaoContext(next, "sort");
+  };
+  const solo = present.filter((item) => count(only([item.key])) === 0);
+  if (solo.length) {
+    let relaxed = ctx; for (const item of solo) relaxed = dropFromBaoContext(relaxed, item.key);
+    return count(relaxed) > 0 ? { kind: "single", blockers: solo } : { kind: "none", blockers: [] };
+  }
+  for (let a = 0; a < present.length; a++) for (let b = a + 1; b < present.length; b++) {
+    if (count(only([present[a].key, present[b].key])) === 0) return { kind: "combination", blockers: [present[a], present[b]] };
+  }
+  return present.length > 2 && count(ctx) === 0 ? { kind: "combination", blockers: present } : { kind: "none", blockers: [] };
+}
+export function describeBaoDiagnosis(d: BaoDiagnosis): string {
+  if (d.kind === "single") return d.blockers.length === 1 ? `O que impede é ${d.blockers[0].label}: sem esse critério há opções.` : `Qualquer um destes critérios sozinho impede: ${d.blockers.map((b) => b.label).join(" ou ")}.`;
+  if (d.kind === "combination") return `Cada critério sozinho ainda deixa opções, mas ${d.blockers.map((b) => b.label).join(" junto com ")} não deixa nenhuma.`;
+  return "Não há opção publicada que atenda esse pedido, mesmo afrouxando um ou dois critérios.";
+}
+
+/** Economia da entrega grátis com linguagem proporcional ao progresso real. Sem taxa confirmada não há "custo efetivo": só se compara o que é publicado. */
+export type BaoEconomy = {
+  percent: number; subtotal: number; threshold: number; missing: number; reached: boolean;
+  headline: string; summary: string; lines: string[];
+  options: { productId: string; name: string; price: number; newSubtotal: number; excess: number }[];
+};
+export function baoDeliveryEconomy(
+  benefit: DeliveryBenefit | null, subtotal: number,
+  complements: { productId: string; name: string; price: number }[], fee: number | null = null,
+): BaoEconomy | null {
+  if (!benefit || benefit.state !== "estimate" || benefit.threshold === null || benefit.missing === null || !(benefit.threshold > 0) || !Number.isFinite(subtotal)) return null;
+  const threshold = benefit.threshold, missing = benefit.missing, reached = missing <= 0;
+  const percent = Math.max(0, Math.min(100, Math.round((subtotal / threshold) * 100)));
+  const headline = reached ? "Meta estimada alcançada"
+    : percent >= 80 ? `Falta pouco: ${money(missing)}`
+    : percent >= 40 ? `Faltam ${money(missing)}`
+    : `Ainda faltam ${money(missing)}`;
+  const summary = `Sua sacola está em ${money(subtotal)}. A entrega grátis pode estar disponível a partir de ${money(threshold)}, dependendo do bairro.`;
+  const lines: string[] = [];
+  const options: BaoEconomy["options"] = [];
+  if (!reached) {
+    // Só entram complementos relevantes cujo preço, sozinho, fecha a diferença: nada de empurrar item aleatório.
+    const ranked = complements.filter((item) => Number.isFinite(item.price) && item.price >= missing).sort((a, b) => (a.price - missing) - (b.price - missing)).slice(0, 2);
+    for (const item of ranked) options.push({ productId: item.productId, name: item.name, price: item.price, newSubtotal: subtotal + item.price, excess: item.price - missing });
+    if (!options.length) lines.push("Nenhum complemento relevante fecha essa diferença sozinho. Não vale encher a sacola só por isso.");
+    if (percent < 40) lines.push("A diferença é grande em relação ao pedido: confira a taxa do seu bairro no carrinho antes de decidir.");
+    if (fee !== null) for (const option of options) lines.push(option.price > fee ? `${option.name} custa mais que a taxa de ${money(fee)}: não compensa só pela gratuidade.` : `${option.name} custa menos que a taxa de ${money(fee)}.`);
+    else if (options.length) lines.push("A taxa depende do bairro e aparece no carrinho: só compensa completar se você já queria o item.");
+  }
+  return { percent, subtotal, threshold, missing, reached, headline, summary, lines, options };
 }
