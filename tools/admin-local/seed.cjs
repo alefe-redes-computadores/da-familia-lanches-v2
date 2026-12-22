@@ -12,4 +12,10 @@ const app=initializeApp({projectId:'da-familia-lanches'});const db=getFirestore(
   endereco:'Rua Fictícia, '+(10+i)+' - Bairro Teste',tipoEntrega:i%2?'Retirada':'Entrega',metodoPagamento:i%2?'Pix':'Cartão',
   itens:[{nome:'Uai',quantidade:1+i%2,preco:24.99},{nome:'Coca-Cola 1L',quantidade:1,preco:9}],total:33.99+i*5,status:st[i],
   data:Timestamp.fromMillis(now-i*7*60000),createdAt:Timestamp.fromMillis(now-i*7*60000)});}
+ // A vitrine só mostra catálogo publicado: publica no emulador o cardápio do código.
+ const ts=require(process.cwd()+'/node_modules/typescript'),fs=require('fs');
+ const load=(file)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:1,target:9}}).outputText)(m,m.exports,()=>({}));return m.exports;};
+ for(const p of load('src/data/products.ts').products)await db.collection('CatalogoProdutos').doc(p.id).set({...JSON.parse(JSON.stringify(p)),disponivel:p.disponivel!==false});
+ for(const a of load('src/data/addons.ts').ADDONS)await db.collection('CatalogoAdicionais').doc(a.id).set({...a,disponivel:a.disponivel!==false});
+ await db.collection('public_materialized').doc('catalog_v1').delete();
  console.log('seed ok');process.exit(0)})();

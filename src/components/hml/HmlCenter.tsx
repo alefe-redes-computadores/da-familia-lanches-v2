@@ -99,6 +99,7 @@ export function HmlCenter() {
         <h2>Dados de teste</h2>
         <div className={styles.actions}>
           <button disabled={busy} onClick={() => run({ action: 'seed', ...(reg ? { customerUid: uid.trim() } : {}) }, 'Dados de teste preparados.')}>Preparar dados</button>
+          <button disabled={busy} onClick={() => run({ action: 'seed-catalog' }, 'Cardápio fictício publicado.')}>Carregar cardápio fictício</button>
           <button disabled={busy} onClick={() => run({ action: 'reset', reseed: true, ...(reg ? { customerUid: uid.trim(), includeJourneyOrders: true } : {}) }, 'Cenários restaurados.', 'Restaurar cenários? Apaga só dados sintéticos e os pedidos da conta cadastrada.')}>Restaurar cenários</button>
           <button disabled={busy} className={styles.danger} onClick={() => run({ action: 'reset', ...(reg ? { customerUid: uid.trim(), includeJourneyOrders: true } : {}) }, 'Reset concluído.', 'Apagar os dados sintéticos de homologação? A conta cadastrada mantém o login.')}>Reset seguro</button>
         </div>

@@ -51,3 +51,13 @@ const page=fs.readFileSync('src/app/hml/page.tsx','utf8');assert(page.includes('
  assert(cmp2.includes('DflToast')&&/tone: 'progress'/.test(cmp2)&&/tone: 'success'/.test(cmp2)&&/tone: 'error'/.test(cmp2),'ONE TOAST: progresso, sucesso e erro');
  assert(/\.toastHost\{position:fixed/.test(css2),'toast visível sem rolar a tela');}
 console.log('ok hml seed gate');
+
+// Cardápio fictício: publicado com disponibilidade explícita e marca sintética.
+{const fs2=require('fs'),ts2=require('typescript'),assert2=require('assert');
+const load=(file)=>{const m={exports:{}};new Function('module','exports','require',ts2.transpileModule(fs2.readFileSync(file,'utf8'),{compilerOptions:{module:ts2.ModuleKind.CommonJS,target:ts2.ScriptTarget.ES2022}}).outputText)(m,m.exports,(id)=>load(id==='./policy'?'src/lib/hmlSeed/policy.ts':'src/data/'+id.split('/').pop()+'.ts'));return m.exports;};
+const docs=load('src/lib/hmlSeed/catalog.ts').buildCatalogDocs();
+assert2(docs.length>=50,'cardápio completo');
+assert2(docs.every(d=>/^Catalogo(Produtos|Adicionais)\//.test(d.path)&&typeof d.data.disponivel==='boolean'&&d.data.hmlSynthetic===true));
+const route=fs2.readFileSync('src/app/api/internal/hml-seed/route.ts','utf8');
+assert2(/action === 'seed-catalog'/.test(route)&&/current\[i\]\.data\(\)\?\.\[HML_MARK\] === true/.test(route),'cadastro manual preservado');
+console.log('ok cardapio ficticio da homologacao');}

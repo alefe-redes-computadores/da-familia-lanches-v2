@@ -6,6 +6,8 @@ import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
 import { buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
 
+import { buildCatalogDocs, HML_CATALOG_COLLECTIONS, HML_CATALOG_SNAPSHOT } from '@/lib/hmlSeed/catalog';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
@@ -39,7 +41,7 @@ export async function POST(req: NextRequest) {
   } catch { return json({ ok: false, error: 'UNAUTHORIZED' }, 401); }
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const action = body?.action;
-  const actions = ['status', 'seed', 'reset', 'register-account'];
+  const actions = ['status', 'seed', 'seed-catalog', 'reset', 'register-account'];
   if (!body || typeof action !== 'string' || !actions.includes(action)) return json({ ok: false, error: 'INVALID_REQUEST' }, 400);
   // 3) Gate completo: identificação positiva do Firebase + nenhuma integração produtiva.
   const gate = hmlSeedGate(env(), adminProjectId());
@@ -55,6 +57,16 @@ export async function POST(req: NextRequest) {
   if (action === 'status') {
     const scenarios = await Promise.all(SCENARIOS.map(async s => { const d = await adminDb.doc(s.path).get(); return { id: s.id, label: s.label, ready: d.exists && d.data()?.[HML_MARK] === true }; }));
     return json({ ok: true, ready: true, version, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), synthetic: await countMarked(), foreign: await countForeign(), collections: (await adminDb.listCollections()).map(c => c.id).sort(), scenarios, tracking: { state: 'off', note: 'Acompanhamento desligado: depende de adaptador isolado (sem Supabase produtivo nem WhatsApp).' } });
+  }
+  if (action === 'seed-catalog') {
+    // Só grava onde não há cadastro feito à mão: documento sem a marca sintética é preservado.
+    const docs = buildCatalogDocs(), current = await adminDb.getAll(...docs.map(d => adminDb.doc(d.path)));
+    const write = docs.filter((_, i) => !current[i].exists || current[i].data()?.[HML_MARK] === true);
+    const batch = adminDb.batch();
+    for (const d of write) batch.set(adminDb.doc(d.path), d.data);
+    batch.delete(adminDb.doc(HML_CATALOG_SNAPSHOT));
+    await batch.commit();
+    return json({ ok: true, written: write.length, preserved: docs.length - write.length });
   }
   if (action === 'register-account') {
     const uid = body.customerUid;
@@ -80,6 +92,13 @@ export async function POST(req: NextRequest) {
     if (body.includeJourneyOrders === true && customerUid) {
       const snap = await adminDb.collection('Pedidos').where('userId', '==', uid).get();
       for (const d of snap.docs) { await d.ref.delete(); deleted++; }
+    }
+    if (body.reseed !== true) {
+      for (const c of HML_CATALOG_COLLECTIONS) {
+        const snap = await adminDb.collection(c).where(HML_MARK, '==', true).get();
+        for (const d of snap.docs) { await d.ref.delete(); deleted++; }
+      }
+      await adminDb.doc(HML_CATALOG_SNAPSHOT).delete();
     }
     for (const p of RESET_DOC_PATHS) {
       const ref = adminDb.doc(p); const s = await ref.get();
