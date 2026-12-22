@@ -70,3 +70,24 @@ Referência: caderno "DFL Site & Bão" (S07, BAO-D10…D49), capturas conceituai
 | Comunicação multicanal e "Bão te conta" (acompanhamento com eventos) | **Aguardando** (eventos/outbox/relay em HOLD de convergência controlada) | isolado |
 | Comparar opções por menor preço/favoritos (BAO-D46) | **Próximo**: usa o motor já existente (ordenação) com a hierarquia visual da referência | — |
 Nota: a revisão visual do Bão foi feita com laboratório local (360 px): hub, sugestões, filtros, ajuda, pedido e guia. A comparação com as referências foi por composição e hierarquia (as capturas são conceituais e ilustrativas, sem valores reais).
+
+## Bão — conversa contínua (reconstrução da apresentação, inteligência preservada)
+
+A interface antiga do assistente (formulário de pessoas/orçamento/filtros, ajuda em caixa separada, tema claro com remendo escuro) foi **substituída** por uma conversa única. Os motores validados foram **preservados e ligados** à nova apresentação, sem reescrevê-los:
+
+| Capacidade | Origem (preservada) | Uso no Bão |
+|---|---|---|
+| Intenção (pessoas, orçamento, combos, exclusões) | `dflAssistRecommendations.extractDFLIntent` | lida pela memória da conversa (`baoConversation.mergeBaoTurn`) |
+| Recomendação proporcional | `recommendDFLProducts` + catálogo **confirmado** | 1 opção principal, “ver mais” sob demanda |
+| Bebida realmente incluída | GPT `catalogDrinkPresence` + `bundleEvidence` | filtro “com bebida” só com componente confirmado |
+| Continuidade do carrinho | `selectSmartCartSuggestions` + GPT `selectContextDecision` | uma única sugestão proativa (continuidade antes de economia) |
+| Benefício de entrega | GPT `projectDeliveryBenefit` | “quanto falta para entrega grátis?” — sempre estimativa, nunca valor inventado |
+| Fatos da loja / feriados | GPT `resolveBusinessHelp` | ajuda dentro da conversa |
+| Voz | `baoVoice` sobre o seletor `chooseVoiceVariant` do GPT | **um só motor**; frase escolhida por acontecimento, crítico/aviso sempre neutro |
+
+**Continuidade validada** (`test-site-bao-continuidade.cjs`, motor real): pessoas/orçamento preservados entre perguntas; “e com bebida?”, “mais baratas” não viram ingrediente; ingrediente novo troca o anterior e “e com…” continua o assunto; restrições se acumulam; sem resultado, o Bão oferece **tirar um item** sem perder o resto; ajuda no meio da conversa não apaga o contexto.
+
+**Defeitos de apresentação corrigidos:** cabeçalho e campo fixos (só o corpo rola, nada se sobrepõe); tema único escuro com contraste ≥ 4,5:1; texto do campo sem corte; 4 atalhos (antes 6); aviso do WhatsApp só quando o cliente abre “Falar com a equipe”; foto indisponível não deixa quadro vazio (o cartão se reorganiza); avisos de catálogo valem só para a pergunta atual.
+
+**Testes atualizados com justificativa** (a finalidade — nunca criar pedido, só catálogo confirmado, produto abre pelo catálogo, ajuda com ação real, estado indisponível honesto — foi mantida): `test-cx-assist-browser.cjs` (cenários agora em conversa, + continuidade), `test-site-r102-preopening.cjs` (orçamento por chip único, sem faixa de presets), `test-site-bao-voice.cjs` (voz usa o seletor ONE), `test-site-bao-experiencia-hub.cjs`.
+Não incorporado (aguarda decisão/HOLD): contratos de pedido/pagamento, cerca de revisão comercial, eventos/outbox de integração, recibos, invalidação de autoridade do catálogo, persistência de rastreio, projeção financeira.

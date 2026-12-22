@@ -1,194 +1,222 @@
 "use client";
-import { DflButton } from "@/components/ui/DflButton";
-import { useMemo, useRef, useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, ChevronRight, MessageCircle, Send, ShoppingBag } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
 import { useCatalog } from "@/hooks/useCatalog";
+import { useCartStore } from "@/store/cart.store";
 import type { Product } from "@/data/products";
-import { extractDFLIntent, prepareDFLRecommendationCatalog, recommendDFLProducts } from "@/lib/dflAssistRecommendations";
+import { prepareDFLRecommendationCatalog, recommendDFLProducts } from "@/lib/dflAssistRecommendations";
+import { selectSmartCartSuggestions } from "@/lib/smartCart";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
-import { resolveDFLAssistHelp,type DFLHelpAction } from "@/lib/dflAssistGuidance";
+import { resolveDFLAssistHelp, type DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
+import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
+import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
+import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
+import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
+import {
+  EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoRecommendationRequest, describeBaoContext, dropFromBaoContext,
+  hasBaoConstraint, isBaoGreeting, mergeBaoTurn, type BaoContext, type BaoDrop,
+} from "@/lib/baoConversation";
+import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
 
-type Props = { onFindProduct: (name: string) => void; onOpenProduct: (product: Product) => void; onHelpAction?: (action: DFLHelpAction) => void };
-const currency = (value: number) => value.toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
-/** Recomenda apenas itens do catalogo atual; nunca cria ou altera pedido. */
-export function DFLAssistOffers({ onFindProduct, onOpenProduct,onHelpAction }: Props) {
-  // DFL-R64-DIRECT-PRODUCT: nunca cria pedido ou muda precos.
+type Props = {
+  onFindProduct: (name: string) => void;
+  onOpenProduct: (product: Product) => void;
+  onOpenCart?: () => void;
+  onOpenOrders?: () => void;
+  onTour?: () => void;
+};
+type Turn = {
+  id: number; text: string; ctx: BaoContext;
+  kind: "ask" | "help" | "channels" | "greeting";
+  help?: DFLHelpAnswer; voice: string;
+};
+const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const greetingChips = ["Para 2 pessoas", "Combos", "Cadê meu pedido?", "Formas de pagamento"] as const;
+const RELAX_LABEL: Record<BaoDrop, string> = { people: "", budget: "o limite de preço", comboOnly: "“só combos”", withDrink: "“com bebida”", terms: "o ingrediente", excluded: "a restrição", sort: "" };
+
+/** Conversa do Bão: o cliente diz o que quer e o Bão separa opções do cardápio confirmado. O que já foi dito (pessoas, orçamento,
+ * bebida, restrições) continua valendo nas perguntas seguintes. Nunca cria pedido, nunca altera carrinho e nunca promete preço. */
+export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour }: Props) {
+  // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
   const { confirmedProducts: products, loading, error, source } = useCatalog();
-  const shopStatus=useShopStatus();
-  const [people, setPeople] = useState(2);
-  const [query, setQuery] = useState("");
-  const queryRef=useRef<HTMLInputElement>(null);
-  const [budgetInput, setBudgetInput] = useState("");
-  const [onlyCombos, setOnlyCombos] = useState(false);
-  // DFL-R45-ASSIST: exibicao progressiva, sem remover resultados.
-  const [showAllOffers, setShowAllOffers] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  // DFL-R89-ADMIN-MACRO: ordenacao apenas visual; resultado sempre vem do catalogo confirmado.
-  const [offerSort, setOfferSort] = useState<"relevance" | "cheapest" | "expensive">("relevance");
-  // Centavos inteiros: formato previsível no teclado Android, sem input numérico nativo.
-  const budget = budgetInput ? Number(budgetInput) / 100 : undefined;
-  const formatBudget = (cents: string) => cents ? currency(Number(cents) / 100) : "";
-  const validBudget = budget === undefined || (Number.isFinite(budget) && budget >= 0);
-  const intent = useMemo(() => extractDFLIntent(query), [query]);
-  const help = useMemo(()=>resolveDFLAssistHelp(query)??resolveBusinessHelp(query,shopStatus),[query,shopStatus]);
-  const catalogReady = !loading && !error && source === "hybrid" && products.length>0;
-  const recommendationCatalog=useMemo(()=>prepareDFLRecommendationCatalog(products),[products]);
-  const offers = useMemo(() => !help && catalogReady && validBudget
-    ? recommendDFLProducts(products, { people, budget, onlyCombos, query, sort:offerSort }, 4, recommendationCatalog)
-    : [], [help, catalogReady, validBudget, products, people, budget, onlyCombos, query, offerSort, recommendationCatalog]);
-  const discoveryHints = useMemo(() => !help && !intent.hasExclusion && intent.terms.length===1 && intent.budget===null && budget===undefined && !onlyCombos && !intent.comboOnly && catalogReady && validBudget && !offers.length && query.trim()
-    ? suggestCatalogQueries(products, query, 3)
-    : [], [help, intent, budget, onlyCombos, catalogReady, validBudget, offers.length, products, query]);
-  // DFL-R100-FINAL-POLISH: limpeza inclui ordenacao, mesmo sem filtros textuais.
-  const clearFilters = () => { setQuery(""); setPeople(2); setBudgetInput(""); setOnlyCombos(false); setShowAllOffers(false); setOfferSort("relevance"); };
-  const orderedOffers=offers;
-  const visibleOffers = showAllOffers ? orderedOffers : orderedOffers.slice(0, 2);
-  // R102: indice somente em memoria; evita varrer o catalogo para cada componente do combo.
-  const productLookup = useMemo(() => new Map(products.map(product => [product.id, product])), [products]);
-  const effectiveBudget = intent.budget ?? budget;
-  const effectivePeople = intent.people ?? people;
-  const effectiveCombos = onlyCombos || intent.comboOnly;
-  const editQuery=()=>queryRef.current?.focus();
-  const quickQuery=(value:string)=>{setQuery(value);setOnlyCombos(false);setShowAllOffers(false);};
-  // DFL-R61-ASSIST-NAVIGATION: texto conversacional nunca vira busca literal por frase inteira.
-  // Prioriza produto realmente recomendado, respeitando orcamento e disponibilidade do catalogo.
-  const findFromIntent = () => {
-    if(help){if(help.action!=="human")onHelpAction?.(help.action);return;}
-    if (orderedOffers.length > 0) {
-      // DFL-R74-ASSIST-PURCHASE: produto confirmado, sem pesquisa intermediaria.
-      onOpenProduct(orderedOffers[0].product);
-      return;
-    }
-    if (discoveryHints.length > 0) {
-      onFindProduct(discoveryHints[0]);
-      return;
-    }
-    // Sem resultado valido: manter o usuario no assistente para ajustar os filtros.
+  const shopStatus = useShopStatus();
+  const cartItems = useCartStore((state) => state.items);
+  const cartTotal = useCartStore((state) => state.getCartTotal());
+  const cartUnits = useMemo(() => cartItems.reduce((total, item) => total + (item.quantity || 0), 0), [cartItems]);
+  const [commercial, setCommercial] = useState<CommercialSettings | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const lastRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { let alive = true; void getCommercialSettings().then((value) => { if (alive) setCommercial(value); }).catch(() => {}); return () => { alive = false; }; }, []);
+  useEffect(() => { lastRef.current?.scrollIntoView({ block: "start" }); }, [turns.length]);
+
+  const catalogReady = !loading && !error && source === "hybrid" && products.length > 0;
+  const recommendationCatalog = useMemo(() => prepareDFLRecommendationCatalog(products), [products]);
+  const productLookup = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
+  const benefit = useMemo(() => projectDeliveryBenefit(commercial, cartTotal, { mode: shopStatus.mode === "platforms_pickup_only" ? "pickup" : "delivery", district: "", quoteConfirmed: false, estimate: true }),
+    [commercial, cartTotal, shopStatus.mode]);
+
+  const lastCtx = turns.length ? turns[turns.length - 1].ctx : EMPTY_BAO_CONTEXT;
+  const computeResults = (ctx: BaoContext) => {
+    if (!catalogReady || !hasBaoConstraint(ctx)) return [];
+    let list = recommendDFLProducts(products, baoRecommendationRequest(ctx), 8, recommendationCatalog);
+    // "Com bebida": só entra o que tem bebida confirmada na composição publicada — nunca por palavra no nome.
+    if (ctx.withDrink) list = list.filter((offer) => !isCatalogDrink(offer.product) && catalogDrinkPresence([offer.product], productLookup) === "confirmed");
+    return list;
   };
-  const canFindFromIntent = help ? help.action!=="human"&&Boolean(onHelpAction) : catalogReady && validBudget && (offers.length > 0 || discoveryHints.length > 0);
+  const results = useMemo(() => turns.map((turn) => (turn.kind === "ask" ? computeResults(turn.ctx) : [])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [turns, catalogReady, products, recommendationCatalog, productLookup]);
 
-  return <section className={styles.offers} aria-label="Sugestões do DFL Assist">
-    <h3 className={styles.offerTitle}>Como posso ajudar?</h3>
-    <label className={styles.offerQueryLabel} htmlFor="dfl-assist-ingredients">O que você está procurando?</label>
-    {/* DFL-R88-CATALOG-CHECK: orientação de uso sem inventar produtos. */}
-    {!query && !budgetInput && <p className={styles.r88AssistHint}>Experimente “combo para quatro até R$ 60” ou “cadê meu pedido?”.</p>}
-    {/* DFL-R95-MACRO: orientacao de pesquisa e limpeza seletiva. */}
-    <div className={styles.offerSearchRow} data-help={Boolean(help)}>
-      <div className={styles.offerQueryField} data-has-query={Boolean(query)}><input ref={queryRef} id="dfl-assist-ingredients" className={styles.offerQuery} type="search" autoComplete="off" maxLength={100}
-        placeholder="O que você procura?" value={query}
-        onChange={e=>{setQuery(e.target.value);setShowAllOffers(false);}}
-        onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();findFromIntent();}}}/>
-      {query&&<DflButton variant="icon" surface="light" className={styles.offerQueryClear} aria-label="Limpar texto da busca" onClick={()=>{setQuery("");setShowAllOffers(false);editQuery();}}><X size={18} aria-hidden="true"/></DflButton>}</div>
-      {!help&&<DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" className={styles.offerSearchAction} disabled={!canFindFromIntent} onClick={findFromIntent} aria-label={offers.length ? "Abrir primeira sugestão" : "Buscar alternativa no cardápio"}>{offers.length ? "Ver" : "Buscar"}</DflButton>}
-    </div>
-    {help?<section className={styles.contextAnswer} aria-label="Ajuda com seu pedido"><strong>{help.title}</strong><p>{help.guidance}</p>{help.caution&&<small>{help.caution}</small>}{help.action==="human"?<a href={businessWhatsAppUrl("Olá! Preciso de ajuda no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">{help.actionLabel}</a>:<DflButton variant="primary" surface="light" type="button" onClick={()=>onHelpAction?.(help.action)} disabled={!onHelpAction}>{help.actionLabel}</DflButton>}</section>:<>
-    <div className={styles.quickSearch} role="group" aria-label="Buscas rápidas">
-      <button type="button" aria-pressed={query === "frango"} onClick={()=>quickQuery("frango")}>Frango</button>
-      <button type="button" aria-pressed={query === "sem bacon"} onClick={()=>quickQuery("sem bacon")}>Sem bacon</button>
-      <button type="button" aria-pressed={query === "bacon"} onClick={()=>quickQuery("bacon")}>Bacon</button>
-      <button type="button" aria-pressed={effectiveCombos} onClick={()=>quickQuery("combo")}>Combos</button>
-      <button type="button" onClick={()=>{setQuery("Cadê meu pedido?");setShowAllOffers(false);}}>Meu pedido</button>
-      <button type="button" onClick={()=>{setQuery("Formas de pagamento");setShowAllOffers(false);}}>Pagamento</button>
-      {/* R102: orcamentos ficam unificados nos atalhos logo abaixo do campo de valor;
-          quantidade de pessoas ja possui seletor proprio. Menos botoes repetidos. */}
-    </div>
-    {/* DFL-R60-ASSIST-UX: transparencia sobre filtros reais, nunca promessa de porcao ou ingrediente */}
-    {catalogReady && (query.trim() || budgetInput || onlyCombos) && <div className={styles.activeAssistFilters} role="status" aria-live="polite">
-      <strong>Considerando sua escolha</strong>
-      <span>{intent.people ?? people} { (intent.people ?? people) === 1 ? "pessoa" : "pessoas"}{(intent.budget ?? budget) != null ? ` · até ${currency((intent.budget ?? budget)!)}` : " · sem limite de preço"}{(onlyCombos || intent.comboOnly) ? " · somente combos" : ""}</span>
-      {effectiveBudget!=null&&<small>Valores dos produtos, sem entrega ou adicionais.</small>}
-    </div>}
-    {intent.hasExclusion && <p className={styles.offerSafety}>Evitar: {intent.excludedTerms.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
-    <button type="button" className={styles.advancedToggle} aria-expanded={showAdvanced} aria-controls="dfl-assist-advanced" onClick={()=>setShowAdvanced(value=>!value)}>{showAdvanced ? "Ocultar filtros" : "Refinar minha escolha"}</button>
-    <div id="dfl-assist-advanced" className={styles.advancedSection} hidden={!showAdvanced}>
-    {(intent.people!==null||intent.budget!==null||intent.comboOnly)&&<div className={styles.queryFilterAuthority} id="dfl-assist-query-authority"><span>As escolhas escritas na busca têm prioridade. Edite o texto para alterá-las.</span><DflButton variant="secondary" surface="light" onClick={editQuery}>Editar busca</DflButton></div>}
-    <div className={styles.offerFilters}>
-      <div className={styles.peopleFilter} role="group" aria-label="Quantidade de pessoas">
-        <span>Quantas pessoas?</span>
-        <div className={styles.peopleStepper}>
-          <button type="button" aria-label="Diminuir pessoas" disabled={intent.people!==null || people === 1} onClick={() => setPeople(n => Math.max(1,n-1))}><Minus size={18}/></button>
-          <strong aria-live="polite">{effectivePeople} {effectivePeople === 1 ? "pessoa" : "pessoas"}</strong>
-          <button type="button" aria-label="Aumentar pessoas" disabled={intent.people!==null || people === 8} onClick={() => setPeople(n => Math.min(8,n+1))}><Plus size={18}/></button>
+  // Continuidade do carrinho: uma única sugestão proativa, escolhida pela decisão contextual ONE (continuidade antes de economia).
+  const complement = useMemo(() => catalogReady && cartUnits > 0
+    ? selectSmartCartSuggestions(cartItems, products, 3).find((item) => item.kind !== "upsell") ?? null : null,
+  [catalogReady, cartUnits, cartItems, products]);
+  const proactive = useMemo(() => {
+    const now = Date.now(), validUntil = now + 5 * 60_000;
+    const candidates: ContextDecision[] = [];
+    if (complement) candidates.push({ id: "bao-complement", scope: "bao-hub", reason: "continuity", presence: "suggest", relevance: 5, evidenceId: "cart", evidenceRevision: 1, validUntil, action: "read" });
+    if (benefit.state === "estimate" && benefit.missing !== null && benefit.missing > 0 && cartUnits > 0) candidates.push({ id: "bao-delivery", scope: "bao-hub", reason: "economy", presence: "suggest", relevance: 4, evidenceId: "cart", evidenceRevision: 1, validUntil, action: "read" });
+    return selectContextDecision(candidates, { enabled: cartUnits > 0, scope: "bao-hub", now, sensitive: false, criticalModal: false, permissions: new Set(), dismissed: new Set(), evidence: new Map([["cart", { revision: 1, revoked: false }]]) });
+  }, [complement, benefit, cartUnits]);
+
+  const addTurn = (text: string, forced?: BaoContext) => {
+    const value = text.trim().slice(0, 100);
+    if (!value) return;
+    const id = turns.length + 1;
+    const eventId = `bao-turn-${id}-${value}`;
+    const help = forced ? null : resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus) ?? baoDeliveryAnswer(value, benefit, cartUnits);
+    let turn: Turn;
+    if (help) turn = { id, text: value, ctx: lastCtx, kind: "help", help, voice: "" };
+    else if (!forced && asksOfficialChannels(value)) turn = { id, text: value, ctx: lastCtx, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
+    else if (!forced && isBaoGreeting(value)) turn = { id, text: value, ctx: lastCtx, kind: "greeting", voice: "" };
+    else {
+      const ctx = forced ?? mergeBaoTurn(lastCtx, value);
+      turn = { id, text: value, ctx, kind: "ask", voice: baoVoice("economy", "success", browserVoiceMemory(), Math.random, eventId) };
+    }
+    setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false);
+  };
+  const restart = () => { setTurns([]); setDraft(""); setShowAll(false); inputRef.current?.focus(); };
+  const relax = (key: BaoDrop, label: string) => addTurn(`Tirar ${label}`, dropFromBaoContext(lastCtx, key));
+
+  const productCard = (product: Product, voice = "") => {
+    const discount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price ? product.oldPrice - product.price : 0;
+    const bundle = product.bundleItems ?? [];
+    // Composição só é descrita quando todos os componentes existem e estão disponíveis no catálogo confirmado.
+    const composed = bundle.length > 0 && bundle.every((component) => Number.isInteger(component.quantity) && component.quantity > 0 && productLookup.get(component.productId)?.disponivel !== false && productLookup.has(component.productId));
+    return <div className={styles.pick} data-photo={product.image ? "true" : "false"} key={product.id}>
+      {product.image ? <div className={styles.pickImage}><CatalogImage src={product.image} alt={product.name} sizes="64px" /></div> : null}
+      <div className={styles.pickCopy}>
+        <strong>{product.name}</strong>
+        <small>{bundle.length ? "Combo" : "Lanche ou acompanhamento"}</small>
+        <b>{currency(product.price)}</b>
+        {discount > 0 && <small className={styles.pickSaving}>{voice ? `${voice} · ` : ""}De {currency(product.oldPrice as number)} · economia de {currency(discount)}</small>}
+      </div>
+      <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{bundle.length ? "Ver combo" : "Ver lanche"}</button>
+      {composed && <details className={styles.pickMore}><summary>Ver ingredientes de cada item</summary>
+        <ul>{bundle.map((component, index) => {
+          const item = productLookup.get(component.productId);
+          return <li key={`${component.productId}-${index}`}><strong>{component.quantity}× {item?.name ?? "Item não identificado"}</strong>
+            <span>{item?.detailsItems?.filter(Boolean).join(" · ") || item?.description?.trim() || "Consulte os ingredientes com a loja."}</span></li>;
+        })}</ul>
+        {product.includedExtras && <p className={styles.note}>Acompanha: {product.includedExtras}</p>}
+        <p className={styles.note}>Confira os ingredientes e adicionais ao escolher o lanche.</p>
+      </details>}
+    </div>;
+  };
+
+  const renderAsk = (turn: Turn, offers: ReturnType<typeof computeResults>, isLast: boolean) => {
+    const ctx = turn.ctx;
+    const first = offers[0], rest = offers.slice(1, 6);
+    const why = describeBaoContext(ctx);
+    // Falas antigas ficam como resumo: avisos de catálogo e alternativas valem só para a pergunta atual.
+    if (!isLast && (!catalogReady || !first)) return <p className={styles.why}>{hasBaoConstraint(ctx) ? `${why}.` : "Sem filtros ainda."}</p>;
+    if (!hasBaoConstraint(ctx)) return <div className={styles.say}><strong>Me conta um pouco mais.</strong><p>Quantas pessoas vão comer, quanto quer gastar ou um ingrediente que você gosta.</p></div>;
+    if (!catalogReady) return loading
+      ? <div className={styles.say} role="status" aria-label="Carregando sugestões do cardápio"><div className={styles.skeletonLine} /><div className={styles.skeletonLine} style={{ width: "70%" }} /></div>
+      : <div className={styles.say} role="status"><strong>Não consegui atualizar o cardápio agora.</strong><p>Você pode pesquisar direto no cardápio ou falar com a equipe.</p></div>;
+    if (!first) {
+      const options: { key: BaoDrop; label: string }[] = [];
+      if (ctx.budget !== null) options.push({ key: "budget", label: RELAX_LABEL.budget });
+      if (ctx.withDrink) options.push({ key: "withDrink", label: RELAX_LABEL.withDrink });
+      if (ctx.comboOnly) options.push({ key: "comboOnly", label: RELAX_LABEL.comboOnly });
+      if (ctx.excluded.length) options.push({ key: "excluded", label: RELAX_LABEL.excluded });
+      if (ctx.terms.length) options.push({ key: "terms", label: RELAX_LABEL.terms });
+      const hints = isLast && ctx.terms.length === 1 && !ctx.excluded.length && ctx.budget === null && !ctx.comboOnly ? suggestCatalogQueries(products, ctx.terms[0], 3) : [];
+      return <div className={styles.say} role="status"><strong>Não encontrei opções com esse pedido.</strong><p>{why}.</p>
+        {isLast && (options.length > 0 || hints.length > 0) && <div className={styles.chips} role="group" aria-label="Ajustar o pedido">
+          {options.slice(0, 3).map((option) => <button type="button" className={styles.chip} key={option.key} onClick={() => relax(option.key, option.label)}>Tirar {option.label}</button>)}
+          {hints.map((name) => <button type="button" className={styles.chip} key={name} onClick={() => onFindProduct(name)}>{name}</button>)}
+        </div>}</div>;
+    }
+    const people = ctx.people;
+    return <>
+      <div className={styles.say} role="status"><strong>{people && people > 1 ? "Separei uma opção pra vocês!" : "Separei uma opção pra você!"}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
+      {isLast ? productCard(first.product, turn.voice) : <p className={styles.why}><strong>{first.product.name}</strong> · {currency(first.product.price)}</p>}
+      {isLast && ctx.excluded.length > 0 && <p className={styles.safety}>Evitar: {ctx.excluded.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
+      {isLast && rest.length > 0 && !showAll && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
+      {isLast && showAll && <div className={styles.others}>{rest.map((offer) => productCard(offer.product))}</div>}
+      {isLast && (() => {
+        const chips: { label: string; text: string }[] = [];
+        if (!ctx.people) chips.push({ label: "Para 2 pessoas", text: "para 2 pessoas" });
+        if (ctx.budget === null) chips.push({ label: `Até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}`, text: `até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}` });
+        if (!ctx.withDrink && offers.some((offer) => offer.product.bundleItems?.length)) chips.push({ label: "Com bebida", text: "e com bebida" });
+        if (!ctx.excluded.includes("bacon")) chips.push({ label: "Sem bacon", text: "sem bacon" });
+        if (!ctx.comboOnly && offers.some((offer) => !offer.product.bundleItems?.length)) chips.push({ label: "Só combos", text: "só combos" });
+        if (ctx.sort !== "cheapest" && offers.length > 1) chips.push({ label: "Mais baratas", text: "mais baratas" });
+        return chips.length > 0 ? <div className={styles.refine}><span>Quer refinar sua escolha?</span><div className={styles.chips}>{chips.slice(0, 3).map((chip) => <button type="button" className={styles.chip} key={chip.label} onClick={() => addTurn(chip.text)}>{chip.label}</button>)}</div></div> : null;
+      })()}
+    </>;
+  };
+
+  const callbacks = { onTour: () => onTour?.(), onOpenCart: () => onOpenCart?.(), onOpenOrders: () => onOpenOrders?.() };
+  return <>
+    <div className={styles.body} aria-label="Conversa com o Bão">
+      {cartUnits > 0 && <button type="button" className={styles.bag} onClick={onOpenCart}><ShoppingBag size={19} aria-hidden="true" /><span>Sua sacola · {cartUnits === 1 ? "1 item" : `${cartUnits} itens`}</span><ChevronRight size={18} aria-hidden="true" /></button>}
+
+      {turns.length === 0 && <>
+        <div className={styles.say}><strong>O que você quer pedir hoje?</strong><p>Conte quantas pessoas, quanto quer gastar ou um ingrediente.</p></div>
+        <div className={styles.chips} role="group" aria-label="Atalhos">
+          {greetingChips.map((chip) => <button type="button" className={styles.chip} key={chip} onClick={() => addTurn(chip)}>{chip}</button>)}
         </div>
-      </div>
-      <label className={styles.budgetFilter}>Orçamento (R$)
-        <input inputMode="numeric" type="text" value={intent.budget!==null ? currency(intent.budget) : formatBudget(budgetInput)} disabled={intent.budget!==null} aria-describedby={intent.budget!==null?"dfl-assist-query-authority":undefined}
-          onChange={e => setBudgetInput(e.target.value.replace(/\D/g, "").slice(0, 8))}
-          placeholder="Sem limite" aria-label="Orçamento em reais, opcional" autoComplete="off" />
-      </label>
-    </div>
-    {/* DFL-R94-MACRO-360 — dicas claras sem conclusoes sobre alergias. */}
-    <p className={styles.r94AssistGuidance}>Dica: combine pessoas, orçamento e ingrediente. Os resultados respeitam a disponibilidade informada pelo cardápio.</p>
-    {catalogReady && effectiveBudget != null && Number.isFinite(effectiveBudget) && <p className={styles.r97BudgetGuide}>Orçamento considerado: <strong>{currency(effectiveBudget)}</strong>. As recomendações exibidas respeitam esse teto, mas não incluem entrega ou adicionais.</p>}
-    {/* DFL-R98-MACRO-FINAL: orçamento rápido sem apagar pesquisa ou tipo de oferta. */}
-    <div className={styles.r98BudgetPresets} role="group" aria-label="Limites rapidos de orcamento">
-      <span>Orçamento rápido</span>
-      {([3000, 4000, 5000, 6000, 8000, 10000] as const).map((cents) => <button type="button" key={cents} disabled={intent.budget!==null} aria-pressed={effectiveBudget === cents/100} data-active={effectiveBudget === cents/100} onClick={() => { setBudgetInput(String(cents)); setShowAllOffers(false); }}>{currency(cents / 100)}</button>)}
-      {budgetInput && intent.budget===null && <button type="button" onClick={() => { setBudgetInput(""); setShowAllOffers(false); }}>Sem limite</button>}
-    </div>
-    <div className={styles.offerFilterFooter}>
-      <label className={styles.offerToggle}><input type="checkbox" checked={effectiveCombos} disabled={intent.comboOnly} onChange={e=>{setOnlyCombos(e.target.checked);setShowAllOffers(false);}}/> Mostrar somente combos</label>
-      <button type="button" className={styles.offerClearFilters} onClick={clearFilters} disabled={!query && !budgetInput && !onlyCombos && people === 2 && offerSort === "relevance"}>Limpar filtros</button>
-    </div>
-    {catalogReady && offers.length > 1 && <div className={styles.r89OfferSort} role="group" aria-label="Ordenar sugestões">
-      <span>Comparar sugestões</span>
-      <div>
-        <button type="button" aria-pressed={offerSort === "relevance"} data-active={offerSort === "relevance"} onClick={() => setOfferSort("relevance")}>Recomendadas</button>
-        <button type="button" aria-pressed={offerSort === "cheapest"} data-active={offerSort === "cheapest"} onClick={() => setOfferSort("cheapest")}>Mais baratas</button>
-        <button type="button" aria-pressed={offerSort === "expensive"} data-active={offerSort === "expensive"} onClick={() => setOfferSort("expensive")}>Maior valor</button>
-      </div>
-    </div>}
-    </div>
-    {!validBudget ? <p className={styles.offerNotice}>Confira o orçamento informado.</p> :
-     loading ? <p className={styles.offerNotice} role="status">Carregando sugestões do cardápio…</p> :
-     !catalogReady ? <p className={styles.offerNotice} role="status">Não consegui atualizar o cardápio agora. Você pode pesquisar ou falar com a equipe.</p> :
-     offers.length ? <><ul className={styles.offerList}>{visibleOffers.map(({product,reason})=><li key={product.id}>
-        <div className={styles.offerImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span aria-hidden="true">DFL</span>}</div>
-        <div className={styles.offerCopy}><strong>{product.name}</strong><small className={styles.r94AssistProductType}>{product.bundleItems?.length ? "Combo" : "Lanche ou acompanhamento"}</small><b className={styles.offerPrice}>{currency(product.price)}</b><small>{product.bundleItems?.length ? "Ingredientes no detalhe do produto" : reason}</small>
-          {/* DFL-R91-GESTAO-COMERCIAL: desconto apenas quando preco anterior valido. */}
-          {typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price &&
-            <small className={styles.r91AssistDiscount}>De {currency(product.oldPrice)} · economia de {currency(product.oldPrice - product.price)}</small>}
-          {/* DFL-R90-COMBO-AUDIT: nunca apresentar componente ausente como confirmado. */}
-          {Boolean(product.bundleItems?.length) && product.bundleItems!.every((component) => Number.isInteger(component.quantity) && component.quantity > 0 && (productLookup.get(component.productId)?.disponivel !== false && productLookup.has(component.productId))) &&
-            <details className={styles.assistComposition}><summary>Ver ingredientes de cada item</summary>
-              <ul className={styles.r77BundleParts}>
-                {product.bundleItems!.map((component,index)=>{
-                  const item=productLookup.get(component.productId);
-                  return <li key={`${component.productId}-${index}`}><strong>{component.quantity}× {item?.name ?? "Item não identificado"}</strong>
-                    <span>{item?.detailsItems?.filter(Boolean).join(" · ") || item?.description?.trim() || "Consulte os ingredientes com a loja."}</span>
-                  </li>;
-                })}
-              </ul>
-              {product.includedExtras && <p className={styles.r77BundleExtras}>Acompanha: {product.includedExtras}</p>}
-              <p className={styles.r90AssistComposition}>Confira os ingredientes e adicionais ao escolher o lanche.</p>
-            </details>}</div>
-        <DflButton variant="primary" surface="light" type="button" data-dfl-theme-primary="true" onClick={()=>onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}><span>Ver<span className={styles.offerButtonLabel}> produto</span></span></DflButton>
-      </li>)}</ul>{offers.length > 2 && <DflButton variant="secondary" surface="light" className={styles.offerMore} aria-expanded={showAllOffers} onClick={()=>setShowAllOffers(value=>!value)}>
-        {showAllOffers ? "Mostrar menos sugestões" : `Ver mais ${offers.length-2} sugestões`}
-      </DflButton>}</> :
-     <div className={styles.offerRecovery}>
-       <p className={styles.offerNotice}>Não encontrei opções com esses filtros. Quer tentar de outra forma?</p>
-       <div className={styles.r74RecoveryActions} role="group" aria-label="Ajustar busca sem resultados">
-         {onlyCombos && !intent.comboOnly && <button type="button" onClick={() => setOnlyCombos(false)}>Ver também avulsos</button>}
-         {budgetInput && intent.budget===null && <button type="button" onClick={() => setBudgetInput("")}>Retirar limite de preço</button>}
-         {(intent.comboOnly||intent.budget!==null||intent.people!==null)&&<button type="button" onClick={editQuery}>Editar busca e limites</button>}
+        {proactive?.id === "bao-complement" && complement && <div className={styles.say}><strong>Quer completar seu pedido?</strong><p>{complement.title}</p>
+          <div className={styles.pick} data-photo={complement.product.image ? "true" : "false"}>{complement.product.image ? <div className={styles.pickImage}><CatalogImage src={complement.product.image} alt={complement.product.name} sizes="64px" /></div> : null}
+            <div className={styles.pickCopy}><strong>{complement.product.name}</strong><b>{currency(complement.product.price)}</b></div>
+            <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(complement.product)} aria-label={`Abrir detalhes de ${complement.product.name}`}>Ver</button></div></div>}
+        {proactive?.id === "bao-delivery" && benefit.missing !== null && <div className={styles.say}><strong>Falta pouco para a entrega grátis</strong><p>Faltam cerca de {currency(benefit.missing)} para a estimativa de entrega grátis. O bairro informado no checkout confirma o valor.</p></div>}
+      </>}
 
-         <button type="button" onClick={clearFilters}>Recomeçar sugestões</button>
-       </div>
-       {discoveryHints.length > 0 && <div className={styles.offerDiscovery} aria-label="Alternativas para explorar no cardápio">
-         <small>Produtos com nomes parecidos — confira preço e filtros:</small>
-         {discoveryHints.map(name => <button type="button" key={name} onClick={() => onFindProduct(name)}>{name}</button>)}
-       </div>}
-     </div>}
-    {/* DFL-R72-ASSIST-INTELIGENTE: transparencia sobre restricoes e resultados. */}
-    {catalogReady && validBudget && <p className={styles.offerCount} role="status">{offers.length} {offers.length===1 ? "sugestão" : "sugestões"} do catálogo confirmado</p>}
-    <p className={styles.offerNotice}>Confira ingredientes e disponibilidade antes de confirmar.</p>
-    </>}
-  </section>;
+      {turns.map((turn, index) => {
+        const isLast = index === turns.length - 1;
+        return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
+          <div className={styles.you}>{turn.text}</div>
+          {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={turn.help} {...callbacks} />}
+          {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
+          {turn.kind === "greeting" && <div className={styles.say}><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></div>}
+          {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
+        </div>;
+      })}
+      {turns.length > 0 && <button type="button" className={styles.restart} onClick={restart}>Começar de novo</button>}
+
+      <div className={styles.helpRow}>
+        <button type="button" onClick={() => onTour?.()}><BookOpen size={16} aria-hidden="true" />Como fazer meu pedido?</button>
+        <details className={styles.team}><summary><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</summary>
+          <p className={styles.note}>O WhatsApp é atendimento, não confirma nem cria um pedido. Seu carrinho e seus dados não são enviados.</p>
+          <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para escolher ou finalizar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">Abrir o WhatsApp</a>
+        </details>
+      </div>
+    </div>
+    <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); addTurn(draft); }}>
+      <div className={styles.askField}><input ref={inputRef} id="dfl-assist-ingredients" type="search" autoComplete="off" maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={turns.length ? "E agora?" : "O que você procura?"} aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
+      <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Enviar ao Bão"><Send size={20} aria-hidden="true" /></button>
+    </form>
+  </>;
 }
-// DFL-R33-ASSIST-RECOVERY

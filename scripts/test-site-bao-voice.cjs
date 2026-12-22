@@ -1,7 +1,8 @@
 'use strict';
 const fs=require('fs'),assert=require('assert'),ts=require('typescript');
-const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/baoVoice.ts','utf8'),{compilerOptions:{module:1,target:9}}).outputText)(m,m.exports,()=>({}));
-const {baoVoice}=m.exports;
+const load=(file,req=()=>({}))=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:1,target:9}}).outputText)(m,m.exports,req);return m.exports};
+const decision=load('src/lib/one/contextDecision.ts');
+const {baoVoice}=load('src/lib/baoVoice.ts',id=>/contextDecision/.test(id)?decision:{});
 let store=[];const mem={get:()=>store,set:v=>{store=v}};
 assert.equal(baoVoice('confirmation','critical',mem),'','crítico: neutro');
 assert.equal(baoVoice('discovery','warning',mem),'','aviso: neutro');
@@ -10,7 +11,10 @@ const seen=[];for(let i=0;i<6;i++)seen.push(baoVoice('discovery','info',mem,()=>
 for(let i=1;i<seen.length;i++)assert.notEqual(seen[i],seen[i-1],'não repete a frase anterior');
 assert(store.length<=3,'memória curta');
 assert.notEqual(baoVoice('welcome','success',undefined,()=>0.99),undefined);
-const src=fs.readFileSync('src/components/layout/DFLAssistHelpDesk.tsx','utf8');
-assert(/useMemo\(\(\) => \(submitted \? baoVoice/.test(src),'escolha por consulta, não por renderização');
+const offers=fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8');
+assert(/baoVoice\("economy", "success", browserVoiceMemory\(\), Math\.random, /.test(offers)&&/voice: /.test(offers),'a voz é escolhida por acontecimento (ao criar a fala), não a cada renderização');
+assert(/chooseVoiceVariant/.test(fs.readFileSync('src/lib/baoVoice.ts','utf8')),'motor único: a Bão Voice usa o seletor de variantes aprovadas do contexto ONE');
+const dec=load('src/lib/one/contextDecision.ts');
+for(let i=0;i<20;i++){const a=baoVoice('discovery','info',undefined,Math.random,'ev-'+i),b=baoVoice('discovery','info',undefined,Math.random,'ev-'+i);assert.equal(a,b,'mesmo acontecimento, mesma frase')}
 assert(!/baoVoice\(/.test(fs.readFileSync('src/components/ui/CheckoutModal.tsx','utf8')),'checkout/pagamento nunca usa a voz');
 console.log('ok bao voice');

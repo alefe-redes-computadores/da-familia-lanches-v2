@@ -255,6 +255,8 @@ jobs:
         run: node scripts/test-site-checkout-simplificado.cjs
       - name: Bao - experiencia definitiva sobre o assistente unico
         run: node scripts/test-site-bao-experiencia-hub.cjs
+      - name: Bão — continuidade da conversa (memória de pessoas, orçamento, bebida e restrições)
+        run: node scripts/test-site-bao-continuidade.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)

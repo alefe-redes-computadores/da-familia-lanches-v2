@@ -4,6 +4,8 @@
  * recuperação) saem SEMPRE neutras; evita repetir a frase usada há pouco; a escolha acontece por acontecimento,
  * nunca durante a renderização.
  */
+import { chooseVoiceVariant, type VoiceVariant } from "@/lib/one/contextDecision";
+
 export type VoiceMoment = "welcome" | "discovery" | "confirmation" | "farewell" | "invite" | "economy";
 export type VoiceSeverity = "info" | "success" | "warning" | "critical";
 
@@ -27,14 +29,19 @@ export function browserVoiceMemory(): VoiceMemory {
   };
 }
 
-/** Frase da voz do Bão, ou "" quando a gravidade pede texto neutro (quem chama usa só o conteúdo). */
-export function baoVoice(moment: VoiceMoment, severity: VoiceSeverity = "info", memory?: VoiceMemory, random: () => number = Math.random): string {
+/** Frase da voz do Bão, ou "" quando a gravidade pede texto neutro (quem chama usa só o conteúdo).
+ * Motor único: o sorteio usa o seletor de variantes aprovadas do contexto ONE (determinístico por acontecimento,
+ * sem repetir as frases recentes); este módulo só define o vocabulário aprovado e a regra de gravidade. */
+export function baoVoice(moment: VoiceMoment, severity: VoiceSeverity = "info", memory?: VoiceMemory, random: () => number = Math.random, eventId?: string): string {
   if (severity === "critical" || severity === "warning") return "";
   const options = VOCABULARY[moment];
+  const variants: VoiceVariant[] = options.map((phrase) => ({ id: phrase, eventKind: moment, channel: "site-bao", version: 1, severity: "normal", approved: true, tone: "warm", requiredFacts: [] }));
   const recent = memory ? memory.get() : [];
-  const fresh = options.filter((phrase) => !recent.includes(phrase));
-  const pool = fresh.length ? fresh : options.filter((phrase) => phrase !== recent[recent.length - 1]);
-  const choice = (pool.length ? pool : options)[Math.min(Math.floor(random() * (pool.length || options.length)), (pool.length || options.length) - 1)];
-  memory?.set([...recent, choice].slice(-RECENT));
+  const receipt = chooseVoiceVariant(variants, {
+    eventId: eventId || `bao-${Math.floor(random() * 1e9)}`, eventKind: moment, channel: "site-bao", severity: "normal",
+    facts: new Set<string>(), recentIds: recent.slice(-Math.max(1, options.length - 1)),
+  });
+  const choice = receipt?.variantId ?? "";
+  if (choice) memory?.set([...recent, choice].slice(-RECENT));
   return choice;
 }
