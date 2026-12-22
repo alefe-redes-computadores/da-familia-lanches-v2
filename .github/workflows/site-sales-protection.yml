@@ -295,6 +295,8 @@ jobs:
         run: node scripts/test-site-bao-busca-memoria.cjs
       - name: Admin — histórico mostra os pedidos mais recentes mesmo acima do teto de leitura
         run: node scripts/test-admin-history-recentes.cjs
+      - name: Admin — fechamento do turno confere só o que já existe
+        run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)
         run: |
           for t in r11-assist.cjs r33-commerce-discovery.cjs v85-1-r4-thermal.mjs v85-1-r5-usb-calibration.mjs v85-1-r6-dual-ticket.mjs v88-r2-draft.cjs v88-r4-status.cjs v90-r2-commerce.cjs v85-r3-conversion-resilience.mjs; do

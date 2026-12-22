@@ -51,6 +51,7 @@ import { OperationHealthAdmin } from "@/components/admin/OperationHealthAdmin";
 import { PreferencesAdmin } from "@/components/admin/PreferencesAdmin";
 import { ManagementDirectory } from "@/components/admin/ManagementDirectory";
 import { StoreOperationAdmin } from "@/components/admin/StoreOperationAdmin";
+import { ShiftClosingCard } from "@/components/admin/ShiftClosingCard";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
@@ -987,6 +988,7 @@ function AdminPageContent() {
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "gestao" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Saúde da operação</span><h2>Saúde da loja</h2></div><p>Alertas da operação, abertura da loja, consumo de leituras e indicadores, sem atualização em tempo real.</p></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
+            {ordersReady&&<AdminSectionBoundary section="Fechamento do turno" onBack={() => setTab("cozinha")}><ShiftClosingCard pedidos={operationalPedidos} storeMode={storeConfirmed?storeStatus.mode:undefined} onGo={(next) => { setAttentionOnly(false); setTab(next); }} /></AdminSectionBoundary>}
             <AdminSectionBoundary
                 section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary

@@ -1,0 +1,10 @@
+.card{display:grid;gap:10px;margin-bottom:16px}
+.card h3{margin:0;font-size:17px}
+.card p{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;line-height:1.45;opacity:.8}
+.card p[data-ready="true"]{color:#3fbf7f;opacity:1}
+.card ul{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.1)}
+.card li{border-bottom:1px solid rgba(255,255,255,.1)}
+.card button{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.card button[data-blocking="true"] span{font-weight:700}
+.card button[data-blocking="true"] span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:#f0a020}
+.card button:focus-visible{outline:2px solid #ffc928;outline-offset:2px}

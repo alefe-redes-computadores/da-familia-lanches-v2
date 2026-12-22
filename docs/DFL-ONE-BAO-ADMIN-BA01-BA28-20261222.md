@@ -34,7 +34,7 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | 25 | Formulário preventivo | P | Validações antes de salvar; rascunho recuperável não em todos. |
 | 26 | Padrão visual no Admin | P | Pedidos e canais refeitos; demais telas pendentes. |
 | 27 | Sem redundância | P | Revisão junto das telas pendentes. |
-| 28 | Trabalho repetitivo | E/P | Operações em lote com prévia. Fechamento de turno guiado parcial. |
+| 28 | Trabalho repetitivo | E/P | Operações em lote com prévia. "Fechar o turno" (Gestão › Saúde) confere pedidos em aberto, Pix, agendados, itens pausados e loja forçada aberta; não muda nada sozinho. |
 
 ## Verificação no cardápio público (só leitura, 22/12/2026)
 - A oferta duplicada do Combo Família Uai não aparece mais.
