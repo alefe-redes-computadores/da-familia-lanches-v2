@@ -396,24 +396,26 @@ export function CouponsAdmin() {
           </div>
           <button
             type="button"
+            aria-label="Fechar"
             onClick={() => {
               haptic("step");
               setEditor(emptyEditor());
               setEditorOpen(false);
             }}
           >
-            <X size={14}/>Fechar
+            <X size={18} aria-hidden="true"/>
           </button>
         </div>
 
         <div className={styles.editorBody}>
           <div className={styles.grid}>
-            <label>
+            <h4>Desconto</h4>
+            <label className={styles.wide}>
               <span>Código</span>
               <input
                 value={editor.code}
                 disabled={Boolean(editor.originalCode)}
-                placeholder="EX: FAMILIA10"
+                placeholder="Ex.: FAMILIA10"
                 onChange={(event) =>
                   setEditor((state) => ({
                     ...state,
@@ -428,8 +430,9 @@ export function CouponsAdmin() {
             ]}/></div>
 
             <label>
-              <span>{editor.type === "percent" ? "Desconto (%)" : "Desconto (R$)"}</span>
+              <span>{editor.type === "percent" ? "Desconto (%)" : "Valor (R$)"}</span>
               <input
+                placeholder={editor.type === "percent" ? "0" : "0,00"}
                 inputMode="decimal"
                 value={editor.value}
                 onChange={(event) =>
@@ -451,7 +454,7 @@ export function CouponsAdmin() {
               />
             </label>
 
-            <label>
+            <label className={styles.wide}>
               <span>Pedido mínimo (R$)</span>
               <input
                 inputMode="decimal"
@@ -471,13 +474,16 @@ export function CouponsAdmin() {
               />
             </label>
 
-            <AdminSwitch label="Só primeira compra" detail="Vale apenas para quem nunca pediu" checked={editor.firstPurchaseOnly} onChange={(firstPurchaseOnly) => setEditor((state) => ({ ...state, firstPurchaseOnly }))} />
+            <h4 data-divided>Regras de utilização</h4>
 
-            <AdminSwitch label="Vale também em itens promocionais" checked={editor.stackWithPromotions} onChange={(stackWithPromotions) => setEditor((state) => ({ ...state, stackWithPromotions }))} />
+            <AdminSwitch label="Somente primeira compra" detail="Clientes que nunca pediram" checked={editor.firstPurchaseOnly} onChange={(firstPurchaseOnly) => setEditor((state) => ({ ...state, firstPurchaseOnly }))} />
+
+            <AdminSwitch label="Aceitar itens promocionais" detail="Permitir acumular com promoções" checked={editor.stackWithPromotions} onChange={(stackWithPromotions) => setEditor((state) => ({ ...state, stackWithPromotions }))} />
 
             <label>
-              <span>Limite total de usos (vazio = sem limite)</span>
+              <span>Limite total</span>
               <input
+                placeholder="Sem limite"
                 inputMode="numeric"
                 value={editor.maxUses}
                 onChange={(event) => setEditor((state) => ({ ...state, maxUses: event.target.value.replace(/\D/g, "").slice(0, 7) }))}
@@ -485,25 +491,28 @@ export function CouponsAdmin() {
             </label>
 
             <label>
-              <span>Limite por cliente (vazio = sem limite)</span>
+              <span>Por cliente</span>
               <input
+                placeholder="Sem limite"
                 inputMode="numeric"
                 value={editor.perCustomerLimit}
                 onChange={(event) => setEditor((state) => ({ ...state, perCustomerLimit: event.target.value.replace(/\D/g, "").slice(0, 4) }))}
               />
             </label>
 
+            <h4 data-divided>Validade</h4>
+
             <label>
-              <span>Começa em</span>
-              <AdminDateField label="Começa em" type="datetime-local" value={editor.startsAt} onChange={(v) => setEditor((state) => ({
+              <span>Início</span>
+              <AdminDateField placeholder="Definir data" label="Início" type="datetime-local" value={editor.startsAt} onChange={(v) => setEditor((state) => ({
                     ...state,
                     startsAt: v,
                   }))} />
             </label>
 
             <label>
-              <span>Termina em</span>
-              <AdminDateField label="Termina em" type="datetime-local" value={editor.expiresAt} onChange={(v) => setEditor((state) => ({
+              <span>Término</span>
+              <AdminDateField placeholder="Definir data" label="Término" type="datetime-local" value={editor.expiresAt} onChange={(v) => setEditor((state) => ({
                     ...state,
                     expiresAt: v,
                   }))} />
@@ -511,8 +520,9 @@ export function CouponsAdmin() {
           </div>
 
           <label className={styles.full}>
-            <span>Descrição</span>
+            <span>Descrição opcional</span>
             <textarea
+              placeholder="Descrição da campanha"
               rows={2}
               value={editor.description}
               onChange={(event) =>

@@ -20,7 +20,7 @@
 
 /* ADMIN V6 COUPONS */
 .wrap{display:flex!important;flex-direction:column!important;gap:9px!important;min-width:0!important;max-width:100%!important;overflow:hidden!important}.editor,.listCard{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;background:#111318!important}.editor{position:static!important}.editorBody{display:none}.editor[data-open=true] .editorBody{display:flex;flex-direction:column;gap:9px;margin-top:9px}.editorHeader button,.searchTrigger{min-height:34px;border:1px solid #30343d;border-radius:9px;background:#191c22;color:#c9ced5;padding:0 10px;font-size:12px;font-weight:900;text-decoration:none!important}.grid{grid-template-columns:1fr 1fr!important;min-width:0!important}.grid label{min-width:0!important}.grid input,.grid select,.full textarea,.listHeader input{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}.coupon{background:#12151a!important;color:#f4f5f7!important;border:1px solid #272b33!important;box-shadow:none!important;min-width:0!important}.couponTop{align-items:flex-start!important}.couponTop>div{min-width:0!important}.couponTop>div>span{display:inline-flex!important;padding:3px 7px;border-radius:999px;background:rgba(34,197,94,.11);color:#6cdb91!important;letter-spacing:.04em!important}.couponTop>div>strong{color:#fff!important;font-size:15px!important}.couponTop p{color:#858d98!important}.couponTop>b{color:#d7ccff!important;white-space:nowrap!important}.meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;color:#858d98!important}.meta span{overflow-wrap:anywhere}.actions{display:flex!important;justify-content:flex-end!important;flex-wrap:wrap!important}.actions button{background:#191c22!important;color:#cbd0d7!important}.actions button[data-danger=true]{background:transparent!important;border-color:rgba(239,68,68,.2)!important;color:#ff7777!important}
-@media(max-width:520px){.grid{grid-template-columns:1fr!important}.grid label{grid-column:auto!important}.listHeader{flex-direction:row!important;align-items:center!important}.listHeader input{width:100%!important}.meta{grid-template-columns:1fr!important;gap:3px!important}.actions button{flex:1 1 auto!important}}
+@media(max-width:520px){.grid{grid-template-columns:1fr!important}.grid label:not(.wide){grid-column:auto!important}.listHeader{flex-direction:row!important;align-items:center!important}.listHeader input{width:100%!important}.meta{grid-template-columns:1fr!important;gap:3px!important}.actions button{flex:1 1 auto!important}}
 
 /* ==========================================================
    DFL ADMIN B — POLISH GLOBAL
@@ -303,7 +303,7 @@
 .wrap .couponTop>div{min-width:0}.wrap .couponTop>div>strong{font-size:16px;overflow-wrap:anywhere}
 .wrap .meta{line-height:1.5;font-variant-numeric:tabular-nums}
 .wrap .actions button{min-height:44px;min-width:0}.wrap .primary{min-height:49px;font-weight:950}
-@media(max-width:360px){.wrap .grid{grid-template-columns:minmax(0,1fr)}.wrap .grid label{grid-column:1/-1}}
+@media(max-width:360px){.wrap .grid{grid-template-columns:minmax(0,1fr)}.wrap .grid label:not(.wide){grid-column:1/-1}}
 /* Cartao de cupom mais curto: periodo numa linha so e tres acoes lado a lado. */
 @media(max-width:520px){.meta{grid-template-columns:1fr!important}.actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}.actions button{padding-inline:6px!important;font-size:13px!important;white-space:nowrap}}
 
@@ -382,7 +382,7 @@
 .wrap.wrap .actions{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .wrap.wrap .actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;background:#131c25;border:1px solid rgba(148,163,184,.16);color:#e5e9ed;font-size:13px;font-weight:700}
 .wrap.wrap .actions button[data-admin-action=danger]{color:#ff8a8a;border-color:rgba(255,138,138,.3)}
-.wrap.wrap .editor{padding:16px!important;border-radius:22px!important;background:#0f161d!important;border:1px solid rgba(245,197,66,.35)!important;box-shadow:none!important}
+.wrap.wrap .editor{padding:14px!important;border-radius:22px!important;background:#0f161d!important;border:0!important;box-shadow:none!important}
 .wrap.wrap .editorHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .wrap.wrap .editorHeader span{display:block;color:#9aa4b0;font-size:12px;font-weight:800;letter-spacing:.12em}
 .wrap.wrap .editorHeader strong{display:flex;align-items:center;gap:8px;font-size:20px;color:#f4f5f7;margin-top:3px}
@@ -409,4 +409,8 @@
 .wrap.wrap .statusFilters button{flex:0 0 auto!important;white-space:nowrap}
 .undoBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:6px 0;font-size:13px}
 .undoBar button{min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:12px;background:transparent;color:#f5c542;font:inherit;font-weight:700}
-.grid>button[role="switch"],.grid>label:has([type="datetime-local"]){grid-column:1/-1}
+/* Formulário em seções separadas por linhas, sem caixa dentro de caixa. */
+.grid>h4,.grid>.wide,.grid>button[role="switch"]{grid-column:1/-1}
+.grid>h4{margin:4px 0 0;font-size:15px}
+.grid>h4[data-divided]{margin-top:8px;padding-top:16px;border-top:1px solid #2a2e33}
+.editorHeader.editorHeader button{width:44px;padding:0;border:0;background:transparent;justify-content:center}

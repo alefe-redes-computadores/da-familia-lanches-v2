@@ -1144,12 +1144,6 @@
 .saleSection{display:grid;gap:10px;min-width:0;padding:4px 0 14px;border-bottom:1px solid rgba(148,163,184,.14)}
 .editor>.saleSection{margin-left:18px;margin-right:18px}
 .saleSection h4{margin:6px 0 0;font-size:15px;font-weight:800;color:#f2f5f8}
-.saving{display:flex;align-items:center;gap:12px;margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,202,40,.08);color:#f7cb4d}
-.saving>svg{flex:0 0 auto}
-.saving>span{display:grid;gap:2px;flex:1 1 auto;min-width:0}
-.saving b{font-size:14px}
-.saving small{font-size:12px;line-height:1.4;color:#aab4be}
-.saving strong{font-size:15px}
 .saleSection .pauseFields{display:grid;gap:12px}
 .pauseFields label,.pauseFields>div{display:grid;gap:6px;min-width:0;font-size:13px;color:#c3cbd4}
 .pauseFields small{font-size:12px;color:#8e99a5}
@@ -1168,7 +1162,11 @@
 .editorSteps button:focus-visible{outline:3px solid #ffca28;outline-offset:2px}
 .editor .editorHead span,.smallEditor .editorHead span{letter-spacing:0;text-transform:none;font-size:13px;font-weight:600;color:#9aa5b1}
 .editor[data-product-step=venda] .saleSection[data-editor-step=venda]{display:grid;grid-template-columns:minmax(0,1fr)}
-.saving>svg{width:18px;height:18px}
 .editor.editor .saleSection .moneyInput input{background:transparent;border:0;box-shadow:none}
 .editor.editor .addonPicker[data-editor-step=venda]{padding:0 0 10px;border:0;border-radius:0;background:transparent}
 .editor.editor[data-product-step=venda] .saleSection .priceFields .moneyInput input{border:0;outline:0;background:transparent;box-shadow:none}
+.saving{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 14px;border-radius:14px;background:rgba(255,202,40,.08)}
+.saving small{flex:0 0 100%;font-size:12px;color:#aab4be}
+.saving s{font-size:14px;color:#9aa0a7}
+.editor .saving strong{font-size:22px;color:#ffca28;white-space:nowrap}
+.saving em{margin-left:auto;font-style:normal;font-weight:800;color:#ffca28}
