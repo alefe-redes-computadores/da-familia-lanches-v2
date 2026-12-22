@@ -3,7 +3,7 @@ const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.l
 ok('filtros rápidos por situação com contagem (Todas, Falhas, Aguardando, Na fila, Suprimidas)',['Todas','Falhas','Aguardando','Na fila','Suprimidas'].every(t=>s.includes(`'${t}'`))&&s.includes('styles.statusChips'));
 ok('filtro rápido acessível (grupo rotulado e aria-pressed)',s.includes('aria-label="Filtrar por situação"')&&s.includes('aria-pressed={status===key'));
 ok('lista por pedido e por mensagem continuam',s.includes('Por pedido')&&s.includes('Mensagens')&&s.includes('styles.orderList'));
-ok('estado vazio explica que traço não é zero',s.includes('Nenhuma consulta realizada')&&s.includes('não contagens zeradas'));
+ok('sem consulta não há contadores (nem traços, nem zeros)',s.includes('Nenhuma consulta realizada')&&s.includes('{data && <div className={styles.metrics}'));
 ok('seção "Proteções de envio" e Diagnóstico avançado',s.includes('Proteções de envio')&&s.includes('Diagnóstico avançado'));
 ok('nenhum envio habilitado nesta tela (só consulta GET e reenvio já protegido)',s.includes("method: 'GET'")&&s.includes('data?.retryEnabled'));
 ok('alvo de toque 44px e sem !important nos estilos novos',c.includes('.statusChips button{display:inline-flex;align-items:center;gap:7px;min-height:44px')&&!c.slice(c.indexOf('.statusChips{')).includes('!important'));

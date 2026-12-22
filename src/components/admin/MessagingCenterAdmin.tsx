@@ -227,14 +227,14 @@ export function MessagingCenterAdmin() {
       {retryMessage && <DflNotice surface="dark" tone="info">{retryMessage}</DflNotice>}
     </div>
 
-    <div className={styles.metrics} aria-label="Resumo das últimas intenções consultadas">
-      <div><Clock3 size={18}/><strong>{data ? metrics.pending : '—'}</strong><small>Aguardando</small></div>
-      <div><MessageSquareText size={18}/><strong>{data ? metrics.queued : '—'}</strong><small>Na fila</small></div>
-      <div><AlertCircle size={18}/><strong>{data ? metrics.failed : '—'}</strong><small>Falhas</small></div>
-      <div><ShieldCheck size={18}/><strong>{data ? metrics.suppressed : '—'}</strong><small>Suprimidas</small></div>
-    </div>
+    {data && <div className={styles.metrics} aria-label="Resumo das últimas intenções consultadas">
+      <div><Clock3 size={18}/><strong>{metrics.pending}</strong><small>Aguardando</small></div>
+      <div><MessageSquareText size={18}/><strong>{metrics.queued}</strong><small>Na fila</small></div>
+      <div><AlertCircle size={18}/><strong>{metrics.failed}</strong><small>Falhas</small></div>
+      <div><ShieldCheck size={18}/><strong>{metrics.suppressed}</strong><small>Suprimidas</small></div>
+    </div>}
 
-    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Consulte para visualizar os registros atuais. Os traços acima indicam dados ainda não consultados, não contagens zeradas.</span></div>}
+    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Toque em “Consultar mensagens” para ver a situação atual. Nada é contado antes disso.</span></div>}
 
     <button type="button" className={styles.findRow} onClick={() => void findMessage()}>
       <span><Search size={17}/>Localizar mensagem</span>

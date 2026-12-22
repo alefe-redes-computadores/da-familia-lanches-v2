@@ -152,9 +152,9 @@ export function DeliveryRatesAdmin() {
         <div className={styles.moneyInput}><b>R$</b><input inputMode="decimal" value={defaultFee} onChange={(e) => setDefaultFee(moneyTyping(e.target.value))} onBlur={() => setDefaultFee(moneyDraft(defaultFee))}/></div>
         <small>Usada quando o bairro não é encontrado.</small>
       </label>
-      <div className={styles.health} data-warning={invalidCount > 0}>
-        <span>Bairros cadastrados</span><strong>{rates.length}</strong><small>{invalidCount ? `${invalidCount} para revisar antes de publicar` : `${rates.filter((item) => parseMoney(item.taxa) === 0).length} com taxa zerada`}</small>
-      </div>
+      {invalidCount > 0 && <div className={styles.health} data-warning="true" role="status">
+        <span>Para revisar antes de publicar</span><strong>{invalidCount}</strong><small>{invalidCount === 1 ? "bairro incompleto" : "bairros incompletos"}</small>
+      </div>}
     </div>
 
     {/* DFL-R93-OPERACAO-MACRO — busca e conferência sem novas consultas. */}

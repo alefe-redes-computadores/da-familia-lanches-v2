@@ -317,3 +317,11 @@ PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/comm
 - G09: segunda passagem dos testes antigos e correção de revogação de acesso nas rotas do Admin (ver documento de governança de testes).
 - Telas do cliente: etapas do checkout inteiras em 360 px, agendamento em aviso claro, login sem caixa alta.
 - Pendências administrativas abertas: motivo e previsão de volta de item pausado, justificativa de oferta repetida, preço vizinho de adicionais, central de atenção ampliada, histórico completo do cliente, simulação de fidelidade, avisos por turno, desfazer em cupons e cardápio, buscas salvas, rascunho em todos os formulários. Revisão visual individual das telas de gestão restantes. Sem homologação física nem HML.
+
+## Continuidade após o refinamento do agendamento (22/12/2026)
+
+- Admin: textos sem jargão (com teste), motivo e volta de item pausado, desfazer a última mudança de cupom, silêncio dos lembretes até o dia seguinte, adicional parecido com outro preço, cardápio com a lista primeiro, menos redundância em Mensageria, Campanhas e Entregas.
+- Entregas: o teste bilateral passa também contra a PR #33 em `066ce408` (leitura apenas, bancos simulados).
+- Desempenho da página inicial, `main` x esta PR (laboratório, 360 px, CPU 4x, rede lenta, mediana de 9): maior conteúdo visível 4,58 s → 3,68 s; primeiro conteúdo 1,06 s → 0,94 s; salto de tela 0,066 → 0,030; script com a página parada 880 ms → 21 ms a cada 10 s. PIOROU: tempo de bloqueio 241 ms → 278 ms e JavaScript 376 KB → 387 KB.
+- Em aberto: central de atenção ampliada, histórico completo do cliente, buscas salvas, rascunho em todos os formulários, desfazer no cardápio, revisão visual de Funcionamento, Canais e Experiência dos clientes, homologação em aparelho real.
+
