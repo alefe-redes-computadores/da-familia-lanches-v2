@@ -1,6 +1,5 @@
 import type {Firestore,Transaction} from "firebase-admin/firestore";
-import {products,type Product} from "@/data/products";
-import {ADDONS} from "@/data/addons";
+import type {Product} from "@/data/products";
 import {remoteProduct,remoteAddon,stripUndefinedOrderFields} from "@/lib/orderCatalogAuthority";
 import {snapshotOrderBundleComponents} from "@/lib/integration/orderEvents";
 import {validAddonSelection} from "@/lib/catalogAddonPolicy";
@@ -21,16 +20,14 @@ export function parseRevisionAdditions(value:unknown):RevisionAddition[]{
 }
 export async function resolveRevisionAdditions(db:Firestore,tx:Transaction,lines:RevisionAddition[]):Promise<Raw[]>{
  if(!lines.length)return [];
- const fallback=new Map(products.map(p=>[p.id,p]));
- const addonFallback=new Map(ADDONS.map(p=>[p.id,p]));
  const ids=[...new Set(lines.map(l=>l.id))];
  const addonIds=[...new Set(lines.flatMap(l=>l.addonIds))];
  const [ps,as]=await Promise.all([Promise.all(ids.map(id=>tx.get(db.collection("CatalogoProdutos").doc(id)))),Promise.all(addonIds.map(id=>tx.get(db.collection("CatalogoAdicionais").doc(id))))]);
  const catalog=new Map<string,Product>();
- for(const s of ps){const p=s.exists?remoteProduct(s.id,s.data()!,fallback.get(s.id)):fallback.get(s.id);if(p)catalog.set(s.id,p);}
+ for(const s of ps){const p=s.exists?remoteProduct(s.id,s.data()!):null;if(p)catalog.set(s.id,p);}
  const childIds=[...new Set([...catalog.values()].flatMap(p=>(p.bundleItems??[]).map(i=>i.productId)))].filter(id=>!catalog.has(id));
- for(const s of await Promise.all(childIds.map(id=>tx.get(db.collection("CatalogoProdutos").doc(id))))){const p=s.exists?remoteProduct(s.id,s.data()!,fallback.get(s.id)):fallback.get(s.id);if(p)catalog.set(s.id,p);}
- const addonById=new Map(as.map(s=>[s.id,s.exists?remoteAddon(s.id,s.data()!,addonFallback.get(s.id)):addonFallback.get(s.id)]));
+ for(const s of await Promise.all(childIds.map(id=>tx.get(db.collection("CatalogoProdutos").doc(id))))){const p=s.exists?remoteProduct(s.id,s.data()!):null;if(p)catalog.set(s.id,p);}
+ const addonById=new Map(as.map(s=>[s.id,s.exists?remoteAddon(s.id,s.data()!):null]));
  return lines.map(line=>{
   const p=catalog.get(line.id);
   if(!p||p.disponivel===false||!validAddonSelection(p,line.addonIds.length)||!productGroupConfiguration(p).valid||!inspectProductSelections(p,line.addonIds,{allowRepeat:addonQuantityEnabled(process.env)}).valid)throw Error("REVISION_CATALOG_REVIEW");

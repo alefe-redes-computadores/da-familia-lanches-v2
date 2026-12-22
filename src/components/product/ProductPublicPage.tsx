@@ -25,7 +25,7 @@ import { rememberRecentProductId } from "@/lib/recentProductViews";
 import { readSavedProductIds, toggleSavedProductId } from "@/lib/savedProductIds";
 
 export function ProductPublicPage({ section, slug, productId }: { section: string; slug: string; productId?: string }) {
-  const { products, loading } = useCatalog();
+  const { products, loading,error,source } = useCatalog();
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
   const openModal = useUIStore((state) => state.openModal);
@@ -89,9 +89,10 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
   }, [product?.id, loading]);
 
   if (loading) return <main className={styles.state}><strong>Abrindo o cardápio...</strong></main>;
+  if(error&&!product)return <main className={styles.state}><strong>Não foi possível consultar o cardápio atualizado.</strong><Link href="/">Voltar ao cardápio</Link></main>;
   if (!product) return <main className={styles.state}><span>Item não encontrado</span><h1>Esse endereço não está mais disponível.</h1><p>O produto pode ter mudado de endereço ou saído do cardápio.</p><Link href="/">Ver cardápio completo</Link></main>;
 
-  const available = product.disponivel !== false;
+  const available = product.disponivel === true && source==="hybrid"&&!error;
   const inCart = cartItems.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
   const hasDiscount = typeof product.oldPrice === "number" && product.oldPrice > product.price;
   const featured = featuredCampaignProduct(campaign, product, products, new Set(activeCategories.map(c=>c.id)));
@@ -143,12 +144,13 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
           </div>}
         </div>
       </PageTopbar>
+    {error&&<p role="status" className={styles.state}>Últimos dados disponíveis. Preço e disponibilidade ainda não confirmados.</p>}
     <section className={styles.hero}>
-      <div className={styles.media}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 760px) calc(100vw - 20px), (max-width: 1080px) 48vw, 520px" priority quality={76} style={{ height: "auto", objectFit: "contain" }} />{!featured && hasDiscount && <b>-{Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100)}%</b>}{!available && <span>Indisponível</span>}</div>
+      <div className={styles.media}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 760px) calc(100vw - 20px), (max-width: 1080px) 48vw, 520px" priority quality={76} style={{ height: "auto", objectFit: "contain" }} />{!featured && hasDiscount && <b>-{Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100)}%</b>}{!available && <span>{error?"A confirmar":"Indisponível"}</span>}</div>
       <div className={styles.summary} data-campaign-offer={featured ? "true" : undefined}>
         {featured && <span className={styles.campaignBadge}><i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}</span>}<span className={styles.kicker}>{featured ? "Ofertas da família" : sectionLabel}</span><h1>{product.name}</h1>{leadDescription && <p>{leadDescription}</p>}
         <div className={styles.buyRow}><div className={styles.price}>{hasDiscount && <s>{money(product.oldPrice!)}</s>}<strong>{money(product.price)}</strong>{hasDiscount && !featured && <small>Economize {money(product.oldPrice! - product.price)}</small>}</div></div>
-        <button ref={primaryActionRef} type="button" className={styles.primaryAction} disabled={!available} onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingCart size={20} strokeWidth={2} /><span>{available ? "Personalizar e adicionar" : "Indisponível no momento"}</span><b>{available ? money(product.price) : ""}</b></button>
+        <button ref={primaryActionRef} type="button" className={styles.primaryAction} disabled={!available} onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingCart size={20} strokeWidth={2} /><span>{available ? "Personalizar e adicionar" : error?"Aguardando confirmação do cardápio":"Indisponível no momento"}</span><b>{available ? money(product.price) : ""}</b></button>
         <ShopStatusNotice />
         {!available && related.length > 0 && <a className={styles.alternateAction} href="#opcoes-disponiveis">Ver outras opções disponíveis <ChevronRight size={16}/></a>}
         {inCart > 0 && <button className={styles.inCart} onClick={() => openModal("cart")}><span>{inCart} no carrinho</span><b>Ver pedido <ChevronRight size={15} /></b></button>}

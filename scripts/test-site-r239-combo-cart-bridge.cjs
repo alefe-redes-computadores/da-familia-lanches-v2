@@ -128,7 +128,7 @@ const checkout=rd('src/components/ui/CheckoutModal.tsx');
 const api=rd('src/app/api/orders/route.ts');
 const workflow=rd('.github/workflows/site-sales-protection.yml');
 ok(ui.includes('inspectLegacyCartForUnitDraft(items)'),'cart inspects full state');
-ok(ui.includes('disabled={!comboDraftSafety.safe || Boolean(reconciliation)'),'cart disables checkout for staged drafts');
+ok(ui.includes('disabled={!catalogConfirmed || !comboDraftSafety.safe || Boolean(reconciliation)'),'cart disables checkout for staged drafts');
 const noticeSrc=require('fs').readFileSync('src/components/ui/DflNotice.tsx','utf8');
 ok(ui.includes('!comboDraftSafety.safe && <DflNotice tone="warning">')&&noticeSrc.includes('"alert"'),'cart exposes clear warning (aviso padrão com role alert)');
 ok(checkout.includes('inspectLegacyCartForUnitDraft(items)')&&checkout.includes('inspectLegacyCartForUnitDraft(useCartStore.getState().items)'),'checkout checks snapshot and live store');

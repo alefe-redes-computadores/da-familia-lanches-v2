@@ -10,8 +10,8 @@ class Doc{constructor(p){this.path=p}get id(){return this.path.split("/").pop()}
 let auto=0;class Coll{constructor(p){this.path=p}doc(id){return new Doc(this.path+'/'+(id||'auto'+(++auto)))}async get(){const docs=[...store.keys()].filter(k=>k.startsWith(this.path+'/')&&!k.slice(this.path.length+1).includes('/')).map(snap);return {empty:!docs.length,size:docs.length,docs}}}
 const writes=[];
 const db={collection:n=>new Coll(n),getAll:async(...refs)=>refs.map(r=>snap(r.path)),
- batch:()=>{const ops=[];return {set:(r,d,o)=>ops.push(()=>put(r.path,d,o&&o.merge)),update:(r,d)=>ops.push(()=>put(r.path,d,true)),commit:async()=>ops.forEach(f=>f())}},
- runTransaction:async fn=>{const ops=[];const tx={get:async r=>snap(r.path),set:(r,d,o)=>ops.push(()=>put(r.path,d,o&&o.merge)),update:(r,d)=>ops.push(()=>put(r.path,d,true))};const out=await fn(tx);ops.forEach(f=>f());return out}};
+ batch:()=>{const ops=[];return {set:(r,d,o)=>ops.push(()=>put(r.path,d,o&&o.merge)),update:(r,d)=>ops.push(()=>put(r.path,d,true)),delete:r=>ops.push(()=>store.delete(r.path)),commit:async()=>ops.forEach(f=>f())}},
+ runTransaction:async fn=>{const ops=[];const tx={get:async r=>snap(r.path),set:(r,d,o)=>ops.push(()=>put(r.path,d,o&&o.merge)),update:(r,d)=>ops.push(()=>put(r.path,d,true)),delete:r=>ops.push(()=>store.delete(r.path))};const out=await fn(tx);ops.forEach(f=>f());return out}};
 const mocks={
  'next/server':{NextRequest:class{},NextResponse:{json:(body,init)=>({body,status:(init&&init.status)||200})}},
  'next/cache':{revalidateTag(){}},

@@ -10,7 +10,7 @@ import {ProductDetailsModal} from "./src/components/ui/ProductDetailsModal";impo
 globalThis.cart=useCartStore;useUIStore.setState({modalData:${JSON.stringify(product)}});
 createRoot(document.getElementById("root")).render(<ProductDetailsModal/>);`;
 const mocks={
- "@/hooks/useCatalog":`export const useCatalog=()=>({addons:${JSON.stringify(addons)},products:[]});`,
+ "@/hooks/useCatalog":`export const useCatalog=()=>({addons:${JSON.stringify(addons)},products:[${JSON.stringify(product)}],source:"hybrid",loading:false,error:""});`,
  "@/hooks/useCatalogCategories":`export const useCatalogCategories=()=>({activeCategories:[]});`,
  "@/components/layout/VisualCampaignProvider":`export const useVisualCampaign=()=>null;`,
  "@/lib/visualCampaignProduct":`export const featuredCampaignProduct=()=>null;`,

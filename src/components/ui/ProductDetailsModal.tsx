@@ -50,13 +50,13 @@ export function ProductDetailsModal() {
   const modalData = useUIStore((s) => s.modalData);
   const addItem = useCartStore((s) => s.addItem);
   const cartItems = useCartStore((s) => s.items);
-  const { addons, products } = useCatalog();
+  const { addons, products, loading, error, source } = useCatalog();
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
   const [quantity, setQuantity] = useState(() => { const asked = useUIStore.getState().productIntent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : 1; });
   const intent = useUIStore.getState().productIntent;
   // O pedido feito na conversa com o Bão já vem no item (o cliente vê e pode ajustar): "sem cebola" no recado, "adicionar bacon" como 1 porção.
-  const [selectedAddons, setSelectedAddons] = useState<Addon[]>(() => {
+  const [selectedAddonDraft, setSelectedAddons] = useState<Addon[]>(() => {
     const term = intent?.addonTerm?.trim().toLowerCase();
     const start = modalData as Product | null;
     if (!term || !start) return [];
@@ -70,10 +70,13 @@ export function ProductDetailsModal() {
   const [showAllAddons, setShowAllAddons] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
-  const product = modalData as Product | null;
-
+  const productId=(modalData as Product|null)?.id;
+  const product=products.find(item=>item.id===productId);
+  const verified=source==="hybrid"&&!loading&&!error;
+  const selectedAddons=useMemo(()=>selectedAddonDraft.map(item=>addons.find(a=>a.id===item.id)??item),[selectedAddonDraft,addons]);
+  const staleSelection=selectedAddons.some(item=>!addons.some(a=>a.id===item.id&&a.disponivel===true));
   const addonsTotal = useMemo(() => selectedAddons.reduce((sum, addon) => sum + addon.price, 0), [selectedAddons]);
-  if (!product) return null;
+  if(!product)return <ModalBase title="Produto" onClose={closeModal}><DflNotice tone="warning">{loading?"Consultando o cardápio atualizado…":"Não foi possível confirmar este produto no cardápio atual."}</DflNotice></ModalBase>;
   // Apenas pertencimento visual; não altera preço, composição ou carrinho.
   const featured = featuredCampaignProduct(campaign, product, products, new Set(activeCategories.map(c=>c.id)));
 
@@ -85,7 +88,7 @@ export function ProductDetailsModal() {
   const limits=addonPolicy(product);
   // VIS-CX02 / addon-quantity v1: seletor de quantidade por adicional só com a flag ON e sem grupos.
   const quantityMode=clientAddonQuantityEnabled()&&!product.addonGroups?.length;
-  const addOk=inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).valid;
+  const addOk=verified&&product.disponivel===true&&!staleSelection&&inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).valid;
   const bundleItems = resolveBundleItems(product, products);
   const impliedItems = impliedNameItems(product, products);
   const extraDetails = [
@@ -135,7 +138,7 @@ export function ProductDetailsModal() {
   };
 
   const handleUpsell = () => {
-    if (!hasExplicitUpsell || !upsellProduct || product.upsellUnitPrice == null) return;
+    if (!verified || !hasExplicitUpsell || !upsellProduct || product.upsellUnitPrice == null) return;
     if (!inspectProductSelections(upsellProduct,[]).valid) {
       setAddonNotice("O item Turbine exige personalização. Abra-o separadamente no cardápio.");return;
     }
@@ -155,6 +158,7 @@ export function ProductDetailsModal() {
 
   const handleAdd = () => {
     if (quantity > 30) { setAddonNotice("Limite de 30 unidades por produto."); return; }
+    if(!verified||staleSelection){setAddonNotice("Confira a versão atual do cardápio e os adicionais antes de adicionar.");return;}
     if(!addOk){setAddonNotice(inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).reason||addonPolicyHint(product));haptic("error");return;}
     const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(product, quantity, selectedAddons, observation.trim());
@@ -170,6 +174,8 @@ export function ProductDetailsModal() {
   return (
     <ModalBase title="Personalizar pedido" onClose={closeModal} compactTitle tone="light">
       <div className={styles.wrap}>
+        {!verified&&<DflNotice tone="warning">Últimos dados disponíveis; valores e disponibilidade ainda não confirmados.</DflNotice>}
+        {staleSelection&&<DflNotice tone="warning">Há adicional não confirmado. <button type="button" onClick={()=>setSelectedAddons(current=>current.filter(item=>addons.some(a=>a.id===item.id&&a.disponivel===true)))}>Retirar adicionais indisponíveis</button></DflNotice>}
         <div className={styles.product}>
           <div className={styles.productMedia}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 380px) 84px, 88px" priority quality={72} /></div>
           <div className={styles.productIdentity}>

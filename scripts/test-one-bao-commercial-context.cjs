@@ -13,3 +13,24 @@ assert.equal(engine.recommendDFLProducts(items,{query:'Qual combo mais compensa?
 assert(!engine.recommendDFLProducts(items,{query:'combo'}).some(x=>x.product.id==='missing'));
 assert(engine.recommendDFLProducts(items,{query:'até R$ 59,98'}).every(x=>x.product.price<=59.98));
 console.log('V20 Bão: no implicit group, first visit, explicit budget/people, incomplete/unavailable combo and exact cents PASS');
+// Exercise the actual hook projection in a synchronous React harness. The
+// published normalized values and static fallback must remain separate.
+const snapshot={ready:true,error:'',payload:{generatedAt:new Date().toISOString(),products:[
+ {id:'uai',data:{id:'uai',name:'Uai',price:12,disponivel:true}},
+ {id:'unknown',data:{id:'unknown',name:'Incerto',price:4}},
+ {id:'paused',data:{id:'paused',name:'Pausado',price:1,disponivel:false}},
+ {id:'duplicate',data:{id:'duplicate',name:'A',price:4,disponivel:true}},
+ {id:'duplicate2',data:{id:'duplicate',name:'B',price:5,disponivel:true}}
+],addons:[]}};
+const hook=load('src/hooks/useCatalog.ts',{
+ react:{useEffect:()=>{},useMemo:run=>run(),useState:initial=>[initial()]},
+ '@/lib/catalog':{publishedProducts:rows=>rows.filter(x=>x.id===x.data.id&&rows.filter(y=>y.data.id===x.data.id).length===1).map(x=>({...x.data,disponivel:x.data.disponivel===true})),publishedAddons:()=>[]},
+ '@/lib/publicCatalogClient':{readPublicCatalog:()=>snapshot},
+ '@/lib/one/catalogKnowledgeAdapter':{},'@/lib/one/catalogKnowledge':{},'@/lib/catalogAddonPolicy':{},'@/lib/catalogModifierGroups':{}
+});
+assert.deepEqual(hook.useCatalog().confirmedProducts.map(x=>[x.id,x.price]),[['uai',12]]);
+assert(!hook.useCatalog().products.some(x=>x.id==='legacy'));
+assert.deepEqual(hook.useCatalog().products.map(x=>[x.id,x.price]),[['uai',12],['unknown',4],['paused',1]]);
+const saved=snapshot.payload;snapshot.payload=null;snapshot.ready=false;assert.deepEqual(hook.useCatalog().products,[],'cold start contains no legacy prices');snapshot.payload=saved;snapshot.ready=true;
+snapshot.error='offline';assert.deepEqual(hook.useCatalog().confirmedProducts,[]);
+console.log('V20 Bão: actual hook projection excludes legacy fallback, unknown/paused/ambiguous availability and offline facts PASS');
