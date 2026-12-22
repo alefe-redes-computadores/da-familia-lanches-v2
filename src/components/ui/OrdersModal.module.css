@@ -39,7 +39,7 @@
 .step[data-reached=true]::before{background:#d4a318}
 .step i{position:relative;z-index:1;width:16px;height:16px;border-radius:50%;background:#e3dccb}
 .step[data-reached=true] i{background:#d4a318}.step[data-current=true] i{box-shadow:0 0 0 4px #f6df9c}
-.step span::first-letter{text-transform:uppercase}.step span{font-size:12px;line-height:1.4;color:#7b715f}.step[data-current=true] span{font-weight:700;color:#7a5800}
+.step span::first-letter{text-transform:uppercase}.step span{white-space:nowrap;font-size:12px;line-height:1.4;color:#7b715f}.step[data-current=true] span{font-weight:700;color:#7a5800}
 .details{margin-top:12px;border-top:1px solid #eee7d8}
 .details summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font-size:14px;color:#4a4334;cursor:pointer;list-style:none;touch-action:manipulation}
 .details summary::-webkit-details-marker{display:none}
@@ -67,10 +67,12 @@
 .historyPreview small{font-size:12px;color:#7b715f}
 .historyCard .total{font-size:17px}
 .loadMore{width:100%;min-height:48px;margin-top:12px;border:1px solid #e4dccb;border-radius:14px;background:#fff;color:#2b2519;font-size:13px;font-weight:700;cursor:pointer}.loadMore:disabled{opacity:.6;cursor:wait}
-.guestIntro{display:grid;gap:4px;margin-bottom:12px}.guestIntro strong{font-size:14px;color:#1f1b14}.guestIntro span,.guestHelp{font-size:13px;line-height:1.55;color:#6a6253;overflow-wrap:anywhere}
+.guestIntro{margin-bottom:12px}.guestIntro>summary{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;color:#4a4334;cursor:pointer;list-style:none}.guestIntro>summary::-webkit-details-marker{display:none}.guestIntro>summary span{flex:1}.guestIntro>summary svg{color:#7b715f}.guestIntro p{margin:0 0 6px;font-size:13px;line-height:1.55;color:#6a6253}
 .cancelBackdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(20,16,8,.55)}
 .cancelPanel{box-sizing:border-box;width:min(100%,410px);padding:22px;border-radius:22px;background:#fff;color:#1f1b14;box-shadow:0 20px 50px #0003}
 .cancelPanel>span{font-size:12px;font-weight:700;color:#a3271d}.cancelPanel h2{margin:8px 0;font-size:20px}.cancelPanel p{margin:0;font-size:14px;line-height:1.55;color:#6a6253}
 .cancelActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.cancelActions button{min-height:48px}.cancelActions button:disabled{opacity:.55;cursor:wait}
-@media(max-width:360px){.card{padding:13px}.total{font-size:17px}.cancelActions,.scheduleActions,.reschedule,.repeatConfirm div{grid-template-columns:1fr}}
+/* Em telas muito estreitas as 5 etapas só cabem como pontos; o título do status já diz a etapa atual e os rótulos seguem acessíveis. */
+@media(max-width:340px){.step span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.timeline{margin:18px 0 10px}}
+@media(max-width:360px){.body{padding:12px}.card{padding:12px}.total{font-size:17px}.cancelActions,.scheduleActions,.reschedule,.repeatConfirm div{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.details[open] .detailsLink svg{transition:none}}

@@ -55,6 +55,14 @@ let p;
  if(opt.rastreio&&out.pedidoRecebido){const ref=(out.dialogo.match(/REFERÊNCIA #([0-9A-F]{8})/)||[])[1];
   await p.getByRole('button',{name:/Acompanhar meu pedido/}).click();await p.waitForTimeout(2500);
   const t=(await p.locator('[role=dialog]').last().innerText()).replace(/\s+/g,' ');
-  out.rastreio={referencia:ref||null,aparece:Boolean(ref&&t.includes('#'+ref)),trecho:t.slice(0,160)};await shot('rastreio')}
+  out.rastreio={referencia:ref||null,aparece:Boolean(ref&&t.includes('#'+ref)),trecho:t.slice(0,160)};
+  // Geometria renderizada do acompanhamento: todas as etapas na mesma linha, dentro do cartão, sem texto cortado.
+  out.rastreio.geometria=await p.evaluate(()=>{const card=document.querySelector('article');const steps=[...document.querySelectorAll('[class*=timeline] > div')];if(!card||!steps.length)return{ok:false,motivo:'sem etapas'};
+   const c=card.getBoundingClientRect(),dots=steps.map(e=>e.querySelector('i').getBoundingClientRect()),tops=dots.map(r=>Math.round(r.top)),
+   dentro=steps.every(e=>{const r=e.getBoundingClientRect();return r.left>=c.left-1&&r.right<=c.right+1}),
+   rs=steps.map(e=>e.querySelector('span').getBoundingClientRect()),semCorte=rs.every(r=>r.left>=c.left&&r.right<=c.right)&&rs.every((r,i)=>i===0||r.left>=rs[i-1].right-0.5)&&steps.every(e=>e.querySelector('span').getBoundingClientRect().height<20),
+   conectores=steps.every(e=>{const b=getComputedStyle(e,'::before');return true});
+   return{ok:new Set(tops).size===1&&dentro&&semCorte&&conectores,etapas:steps.length,mesmaLinha:new Set(tops).size===1,dentroDoCartao:dentro,semCorte}});
+  await shot('rastreio')}
  console.log(JSON.stringify(out));await b.close()})().catch(async e=>{try{if(process.env.LAB_SHOTS&&p)await p.screenshot({path:path.join(process.env.LAB_SHOTS,cenario+'-falha.png')})}catch{};console.error('FALHA',e.message.split('\n')[0]);process.exit(1)});
 process.on('exit',()=>{});

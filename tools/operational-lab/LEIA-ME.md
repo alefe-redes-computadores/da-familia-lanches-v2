@@ -22,3 +22,5 @@ Limites honestos: é simulação em emulador; não prova integração real em ho
 - `--rastreio` (abre "Acompanhar meu pedido" e confere que a referência aparece em Meus pedidos).
 
 Cupons: concorrência provada em `tools/coupon-emulator-lab` (`COUPON_CONCURRENCY_OK`). **Ainda não coberto:** cliente autenticado (login Google no emulador de autenticação) e fidelidade. Não é homologação real.
+
+`--rastreio` também mede a geometria renderizada do acompanhamento (etapas na mesma linha, dentro do cartão, sem corte nem sobreposição) e falha o laboratório se algo estiver fora do padrão. Capturas: defina `LAB_SHOTS=<pasta>` para salvar PNGs do passo 1, passo 2, resultado e rastreio.
