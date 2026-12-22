@@ -9,7 +9,7 @@ Estados: **E** já existia · **F** feito nesta etapa · **P** parcial · **S** 
 |---|------|--------|-------------------------------|
 | 01 | Entrada contextual | P | Aviso de falha de acompanhamento não aparece mais para quem nunca pediu. Faltam os atalhos "Só pra mim" / "Pra família" e o preço por pessoa no topo (quantas pessoas cada combo serve é dado do dono). |
 | 02 | Oferta por pessoa | S | Mostra "R$ X por lanche" (conta exata), não "por pessoa": ninguém informou que 1 lanche é 1 pessoa. |
-| 03 | Busca por intenção | F/P | Pessoas, orçamento e "em conta" usam o mesmo motor do Bão, na ordem pedida. "Sem X" segue na busca honesta por ingrediente cadastrado; erro de digitação livre não foi tratado. |
+| 03 | Busca por intenção | F/P | Pessoas, orçamento e "em conta" usam o mesmo motor do Bão, na ordem pedida. "Sem X" segue na busca honesta por ingrediente cadastrado; erros de digitação comuns são corrigidos pelo léxico do cardápio. |
 | 04 | Filtros que se explicam | P | A frase entendida aparece sob a busca, com "Limpar". Falta oferecer afrouxar um filtro quando dois zeram o resultado. |
 | 05 | Cards comparativos | D | Microtexto de diferença e motivo do selo são redação comercial. |
 | 06 | Bebida por litro | F | No card e na janela do produto, para toda bebida com volume no nome; sugere a embalagem maior da mesma bebida quando o litro sai mais barato. |
