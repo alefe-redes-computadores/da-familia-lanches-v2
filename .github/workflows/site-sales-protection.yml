@@ -311,6 +311,8 @@ jobs:
         run: node scripts/test-admin-linguagem-sem-jargao.cjs
       - name: Admin — motivo e volta de item pausado
         run: node scripts/test-admin-pausa-motivo.cjs
+      - name: Admin — desfazer a última mudança de cupom
+        run: node scripts/test-admin-cupom-desfazer.cjs
       - name: Admin — fechamento do turno confere só o que já existe
         run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)

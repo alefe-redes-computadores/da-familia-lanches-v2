@@ -15,7 +15,7 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | 06 | Campanha sazonal | P/D | Campanhas visuais com vigência; Natal depende de decisão do dono; conferência de oferta cobre composição igual. |
 | 07 | Horários e exceções | E | `settings/store` único, com exceções respeitadas no agendamento. A divergência 17:55 × 19:30 vista na HML não foi reproduzida aqui. |
 | 08 | Canais e links | F/D | Rotas próprias e central de canais. Falta o dono colar o iFood Premium; verificação periódica automática não feita. |
-| 09 | Ruptura | P/F | Pausa em lote; agora o editor mostra quantas ofertas um item pausado afeta. Motivo/retorno previsto não existem. |
+| 09 | Ruptura | P/F | Pausa em lote; agora o editor mostra quantas ofertas um item pausado afeta. Motivo e previsão de volta ficam só no painel. |
 | 10 | Cupom visível | F/P | Faixa de boas-vindas, Bão responde, sacola anuncia; a tela de cupons diz onde o BEMVINDO10 aparece. |
 | 11 | Origem e resultados | F | Acessos, pedidos, vendas e ticket por origem. |
 | 12 | Respostas com link | F | Respostas prontas para copiar; nada é enviado sozinho. |
@@ -29,7 +29,7 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | 20 | Permissões/HML | F | Conta de teste só na HML, revogável. Papéis de produção: decisão do dono. |
 | 21 | Identidade do ambiente | E | Faixa HML e versão. A conferir na próxima candidata. |
 | 22 | Saúde das integrações | E/D | Painéis de saúde/360. Prova ponta a ponta depende de homologação Site↔Entregas. |
-| 23 | Prévia e histórico de mudança | F/P | Histórico com desfazer em fidelidade, funcionamento e canais. Cupons e catálogo não entram (catálogo tem backup de lote). |
+| 23 | Prévia e histórico de mudança | F/P | Histórico com desfazer em fidelidade, funcionamento e canais. Cupons: desfazer a última mudança da sessão. Catálogo tem backup de lote. |
 | 24 | Busca do Admin | E | Busca global do Admin. Buscas salvas inteligentes não existem. |
 | 25 | Formulário preventivo | P | Validações antes de salvar; rascunho recuperável não em todos. |
 | 26 | Padrão visual no Admin | P | Pedidos e canais refeitos; demais telas pendentes. |

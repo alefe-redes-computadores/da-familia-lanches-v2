@@ -416,3 +416,5 @@
 .wrap.wrap .statusFilters{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;padding-bottom:2px!important}
 .wrap.wrap .statusFilters::-webkit-scrollbar{display:none}
 .wrap.wrap .statusFilters button{flex:0 0 auto!important;white-space:nowrap}
+.undoBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:6px 0;font-size:13px}
+.undoBar button{min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:12px;background:transparent;color:#f5c542;font:inherit;font-weight:700}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
 import { MoreVertical, Pencil, Pause, Play, Plus, RefreshCw, Save, Search, Trash2, X, TicketPercent } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { normalizeCoupon, type CouponDiscountType, type StoreCoupon } from "@/lib/coupons";
@@ -9,6 +9,7 @@ import { adminMoneyBRL, adminMoneyText, adminMoneyTyping, adminPercentText, pars
 import { haptic } from "@/lib/haptics";
 import { useAdminConfirm, useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
 import { AdminLoadingState } from "@/components/admin/ui/AdminState";
+import { couponMark, couponRestorePatch, type CouponUndo } from "@/lib/couponUndo";
 import styles from "./CouponsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
@@ -90,6 +91,7 @@ export function CouponsAdmin() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<CouponFilter>("all");
   const [saving, setSaving] = useState(false);
+  const [lastChange, setLastChange] = useState<CouponUndo | null>(null);
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
   const [menuCode, setMenuCode] = useState<string | null>(null);
@@ -208,6 +210,9 @@ export function CouponsAdmin() {
     });
 
     try {
+      // Só há o que desfazer em cupom que já existia.
+      const previous = editor.originalCode ? (await getDoc(doc(db, "Cupons", code))).data() : undefined;
+      setLastChange(null);
       await setDoc(
         doc(db, "Cupons", code),
         {
@@ -251,6 +256,10 @@ export function CouponsAdmin() {
       );
 
       const editing = Boolean(editor.originalCode);
+      if (previous) {
+        const written = (await getDoc(doc(db, "Cupons", code)).catch(() => null))?.data();
+        if (written) setLastChange({ code, label: `${code} alterado`, kind: "saved", previous, mark: couponMark(written) });
+      }
       setEditor(emptyEditor());
       setEditorOpen(false);
 
@@ -278,6 +287,8 @@ export function CouponsAdmin() {
     const nextActive = !coupon.active;
     setSaving(true);
     try {
+      const previous = (await getDoc(doc(db, "Cupons", coupon.code))).data();
+      setLastChange(null);
       await setDoc(
         doc(db, "Cupons", coupon.code),
         { ativo: nextActive, updatedAt: serverTimestamp() },
@@ -288,6 +299,8 @@ export function CouponsAdmin() {
           item.code === coupon.code ? { ...item, active: nextActive } : item,
         ),
       );
+      const written = previous ? (await getDoc(doc(db, "Cupons", coupon.code)).catch(() => null))?.data() : undefined;
+      if (previous && written) setLastChange({ code: coupon.code, label: `${coupon.code} ${nextActive ? "reativado" : "pausado"}`, kind: "saved", previous, mark: couponMark(written) });
       show({
         tone: "success",
         title: nextActive ? "Cupom reativado" : "Cupom pausado",
@@ -307,6 +320,29 @@ export function CouponsAdmin() {
     }
   };
 
+  const undoLast = async () => {
+    if (saving || !lastChange) return;
+    setSaving(true);
+    try {
+      const ref = doc(db, "Cupons", lastChange.code);
+      const current = (await getDoc(ref)).data();
+      if (couponMark(current) !== lastChange.mark) {
+        show({ tone: "error", title: "Não desfiz", message: "O cupom mudou depois disso. Nada foi alterado.", key: "coupon-undo" });
+      } else {
+        if (lastChange.kind === "removed") await setDoc(ref, lastChange.previous);
+        else await setDoc(ref, { ...couponRestorePatch(lastChange.previous, deleteField()), updatedAt: serverTimestamp() }, { merge: true });
+        show({ tone: "success", title: "Mudança desfeita", message: lastChange.code, key: "coupon-undo" });
+      }
+      setLastChange(null);
+      await load(true);
+    } catch (error) {
+      console.error("[admin/coupons/undo]", error);
+      show({ tone: "error", title: "Não foi possível desfazer", message: "Nada foi alterado.", key: "coupon-undo" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const remove = async (coupon: StoreCoupon) => {
     if (saving) return;
     const approved = await confirm({
@@ -320,7 +356,9 @@ export function CouponsAdmin() {
 
     setSaving(true);
     try {
+      const previous = (await getDoc(doc(db, "Cupons", coupon.code))).data();
       await deleteDoc(doc(db, "Cupons", coupon.code));
+      setLastChange(previous ? { code: coupon.code, label: `${coupon.code} excluído`, kind: "removed", previous, mark: couponMark(undefined) } : null);
       setCoupons((current) =>
         current.filter((item) => item.code !== coupon.code),
       );
@@ -543,6 +581,7 @@ export function CouponsAdmin() {
         </div>
       </section>}
 
+      {lastChange && <p className={styles.undoBar} role="status"><span>{lastChange.label}</span><button type="button" disabled={saving} onClick={() => void undoLast()}>Desfazer</button></p>}
       <section className={styles.listCard}>
         <div className={styles.listHeader}>
           <div className={styles.listTitle}>
