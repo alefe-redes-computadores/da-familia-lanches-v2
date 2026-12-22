@@ -13,6 +13,7 @@ import {
   type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage
 } from "@/lib/visualCampaigns";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import styles from "./VisualCampaignsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 
@@ -203,8 +204,8 @@ export function VisualCampaignsAdmin(){
          <div><AdminChoiceSelect label="Produto" value={variant.productId} onChange={(id:string)=>update({productId:id})} options={[...(!product?[{value:variant.productId,label:"Produto não localizado"}]:[]),...catalogProducts.map(p=>({value:p.id,label:p.name}))]}/></div>
          <label>Chamada<input value={variant.title} maxLength={90} onChange={e=>update({title:e.target.value})}/></label>
          <label>Texto de apoio<input value={variant.subtitle} maxLength={140} onChange={e=>update({subtitle:e.target.value})}/></label>
-         <label>Início (inclusive)<input type="date" value={variant.startsOn} onChange={e=>update({startsOn:e.target.value})}/></label>
-         <label>Fim (exclusivo)<input type="date" value={variant.endsBefore} onChange={e=>update({endsBefore:e.target.value})}/></label>
+         <label>Início (inclusive)<AdminDateField label="Início" value={variant.startsOn} onChange={(v) => update({startsOn:v})} /></label>
+         <label>Fim (exclusivo)<AdminDateField label="Fim" value={variant.endsBefore} onChange={(v) => update({endsBefore:v})} /></label>
          <label>Prioridade<input type="number" min={0} max={999} value={variant.priority} onChange={e=>update({priority:Number(e.target.value)})}/></label>
          <div className={styles.variantWide}><strong>Dias da semana (vazio = todo o período, se não houver datas especiais)</strong><div className={styles.variantDays}>{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((day,n)=><button key={day} type="button" aria-pressed={variant.weekdays.includes(n)} onClick={()=>update({weekdays:variant.weekdays.includes(n)?variant.weekdays.filter(d=>d!==n):[...variant.weekdays,n]})}>{day}</button>)}</div></div>
          <label className={styles.variantWide}>Datas especiais / feriados (AAAA-MM-DD, uma por linha)<textarea rows={2} value={variant.specialDates.join("\n")} onChange={e=>update({specialDates:e.target.value.split("\n")})}/></label>

@@ -11,6 +11,7 @@ import {
   endISOToDay, slugifyLinkCode, startISOToDay, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
 } from "@/lib/commercialLinks";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import styles from "./CommercialLinksAdmin.module.css";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -147,8 +148,8 @@ export function CommercialLinksAdmin() {
               <small>Contam só pedidos feitos neste site por quem abriu o link (nos últimos 7 dias antes de pedir). Pedidos cancelados ficam de fora e o valor só soma pedidos concluídos. Visitas e conversas no WhatsApp são aproximadas (cada aparelho conta uma vez a cada 30 minutos) e não são vendas.</small>
             </div>
             <div className={styles.dates}>
-              <label>Começa em<input type="date" value={startISOToDay(l.startsAt)} onChange={(e) => patch(l.code, { startsAt: dayToStartISO(e.target.value) })} /></label>
-              <label>Vale até (dia inteiro)<input type="date" value={endISOToDay(l.endsAt)} onChange={(e) => patch(l.code, { endsAt: dayToEndISO(e.target.value) })} /></label>
+              <label>Começa em<AdminDateField label="Começa em" value={startISOToDay(l.startsAt)} onChange={(v) => patch(l.code, { startsAt: dayToStartISO(v) })} /></label>
+              <label>Vale até (dia inteiro)<AdminDateField label="Vale até" value={endISOToDay(l.endsAt)} onChange={(v) => patch(l.code, { endsAt: dayToEndISO(v) })} /></label>
             </div>
             <small className={styles.muted}>Sem datas, o link vale sempre. Depois de encerrado, o cliente vê um aviso claro e um botão para o cardápio normal.</small>
             <div className={styles.actions}>

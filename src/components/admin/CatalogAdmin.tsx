@@ -5,7 +5,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { catalogProductMatchesSearch } from "@/lib/catalogAdminSearch";
 import { auditCatalogBundles } from "@/lib/catalogIntegrityAudit"; // DFL-R90-COMBO-AUDIT
 import { auditCommercialCatalog, countValidPromotions } from "@/lib/catalogCommercialAudit"; // DFL-R91-GESTAO-COMERCIAL
-import { Plus, Search, ChevronDown, X, Pencil, Pause, Play, SlidersHorizontal, EllipsisVertical, Wrench, Copy } from "lucide-react";
+import { Plus, Search, ChevronDown, X, Pencil, Pause, Play, SlidersHorizontal, EllipsisVertical, Wrench, Copy, Tag, Star, LayoutGrid } from "lucide-react";
 import { useAdminConfirm } from "@/components/admin/ui/AdminExperienceProvider";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
@@ -20,6 +20,8 @@ import { CATALOG_ADDONS_COLLECTION, CATALOG_PRODUCTS_COLLECTION } from "@/lib/ca
 import { CATALOG_CATEGORIES_COLLECTION, type CatalogCategory } from "@/lib/catalogCategories";
 import { addonPriceNeighbors } from "@/lib/addonNeighbors";
 import { pauseNoteLine, type PauseNote } from "@/lib/pauseNote";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import styles from "./CatalogAdmin.module.css";
 import { AdminChoiceSelect as ChoicePicker } from "./ui/AdminChoiceSelect";
 import { ComboComponentsEditor } from "./ComboComponentsEditor";
@@ -497,20 +499,20 @@ export function CatalogAdmin() {
     const upsellUnitPrice = productDraft.upsellUnitPrice.trim() ? parseMoneyInput(productDraft.upsellUnitPrice) : null;
     const policy = addonPolicy({minAddonSelections: Number(productDraft.minAddonSelections),maxAddonSelections: Number(productDraft.maxAddonSelections)});
     if (!policy.valid || !productDraft.minAddonSelections.trim() || !productDraft.maxAddonSelections.trim()) {
-      setProductStep("venda");
+      setProductStep("venda");setShowAddonChoices(true);
       return setMessage("Revise os adicionais: mínimo e máximo devem ser números inteiros entre 0 e 20, com mínimo menor ou igual ao máximo.");
     }
     const groupPolicy=productGroupConfiguration({minAddonSelections:policy.min,maxAddonSelections:policy.max,addonGroups:productDraft.addonGroups});
-    if(!groupPolicy.valid){setProductStep("venda");return setMessage(groupPolicy.reason);}
+    if(!groupPolicy.valid){setProductStep("venda");setShowAddonChoices(true);return setMessage(groupPolicy.reason);}
     const allowedSet=new Set(productDraft.addonIds===undefined?addons.map(a=>a.id):productDraft.addonIds);
     const invalidGroupOption=productDraft.addonGroups.some(group=>group.addonIds.some(id=>!allowedSet.has(id)||addons.find(a=>a.id===id)?.disponivel===false));
-    if(invalidGroupOption){setProductStep("venda");return setMessage("Um grupo utiliza adicional não permitido, pausado ou não encontrado. Revise as opções.");}
+    if(invalidGroupOption){setProductStep("venda");setShowAddonChoices(true);return setMessage("Um grupo utiliza adicional não permitido, pausado ou não encontrado. Revise as opções.");}
     if (productDraft.category === "bebidas" && productDraft.addonGroups.length){setProductStep("venda");return setMessage("Bebidas não aceitam grupos de adicionais neste catálogo.");}
     if (productDraft.category === "bebidas" && policy.min > 0) {
       setProductStep("venda"); return setMessage("Bebidas não têm adicionais neste catálogo. Use mínimo zero.");
     }
     const selectableCount = productDraft.category === "bebidas" ? 0 : (productDraft.addonIds === undefined ? addons.length : addons.filter(item => productDraft.addonIds?.includes(item.id)).length);
-    if (policy.min > selectableCount) {setProductStep("venda");return setMessage(`Você exige ${policy.min} adicionais, mas só há ${selectableCount} opções permitidas.`);}
+    if (policy.min > selectableCount) {setProductStep("venda");setShowAddonChoices(true);return setMessage(`Você exige ${policy.min} adicionais, mas só há ${selectableCount} opções permitidas.`);}
     if (productDraft.upsellProductId && (products.find(p=>p.id===productDraft.upsellProductId)?.minAddonSelections ?? 0)>0) {
       setProductStep("opcoes");return setMessage("O produto Turbine exige personalização e não pode ser adicionado automaticamente.");
     }
@@ -970,14 +972,14 @@ export function CatalogAdmin() {
     </details>
 
     {categoryDraft && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryDraft(null); }}>
-      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "NOVA CATEGORIA" : "EDITAR CATEGORIA"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
+      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
     </div>}
 
     {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de mudar os produtos, o sistema guarda uma cópia para você poder desfazer.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
 
     {restoreConfirm && catalogBackupId && <div className={styles.overlay} onMouseDown={(event)=>{if(event.target===event.currentTarget&&busy!=="restore-backup")setRestoreConfirm(false);}}>
       <section className={styles.smallEditor}>
-        <div className={styles.editorHead}><div><span>RESTAURAÇÃO DE SEGURANÇA</span><h3>Voltar o catálogo ao backup?</h3></div><button onClick={()=>setRestoreConfirm(false)} disabled={busy==="restore-backup"}>×</button></div>
+        <div className={styles.editorHead}><div><span>Restauração de segurança</span><h3>Voltar o catálogo ao backup?</h3></div><button onClick={()=>setRestoreConfirm(false)} disabled={busy==="restore-backup"}>×</button></div>
         <div className={styles.idBox}><span>Backup</span><strong>{catalogBackupId}</strong></div>
         <p className={styles.categoryHint}>Os produtos salvos nesse backup substituirão exatamente os documentos atuais. Campos criados depois também serão removidos.</p>
         <div className={styles.editorActions}><button onClick={()=>setRestoreConfirm(false)} disabled={busy==="restore-backup"}>Cancelar</button><button className={styles.save} onClick={restoreCatalogBackup} disabled={busy==="restore-backup"}>{busy==="restore-backup"?"Restaurando...":"Confirmar restauração"}</button></div>
@@ -995,7 +997,7 @@ export function CatalogAdmin() {
 
     {productDraft && productMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductEditor(); }}>
       <section className={styles.editor} data-product-step={productStep}>
-        <div className={styles.editorHead}><div><span>{productMode === "create" ? "NOVO PRODUTO" : "EDITAR PRODUTO"}</span><h3>{productMode === "create" ? "Cadastrar item" : productDraft.name}</h3>{JSON.stringify(productDraft) !== productBaseline.current && <small className={styles.draftStatus} role="status">Alterações não salvas</small>}</div><button type="button" aria-label="Fechar editor" onClick={() => { haptic("step"); void closeProductEditor(); }}>×</button></div>
+        <div className={styles.editorHead}><div><span>{productMode === "create" ? "Novo produto" : "Editar produto"}</span><h3>{productMode === "create" ? "Cadastrar item" : productDraft.name}</h3>{JSON.stringify(productDraft) !== productBaseline.current && <small className={styles.draftStatus} role="status">Alterações não salvas</small>}</div><button type="button" aria-label="Fechar editor" onClick={() => { haptic("step"); void closeProductEditor(); }}>×</button></div>
         {/* DFL-R95-MACRO: orientacao de progresso sem ignorar validacoes. */}
         <div className={styles.r95EditorProgress} role="status" aria-live="polite">
           <span>{productStep === "essencial" ? "Nome, descrição, categoria e foto" : productStep === "conteudo" ? "Ingredientes e componentes do combo" : productStep === "venda" ? "Preço, ofertas e adicionais" : "Ajustes avançados e conferência"}</span>
@@ -1085,30 +1087,33 @@ export function CatalogAdmin() {
             </div><p className={styles.promoHint}>O preço especial nunca é calculado dividindo o combo e é conferido de novo ao fechar o pedido.</p>
           </div>}
           <div className={styles.full} data-editor-step="venda"><OfferConference check={checkOffer({ name: productDraft.name, detailsItems: productDraft.detailsItems.split("\n").map((x) => x.trim()).filter(Boolean), id: productMode === "edit" ? productDraft.id : "", price: parseMoneyInput(productDraft.price), oldPrice: productDraft.oldPrice.trim() ? parseMoneyInput(productDraft.oldPrice) : null, disponivel: productDraft.disponivel, bundleItems: productDraft.bundleItems }, products)} /></div>
-          <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="venda">
-            <div className={styles.commercialHead}><div><span>PREÇO & PROMOÇÃO</span><strong>Venda do produto</strong></div>{promoMetrics(productDraft.price, productDraft.oldPrice) ? <b>OFERTA ATIVA</b> : <small>Preço anterior é opcional</small>}</div>
+          <section className={`${styles.full} ${styles.saleSection}`} data-editor-step="venda" aria-label="Preço">
+            <h4>Preço</h4>
             <div className={styles.priceFields}>
               <label>Preço atual<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={productDraft.price} onChange={(e) => setProductDraft({ ...productDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setProductDraft({ ...productDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
-              <label>Preço anterior · riscado no cardápio<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={productDraft.oldPrice} onChange={(e) => setProductDraft({ ...productDraft, oldPrice: moneyTyping(e.target.value) })} onBlur={(e) => setProductDraft({ ...productDraft, oldPrice: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
+              <label>Preço anterior<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={productDraft.oldPrice} onChange={(e) => setProductDraft({ ...productDraft, oldPrice: moneyTyping(e.target.value) })} onBlur={(e) => setProductDraft({ ...productDraft, oldPrice: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
             </div>
-            {(() => { const promo=promoMetrics(productDraft.price,productDraft.oldPrice); return promo ? <div className={styles.promoPreview}><div><span>CLIENTE ECONOMIZA</span><strong>{money(promo.saving)}</strong></div><b>-{promo.percent}%</b><small>De {money(promo.oldPrice)} por {money(promo.price)}</small></div> : <p className={styles.promoHint}>Informe um preço anterior maior que o atual para ativar a apresentação promocional no cardápio.</p>; })()}
-          </div>
+            {(() => { const promo=promoMetrics(productDraft.price,productDraft.oldPrice); return promo ? <p className={styles.saving}><Tag size={18} aria-hidden="true"/><span><b>Economia de {money(promo.saving)}</b><small>Aparece para o cliente, com o preço anterior riscado.</small></span><strong>{promo.percent}%</strong></p> : <p className={styles.promoHint}>Preço anterior é opcional: maior que o atual, mostra a oferta no cardápio.</p>; })()}
+          </section>
 
             {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
-        <div className={styles.switches} data-editor-step="venda">
-          <button type="button" aria-pressed={productDraft.disponivel} data-on={productDraft.disponivel} onClick={() => setProductDraft({ ...productDraft, disponivel: !productDraft.disponivel })}><i />Disponível</button>
-          <button type="button" aria-pressed={productDraft.isSuggestion} data-on={productDraft.isSuggestion} onClick={() => setProductDraft({ ...productDraft, isSuggestion: !productDraft.isSuggestion })}><i />Sugestão da casa</button>
-          <button type="button" aria-pressed={productDraft.showInOffers} data-on={productDraft.showInOffers} onClick={() => setProductDraft({ ...productDraft, showInOffers: !productDraft.showInOffers })}><i />Exibir em Ofertas da Família</button>
-        </div>
-        {productMode === "edit" && !productDraft.disponivel && <div className={styles.pauseFields} data-editor-step="venda">
-          <label>Por que está pausado? (só você vê)<input maxLength={140} value={productDraft.pauseReason ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReason: e.target.value })} placeholder="Ex.: acabou o pão" /></label>
-          <label>Deve voltar em<input type="date" value={productDraft.pauseReturn ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReturn: e.target.value })} /></label>
-        </div>}
+        <section className={styles.saleSection} data-editor-step="venda" aria-label="Disponibilidade">
+          <AdminSwitch label="Disponível" detail={productDraft.disponivel ? "À venda no cardápio" : "Produto pausado"} checked={productDraft.disponivel} onChange={(disponivel) => setProductDraft({ ...productDraft, disponivel })} />
+          {productMode === "edit" && !productDraft.disponivel && <div className={styles.pauseFields}>
+            <label><span>Motivo da pausa <small>· só você vê</small></span><input maxLength={140} value={productDraft.pauseReason ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReason: e.target.value })} placeholder="Ex.: acabou o pão" /></label>
+            <div><span>Previsão de volta <small>· opcional</small></span><AdminDateField label="Previsão de volta" value={productDraft.pauseReturn ?? ""} onChange={(pauseReturn) => setProductDraft({ ...productDraft, pauseReturn })} /></div>
+          </div>}
+        </section>
+        <section className={styles.saleSection} data-editor-step="venda" aria-label="Exibição no cardápio">
+          <h4>Exibição no cardápio</h4>
+          <AdminSwitch icon={<Star size={20} />} label="Sugestão da casa" detail="Destacar como recomendação" checked={productDraft.isSuggestion} onChange={(isSuggestion) => setProductDraft({ ...productDraft, isSuggestion })} />
+          <AdminSwitch icon={<LayoutGrid size={20} />} label="Ofertas da Família" detail="Exibir na vitrine de ofertas" checked={productDraft.showInOffers} onChange={(showInOffers) => setProductDraft({ ...productDraft, showInOffers })} />
+        </section>
         {productDraft.category !== "bebidas" && <div className={styles.addonPicker} data-editor-step="venda">
-          <div className={styles.addonPickerHead}><div><strong>Adicionais permitidos</strong><span>{productDraft.addonIds === undefined ? "Todos os adicionais ativos" : `${productDraft.addonIds.length} selecionados`}</span></div><button type="button" onClick={() => setProductDraft({ ...productDraft, addonIds: undefined })}>Permitir todos</button></div>
-          <button type="button" className={styles.addonDisclosure} onClick={() => setShowAddonChoices(value => !value)}>{showAddonChoices ? "Ocultar seleção" : "Personalizar adicionais permitidos"}</button>
+          <button type="button" className={styles.addonRow} aria-expanded={showAddonChoices} onClick={() => setShowAddonChoices(value => !value)}><SlidersHorizontal size={20} aria-hidden="true"/><span><b>Adicionais permitidos</b><small>{productDraft.addonIds === undefined ? "Todos os adicionais ativos" : `${productDraft.addonIds.length} selecionados`}</small></span><ChevronDown size={18} aria-hidden="true"/></button>
+          {showAddonChoices && <><button type="button" className={styles.addonDisclosure} disabled={productDraft.addonIds === undefined} onClick={() => setProductDraft({ ...productDraft, addonIds: undefined })}>Permitir todos</button>
            <div className={styles.addonLimitsV86}>
              <div className={styles.addonPolicyInfo}><strong>Regras de escolha</strong><span>{addonPolicyHint({minAddonSelections:Number(productDraft.minAddonSelections),maxAddonSelections:Number(productDraft.maxAddonSelections)})}</span></div>
              <label>Mínimo de adicionais<input aria-label="Mínimo de adicionais" inputMode="numeric" type="number" min="0" max="20" value={productDraft.minAddonSelections} onChange={e=>setProductDraft({...productDraft,minAddonSelections:e.target.value})}/></label>
@@ -1116,7 +1121,7 @@ export function CatalogAdmin() {
              <small>Sem alterar os produtos antigos: 0–20. Para exigir uma escolha, use mínimo 1. Configuração conferida novamente ao salvar.</small>
            </div>
            <AddonGroupsEditor value={productDraft.addonGroups} addons={addons} onChange={addonGroups=>setProductDraft({...productDraft,addonGroups})}/>
-           {showAddonChoices && <div className={styles.checks}>{addons.map((addon) => { const checked = productDraft.addonIds === undefined || productDraft.addonIds.includes(addon.id); return <label key={addon.id}><input type="checkbox" checked={checked} onChange={() => { const base = productDraft.addonIds === undefined ? addons.map((item) => item.id) : productDraft.addonIds; setProductDraft({ ...productDraft, addonIds: checked ? base.filter((id) => id !== addon.id) : [...base, addon.id] }); }} /><span>{addon.name}</span><small>{money(addon.price)}</small></label>; })}</div>}
+           {showAddonChoices && <div className={styles.checks}>{addons.map((addon) => { const checked = productDraft.addonIds === undefined || productDraft.addonIds.includes(addon.id); return <label key={addon.id}><input type="checkbox" checked={checked} onChange={() => { const base = productDraft.addonIds === undefined ? addons.map((item) => item.id) : productDraft.addonIds; setProductDraft({ ...productDraft, addonIds: checked ? base.filter((id) => id !== addon.id) : [...base, addon.id] }); }} /><span>{addon.name}</span><small>{money(addon.price)}</small></label>; })}</div>}</>}
         </div>}
         <button type="button" data-editor-step="opcoes" className={styles.advancedDisclosure} onClick={() => setAdvancedProduct(value => !value)}>{advancedProduct ? "Ocultar configurações avançadas" : "Configurações avançadas · link, upsell e caminho da foto"}</button>
         <details className={styles.r276ReviewDisclosure}>
@@ -1147,7 +1152,7 @@ export function CatalogAdmin() {
 
     {addonDraft && addonMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeAddonEditor(); }}>
       <section className={styles.smallEditor}>
-        <div className={styles.editorHead}><div><span>{addonMode === "create" ? "NOVO ADICIONAL" : "EDITAR ADICIONAL"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}>×</button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
+        <div className={styles.editorHead}><div><span>{addonMode === "create" ? "Novo adicional" : "Editar adicional"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}>×</button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
         {addonMode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{addonDraft.id}</strong></div>}
         <label>Nome<input value={addonDraft.name} onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })} /></label>
         <label>Preço<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={addonDraft.price} onChange={(e) => setAddonDraft({ ...addonDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setAddonDraft({ ...addonDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>

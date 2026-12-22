@@ -10,6 +10,8 @@ import { haptic } from "@/lib/haptics";
 import { useAdminConfirm, useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
 import { AdminLoadingState } from "@/components/admin/ui/AdminState";
 import { couponMark, couponRestorePatch, type CouponUndo } from "@/lib/couponUndo";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import styles from "./CouponsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
@@ -390,8 +392,7 @@ export function CouponsAdmin() {
       {(editorOpen || Boolean(editor.originalCode)) && <section className={styles.editor} data-open="true">
         <div className={styles.editorHeader}>
           <div>
-            <span>{editor.originalCode ? "EDITANDO" : "CUPONS"}</span>
-            <strong><TicketPercent size={17}/>{editor.originalCode || "Nova campanha"}</strong>
+            <strong><TicketPercent size={17}/>{editor.originalCode ? `Editar ${editor.originalCode}` : "Novo cupom"}</strong>
           </div>
           <button
             type="button"
@@ -470,23 +471,9 @@ export function CouponsAdmin() {
               />
             </label>
 
-            <label>
-              <span>Só primeira compra</span>
-              <input
-                type="checkbox"
-                checked={editor.firstPurchaseOnly}
-                onChange={(event) => setEditor((state) => ({ ...state, firstPurchaseOnly: event.target.checked }))}
-              />
-            </label>
+            <AdminSwitch label="Só primeira compra" detail="Vale apenas para quem nunca pediu" checked={editor.firstPurchaseOnly} onChange={(firstPurchaseOnly) => setEditor((state) => ({ ...state, firstPurchaseOnly }))} />
 
-            <label>
-              <span>Vale também em itens promocionais</span>
-              <input
-                type="checkbox"
-                checked={editor.stackWithPromotions}
-                onChange={(event) => setEditor((state) => ({ ...state, stackWithPromotions: event.target.checked }))}
-              />
-            </label>
+            <AdminSwitch label="Vale também em itens promocionais" checked={editor.stackWithPromotions} onChange={(stackWithPromotions) => setEditor((state) => ({ ...state, stackWithPromotions }))} />
 
             <label>
               <span>Limite total de usos (vazio = sem limite)</span>
@@ -508,30 +495,18 @@ export function CouponsAdmin() {
 
             <label>
               <span>Começa em</span>
-              <input
-                type="datetime-local"
-                value={editor.startsAt}
-                onChange={(event) =>
-                  setEditor((state) => ({
+              <AdminDateField label="Começa em" type="datetime-local" value={editor.startsAt} onChange={(v) => setEditor((state) => ({
                     ...state,
-                    startsAt: event.target.value,
-                  }))
-                }
-              />
+                    startsAt: v,
+                  }))} />
             </label>
 
             <label>
               <span>Termina em</span>
-              <input
-                type="datetime-local"
-                value={editor.expiresAt}
-                onChange={(event) =>
-                  setEditor((state) => ({
+              <AdminDateField label="Termina em" type="datetime-local" value={editor.expiresAt} onChange={(v) => setEditor((state) => ({
                     ...state,
-                    expiresAt: event.target.value,
-                  }))
-                }
-              />
+                    expiresAt: v,
+                  }))} />
             </label>
           </div>
 
@@ -549,23 +524,7 @@ export function CouponsAdmin() {
             />
           </label>
 
-          <label className={styles.switchRow}>
-            <div>
-              <strong>Cupom ativo</strong>
-              <span>Desative sem apagar a configuração.</span>
-            </div>
-            <input
-              type="checkbox"
-              checked={editor.active}
-              onChange={(event) => {
-                haptic("step");
-                setEditor((state) => ({
-                  ...state,
-                  active: event.target.checked,
-                }));
-              }}
-            />
-          </label>
+          <AdminSwitch label="Cupom ativo" detail="Desative sem apagar a configuração" checked={editor.active} onChange={(active) => { haptic("step"); setEditor((state) => ({ ...state, active })); }} />
 
           <button
             className={styles.primary}
@@ -588,7 +547,7 @@ export function CouponsAdmin() {
             <strong>Seus cupons</strong>
             <span>{loading ? "Carregando cupons…" : <>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}</>}</span>
           </div>
-          <button
+          {!editorOpen && !editor.originalCode && <button
             type="button"
             className={styles.createCoupon}
             onClick={() => {
@@ -598,7 +557,7 @@ export function CouponsAdmin() {
             }}
           >
             <Plus size={16}/>Criar
-          </button>
+          </button>}
         </div>
 
         <div className={styles.toolsRow}>

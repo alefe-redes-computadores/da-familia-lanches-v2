@@ -313,6 +313,8 @@ jobs:
         run: node scripts/test-admin-pausa-motivo.cjs
       - name: Admin — rota do motivo de pausa só para o admin
         run: node scripts/test-admin-pausa-rota.cjs
+      - name: Admin — datas brasileiras e interruptor único
+        run: node scripts/test-admin-controles-brasileiros.cjs
       - name: Admin — desfazer a última mudança de cupom
         run: node scripts/test-admin-cupom-desfazer.cjs
       - name: Admin — fechamento do turno confere só o que já existe

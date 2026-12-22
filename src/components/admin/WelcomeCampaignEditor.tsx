@@ -7,6 +7,8 @@ import { ModalBase } from "@/components/ui/ModalBase";
 import { WelcomeBanner } from "@/components/home/WelcomeBanner";
 import { currentWelcomeCoupon, welcomeCouponSentence, WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
 import { AUDIENCE_LABEL, WELCOME_AUDIENCES, normalizeWelcome, type WelcomeAudience, type WelcomeCampaign } from "@/lib/welcomeCampaign";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import styles from "./OfficialChannelsAdmin.module.css";
 
 // Edita só a divulgação. O desconto e as regras continuam sendo do cupom.
@@ -24,13 +26,13 @@ export function WelcomeCampaignEditor({ initial, saving, onClose, onSave }: { in
     <ModalBase title="Boas-vindas com cupom" tone="dark" onClose={onClose}>
       <div className={styles.sheet}>
         <div className={styles.share}><span><small>Cupom {WELCOME_COUPON_CODE} · regras em Cupons</small><b>{conditions === null ? "Carregando…" : conditions || "Não está valendo agora. Nada aparece para o cliente."}</b></span><Ticket size={20} aria-hidden="true" /></div>
-        <label className={styles.check}><input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} />Mostrar no cardápio</label>
+        <AdminSwitch label="Mostrar no cardápio" checked={form.enabled} onChange={(enabled) => set({ enabled })} />
         <label className={styles.field}><span>Para quem</span><select value={form.audience} onChange={(e) => set({ audience: e.target.value as WelcomeAudience })}>{WELCOME_AUDIENCES.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}</select></label>
         <label className={styles.field}><span>Título</span><input maxLength={60} value={form.title} onChange={(e) => set({ title: e.target.value })} /></label>
         <label className={styles.field}><span>Frase de apoio (opcional)</span><input maxLength={140} value={form.description} onChange={(e) => set({ description: e.target.value })} /></label>
         <div className={styles.pair}>
-          <label className={styles.field}><span>Começa em</span><input type="date" value={form.startsOn} onChange={(e) => set({ startsOn: e.target.value })} /></label>
-          <label className={styles.field}><span>Termina em</span><input type="date" value={form.endsOn} onChange={(e) => set({ endsOn: e.target.value })} /></label>
+          <label className={styles.field}><span>Começa em</span><AdminDateField label="Começa em" value={form.startsOn} onChange={(v) => set({ startsOn: v })} /></label>
+          <label className={styles.field}><span>Termina em</span><AdminDateField label="Termina em" value={form.endsOn} onChange={(v) => set({ endsOn: v })} /></label>
         </div>
         {conditions && <><small>Prévia do que o cliente vê</small><WelcomeBanner title={form.title} description={form.description} code={WELCOME_COUPON_CODE} conditions={conditions} /></>}
         <button type="button" className={styles.save} disabled={saving} onClick={() => onSave(normalizeWelcome(form))}><Save size={16} aria-hidden="true" />{saving ? "Salvando…" : "Salvar"}</button>

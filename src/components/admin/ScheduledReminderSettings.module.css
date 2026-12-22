@@ -12,8 +12,6 @@
 .panel:not([open])[data-pending="false"] .heading{color:#c3cbd4}
 .content{display:grid;gap:12px;padding:12px 14px 14px;border-top:1px solid rgba(247,197,78,.22)}
 .content p{margin:0;font-size:12px;line-height:1.5;opacity:.8}
-.check{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;min-height:38px}
-.check input{accent-color:#e5b72a;width:19px;height:19px;flex:0 0 auto}
 .row{display:grid;gap:6px;font-size:12px;font-weight:750}
 .snooze{min-height:44px;border:1px solid rgba(161,177,191,.3);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700}
 .foot{display:flex;align-items:start;gap:8px;font-size:12px;line-height:1.5;opacity:.78}

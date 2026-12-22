@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BellRing, CalendarClock } from "lucide-react";
 import { useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
 import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import styles from "./ScheduledReminderSettings.module.css";
 import { DEFAULT, OPTIONS, dueScheduledReminder, type ReminderSettings, type ScheduleOrder } from "@/lib/scheduledReminderPolicy";
 
@@ -103,9 +104,9 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow 
       <summary><CalendarClock size={18} aria-hidden="true"/><span className={styles.heading}><strong>Lembretes de agendamentos</strong><small>{summary}</small></span></summary>
       <div className={styles.content}>
         <p>Configure avisos neste Admin. Eles funcionam enquanto o painel estiver aberto; não são uma promessa de notificação com o aplicativo fechado.</p>
-        <label className={styles.check}><input type="checkbox" checked={settings.enabled} onChange={event => setSettings(v => ({...v, enabled:event.target.checked}))}/><span>Ativar lembretes</span></label>
+        <AdminSwitch label="Ativar lembretes" checked={settings.enabled} onChange={enabled => setSettings(v => ({...v, enabled}))}/>
         <div className={styles.row}><AdminChoiceSelect label="Antecedência" value={String(settings.minutes)} disabled={!settings.enabled} onChange={(value:string)=>setSettings(v => ({...v,minutes:Number(value)}))} options={OPTIONS.map(value => ({value:String(value),label:`${value} minutos antes`}))}/></div>
-        <label className={styles.check}><input type="checkbox" checked={settings.repeatAtTime} disabled={!settings.enabled} onChange={event => setSettings(v => ({...v, repeatAtTime:event.target.checked}))}/><span>Reforçar no horário se ainda estiver agendado</span></label>
+        <AdminSwitch label="Avisar de novo na hora" checked={settings.repeatAtTime} disabled={!settings.enabled} onChange={repeatAtTime => setSettings(v => ({...v, repeatAtTime}))}/>
         {settings.enabled && <button type="button" className={styles.snooze} aria-pressed={quiet} onClick={toggleQuiet}>{quiet ? "Voltar a avisar hoje" : "Silenciar até amanhã"}</button>}
         <div className={styles.foot}><BellRing size={15} aria-hidden="true"/> Nenhum lembrete inicia preparo, confirma pedido ou envia WhatsApp.</div>
       </div>
