@@ -189,7 +189,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           : <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
       </div>; })}
     {answer.rows.length > 3 && !expandedAnswers.has(turn.id) && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setExpandedAnswers((current) => new Set(current).add(turn.id))}>Ver mais {answer.rows.length - 3} {answer.rows.length - 3 === 1 ? "opção" : "opções"}</button>}
-    {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) onOpenProduct(product); }}>Ver ingredientes</button></div>}
+    {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) onOpenProduct(product); }}>{answer.openLabel ?? "Ver ingredientes"}</button></div>}
     {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
   </div>; };
 

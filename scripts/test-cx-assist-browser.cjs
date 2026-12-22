@@ -33,7 +33,7 @@ await say("já paguei no Pix");await help().waitFor();assert.equal(await page.ge
 await say("e com bebida?");await page.getByText(/Para 4 pessoas · só combos · com bebida · sem bacon · até R\$\s?60,00/).waitFor();
 // pergunta sobre ingrediente é consulta: responde pela composição publicada e NÃO vira restrição nem apaga o contexto
 await say("Tem bacon no Lanche Bacon?");await page.getByText("Sim, Lanche Bacon leva bacon.").waitFor();assert.equal(await page.getByRole("button",{name:"Abrir detalhes de Lanche Bacon"}).count(),1);
-await say("Dá pra tirar a cebola do Lanche Bacon?");await page.getByText(/Dá sim! Você pode personalizar seu Lanche Bacon e pedir sem cebola/).waitFor();await page.getByRole("button",{name:"Personalizar Lanche Bacon"}).click();assert.deepEqual((await page.evaluate(()=>actions)).slice(-1),[["product","b"]]);await page.getByText(/Em caso de alergia, confirme com a equipe/).waitFor();
+await say("Dá pra tirar a cebola do Lanche Bacon?");await page.getByText(/Dá sim! Lanche Bacon pode sair sem cebola/).waitFor();await page.getByRole("button",{name:"Personalizar Lanche Bacon"}).click();assert.deepEqual((await page.evaluate(()=>actions)).slice(-1),[["product","b"]]);await page.getByText(/Em caso de alergia, confirme com a equipe/).waitFor();
 await say("Tem bacon no Frango?");await page.getByText(/Não consegui confirmar se o Frango leva bacon/).waitFor();assert.equal(await page.getByText(/Em caso de alergia/).count(),1,"aviso de alergia aparece uma única vez na conversa");
 await say("e até 70 reais");await page.getByText(/Para 4 pessoas · só combos · com bebida · sem bacon · até R\$\s?70,00/).waitFor();
 // acompanhamento de pedido e pagamento: sem conta → orientação segura; com conta → só o que consta no pedido, sem inventar

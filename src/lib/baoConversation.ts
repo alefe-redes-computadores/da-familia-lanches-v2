@@ -259,6 +259,8 @@ export type BaoIngredientAnswer = {
   rows: { id: string; name: string; /** Só quando traz informação nova (ex.: preço do adicional). */ detail?: string; action: string; kind: "view" | "personalize" }[];
   /** Quando só há um item possível, atalho para ver os ingredientes dele. */
   openId?: string;
+  /** Rótulo do atalho para o item (padrão: Ver ingredientes). */
+  openLabel?: string;
   /** Aviso de alergia: o chamador mostra uma única vez na conversa. */
   allergyNote?: boolean;
 };
@@ -292,13 +294,16 @@ export function baoIngredientAnswer(
     // Em vez de só "não sei", mostra o que o cardápio informa do item: a pessoa vê a lista e decide.
     if (question.polarity === "com" && openId && known.length) return { rows: [], allergyNote: true,
       text: `${cap(subject)} leva: ${known.join(", ")}. ${cap(term)} não aparece nessa lista, mas ela pode não estar completa. Na dúvida, confira com nossa equipe.` };
+    // Retirada: a regra vem do cadastro do produto (a mesma do Admin). Sem regra cadastrada o Bão não promete; o caminho real é a observação do item.
+    if (question.polarity === "sem" && openId) return { rows: [], openId, openLabel: "Deixar observação", allergyNote: true,
+      text: `Não há retirada de ${term} cadastrada para ${/^(?:o|a)\b/.test(subject) ? "" : "o "}${subject}. Você ainda pode pedir na observação do item, e a equipe confere.` };
     if (question.scope === "lista") return { rows: [], text: `Não encontrei item com ${term} confirmado no cardápio. Alguns itens não trazem a lista completa de ingredientes, então vale conferir com a equipe.` };
     const doubt = question.polarity === "sem" ? `se dá para tirar ${term} d${/^(?:a|e)\b/.test(subject) ? "a" : "o"} ${subject}` : question.polarity === "adicionar" ? `se dá para adicionar ${term} ao ${subject}` : `se ${/^(?:o|a)\b/.test(subject) ? "" : "o "}${subject} leva ${term}`;
     return { rows: [], openId, allergyNote: true, text: `Não consegui confirmar ${doubt}. ${openId ? "Posso te mostrar os ingredientes disponíveis ou você pode conferir com nossa equipe." : "Você pode conferir os ingredientes no item ou com nossa equipe."}` };
   }
   const asList = question.scope === "lista" || env.subjectMatches > 1;
   const lead = asList ? (rows.length === 1 ? `Encontrei esta opção que leva ${term} no cardápio:` : `Encontrei estas ${rows.length} opções que levam ${term} no cardápio:`)
-    : question.polarity === "sem" ? `Dá sim! Você pode personalizar seu ${subject} e pedir sem ${term}.`
+    : question.polarity === "sem" ? `Dá sim! ${cap(subject)} pode sair sem ${term}. É só combinar na observação do item.`
     : question.polarity === "adicionar" ? `Dá sim! Você pode personalizar seu ${subject} e adicionar ${term}.`
     : extraOnly ? `${cap(term)} não aparece entre os ingredientes confirmados d${/^a\b/.test(subject) ? "a" : "o"} ${subject}, mas dá para adicionar como adicional.`
     : `Sim, ${subject} leva ${term}.`;
