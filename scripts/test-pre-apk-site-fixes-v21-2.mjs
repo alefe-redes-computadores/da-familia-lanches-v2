@@ -33,14 +33,14 @@ ok(
 
 ok(
   checkout.includes("setScheduledFor((current) =>") && checkout.includes("!slot.disabled") &&
-  checkout.includes("scheduleGroups") &&
-  checkout.includes("styles.scheduleSlots"),
+  checkout.includes("<SchedulePicker") &&
+  read("src/components/ui/checkout/SchedulePicker.tsx").includes("styles.slots"),
   "horários não possuem seleção segura/visual",
 );
 
 ok(
   checkoutCss.includes("V21.2 — SCHEDULING EXPERIENCE") &&
-  checkoutCss.includes('.scheduleSlots button[data-active="true"]'),
+  read("src/components/ui/checkout/SchedulePicker.module.css").includes('.slots button[aria-pressed="true"]'),
   "agenda visual não foi estilizada",
 );
 

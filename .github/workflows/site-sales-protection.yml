@@ -301,6 +301,8 @@ jobs:
         run: node scripts/test-admin-cancelamento-efeitos.cjs
       - name: Admin — variação dos relatórios só com dias encerrados e sem causa presumida
         run: node scripts/test-admin-relatorio-variacao.cjs
+      - name: Site — agendamento por dia e subtotal separado do total
+        run: node scripts/test-site-agendamento-por-dia.cjs
       - name: Admin — fechamento do turno confere só o que já existe
         run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)

@@ -62,6 +62,7 @@ type PaymentMethod = CheckoutPaymentMethod;
 type DeliveryMode = "delivery" | "pickup";
 
 import { getDefaultDeliveryFee, SAFE_DEFAULT_DELIVERY_FEE, type DeliveryRate } from "@/lib/deliveryRates";
+import { SchedulePicker } from "@/components/ui/checkout/SchedulePicker";
 import { getOrderScheduleSlots, scheduleHumanLabel, type OrderScheduleSlot } from "@/lib/orderScheduling";
 import { DflNotice } from "@/components/ui/DflNotice";
 
@@ -249,36 +250,6 @@ function CheckoutScoped() {
   const safeDiscount = Math.min(Math.max(0, discount), subtotal);
   const linkedMessage = linked.code ? linked.loading ? "Consultando seu benefício…" : linked.error ? "Não foi possível validar o benefício. Confira a conexão ou remova-o para continuar." : !currentUser ? "Entre com sua conta para aproveitar o benefício recebido." : !linked.reward ? "Benefício não disponível nesta conta. Confira se entrou com a conta correta." : linkedDiscount > 0 ? `${money(linkedDiscount)} de benefício aplicado automaticamente.` : `Este benefício exige pedido mínimo de ${money(linked.reward.minOrder)}.` : "";
   const total = Math.max(0, subtotal + finalFee - safeDiscount);
-
-  const scheduleGroups = useMemo(() => {
-    const groups = new Map<
-      string,
-      {
-        date: string;
-        label: string;
-        slots: OrderScheduleSlot[];
-      }
-    >();
-
-    for (const slot of scheduleSlots) {
-      const current = groups.get(slot.date);
-      const label =
-        slot.label.split(" · ")[0] ||
-        slot.date;
-
-      if (current) {
-        current.slots.push(slot);
-      } else {
-        groups.set(slot.date, {
-          date: slot.date,
-          label,
-          slots: [slot],
-        });
-      }
-    }
-
-    return [...groups.values()];
-  }, [scheduleSlots]);
 
   const phoneDigits = phoneDigitsBR(userPhone);
   // R27: a tabela de frete já está em cache; recompute sugestões apenas se o bairro ou a tabela mudar.
@@ -1478,7 +1449,7 @@ function CheckoutScoped() {
             {!maintenance&&(shopClosed || wantsSchedule) && (
               <section ref={scheduleSectionRef} className={styles.scheduleCard}>
                 <div>
-                  <span>{shopClosed ? "Loja fechada agora" : "Agendamento opcional"}</span>
+                  <span><Clock size={14} aria-hidden="true" /> {shopClosed ? "Loja fechada agora" : "Agendamento opcional"}</span>
                   <strong>{scheduledFor ? "Seu horário agendado" : "Escolha quando quer receber"}</strong>
                   <small>
                     {scheduledFor ? "Você pode alterar o horário antes de confirmar o pedido." : "Escolha um horário disponível para agendar."}
@@ -1496,65 +1467,8 @@ function CheckoutScoped() {
                   </button>
                 ) : scheduleLoading ? (
                   <p>Carregando horários…</p>
-                ) : scheduleGroups.length ? (
-                  <div className={styles.scheduleDays}>
-                    {scheduleGroups.map((group) => (
-                      <div
-                        className={styles.scheduleDay}
-                        key={group.date}
-                      >
-                        <div
-                          className={styles.scheduleDayHead}
-                        >
-                          <strong>{group.label}</strong>
-                          <span>
-                            {
-                              group.slots.filter(
-                                (slot) =>
-                                  !slot.disabled,
-                              ).length
-                            }{" "}
-                            horários
-                          </span>
-                        </div>
-
-                        <div
-                          className={styles.scheduleSlots}
-                        >
-                          {group.slots.map((slot) => {
-                            const availability =
-                              slot.label
-                                .split(" · ")
-                                .slice(2)
-                                .join(" · ");
-
-                            return (
-                              <button
-                                type="button"
-                                key={slot.value}
-                                disabled={slot.disabled}
-                                data-active={
-                                  scheduledFor ===
-                                  slot.value
-                                }
-                                onClick={() => { setScheduledFor(slot.value); setScheduleExpanded(false); }}
-                              >
-                                <strong>
-                                  {slot.time}
-                                </strong>
-                                <span>
-                                  {availability ||
-                                    (slot.disabled
-                                      ? "Lotado"
-                                      : "Disponível")}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                ) : scheduleSlots.length ? (
+                  <SchedulePicker slots={scheduleSlots} value={scheduledFor} onSelect={(value) => { setScheduledFor(value); setScheduleExpanded(false); }} />
                 ) : (
                   <p>
                     {scheduleError ||
@@ -1575,7 +1489,7 @@ function CheckoutScoped() {
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <DflFooterBar
               note={!readiness.ready&&readiness.next&&Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor)?<>{readiness.next.hint} <DflLinkButton onClick={focusNextCheckoutField}>Ir ao campo</DflLinkButton></>:undefined}
-              summary={<>{!isPickup&&<span>Taxa de entrega {freightConfirmed?money(finalFee):"a confirmar"}</span>}<b>{money(subtotal+(isPickup||!freightConfirmed?0:finalFee))}</b></>}>
+              summary={<><span>{!freightConfirmed?"Subtotal · entrega a calcular":isPickup?"Total":`Total com entrega ${finalFee===0?"grátis":money(finalFee)}`}</span><b>{money(freightConfirmed?total:subtotal-safeDiscount)}</b></>}>
               <DflButton variant="primary" surface="light" className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</DflButton>
             </DflFooterBar>
           </div>
@@ -1644,7 +1558,7 @@ function CheckoutScoped() {
 
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><DflLinkButton onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</DflLinkButton></div>
-            <DflFooterBar note={selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."} summary={<><span>Total do pedido · {CHECKOUT_PAYMENT_LABELS[method]}</span><b>{money(total)}</b></>}>
+            <DflFooterBar note={selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."} summary={<><span>{freightConfirmed?`Total do pedido · ${CHECKOUT_PAYMENT_LABELS[method]}`:"Subtotal · entrega a confirmar"}</span><b>{money(freightConfirmed?total:subtotal-safeDiscount)}</b></>}>
               <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(receiveWhatsappUpdates)} disabled={loading || !isOnline} aria-busy={loading}>
                 {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <span>Confirmar pedido</span>}
               </DflButton>
