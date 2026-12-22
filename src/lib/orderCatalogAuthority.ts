@@ -45,4 +45,3 @@ export function stripUndefinedOrderFields(value: unknown): unknown {
   }
   return value;
 }
-
