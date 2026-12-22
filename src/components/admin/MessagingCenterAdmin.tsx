@@ -244,7 +244,7 @@ export function MessagingCenterAdmin() {
     <details className={styles.advanced}>
       <summary><span><Link2 size={17}/>Verificar integrações</span><span>Site, fila e Entregas <ChevronDown size={16}/></span></summary>
       <div className={styles.advancedBody}>
-        <p>Teste somente leitura das pontes. Não há envio ao clicar em diagnosticar.</p>
+        <p>Confere as ligações sem enviar nenhuma mensagem.</p>
         <div className={styles.advancedControls}>
           <button type="button" disabled={bridgeBusy} onClick={() => void inspectBridges()}><ShieldCheck size={16} aria-hidden="true"/>{bridgeBusy ? 'Analisando…' : 'Diagnosticar pontes'}</button>
           <span>Mensageria manual: {data?.manualBridgeEnabled ? 'habilitada pelo servidor' : 'desativada'}.</span>
@@ -252,7 +252,7 @@ export function MessagingCenterAdmin() {
         {bridgeError && <DflNotice tone="error" surface="dark">{bridgeError}</DflNotice>}
         {bridge && <div className={styles.notice} role="status" aria-live="polite">
           <ShieldCheck size={17} aria-hidden="true" />
-          <p><strong>Diagnóstico das pontes · somente leitura</strong>
+          <p><strong>Conferir ligações · não envia nada</strong>
             <span style={{display:'block',marginTop:6}}>Site → fila: {bridge.gates.ingestConfigured ? 'configurada' : 'pendente'} · processador: {bridge.gates.workerConfigured ? 'configurado' : 'pendente'} · Site → Entregas: {bridge.gates.siteToEntregasRelayEnabled ? 'habilitado' : 'OFF'} · avisos manuais: {bridge.gates.manualInboundEnabled ? 'habilitados' : 'OFF'}.</span>
             <span style={{display:'block',marginTop:6}}>Últimas {bridge.sample} intenções: Site {Object.values(bridge.summary.site).reduce((a,b)=>a+b,0)}, Entregas {Object.values(bridge.summary.entregas).reduce((a,b)=>a+b,0)}. Último evento logístico: {niceDate(bridge.latest.entregas)}.</span>
             <small style={{display:'block',marginTop:6}}>Amostra limitada a {bridge.sampleLimit} registros; não confirma entrega no WhatsApp nem estado do provedor.</small>

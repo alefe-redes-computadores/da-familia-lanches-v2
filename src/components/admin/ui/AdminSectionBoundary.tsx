@@ -26,7 +26,7 @@ export class AdminSectionBoundary extends Component<Props, State> {
       <section className={styles.fallback} role="alert" aria-label="Recuperação do painel administrativo">
         <span className={styles.eyebrow}>SEÇÃO TEMPORARIAMENTE INDISPONÍVEL</span>
         <strong>Não foi possível abrir {this.props.section}.</strong>
-        <p>Seus pedidos continuam disponíveis. Uma versão antiga do aplicativo pode estar em cache.</p>
+        <p>Seus pedidos continuam disponíveis. Este aparelho pode estar com uma versão antiga do painel.</p>
         <div className={styles.actions}>
           <button type="button" onClick={() => { this.setState({ error: null }); this.props.onBack(); }}>Voltar à Cozinha</button>
           <button type="button" onClick={() => this.setState({ error: null })}>Tentar novamente</button>

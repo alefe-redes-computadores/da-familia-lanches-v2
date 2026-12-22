@@ -106,7 +106,7 @@ export function CouponsAdmin() {
         show({
           tone: "success",
           title: "Cupons atualizados",
-          message: "A lista foi recarregada sob demanda.",
+          message: "A lista foi atualizada.",
           key: "coupons-load",
         });
       }

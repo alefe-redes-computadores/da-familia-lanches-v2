@@ -184,7 +184,7 @@ export function VisualCampaignsAdmin(){
          <button type="button" aria-label={`Descer ${label} na vitrine`} title="Descer" disabled={index===selected.offerProductIds.length-1} onClick={()=>{const ids=[...selected.offerProductIds];[ids[index+1],ids[index]]=[ids[index],ids[index+1]];patch({offerProductIds:ids})}}>↓</button>
        </div>})}
      </div>}
-     {catalogSource!=="hybrid"?<p className={styles.notice}>Cardápio confirmado ainda não carregado. A seleção por ID está indisponível até sincronizar.</p>:<div className={styles.offerSelections} role="group" aria-label="Participantes da vitrine promocional">
+     {catalogSource!=="hybrid"?<p className={styles.notice}>Cardápio confirmado ainda não carregado. A escolha de produtos abre quando o cardápio carregar.</p>:<div className={styles.offerSelections} role="group" aria-label="Participantes da vitrine promocional">
        {catalogOffers.map(product=><label key={product.id}><input type="checkbox" disabled={!selected.offerProductIds.includes(product.id)&&selected.offerProductIds.length>=12} checked={selected.offerProductIds.includes(product.id)} onChange={e=>patch({offerProductIds:e.target.checked?[...selected.offerProductIds,product.id]:selected.offerProductIds.filter(id=>id!==product.id)})}/><span><strong>{product.name}</strong><small>{product.id} · R$ {product.price.toFixed(2).replace(".",",")}</small></span></label>)}
      </div>}
      <small className={styles.scopeDisclaimer}>Ao desativar a campanha, os itens voltam automaticamente para as seções normais do catálogo. A busca nunca é filtrada.</small>

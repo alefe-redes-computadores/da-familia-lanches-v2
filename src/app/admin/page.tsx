@@ -994,7 +994,7 @@ function AdminPageContent() {
             <AdminSectionBoundary
                 section={"Experiência dos clientes"} onBack={() => setTab("cozinha")}><CustomerExperienceAdmin /></AdminSectionBoundary>
             <details className={styles.supportOnly}><summary>Diagnóstico para suporte</summary><AdminSectionBoundary
-                section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary></details>
+                section={"Uso do banco de dados"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary></details>
           </AdminSectionBoundary></section>
         ) : tab === "relatorios" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Desempenho</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>

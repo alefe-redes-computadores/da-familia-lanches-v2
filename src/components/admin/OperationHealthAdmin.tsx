@@ -145,7 +145,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
       <div className={styles.headCopy}>
         <span>SAÚDE DA OPERAÇÃO</span>
         <strong>{attention.length?`${attention.length} pedido${attention.length===1?"":"s"} precisa${attention.length===1?"":"m"} de atenção`:"Fila operacional sem alertas locais"}</strong>
-        <small>A fila usa dados já carregados. A integração só é consultada quando você pedir.</small>
+        <small>Os pedidos já estão na tela. A ligação com o Entregas só é conferida quando você pede.</small>
       </div>
       <b className={styles.activeCount}>{active.length}</b>
     </header>
@@ -174,7 +174,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     <details className={styles.fold} open={shiftReadiness.level!=="ok"}><summary>Abertura da loja e transporte<small>{shiftReadiness.snapshotFresh?"consulta recente":"consulta pendente"}</small></summary>
     <section className={styles.r41Shift} aria-label="Conferência de abertura e transporte" data-level={shiftReadiness.level}>
       <div className={styles.r41ShiftHead}>
-        <div><span>ABERTURA DA LOJA</span><strong>{shiftReadiness.headline}</strong><small>Leitura dos pedidos carregados, consulta sob demanda e confirmação humana do Entregas.</small></div>
+        <div><span>ABERTURA DA LOJA</span><strong>{shiftReadiness.headline}</strong><small>Pedidos na tela, verificação quando você pede e a sua conferência no Entregas.</small></div>
         <b>{shiftReadiness.snapshotFresh?"Consulta recente":"Consulta pendente"}</b>
       </div>
       <div className={styles.r41ShiftChecks}>{shiftReadiness.signals.map(signal=><article key={signal.id} data-level={signal.level}>
@@ -193,7 +193,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
       </div>
       <div className={styles.r41ShiftActions}><button type="button" onClick={()=>void checkIntegration()} disabled={checking}>{checking?"Consultando…":"Verificar de novo"}</button><button type="button" onClick={()=>void copyShiftReport()}>Copiar diagnóstico</button></div>
       {copyStatus&&<small className={styles.r41CopyFeedback} role="status">{copyStatus}</small>}
-      <small className={styles.r41ShiftFootnote}>Sem leitura contínua e sem criar pedidos. Fila sem pendências não significa entrega confirmada.</small>
+      <small className={styles.r41ShiftFootnote}>Nada é criado. Fila sem pendências não prova que o pedido chegou ao Entregas.</small>
     </section>
     </details>
     <div className={styles.integration}>

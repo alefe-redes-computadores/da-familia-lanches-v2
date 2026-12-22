@@ -307,6 +307,8 @@ jobs:
         run: node scripts/test-admin-adicional-preco-parecido.cjs
       - name: Site — garantias dos testes antigos seguem valendo
         run: node scripts/test-site-garantias-historicas.cjs
+      - name: Admin — telas sem expressões técnicas
+        run: node scripts/test-admin-linguagem-sem-jargao.cjs
       - name: Admin — fechamento do turno confere só o que já existe
         run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)

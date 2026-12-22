@@ -39,7 +39,7 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"cupons", name:"Cupons e promoções", hint:"Campanhas e descontos", group:"Ferramentas", terms:"cupom promoção oferta campanhas", target:"cupons" },
   { id:"fidelidade", name:"Fidelidade", hint:"Recompensas dos clientes", group:"Ferramentas", terms:"pontos vantagens recompensas", target:"fidelidade" },
   { id:"mensageria", name:"Central de mensageria", hint:"Fila, histórico e falhas (somente leitura)", group:"Ferramentas", terms:"whatsapp mensagens envio cliente status notificações erro", target:"mensageria" },
-  { id:"gestao", name:"Saúde da operação", hint:"Diagnóstico, leituras e integrações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
+  { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
   { id:"notifications", name:"Notificações", hint:"Permissões e status do push", group:"Ferramentas", terms:"avisos alerta celular som vibração", action:"notifications" },
 ];

@@ -51,8 +51,8 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
     {m.failureCode&&<small>Motivo registrado: {m.failureCode}</small>}
     {m.providerAccepted&&<small>Provedor retornou identificador de aceite (não é confirmação de recebimento).</small>}
     <small>Entrega ao destinatário: não comprovada nesta auditoria.</small>
-   </div>)}</div>:<p className={styles.empty}>Nenhuma entrada encontrada nesta fila para o filtro escolhido. Confira a criação do evento e as supressões no Firestore/Entregas.</p>}
-   <p className={styles.foot}>Somente leitura · Nenhum telefone, conteúdo, token ou endereço exibido. “Enviado” significa API aceita; não comprova recebimento ou leitura.</p>
+   </div>)}</div>:<p className={styles.empty}>Nenhuma entrada encontrada nesta fila para o filtro escolhido. Confira se o pedido chegou ao Entregas e se o cliente aceitou receber avisos.</p>}
+   <p className={styles.foot}>Nenhum telefone, texto ou endereço aparece aqui. “Enviado” quer dizer que o serviço de envio aceitou; não prova que o cliente recebeu.</p>
   </div>}
   <small className={styles.footer}>Esta auditoria nunca executa ingest, worker, replay ou WhatsApp.</small>
  </section>;
