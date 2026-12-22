@@ -247,12 +247,16 @@ export function baoRelationQuery(question: BaoIngredientQuestion) {
 export function baoSubjectProducts<T extends { name: string }>(products: readonly T[], subject: string): T[] {
   const needle = ` ${plain(subject).replace(/[^a-z0-9]+/g, " ").trim()} `;
   if (needle.trim() === "") return [];
-  return products.filter((product) => ` ${plain(product.name).replace(/[^a-z0-9]+/g, " ").trim()} `.includes(needle));
+  const flat = (name: string) => ` ${plain(name).replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const found = products.filter((product) => flat(product.name).includes(needle));
+  // Nome exato ganha: "Trem" é o lanche Trem, não todo combo que o cita.
+  const exact = found.filter((product) => flat(product.name) === needle);
+  return exact.length ? exact : found;
 }
 export type BaoIngredientAnswer = {
   /** Frase natural do Bão; sem título técnico. */
   text: string;
-  rows: { id: string; name: string; label: string; action: string; kind: "view" | "personalize" }[];
+  rows: { id: string; name: string; /** Só quando traz informação nova (ex.: preço do adicional). */ detail?: string; action: string; kind: "view" | "personalize" }[];
   /** Quando só há um item possível, atalho para ver os ingredientes dele. */
   openId?: string;
   /** Aviso de alergia: o chamador mostra uma única vez na conversa. */
@@ -265,7 +269,7 @@ const moneyBR = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style
 /** Resposta natural e honesta: só afirma o que o cardápio confirma; falta de dado nunca vira "não tem". */
 export function baoIngredientAnswer(
   question: BaoIngredientQuestion, hits: readonly RelationHitLike[],
-  env: { ready: boolean; subjectMatches: number; subjectName?: string; nameOf: (id: string) => string | undefined; singleId?: string },
+  env: { ready: boolean; subjectMatches: number; subjectName?: string; subjectIngredients?: readonly string[]; nameOf: (id: string) => string | undefined; singleId?: string },
 ): BaoIngredientAnswer {
   const term = question.term;
   const subject = env.subjectMatches === 1 && env.subjectName ? env.subjectName : question.subject;
@@ -276,22 +280,37 @@ export function baoIngredientAnswer(
   const extraOnly = question.polarity !== "sem" && question.scope === "produto" && !included.length && extras.length > 0;
   const wanted = question.polarity === "sem" ? hits.filter((hit) => hit.match === "removable")
     : question.polarity === "adicionar" ? [...included, ...extras] : question.scope === "lista" ? included : [...included, ...(extraOnly ? extras : [])];
-  const rows = wanted.slice(0, 5).flatMap((hit) => {
+  const rows = wanted.slice(0, 12).flatMap((hit) => {
     const name = env.nameOf(hit.id); if (!name) return [];
-    const label = hit.match === "removable" ? `Pode pedir sem ${term}` : hit.match === "configurable" ? `${cap(term)} como adicional${hit.priceCents !== undefined ? ` (+ ${moneyBR(hit.priceCents)})` : ""}` : `${cap(term)} incluído`;
+    const detail = hit.match === "configurable" ? `${cap(term)} extra${hit.priceCents !== undefined ? `\u00a0+\u00a0${moneyBR(hit.priceCents)}` : ""}` : undefined;
     const personalize = hit.match === "removable" || hit.match === "configurable";
-    return [{ id: hit.id, name, label, action: personalize ? "Personalizar" : "Ver lanche", kind: personalize ? "personalize" as const : "view" as const }];
+    return [{ id: hit.id, name, detail, action: personalize ? "Personalizar" : "Ver lanche", kind: personalize ? "personalize" as const : "view" as const }];
   });
   if (!rows.length) {
     const openId = question.scope === "produto" && env.subjectMatches === 1 ? env.singleId : undefined;
+    const known = (env.subjectIngredients ?? []).filter(Boolean).slice(0, 12);
+    // Em vez de só "não sei", mostra o que o cardápio informa do item: a pessoa vê a lista e decide.
+    if (question.polarity === "com" && openId && known.length) return { rows: [], allergyNote: true,
+      text: `${cap(subject)} leva: ${known.join(", ")}. ${cap(term)} não aparece nessa lista, mas ela pode não estar completa. Na dúvida, confira com nossa equipe.` };
     if (question.scope === "lista") return { rows: [], text: `Não encontrei item com ${term} confirmado no cardápio. Alguns itens não trazem a lista completa de ingredientes, então vale conferir com a equipe.` };
     const doubt = question.polarity === "sem" ? `se dá para tirar ${term} d${/^(?:a|e)\b/.test(subject) ? "a" : "o"} ${subject}` : question.polarity === "adicionar" ? `se dá para adicionar ${term} ao ${subject}` : `se ${/^(?:o|a)\b/.test(subject) ? "" : "o "}${subject} leva ${term}`;
     return { rows: [], openId, allergyNote: true, text: `Não consegui confirmar ${doubt}. ${openId ? "Posso te mostrar os ingredientes disponíveis ou você pode conferir com nossa equipe." : "Você pode conferir os ingredientes no item ou com nossa equipe."}` };
   }
-  const lead = question.scope === "lista" ? (rows.length === 1 ? `Encontrei esta opção com ${term} confirmado no cardápio:` : `Encontrei estas ${rows.length} opções com ${term} confirmado no cardápio:`)
+  const asList = question.scope === "lista" || env.subjectMatches > 1;
+  const lead = asList ? (rows.length === 1 ? `Encontrei esta opção que leva ${term} no cardápio:` : `Encontrei estas ${rows.length} opções que levam ${term} no cardápio:`)
     : question.polarity === "sem" ? `Dá sim! Você pode personalizar seu ${subject} e pedir sem ${term}.`
     : question.polarity === "adicionar" ? `Dá sim! Você pode personalizar seu ${subject} e adicionar ${term}.`
     : extraOnly ? `${cap(term)} não aparece entre os ingredientes confirmados d${/^a\b/.test(subject) ? "a" : "o"} ${subject}, mas dá para adicionar como adicional.`
     : `Sim, ${subject} leva ${term}.`;
   return { text: lead, rows, allergyNote: question.polarity === "sem" };
+}
+
+/** Ingredientes que o cardápio informa do item: lista estruturada; na falta dela, a descrição (primeira frase). Nunca inventa. */
+export function baoIngredientList(product: { detailsItems?: readonly string[]; description?: string }): string[] {
+  const clean = (value: string) => value.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "");
+  const structured = (product.detailsItems ?? []).map(clean).filter(Boolean);
+  if (structured.length) return structured.map((item, index) => (index === 0 ? item : item.charAt(0).toLowerCase() + item.slice(1)));
+  const sentence = clean(String(product.description ?? "").split(/\.\s/)[0]);
+  if (!/,| e /.test(sentence)) return [];
+  return sentence.split(/\s*,\s*|\s+e\s+/).map(clean).filter(Boolean).map((item, index) => (index === 0 ? item.charAt(0).toUpperCase() + item.slice(1) : item));
 }

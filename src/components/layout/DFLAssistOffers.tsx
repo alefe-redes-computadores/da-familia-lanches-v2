@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { BookOpen, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
@@ -24,7 +24,7 @@ import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
-  mergeBaoTurnWithKind, parseBaoIngredientQuestion, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
+  mergeBaoTurnWithKind, parseBaoIngredientQuestion, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
 } from "@/lib/baoConversation";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
@@ -72,6 +72,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const [draft, setDraft] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [expandedAnswers, setExpandedAnswers] = useState<Set<number>>(() => new Set());
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   useEffect(() => { let alive = true; void getCommercialSettings().then((value) => { if (alive) setCommercial(value); }).catch(() => {}); return () => { alive = false; }; }, []);
@@ -132,9 +133,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       turn = { ...base, kind: "order", order: orderQuestion };
     } else if (question) {
       const subjectProducts = question.scope === "produto" ? baoSubjectProducts(products, question.subject) : [];
-      const hits = relationIndex.length ? searchCatalogRelations(relationIndex, baoRelationQuery(question)) : [];
+      const found = relationIndex.length ? searchCatalogRelations(relationIndex, baoRelationQuery(question)) : [];
+      // Pergunta sobre um item responde só sobre esse item (a busca por nome também alcança combos que o citam).
+      const hits = question.scope === "produto" && subjectProducts.length ? found.filter((hit) => subjectProducts.some((product) => product.id === hit.id)) : found;
       const ingredient = baoIngredientAnswer(question, hits, { ready: catalogReady && relationIndex.length > 0, nameOf: (id) => productLookup.get(id)?.name, singleId: subjectProducts.length === 1 ? subjectProducts[0].id : undefined,
-        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name });
+        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name, subjectIngredients: subjectProducts.length === 1 ? baoIngredientList(subjectProducts[0]) : [] });
       turn = { ...base, kind: "ingredient", ingredient };
     } else if (help) turn = { ...base, kind: "help", help, note: guestOrderNote };
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
@@ -147,7 +150,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     }
     setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);
   };
-  const restart = () => { setTurns([]); setDraft(""); setShowAll(false); setHelpOpen(false); inputRef.current?.focus(); };
+  const restart = () => { setTurns([]); setExpandedAnswers(new Set()); setDraft(""); setShowAll(false); setHelpOpen(false); inputRef.current?.focus(); };
 
   const productCard = (product: Product, voice = "") => {
     const discount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price ? product.oldPrice - product.price : 0;
@@ -177,14 +180,15 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
 
   const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = turn.ingredient!; return <div className={styles.say} role="status">
     <p className={styles.lead}>{answer.text}</p>
-    {answer.rows.filter((row) => row.kind === "personalize").map((row) => { const product = productLookup.get(row.id); return product ? <div className={styles.pick} data-photo="true" key={row.id}>
-      <div className={styles.pickImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
-      <div className={styles.pickCopy}><strong>{product.name}</strong><small className={styles.okline}><CheckCircle2 size={15} aria-hidden="true" />Personalização disponível</small><small>{row.label}</small></div>
-      <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />{product.bundleItems?.length ? "Personalizar combo" : "Personalizar lanche"}<ChevronRight size={16} aria-hidden="true" /></button>
-    </div> : null; })}
-    {answer.rows.some((row) => row.kind === "view") && <ul className={styles.ingredientList}>{answer.rows.filter((row) => row.kind === "view").map((row) => <li key={row.id}>
-      <span><strong>{row.name}</strong><small>{row.label}</small></span>
-      <button type="button" className={styles.chip} aria-label={`Abrir detalhes de ${row.name}`} onClick={() => { const product = productLookup.get(row.id); if (product) onOpenProduct(product); }}>{productLookup.get(row.id)?.bundleItems?.length ? "Ver combo" : row.action}</button></li>)}</ul>}
+    {(expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
+      return <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={row.id}>
+        <div className={styles.pickImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
+        <div className={styles.pickCopy}><strong>{product.name}</strong><b>{currency(product.price)}</b>{row.detail && <small>{row.detail}</small>}</div>
+        {row.kind === "personalize"
+          ? <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</button>
+          : <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
+      </div>; })}
+    {answer.rows.length > 3 && !expandedAnswers.has(turn.id) && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setExpandedAnswers((current) => new Set(current).add(turn.id))}>Ver mais {answer.rows.length - 3} {answer.rows.length - 3 === 1 ? "opção" : "opções"}</button>}
     {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) onOpenProduct(product); }}>Ver ingredientes</button></div>}
     {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
   </div>; };

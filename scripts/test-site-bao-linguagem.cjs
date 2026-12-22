@@ -18,7 +18,7 @@ const conv=fs.readFileSync('src/lib/baoConversation.ts','utf8'),ui=fs.readFileSy
 assert(/BAO_ALLERGY_NOTE = "Em caso de alergia, confirme com a equipe\./.test(conv));
 assert(/firstNoteIndex/.test(ui)&&/index === firstNoteIndex/.test(ui),'aviso de alergia só na primeira resposta que o exige');
 // Ação certa para a intenção entendida: retirar/adicionar ingrediente leva a "Personalizar", não a um botão genérico.
-assert(/Personalizar combo/.test(ui)&&/Personalizar lanche/.test(ui)&&/Personalização disponível/.test(ui),'pergunta de retirada oferece Personalizar');
+assert(/Personalizar<\/button>/.test(ui)&&/aria-label=\{`Personalizar \$\{product\.name\}`\}/.test(ui)&&!/Personalização disponível/.test(ui),'cartão sem repetir o que a frase já diz; pergunta de retirada oferece Personalizar');
 // Tipografia e CSS do Bão: nada abaixo de 12 px, sem !important, sem sublinhado, ícones Lucide.
 const css=fs.readFileSync('src/components/layout/DFLAssist.module.css','utf8');
 for(const m of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g))assert(Number(m[1])>=12,'fonte abaixo de 12px no Bão: '+m[0]);

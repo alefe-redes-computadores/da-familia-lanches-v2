@@ -81,4 +81,7 @@
 a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .lead{margin:0;font-size:15px;line-height:1.55;color:var(--bao-text)}.fineprint{margin:0;font-size:12px;line-height:1.5;color:var(--bao-muted)}
 .ingredientList li{padding:10px 12px;border-radius:14px;background:var(--bao-surface-2)}.ingredientList li small{color:var(--bao-gold)}
-.pickIcon{display:grid;place-items:center;width:100%;height:100%;color:var(--bao-gold)}.okline{display:flex;align-items:center;gap:5px;color:var(--bao-ok,#7ad39a)}
+.pickIcon{display:grid;place-items:center;width:100%;height:100%;color:var(--bao-gold)}
+/* Linha compacta de produto (respostas sobre ingredientes): mesma linguagem do card, sem ocupar a conversa inteira */
+.pickRow{grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px}.pickRow .pickImage{width:56px;height:56px;grid-row:auto}.pickRow .pickCopy b{font-size:16px}.pickRow .pickBtn{justify-self:end;padding:6px 12px}
+@media(max-width:360px){.pickRow{grid-template-columns:48px minmax(0,1fr) auto;gap:4px 10px}.pickRow .pickImage{width:48px;height:48px}.pickRow .pickBtn{padding:6px 10px}}
