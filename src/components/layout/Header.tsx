@@ -1,4 +1,6 @@
 "use client";
+
+import { forgetOwnerDrafts } from "@/lib/productDraft";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
@@ -179,7 +181,7 @@ export function Header() {
                 <button type="button" onClick={() => { openModal("account"); setShowMenu(false); }}>Minha conta</button>
                 <button type="button" onClick={() => { openModal("orders"); setShowMenu(false); }}>Meus pedidos</button>
                 <button type="button" onClick={() => { openModal("rewards"); setShowMenu(false); }}>Meu progresso</button>
-                <button className={styles.logout} type="button" onClick={() => auth.signOut()}>Sair da conta</button>
+                <button className={styles.logout} type="button" onClick={() => { const owner = auth.currentUser?.uid; void auth.signOut().then(() => { if (owner) forgetOwnerDrafts(owner); }); }}>Sair da conta</button>
               </div>
             )}
           </div>

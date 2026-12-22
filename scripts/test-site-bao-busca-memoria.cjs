@@ -46,6 +46,25 @@ assert(JSON.parse(store.get("dfl:product-drafts:v2")).length<=12);
 const r=d.reconcileDraft({id:"a",addonIds:["x","saiu"],removed:["b","velho"],observation:"",quantity:2},p("a","A",10,"tradicionais",{removableIngredients:[{id:"b",label:"Bacon"}]}),new Set(["x"]),5);
 assert.deepEqual([r.draft.addonIds,r.draft.removed,r.dropped],[["x"],["b"],true]);
 
+// Memória: visitante só na aba; com conta dura dias, sem o recado; sair da conta apaga.
+const device=new Map();
+global.window.localStorage={getItem:k=>device.get(k)??null,setItem:(k,v)=>device.set(k,String(v)),removeItem:k=>device.delete(k)};
+store.clear();
+d.saveProductDraft("anon",{id:"a",...base},1000);
+assert.equal(device.size,0,"visitante não fica no aparelho");
+d.saveProductDraft("maria",{id:"a",...base,observation:"sem pressa"},1000);
+assert(!device.get("dfl:product-choices:v1").includes("sem pressa"),"recado não fica no aparelho");
+assert.equal(d.readProductDraft("maria","a",2000).observation,"sem pressa","na mesma aba volta inteiro");
+store.clear();
+assert.deepEqual(d.readProductDraft("maria","a",1000+d.DRAFT_TTL_MS+1).addonIds,["x"],"escolhas voltam no dia seguinte");
+assert.equal(d.readProductDraft("joao","a",2000),null);
+assert.equal(d.readProductDraft("maria","a",1000+d.SAVED_TTL_MS+1),null,"expira em 7 dias");
+d.saveProductDraft("maria",{id:"a",...base},Date.now());
+d.saveProductDraft("joao",{id:"a",...base},Date.now());
+d.forgetOwnerDrafts("maria");
+assert.equal(d.readProductDraft("maria","a"),null,"sair apaga");
+assert(d.readProductDraft("joao","a"),"a outra conta fica");
+
 const {shouldReconnectOrders:go,STALE_AFTER_HIDDEN_MS:stale}=loadTs("src/lib/adminOrdersReconnect.ts");
 const ok={failed:false,hiddenMs:0,sinceLastMs:1e9,visible:true,online:true};
 assert.equal(go(ok),false,"leitura boa não é reaberta à toa");
