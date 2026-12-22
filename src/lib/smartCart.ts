@@ -128,7 +128,7 @@ export function selectSmartCartSuggestions(
     result.push({
       kind: "upsell",
       product: target,
-      eyebrow: "PREÇO ESPECIAL COM SEU COMBO",
+      eyebrow: "Preço especial com seu combo",
       title: `+1 ${target.name} por ${source.upsellUnitPrice.toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL",
@@ -152,7 +152,7 @@ export function selectSmartCartSuggestions(
     result.push({
       kind: "combo",
       product: combos[0].product,
-      eyebrow: "PODE COMPENSAR MAIS",
+      eyebrow: "Pode compensar mais",
       title: combos[0].product.name,
       description: "Confira a composição: substituir itens equivalentes por este combo pode reduzir o subtotal.",
       saving: combos[0].match.saving,
@@ -174,7 +174,7 @@ export function selectSmartCartSuggestions(
       result.push({
         kind: "drink",
         product: drink,
-        eyebrow: "FALTOU A BEBIDA?",
+        eyebrow: "Faltou a bebida?",
         title: drink.name,
         description: "Seu pedido ainda não tem bebida. Esta opção combina com o carrinho.",
       });
@@ -229,7 +229,7 @@ export function selectSmartCartSuggestions(
       result.push({
         kind: "complement",
         product: extra,
-        eyebrow: "PARA COMPLETAR",
+        eyebrow: "Para completar",
         title: extra.name,
         description: cartFamilies.has(family)
           ? "Uma opção da casa que combina com o restante do pedido."
