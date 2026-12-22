@@ -13,7 +13,7 @@ Leituras públicas e somente leitura. Nada externo foi alterado. Medições de r
 - 15 produtos pausados apontam para `.png/.jpg` que não existem (hoje devolvem uma página no lugar da foto). Redirecionamento interno para o `.webp` equivalente; dados do cardápio intactos.
 
 ## Ajustes externos preparados (exigem autorização do dono)
-1. **Página inicial guardada 4 h no celular.** Com `Accept: text/html`, `/` sai da Cloudflare com `cache-control: max-age=14400` (a origem pede 0). Depois de publicar, clientes podem ver a versão antiga. Ajuste: regra de cache "respeitar a origem" para as páginas HTML.
+1. **Página inicial guardada 4 h no celular.** Com `Accept: text/html`, `/` sai da Cloudflare com `cache-control: max-age=14400` (a origem pede 0). Depois de publicar, clientes podem ver a versão antiga. O endereço com `www` faz o mesmo. Ajuste: regra de cache "respeitar a origem" para as páginas HTML.
 2. **Fotos antigas no CDN com 4 h** (`max-age=14400`). O nome carrega o conteúdo, então podem valer 1 ano: regra de cache só para `media.` + `/catalog/*`.
 3. **Tiered Cache** (gratuito) para reduzir buscas repetidas na origem.
 4. Arquivos `/_next/static/*` não são guardados na Cloudflare (`DYNAMIC`); a Vercel já os guarda. Ganho pequeno; medir do Brasil antes.
@@ -34,3 +34,5 @@ Não aplicar cache compartilhado a `/api/*`, `/admin`, `/acompanhar`: hoje corre
 | com chegada do cardápio em transição | 3824–3904 | 358–420 |
 
 O ganho de bloqueio está perto do ruído; não é uma solução do bloqueio residual (o maior trecho é o cálculo do horário da loja na abertura).
+
+O custo medido é a criação única do formatador de data com fuso (cerca de 45–97 ms com CPU 4x); os 31 dias seguintes somam poucos ms. Não foi trocado por cálculo caseiro, para não arriscar o aberto/fechado.

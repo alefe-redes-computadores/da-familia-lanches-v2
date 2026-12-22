@@ -14,8 +14,8 @@
 
 /* V27 — Smart Cart */
 .body{min-height:0}
-.smartSuggestions{display:grid;gap:9px}.smartHead{display:flex;flex-direction:column;gap:2px}
-.smartHead strong{font-size:12px}.smartHead span{font-size:12px;color:#777}.smartList{display:grid;gap:7px}
+.smartSuggestions{display:grid;gap:9px}
+.smartList{display:grid;gap:7px}
 .smartCard{width:100%;display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid #e8e2d8;border-radius:15px;background:#fff;padding:9px;text-align:left;color:#171717;cursor:pointer}
 .smartCard>img{width:54px;height:54px;border-radius:12px;object-fit:cover;background:#eee}.smartCopy{min-width:0;display:flex;flex-direction:column}
 .smartCopy small{font-size:12px;font-weight:950;letter-spacing:0;color:#9a7410}.smartCopy b{margin-top:2px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
@@ -25,7 +25,7 @@
 @media(max-width:560px){.body{min-height:auto;padding-bottom:0}.summary{margin-bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 @media(max-width:360px){.smartCard{grid-template-columns:48px minmax(0,1fr)}.smartCard>img{width:48px;height:48px}.smartPrice{grid-column:2;align-items:flex-start;flex-direction:row}}
 
-/* DFL-V30-CART */ .savings{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 10px;padding:10px 11px;border-radius:12px;background:#ecfdf3;color:#166534}.savings span{font-size:12px;font-weight:850}.savings strong{font-size:12px;color:#15803d}@media(max-width:520px){.summary{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
+.summary>.savings{margin:2px 0 0;font-size:12px;font-weight:850;color:#166534;font-variant-numeric:tabular-nums}
 
 /* V32 CART */
 .summary{border-radius:18px;background:#f7f4ef;border:1px solid #e7e0d6}.total{font-weight:950;letter-spacing:-.03em}.checkout{min-height:52px;border-radius:15px;box-shadow:0 9px 24px rgba(0,0,0,.16)}
@@ -181,7 +181,7 @@
   .itemActions{align-self:start;margin-top:0;gap:8px}
   .itemInfo>b{margin-top:4px!important}
   .smartSuggestions{gap:7px}
-  .smartHead{gap:2px}
+  
   .smartList{grid-template-columns:1fr;gap:6px}
   .smartCard{min-height:70px;grid-template-columns:49px minmax(0,1fr) auto;gap:8px}
   .smartCard>img{width:49px;height:49px}
@@ -218,9 +218,9 @@
 .itemInfo .comboInside span{padding:3px 8px;border-radius:999px;background:#f4ecd2;color:#4b3f1d;font-weight:700}
 
 /* ONE: convite de login discreto (claro, sem competir com o botão principal da sacola). */
-/* ONE: mesmo controle de quantidade do item (neutro, ação principal fica no botão amarelo). */
+/* ONE: quantidade neutra; o único amarelo da sacola é o botão de continuar. */
 .stepper{background:#f0eee9}
-.stepper button:last-child{background:#ffca28;color:#111}
+.stepper button{background:#fff;color:#171717}
 
 /* Convite para entrar com Google: discreto, sem caixa; vem depois das sugestões para não competir com o pedido. */
 .loginCard{order:3;display:grid;gap:4px;padding:4px 2px;color:#1f1b14}
