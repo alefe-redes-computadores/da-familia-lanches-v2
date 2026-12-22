@@ -18,7 +18,7 @@ ok(checkout.includes('disabled={loading || !isOnline}'),'cannot double-submit or
 ok(checkout.includes('setStep(1)')&&checkout.includes('Voltar e conferir dados'),'back navigation maintained');
 for(const marker of ['.r35NotificationChoice','.r35NotificationConfirm','.r35NotificationBack','.payTiles','.noticeBody'] /* Atualizado: classes de caixas antigas (Without/Actions) saíram; confirmação vive no DflFooterBar */)
   ok(css.includes(marker),'premium CSS present '+marker);
-ok(css.includes('min-height:52px')&&css.includes('safe-area-inset-bottom'),'mobile tap and safe-area');
+ok(fs.readFileSync('src/components/ui/form/DflForm.module.css','utf8').includes('min-height:52px')&&css.includes('safe-area-inset-bottom'),'mobile tap and safe-area');
 ok(css.includes('prefers-reduced-motion:reduce'),'motion accessibility');
 ok(api.includes('incoming.whatsappNotificationsConsent === true'),'server does not infer permission from phone');
 ok(api.includes('whatsappNotificationsConsentAt: incoming.whatsappNotificationsConsent === true ? occurredAt : null'),'consent timestamp captured only with yes');
