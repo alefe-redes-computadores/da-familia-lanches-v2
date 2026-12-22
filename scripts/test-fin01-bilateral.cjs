@@ -33,7 +33,7 @@ const producer=ent('lib/integration/atomicPixRecord.ts',{'./contracts':entContra
 const siteRelay=site('src/lib/integration/server/relay.ts',{'../contracts':siteContracts,'./config':{},'./outboxRepository':{},'./signature':siteSign,'./messagingProjection':{},'./messagingFastLane':{},'@/lib/analytics/server/projector':{}},'\nexport {sendEvent};');
 const entRelay=ent('lib/integration/server/reverseRelay.ts',{'./reverseConfig':{},'./reverseOutboxRepository':{}},'\nexport {sendOne};');
 let mirrorAttempts=0;
-const siteReceiver=site('src/lib/integration/server/pixConfirmation.ts',{'./admin':{adminDb:s.db},'../contracts':siteContracts,'../pixCustomerPolicy':policy,'./relay':{drainIntegrationOutboxEvent:async eventId=>{
+const siteReceiver=site('src/lib/integration/server/pixConfirmation.ts',{'./admin':{adminDb:s.db},'./receiptIntegrity':site('src/lib/integration/server/receiptIntegrity.ts'),'../contracts':siteContracts,'../pixCustomerPolicy':policy,'./relay':{drainIntegrationOutboxEvent:async eventId=>{
  mirrorAttempts++;
  const record=s.rows.get('integration_outbox/'+encodeURIComponent(eventId));
  assert(record,'persisted mirror required');
