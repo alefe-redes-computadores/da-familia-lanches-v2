@@ -1,4 +1,4 @@
-.box{display:grid;gap:10px;min-width:0;padding:10px;border:1px solid #363b43;border-radius:14px;background:#14181e}
+.box{display:grid;gap:10px;min-width:0;padding-top:10px;border-top:1px solid #303640}
 .open,.actions button,.stepper button{min-height:42px;border:1px solid #3b424b;border-radius:10px;background:#1c222b;color:#e7e9ec;font:inherit;font-weight:700;cursor:pointer}
 .open{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#ffd157}
 .heading,.line,.note{display:grid;gap:6px;min-width:0}.heading small,.line small,.note{color:#a9b2bc;font-size:12px}

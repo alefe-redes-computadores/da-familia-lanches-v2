@@ -313,5 +313,12 @@ jobs:
         run: node scripts/test-site-busca-combobox-a11y.cjs
       - name: Topo compacto - selo inteiro
         run: node scripts/test-site-topo-compacto-selo-inteiro.cjs
+      - name: Convergencia GPT - revisao comercial, recibos, relay, composicao e Bao (protecao permanente)
+        run: |
+          node scripts/test-one-admin-order-revision.cjs
+          node scripts/test-one-order-roundtrip.cjs
+          node scripts/test-one-relay-recovery.cjs
+          node scripts/test-one-receipt-composition.cjs
+          node scripts/test-one-bao-commercial-context.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
