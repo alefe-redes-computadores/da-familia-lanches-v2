@@ -535,7 +535,7 @@ export default function Home() {
           return (
             <section className={styles.section} key={category.id} id={category.id}>
               <div className={styles.sectionHeader}>
-                <div>{!intentSearch && <span className={styles.sectionKicker}>{category.id === "promocoes" ? "Ofertas do cardápio" : "Escolha o seu"}</span>}<h2>{category.label}</h2></div>
+                <div><h2>{category.label}</h2></div>
                 <span className={styles.count}>{categoryProducts.length} {categoryProducts.length===1?"item":"itens"}</span>
               </div>
               <div className={styles.grid}>

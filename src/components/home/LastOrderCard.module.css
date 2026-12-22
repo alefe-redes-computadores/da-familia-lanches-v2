@@ -54,7 +54,7 @@
   color:#a47600;
   font-size:12px;
   font-weight:950;
-  letter-spacing:.14em;
+  letter-spacing:0;
 }
 
 .title{
@@ -175,7 +175,7 @@
   overflow-wrap:anywhere;
   font-size:12px;
 }
-.eyebrow{font-size:12px;letter-spacing:.09em}
+.eyebrow{font-size:13px;letter-spacing:0}
 .actions button{min-height:44px;font-size:12px;line-height:1.2}
 .actions button:focus-visible{outline:3px solid #a97600;outline-offset:2px}
 .error{font-size:12px;line-height:1.45;overflow-wrap:anywhere}

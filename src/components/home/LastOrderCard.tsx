@@ -173,7 +173,7 @@ function LastOrderScoped() {
 
       <div className={styles.body}>
         <span className={styles.eyebrow}>
-          BATEU VONTADE DE NOVO?
+          Bateu vontade de novo?
         </span>
 
         <strong className={styles.title}>

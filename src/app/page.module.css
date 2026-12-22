@@ -18,7 +18,7 @@
 .content{max-width:1120px;margin:0 auto;padding:22px 16px}
 .closedNotice{display:flex;flex-direction:column;gap:3px;margin-bottom:24px;padding:14px 16px;border-radius:15px;background:#fff4d3;border:1px solid #f2d98a;color:#5f4a00;font-size:12px}
 .section{margin-bottom:36px;scroll-margin-top:145px}.sectionHeader{display:flex;align-items:end;justify-content:space-between;margin-bottom:14px}
-.sectionKicker{display:block;margin-bottom:2px;font-size:12px;font-weight:900;letter-spacing:.16em;color:#9a7410}.sectionHeader h2{margin:0;font-size:23px;letter-spacing:-.035em}
+.sectionHeader h2{margin:0;font-size:23px;letter-spacing:-.035em}
 .count{font-size:12px;font-weight:800;color:#777;background:#ebe8e2;padding:6px 9px;border-radius:999px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .card{min-width:0;overflow:hidden;background:#fff;border:1px solid rgba(0,0,0,.055);border-radius:18px;box-shadow:0 5px 20px rgba(28,24,18,.055);cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
@@ -53,7 +53,6 @@
   .section{margin-bottom:30px;scroll-margin-top:132px}
   .sectionHeader{align-items:center;margin-bottom:11px}
   .sectionHeader h2{font-size:20px}
-  .sectionKicker{font-size:12px}
   .count{font-size:12px;padding:5px 7px}
   .grid{grid-template-columns:1fr;gap:9px}
   .card{display:grid;grid-template-columns:118px minmax(0,1fr);min-height:118px;border-radius:16px}
@@ -446,7 +445,6 @@
 @media(max-width:760px){.section{scroll-margin-top:calc(132px + var(--dfl-safe-top))}}
 
 /* CX14-AA: contraste >=4.5:1 na home (kicker 3,88; contador 3,66; descricao 4,48 antes). */
-.sectionKicker.sectionKicker{color:var(--dfl-gold-on-light,#7a5800)}
 .count.count{color:var(--dfl-muted-on-light,#5f5a52)}
 .cardDescription.cardDescription{color:var(--dfl-muted-on-light,#5f5a52)}
 
