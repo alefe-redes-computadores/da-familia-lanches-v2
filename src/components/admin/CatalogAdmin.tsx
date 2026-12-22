@@ -1,7 +1,7 @@
 "use client";
 
 import { DflNotice } from "@/components/ui/DflNotice";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { catalogProductMatchesSearch } from "@/lib/catalogAdminSearch";
 import { auditCatalogBundles } from "@/lib/catalogIntegrityAudit"; // DFL-R90-COMBO-AUDIT
 import { auditCommercialCatalog, countValidPromotions } from "@/lib/catalogCommercialAudit"; // DFL-R91-GESTAO-COMERCIAL
@@ -19,6 +19,7 @@ import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { CATALOG_ADDONS_COLLECTION, CATALOG_PRODUCTS_COLLECTION } from "@/lib/catalog";
 import { CATALOG_CATEGORIES_COLLECTION, type CatalogCategory } from "@/lib/catalogCategories";
 import { addonPriceNeighbors } from "@/lib/addonNeighbors";
+import { pauseNoteLine, type PauseNote } from "@/lib/pauseNote";
 import styles from "./CatalogAdmin.module.css";
 import { AdminChoiceSelect as ChoicePicker } from "./ui/AdminChoiceSelect";
 import { ComboComponentsEditor } from "./ComboComponentsEditor";
@@ -44,6 +45,8 @@ import { haptic } from "@/lib/haptics";
 
 
 type ProductDraft = {
+  pauseReason?: string;
+  pauseReturn?: string;
   id: string;
   name: string;
   description: string;
@@ -173,6 +176,20 @@ export function CatalogAdmin() {
   const [comboLabId, setComboLabId] = useState<string | null>(null);
   const [productMode, setProductMode] = useState<"create" | "edit" | null>(null);
   const [addonDraft, setAddonDraft] = useState<AddonDraft | null>(null);
+  const [pauseNotes, setPauseNotes] = useState<Record<string, PauseNote>>({});
+  const pauseRequest = useCallback(async (init?: RequestInit) => {
+    const user = auth.currentUser;
+    if (!user) return null;
+    const response = await fetch("/api/admin/pause-notes", { ...init, headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" } });
+    return response.ok ? response.json() : null;
+  }, []);
+  useEffect(() => { void pauseRequest().then((data) => { if (data?.notes) setPauseNotes(data.notes); }).catch(() => {}); }, [pauseRequest]);
+  useEffect(() => {
+    const stale = products.find((product) => product.disponivel && pauseNotes[product.id]);
+    if (!stale) return;
+    setPauseNotes((all) => { const next = { ...all }; delete next[stale.id]; return next; });
+    void pauseRequest({ method: "PUT", body: JSON.stringify({ id: stale.id }) }).catch(() => {});
+  }, [products, pauseNotes, pauseRequest]);
   const [addonMode, setAddonMode] = useState<"create" | "edit" | null>(null);
   const [busy, setBusy] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
@@ -380,7 +397,8 @@ export function CatalogAdmin() {
     setAdvancedProduct(false);
     setShowAddonChoices(false);
     setProductStep("essencial");
-    const draft = draftFromProduct(product);
+    const note = pauseNotes[product.id];
+    const draft = { ...draftFromProduct(product), pauseReason: product.disponivel ? "" : note?.reason ?? "", pauseReturn: product.disponivel ? "" : note?.returnOn ?? "" };
     productBaseline.current = JSON.stringify(draft);
     setProductDraft(draft);
     setMessage("");
@@ -569,10 +587,17 @@ export function CatalogAdmin() {
       else payload.addonIds = productDraft.addonIds ?? null;
 
       await mutateCatalog({ action: "saveProduct", id, data: payload });
+      let noteFailed = false;
+      if (productMode === "edit" && !productDraft.disponivel) {
+        const note = { reason: productDraft.pauseReason ?? "", returnOn: productDraft.pauseReturn ?? "" };
+        const saved = await pauseRequest({ method: "PUT", body: JSON.stringify({ id, ...note }) }).catch(() => null);
+        if (saved?.ok) setPauseNotes((all) => { const next = { ...all }; if (saved.note) next[id] = saved.note; else delete next[id]; return next; });
+        else noteFailed = true;
+      }
       productBaseline.current = "";
       setProductDraft(null);
       setProductMode(null);
-      setMessage(productMode === "create" ? `Produto criado com ID ${id}.` : "Produto atualizado.");
+      setMessage(noteFailed ? "Produto salvo, mas o motivo da pausa não foi guardado." : productMode === "create" ? `Produto criado com ID ${id}.` : "Produto atualizado.");
     } catch (error) {
       console.error(error);
       setMessage(error instanceof Error ? error.message : "Não foi possível salvar o produto.");
@@ -828,6 +853,7 @@ export function CatalogAdmin() {
                   {Boolean(product.bundleItems?.length) && <span className={styles.ad04Inside}>{displayComposition(product, products).map((part) => `${part.quantity}× ${part.product?.name || part.label}${part.key.startsWith("name-") ? " (falta vincular)" : ""}`).join(" · ")}</span>}
                   <span className={styles.ad04Price}>{hasOld && <s aria-label="Preço anterior">{money(product.oldPrice as number)}</s>}<b>{money(product.price)}</b>{hasOld && <em>-{Math.round((((product.oldPrice as number) - product.price) / (product.oldPrice as number)) * 100)}%</em>}</span>
                   <span className={styles.ad04State} data-active={Boolean(product.disponivel)}>{product.disponivel ? "Disponível" : "Pausado"}</span>
+                  {!product.disponivel && pauseNotes[product.id] && <span className={styles.pauseLine}>{pauseNoteLine(pauseNotes[product.id], new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }))}</span>}
                   {(product.isSuggestion || product.promoPlacement === "home_showcase") && <span className={styles.ad04Tags}>{product.isSuggestion && <i>Sugestão da casa</i>}{(product.promoPlacement === "home_showcase" || (product.promoPlacement == null && product.isSuggestion && hasOld)) && <i>Ofertas da Família</i>}</span>}
                 </span>
               </button>
@@ -1071,6 +1097,10 @@ export function CatalogAdmin() {
             {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
+        {productMode === "edit" && !productDraft.disponivel && <div className={styles.pauseFields} data-editor-step="venda">
+          <label>Por que está pausado? (só você vê)<input maxLength={140} value={productDraft.pauseReason ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReason: e.target.value })} placeholder="Ex.: acabou o pão" /></label>
+          <label>Deve voltar em<input type="date" value={productDraft.pauseReturn ?? ""} onChange={(e) => setProductDraft({ ...productDraft, pauseReturn: e.target.value })} /></label>
+        </div>}
         <div className={styles.switches} data-editor-step="venda">
           <button type="button" aria-pressed={productDraft.disponivel} data-on={productDraft.disponivel} onClick={() => setProductDraft({ ...productDraft, disponivel: !productDraft.disponivel })}><i />Disponível</button>
           <button type="button" aria-pressed={productDraft.isSuggestion} data-on={productDraft.isSuggestion} onClick={() => setProductDraft({ ...productDraft, isSuggestion: !productDraft.isSuggestion })}><i />Sugestão da casa</button>
