@@ -27,7 +27,8 @@ function scene(){
  let online=true, visible=true;
  const calls=[];
  const fetch=(url,options)=>{const d=makeDeferred();calls.push({url,options,...d});return d.promise};
- const env={epoch,initializing,closing,closingRequest,fetch,setPhase:x=>phases.push(x),setState:x=>states.push(x),
+ const statusRequest={current:null};
+ const env={epoch,initializing,closing,closingRequest,statusRequest,AbortController,window:{setTimeout:()=>0,clearTimeout:()=>{}},fetch,setPhase:x=>phases.push(x),setState:x=>states.push(x),
    document:{get visibilityState(){return visible?'visible':'hidden'}},navigator:{get onLine(){return online}},Error};
  env.noTokenAtEntry={current:false};env.hasOpenedSession={current:true};
  const check=vm.runInNewContext('('+checkCode+')',env);
@@ -35,18 +36,16 @@ function scene(){
  return {check,close,calls,phases,states,epoch,closing,closingRequest,offline:()=>online=false,online:()=>online=true,hide:()=>visible=false};
 }
 (async()=>{
- // HTTP responses out of order: late old success cannot restore private data.
- let s=scene();const a=s.check(),b=s.check();equal(s.calls.length,2,'parallel reads');
- s.calls[1].resolve({ok:false,status:401});await b;
- equal(s.phases.at(-1),'denied','newer unauthorized wins');
+ // Uma consulta por vez: chamadas sobrepostas não abrem leituras paralelas.
+ let s=scene();const a=s.check(),b=s.check();equal(s.calls.length,1,'single inflight read');await b;
+ ok(s.calls[0].options.signal,'status read is abortable');
  s.calls[0].resolve({ok:true,json:async()=>baseProjection});await a;
- equal(s.states.at(-1),null,'old valid response cannot reappear');
- equal(s.phases.at(-1),'denied','old response cannot change phase');
- // A newer successful request takes precedence over a delayed older denied result.
- s=scene();const c=s.check(),d=s.check();s.calls[1].resolve({ok:true,json:async()=>baseProjection});await d;
- s.calls[0].resolve({ok:false,status:401});await c;
- equal(s.phases.at(-1),'ready','new success not overwritten by older error');
- equal(s.states.at(-1).status,'ready','new data preserved');
+ equal(s.phases.at(-1),'ready','first read applies');
+ const next=s.check();equal(s.calls.length,2,'a finished read frees the next one');
+ // Resposta atrasada depois de a tela ter mudado de geração não repinta dados privados.
+ const painted=s.states.length;s.epoch.current++;
+ s.calls[1].resolve({ok:true,json:async()=>baseProjection});await next;
+ equal(s.states.length,painted,'stale response cannot repaint');
  // Logout while status request is pending, even with old success arriving afterwards.
  s=scene();const pending=s.check();const logout=s.close();equal(s.calls.length,2,'status + logout');
  equal(s.states.at(-1),null,'logout immediately clears private state');

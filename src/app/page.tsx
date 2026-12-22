@@ -407,7 +407,7 @@ export default function Home() {
       <section className={styles.hero} data-dfl-theme-surface="true">
         <div className={styles.heroGlow} />
         <div className={styles.heroInner}>
-          <div className={styles.heroLead}><p className={styles.eyebrow} data-dfl-theme-muted="true">DA FAMÍLIA LANCHES</p><h1 data-dfl-theme-text="true">O que vamos pedir hoje?</h1></div>
+          <div className={styles.heroLead}><h1 data-dfl-theme-text="true">O que vamos pedir hoje?</h1></div>
 
           <div className={styles.searchUi} onFocusCapture={() => setSearchSuggestionsOpen(true)} onBlurCapture={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSearchSuggestionsOpen(false);

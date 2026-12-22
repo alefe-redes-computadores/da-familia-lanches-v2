@@ -80,10 +80,19 @@ const fixtures={
  await page.screenshot({path:'platform-browser-evidence/customer-home-'+width+'.png',fullPage:true});
  await page.getByRole('button',{name:'Ver oferta 6 de 6'}).click();
  await page.waitForFunction(()=>{const el=document.getElementById('dfl-offers-products');const r=el.lastElementChild.getBoundingClientRect(),b=el.getBoundingClientRect();return r.right<=b.right+2&&r.left>=b.left-2;});
- await page.getByRole('button',{name:'Oferta anterior',exact:true}).click();
- await page.waitForFunction(()=>!document.querySelector('[aria-label="Próxima oferta"]').disabled);
- await page.getByRole('button',{name:'Próxima oferta',exact:true}).click();
- await page.waitForFunction(()=>document.querySelector('[aria-label="Próxima oferta"]').disabled);
+ // No toque as setas saem (desliza-se e usam-se os pontos); com mouse elas continuam obrigatórias.
+ if(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)){
+  assert.equal(await page.getByRole('button',{name:'Oferta anterior',exact:true}).count(),0);
+  await page.getByRole('button',{name:'Ver oferta 1 de 6'}).click();
+  await page.waitForFunction(()=>document.getElementById('dfl-offers-products').scrollLeft<=2);
+  await page.getByRole('button',{name:'Ver oferta 6 de 6'}).click();
+  await page.waitForFunction(()=>{const el=document.getElementById('dfl-offers-products');return el.scrollLeft>=el.scrollWidth-el.clientWidth-2;});
+ }else{
+  await page.getByRole('button',{name:'Oferta anterior',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('[aria-label="Próxima oferta"]').disabled);
+  await page.getByRole('button',{name:'Próxima oferta',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Próxima oferta"]').disabled);
+ }
  await page.getByRole('button',{name:'Ver todas (6)',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Mostrar menos',exact:true}).getAttribute('aria-expanded'),'true');
  assert.equal(await rail.locator(':scope > *').count(),6);assert.equal(await page.getByRole('button',{name:'Ver oferta 6 de 6'}).count(),0);
