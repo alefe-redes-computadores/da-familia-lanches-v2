@@ -230,3 +230,9 @@
 .loginCard button svg{flex-shrink:0}
 .loginCard .guestContinue{border-color:transparent;background:transparent;color:#5f5a52;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .loginCard button:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
+
+.seen{display:grid;gap:8px;width:100%;margin:0 0 14px;text-align:left}
+.seen>span{color:#5d574c;font-size:12px;font-weight:800}
+.empty .seen button{display:flex;justify-content:space-between;gap:12px;min-height:48px;padding:10px 14px;border:1px solid #e6e1d5;border-radius:12px;background:#fff;color:#171717;font-size:13px;cursor:pointer}
+.seen i{font-style:normal;font-weight:800;white-space:nowrap}
+.reward{margin:0;color:#1d6b35;font-size:13px;font-weight:700;line-height:1.4}

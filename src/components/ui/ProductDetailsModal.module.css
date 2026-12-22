@@ -128,3 +128,12 @@
 .confirm:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:350px){.product{grid-template-columns:96px minmax(0,1fr);gap:10px}.productIdentity h3{font-size:18px}.bottom{gap:8px}.quantity{grid-template-columns:40px minmax(20px,auto) 40px}.quantity button{min-width:40px}.confirm{padding:0 8px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.confirm,.comboUpsell button,.cx17IngredientsToggle svg{animation:none;transition:none}}
+
+.unitHint{display:block;width:100%;color:#5d574c;font-size:12px;font-weight:700}
+.resumed{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;color:#4f4a42;font-size:13px}
+.resumed button{min-height:44px;padding:0 6px;border:0;background:none;color:#171717;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer}
+.removals{display:flex;flex-wrap:wrap;gap:8px}
+.removals button{min-height:44px;padding:0 14px;border:1px solid #ddd8cc;border-radius:999px;background:#fff;color:#171717;font-size:13px;font-weight:700;cursor:pointer}
+.removals button[aria-pressed="true"]{border-color:#171717;background:#171717;color:#fff;text-decoration:line-through}
+.advice{grid-column:1/-1;flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:6px 6px 6px 12px;border-radius:12px;background:#eef6ee;color:#1d4a27;font-size:13px;line-height:1.4}
+.advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:10px;background:#fff;color:#1d4a27;font-size:13px;font-weight:800;cursor:pointer}

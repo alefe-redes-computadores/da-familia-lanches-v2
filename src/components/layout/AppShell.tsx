@@ -113,7 +113,7 @@ function CommerceShell({ children }: Props) {
       case "account": return <AccountModal />;
       case "checkout": return <CheckoutModal />;
       case "order-success": return <OrderSuccessModal />;
-      case "product-details": return <ProductDetailsModal />;
+      case "product-details": return <ProductDetailsModal key={(useUIStore.getState().modalData as { id?: string } | null)?.id ?? "product"} />;
       case "terms": return <TermsModal />;
       default: return null;
     }

@@ -23,7 +23,7 @@ for(const key of ['product','checkout','admin','header','drawer']){
  ok(sf.parseDiagnostics.length===0,'TSX parse '+f);
 }
 ok(!x.product.includes('openModal("login-prompt")'),'adicionar nao abre login');
-ok(x.product.includes('addItem(product, quantity, selectedAddons, observation.trim())'),'carrinho preservado');
+ok(x.product.includes('addItem(product, quantity, selectedAddons, orderNote)')&&x.product.includes('[note, observation.trim()]'),'carrinho preservado');
 ok(x.product.includes('showCartToast({ title:'),'toast confirma compra sem login');
 ok(x.product.includes('closeModal();'),'fecha personalizacao');
 ok(!x.checkout.includes('readiness.done}/{readiness.total'),'sem placar de oito campos');

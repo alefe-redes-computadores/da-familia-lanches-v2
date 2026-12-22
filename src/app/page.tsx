@@ -38,6 +38,7 @@ import { CATALOG_SEARCH_EVENT, rankCatalogProducts } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
+import { pricePerSandwich, searchByIntent } from "@/lib/baoAdvisor";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
 import { clearSavedProductIds, readSavedProductIds } from "@/lib/savedProductIds";
 
@@ -189,6 +190,9 @@ export default function Home() {
   if((relationQuery||liveRelationQuery)&&!needsRelations)setNeedsRelations(true);
   const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
   const liveRelationHits=useMemo(()=>liveRelationQuery?new Map(searchCatalogRelations(relationIndex??[],search).map(h=>[h.id,h])):new Map(),[relationIndex,liveRelationQuery,search]);
+  // Pedido em frase ("barato pra 4 pessoas") usa o motor do Bão na própria busca; nome do cardápio continua direto.
+  const intentSearch = useMemo(() => relationQuery || !deferredSearch.trim() ? null : searchByIntent(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch), [relationQuery, deferredSearch, products, visibleCategoryIds]);
+  const intentNotes = useMemo(() => new Map((intentSearch?.results ?? []).filter(r => r.suggestedQuantity > 1).map(r => [r.product.id, `${r.suggestedQuantity} unidades: ${money(r.estimatedProductTotal)}`])), [intentSearch]);
   const filtered = useMemo(() => {
     const term = normalize(deferredSearch);
     const visibleCategories = visibleCategoryIds;
@@ -200,15 +204,17 @@ export default function Home() {
       return Boolean(term) || activeCategory === "todos" || product.category === activeCategory;
     });
     if(relationQuery){const byId=new Map(base.map(p=>[p.id,p]));return Array.from(relationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
+    if(intentSearch){const byId=new Map(base.map(p=>[p.id,p]));return intentSearch.results.map(r=>byId.get(r.product.id)).filter((p):p is Product=>Boolean(p));}
     return term ? rankCatalogProducts(base, term) : base;
-  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits]);
+  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,intentSearch]);
 
   // R62: sugestoes derivadas somente do catalogo local ja carregado.
   const liveSearchMatches = useMemo(() => {
     if (search.trim().length < 2) return [];
     const eligible = products.filter(product => product.disponivel !== false && visibleCategoryIds.has(product.category));
     if(liveRelationQuery){const byId=new Map(eligible.map(p=>[p.id,p]));return Array.from(liveRelationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
-    return rankCatalogProducts(eligible, search);
+    const understood = searchByIntent(eligible, search);
+    return understood ? understood.results.map(r => r.product) : rankCatalogProducts(eligible, search);
   }, [products, visibleCategoryIds, search,liveRelationQuery,liveRelationHits]);
   const submitCatalogSearch = (selected?: string) => {
     const term = (selected ?? search).trim();
@@ -322,7 +328,7 @@ export default function Home() {
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{pct>0?`${pct}% de desconto`:"Oferta"}</span>
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b data-dfl-theme-text="true">{money(product.price)}</b></div>
-        {validDiscount&&<span className={styles.offerSavings}>Economize {money(product.oldPrice!-product.price)}</span>}
+        {(validDiscount||pricePerSandwich(product,productById))&&<span className={styles.offerSavings}>{[validDiscount?`Economize ${money(product.oldPrice!-product.price)}`:"",pricePerSandwich(product,productById)??""].filter(Boolean).join(" · ")}</span>}
         <small className={styles.offerCta} data-dfl-theme-primary="true">{expanded?<>Ver oferta <span aria-hidden="true">›</span></>:"Escolher"}</small>
       </div>
     </button>;
@@ -485,7 +491,7 @@ export default function Home() {
             <div>
               <strong>{filtered.length} {filtered.length === 1 ? "resultado" : "resultados"}</strong>
               <span>{search.trim()
-                ? `Busca por “${search.trim()}”`
+                ? intentSearch ? `O Bão entendeu: ${intentSearch.understood}` : `Busca por “${search.trim()}”`
                 : `Categoria: ${categories.find((category) => category.id === activeCategory)?.label ?? "Todos"}`}</span>
             </div>
             <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Limpar</button>
@@ -520,15 +526,16 @@ export default function Home() {
             </div>
           </section>
         )}
-        {categories.map((category) => {
-          if (activeCategory !== "todos" && activeCategory !== category.id) return null;
-           const categoryProducts = groupedProducts.get(category.id) ?? [];
+        {(intentSearch ? [{ id: "bao-busca", label: "Pra você" }] : categories).map((category) => {
+          if (!intentSearch && activeCategory !== "todos" && activeCategory !== category.id) return null;
+           // Na busca por frase a ordem é a do pedido (orçamento, pessoas, preço), sem reagrupar por categoria.
+           const categoryProducts = intentSearch ? filtered : groupedProducts.get(category.id) ?? [];
           if (!categoryProducts.length) return null;
 
           return (
             <section className={styles.section} key={category.id} id={category.id}>
               <div className={styles.sectionHeader}>
-                <div><span className={styles.sectionKicker}>{category.id === "promocoes" ? "Ofertas do cardápio" : "Escolha o seu"}</span><h2>{category.label}</h2></div>
+                <div>{!intentSearch && <span className={styles.sectionKicker}>{category.id === "promocoes" ? "Ofertas do cardápio" : "Escolha o seu"}</span>}<h2>{category.label}</h2></div>
                 <span className={styles.count}>{categoryProducts.length} {categoryProducts.length===1?"item":"itens"}</span>
               </div>
               <div className={styles.grid}>
@@ -550,6 +557,7 @@ export default function Home() {
                       <div className={styles.cardBody}>
                         <h3 data-dfl-theme-text="true">{product.name}</h3>
                         {relationHits.has(product.id)&&<div className={styles.relationEvidence}><strong>{catalogRelationLabel(relationHits.get(product.id)!).title}</strong><span>{catalogRelationLabel(relationHits.get(product.id)!).detail}</span></div>}
+                        {intentNotes.has(product.id)&&<div className={styles.relationEvidence}><strong>{intentNotes.get(product.id)}</strong></div>}
                         {variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}<p className={styles.cardDescription} data-dfl-theme-muted="true">{product.description}</p>
 
                         <div className={styles.cardFooter}>

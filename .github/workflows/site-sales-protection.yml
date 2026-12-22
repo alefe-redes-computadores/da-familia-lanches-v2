@@ -289,6 +289,8 @@ jobs:
         run: node scripts/test-site-estrutura-compartilhada.cjs
       - name: Bao momentos contextuais deterministicos - Pix pendente e convite em espera (protecao permanente)
         run: node scripts/test-site-bao-momentos.cjs
+      - name: Bão — contas nas telas (busca por frase, por lanche, por litro, comparação e fidelidade)
+        run: node scripts/test-site-bao-contas.cjs
       - name: Bão — identidade única, menu compacto e personalização do item (proteção permanente)
         run: node scripts/test-site-bao-identidade.cjs
       - name: Catálogo — servidor, lote só nos campos pertinentes, confirmações explícitas e restauração segura (proteção permanente)

@@ -67,7 +67,7 @@ export function extractDFLIntent(query: string): {
 
 /** Count declared sandwich units, not a guess based on a drink's SKU or appetite.
  * A nested bundle is traversed with multiplicity; incomplete/cyclic data is unknown. */
-function servings(product:Product,byId:ReadonlyMap<string,Product>):number|null{
+export function servings(product:Product,byId:ReadonlyMap<string,Product>):number|null{
  if(!product.bundleItems?.length)return /^(tradicionais|artesanais|lanches)$/.test(normalize(product.category))?1:null;
  const stack=[{product,multiplicity:1,ancestors:new Set<string>()}];let n=0,work=0;
  while(stack.length){

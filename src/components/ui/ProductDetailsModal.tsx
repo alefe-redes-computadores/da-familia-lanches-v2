@@ -6,7 +6,7 @@ import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { featuredCampaignProduct } from "@/lib/visualCampaignProduct";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Plus, Info, SquareArrowOutUpRight } from "lucide-react";
 import type { Addon } from "@/data/addons";
 import type { Product } from "@/data/products";
@@ -26,6 +26,8 @@ import { ModalBase } from "./ModalBase";
 import { CartToast } from "./CartToast";
 import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
+import { modalAdvice, pricePerLitre, pricePerSandwich, removalNote } from "@/lib/baoAdvisor";
+import { clearProductDraft, readProductDraft, saveProductDraft } from "@/lib/productDraft";
 import { productHref } from "@/lib/productRoutes";
 import { DflNotice } from "@/components/ui/DflNotice";
 
@@ -55,19 +57,24 @@ export function ProductDetailsModal() {
   const { addons, products, loading, error, source } = useCatalog();
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
-  const [quantity, setQuantity] = useState(() => { const asked = useUIStore.getState().productIntent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : 1; });
   const intent = useUIStore.getState().productIntent;
+  // Fechou sem adicionar: ao reabrir o mesmo item nesta visita, as escolhas voltam (um pedido vindo do Bão tem prioridade).
+  const [draft] = useState(() => intent ? null : readProductDraft((modalData as Product | null)?.id));
+  const [quantity, setQuantity] = useState(() => { const asked = intent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : draft?.quantity ?? 1; });
+  const [removed, setRemoved] = useState<string[]>(() => draft?.removed ?? []);
+  const [resumed, setResumed] = useState(() => draft !== null);
   // O pedido feito na conversa com o Bão já vem no item (o cliente vê e pode ajustar): "sem cebola" no recado, "adicionar bacon" como 1 porção.
   const [selectedAddonDraft, setSelectedAddons] = useState<Addon[]>(() => {
     const term = intent?.addonTerm?.trim().toLowerCase();
     const start = modalData as Product | null;
+    if (draft) return draft.addonIds.flatMap((id) => { const found = addons.find((addon) => addon.id === id); return found ? [found] : []; });
     if (!term || !start) return [];
     const plainText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     // Só escolhe quando há uma única correspondência; com mais de uma (ex.: "Bacon" e "Bacon duplo") a escolha fica com o cliente.
     const matches = availableAddonsForProduct(start, addons).filter((addon) => plainText(addon.name).includes(plainText(term)));
     return matches.length === 1 && addonPolicy(start).max >= 1 ? [matches[0]] : [];
   });
-  const [observation, setObservation] = useState(() => (intent?.observation ?? "").slice(0, 180));
+  const [observation, setObservation] = useState(() => (intent?.observation ?? draft?.observation ?? "").slice(0, 180));
   const [addonNotice, setAddonNotice] = useState("");
   const [showAllAddons, setShowAllAddons] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
@@ -78,6 +85,12 @@ export function ProductDetailsModal() {
   const selectedAddons=useMemo(()=>selectedAddonDraft.map(item=>addons.find(a=>a.id===item.id)??item),[selectedAddonDraft,addons]);
   const staleSelection=selectedAddons.some(item=>!addons.some(a=>a.id===item.id&&a.disponivel===true));
   const addonsTotal = useMemo(() => selectedAddons.reduce((sum, addon) => sum + addon.price, 0), [selectedAddons]);
+  // Guarda o que foi montado; depois de adicionar, o rascunho é apagado e não volta a ser gravado.
+  const confirmed = useRef(false);
+  useEffect(() => {
+    if (!productId || confirmed.current) return;
+    saveProductDraft({ id: productId, addonIds: selectedAddonDraft.map((item) => item.id), removed, observation, quantity });
+  }, [productId, selectedAddonDraft, removed, observation, quantity]);
   if(!product)return <ModalBase title="Produto" onClose={closeModal}><DflNotice tone="warning">{loading?"Consultando o cardápio atualizado…":"Não foi possível confirmar este produto no cardápio atual."}</DflNotice></ModalBase>;
   // Apenas pertencimento visual; não altera preço, composição ou carrinho.
   const featured = featuredCampaignProduct(campaign, product, products, new Set(activeCategories.map(c=>c.id)));
@@ -92,6 +105,14 @@ export function ProductDetailsModal() {
   const quantityMode=clientAddonQuantityEnabled()&&!product.addonGroups?.length;
   const addOk=verified&&product.disponivel===true&&!staleSelection&&inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).valid;
   const bundleItems = resolveBundleItems(product, products);
+  const removable = product.bundleItems?.length ? [] : product.removableIngredients ?? [];
+  const note = removalNote(removable.filter((item) => removed.includes(item.id)).map((item) => item.label));
+  const noteRoom = 180 - (note ? note.length + 2 : 0);
+  // O que vai na linha do carrinho: retiradas escolhidas + recado digitado, no mesmo campo de sempre.
+  const orderNote = [note, observation.trim()].filter(Boolean).join(". ").slice(0, 180);
+  const unitHint = pricePerSandwich(product, new Map(products.map((item) => [item.id, item]))) ?? pricePerLitre(product);
+  const advice = verified ? modalAdvice({ product, addonNames: selectedAddons.map((item) => item.name), unitTotal: product.price + addonsTotal, quantity, products }) : null;
+  const restart = () => { setSelectedAddons([]); setRemoved([]); setObservation(""); setQuantity(1); setResumed(false); };
   const impliedItems = impliedNameItems(product, products);
   const extraDetails = [
     ...impliedItems.map(({ key, quantity, label }) => ({ key, quantity, label })),
@@ -163,10 +184,12 @@ export function ProductDetailsModal() {
     if(!verified||staleSelection){setAddonNotice("Confira a versão atual do cardápio e os adicionais antes de adicionar.");return;}
     if(!addOk){setAddonNotice(inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).reason||addonPolicyHint(product));haptic("error");return;}
     const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
-    addItem(product, quantity, selectedAddons, observation.trim());
+    addItem(product, quantity, selectedAddons, orderNote);
     const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
     if(added<=0){showCartToast({ title: "Limite do carrinho atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
     haptic("add");
+    confirmed.current = true;
+    clearProductDraft();
     showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades adicionadas ao carrinho.` : "1 unidade adicionada ao carrinho.", kind: "add", actionLabel: "Ver carrinho", onAction: () => openModal("cart") });
     // R55: adicionar um item nao interrompe a compra com login.
     // Google continua opcional no carrinho e em Meus Pedidos.
@@ -185,12 +208,19 @@ export function ProductDetailsModal() {
               <i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}
             </span>}
             <h3>{product.name}</h3>
-            <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}</div>
+            <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}{unitHint && <small className={styles.unitHint}>{unitHint}</small>}</div>
             {hasDetails && <button type="button" className={styles.cx17IngredientsToggle} aria-expanded={showIngredients} aria-controls="cx17-ingredients" onClick={() => setShowIngredients((current) => !current)}>{hasBundle ? "Ver composição" : "Ver ingredientes"}<ChevronDown size={14} aria-hidden="true" data-open={showIngredients} /></button>}
           </div>
         </div>
 
         <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><SquareArrowOutUpRight size={16} aria-hidden="true" /><span>Ver página do produto</span><ChevronRight size={16} aria-hidden="true" /></Link>
+
+        {resumed && <p className={styles.resumed} role="status">Voltamos com suas escolhas.<button type="button" onClick={restart}>Começar do zero</button></p>}
+
+        {removable.length > 0 && <section className={styles.section}>
+          <div className={styles.sectionTitle}><div><strong>Tirar algum ingrediente?</strong><span>Sem mudar o preço</span></div></div>
+          <div className={styles.removals}>{removable.map((item) => <button type="button" key={item.id} aria-pressed={removed.includes(item.id)} onClick={() => setRemoved((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])}>{item.label}</button>)}</div>
+        </section>}
 
         {hasDetails && showIngredients && <section id="cx17-ingredients" className={hasBundle ? styles.composition : styles.ingredients}>
           <div className={styles.compositionHead}><span>{hasBundle ? "Por dentro do combo" : "Ingredientes"}</span><strong>{product.detailsTitle || `O que vem no ${product.name}?`}</strong></div>
@@ -268,8 +298,8 @@ export function ProductDetailsModal() {
             <summary><strong>Observação</strong><span>{observation.trim() ? "Com recado para a cozinha" : "Opcional"}</span></summary>
             <label className={styles.observation}>
               <span>{hasBundle ? "Informe quais lanches e quantos precisam de alterações; a equipe deverá conferir." : "Ex.: sem cebola, molho separado..."}</span>
-              <textarea value={observation} onChange={(event) => setObservation(event.target.value)} maxLength={180} placeholder="Algum detalhe para a cozinha?" />
-              <small>{observation.length}/180</small>
+              <textarea value={observation} onChange={(event) => setObservation(event.target.value)} maxLength={noteRoom} placeholder="Algum detalhe para a cozinha?" />
+              <small>{observation.length}/{noteRoom}</small>
             </label>
           </details>
         </section>
@@ -278,6 +308,10 @@ export function ProductDetailsModal() {
         {addonNotice && <DflNotice tone="warning">{addonNotice}</DflNotice>}
         {!addOk && !addonNotice && <div className={styles.addonHintV86} role="status">{inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).reason||addonPolicyHint(product)}</div>}
         <div className={styles.bottom}>
+        {advice && <aside className={styles.advice} role="status">
+          <span>{advice.text}</span>
+          <button type="button" onClick={() => openModal("product-details", advice.product)}>{advice.action}</button>
+        </aside>}
           <div className={styles.r235PriceContext} role="status" aria-live="polite">
             <span>{quantity === 1 ? "Total do pedido" : `${quantity} ${hasBundle ? "combos" : "unidades"} · ${money(product.price + addonsTotal)} cada`}</span>
             <strong>{money(total)}</strong>
