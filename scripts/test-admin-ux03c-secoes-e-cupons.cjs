@@ -80,7 +80,7 @@ a(/<details data-dfl-fold="" className=\{styles\.rule\}>/.test(rwt),"fidelidade:
 console.log("test-admin-ux03r: 2 contratos OK");
 const oh=fs.readFileSync("src/components/admin/OperationHealthAdmin.tsx","utf8");
 for(const n of ["Site público","Recebimento de pedidos","Mensageria","Integração de entregas","Notificações","Sincronização"])a(oh.includes(`name:"${n}"`),"saúde: serviço "+n);
-a(oh.includes("Verificar agora")&&oh.includes("Nenhuma verificação realizada nesta sessão.")&&oh.includes('className={styles.advanced}'),"saúde: verificação, mensagem honesta e detalhes avançados (desenho 20)");
+a(/className=\{styles\.verifyBtn\}[\s\S]{0,120}checkIntegration/.test(oh)&&oh.includes("Aguardando verificação")&&oh.includes('className={styles.advanced}'),"saúde: verificação, mensagem honesta e detalhes avançados (desenho 20)");
 a(/A verificar/.test(oh)&&!/level:"ok"[^}]*A verificar/.test(oh),"saúde: sem verde falso antes da consulta");
 console.log("test-admin-ux03s: 5 contratos OK");
 const sc=fs.readFileSync("src/components/admin/SchedulingAdmin.module.css","utf8");

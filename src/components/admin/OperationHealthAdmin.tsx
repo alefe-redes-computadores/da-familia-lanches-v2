@@ -126,17 +126,19 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     {id:"sincronizacao",name:"Sincronização",Icon:Database,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:(remote.integration.outbox.failed+remote.integration.outbox.deadLetter)>0?{level:"bad" as Level,label:`${remote.integration.outbox.failed+remote.integration.outbox.deadLetter} com falha`}:(remote.integration.outbox.pending+remote.integration.outbox.processing)>0?{level:"warn" as Level,label:`${remote.integration.outbox.pending+remote.integration.outbox.processing} em andamento`}:{level:"ok" as Level,label:"Em dia"})},
   ];
   const checkedAtLabel=remote&&Number.isFinite(new Date(remote.checkedAt).getTime())?new Date(remote.checkedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
-  const verifyNote=checking?"Consultando…":remoteError?remoteError:remote?`Última verificação às ${checkedAtLabel}.`:"Nenhuma verificação realizada nesta sessão.";
+  const verifyNote=checking?"Consultando…":remoteError?remoteError:remote?`Última verificação às ${checkedAtLabel}.`:"Aguardando verificação";
+  // Problema que já se sabe sem consultar (ex.: notificações bloqueadas) aparece mesmo antes de verificar.
+  const troubled=services.filter(service=>service.level==="bad");
 
   return <section className={styles.root} data-attention={attention.length>0}>
-    <section className={styles.verifyCard} aria-label="Verificação operacional">
-      <span className={styles.verifyIcon}><Activity size={26}/></span>
-      <h3>Verificação operacional</h3>
-      <p>Confira a disponibilidade dos serviços da loja.</p>
-      <button type="button" className={styles.verifyBtn} disabled={checking} onClick={()=>void checkIntegration()}>{checking?"Consultando…":"Verificar agora"}</button>
-      <small data-error={Boolean(remoteError)} role="status">{verifyNote}</small>
+    <section className={styles.servicesBlock} aria-label="Verificação operacional">
+      <div className={styles.servicesHead}>
+        <Activity size={22} aria-hidden="true"/>
+        <div><h3>Serviços da loja</h3><small data-error={Boolean(remoteError)} role="status">{verifyNote}</small></div>
+        <button type="button" className={styles.verifyBtn} disabled={checking} onClick={()=>void checkIntegration()}>{checking?"Consultando…":"Verificar"}</button>
+      </div>
+      {(remote||remoteError||troubled.length>0)&&<ul className={styles.services} aria-label="Resultado por serviço">{(remote||remoteError?services:troubled).map(({id,name,Icon,level,label})=><li key={id} data-level={level}><Icon size={20} aria-hidden="true"/><span>{name}</span><b>{label}</b></li>)}</ul>}
     </section>
-    <ul className={styles.services} aria-label="Serviços da loja">{services.map(({id,name,Icon,level,label})=><li key={id} data-level={level}><Icon size={20} aria-hidden="true"/><span>{name}</span><b>{label}</b></li>)}</ul>
     <details data-dfl-fold="" className={styles.advanced}><summary><div><span>diagnóstico completo</span><strong><Wrench size={18} aria-hidden="true"/>Detalhes avançados</strong></div></summary><div className={styles.advancedBody}>
     <header>
       <div className={styles.healthIcon}>{attention.length?<TriangleAlert size={19}/>:<Activity size={19}/>}</div>
