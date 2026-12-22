@@ -261,6 +261,18 @@ jobs:
         run: node scripts/test-site-bao-retorno.cjs
       - name: Bão — ajuda global, sacola e WhatsApp sem pedido (proteção permanente)
         run: node scripts/test-site-r10-assist.cjs
+      - name: Testes antigos modernizados — endereço, checkout, Bão, carrinho e recuperação (proteção permanente)
+        run: |
+          node scripts/test-site-r14-bairro-first.cjs
+          node scripts/test-site-r235-mobile-conversion.cjs
+          node scripts/test-site-r250-assist-onboarding.cjs
+          node scripts/test-site-r27-premium.cjs
+          node scripts/test-site-r30-premium.cjs
+          node scripts/test-site-r34-checkout-care.cjs
+          node scripts/test-site-r35-conversion-care.cjs
+          node scripts/test-site-r36-commerce-release-audit.cjs
+          node scripts/test-site-r37-release-gate.cjs
+          node scripts/test-site-v88-r3-order-recovery.cjs
       - name: Experiência global — rolagem, foco e menu acessíveis (proteção permanente)
         run: node scripts/test-site-r28-global-ux.cjs
       - name: Visitante — recuperação de sacola e busca sem resultado (proteção permanente)

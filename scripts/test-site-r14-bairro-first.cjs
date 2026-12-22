@@ -10,7 +10,7 @@ assert(s.includes('calculateDeliveryFee(bairro)'));
 assert(s.includes('cep.replace(/\\D/g, "").length === 8'));
 assert(s.includes('orderAttemptRef')&&s.includes('createCustomerOrder'));
 assert.equal((s.match(/placeholder="Rua"/g)||[]).length,1);
-assert.equal((s.match(/placeholder="Bairro completo"/g)||[]).length,1);
+assert.equal((s.match(/placeholder="Ex\.: Quebec, América, São José"/g)||[]).length,1);
 assert.equal((s.match(/placeholder="Nº"/g)||[]).length,1);
 assert(css.includes('.addressFirstGuide')&&css.includes('.addressFirstField'));
 const ast=ts.createSourceFile('CheckoutModal.tsx',s,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);

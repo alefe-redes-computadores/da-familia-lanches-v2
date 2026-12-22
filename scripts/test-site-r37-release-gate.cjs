@@ -28,7 +28,7 @@ const commerce=read("src/lib/catalogConversionSummary.ts");
 test(checkout.includes("DFL-R36-REVIEW-PREFLIGHT") && checkout.includes("orderAttemptRef"),"checkout R36 e idempotência de tentativa preservados");
 test(checkout.includes("!orderOutcomeUncertain && fallbackWhatsAppUrl") && checkout.includes("canOfferManualOrderFallback(code)"),"pedido de resultado incerto não oferece envio paralelo");
 test(checkout.includes("getDeliveryTableCached") && checkout.includes("matchDeliveryRate"),"frete continua vindo da tabela configurada");
-test(orders.includes("DFL-R36-REPEAT-MODIFIERS") && orders.includes("inspectProductSelections(p,resolvedAddons.map(addon=>addon.id))"),"repetição exige adicionais válidos");
+test(orders.includes("DFL-R36-REPEAT-MODIFIERS") && orders.includes("planOrderRepeat(order,products,addons)") && require("node:fs").readFileSync("src/lib/orderRepeatPlan.ts","utf8").includes("inspectProductSelections(product,selections.map(a=>a.id)"),"repetição exige adicionais válidos");
 test(cart.includes("reconciliation.originalSignature") && cart.includes("remainingUpsellUnits"),"carrinho conserva reconciliação e ofertas vinculadas");
 test(home.includes("DFL-R33-CATALOG-SEARCH-RECOVERY") && home.includes("rankCatalogProducts"),"busca inteligente R33 ativa");
 test(health.includes("DFL-R36-ADMIN-STAGES") && health.includes("DFL-R35-HEALTH-RECENCY"),"admin tem etapas e data de diagnóstico");

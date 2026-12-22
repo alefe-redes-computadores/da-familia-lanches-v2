@@ -25,3 +25,18 @@ Fonte canônica da regra: `AGENTS.md` (seção "Hierarquia de autoridade e gover
 
 ## Pendências de varredura de testes legados
 Testes fora dos fluxos obrigatórios que já falhavam antes (r10 parcial, r28, r32, r55, r77p2) fixam estruturas antigas e não estão registrados em nenhum fluxo; ver se ainda representam proteção real ou devem ser modernizados/aposentados com justificativa.
+
+## Varredura dos dez testes antigos fora do CI (22/12/2026)
+
+Todos já falhavam antes da rodada e foram investigados e modernizados (garantia funcional preservada ou reforçada) e **registrados no CI** (passo "Testes antigos modernizados" em `site-sales-protection.yml`). Novo apoio: `scripts/lib/ts-module-loader.cjs` (carrega módulos TypeScript com o alias `@/`, para testar comportamento em vez de texto).
+
+| Teste | Por que estava obsoleto | O que passou a garantir |
+|---|---|---|
+| r14 bairro primeiro | Placeholder "Bairro completo" substituído por exemplo com bairros reais | Mesma garantia (um campo de bairro, rua e número) com o texto atual |
+| r27 premium | Carregava o motor sem resolver importações; porções agora vêm das unidades declaradas | Executa o motor real; combo do exemplo referencia um lanche real; Bão lê só catálogo confirmado |
+| r30 premium | Pins de texto/CSS antigos (trava de rolagem, comentários de seção, mensagens) | Trava de rolagem compartilhada, foco, Escape/Tab, regra de oferta vinculada |
+| r34 checkout-care | Telefone de exemplo `99999-9999` é rejeitado de propósito pela regra de telefone | Exemplos com número válido fictício; mesma lógica de prontidão |
+| r35 / r36 | Assinatura de `finishOrder` mudou (escolha de avisos); repetição de pedido virou plano verificado por assinatura | Ação "Ir ao campo"; repetir pedido só com cardápio e carrinho idênticos ao da confirmação |
+| r37 gate | Dependia do pin de repetição de pedido | Aponta para o plano de repetição que valida os adicionais |
+| r235 / r250 | Total por quantidade, validação com repetição de adicional, rótulo de campanha por atributo, Bão em três arquivos | Mesmas garantias nas estruturas atuais |
+| v88 r3 | A recuperação consulta a mesma tentativa antes de alegar falha | Mantém incerto só quando a consulta não encontra o pedido; nunca novo POST |

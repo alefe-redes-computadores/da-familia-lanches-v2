@@ -31,22 +31,23 @@ ok(modal.includes('O sistema ainda não separa escolhas por lanche dentro do com
 ok(modal.includes('remoções não descontam automaticamente do preço.'),'remocoes nao alteram preco comercial');
 ok(modal.includes('Adicionais do combo'),'escopo comercial explicito no seletor');
 ok(modal.includes('por combo" : "por unidade"'),'adicionais discriminados por combo/unidade');
-ok(modal.includes('addonsTotal * quantity'),'resumo dos extras acompanha quantidade');
+ok(modal.includes('(product.price + addonsTotal) * quantity')&&modal.includes('cada'),'total e resumo acompanham a quantidade');
 ok(modal.includes('const total = (product.price + addonsTotal) * quantity;'),'formula original do preco preservada');
 ok(modal.includes('addItem(product, quantity, selectedAddons, observation.trim())'),'payload original do carrinho preservado');
-ok(modal.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id))'),'validacao de adicionais preservada');
+ok(modal.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode})'),'validacao de adicionais preservada');
 ok(modal.includes('aria-pressed={selected}'),'selecao de extra acessivel ao leitor de tela');
 ok(modal.includes('aria-live="polite"')&&modal.includes('r235PriceContext'),'total e quantidade visiveis no rodape do modal');
 ok(style.includes('.r235BundleScope')&&style.includes('.r235PriceContext'),'layout compacto da explicacao + preco');
 ok(style.includes('env(safe-area-inset-bottom)'),'modal preserva safe area');
-ok(cart.includes('item.bundleItems?.length')&&cart.includes('extras cobrados por porção (1 unidade = 1 porção)'),'carrinho deixa escopo dos combos claro');
+// Atualizado: o escopo por porção é explicado na personalização (teste acima); o carrinho descreve os extras por unidade real.
+ok(cart.includes('describeAddonUnits(item.selectedAddons)'),'carrinho descreve os extras por unidade');
 ok(cart.includes('item.price * item.quantity'),'carrinho preserva preco das linhas');
 ok(cartStyle.includes('.r235ComboScope'),'observacao do carrinho compacta');
 ok(shell.includes('padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))'),'ultimo conteudo fica acima da barra e gestos do Android');
 ok(shell.includes('.adminShell{padding-bottom:0!important}'),'layout do Admin nao perde isolamento');
 ok(homeStyle.includes('scroll-padding-inline:10px')&&homeStyle.includes('object-position:center center'),'carrossel rolavel e imagem centralizada sem refazer identidade');
 ok(home.includes('showcaseProducts.map((product,index)=>renderShowcaseOffer')&&home.includes('showAllOffers'),'vitrine de seis ofertas conserva comportamento');
-ok(home.includes('campaign.badgeLabel')&&home.includes('"OFERTA"'),'campanha vem do estado; fallback neutro permanece');
+ok(home.includes('data-dfl-campaign-badge="true"')&&home.includes('"OFERTA"'),'campanha vem do estado; fallback neutro permanece');
 for(const [name,source] of [['Home',home],['Checkout',checkout]]){
  ok(source.includes('const [isOnline, setIsOnline] = useState(true);'),`${name}: estado inicial compativel com SSR`);
  ok(source.includes('syncConnectivity();')&&source.includes('navigator.onLine'),`${name}: consulta conexao na montagem`);
