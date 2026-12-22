@@ -294,9 +294,15 @@ export function baoIngredientAnswer(
     // Em vez de só "não sei", mostra o que o cardápio informa do item: a pessoa vê a lista e decide.
     if (question.polarity === "com" && openId && known.length) return { rows: [], allergyNote: true,
       text: `${cap(subject)} leva: ${known.join(", ")}. ${cap(term)} não aparece nessa lista, mas ela pode não estar completa. Na dúvida, confira com nossa equipe.` };
-    // Retirada: a regra vem do cadastro do produto (a mesma do Admin). Sem regra cadastrada o Bão não promete; o caminho real é a observação do item.
-    if (question.polarity === "sem" && openId) return { rows: [], openId, openLabel: "Deixar observação", allergyNote: true,
-      text: `Não há retirada de ${term} cadastrada para ${/^(?:o|a)\b/.test(subject) ? "" : "o "}${subject}. Você ainda pode pedir na observação do item, e a equipe confere.` };
+    // Retirada. Quatro situações distintas, todas lidas do mesmo cadastro do produto (nunca de uma lista própria do Bão):
+    //  retirada permitida (já caiu em `rows`); ingrediente confirmado sem retirada definida; ingrediente que o item não lista; item sem lista.
+    if (question.polarity === "sem" && openId) {
+      const inList = known.some((item) => plain(item).includes(plain(term)));
+      if (inList) return { rows: [], openId, openLabel: "Deixar observação", allergyNote: true,
+        text: `Para tirar ${term} d${/^(?:a|e)\b/.test(subject) ? "a" : "o"} ${subject}, deixe um recado na observação do item. A equipe confere.` };
+      if (known.length) return { rows: [], openId, allergyNote: true,
+        text: `${cap(subject)} leva: ${known.join(", ")}. ${cap(term)} não aparece nessa lista, mas ela pode não estar completa. Na dúvida, confira com nossa equipe.` };
+    }
     if (question.scope === "lista") return { rows: [], text: `Não encontrei item com ${term} confirmado no cardápio. Alguns itens não trazem a lista completa de ingredientes, então vale conferir com a equipe.` };
     const doubt = question.polarity === "sem" ? `se dá para tirar ${term} d${/^(?:a|e)\b/.test(subject) ? "a" : "o"} ${subject}` : question.polarity === "adicionar" ? `se dá para adicionar ${term} ao ${subject}` : `se ${/^(?:o|a)\b/.test(subject) ? "" : "o "}${subject} leva ${term}`;
     return { rows: [], openId, allergyNote: true, text: `Não consegui confirmar ${doubt}. ${openId ? "Posso te mostrar os ingredientes disponíveis ou você pode conferir com nossa equipe." : "Você pode conferir os ingredientes no item ou com nossa equipe."}` };

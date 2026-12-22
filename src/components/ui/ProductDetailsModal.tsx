@@ -54,8 +54,17 @@ export function ProductDetailsModal() {
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
   const [quantity, setQuantity] = useState(1);
-  const [selectedAddons, setSelectedAddons] = useState<Addon[]>([]);
-  const [observation, setObservation] = useState("");
+  const intent = useUIStore.getState().productIntent;
+  // O pedido feito na conversa com o Bão já vem no item (o cliente vê e pode ajustar): "sem cebola" no recado, "adicionar bacon" como 1 porção.
+  const [selectedAddons, setSelectedAddons] = useState<Addon[]>(() => {
+    const term = intent?.addonTerm?.trim().toLowerCase();
+    const start = modalData as Product | null;
+    if (!term || !start) return [];
+    const plainText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const match = availableAddonsForProduct(start, addons).find((addon) => plainText(addon.name).includes(plainText(term)));
+    return match && addonPolicy(start).max >= 1 ? [match] : [];
+  });
+  const [observation, setObservation] = useState(() => (intent?.observation ?? "").slice(0, 180));
   const [addonNotice, setAddonNotice] = useState("");
   const [showAllAddons, setShowAllAddons] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);

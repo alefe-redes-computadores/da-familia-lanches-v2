@@ -24,6 +24,7 @@ export function DFLAssist() {
   const router = useRouter();
   const pathname = usePathname();
   const openModal = useUIStore((s) => s.openModal);
+  const openProductFromAssist = useUIStore((s) => s.openProductFromAssist);
   useEffect(() => {
     const show = (event: Event) => {
       if(!openAssist())return;
@@ -93,10 +94,9 @@ export function DFLAssist() {
     <section ref={panelRef} tabIndex={-1} className={styles.panel} data-bao="true" data-tour={tour} role="dialog" aria-modal="true" aria-label="Bão, assistente da Da Família Lanches">
       <header className={styles.header}><span className={styles.avatar}><Sparkles size={22} aria-hidden="true"/></span><div className={styles.titleBlock}><strong>Bão</strong><small>{tour ? "Guia rápido de compra" : "Seu assistente de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar o Bão"><X size={22} aria-hidden="true"/></button></header>
       {tour ? <div className={styles.body}><DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /></div>
-        : <DFLAssistOffers onFindProduct={search} onOpenCart={goCart} onOpenOrders={goOrders} onTour={()=>setTour(true)} onClose={closeAssist} onOpenProduct={(product: Product)=>{
-          // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
-          hideAssist();
-          openModal("product-details", product);
+        : <DFLAssistOffers onFindProduct={search} onOpenCart={goCart} onOpenOrders={goOrders} onTour={()=>setTour(true)} onClose={closeAssist} onOpenProduct={(product: Product, intent)=>{
+          // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado. Ao fechar o item, o cliente volta para a mesma conversa.
+          openProductFromAssist(product, intent);
         }} />}
     </section>
   </div>;

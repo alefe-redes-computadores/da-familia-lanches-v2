@@ -56,7 +56,7 @@ check(assist.includes('pathname === "/"') && assist.includes('sessionStorage.rem
 check(assist.includes('CATALOG_SEARCH_EVENT') && assist.includes('router.push("/")'), 'busca entre paginas preservada');
 check(!offers.includes('r98BudgetPresets') && !offers.includes('type="checkbox"') && !offers.includes('Até R$ 40</button>') && !offers.includes('Até R$ 60</button>') && /Quer refinar sua escolha\?/.test(offers) && offers.includes('chips.slice(0, 3)'), 'orcamento agora conversacional (chip unico derivado do preco recomendado, sem faixa de presets nem formulario de filtros)');
 check(offers.includes('productLookup') && offers.includes('recommendDFLProducts') && offers.includes('catalogReady'), 'recomendacao somente catalogo confirmado, com indice local');
-check(offers.includes('onOpenProduct(product)') && !offers.includes('createCustomerOrder'), 'Assist abre produto, nunca cria pedido');
+check(/onOpenProduct\(product(, intent)?\)/.test(offers) && !offers.includes('createCustomerOrder'), 'Assist abre produto, nunca cria pedido');
 check(assistCss.includes('DFL-R102-FECHAMENTO-TOTAL') && assistCss.includes('safe-area-inset-top') && assistCss.includes('overflow-y:auto'), 'modal Assist tem altura e rolagem seguras');
 check(admin.includes('actionLocksRef') && admin.includes('setOptimisticStatuses') && admin.includes('return false;') && admin.includes('return true;'), 'status Admin: lock, otimista e confirmacao real');
 check(card.includes('if (confirmed !== true) return;'), 'cancelamento nao fecha por falso sucesso');

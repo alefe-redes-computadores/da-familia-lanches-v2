@@ -116,7 +116,13 @@ const withList=conv.baoIngredientAnswer(q('Tem bacon no X-Frango?'),[],{ready:tr
 assert(/^X-Frango leva: Pão, filé de frango, queijo\. Bacon não aparece nessa lista, mas ela pode não estar completa/.test(withList.text),'mostra o que o cardápio informa do item: '+withList.text);
 assert.deepEqual(conv.baoIngredientList({description:'Pão, hambúrguer, queijo e bacon. Acompanha ketchup.'}),['Pão','hambúrguer','queijo','bacon'],'descrição como lista quando não há itens estruturados');assert.deepEqual(conv.baoIngredientList({description:'Garrafa.'}),[]);
 assert(!/composição publicada|não prova|auditoria/i.test(a.text),'sem jargão de auditoria');
-a=ask('Dá pra tirar o bacon do X-Bacon?');assert.equal(a.rows.length,0,'sem retirada cadastrada não afirma');assert(/Não há retirada de bacon cadastrada para o X-Bacon\. Você ainda pode pedir na observação do item, e a equipe confere\./.test(a.text)&&a.openLabel==='Deixar observação','sem regra cadastrada: caminho real é a observação, sem prometer: '+a.text);
+a=ask('Dá pra tirar o bacon do X-Bacon?');assert.equal(a.rows.length,0,'sem retirada cadastrada não afirma');assert(/Não consegui confirmar se dá para tirar bacon do X-Bacon/.test(a.text),'sem lista do item: não afirma nem nega: '+a.text);
+{const sub=(items)=>({ready:true,subjectMatches:1,subjectName:'X-Bacon',singleId:'x2',subjectIngredients:conv.baoIngredientList({detailsItems:items}),nameOf});
+ const confirmed=conv.baoIngredientAnswer(q('Dá pra tirar o bacon do X-Bacon?'),[],sub(['Pão','Hambúrguer','Bacon']));
+ assert(/^Para tirar bacon do X-Bacon, deixe um recado na observação do item\. A equipe confere\.$/.test(confirmed.text)&&confirmed.openLabel==='Deixar observação','ingrediente confirmado, retirada não definida: caminho real é a observação, sem expor o cadastro: '+confirmed.text);
+ assert(!/cadastr/i.test(confirmed.text),'cliente não vê linguagem de cadastro');
+ const absent=conv.baoIngredientAnswer(q('Dá pra tirar a cebola do X-Bacon?'),[],sub(['Pão','Hambúrguer','Bacon']));
+ assert(/^X-Bacon leva: Pão, hambúrguer, bacon\. Cebola não aparece nessa lista, mas ela pode não estar completa/.test(absent.text),'ingrediente que o item não lista: mostra a lista e não presume: '+absent.text);}
 a=ask('Tem cebola no Super Mega?');assert(/Não achei esse item/.test(a.text)&&!/cebola|super/i.test(a.text),'não ecoa texto digitado');
 a=ask('Quais lanches têm bacon?');assert(/^Encontrei esta opção que leva bacon no cardápio:/.test(a.text)&&a.rows.length===1&&a.rows[0].name==='X-Bacon','lista só traz o que já vem no item (adicional não conta): '+a.text);
 a=ask('Tem bacon no X-Burger?');assert(/não aparece entre os ingredientes confirmados do X-Burger, mas dá para adicionar/.test(a.text)&&/Bacon extra/.test(a.rows[0].detail),'bacon só como adicional não vira "leva bacon": '+a.text);

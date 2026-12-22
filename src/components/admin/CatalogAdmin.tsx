@@ -33,6 +33,8 @@ import { addonPolicy, addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { productGroupConfiguration, type AddonChoiceGroup } from "@/lib/catalogModifierGroups";
 import { AddonGroupsEditor } from "./AddonGroupsEditor";
 import { CatalogRemovalOptions } from "./CatalogRemovalOptions";
+import { CatalogCompletenessPanel } from "./CatalogCompletenessPanel";
+import { productGaps } from "@/lib/catalogCompleteness";
 import { ComboUnitPremiumLabAdmin } from "./ComboUnitPremiumLabAdmin";
 import {parseCatalogRemovableIngredients,type CatalogRemovableIngredient} from "@/lib/catalogRemovableIngredients";
 import { haptic } from "@/lib/haptics";
@@ -209,7 +211,7 @@ export function CatalogAdmin() {
   const [addonFilter, setAddonFilter] = useState<"all" | "active" | "paused">("all");
   const [addonSort, setAddonSort] = useState<"manual" | "name" | "priceAsc" | "priceDesc">("manual");
   // DFL-R89-ADMIN-MACRO: filtros de auditoria e ordenacao 100% locais.
-  const [reviewFilter, setReviewFilter] = useState<"all" | "photo" | "description" | "bundle" | "commercial">("all");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "photo" | "description" | "bundle" | "commercial" | "ingredients" | "removals">("all");
   const [listSort, setListSort] = useState<"manual" | "name" | "priceAsc" | "priceDesc">("manual");
   const [openAllGroups, setOpenAllGroups] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -239,6 +241,7 @@ export function CatalogAdmin() {
       if (reviewFilter === "description" && Boolean(product.description?.trim())) return false;
       if (reviewFilter === "bundle" && !productsWithBundleIssues.has(product.id)) return false;
       if (reviewFilter === "commercial" && !commercialIssueIds.has(product.id)) return false;
+      if ((reviewFilter === "ingredients" || reviewFilter === "removals") && !productGaps(product).includes(reviewFilter)) return false;
       if (!term) return true;
       return catalogProductMatchesSearch(product, term);
     }).sort((a, b) => {
@@ -271,6 +274,8 @@ export function CatalogAdmin() {
   const pausedProducts = products.length - activeProducts;
   const missingPhotos = products.filter((product) => !product.image?.trim()).length;
   const missingDescriptions = products.filter((product) => !product.description?.trim()).length;
+  const missingIngredientCount = products.filter((product) => productGaps(product).includes("ingredients")).length;
+  const missingRemovalCount = products.filter((product) => productGaps(product).includes("removals")).length;
   const activeAddons = allAddons.filter((addon) => addon.disponivel !== false).length;
   const filteredAddons = useMemo(() => {
     const term = deferredAddonSearch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -731,6 +736,10 @@ export function CatalogAdmin() {
       ))}
     </nav>
     {view === "produtos" && <>
+    <CatalogCompletenessPanel products={products}
+      onFilter={(gap) => { setReviewFilter(gap); setFiltersOpen(true); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}
+      onApplied={(backupId, count) => { setCatalogBackupId(backupId); setMessage(`Retiradas salvas em ${count} ${count === 1 ? "lanche" : "lanches"}.${backupId ? ` Cópia de segurança: ${backupId}.` : ""}`); }}
+      onError={(text) => setMessage(text)} />
     <section className={styles.catalogTools}>
       <div className={styles.ad04Search}>
         <Search size={18} aria-hidden="true" />
@@ -761,6 +770,8 @@ export function CatalogAdmin() {
         <button type="button" data-active={reviewFilter === "description"} aria-pressed={reviewFilter === "description"} onClick={() => { setReviewFilter("description"); setOpenAllGroups(true); }}>Sem descrição <b>{missingDescriptions}</b></button>
         <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Combos a conferir <b>{productsWithBundleIssues.size}</b></button>
         <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
+        <button type="button" data-active={reviewFilter === "ingredients"} aria-pressed={reviewFilter === "ingredients"} onClick={() => { setReviewFilter("ingredients"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Sem ingredientes <b>{missingIngredientCount}</b></button>
+        <button type="button" data-active={reviewFilter === "removals"} aria-pressed={reviewFilter === "removals"} onClick={() => { setReviewFilter("removals"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Sem retirada <b>{missingRemovalCount}</b></button>
       </div>
       <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
         {value:"manual",label:"Ordem do cardápio"},{value:"name",label:"Nome (A–Z)"},

@@ -5,6 +5,8 @@ import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
 import { useAuthStore } from "@/store/auth.store";
+import { useBaoMemory, useBaoMemoryStore } from "@/store/baoSession";
+import type { ProductIntent } from "@/store/ui";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { parseBaoOrderQuestion, describeBaoOrders, type BaoOrderQuestion } from "@/lib/baoOrderStatus";
 import { searchCatalogRelations } from "@/lib/one/catalogKnowledge";
@@ -31,7 +33,7 @@ import styles from "./DFLAssist.module.css";
 
 type Props = {
   onFindProduct: (name: string) => void;
-  onOpenProduct: (product: Product) => void;
+  onOpenProduct: (product: Product, intent?: ProductIntent) => void;
   onOpenCart?: () => void;
   onOpenOrders?: () => void;
   onTour?: () => void;
@@ -39,9 +41,11 @@ type Props = {
 };
 type Turn = {
   id: number; text: string; ctx: BaoContext;
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order";
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string;
 };
+const NO_TURNS: Turn[] = [];
+const NO_EXPANDED: Set<number> = new Set();
 const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const greetingChips = ["Para 2 pessoas", "Combos", "Cadê meu pedido?", "Formas de pagamento"] as const;
 
@@ -61,18 +65,35 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const shopStatus = useShopStatus();
   const cartItems = useCartStore((state) => state.items);
   const cartTotal = useCartStore((state) => state.getCartTotal());
+  // Ao abrir um item, guardo como estava a sacola: na volta, o Bão confirma o que foi adicionado (sem repetir se nada mudou).
+  const openProduct = (product: Product, intent?: ProductIntent) => {
+    useBaoMemoryStore.getState().set("bagMark", Object.fromEntries(useCartStore.getState().items.map((item) => [item.cartId, item.quantity || 0])));
+    onOpenProduct(product, intent);
+  };
   const cartUnits = useMemo(() => cartItems.reduce((total, item) => total + (item.quantity || 0), 0), [cartItems]);
   const [commercial, setCommercial] = useState<CommercialSettings | null>(null);
   const user = useAuthStore((state) => state.currentUser);
   const authLoading = useAuthStore((state) => state.loading);
   // Pedidos da conta só são consultados depois que o cliente pergunta por eles (sem leitura desnecessária ao abrir o Bão).
-  const [ordersAsked, setOrdersAsked] = useState(false);
+  const [ordersAsked, setOrdersAsked] = useBaoMemory<boolean>("ordersAsked", false);
   const customerOrders = useCustomerOrders(ordersAsked ? user : null);
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useBaoMemory<Turn[]>("turns", NO_TURNS);
   const [draft, setDraft] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [expandedAnswers, setExpandedAnswers] = useState<Set<number>>(() => new Set());
+  const [expandedAnswers, setExpandedAnswers] = useBaoMemory<Set<number>>("expanded", NO_EXPANDED);
+  useEffect(() => {
+    const mark = useBaoMemoryStore.getState().values.bagMark as Record<string, number> | undefined;
+    if (!mark) return;
+    useBaoMemoryStore.getState().set("bagMark", undefined);
+    const added = useCartStore.getState().items.map((item) => ({ name: item.name, units: (item.quantity || 0) - (mark[item.cartId] ?? 0) })).filter((entry) => entry.units > 0);
+    if (!added.length) return;
+    const names = added.map((entry) => `${entry.units > 1 ? `${entry.units}× ` : ""}${entry.name}`);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names[0];
+    setTurns((current) => [...current, { id: current.length + 1, text: "", ctx: (current[current.length - 1]?.ctx ?? EMPTY_BAO_CONTEXT), kind: "bag", voice: "", note: `Adicionei à sua sacola: ${list}.` }]);
+  // Só na volta para a conversa.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const inputRef = useRef<HTMLInputElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   useEffect(() => { let alive = true; void getCommercialSettings().then((value) => { if (alive) setCommercial(value); }).catch(() => {}); return () => { alive = false; }; }, []);
@@ -150,7 +171,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     }
     setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);
   };
-  const restart = () => { setTurns([]); setExpandedAnswers(new Set()); setDraft(""); setShowAll(false); setHelpOpen(false); inputRef.current?.focus(); };
+  const restart = () => { useBaoMemoryStore.getState().reset(); setDraft(""); setShowAll(false); setHelpOpen(false); inputRef.current?.focus(); };
 
   const productCard = (product: Product, voice = "") => {
     const discount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price ? product.oldPrice - product.price : 0;
@@ -165,7 +186,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         <b>{currency(product.price)}</b>
         {discount > 0 && <small className={styles.pickSaving}>{voice ? `${voice} · ` : ""}De {currency(product.oldPrice as number)} · economia de {currency(discount)}</small>}
       </div>
-      <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{bundle.length ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>
+      <button type="button" className={styles.pickBtn} onClick={() => openProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{bundle.length ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>
       {composed && <details className={styles.pickMore}><summary>Ver ingredientes de cada item</summary>
         <ul>{bundle.map((component, index) => {
           const item = productLookup.get(component.productId);
@@ -178,6 +199,13 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     </div>;
   };
 
+  // O que o cliente pediu na conversa segue com ele para o item: "sem cebola" vira recado do item; "adicionar bacon" já vem escolhido (ele vê e ajusta).
+  const intentOf = (turn: Turn, personalize: boolean): ProductIntent | undefined => {
+    const question = parseBaoIngredientQuestion(turn.text);
+    if (!question) return undefined;
+    if (question.polarity === "sem") return { observation: `Sem ${question.term}` };
+    return personalize ? { addonTerm: question.term } : undefined;
+  };
   const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = turn.ingredient!; return <div className={styles.say} role="status">
     <p className={styles.lead}>{answer.text}</p>
     {(expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
@@ -185,11 +213,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         <div className={styles.pickImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
         <div className={styles.pickCopy}><strong>{product.name}</strong><b>{currency(product.price)}</b>{row.detail && <small>{row.detail}</small>}</div>
         {row.kind === "personalize"
-          ? <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</button>
-          : <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
+          ? <button type="button" className={styles.pickBtn} onClick={() => openProduct(product, intentOf(turn, true))} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</button>
+          : <button type="button" className={styles.pickBtn} onClick={() => openProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
       </div>; })}
     {answer.rows.length > 3 && !expandedAnswers.has(turn.id) && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setExpandedAnswers((current) => new Set(current).add(turn.id))}>Ver mais {answer.rows.length - 3} {answer.rows.length - 3 === 1 ? "opção" : "opções"}</button>}
-    {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) onOpenProduct(product); }}>{answer.openLabel ?? "Ver ingredientes"}</button></div>}
+    {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) openProduct(product, answer.openLabel === "Deixar observação" ? intentOf(turn, false) : undefined); }}>{answer.openLabel ?? "Ver ingredientes"}</button></div>}
     {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
   </div>; };
 
@@ -214,7 +242,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     {econ.options.length > 0 && <details className={styles.insight}><summary><Lightbulb size={16} aria-hidden="true" />Posso comparar um complemento para a sacola<span>Comparar opções</span></summary>
       <ul>{econ.options.map((option) => <li key={option.productId}>
         <span><strong>{option.name}</strong> · {currency(option.price)} → sacola em {currency(option.newSubtotal)}{option.excess > 0 ? `, ${currency(option.excess)} acima da meta` : ""}</span>
-        <button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(option.productId); if (product) onOpenProduct(product); }}>Ver</button></li>)}</ul>
+        <button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(option.productId); if (product) openProduct(product); }}>Ver</button></li>)}</ul>
     </details>}
     <div className={styles.chips}>
       <button type="button" className={styles.chip} onClick={onOpenCart}>Ver sacola</button>
@@ -279,19 +307,20 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         {proactive?.id === "bao-complement" && complements[0] && <div className={styles.say}><strong>Quer completar seu pedido?</strong><p>{complements[0].title}</p>
           <div className={styles.pick} data-photo={complements[0].product.image ? "true" : "false"}>{complements[0].product.image ? <div className={styles.pickImage}><CatalogImage src={complements[0].product.image} alt={complements[0].product.name} sizes="72px" /></div> : null}
             <div className={styles.pickCopy}><strong>{complements[0].product.name}</strong><b>{currency(complements[0].product.price)}</b></div>
-            <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(complements[0].product)} aria-label={`Abrir detalhes de ${complements[0].product.name}`}>Ver<ChevronRight size={16} aria-hidden="true" /></button></div></div>}
+            <button type="button" className={styles.pickBtn} onClick={() => openProduct(complements[0].product)} aria-label={`Abrir detalhes de ${complements[0].product.name}`}>Ver<ChevronRight size={16} aria-hidden="true" /></button></div></div>}
         {proactive?.id === "bao-delivery" && economy && <div className={styles.say}><strong>{economy.headline}</strong><p>{economy.summary}</p><BaoProgress econ={economy} /></div>}
       </>}
 
       {turns.map((turn, index) => {
         const isLast = index === turns.length - 1;
         return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
-          <div className={styles.you}>{turn.text}</div>
-          {turn.note && <p className={styles.why}>{turn.note}</p>}
+          {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
+          {turn.note && turn.kind !== "bag" && <p className={styles.why}>{turn.note}</p>}
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={turn.help} {...callbacks} />}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
           {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
+          {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p><div className={styles.chips}><button type="button" className={styles.chip} onClick={onOpenCart}>Abrir sacola</button></div></div>}
           {turn.kind === "delivery" && turn.econ && renderDelivery(turn.econ)}
           {turn.kind === "greeting" && <div className={styles.say}><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
