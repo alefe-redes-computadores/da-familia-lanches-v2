@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
@@ -177,7 +177,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
 
   const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = turn.ingredient!; return <div className={styles.say} role="status">
     <p className={styles.lead}>{answer.text}</p>
-    {answer.rows.length > 0 && <ul className={styles.ingredientList}>{answer.rows.map((row) => <li key={row.id}>
+    {answer.rows.filter((row) => row.kind === "personalize").map((row) => { const product = productLookup.get(row.id); return product ? <div className={styles.pick} data-photo="true" key={row.id}>
+      <div className={styles.pickImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="72px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
+      <div className={styles.pickCopy}><strong>{product.name}</strong><small className={styles.okline}><CheckCircle2 size={15} aria-hidden="true" />Personalização disponível</small><small>{row.label}</small></div>
+      <button type="button" className={styles.pickBtn} onClick={() => onOpenProduct(product)} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />{product.bundleItems?.length ? "Personalizar combo" : "Personalizar lanche"}<ChevronRight size={16} aria-hidden="true" /></button>
+    </div> : null; })}
+    {answer.rows.some((row) => row.kind === "view") && <ul className={styles.ingredientList}>{answer.rows.filter((row) => row.kind === "view").map((row) => <li key={row.id}>
       <span><strong>{row.name}</strong><small>{row.label}</small></span>
       <button type="button" className={styles.chip} aria-label={`Abrir detalhes de ${row.name}`} onClick={() => { const product = productLookup.get(row.id); if (product) onOpenProduct(product); }}>{productLookup.get(row.id)?.bundleItems?.length ? "Ver combo" : row.action}</button></li>)}</ul>}
     {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) onOpenProduct(product); }}>Ver ingredientes</button></div>}

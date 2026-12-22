@@ -112,3 +112,12 @@ Não incorporado (aguarda decisão/HOLD): contratos de pedido/pagamento, cerca d
 - Teste dc07/dc08 mesclado preservando o contrato de cupom atual.
 
 **r245 e r249 — divergência local × CI (demonstrada).** Em CI o repositório irmão do Entregas não existe; localmente existe. r245 procurava só `~/projects/dfl-entregas` e, fora do CI, lançava erro (passa com `DFL_ENTREGAS_REPO` ou `CI=true`: 174 verificações com o Entregas real, 156 só com o fixture). r249 comparava o recebedor real com `SITE_LEGACY_ORDER_SCHEMA_MAX = 2`, mas o próprio Site já publica `orderSchemaVersion: 3` e o recebedor real aceita até 3, bloqueando campos por unidade. Teste atualizado (sem afrouxar: agora prova v3 plano aceito, v3 com campos por unidade rejeitado, v4 rejeitado, flag de produção desligada).
+
+### Padrões permanentes do Bão (proteções reutilizáveis) — 22/12/2026
+
+- **Linguagem:** texto de pessoa, sem termo interno. `scripts/test-site-bao-linguagem.cjs` (no workflow de proteção) varre os textos do Bão e reprova "composição publicada", "sem confirmação no cardápio", "não prova que…", "payload", "fallback", "autoridade", "contrato", "evidência" etc.
+- **Aviso de alergia:** uma única vez por conversa, em letra pequena, na primeira resposta que o exige.
+- **Ação pela intenção:** perguntou se dá para retirar/adicionar ingrediente → "Personalizar lanche/combo" (card com foto quando existe, ícone Lucide quando não); perguntou se leva → "Ver lanche"; dúvida sobre um item → "Ver ingredientes".
+- **Tipografia/CSS do Bão:** fonte mínima 12 px, sem `!important`, sem sublinhado, ícones Lucide (mesmo teste).
+- **customer-browser:** falha comprovada como ambiental. O check usava `ubuntu-latest` (agora 26.04) e quebrava em `playwright install --with-deps chromium` ("Playwright does not support chromium on ubuntu26.04-x64"), antes de qualquer teste; o mesmo teste (`test-customer-experience-browser.cjs`) passa localmente em 390/412/430. Fixado em `ubuntu-24.04`, a imagem dos demais laboratórios de navegador.
+- **Varredura transversal de vazamento de terminologia:** superfícies públicas (components/app, exceto Admin) sem termos internos nos textos; os painéis técnicos do Admin (orçamento de leituras, laboratórios de homologação) são intencionais.

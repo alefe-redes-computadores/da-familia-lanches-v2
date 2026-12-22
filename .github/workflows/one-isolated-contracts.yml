@@ -50,8 +50,10 @@ jobs:
       - name: Repository typecheck
         run: node ./node_modules/typescript/bin/tsc --noEmit
 
+  # ubuntu-latest passou a ser 26.04, onde o Playwright 1.51 não instala o Chromium (falha ambiental, antes de qualquer teste).
+  # Mesma imagem dos demais laboratórios de navegador.
   customer-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

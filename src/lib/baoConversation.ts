@@ -156,9 +156,9 @@ export function diagnoseBaoEmpty(ctx: BaoContext, count: (candidate: BaoContext)
   return present.length > 2 && count(ctx) === 0 ? { kind: "combination", blockers: present } : { kind: "none", blockers: [] };
 }
 export function describeBaoDiagnosis(d: BaoDiagnosis): string {
-  if (d.kind === "single") return d.blockers.length === 1 ? `O que impede é ${d.blockers[0].label}: sem esse critério há opções.` : `Qualquer um destes critérios sozinho impede: ${d.blockers.map((b) => b.label).join(" ou ")}.`;
-  if (d.kind === "combination") return `Cada critério sozinho ainda deixa opções, mas ${d.blockers.map((b) => b.label).join(" junto com ")} não deixa nenhuma.`;
-  return "Não há opção publicada que atenda esse pedido, mesmo afrouxando um ou dois critérios.";
+  if (d.kind === "single") return d.blockers.length === 1 ? `O que está travando é ${d.blockers[0].label}. Sem isso, tenho opções pra você.` : `Qualquer um destes já trava a busca: ${d.blockers.map((b) => b.label).join(" ou ")}.`;
+  if (d.kind === "combination") return `Cada pedido sozinho tem opções, mas ${d.blockers.map((b) => b.label).join(" junto com ")} não deixa nenhuma.`;
+  return "Não achei no cardápio nada que atenda esse pedido, nem relaxando um ou dois pontos.";
 }
 
 /** Economia da entrega grátis com linguagem proporcional ao progresso real. Sem taxa confirmada não há "custo efetivo": só se compara o que é publicado. */
@@ -252,7 +252,7 @@ export function baoSubjectProducts<T extends { name: string }>(products: readonl
 export type BaoIngredientAnswer = {
   /** Frase natural do Bão; sem título técnico. */
   text: string;
-  rows: { id: string; name: string; label: string; action: string }[];
+  rows: { id: string; name: string; label: string; action: string; kind: "view" | "personalize" }[];
   /** Quando só há um item possível, atalho para ver os ingredientes dele. */
   openId?: string;
   /** Aviso de alergia: o chamador mostra uma única vez na conversa. */
@@ -279,7 +279,8 @@ export function baoIngredientAnswer(
   const rows = wanted.slice(0, 5).flatMap((hit) => {
     const name = env.nameOf(hit.id); if (!name) return [];
     const label = hit.match === "removable" ? `Pode pedir sem ${term}` : hit.match === "configurable" ? `${cap(term)} como adicional${hit.priceCents !== undefined ? ` (+ ${moneyBR(hit.priceCents)})` : ""}` : `${cap(term)} incluído`;
-    return [{ id: hit.id, name, label, action: "Ver lanche" }];
+    const personalize = hit.match === "removable" || hit.match === "configurable";
+    return [{ id: hit.id, name, label, action: personalize ? "Personalizar" : "Ver lanche", kind: personalize ? "personalize" as const : "view" as const }];
   });
   if (!rows.length) {
     const openId = question.scope === "produto" && env.subjectMatches === 1 ? env.singleId : undefined;
@@ -288,8 +289,8 @@ export function baoIngredientAnswer(
     return { rows: [], openId, allergyNote: true, text: `Não consegui confirmar ${doubt}. ${openId ? "Posso te mostrar os ingredientes disponíveis ou você pode conferir com nossa equipe." : "Você pode conferir os ingredientes no item ou com nossa equipe."}` };
   }
   const lead = question.scope === "lista" ? (rows.length === 1 ? `Encontrei esta opção com ${term} confirmado no cardápio:` : `Encontrei estas ${rows.length} opções com ${term} confirmado no cardápio:`)
-    : question.polarity === "sem" ? `Dá para pedir ${subject} sem ${term}. Você confirma na personalização.`
-    : question.polarity === "adicionar" ? `Dá para adicionar ${term} ao ${subject}.`
+    : question.polarity === "sem" ? `Dá sim! Você pode personalizar seu ${subject} e pedir sem ${term}.`
+    : question.polarity === "adicionar" ? `Dá sim! Você pode personalizar seu ${subject} e adicionar ${term}.`
     : extraOnly ? `${cap(term)} não aparece entre os ingredientes confirmados d${/^a\b/.test(subject) ? "a" : "o"} ${subject}, mas dá para adicionar como adicional.`
     : `Sim, ${subject} leva ${term}.`;
   return { text: lead, rows, allergyNote: question.polarity === "sem" };
