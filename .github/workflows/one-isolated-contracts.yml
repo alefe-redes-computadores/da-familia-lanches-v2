@@ -40,7 +40,7 @@ on:
       - 'scripts/test-one-catalog-current-authority.cjs'
       - 'scripts/test-public-seo-catalog.cjs'
       - 'scripts/test-cx-catalog-authority.cjs'
-      - 'scripts/test-site-addon-quantity-browser.cjs' 
+      - 'scripts/test-site-addon-quantity-browser.cjs'
       - 'src/hooks/useAutomaticAssistPresence.ts'
       - 'src/components/layout/DFLAssistInvitation.tsx'
       - 'src/components/layout/DFLAssistFloatingNudge.tsx'

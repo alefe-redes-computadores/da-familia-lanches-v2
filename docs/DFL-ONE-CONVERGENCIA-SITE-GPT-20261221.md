@@ -298,4 +298,3 @@ Mapa B01–B19: o documento não está no repositório nem nos anexos desta sess
 3. No Centro (`/hml`): "Preparar dados" e "Carregar cardápio fictício" (sem o cardápio a vitrine fica vazia).
 4. Liberar a conta de teste do Muse e revogar ao terminar.
 5. Antes de produção: Entregas publicar `commercial-revision-fence` e reconferir o catálogo publicado.
-
