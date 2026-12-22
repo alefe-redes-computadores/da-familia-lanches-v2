@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import {
   availableAddonsForProduct,
   publishedProducts,
@@ -24,7 +24,8 @@ export const reloadCatalog = reloadPublicCatalog;
 export function useCatalog(options:{withRelations?:boolean} = {}) {
   const [snapshot, setSnapshot] = useState(readPublicCatalog);
 
-  useEffect(() => subscribePublicCatalog(setSnapshot), []);
+  // A chegada do cardápio redesenha muita coisa: como transição, o React fatia o trabalho e o toque continua respondendo.
+  useEffect(() => subscribePublicCatalog(next => startTransition(() => setSnapshot(next))), []);
 
   const records = snapshot.payload;
   const remoteProducts=useMemo(()=>publishedProducts(records?.products??[]),[records]);

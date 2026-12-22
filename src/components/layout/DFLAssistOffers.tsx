@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
-import { CatalogImage } from "@/components/ui/CatalogImage";
+import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
 import { useAuthStore } from "@/store/auth.store";
@@ -185,7 +185,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Composição só é descrita quando todos os componentes existem e estão disponíveis no catálogo confirmado.
     const composed = bundle.length > 0 && bundle.every((component) => Number.isInteger(component.quantity) && component.quantity > 0 && productLookup.get(component.productId)?.disponivel !== false && productLookup.has(component.productId));
     return <div className={styles.pick} data-photo={product.image ? "true" : "false"} key={product.id}>
-      {product.image ? <div className={styles.pickImage}><CatalogImage src={product.image} alt={product.name} sizes="72px" /></div> : null}
+      {product.image ? <div className={styles.pickImage}><CatalogThumb product={product} alt={product.name} sizes="72px" /></div> : null}
       <div className={styles.pickCopy}>
         <strong>{product.name}</strong>
         <small>{bundle.length ? "Combo" : "Lanche ou acompanhamento"}</small>
@@ -218,7 +218,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     <p className={styles.lead}>{answer.text}</p>
     {(expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
       return <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={row.id}>
-        <div className={styles.pickImage}>{product.image ? <CatalogImage src={product.image} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
+        <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
         <div className={styles.pickCopy}><strong>{product.name}</strong><b>{currency(product.price)}</b>{row.detail && <small>{row.detail}</small>}</div>
         {row.kind === "personalize"
           ? <button type="button" className={styles.pickBtn} onClick={() => openProduct(product, intentOf(turn, true))} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</button>
@@ -313,7 +313,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {greetingChips.map((chip) => <button type="button" className={styles.chip} key={chip} onClick={() => addTurn(chip)}>{chip}</button>)}
         </div>
         {proactive?.id === "bao-complement" && complements[0] && <div className={styles.say}><strong>Quer completar seu pedido?</strong><p>{complements[0].title}</p>
-          <div className={styles.pick} data-photo={complements[0].product.image ? "true" : "false"}>{complements[0].product.image ? <div className={styles.pickImage}><CatalogImage src={complements[0].product.image} alt={complements[0].product.name} sizes="72px" /></div> : null}
+          <div className={styles.pick} data-photo={complements[0].product.image ? "true" : "false"}>{complements[0].product.image ? <div className={styles.pickImage}><CatalogThumb product={complements[0].product} alt={complements[0].product.name} sizes="72px" /></div> : null}
             <div className={styles.pickCopy}><strong>{complements[0].product.name}</strong><b>{currency(complements[0].product.price)}</b></div>
             <button type="button" className={styles.pickBtn} onClick={() => openProduct(complements[0].product)} aria-label={`Abrir detalhes de ${complements[0].product.name}`}>Ver<ChevronRight size={16} aria-hidden="true" /></button></div></div>}
         {proactive?.id === "bao-delivery" && economy && <div className={styles.say}><strong>{economy.headline}</strong><p>{economy.summary}</p><BaoProgress econ={economy} /></div>}

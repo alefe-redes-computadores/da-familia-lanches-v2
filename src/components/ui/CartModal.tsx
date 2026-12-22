@@ -14,7 +14,6 @@ import { useCartStore } from "@/store/cart.store";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCatalog } from "@/hooks/useCatalog";
-import { CatalogImage } from "@/components/ui/CatalogImage";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { canRestoreClearedCart } from "@/lib/cartRestoreSafety";
@@ -202,7 +201,7 @@ export function CartModal() {
           <div className={styles.empty}><ShoppingCart size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Seu carrinho está vazio</strong><p>Escolha seus favoritos e volte aqui para finalizar.</p><DflButton variant="primary" surface="light" onClick={closeModal}>Explorar cardápio</DflButton></div>
         ) : <>
           <div className={styles.items}>{items.map((item) => <article className={styles.item} key={item.cartId}>
-            <div className={styles.itemMedia}>{item.image ? <CatalogImage src={item.image} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
+            <div className={styles.itemMedia}>{item.image ? <CatalogThumb product={item} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
             <div className={styles.itemInfo}><strong>{item.name}</strong>{item.upsellSourceId && <span className={styles.offerBadge}>Preço especial do combo</span>}{item.selectedAddons?.length > 0 && <small>+ {describeAddonUnits(item.selectedAddons)}</small>}{Boolean(item.bundleItems?.length) && (() => { const owner = catalogIndex.get(item.id); const parts = owner ? displayComposition(owner, products) : []; return <>{parts.length > 0 && <small className={styles.comboInside}><b>Inclui</b>{parts.map((part) => <span key={part.key}>{part.quantity}× {part.product?.name || part.label}</span>)}</small>}{(item.selectedAddons?.length > 0 || item.quantity > 1) && <small className={styles.r235ComboScope}>{item.selectedAddons?.length ? "Extras por porção. " : ""}{item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}</>; })()}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}<b>{money(item.price * item.quantity)}</b>{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>
             <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={18} aria-hidden="true"/></button></div>
           </article>)}</div>

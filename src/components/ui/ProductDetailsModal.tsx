@@ -1,7 +1,7 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
 
-import { CatalogImage } from "@/components/ui/CatalogImage";
+import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { featuredCampaignProduct } from "@/lib/visualCampaignProduct";
@@ -179,7 +179,7 @@ export function ProductDetailsModal() {
         {!verified&&<DflNotice tone="warning">Últimos dados disponíveis; valores e disponibilidade ainda não confirmados.</DflNotice>}
         {staleSelection&&<DflNotice tone="warning">Há adicional não confirmado. <button type="button" onClick={()=>setSelectedAddons(current=>current.filter(item=>addons.some(a=>a.id===item.id&&a.disponivel===true)))}>Retirar adicionais indisponíveis</button></DflNotice>}
         <div className={styles.product}>
-          <div className={styles.productMedia}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 380px) 96px, 112px" priority quality={72} /></div>
+          <div className={styles.productMedia}><CatalogThumb product={product} alt={product.name} sizes="(max-width: 380px) 96px, 112px" priority quality={72} /></div>
           <div className={styles.productIdentity}>
             {featured && <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
               <i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}

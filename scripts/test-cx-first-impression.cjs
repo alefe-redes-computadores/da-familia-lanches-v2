@@ -90,6 +90,6 @@ for(const file of ["src/app/page.tsx","src/components/ui/ProductDetailsModal.tsx
 assert.match(postHome,/savedProducts.length===1\?"favorito":"favoritos"/);assert.doesNotMatch(postHome,/salvos? neste aparelho/);assert.match(postHome,/aria-label="Limpar todos os favoritos"/);
 assert(postHome.indexOf('data-maintenance=')<postHome.indexOf('<VisualCampaignBanner show='));
 assert.match(postHome,/data-dfl-favorites="true"/);assert.match(postHeader,/!footerNear&&!favoritesNear/);
-assert.match(postProduct,/styles.productMedia.*CatalogImage src=\{product.image\}/);assert.match(postProduct,/quantity === 1 \? "Total do pedido"/);assert.match(postProduct,/hasBundle \? "combos" : "unidades"/);
+assert.match(postProduct,/styles.productMedia.*CatalogThumb product=\{product\}/);assert.match(postProduct,/quantity === 1 \? "Total do pedido"/);assert.match(postProduct,/hasBundle \? "combos" : "unidades"/);
 assert.match(read("src/components/product/ProductPublicPage.tsx"),/height: "auto", objectFit: "contain"/);
 console.log("post-PR35 CX structural contracts PASS — browser fidelity pending");
