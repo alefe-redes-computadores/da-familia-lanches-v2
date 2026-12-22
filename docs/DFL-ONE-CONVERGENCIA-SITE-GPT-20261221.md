@@ -317,4 +317,3 @@ PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/comm
 - G09: segunda passagem dos testes antigos e correção de revogação de acesso nas rotas do Admin (ver documento de governança de testes).
 - Telas do cliente: etapas do checkout inteiras em 360 px, agendamento em aviso claro, login sem caixa alta.
 - Pendências administrativas abertas: motivo e previsão de volta de item pausado, justificativa de oferta repetida, preço vizinho de adicionais, central de atenção ampliada, histórico completo do cliente, simulação de fidelidade, avisos por turno, desfazer em cupons e cardápio, buscas salvas, rascunho em todos os formulários. Revisão visual individual das telas de gestão restantes. Sem homologação física nem HML.
-
