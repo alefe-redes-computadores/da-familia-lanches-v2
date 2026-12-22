@@ -186,7 +186,7 @@ export function ProductDetailsModal() {
         </div>
 
         {hasDetails && showIngredients && <section id="cx17-ingredients" className={hasBundle ? styles.composition : styles.ingredients}>
-          <div className={styles.compositionHead}><span>{hasBundle ? "POR DENTRO DO COMBO" : "INGREDIENTES"}</span><strong>{product.detailsTitle || `O que vem no ${product.name}?`}</strong></div>
+          <div className={styles.compositionHead}><span>{hasBundle ? "Por dentro do combo" : "Ingredientes"}</span><strong>{product.detailsTitle || `O que vem no ${product.name}?`}</strong></div>
           {hasBundle ? <div className={styles.bundleList}>{bundleItems.map((item) =>
             <details className={styles.bundleItem} key={item.key}>
               <summary><span className={styles.bundleQty}>{item.quantity}×</span><span className={styles.bundleName}>{item.product?.name || item.label}</span>{item.note && <span className={styles.bundleNote}>{item.note}</span>}{item.product?.detailsItems?.length ? <b>›</b> : null}</summary>
@@ -209,7 +209,7 @@ export function ProductDetailsModal() {
         {hasExplicitUpsell && upsellProduct && product.upsellUnitPrice != null && (
           <section className={styles.comboUpsell}>
             <div className={styles.comboUpsellCopy}>
-              <span>TURBINE SEU PEDIDO</span><strong>+ {upsellProduct.name} com preço especial</strong>
+              <span>Turbine seu pedido</span><strong>+ {upsellProduct.name} com preço especial</strong>
               <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial no seu carrinho.` : `O preço especial vale para quem leva ${product.name}.`}</p>
               <div><s>{money(upsellProduct.price)}</s><b>{money(product.upsellUnitPrice)}</b><em>Economize {money(upsellSaving)}</em></div>
             </div>

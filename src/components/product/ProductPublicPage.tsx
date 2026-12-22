@@ -89,7 +89,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
   }, [product?.id, loading]);
 
   if (loading) return <main className={styles.state}><strong>Abrindo o cardápio...</strong></main>;
-  if (!product) return <main className={styles.state}><span>ITEM NÃO ENCONTRADO</span><h1>Esse endereço não está mais disponível.</h1><p>O produto pode ter mudado de endereço ou saído do cardápio.</p><Link href="/">Ver cardápio completo</Link></main>;
+  if (!product) return <main className={styles.state}><span>Item não encontrado</span><h1>Esse endereço não está mais disponível.</h1><p>O produto pode ter mudado de endereço ou saído do cardápio.</p><Link href="/">Ver cardápio completo</Link></main>;
 
   const available = product.disponivel !== false;
   const inCart = cartItems.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0);
@@ -144,16 +144,16 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
         </div>
       </PageTopbar>
     <section className={styles.hero}>
-      <div className={styles.media}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 760px) calc(100vw - 20px), (max-width: 1080px) 48vw, 520px" priority quality={76} style={{ height: "auto", objectFit: "contain" }} />{!featured && hasDiscount && <b>-{Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100)}%</b>}{!available && <span>INDISPONÍVEL</span>}</div>
+      <div className={styles.media}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 760px) calc(100vw - 20px), (max-width: 1080px) 48vw, 520px" priority quality={76} style={{ height: "auto", objectFit: "contain" }} />{!featured && hasDiscount && <b>-{Math.round(((product.oldPrice! - product.price) / product.oldPrice!) * 100)}%</b>}{!available && <span>Indisponível</span>}</div>
       <div className={styles.summary} data-campaign-offer={featured ? "true" : undefined}>
-        {featured && <span className={styles.campaignBadge}><i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}</span>}<span className={styles.kicker}>{featured ? "OFERTAS DA FAMÍLIA" : sectionLabel}</span><h1>{product.name}</h1>{leadDescription && <p>{leadDescription}</p>}
+        {featured && <span className={styles.campaignBadge}><i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}</span>}<span className={styles.kicker}>{featured ? "Ofertas da família" : sectionLabel}</span><h1>{product.name}</h1>{leadDescription && <p>{leadDescription}</p>}
         <div className={styles.buyRow}><div className={styles.price}>{hasDiscount && <s>{money(product.oldPrice!)}</s>}<strong>{money(product.price)}</strong>{hasDiscount && !featured && <small>Economize {money(product.oldPrice! - product.price)}</small>}</div></div>
         <button ref={primaryActionRef} type="button" className={styles.primaryAction} disabled={!available} onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingCart size={20} strokeWidth={2} /><span>{available ? "Personalizar e adicionar" : "Indisponível no momento"}</span><b>{available ? money(product.price) : ""}</b></button>
         <ShopStatusNotice />
         {!available && related.length > 0 && <a className={styles.alternateAction} href="#opcoes-disponiveis">Ver outras opções disponíveis <ChevronRight size={16}/></a>}
         {inCart > 0 && <button className={styles.inCart} onClick={() => openModal("cart")}><span>{inCart} no carrinho</span><b>Ver pedido <ChevronRight size={15} /></b></button>}
         {hasComposition && <section className={styles.composition}>
-          <div className={styles.compositionHead}><span>{bundle.length ? "POR DENTRO DO COMBO" : "INGREDIENTES"}</span><h2>{product.detailsTitle || `O que vem no ${product.name}?`}</h2></div>
+          <div className={styles.compositionHead}><span>{bundle.length ? "Por dentro do combo" : "Ingredientes"}</span><h2>{product.detailsTitle || `O que vem no ${product.name}?`}</h2></div>
           {bundle.length ? <div className={styles.bundle}>{bundle.map((item) => <article key={item.key} className={styles.bundleChip}><div><b>{item.quantity}×</b><strong>{item.product?.name || item.label}</strong>{item.note && <small>{item.note}</small>}</div>{item.product?.detailsItems?.length ? <ul>{item.product.detailsItems.map((detail) => <li key={detail}>{detail}</li>)}</ul> : null}</article>)}{extraDetails.map((extra) => <article key={extra.key} className={styles.bundleChip} data-testid="bundle-extra"><div><b>{extra.quantity}×</b><strong>{extra.label}</strong></div></article>)}</div> : <ul className={styles.ingredients}>{product.detailsItems?.map((item) => <li key={item}>{item}</li>)}</ul>}
           {product.includedExtras && <p className={styles.included}><b>Acompanha:</b> {product.includedExtras.replace(/^\s*acompanha(m)?:?\s+/i, "").replace(/^./, (c) => c.toUpperCase())}</p>}
         </section>}
@@ -163,7 +163,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
       <span><small>{product.name}</small><strong>{money(product.price)}</strong></span>
       <button type="button" onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingCart size={17}/><b>Personalizar</b></button>
     </div>}
-    {related.length > 0 && <section id="opcoes-disponiveis" className={styles.related}><div className={styles.relatedHead}><div><span>ESCOLHAS PARA O SEU PEDIDO</span><h2>Complete do seu jeito</h2><p>Sem repetir o que já vem neste item ou no seu carrinho.</p></div></div><div className={styles.relatedGrid}>{related.map((entry) => <Link href={productHref(entry.product)} key={entry.product.id}><CatalogImage src={entry.product.image} alt="" sizes="(max-width: 700px) 38vw, 180px" quality={68} /><span><small>{entry.eyebrow}</small><strong>{entry.product.name}</strong><em>{entry.reason}</em><b>{money(entry.product.price)} <span aria-hidden="true">›</span></b></span></Link>)}</div></section>}
+    {related.length > 0 && <section id="opcoes-disponiveis" className={styles.related}><div className={styles.relatedHead}><div><span>Escolhas para o seu pedido</span><h2>Complete do seu jeito</h2><p>Sem repetir o que já vem neste item ou no seu carrinho.</p></div></div><div className={styles.relatedGrid}>{related.map((entry) => <Link href={productHref(entry.product)} key={entry.product.id}><CatalogImage src={entry.product.image} alt="" sizes="(max-width: 700px) 38vw, 180px" quality={68} /><span><small>{entry.eyebrow}</small><strong>{entry.product.name}</strong><em>{entry.reason}</em><b>{money(entry.product.price)} <span aria-hidden="true">›</span></b></span></Link>)}</div></section>}
 
   </main>;
 }

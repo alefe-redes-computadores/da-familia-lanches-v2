@@ -465,7 +465,7 @@ export default function Home() {
         <div className={styles.orderSlot}>
           {currentUser && <ActiveOrderBanner />}
           {currentUser && <LastOrderCard />}
-          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>SEU PEDIDO NESTE APARELHO</span><strong>{guestLastOrder.status === "Agendado" ? "Seu pedido está agendado" : `Seu pedido está ${guestLastOrder.status.toLowerCase()}`}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
+          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>Seu pedido neste aparelho</span><strong>{guestLastOrder.status === "Agendado" ? "Seu pedido está agendado" : `Seu pedido está ${guestLastOrder.status.toLowerCase()}`}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
@@ -474,7 +474,7 @@ export default function Home() {
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (
           <section className={styles.promoShowcase} data-dfl-theme-surface="true" id="dfl-family-offers" data-dfl-campaign-offers="true" data-highlight={highlightOffers?"true":"false"} data-expanded={showAllOffers?"true":"false"} aria-label="Ofertas da Família">
             <div className={styles.promoShowcaseHead}>
-              <div><span data-dfl-campaign-heading="true">{(campaign?.scopes.includes("offers") && campaign.offersTitle)||"OFERTAS DA FAMÍLIA"}</span><h2 data-dfl-theme-text="true">Ofertas para aproveitar</h2></div>
+              <div><span data-dfl-campaign-heading="true">{(campaign?.scopes.includes("offers") && campaign.offersTitle)||"Ofertas da família"}</span><h2 data-dfl-theme-text="true">Ofertas para aproveitar</h2></div>
               <button type="button" data-dfl-campaign-expand="true" aria-expanded={showAllOffers} aria-controls="dfl-offers-products" className={styles.allOffersButton}
                 onClick={()=>setShowAllOffers(value=>!value)}>{showAllOffers?"Mostrar menos":`Ver todas (${showcaseProducts.length})`}</button>
             </div>
@@ -509,7 +509,7 @@ export default function Home() {
 
         {activeCategory === "todos" && !search.trim() && savedProducts.length > 0 && (
           <section className={`${styles.recentSection} ${styles.savedSection}`} aria-label="Seus produtos favoritos neste aparelho" data-dfl-favorites="true">
-            <div className={styles.recentHeading}><div><span>SUAS ESCOLHAS</span><h2>Favoritos</h2></div><div className={styles.savedHeadingActions}><small>{savedProducts.length} {savedProducts.length===1?"favorito":"favoritos"}</small><button type="button" aria-label="Limpar todos os favoritos" onClick={() => setClearFavoritesConfirm(true)}>Limpar</button></div></div>
+            <div className={styles.recentHeading}><div><span>Suas escolhas</span><h2>Favoritos</h2></div><div className={styles.savedHeadingActions}><small>{savedProducts.length} {savedProducts.length===1?"favorito":"favoritos"}</small><button type="button" aria-label="Limpar todos os favoritos" onClick={() => setClearFavoritesConfirm(true)}>Limpar</button></div></div>
             {clearFavoritesConfirm && <div className={styles.savedConfirm} role="group" aria-label="Confirmação para limpar favoritos"><span>Remover todos os favoritos deste aparelho?</span><button type="button" onClick={() => { if (clearSavedProductIds()) setClearFavoritesConfirm(false); }}>Sim, remover</button><button type="button" onClick={() => setClearFavoritesConfirm(false)}>Cancelar</button></div>}
             <div className={styles.recentRail}>
               {savedProducts.map((product) => <button type="button" key={product.id} onClick={() => openProduct(product)} aria-label={`Abrir favorito ${product.name}`}>
@@ -522,7 +522,7 @@ export default function Home() {
         )}
         {activeCategory === "todos" && !search.trim() && recentlyViewed.length > 0 && (
           <section className={styles.recentSection} aria-label="Produtos vistos nesta visita">
-            <div className={styles.recentHeading}><div><span>CONTINUE EXPLORANDO</span><h2>Vistos por você</h2></div><small>Só nesta visita</small></div>
+            <div className={styles.recentHeading}><div><span>Continue explorando</span><h2>Vistos por você</h2></div><small>Só nesta visita</small></div>
             <div className={styles.recentRail}>
               {recentlyViewed.map((product) => (
                 <button key={product.id} type="button" onClick={() => openProduct(product)} aria-label={"Voltar para " + product.name}>
@@ -542,7 +542,7 @@ export default function Home() {
           return (
             <section className={styles.section} key={category.id} id={category.id}>
               <div className={styles.sectionHeader}>
-                <div><span className={styles.sectionKicker}>{category.id === "promocoes" ? "OFERTAS DO CARDÁPIO" : "ESCOLHA O SEU"}</span><h2>{category.label}</h2></div>
+                <div><span className={styles.sectionKicker}>{category.id === "promocoes" ? "Ofertas do cardápio" : "Escolha o seu"}</span><h2>{category.label}</h2></div>
                 <span className={styles.count}>{categoryProducts.length} {categoryProducts.length===1?"item":"itens"}</span>
               </div>
               <div className={styles.grid}>

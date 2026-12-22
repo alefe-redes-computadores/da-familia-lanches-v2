@@ -1037,7 +1037,7 @@ function CheckoutScoped() {
       if (isScheduledOrder && !selectedSchedule) { setStep(1); setErrorMessage("Escolha o dia e o horário do seu pedido."); focusCheckoutIssue("schedule"); submittingRef.current=false; setLoading(false); return; }
       if(!scopeMatches())return;
       const finalAddress = isPickup
-        ? "RETIRADA NO LOCAL"
+        ? "Retirada no local"
         : `${rua.trim()}, ${numero.trim()} - ${bairro.trim()}${complemento.trim() ? ` (${complemento.trim()})` : ""}${referencia.trim() ? ` · Ref.: ${referencia.trim()}` : ""}`;
 
       const cartDigest=await checkoutCartDigest(submittedCart);if(!scopeMatches())return;
@@ -1375,7 +1375,7 @@ function CheckoutScoped() {
           <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
         </section>}
         <DflStepper steps={["Entrega e contato","Revisão e pagamento"]} current={step}/>
-        {errorMessage && <div className={styles.errorFallback}><DflNotice tone="error">{errorMessage}</DflNotice>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><DflButton brand="whatsapp" surface="light" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</DflButton><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
+        {errorMessage && <div className={styles.errorFallback}><DflNotice tone="error">{errorMessage}</DflNotice>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>Finalização alternativa</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><DflButton brand="whatsapp" surface="light" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</DflButton><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>
@@ -1476,7 +1476,7 @@ function CheckoutScoped() {
             {!maintenance&&(shopClosed || wantsSchedule) && (
               <section ref={scheduleSectionRef} className={styles.scheduleCard}>
                 <div>
-                  <span>{shopClosed ? "LOJA FECHADA AGORA" : "AGENDAMENTO OPCIONAL"}</span>
+                  <span>{shopClosed ? "Loja fechada agora" : "Agendamento opcional"}</span>
                   <strong>{scheduledFor ? "Seu horário agendado" : "Escolha quando quer receber"}</strong>
                   <small>
                     {scheduledFor ? "Você pode alterar o horário antes de confirmar o pedido." : "Escolha um horário disponível para agendar."}

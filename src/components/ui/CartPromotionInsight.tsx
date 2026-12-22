@@ -39,5 +39,5 @@ export function CartPromotionInsight(){
     return selectPromotionOpportunity(eligiblePromotions,total,clock,eligibleBase);
   },[eligiblePromotions,total,clock,items]);
   if(!opportunity)return null;
-  return <div className={styles.card}><span>OPORTUNIDADE NO CARRINHO</span><strong>{opportunity.kind==="near"?`Faltam ${money(opportunity.missing)} para ${opportunity.coupon.code}`:`${opportunity.coupon.code} disponível`}</strong><p>{opportunity.kind==="near"?(opportunity.coupon.description||"Complete o pedido mínimo e valide o código no checkout."):`${opportunity.coupon.description||"Cupom promocional disponível."} Valide no checkout antes de finalizar.`}</p></div>;
+  return <div className={styles.card}><span>Oportunidade no carrinho</span><strong>{opportunity.kind==="near"?`Faltam ${money(opportunity.missing)} para ${opportunity.coupon.code}`:`${opportunity.coupon.code} disponível`}</strong><p>{opportunity.kind==="near"?(opportunity.coupon.description||"Complete o pedido mínimo e valide o código no checkout."):`${opportunity.coupon.description||"Cupom promocional disponível."} Valide no checkout antes de finalizar.`}</p></div>;
 }

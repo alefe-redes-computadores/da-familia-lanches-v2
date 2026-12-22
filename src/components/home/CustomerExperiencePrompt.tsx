@@ -66,7 +66,7 @@ export function CustomerExperiencePrompt() {
   if (!id || done) return null;
   return (
     <section className="dfl-cx" aria-label="Pesquisa de experiência">
-      <small>SUA EXPERIÊNCIA</small>
+      <small>Sua experiência</small>
       <strong>{question}</strong>
       {!bad ? (
         <div>

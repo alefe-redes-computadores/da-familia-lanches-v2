@@ -163,7 +163,7 @@ function OrdersScoped(){
    {tab==="history"&&hasMore&&<DflButton variant="secondary" className={styles.loadMore} disabled={historyLoading} onClick={()=>void loadMore()}>{historyLoading?"Carregando…":"Carregar pedidos anteriores"}</DflButton>}
    {cancelTarget&&<div className={styles.cancelBackdrop} onClick={()=>{if(!scheduleBusy)setCancelTarget(null)}}>
      <div className={styles.cancelPanel} role="dialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-desc" onClick={event=>event.stopPropagation()}>
-       <span>CONFIRMAR CANCELAMENTO</span><h2 id="cancel-title">Cancelar agendamento?</h2>
+       <span>Confirmar cancelamento</span><h2 id="cancel-title">Cancelar agendamento?</h2>
        <p id="cancel-desc">O pedido agendado será cancelado e a vaga poderá ser liberada. Esta ação não pode ser desfeita.</p>
        <div className={styles.cancelActions}>
          <DflButton variant="secondary" surface="light" disabled={scheduleBusy} onClick={()=>setCancelTarget(null)}>Manter agendamento</DflButton>

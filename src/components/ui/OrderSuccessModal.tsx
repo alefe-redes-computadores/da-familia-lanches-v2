@@ -15,7 +15,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
-import { Check, MessageCircle } from "lucide-react";
+import { Check, Copy, Info, MessageCircle } from "lucide-react";
 
 type SuccessData = {
   orderId?: string;
@@ -152,37 +152,34 @@ export function OrderSuccessModal() {
           {data.isScheduled
             ? "Pedido agendado"
             : isPix
-              ? "Pedido recebido. Falta o Pix."
+              ? "Pedido recebido. Falta o Pix!"
               : "Pedido recebido"}
         </h2>
 
         <p className={styles.lead}>
           {isPix
-            ? "Faça o pagamento abaixo. Você acompanha cada etapa em Meus pedidos."
+            ? "Só falta o pagamento. Você já pode acompanhar seu pedido em Meus pedidos."
             : "Agora é com a gente. Você acompanha cada etapa em Meus pedidos."}
         </p>
 
         {data.orderId&&<CommunicationNotice context="success"/>}
-        <dl className={styles.receipt} aria-label="Resumo do pedido">
-          <div><dt>Referência</dt><dd>{ref}</dd></div>
-          {total!==null&&<div><dt>Total</dt><dd>{money(total)}</dd></div>}
-          <div><dt>Recebimento</dt><dd>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}</dd></div>
+        <dl className={styles.receipt} aria-label="Resumo do pedido" data-compact={isPix}>
+          <div><dt>Pedido <b>{ref}</b></dt><dd>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}</dd></div>
+          {total!==null&&!isPix&&<div><dt>Total</dt><dd>{money(total)}</dd></div>}
         </dl>
 
         {isPix && (
           <section className={styles.pixFlow} aria-label="Pagamento via Pix">
-            <h3>Pagar {total!==null ? money(total) : "o valor do pedido"} via Pix</h3>
-            <p>Copie a chave e pague no aplicativo do banco. Se precisar, envie o comprovante pelo WhatsApp.</p>
+            <div className={styles.pixAmount}><span>Valor a pagar</span><strong>{total!==null ? money(total) : "Valor do pedido"}</strong></div>
             <div className={styles.pixKey}>
-              <input readOnly value={data.pixKey} aria-label="Chave PIX"/>
-              <DflButton variant="primary" surface="light" disabled={copyBusy} onClick={() => void copyPix()}>
-                {copied?"Copiado":copyBusy?"Copiando…":"Copiar chave"}
-              </DflButton>
+              <label><span>Chave Pix</span><input readOnly value={data.pixKey} aria-label="Chave PIX"/></label>
             </div>
+            <DflButton variant="primary" surface="light" className={styles.copyKey} disabled={copyBusy} onClick={() => void copyPix()}>
+              <Copy size={18} aria-hidden="true"/> {copied?"Chave copiada":copyBusy?"Copiando…":"Copiar chave Pix"}
+            </DflButton>
             {copyError&&<DflNotice tone="warning">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</DflNotice>}
-            {copied&&<DflNotice tone="success">Chave copiada.</DflNotice>}
             {data.whatsappUrl && <button className={styles.proof} type="button" onClick={openWhatsAppSupport}><MessageCircle size={18} aria-hidden="true"/> Enviar comprovante pelo WhatsApp</button>}
-            <small>O pagamento ainda não é confirmado automaticamente.</small>
+            <p className={styles.pixNote}><Info size={16} aria-hidden="true"/> O pagamento ainda não é confirmado automaticamente; a equipe confirma depois do Pix.</p>
           </section>
         )}
 
