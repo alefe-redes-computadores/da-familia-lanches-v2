@@ -43,3 +43,5 @@
 .chip[data-tone=warn]{background:rgba(245,197,66,.14);color:#f5c542}
 .more{min-height:50px;border-radius:16px;border:1px solid rgba(148,163,184,.2);background:#0b1117;color:#e5e9ed;font-size:15px;font-weight:700}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+label.search input,label.search input:focus{border:0;background:transparent;box-shadow:none;border-radius:0}
+label.search:focus-within{border-color:#ffc928}

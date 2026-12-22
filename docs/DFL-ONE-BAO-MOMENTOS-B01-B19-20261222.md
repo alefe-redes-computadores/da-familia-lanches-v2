@@ -12,7 +12,7 @@ Estados: **E** já existia · **F** feito nesta etapa · **P** parcial · **S** 
 | 03 | Busca por intenção | F/P | Pessoas, orçamento e "em conta" usam o mesmo motor do Bão, na ordem pedida. "Sem X" segue na busca honesta por ingrediente cadastrado; erro de digitação livre não foi tratado. |
 | 04 | Filtros que se explicam | P | A frase entendida aparece sob a busca, com "Limpar". Falta oferecer afrouxar um filtro quando dois zeram o resultado. |
 | 05 | Cards comparativos | D | Microtexto de diferença e motivo do selo são redação comercial. |
-| 06 | Bebida por litro | F | Na janela do produto, para bebidas de 1 L ou mais. Não aparece no card. |
+| 06 | Bebida por litro | F | No card e na janela do produto, para toda bebida com volume no nome; sugere a embalagem maior da mesma bebida quando o litro sai mais barato. |
 | 07 | Equivalência no modal | F | Só com ganho comprovado: lanche mais completo pelo mesmo preço, ou combo com a mesma quantidade mais barato. Nada muda sem o toque do cliente. |
 | 08 | Retiradas estruturadas | F/D | Botões a partir dos ingredientes que o dono marcou como retiráveis; sem marcação, segue a observação. Sem promessa de alergia. |
 | 09 | Retomar configuração | F/P | Reabrir o produto recupera adicionais, retiradas, observação e quantidade (só nesta aba). "Vistos por você" não mostra o resumo. |
@@ -34,3 +34,12 @@ Estados: **E** já existia · **F** feito nesta etapa · **P** parcial · **S** 
 
 ## Proteção
 `scripts/test-site-bao-contas.cjs` (registrado em `site-sales-protection.yml`).
+
+## Atualização 22/12 — pontos do Guardian (G01 a G05)
+
+- G01 comparação: considera retiradas, adicionais repetidos, recado livre (nesse caso fica calado), disponibilidade e escolhas obrigatórias.
+- G02 memória: um rascunho por produto e por conta, por até 6 horas, conferido no cardápio ao voltar; sem telefone nem dados pessoais.
+- G03 bebidas: ver item 06.
+- G04 busca: um único vocabulário (apelidos, plural, erro de digitação) para vitrine, Bão e recomendações; frase com orçamento sem resultado mostra o valor real mais em conta.
+- G05 fila do Admin: religa sozinha ao voltar à tela ou à internet, sem repetir alarme.
+- Conferido em laboratório com dados fictícios (360 e 320 px). Não houve homologação em aparelho real.
