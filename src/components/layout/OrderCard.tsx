@@ -9,6 +9,7 @@ import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
 import { canTransitionOrderStatus, statusTitle } from "@/lib/orderStatus";
 import { ageLabel, operationalAttention, scheduledOrderUrgency } from "@/lib/adminOrders";
+import { CustomerRecordPanel } from "@/components/admin/CustomerRecordPanel";
 import { openDflEntregas } from "@/lib/adminDeliveryBridge";
 import { ORDER_CANCELLATION_REASONS, cancellationPublicMessage, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
 import styles from "./OrderCard.module.css";
@@ -26,7 +27,7 @@ export type OrderInspectorTab="resumo"|"itens"|"cliente"|"entrega"|"pagamento";
 const stageShort: Record<string,string> = { "Pendente":"Novo", "Em Produção":"Preparo", "Saiu para Entrega":"Em rota", "Finalizado":"Fim" };
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = false, onSelect, forceExpanded = false, inspector = false, updating = false, density = "comfortable", initialTab="resumo" }: any) {
+export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = false, onSelect, forceExpanded = false, inspector = false, updating = false, density = "comfortable", initialTab="resumo", history }: any) {
   const [expanded, setExpanded] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<OrderInspectorTab>(initialTab);
   useEffect(()=>{setInspectorTab(initialTab)},[pedido.id,initialTab]);
@@ -449,6 +450,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               </div>
             </div>
           )}
+
+          {inspector && inspectorTab === "cliente" && Array.isArray(history) && <CustomerRecordPanel order={pedido} orders={history} />}
 
           {(!inspector || inspectorTab === "entrega") && (
             <div className={styles.delivery}>

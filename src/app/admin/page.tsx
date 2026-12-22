@@ -982,7 +982,7 @@ function AdminPageContent() {
          ) : tab === "midia" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Infraestrutura</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "fidelidade" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Fidelidade</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Fidelidade</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin pedidos={ordersReady ? pedidos : null} /></AdminSectionBoundary></section>
         ) : tab === "mensageria" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "gestao" ? (
@@ -1114,6 +1114,7 @@ function AdminPageContent() {
                       imprimirPedido={imprimirPedido}
                       forceExpanded
                       inspector
+                      history={pedidos}
                       updating={updatingOrderId === selectedOrder.id}
                     />
                   </aside>

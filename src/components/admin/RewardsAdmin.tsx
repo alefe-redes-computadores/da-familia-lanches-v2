@@ -15,6 +15,9 @@ import {
 import { haptic } from "@/lib/haptics";
 import styles from "./RewardsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
+import { LoyaltySimulationPanel } from "./LoyaltySimulationPanel";
+import type { AdminOrder } from "@/lib/adminOrders";
+import type { LoyaltyRule } from "@/lib/adminInsights";
 
 const numberValue = (value: string, fallback: number) => {
   const normalized = String(value ?? "").includes(",")
@@ -32,7 +35,7 @@ const moneyTyping = (value: string) => {
 const moneyText = (value: string | number) =>
   numberValue(String(value), 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function RewardsAdmin() {
+export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null }) {
   const [active, setActive] = useState(false);
   const [title, setTitle] = useState(DEFAULT_REWARDS_CONFIG.title);
   const [description, setDescription] = useState(DEFAULT_REWARDS_CONFIG.description);
@@ -46,6 +49,7 @@ export function RewardsAdmin() {
   const [loadedFingerprint,setLoadedFingerprint]=useState<string|null>(null);
   const [reloadKey,setReloadKey]=useState(0);
   const [loading,setLoading]=useState(true);
+  const [savedRule,setSavedRule]=useState<LoyaltyRule|null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -68,6 +72,7 @@ export function RewardsAdmin() {
         setDiscountValue(config.discountType === "fixed" ? moneyText(config.discountValue) : String(config.discountValue));
         setMinOrder(moneyText(config.minOrder));
         setExpiresDays(String(config.expiresDays));
+        setSavedRule(snapshot.exists()?config:null);
       })
       .catch((error) => {
         console.error("[admin-rewards] load", error);
@@ -135,6 +140,8 @@ export function RewardsAdmin() {
           <label><span>Pedido mínimo (R$)</span><input value={minOrder} onChange={(event) => setMinOrder(moneyTyping(event.target.value))} onBlur={() => setMinOrder(moneyText(minOrder))} inputMode="decimal" /></label>
           <label><span>Validade (dias)</span><input value={expiresDays} onChange={(event) => setExpiresDays(event.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" /></label>
         </div>
+
+        {pedidos && <LoyaltySimulationPanel orders={pedidos} saved={savedRule} draft={{ everyOrders, discountType, discountValue, minOrder, expiresDays }} />}
 
         <details data-dfl-fold="" className={styles.rule}><summary><div><span>como funciona</span><strong>Regra operacional</strong></div></summary><p>A recompensa é criada quando você finaliza o pedido que completa uma meta. Cada meta gera uma só recompensa, sem duplicar.</p></details>
 

@@ -326,5 +326,7 @@ jobs:
         run: node scripts/test-hml-admin-teste.cjs
       - name: Admin - conferencia de oferta antes de salvar (protecao permanente)
         run: node scripts/test-site-conferencia-oferta.cjs
+      - name: Admin - ficha do cliente, simulacao de fidelidade e urgencia
+        run: node scripts/test-site-fichas-e-simulacao.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs
