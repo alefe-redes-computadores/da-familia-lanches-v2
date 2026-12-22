@@ -12,15 +12,17 @@ export type CompletenessProduct = {
   id: string; name: string; category: string; disponivel?: boolean;
   detailsItems?: readonly string[]; removableIngredients?: readonly CatalogRemovableIngredient[];
   bundleItems?: readonly unknown[];
+  /** Declarações explícitas do dono. */
+  ingredientsComplete?: boolean; noRemovalsAllowed?: boolean;
 };
 /** Estado de cada informação do produto, na língua do Admin. */
-export type IngredientStatus = "listed" | "missing" | "na";
-export type RemovalStatus = "configured" | "not-configured" | "na";
+export type IngredientStatus = "complete" | "listed" | "missing" | "na";
+export type RemovalStatus = "configured" | "none-allowed" | "not-configured" | "na";
 export type ProductCompleteness = {
   id: string; name: string; ingredients: IngredientStatus; removals: RemovalStatus;
   removableCount: number; ingredientCount: number;
 };
-export type CompletenessGap = "ingredients" | "removals";
+export type CompletenessGap = "ingredients" | "confirm" | "removals";
 
 const isCombo = (p: CompletenessProduct) => Boolean(p.bundleItems?.length) || p.category === "combos" || p.category === "promocoes";
 const isDrink = (p: CompletenessProduct) => p.category === "bebidas";
@@ -33,25 +35,33 @@ export function assessProductCompleteness(p: CompletenessProduct): ProductComple
   if (!isCompositionEligible(p)) return { id: p.id, name: p.name, ingredients: "na", removals: "na", removableCount: 0, ingredientCount };
   return {
     id: p.id, name: p.name, ingredientCount, removableCount,
-    ingredients: ingredientCount ? "listed" : "missing",
-    removals: removableCount ? "configured" : "not-configured",
+    ingredients: !ingredientCount ? "missing" : p.ingredientsComplete ? "complete" : "listed",
+    // "Sem retirada" é uma decisão do dono; só vale sem nenhuma retirada definida.
+    removals: removableCount ? "configured" : p.noRemovalsAllowed && ingredientCount ? "none-allowed" : "not-configured",
   };
 }
+/** O que falta, na ordem em que faz sentido resolver: lista, confirmação de lista completa, retirada. */
 export function productGaps(p: CompletenessProduct): CompletenessGap[] {
   const a = assessProductCompleteness(p), gaps: CompletenessGap[] = [];
   if (a.ingredients === "missing") gaps.push("ingredients");
-  // Retirada só faz sentido definir quando já há lista de ingredientes.
-  if (a.ingredients === "listed" && a.removals === "not-configured") gaps.push("removals");
+  if (a.ingredients === "listed") gaps.push("confirm");
+  if (a.ingredients !== "missing" && a.ingredients !== "na" && a.removals === "not-configured") gaps.push("removals");
   return gaps;
 }
-export type CatalogCompleteness = { eligible: number; withIngredients: number; withRemovals: number; missingIngredients: number; missingRemovals: number };
+export type CatalogCompleteness = {
+  eligible: number; withIngredients: number; confirmedComplete: number; removalsDecided: number;
+  missingIngredients: number; toConfirm: number; missingRemovals: number;
+};
 export function summarizeCatalogCompleteness(products: readonly CompletenessProduct[]): CatalogCompleteness {
-  const eligible = products.filter(isCompositionEligible);
-  const withIngredients = eligible.filter((p) => assessProductCompleteness(p).ingredients === "listed");
-  const withRemovals = withIngredients.filter((p) => assessProductCompleteness(p).removals === "configured");
+  const eligible = products.filter(isCompositionEligible), a = eligible.map(assessProductCompleteness);
+  const withIngredients = a.filter((x) => x.ingredients === "listed" || x.ingredients === "complete");
   return {
-    eligible: eligible.length, withIngredients: withIngredients.length, withRemovals: withRemovals.length,
-    missingIngredients: eligible.length - withIngredients.length, missingRemovals: withIngredients.length - withRemovals.length,
+    eligible: eligible.length, withIngredients: withIngredients.length,
+    confirmedComplete: a.filter((x) => x.ingredients === "complete").length,
+    removalsDecided: withIngredients.filter((x) => x.removals === "configured" || x.removals === "none-allowed").length,
+    missingIngredients: eligible.length - withIngredients.length,
+    toConfirm: a.filter((x) => x.ingredients === "listed").length,
+    missingRemovals: withIngredients.filter((x) => x.removals === "not-configured").length,
   };
 }
 

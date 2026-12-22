@@ -83,6 +83,10 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
   const includedExtras = text(raw.includedExtras ?? raw.acompanha) || undefined;
   const normalizedBundleItems = bundleItems(raw.bundleItems ?? raw.itensCombo);
   const removableIngredients = safeRemoteRemovableIngredients(raw.removableIngredients,detailsItems,category,normalizedBundleItems);
+  // Declarações do dono só valem com lista de ingredientes e fora de bebida/combo; qualquer inconsistência vira "não declarado".
+  const listed = Boolean(detailsItems?.length) && category !== "bebidas" && !normalizedBundleItems?.length;
+  const ingredientsComplete = raw.ingredientsComplete === true && listed;
+  const noRemovalsAllowed = raw.noRemovalsAllowed === true && listed && !removableIngredients.length;
   const publicSlug = text(raw.publicSlug ?? raw.slugPublico) || undefined;
   const publicSection = text(raw.publicSection ?? raw.secaoPublica) || undefined;
   const upsellProductId = text(raw.upsellProductId ?? raw.upsellProdutoId) || undefined;
@@ -107,6 +111,8 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
     ...(detailsTitle ? { detailsTitle } : {}),
     ...(detailsItems !== undefined ? { detailsItems } : {}),
     ...(removableIngredients.length ? { removableIngredients } : {}),
+    ...(ingredientsComplete ? { ingredientsComplete } : {}),
+    ...(noRemovalsAllowed ? { noRemovalsAllowed } : {}),
     ...(includedExtras ? { includedExtras } : {}),
     ...(normalizedBundleItems ? { bundleItems: normalizedBundleItems } : {}),
     ...(publicSlug ? { publicSlug } : {}),

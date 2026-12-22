@@ -15,6 +15,8 @@ export type CatalogMutation =
  | { action:"bulkAvailability"; enabled:boolean; items:Array<{id:string;expected:boolean}> }
  | { action:"setThumbImage"; id:string; data:{image:string;thumbImage:string} }
  | { action:"standardizeProducts"; items:Array<{id:string;data:Record<string,unknown>}> }
+ | { action:"setProductRemovals"; items:Array<{id:string;add:Array<{id:string;label:string}>}> }
+ | { action:"setProductComposition"; items:Array<{id:string;ingredientsComplete?:boolean;noRemovalsAllowed?:boolean}> }
  | { action:"restoreCatalogBackup"; backupId:string };
 
 const messages:Record<string,string>={
@@ -35,6 +37,8 @@ const messages:Record<string,string>={
  THUMB_STALE:"A foto do produto mudou ou ele já tem miniatura. Atualize o catálogo.",
  BACKUP_ID_REQUIRED:"O identificador do backup é inválido.",
  BACKUP_NOT_FOUND:"Esse backup do catálogo não foi encontrado.",
+ COMPOSITION_INVALID:"Só lanches com lista de ingredientes podem ter essa confirmação, e \"sem retirada\" não vale para quem já tem retirada definida.",
+ BACKUP_LEGACY:"Esse backup é antigo e não permite saber o que mudou depois. Restaure produto a produto pelo editor.",
  BACKUP_INVALID:"O backup do catálogo está incompleto ou inválido.",
  PAYLOAD_TOO_LARGE:"A alteração ficou grande demais. Reduza os dados e tente novamente.",
  CATALOG_MUTATION_FAILED:"Não foi possível salvar a alteração do catálogo."
@@ -60,7 +64,7 @@ export async function mutateCatalog(input:CatalogMutation){
   body:JSON.stringify(input),
   cache:"no-store"
  });
- const payload=await response.json().catch(()=>null) as {ok?:boolean;error?:string;backupId?:string;restoredCount?:number}|null;
+ const payload=await response.json().catch(()=>null) as {ok?:boolean;error?:string;backupId?:string;restoredCount?:number;keptCount?:number;changedCount?:number}|null;
  if(!response.ok||!payload?.ok)throw new CatalogMutationError(payload?.error||"CATALOG_MUTATION_FAILED");
  if((input.action==="saveProduct"||input.action==="toggleProduct")&&patchPublicCatalogProduct(input.id,input.data))return payload;
  await reloadPublicCatalogAfterMutation();

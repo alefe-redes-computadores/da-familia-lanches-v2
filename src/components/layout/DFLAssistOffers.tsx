@@ -26,7 +26,7 @@ import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
-  mergeBaoTurnWithKind, parseBaoIngredientQuestion, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
+  mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
 } from "@/lib/baoConversation";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
@@ -142,13 +142,19 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Sem conta não há como consultar pedido nem pagamento: explica a limitação e leva ao lugar certo.
     const guestOrderNote = !forced && (!user || authLoading) && parseBaoOrderQuestion(value) ? "Para eu acompanhar seu pedido e seu pagamento por aqui, entre na sua conta. Sem entrar, só consigo te levar até Meus Pedidos." : undefined;
     const delivery = !forced && isBaoDeliveryQuestion(value);
+    // "2 X-Burger": só vale quando o nome aponta para um item do cardápio; senão segue a conversa normal.
+    const quantityRequest = forced || delivery ? null : parseBaoQuantityRequest(value);
+    const quantityProducts = quantityRequest ? baoSubjectProducts(products, quantityRequest.subject) : [];
+    const quantityPick = quantityRequest && quantityProducts.length === 1 && catalogReady ? { request: quantityRequest, product: quantityProducts[0] } : null;
     // Pergunta sobre ingrediente é consulta: responde com a composição publicada e não mexe no que já foi pedido.
-    const question = forced || delivery ? null : parseBaoIngredientQuestion(value);
+    const question = forced || delivery || quantityPick ? null : parseBaoIngredientQuestion(value);
     const orderQuestion = forced || delivery || question || !user || authLoading ? null : parseBaoOrderQuestion(value);
-    const help = forced || delivery || question || orderQuestion ? null : resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
+    const help = forced || delivery || quantityPick || question || orderQuestion ? null : resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
     if (delivery) {
       if (cartUnits > 0 && economy) turn = { ...base, kind: "delivery", econ: economy };
       else turn = { ...base, kind: "help", help: baoDeliveryAnswer(value, benefit, cartUnits) ?? undefined };
+    } else if (quantityPick) {
+      turn = { ...base, kind: "ingredient", ingredient: baoQuantityAnswer(quantityPick.request, quantityPick.product) };
     } else if (orderQuestion) {
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };
@@ -158,7 +164,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       // Pergunta sobre um item responde só sobre esse item (a busca por nome também alcança combos que o citam).
       const hits = question.scope === "produto" && subjectProducts.length ? found.filter((hit) => subjectProducts.some((product) => product.id === hit.id)) : found;
       const ingredient = baoIngredientAnswer(question, hits, { ready: catalogReady && relationIndex.length > 0, nameOf: (id) => productLookup.get(id)?.name, singleId: subjectProducts.length === 1 ? subjectProducts[0].id : undefined,
-        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name, subjectIngredients: subjectProducts.length === 1 ? baoIngredientList(subjectProducts[0]) : [] });
+        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name, subjectIngredients: subjectProducts.length === 1 ? baoIngredientList(subjectProducts[0]) : [], subjectComplete: subjectProducts.length === 1 && subjectProducts[0].ingredientsComplete === true, subjectNoRemovals: subjectProducts.length === 1 && subjectProducts[0].noRemovalsAllowed === true });
       turn = { ...base, kind: "ingredient", ingredient };
     } else if (help) turn = { ...base, kind: "help", help, note: guestOrderNote };
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
@@ -201,6 +207,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
 
   // O que o cliente pediu na conversa segue com ele para o item: "sem cebola" vira recado do item; "adicionar bacon" já vem escolhido (ele vê e ajusta).
   const intentOf = (turn: Turn, personalize: boolean): ProductIntent | undefined => {
+    const pick = parseBaoQuantityRequest(turn.text);
+    if (pick) return { quantity: pick.quantity, ...(pick.remove ? { observation: `Sem ${pick.remove}` } : {}), ...(pick.add ? { addonTerm: pick.add } : {}) };
     const question = parseBaoIngredientQuestion(turn.text);
     if (!question) return undefined;
     if (question.polarity === "sem") return { observation: `Sem ${question.term}` };

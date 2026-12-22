@@ -51,7 +51,7 @@ interface UIStore {
 let toastSeq = 0;
 const MAX_TOASTS = 3;
 
-export type ProductIntent = { observation?: string; addonTerm?: string };
+export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number };
 
 export const useUIStore = create<UIStore>((set,get) => ({
   cartToasts: [],

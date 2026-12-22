@@ -60,6 +60,8 @@ type ProductDraft = {
   detailsTitle: string;
   detailsItems: string;
   removableIngredients: CatalogRemovableIngredient[];
+  ingredientsComplete: boolean;
+  noRemovalsAllowed: boolean;
   includedExtras: string;
   bundleItems: Array<{ productId: string; quantity: number; note: string }>;
   publicSlug: string;
@@ -136,6 +138,8 @@ const draftFromProduct = (product: Product): ProductDraft => ({
   detailsTitle: product.detailsTitle ?? "",
   detailsItems: product.detailsItems?.join("\n") ?? "",
   removableIngredients: product.removableIngredients ?? [],
+  ingredientsComplete: product.ingredientsComplete === true,
+  noRemovalsAllowed: product.noRemovalsAllowed === true,
   includedExtras: product.includedExtras ?? "",
   bundleItems: (product.bundleItems ?? []).map((item) => ({ productId: item.productId, quantity: item.quantity, note: item.note ?? "" })),
   publicSlug: product.publicSlug ?? productPublicSlug(product),
@@ -211,7 +215,7 @@ export function CatalogAdmin() {
   const [addonFilter, setAddonFilter] = useState<"all" | "active" | "paused">("all");
   const [addonSort, setAddonSort] = useState<"manual" | "name" | "priceAsc" | "priceDesc">("manual");
   // DFL-R89-ADMIN-MACRO: filtros de auditoria e ordenacao 100% locais.
-  const [reviewFilter, setReviewFilter] = useState<"all" | "photo" | "description" | "bundle" | "commercial" | "ingredients" | "removals">("all");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "photo" | "description" | "bundle" | "commercial" | "ingredients" | "confirm" | "removals">("all");
   const [listSort, setListSort] = useState<"manual" | "name" | "priceAsc" | "priceDesc">("manual");
   const [openAllGroups, setOpenAllGroups] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -241,7 +245,7 @@ export function CatalogAdmin() {
       if (reviewFilter === "description" && Boolean(product.description?.trim())) return false;
       if (reviewFilter === "bundle" && !productsWithBundleIssues.has(product.id)) return false;
       if (reviewFilter === "commercial" && !commercialIssueIds.has(product.id)) return false;
-      if ((reviewFilter === "ingredients" || reviewFilter === "removals") && !productGaps(product).includes(reviewFilter)) return false;
+      if ((reviewFilter === "ingredients" || reviewFilter === "confirm" || reviewFilter === "removals") && !productGaps(product).includes(reviewFilter)) return false;
       if (!term) return true;
       return catalogProductMatchesSearch(product, term);
     }).sort((a, b) => {
@@ -275,6 +279,7 @@ export function CatalogAdmin() {
   const missingPhotos = products.filter((product) => !product.image?.trim()).length;
   const missingDescriptions = products.filter((product) => !product.description?.trim()).length;
   const missingIngredientCount = products.filter((product) => productGaps(product).includes("ingredients")).length;
+  const toConfirmCount = products.filter((product) => productGaps(product).includes("confirm")).length;
   const missingRemovalCount = products.filter((product) => productGaps(product).includes("removals")).length;
   const activeAddons = allAddons.filter((addon) => addon.disponivel !== false).length;
   const filteredAddons = useMemo(() => {
@@ -334,14 +339,14 @@ export function CatalogAdmin() {
   }).filter(item=>item.changes.length);
   const previewStandardization=()=>{const preview=buildStandardizationPreview();setStandardizePreview(preview);setMessage(preview.length?`${preview.length} produto(s) podem ser padronizados. Revise a prévia antes de aplicar.`:"O catálogo já está no padrão.");};
   const applyStandardization=async()=>{if(!standardizePreview?.length)return;setBusy("standardize");try{const result=await mutateCatalog({action:"standardizeProducts",items:standardizePreview.map(({id,data})=>({id,data}))});const backupId=typeof result?.backupId==="string"?result.backupId:"";setCatalogBackupId(backupId);setStandardizePreview(null);setMessage(backupId?`Catálogo padronizado. Backup de segurança: ${backupId}.`:"Catálogo padronizado com backup de segurança.");}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível padronizar o catálogo.");}finally{setBusy("");}};
-  const restoreCatalogBackup=async()=>{if(!catalogBackupId||!restoreConfirm)return;setBusy("restore-backup");try{const result=await mutateCatalog({action:"restoreCatalogBackup",backupId:catalogBackupId});setRestoreConfirm(false);setMessage(`Backup ${catalogBackupId} restaurado${typeof result?.restoredCount==="number"?` (${result.restoredCount} produtos)`:``}.`);}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível restaurar o backup.");}finally{setBusy("");}};
+  const restoreCatalogBackup=async()=>{if(!catalogBackupId||!restoreConfirm)return;setBusy("restore-backup");try{const result=await mutateCatalog({action:"restoreCatalogBackup",backupId:catalogBackupId});setRestoreConfirm(false);setMessage(`Backup ${catalogBackupId} restaurado${typeof result?.restoredCount==="number"?` em ${result.restoredCount} ${result.restoredCount===1?"produto":"produtos"}`:``}.${result?.keptCount?` ${result.keptCount} ${result.keptCount===1?"produto foi editado depois e ficou como está":"produtos foram editados depois e ficaram como estão"}.`:""}`);}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível restaurar o backup.");}finally{setBusy("");}};
 
   const openCreateProduct = () => {
     setProductMode("create");
     setAdvancedProduct(false);
     setShowAddonChoices(false);
     setProductStep("essencial");
-    const draft: ProductDraft = { id: "", name: "", description: "", price: "", oldPrice: "", image: "", thumbImage: "", category: categories.find((category) => category.active)?.id ?? "tradicionais", disponivel: true, isSuggestion: false, showInOffers: false, sortOrder: "", addonIds: undefined, minAddonSelections: "0", maxAddonSelections: "20", addonGroups: [], detailsTitle: "", detailsItems: "", removableIngredients: [], includedExtras: "", bundleItems: [], publicSlug: "", publicSection: "", upsellProductId: "", upsellUnitPrice: "" };
+    const draft: ProductDraft = { id: "", name: "", description: "", price: "", oldPrice: "", image: "", thumbImage: "", category: categories.find((category) => category.active)?.id ?? "tradicionais", disponivel: true, isSuggestion: false, showInOffers: false, sortOrder: "", addonIds: undefined, minAddonSelections: "0", maxAddonSelections: "20", addonGroups: [], detailsTitle: "", detailsItems: "", removableIngredients: [], ingredientsComplete: false, noRemovalsAllowed: false, includedExtras: "", bundleItems: [], publicSlug: "", publicSection: "", upsellProductId: "", upsellUnitPrice: "" };
     productBaseline.current = JSON.stringify(draft);
     setProductDraft(draft);
     setMessage("");
@@ -354,7 +359,7 @@ export function CatalogAdmin() {
     const draft: ProductDraft = {
       ...base, id: "", name: "", price: "", oldPrice: "", image: "", thumbImage: "", sortOrder: "",
       disponivel: false, isSuggestion: false, showInOffers: false,
-      bundleItems: [], detailsTitle: "", removableIngredients: [], publicSlug: "", publicSection: "",
+      bundleItems: [], detailsTitle: "", removableIngredients: [], ingredientsComplete: false, noRemovalsAllowed: false, publicSlug: "", publicSection: "",
       upsellProductId: "", upsellUnitPrice: "",
     };
     setProductMode("create");
@@ -539,6 +544,8 @@ export function CatalogAdmin() {
         detailsTitle: productDraft.detailsTitle.trim() || null,
         detailsItems: productDraft.detailsItems.split("\n").map((item) => item.trim()).filter(Boolean),
         removableIngredients: validatedRemovals,
+        ingredientsComplete: productDraft.ingredientsComplete && productDraft.detailsItems.trim().length > 0,
+        noRemovalsAllowed: productDraft.noRemovalsAllowed && validatedRemovals.length === 0 && productDraft.detailsItems.trim().length > 0,
         includedExtras: productDraft.includedExtras.trim() || null,
         bundleItems: productDraft.bundleItems.length ? productDraft.bundleItems.map((item) => ({ productId: item.productId, quantity: Math.max(1, Math.trunc(item.quantity || 1)), ...(item.note.trim() ? { note: item.note.trim() } : {}) })) : null,
         publicSlug: slugify(productDraft.publicSlug) || null,
@@ -738,7 +745,7 @@ export function CatalogAdmin() {
     {view === "produtos" && <>
     <CatalogCompletenessPanel products={products}
       onFilter={(gap) => { setReviewFilter(gap); setFiltersOpen(true); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}
-      onApplied={(backupId, count) => { setCatalogBackupId(backupId); setMessage(`Retiradas salvas em ${count} ${count === 1 ? "lanche" : "lanches"}.${backupId ? ` Cópia de segurança: ${backupId}.` : ""}`); }}
+      onApplied={(backupId, text) => { if (backupId) setCatalogBackupId(backupId); setMessage(text); }}
       onError={(text) => setMessage(text)} />
     <section className={styles.catalogTools}>
       <div className={styles.ad04Search}>
@@ -771,7 +778,8 @@ export function CatalogAdmin() {
         <button type="button" data-active={reviewFilter === "bundle"} aria-pressed={reviewFilter === "bundle"} onClick={() => { setReviewFilter("bundle"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Combos a conferir <b>{productsWithBundleIssues.size}</b></button>
         <button type="button" data-active={reviewFilter === "commercial"} aria-pressed={reviewFilter === "commercial"} onClick={() => { setReviewFilter("commercial"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Revisão comercial <b>{commercialIssueIds.size}</b></button>
         <button type="button" data-active={reviewFilter === "ingredients"} aria-pressed={reviewFilter === "ingredients"} onClick={() => { setReviewFilter("ingredients"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Sem ingredientes <b>{missingIngredientCount}</b></button>
-        <button type="button" data-active={reviewFilter === "removals"} aria-pressed={reviewFilter === "removals"} onClick={() => { setReviewFilter("removals"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Sem retirada <b>{missingRemovalCount}</b></button>
+        <button type="button" data-active={reviewFilter === "confirm"} aria-pressed={reviewFilter === "confirm"} onClick={() => { setReviewFilter("confirm"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Lista a confirmar <b>{toConfirmCount}</b></button>
+        <button type="button" data-active={reviewFilter === "removals"} aria-pressed={reviewFilter === "removals"} onClick={() => { setReviewFilter("removals"); setOpenAllGroups(true); setSearch(""); setCategoryFilter("all"); setAvailabilityFilter("all"); }}>Retirada a definir <b>{missingRemovalCount}</b></button>
       </div>
       <div className={styles.r89Sort}><ChoicePicker label="Ordenar" value={listSort} onChange={setListSort} options={[
         {value:"manual",label:"Ordem do cardápio"},{value:"name",label:"Nome (A–Z)"},
@@ -1018,7 +1026,7 @@ export function CatalogAdmin() {
             </div>
           <label className={styles.full} data-editor-step="conteudo">Título dos detalhes<input value={productDraft.detailsTitle} onChange={(e) => setProductDraft({ ...productDraft, detailsTitle: e.target.value })} placeholder="Ex.: O que vem no Uai?" /></label>
           <label className={styles.full} data-editor-step="conteudo">Ingredientes / composição<textarea value={productDraft.detailsItems} onChange={(e) => setProductDraft({ ...productDraft, detailsItems: e.target.value })} placeholder={"Um item por linha\nPão\nHambúrguer\nBacon"} /></label>
-          <div className={styles.full} data-editor-step="conteudo"><CatalogRemovalOptions detailsItems={productDraft.detailsItems} category={productDraft.category} hasBundle={productDraft.bundleItems.length>0} value={productDraft.removableIngredients} onChange={removableIngredients=>setProductDraft({...productDraft,removableIngredients})}/></div>
+          <div className={styles.full} data-editor-step="conteudo"><CatalogRemovalOptions detailsItems={productDraft.detailsItems} category={productDraft.category} hasBundle={productDraft.bundleItems.length>0} value={productDraft.removableIngredients} complete={productDraft.ingredientsComplete} noRemovals={productDraft.noRemovalsAllowed} onChange={(removableIngredients,noRemovalsAllowed)=>setProductDraft({...productDraft,removableIngredients,noRemovalsAllowed:removableIngredients.length?false:(noRemovalsAllowed??productDraft.noRemovalsAllowed)})} onCompleteChange={ingredientsComplete=>setProductDraft({...productDraft,ingredientsComplete})}/></div>
           <label className={styles.full} data-editor-step="conteudo">Acompanha<textarea value={productDraft.includedExtras} onChange={(e) => setProductDraft({ ...productDraft, includedExtras: e.target.value })} placeholder="Maionese temperada da casa, molho verde e ketchup sachê" /></label>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">
             <div className={styles.commercialHead}><div><span>LINK PÚBLICO</span><strong>Página para divulgação</strong></div><small>Google, Instagram e WhatsApp</small></div>

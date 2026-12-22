@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { CheckCircle2, ListChecks, X } from "lucide-react";
 import type { Product } from "@/data/products";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
+import { assessProductCompleteness } from "@/lib/catalogCompleteness";
 import {
   buildRemovalBatch, removalIngredientCandidates, summarizeCatalogCompleteness, type RemovalBatchItem,
 } from "@/lib/catalogCompleteness";
@@ -10,39 +11,27 @@ import styles from "./CatalogCompletenessPanel.module.css";
 
 type Props = {
   products: Product[];
-  onFilter: (gap: "ingredients" | "removals") => void;
-  onApplied: (backupId: string, count: number) => void;
+  onFilter: (gap: "ingredients" | "confirm" | "removals") => void;
+  onApplied: (backupId: string, message: string) => void;
   onError: (message: string) => void;
 };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const VISIBLE = 12;
 
-/** Dados atuais do produto, sem mudar nada além das retiradas. O servidor valida de novo e guarda cópia de segurança. */
-function saveData(product: Product, removable: RemovalBatchItem["next"]): Record<string, unknown> {
-  return {
-    id: product.id, name: product.name.trim(), description: product.description.trim(), price: product.price,
-    oldPrice: product.oldPrice ?? null, image: product.image, category: product.category, disponivel: product.disponivel,
-    isSuggestion: Boolean(product.isSuggestion), promoPlacement: product.promoPlacement ?? "none", sortOrder: product.sortOrder ?? null,
-    minAddonSelections: product.minAddonSelections ?? 0, maxAddonSelections: product.maxAddonSelections ?? 20,
-    addonGroups: product.addonGroups ?? null, addonIds: product.addonIds ?? null,
-    detailsTitle: product.detailsTitle ?? null, detailsItems: product.detailsItems ?? [], includedExtras: product.includedExtras ?? null,
-    bundleItems: product.bundleItems?.length ? product.bundleItems : null, publicSlug: product.publicSlug ?? null,
-    publicSection: product.publicSection ?? null, upsellProductId: product.upsellProductId ?? null,
-    upsellUnitPrice: product.upsellUnitPrice ?? null, removableIngredients: removable,
-  };
-}
-
 export function CatalogCompletenessPanel({ products, onFilter, onApplied, onError }: Props) {
   const summary = useMemo(() => summarizeCatalogCompleteness(products), [products]);
   const candidates = useMemo(() => removalIngredientCandidates(products), [products]);
   const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<null | "decide">(null);
+  const [decisions, setDecisions] = useState<Map<string, { complete?: boolean; none?: boolean }>>(() => new Map());
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [showAll, setShowAll] = useState(false);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const batch = useMemo(() => buildRemovalBatch(products, picked), [products, picked]);
   if (!summary.eligible) return null;
-  const done = summary.missingIngredients === 0 && summary.missingRemovals === 0;
+  const done = summary.missingIngredients === 0 && summary.missingRemovals === 0 && summary.toConfirm === 0;
+  const rows = products.map((product) => ({ product, a: assessProductCompleteness(product) })).filter((row) => row.a.ingredients === "listed" || row.a.ingredients === "complete");
   const pct = (n: number) => Math.round((n / summary.eligible) * 100);
   const close = () => { if (busy) return; setOpen(false); setReview(false); setPicked(new Set()); setShowAll(false); };
   const toggle = (id: string) => setPicked((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -50,12 +39,24 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
     if (!batch.items.length) return;
     setBusy(true);
     try {
-      const byId = new Map(products.map((product) => [product.id, product]));
-      const items = batch.items.flatMap((item) => { const product = byId.get(item.id); return product ? [{ id: item.id, data: saveData(product, item.next) }] : []; });
-      const result = await mutateCatalog({ action: "standardizeProducts", items });
-      onApplied(typeof result?.backupId === "string" ? result.backupId : "", items.length);
+      // Só o campo de retiradas, somado ao que estiver salvo na hora (preço, foto, disponibilidade e outras edições não são tocados).
+      const result = await mutateCatalog({ action: "setProductRemovals", items: batch.items.map((item) => ({ id: item.id, add: item.next.filter((entry) => item.add.includes(entry.label)) })) });
+      const n = typeof result?.changedCount === "number" ? result.changedCount : batch.items.length;
+      onApplied(typeof result?.backupId === "string" ? result.backupId : "", n ? `Retiradas salvas em ${plural(n, "lanche", "lanches")}.${result?.backupId ? ` Cópia de segurança: ${result.backupId}.` : ""}` : "Nada mudou: esses lanches já tinham essas retiradas.");
       close();
     } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível salvar as retiradas."); }
+    finally { setBusy(false); }
+  };
+  const decide = (id: string, patch: { complete?: boolean; none?: boolean }) => setDecisions((current) => { const next = new Map(current); next.set(id, { ...next.get(id), ...patch }); return next; });
+  const applyDecisions = async () => {
+    const items = [...decisions.entries()].map(([id, d]) => ({ id, ...(d.complete !== undefined ? { ingredientsComplete: d.complete } : {}), ...(d.none !== undefined ? { noRemovalsAllowed: d.none } : {}) }));
+    if (!items.length) return;
+    setBusy(true);
+    try {
+      await mutateCatalog({ action: "setProductComposition", items });
+      onApplied("", `Confirmações salvas em ${plural(items.length, "lanche", "lanches")}.`);
+      setDecisions(new Map()); setSheet(null);
+    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível salvar as confirmações."); }
     finally { setBusy(false); }
   };
   const shown = showAll ? candidates : candidates.slice(0, VISIBLE);
@@ -66,14 +67,15 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
     </header>
     <div className={styles.meters}>
       <div><span>Ingredientes informados</span><b>{summary.withIngredients} de {summary.eligible}</b><progress max={100} value={pct(summary.withIngredients)} aria-label={`${pct(summary.withIngredients)}% dos lanches com ingredientes`} /></div>
-      <div><span>Retiradas definidas</span><b>{summary.withRemovals} de {summary.withIngredients}</b><progress max={100} value={summary.withIngredients ? Math.round((summary.withRemovals / summary.withIngredients) * 100) : 0} aria-label="Lanches com retirada definida" /></div>
+      <div><span>Listas confirmadas</span><b>{summary.confirmedComplete} de {summary.withIngredients}</b><progress max={100} value={summary.withIngredients ? Math.round((summary.confirmedComplete / summary.withIngredients) * 100) : 0} aria-label="Lanches com lista de ingredientes confirmada como completa" /></div>
+      <div><span>Retiradas decididas</span><b>{summary.removalsDecided} de {summary.withIngredients}</b><progress max={100} value={summary.withIngredients ? Math.round((summary.removalsDecided / summary.withIngredients) * 100) : 0} aria-label="Lanches com retirada decidida" /></div>
     </div>
     {!done && <div className={styles.actions}>
       {summary.missingRemovals > 0 && <button type="button" className={styles.primary} onClick={() => setOpen(true)}>Definir retiradas por ingrediente</button>}
+      {rows.length > 0 && <button type="button" onClick={() => setSheet("decide")}>Confirmar por lanche</button>}
       {summary.missingIngredients > 0 && <button type="button" onClick={() => onFilter("ingredients")}>Ver {plural(summary.missingIngredients, "lanche sem ingredientes", "lanches sem ingredientes")}</button>}
-      {summary.missingRemovals > 0 && <button type="button" onClick={() => onFilter("removals")}>Ver {plural(summary.missingRemovals, "lanche sem retirada", "lanches sem retirada")}</button>}
     </div>}
-    <small className={styles.note}>Sem retirada definida, o cliente combina na observação do item. Nada é marcado sem a sua escolha.</small>
+    <small className={styles.note}>Sem decisão, o cliente combina a retirada na observação do item. Nada é marcado sem a sua escolha.</small>
     {open && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Definir retiradas por ingrediente">
         <header><div><span>RETIRADAS</span><h3>{review ? "Revisar antes de salvar" : "O que a cozinha consegue tirar?"}</h3></div><button type="button" onClick={close} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
@@ -94,6 +96,21 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
           <p>Antes de salvar, o sistema guarda uma cópia para você poder desfazer. As retiradas que já existiam continuam.</p>
           <footer><button type="button" onClick={() => setReview(false)} disabled={busy}>Voltar</button><button type="button" className={styles.primary} onClick={apply} disabled={busy}>{busy ? "Salvando…" : "Salvar retiradas"}</button></footer>
         </>}
+      </section>
+    </div>}
+    {sheet === "decide" && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setSheet(null); setDecisions(new Map()); } }}>
+      <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Confirmar ingredientes e retiradas por lanche">
+        <header><div><span>CONFIRMAÇÃO</span><h3>Confirmar por lanche</h3></div><button type="button" onClick={() => { setSheet(null); setDecisions(new Map()); }} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
+        <p><b>Lista completa:</b> nenhum ingrediente está faltando, então o Bão pode dizer que um ingrediente não faz parte. <b>Sem retirada:</b> o lanche sai sempre como está. Nada vem marcado: é decisão sua.</p>
+        <div className={styles.rows} role="group" aria-label="Lanches">
+          {rows.map(({ product, a }) => { const d = decisions.get(product.id) ?? {}; const complete = d.complete ?? a.ingredients === "complete"; const none = d.none ?? a.removals === "none-allowed"; const hasRemovals = a.removals === "configured";
+            return <div key={product.id} className={styles.row}><strong>{product.name}</strong>
+              <label data-on={complete}><input type="checkbox" checked={complete} onChange={(event) => decide(product.id, { complete: event.target.checked })} /><span>Lista completa</span></label>
+              <label data-on={none && !hasRemovals}><input type="checkbox" checked={none && !hasRemovals} disabled={hasRemovals} onChange={(event) => decide(product.id, { none: event.target.checked })} /><span>{hasRemovals ? "Já tem retirada" : "Sem retirada"}</span></label>
+            </div>; })}
+        </div>
+        <footer><button type="button" onClick={() => setDecisions((current) => { const next = new Map(current); rows.forEach(({ product, a }) => { if (a.ingredients === "listed") next.set(product.id, { ...next.get(product.id), complete: true }); }); return next; })} disabled={busy}>Marcar listas como completas</button>
+          <button type="button" className={styles.primary} disabled={busy || !decisions.size} onClick={applyDecisions}>{busy ? "Salvando…" : decisions.size ? `Salvar (${decisions.size})` : "Salvar"}</button></footer>
       </section>
     </div>}
   </section>;

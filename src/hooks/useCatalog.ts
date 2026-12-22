@@ -92,7 +92,8 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
         return eligibleAddonsWithWitness(availableAddonsForProduct(p,[...a]),{valid:overall.valid&&config.valid,min:overall.min,max:overall.max,groups:config.groups},ids=>inspectProductSelections(p,ids).valid);
       },
       permittedRemovals:p=>p.removableIngredients??[],
-      // No approved complete-ingredient field exists in the current public schema.
+      // Só o que o dono declarou como lista completa; nunca inferido.
+      completeCompositionIds:new Set(remoteProducts.filter(p=>p.ingredientsComplete&&p.detailsItems?.length).map(p=>p.id)),
     }));
   },[options.withRelations,snapshot.ready,snapshot.stale,snapshot.error,records?.generatedAt,remoteProducts,remoteAddons]);
   return {

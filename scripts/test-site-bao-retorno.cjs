@@ -22,4 +22,6 @@ assert(/openProductFromAssist\(product, intent\)/.test(assist),'Bão abre o item
 assert(/productIntent/.test(modal)&&/availableAddonsForProduct\(start, addons\)/.test(modal)&&/addonPolicy\(start\)\.max/.test(modal),'item reaproveita adicionais e limites existentes');
 assert(!/addItem\(/.test(offers),'o Bão nunca adiciona à sacola: quem adiciona é o item, com o preço e as regras de sempre');
 assert(/useBaoMemory<Turn\[\]>\("turns"/.test(offers)&&/bagMark/.test(offers),'conversa guardada e sacola confirmada na volta');
+assert(/matches\.length === 1/.test(modal),'adicional ambíguo (mais de uma correspondência) nunca é escolhido sozinho');
+assert(/intent\?\.quantity|productIntent\?\.quantity/.test(modal)&&/Math\.min\(30/.test(modal),'quantidade dita na conversa chega ao item, com o limite de sempre');
 console.log('OK Bão: retorno do item para a mesma conversa, pedido levado ao item e memória protegidos');

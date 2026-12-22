@@ -271,7 +271,7 @@ const moneyBR = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style
 /** Resposta natural e honesta: só afirma o que o cardápio confirma; falta de dado nunca vira "não tem". */
 export function baoIngredientAnswer(
   question: BaoIngredientQuestion, hits: readonly RelationHitLike[],
-  env: { ready: boolean; subjectMatches: number; subjectName?: string; subjectIngredients?: readonly string[]; nameOf: (id: string) => string | undefined; singleId?: string },
+  env: { ready: boolean; subjectMatches: number; subjectName?: string; subjectIngredients?: readonly string[]; subjectComplete?: boolean; subjectNoRemovals?: boolean; nameOf: (id: string) => string | undefined; singleId?: string },
 ): BaoIngredientAnswer {
   const term = question.term;
   const subject = env.subjectMatches === 1 && env.subjectName ? env.subjectName : question.subject;
@@ -292,12 +292,19 @@ export function baoIngredientAnswer(
     const openId = question.scope === "produto" && env.subjectMatches === 1 ? env.singleId : undefined;
     const known = (env.subjectIngredients ?? []).filter(Boolean).slice(0, 12);
     // Em vez de só "não sei", mostra o que o cardápio informa do item: a pessoa vê a lista e decide.
-    if (question.polarity === "com" && openId && known.length) return { rows: [], allergyNote: true,
+    if (question.polarity === "com" && openId && known.length && !env.subjectComplete) return { rows: [], allergyNote: true,
       text: `${cap(subject)} leva: ${known.join(", ")}. ${cap(term)} não aparece nessa lista, mas ela pode não estar completa. Na dúvida, confira com nossa equipe.` };
-    // Retirada. Quatro situações distintas, todas lidas do mesmo cadastro do produto (nunca de uma lista própria do Bão):
-    //  retirada permitida (já caiu em `rows`); ingrediente confirmado sem retirada definida; ingrediente que o item não lista; item sem lista.
+    const the = /^(?:o|a)\b/.test(subject) ? "" : "o ";
+    const inList = known.some((item) => plain(item).includes(plain(term)));
+    // Lista que o dono declarou completa: aí sim dá para dizer que o ingrediente não faz parte.
+    if (openId && env.subjectComplete && known.length && !inList) {
+      if (question.polarity === "com") return { rows: [], openId, allergyNote: true, text: `Não, ${the}${subject} não leva ${term}.` };
+      if (question.polarity === "sem") return { rows: [], openId, allergyNote: true, text: `${cap(subject)} não leva ${term}, então não há o que tirar.` };
+    }
+    // Retirada: cada situação vem do mesmo cadastro do produto (nunca de uma lista própria do Bão):
+    // permitida (já está em `rows`); lanche definido sem retirada; ingrediente confirmado sem retirada decidida; ingrediente fora da lista; sem lista.
     if (question.polarity === "sem" && openId) {
-      const inList = known.some((item) => plain(item).includes(plain(term)));
+      if (env.subjectNoRemovals) return { rows: [], openId, allergyNote: true, text: `${cap(subject)} sai como está no cardápio, sem retirada de ingredientes. Posso te mostrar os ingredientes.` };
       if (inList) return { rows: [], openId, openLabel: "Deixar observação", allergyNote: true,
         text: `Para tirar ${term} d${/^(?:a|e)\b/.test(subject) ? "a" : "o"} ${subject}, deixe um recado na observação do item. A equipe confere.` };
       if (known.length) return { rows: [], openId, allergyNote: true,
@@ -324,4 +331,33 @@ export function baoIngredientList(product: { detailsItems?: readonly string[]; d
   const sentence = clean(String(product.description ?? "").split(/\.\s/)[0]);
   if (!/,| e /.test(sentence)) return [];
   return sentence.split(/\s*,\s*|\s+e\s+/).map(clean).filter(Boolean).map((item, index) => (index === 0 ? item.charAt(0).toUpperCase() + item.slice(1) : item));
+}
+
+/** "2 X-Burger", "quero dois X-Burger sem cebola": quantidade + item (+ recado) que a pessoa disse; nada é adicionado à sacola. */
+export type BaoQuantityRequest = { quantity: number; subject: string; remove?: string; add?: string };
+const NUMBER_WORDS: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
+export function parseBaoQuantityRequest(text: string): BaoQuantityRequest | null {
+  const t = plain(text).replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
+  const m = /^(?:(?:eu )?(?:quero|queria|vou querer|me ve|me manda|manda|preciso de|coloca|ponha|poe|pode ser)\s+)?(?:de\s+)?(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+(.+)$/.exec(t);
+  if (!m) return null;
+  const quantity = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
+  if (!quantity || quantity < 1 || quantity > 30) return null;
+  let rest = m[2];
+  if (/^(?:pessoas?|reais|real|anos|h|horas?|minutos?|km|ml|l|litros?)\b/.test(rest)) return null;
+  let remove: string | undefined, add: string | undefined;
+  const without = /\s+sem\s+([a-z0-9 -]+?)(?=\s+com\s+|$)/.exec(rest);
+  if (without) { remove = without[1].trim(); rest = rest.replace(without[0], ""); }
+  const withIt = /\s+com\s+([a-z0-9 -]+?)(?=\s+sem\s+|$)/.exec(rest);
+  if (withIt) { add = withIt[1].trim(); rest = rest.replace(withIt[0], ""); }
+  const subject = rest.trim();
+  if (!subject || subject.split(" ").length > 5) return null;
+  return { quantity, subject, remove, add };
+}
+export function baoQuantityAnswer(request: BaoQuantityRequest, product: { id: string; name: string }): BaoIngredientAnswer {
+  const qty = request.quantity === 1 ? "" : `${request.quantity} `;
+  const note = request.remove ? ` com o recado "sem ${request.remove}"` : "";
+  return {
+    text: `Certo! Separei ${qty}${product.name}${note}. É só confirmar no item para colocar na sacola.`,
+    rows: [{ id: product.id, name: product.name, action: "Personalizar", kind: "personalize" }],
+  };
 }

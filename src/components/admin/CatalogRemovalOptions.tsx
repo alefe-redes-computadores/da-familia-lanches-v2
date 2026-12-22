@@ -7,9 +7,10 @@ import {removableIngredientCandidates,parseCatalogRemovableIngredients} from '@/
 import styles from './CatalogRemovalOptions.module.css';
 type Props=Readonly<{
  detailsItems:string;category:string;hasBundle:boolean;value:readonly CatalogRemovableIngredient[];
- onChange:(next:CatalogRemovableIngredient[])=>void;
+ complete:boolean;noRemovals:boolean;
+ onChange:(next:CatalogRemovableIngredient[],noRemovalsAllowed?:boolean)=>void;onCompleteChange:(next:boolean)=>void;
 }>;
-export function CatalogRemovalOptions({detailsItems,category,hasBundle,value,onChange}:Props){
+export function CatalogRemovalOptions({detailsItems,category,hasBundle,value,complete,noRemovals,onChange,onCompleteChange}:Props){
  const isEligible=category!=='bebidas'&&!hasBundle;
  let choices:readonly CatalogRemovableIngredient[]=[];
  let issue='';
@@ -26,6 +27,11 @@ export function CatalogRemovalOptions({detailsItems,category,hasBundle,value,onC
    <input type="checkbox" checked={selected.has(item.id)} onChange={(e:ChangeEvent<HTMLInputElement>)=>onChange(e.target.checked?[...value,item]:value.filter(v=>v.id!==item.id))}/>
    <span>{item.label}</span>
   </label>)}</div>:<small>Cadastre primeiro a composição, com um ingrediente por linha.</small>}
+  {choices.length>0&&<div className={styles.list}>
+   <label className={styles.choice} data-selected={complete}><input type="checkbox" checked={complete} onChange={e=>onCompleteChange(e.target.checked)}/><span>A lista de ingredientes está completa</span></label>
+   <label className={styles.choice} data-selected={noRemovals&&!value.length}><input type="checkbox" checked={noRemovals&&!value.length} disabled={value.length>0} onChange={e=>onChange([],e.target.checked)}/><span>Este lanche não permite retirada</span></label>
+  </div>}
+  {choices.length>0&&<small>{complete?"Com a lista completa, o Bão pode dizer que um ingrediente não faz parte do lanche. ":"Marque só se nenhum ingrediente está faltando na lista. "}{!value.length&&!noRemovals?"Sem decidir a retirada, o cliente combina na observação do item.":""}</small>}
   {issue&&<DflNotice tone="warning" surface="dark">{issue}</DflNotice>}
   <small>As remoções não geram desconto. Personalização individual de combos ainda está desativada.</small>
  </section>;

@@ -15,9 +15,17 @@ assert.equal(c.assessProductCompleteness(semLista).ingredients,'missing');
 assert.equal(c.assessProductCompleteness(burger).removals,'not-configured');
 assert.equal(c.assessProductCompleteness(comRetirada).removals,'configured');
 assert.deepEqual(c.productGaps(semLista),['ingredients'],'sem lista: primeiro a lista');
-assert.deepEqual(c.productGaps(burger),['removals']);
-assert.deepEqual(c.productGaps(comRetirada),[]);
-assert.deepEqual(c.summarizeCatalogCompleteness(all),{eligible:4,withIngredients:3,withRemovals:1,missingIngredients:1,missingRemovals:2});
+assert.deepEqual(c.productGaps(burger),['confirm','removals']);
+assert.deepEqual(c.productGaps(comRetirada),['confirm'],'retirada definida; falta só confirmar a lista');
+// decisões explícitas do dono: nunca vêm ligadas
+const decidido={...burger,id:'z',name:'Decidido',ingredientsComplete:true,noRemovalsAllowed:true};
+assert.deepEqual([c.assessProductCompleteness(decidido).ingredients,c.assessProductCompleteness(decidido).removals],['complete','none-allowed']);
+assert.deepEqual(c.productGaps(decidido),[],'lista confirmada e "sem retirada" decidido: nada pendente');
+assert.equal(c.assessProductCompleteness(burger).removals,'not-configured','sem decisão ≠ sem retirada');
+assert.equal(c.assessProductCompleteness({...semLista,noRemovalsAllowed:true,ingredientsComplete:true}).ingredients,'missing','declaração sem lista não vale');
+assert.equal(c.assessProductCompleteness({...comRetirada,noRemovalsAllowed:true}).removals,'configured','retirada definida vence "sem retirada"');
+assert.deepEqual(c.summarizeCatalogCompleteness(all),{eligible:4,withIngredients:3,confirmedComplete:0,removalsDecided:1,missingIngredients:1,toConfirm:3,missingRemovals:2});
+assert.deepEqual(c.summarizeCatalogCompleteness([...all,decidido]),{eligible:5,withIngredients:4,confirmedComplete:1,removalsDecided:2,missingIngredients:1,toConfirm:3,missingRemovals:2});
 const cand=c.removalIngredientCandidates(all);
 assert.equal(cand[0].label,'Pão');assert.equal(cand[0].products,3);
 assert(cand.find(x=>x.id==='cebola').products===2&&cand.find(x=>x.id==='salsicha').alreadyRemovable===1);
@@ -32,9 +40,10 @@ assert.equal(c.buildRemovalBatch(all,new Set()).items.length,0,'nada marcado, na
 assert.deepEqual(c.buildRemovalBatch([{id:'x',name:'Dup',category:'tradicionais',detailsItems:['Cebola','cebola']}],new Set(['cebola'])).skipped,['Dup'],'lista ambígua é pulada, não adivinhada');
 // o Admin e o servidor continuam sendo a autoridade: o lote usa a ação e a validação já existentes
 const panel=fs.readFileSync('src/components/admin/CatalogCompletenessPanel.tsx','utf8'),admin=fs.readFileSync('src/components/admin/CatalogAdmin.tsx','utf8');
-assert(/buildRemovalBatch\(/.test(panel)&&/action: "standardizeProducts"/.test(panel),'lote usa a ação com prévia + cópia de segurança que já existe');
+assert(/buildRemovalBatch\(/.test(panel)&&/action: "setProductRemovals"/.test(panel)&&!/standardizeProducts/.test(panel),'lote toca só no campo de retiradas (nunca regrava o produto inteiro)');
+assert(/action: "setProductComposition"/.test(panel),'confirmações explícitas por lanche');
 assert(/<CatalogCompletenessPanel/.test(admin)&&/productGaps\(product\)/.test(admin),'Admin mostra o painel e filtra pelos mesmos estados');
-assert(/Sem retirada definida, o cliente combina na observação/.test(panel)&&/Nada é marcado sem a sua escolha/.test(panel),'honestidade: nada é marcado sozinho');
+assert(/Sem decisão, o cliente combina a retirada na observação/.test(panel)&&/Nada é marcado sem a sua escolha/.test(panel),'honestidade: nada é marcado sozinho');
 assert(!/removableIngredients\s*:\s*\[\s*\{/.test(fs.readFileSync('src/lib/catalogCompleteness.ts','utf8')+panel),'sem lista fixa de retiradas');
 const css=fs.readFileSync('src/components/admin/CatalogCompletenessPanel.module.css','utf8');
 assert(!/!important/.test(css)&&![...css.matchAll(/font-size:(\d+)px/g)].some(m=>+m[1]<12),'tipografia mínima 12px e sem !important');

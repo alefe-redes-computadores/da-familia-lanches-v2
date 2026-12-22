@@ -122,7 +122,24 @@ a=ask('Dá pra tirar o bacon do X-Bacon?');assert.equal(a.rows.length,0,'sem ret
  assert(/^Para tirar bacon do X-Bacon, deixe um recado na observação do item\. A equipe confere\.$/.test(confirmed.text)&&confirmed.openLabel==='Deixar observação','ingrediente confirmado, retirada não definida: caminho real é a observação, sem expor o cadastro: '+confirmed.text);
  assert(!/cadastr/i.test(confirmed.text),'cliente não vê linguagem de cadastro');
  const absent=conv.baoIngredientAnswer(q('Dá pra tirar a cebola do X-Bacon?'),[],sub(['Pão','Hambúrguer','Bacon']));
- assert(/^X-Bacon leva: Pão, hambúrguer, bacon\. Cebola não aparece nessa lista, mas ela pode não estar completa/.test(absent.text),'ingrediente que o item não lista: mostra a lista e não presume: '+absent.text);}
+ assert(/^X-Bacon leva: Pão, hambúrguer, bacon\. Cebola não aparece nessa lista, mas ela pode não estar completa/.test(absent.text),'ingrediente que o item não lista: mostra a lista e não presume: '+absent.text);
+ // Lista declarada completa pelo dono: só então o Bão afirma ausência; "sem retirada" é decisão, não lacuna.
+ const done=(extra)=>({...sub(['Pão','Hambúrguer','Bacon']),subjectIngredients:conv.baoIngredientList({detailsItems:['Pão','Hambúrguer','Bacon']}),...extra});
+ let x=conv.baoIngredientAnswer(q('Tem cebola no X-Bacon?'),[],done({subjectComplete:true}));assert(/^Não, o X-Bacon não leva cebola\.$/.test(x.text),'lista completa: afirma ausência: '+x.text);
+ x=conv.baoIngredientAnswer(q('Tem cebola no X-Bacon?'),[],done({}));assert(/pode não estar completa/.test(x.text),'sem declaração: nunca afirma ausência');
+ x=conv.baoIngredientAnswer(q('Dá pra tirar a cebola do X-Bacon?'),[],done({subjectComplete:true}));assert(/não leva cebola, então não há o que tirar/.test(x.text));
+ x=conv.baoIngredientAnswer(q('Dá pra tirar o bacon do X-Bacon?'),[],done({subjectNoRemovals:true,subjectComplete:true}));assert(/^X-Bacon sai como está no cardápio, sem retirada de ingredientes\./.test(x.text)&&!/observa/.test(x.text),'definido sem retirada: não manda deixar recado: '+x.text);
+ x=conv.baoIngredientAnswer(q('Dá pra tirar o bacon do X-Bacon?'),[],done({}));assert(/observação do item/.test(x.text),'retirada não decidida: observação');
+ assert(!/cadastr|complet[ao] pelo/i.test(conv.baoIngredientAnswer(q('Dá pra tirar o bacon do X-Bacon?'),[],done({subjectNoRemovals:true})).text),'sem linguagem interna');}
+// Quantidade na conversa: vira intenção para o item; nada vai para a sacola.
+{const P=conv.parseBaoQuantityRequest;
+ assert.deepEqual(P('2 X-Burger'),{quantity:2,subject:'x-burger',remove:undefined,add:undefined});
+ assert.deepEqual(P('Quero dois X-Burger sem cebola'),{quantity:2,subject:'x-burger',remove:'cebola',add:undefined});
+ assert.deepEqual(P('vou querer 3 x-bacon com bacon extra'),{quantity:3,subject:'x-bacon',remove:undefined,add:'bacon extra'});
+ for(const no of ['Para 2 pessoas','2 pessoas','combo para 2','50 reais','quero 31 x-burger','tem bacon no x-burger?','2']) assert.equal(P(no),null,'não é pedido de quantidade: '+no);
+ const ans=conv.baoQuantityAnswer(P('quero 2 X-Burger sem cebola'),{id:'x1',name:'X-Burger'});
+ assert.equal(ans.text,'Certo! Separei 2 X-Burger com o recado "sem cebola". É só confirmar no item para colocar na sacola.');assert.equal(ans.rows[0].kind,'personalize');
+ assert.equal(conv.baoQuantityAnswer(P('um X-Burger'),{id:'x1',name:'X-Burger'}).text,'Certo! Separei X-Burger. É só confirmar no item para colocar na sacola.');}
 a=ask('Tem cebola no Super Mega?');assert(/Não achei esse item/.test(a.text)&&!/cebola|super/i.test(a.text),'não ecoa texto digitado');
 a=ask('Quais lanches têm bacon?');assert(/^Encontrei esta opção que leva bacon no cardápio:/.test(a.text)&&a.rows.length===1&&a.rows[0].name==='X-Bacon','lista só traz o que já vem no item (adicional não conta): '+a.text);
 a=ask('Tem bacon no X-Burger?');assert(/não aparece entre os ingredientes confirmados do X-Burger, mas dá para adicionar/.test(a.text)&&/Bacon extra/.test(a.rows[0].detail),'bacon só como adicional não vira "leva bacon": '+a.text);

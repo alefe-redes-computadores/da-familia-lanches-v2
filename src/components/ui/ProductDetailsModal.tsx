@@ -53,7 +53,7 @@ export function ProductDetailsModal() {
   const { addons, products } = useCatalog();
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(() => { const asked = useUIStore.getState().productIntent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : 1; });
   const intent = useUIStore.getState().productIntent;
   // O pedido feito na conversa com o Bão já vem no item (o cliente vê e pode ajustar): "sem cebola" no recado, "adicionar bacon" como 1 porção.
   const [selectedAddons, setSelectedAddons] = useState<Addon[]>(() => {
@@ -61,8 +61,9 @@ export function ProductDetailsModal() {
     const start = modalData as Product | null;
     if (!term || !start) return [];
     const plainText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const match = availableAddonsForProduct(start, addons).find((addon) => plainText(addon.name).includes(plainText(term)));
-    return match && addonPolicy(start).max >= 1 ? [match] : [];
+    // Só escolhe quando há uma única correspondência; com mais de uma (ex.: "Bacon" e "Bacon duplo") a escolha fica com o cliente.
+    const matches = availableAddonsForProduct(start, addons).filter((addon) => plainText(addon.name).includes(plainText(term)));
+    return matches.length === 1 && addonPolicy(start).max >= 1 ? [matches[0]] : [];
   });
   const [observation, setObservation] = useState(() => (intent?.observation ?? "").slice(0, 180));
   const [addonNotice, setAddonNotice] = useState("");
