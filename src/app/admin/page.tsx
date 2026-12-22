@@ -991,8 +991,8 @@ function AdminPageContent() {
                 section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Experiência dos clientes"} onBack={() => setTab("cozinha")}><CustomerExperienceAdmin /></AdminSectionBoundary>
-            <AdminSectionBoundary
-                section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary>
+            <details className={styles.supportOnly}><summary>Diagnóstico para suporte</summary><AdminSectionBoundary
+                section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary></details>
           </AdminSectionBoundary></section>
         ) : tab === "relatorios" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Desempenho</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>

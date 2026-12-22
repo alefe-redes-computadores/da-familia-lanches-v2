@@ -269,3 +269,12 @@ Resoluções próprias desta linha (não voltar atrás): o cupom continua com a 
 **Ordem de publicação:** o Entregas com `/api/integration/commercial-revision-fence` precisa estar publicado antes (ou junto) do Site. Sem ele, "Revisar itens" não altera nada e fica uma proposta pendente até o Entregas responder.
 
 **Ainda não certificado:** Firestore/HTTP reais entre os dois sistemas (`test-one-real-tracking` do Entregas não foi executado) e homologação no aparelho.
+
+## Estado em 22/12/2026 — canais, conta de teste HML e Bão administrativo
+
+PR #188, sem merge, publicação ou troca da candidata HML.
+
+- Feito: rotas próprias e central de canais, boas-vindas com cupom, resultados por origem, respostas para copiar, conta de teste no Admin só na HML, conferência de oferta, reconciliação BA01–BA28 (`docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md`), ajustes de cabeçalho, horários, relatórios e Saúde.
+- Depende do dono: link do iFood Premium; publicar `firestore.hml.rules` no projeto dfl-finance e liberar a conta do Muse em `/hml` após a próxima candidata; decisão do Natal; cupom BEMVINDO10 no Admin; vincular bebidas em Combo Apruma, Combo Bitela e 3 Trem + 1 Fanta.
+- Depende de coordenação: Entregas publicar a rota de cerca de revisão comercial antes ou junto do Site; conferir completude do catálogo de produção antes de trazer `04256a6` do GPT.
+- Não feito: simulação de fidelidade, visão de cliente, histórico de mudanças com desfazer, ordem de atenção por risco, homologação física.

@@ -1981,3 +1981,7 @@
 .workspace .queueTools .filters button{width:auto!important;flex:1 1 auto!important;min-width:0!important;padding-inline:10px!important;white-space:nowrap}
 
 /* Resumo da operacao compacto: os pedidos aparecem logo, sem rolar uma tela inteira. */
+
+/* Números internos de consumo só aparecem quando o suporte pede. */
+.supportOnly{min-width:0}
+.supportOnly>summary{min-height:44px;display:flex;align-items:center;color:#9aa4b0;font-size:13px;font-weight:700;cursor:pointer}
