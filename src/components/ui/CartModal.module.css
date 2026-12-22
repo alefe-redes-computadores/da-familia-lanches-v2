@@ -181,7 +181,7 @@
   .itemActions{align-self:start;margin-top:0;gap:8px}
   .itemInfo>b{margin-top:4px!important}
   .smartSuggestions{gap:7px}
-  
+
   .smartList{grid-template-columns:1fr;gap:6px}
   .smartCard{min-height:70px;grid-template-columns:49px minmax(0,1fr) auto;gap:8px}
   .smartCard>img{width:49px;height:49px}
