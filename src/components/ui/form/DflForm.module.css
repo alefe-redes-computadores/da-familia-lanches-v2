@@ -41,3 +41,4 @@ div.row{cursor:default}
 .footerAction>*{width:100%;min-height:52px}
 @media(prefers-reduced-motion:reduce){.segmented button,.rotated{transition:none}}
 .fieldPair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media(max-width:420px){.stepper{gap:6px;font-size:12px;letter-spacing:-.01em}.stepper li{gap:6px}.stepper li+li::before{width:12px;margin-right:0}.stepper i{width:22px;height:22px}}

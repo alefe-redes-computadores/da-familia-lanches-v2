@@ -51,7 +51,6 @@ export function LoginModal() {
       <div className={styles.wrap}>
         <div className={styles.brand}>DFL</div>
         <div className={styles.copy}>
-          <span>RÁPIDO E SEGURO</span>
           <h3>Seus pedidos e seu histórico em um só lugar.</h3>
           <p>Use sua conta Google. Seu carrinho continua intacto e, ao entrar, você volta exatamente para a etapa que estava fazendo.</p>
         </div>
