@@ -1023,3 +1023,12 @@
 .stack>.r77ItemsReview{padding:12px 0}.stack>.receiveCard{padding:10px 0}
 .stack>.r63CouponDisclosure>summary{padding:12px 0}
 .r77ItemsReviewHead button{border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;padding:0 4px;color:#7a5800}
+
+/* ONE (endereço, 22/12): "Onde vamos entregar?" como seção plana — título único, sem caixa externa, dica de próximo campo discreta. */
+.addressChoice{border:0;border-radius:0;background:transparent;padding:4px 0 0}
+.addressHeading>strong{font-size:17px;font-weight:800;color:#201c14}
+.r55CheckoutHint{padding:2px 0 6px;border:0;border-radius:0;background:transparent}
+.r55CheckoutHint span{color:#7a5800;font-weight:600}
+.r55CheckoutHint button{min-height:44px;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;color:#7a5800}
+/* ONE: ações opcionais do endereço (mapa, CEP) como links discretos, não botões grandes. */
+.addressForm .mapToggle,.addressForm .addressFormActions>.cepToggle{width:auto;justify-self:start;min-height:44px;padding:0 4px;border:0;background:transparent;box-shadow:none;color:#7a5800;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-align:left}

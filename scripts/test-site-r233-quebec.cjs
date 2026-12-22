@@ -61,7 +61,7 @@ ok(picker.includes('catalog.source === "reference" && configured.length > 0'),'r
 ok(picker.includes('disponibilidade e taxa serão verificadas'),'no coverage promised for reference matches');
 ok(picker.includes('Selecione para confirmar o nome'),'select full neighborhood, no silent autocorrection');
 ok(picker.includes('onSelect(name)'),'explicit client selection preserved');
-ok(checkout.includes('“Quebec” → selecione “Jardim Quebec”'),'clear real-world example at address input');
+ok(checkout.includes('como “Quebec”, “América” ou “Nossa Senhora”, e escolher na lista'),'clear real-world example at address input');
 ok(checkout.includes('inspectDistrict(bairro, configuredDistricts)'),'checkout still enforces neighborhood confirmation');
 ok(checkout.includes('matchDeliveryRate(district, list)'),'real rate table remains authority');
 ok(checkout.includes('deliveryFeeRequestRef.current += 1'),'stale rate requests still invalidated');

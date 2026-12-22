@@ -11,3 +11,14 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node tools/operational-lab/seed-scenario.
 O script recusa rodar se o destino não for emulador local. Prova automática (sem emulador, roda no CI): `scripts/test-site-laboratorio-operacional.cjs`.
 
 Limites honestos: é simulação em emulador; não prova integração real em homologação isolada nem homologação física. Pagamentos reais não existem no laboratório; o pagamento fictício segue o fluxo do emulador.
+
+## Jornada de compra e taxas por bairro (22/12/2026)
+
+`seed-entrega.cjs` grava taxas **fictícias** (Centro R$ 5, Jardim Quebec R$ 8, Bairro Exemplo R$ 12) só no emulador. `jornada.cjs <cenario> [opções]` percorre a compra no navegador contra o Site local:
+
+- `--modo=entrega` (bairro, rua, número; confere taxa e total com entrega) ou retirada (padrão);
+- `--pagamento=pix|cartao|dinheiro` (pagamento fictício, sem cobrança real);
+- `--largura=320|360|390|412` e `--teclado` (janela baixa simulando teclado aberto; confere que "Continuar" continua alcançável e que não há rolagem horizontal);
+- `--rastreio` (abre "Acompanhar meu pedido" e confere que a referência aparece em Meus pedidos).
+
+Cupons: concorrência provada em `tools/coupon-emulator-lab` (`COUPON_CONCURRENCY_OK`). **Ainda não coberto:** cliente autenticado (login Google no emulador de autenticação) e fidelidade. Não é homologação real.

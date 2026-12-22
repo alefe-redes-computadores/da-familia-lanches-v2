@@ -1395,14 +1395,13 @@ function CheckoutScoped() {
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
             }}>{shopClosed ? "Ver horários para agendar" : wantsSchedule ? "Ver horários de agendamento" : "Agendar para mais tarde"}</button>}
-            <div className={styles.profileHint} data-loaded={Boolean(profile)}><div><strong>{profile ? "Dados carregados da sua conta" : isPickup ? "Seus dados para retirada" : "Seus dados de entrega"}</strong><span>{profile ? "Você pode alterar aqui. Salvamos a atualização depois do pedido." : ""}</span></div>{profileLoading && <b>Carregando…</b>}</div>
+            {(profile||profileLoading)&&<div className={styles.profileHint} data-loaded={Boolean(profile)}><div><strong>{profile ? "Dados carregados da sua conta" : isPickup ? "Seus dados para retirada" : "Seus dados de entrega"}</strong><span>{profile ? "Você pode alterar aqui. Salvamos a atualização depois do pedido." : ""}</span></div>{profileLoading && <b>Carregando…</b>}</div>}
             <label className={styles.label}>Nome para o pedido<input ref={r35NameRef} className={styles.input} data-invalid={Boolean(customerName && !nameReady)} placeholder="Seu nome" value={customerName} onChange={(event) => { customerEditingRef.current = true; setCustomerName(event.target.value); }} autoComplete="name" /></label>
             <label className={styles.label}>Telefone para contato <span>(obrigatório · os avisos você escolhe no fim)</span><input ref={r35PhoneRef} className={styles.input} data-invalid={Boolean(userPhone && !phoneReady)} placeholder="(34) 99999-9999" value={userPhone} onChange={(event) => { customerEditingRef.current = true; setUserPhone(formatPhoneBR(event.target.value)); }} inputMode="tel" autoComplete="tel" /></label>
             {deliveryMode === "delivery" ? <>
               <section className={styles.addressChoice}>
                 <div className={styles.addressHeading}>
-                  <span>ONDE VOCÊ QUER RECEBER?</span>
-                  <strong>{addressReady && !addressEditorOpen ? "Vamos entregar aqui" : "Informe o endereço da entrega"}</strong>
+                  <strong>{addressReady && !addressEditorOpen ? "Vamos entregar aqui" : "Onde vamos entregar?"}</strong>
                   {addressReady && !addressEditorOpen && <small>Confira o endereço antes de continuar.</small>}
                 </div>
                 {addressReady && !addressEditorOpen && <>
@@ -1425,10 +1424,10 @@ function CheckoutScoped() {
                   </div>
                 </div>}
                 {(!addressReady || addressEditorOpen) && <div className={styles.addressForm}>
-                  <div className={styles.newAddressIntro}><strong>{rua.trim() && numero.trim() && !bairro.trim() ? "Complete o endereço" : savedAddresses.length ? "Novo endereço" : "Seu primeiro endereço"}</strong><span>Escolha o bairro, informe a rua e o número. O CEP é opcional.</span></div>
+
                   {cepExpanded&&<div className={styles.cepAuto}><label><span>CEP</span><input className={styles.input} placeholder="00000-000" value={cep} onChange={e=>{customerEditingRef.current=true;cepRequestRef.current+=1;cepLookupRef.current="";setCep(formatCEPBR(e.target.value));if(!submittingRef.current)setLoading(false)}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();cepLookupRef.current="";void handleSearchCep()}}} inputMode="numeric" autoComplete="postal-code"/></label><small>{loading?"Buscando endereço…":"O CEP é opcional. Consulte para preencher automaticamente."}</small><button className={styles.cepSearchAction} type="button" onClick={()=>void handleSearchCep()} disabled={loading || cep.replace(/\D/g,"").length!==8}>Buscar endereço pelo CEP</button></div>}
-                  <label className={styles.addressFirstField}><span>1 · Bairro</span><input ref={districtInputRef} className={styles.input} placeholder="Ex.: Quebec, América, São José" aria-label="Bairro da entrega" aria-invalid={!isPickup && !districtInspection.valid && Boolean(rua.trim() && numero.trim())} value={bairro} onChange={e=>{customerEditingRef.current=true;districtManuallyEditedRef.current=true;setBairro(e.target.value);deliveryFeeRequestRef.current += 1;setConfirmedFeeDistrict("");setDeliveryStatus("")}} onBlur={()=>{if(manualMode&&bairro.trim()&&districtInspection.valid&&districtSuggestions.length===0)void calculateDeliveryFee(bairro);}} /></label>
-                   <small className={styles.districtExample}>Pode digitar só parte do nome. Exemplo: “Quebec” → selecione “Jardim Quebec” na lista. Também funciona com “América”, “São José” e “Nossa Senhora”.</small>
+                  <label className={styles.addressFirstField}><span>Bairro</span><input ref={districtInputRef} className={styles.input} placeholder="Ex.: Quebec, América, São José" aria-label="Bairro da entrega" aria-invalid={!isPickup && !districtInspection.valid && Boolean(rua.trim() && numero.trim())} value={bairro} onChange={e=>{customerEditingRef.current=true;districtManuallyEditedRef.current=true;setBairro(e.target.value);deliveryFeeRequestRef.current += 1;setConfirmedFeeDistrict("");setDeliveryStatus("")}} onBlur={()=>{if(manualMode&&bairro.trim()&&districtInspection.valid&&districtSuggestions.length===0)void calculateDeliveryFee(bairro);}} /></label>
+                   <small className={styles.districtExample}>Pode digitar só parte do nome, como “Quebec”, “América” ou “Nossa Senhora”, e escolher na lista.</small>
                     {/* DFL-R38-ADDRESS-CATALOG: fonte cadastrada quando disponivel, sem alterar calculo de frete */}
                    <DistrictQuickPicker query={bairro} configured={configuredDistricts} onOpen={openDistrictCatalog} onSelect={name => {
                      customerEditingRef.current = true;
@@ -1439,10 +1438,10 @@ function CheckoutScoped() {
                      void calculateDeliveryFee(name);
                      window.requestAnimationFrame(() => r35StreetRef.current?.focus());
                    }} />
-                   <label className={styles.addressFirstField}><span>2 · Rua ou avenida</span><input ref={r35StreetRef} className={styles.input} placeholder="Rua" value={rua} onChange={e=>{customerEditingRef.current=true;setRua(e.target.value)}}  autoComplete="address-line1" aria-invalid={streetNeedsClarification(rua)}/></label>
+                   <label className={styles.addressFirstField}><span>Rua ou avenida</span><input ref={r35StreetRef} className={styles.input} placeholder="Rua" value={rua} onChange={e=>{customerEditingRef.current=true;setRua(e.target.value)}}  autoComplete="address-line1" aria-invalid={streetNeedsClarification(rua)}/></label>
                   {streetNeedsClarification(rua) && <div className={styles.streetCompletionPanel}><small className={styles.streetCompletionHint} role="alert">O nome da rua parece incompleto. Confira o nome inteiro (ex.: Rua Dezesseis) antes de continuar. Não completaremos automaticamente.</small><button type="button" onClick={() => { customerEditingRef.current=true;setRua("Rua Dezesseis");window.requestAnimationFrame(() => numberInputRef.current?.focus()); }}>Usar Rua Dezesseis</button></div>}
                    {manualMode && districtInspection.valid && <StreetSuggestions street={rua} district={bairro} onSelect={name => { customerEditingRef.current=true; setRua(name); }} />}
-                  <label className={styles.addressFirstField}><span>3 · Número</span><input ref={numberInputRef} className={styles.input} placeholder="Nº" value={numero} onChange={e=>{customerEditingRef.current=true;setNumero(e.target.value)}} inputMode="numeric"/></label>
+                  <label className={styles.addressFirstField}><span>Número</span><input ref={numberInputRef} className={styles.input} placeholder="Nº" value={numero} onChange={e=>{customerEditingRef.current=true;setNumero(e.target.value)}} inputMode="numeric"/></label>
                   {/* DFL-R22:ADDRESS-SUMMARY */}
                   {!addressReady && Boolean(bairro.trim() && rua.trim()) && <div className={styles.addressLiveSummary}
                     data-ready={districtInspection.valid && rua.trim().length >= 4 && !streetNeedsClarification(rua) && Boolean(numero.trim()) && (cep.replace(/\\D/g, "").length === 0 || cep.replace(/\\D/g, "").length === 8)}

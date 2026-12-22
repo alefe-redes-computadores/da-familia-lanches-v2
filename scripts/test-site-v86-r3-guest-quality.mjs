@@ -11,7 +11,7 @@ const checks=[
  ["resposta restrita",!src("src/app/api/customer/guest-order-status/route.ts").includes("phone:")&&!src("src/app/api/customer/guest-order-status/route.ts").includes("address:")],
  ["chave na memória local do convidado",src("src/components/ui/CheckoutModal.tsx").includes("trackingKey:orderAttemptRef.current")],
  ["nenhuma migração destrutiva",src("src/lib/guestContinuity.ts").includes("trackingKey?:string")&&src("src/lib/guestContinuity.ts").includes("updateGuestOrderStatus")],
- ["sem criação de pedido por sincronização",src("src/lib/guestContinuity.ts").includes("Boolean(x.trackingKey)")],
+ ["sem criação de pedido por sincronização",src("src/lib/guestContinuity.ts").includes("[A-Za-z0-9_-]{16,80}")],
  ["consulta só modal aberto e visível",src("src/components/ui/OrdersModal.tsx").includes('document.visibilityState!=="visible"')],
  ["sem polling acelerado",src("src/components/ui/OrdersModal.tsx").includes("90000")],
  ["poucas consultas",src("src/components/ui/OrdersModal.tsx").includes("slice(0,3)")],

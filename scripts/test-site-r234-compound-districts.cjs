@@ -90,7 +90,7 @@ check(srcPicker.includes('aria-expanded={expanded}')&&srcPicker.includes('Mostra
 check(srcCss.includes('max-height:min(34dvh,290px)'), 'list fits Android keyboard');
 check(srcCss.includes('min-height:48px'), 'mobile touch target');
 check(srcCss.includes('prefers-reduced-motion'), 'reduced motion respected');
-check(srcCheckout.includes('“Quebec” → selecione “Jardim Quebec”'),'original customer journey explained');
+check(srcCheckout.includes('como “Quebec”, “América” ou “Nossa Senhora”, e escolher na lista'),'original customer journey explained');
 check(srcCheckout.includes('“América”')&&srcCheckout.includes('“Nossa Senhora”'),'other compound examples explained');
 check(srcCheckout.includes('streetNeedsClarification(rua)'),'street guard survives');
 check(srcCheckout.includes('orderOutcomeUncertain'),'order idempotency guard survives');

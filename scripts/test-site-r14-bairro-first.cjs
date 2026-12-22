@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
 const s=fs.readFileSync('src/components/ui/CheckoutModal.tsx','utf8');
 const css=fs.readFileSync('src/components/ui/CheckoutModal.module.css','utf8');
-const indexes=['1 · Bairro','2 · Rua ou avenida','3 · Número'].map(x=>s.indexOf(x));
+const indexes=['<span>Bairro</span>','<span>Rua ou avenida</span>','<span>Número</span>'].map(x=>s.indexOf(x));
 assert(indexes.every(x=>x>0)&&indexes[0]<indexes[1]&&indexes[1]<indexes[2]);
 assert(s.includes('StreetSuggestions street={rua} district={bairro}'));
 assert(s.includes('aria-invalid={!isPickup && !districtInspection.valid'));

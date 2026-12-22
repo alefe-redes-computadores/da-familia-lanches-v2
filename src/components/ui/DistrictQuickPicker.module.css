@@ -36,3 +36,6 @@
 @media(prefers-reduced-motion:reduce){.list button{scroll-behavior:auto}}
 
 .didYouMean{display:block;font-weight:600;opacity:.75}
+
+/* ONE: "Ver todos os bairros" como linha simples com divulgação progressiva, não cartão amarelo. */
+.toggle{background:transparent;border:0;border-top:1px solid #ece4d3;border-radius:0;padding:10px 2px;box-shadow:none}
