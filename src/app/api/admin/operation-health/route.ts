@@ -12,7 +12,7 @@ async function authorize(req: NextRequest) {
     req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() || "";
   if (!token) return false;
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = await adminAuth.verifyIdToken(token,true);
     return Boolean(decoded.email && await isAdminReader(decoded));
   } catch {
     return false;

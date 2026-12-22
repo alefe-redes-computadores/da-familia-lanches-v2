@@ -170,3 +170,24 @@ Cada arquivo foi executado e classificado pela primeira condição que falhava. 
 | `test-site-v85-release-inventory.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
 | `test-site-v86-r4-addon-contract.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
 | `test-v56-3-macro.mjs` | Substituída por proteção superior | política atual de mensagens exige recuperação habilitada e consentimento; continua bloqueando sem envio (coberto pelos testes do bot no CI) | falha (registrado) |
+
+### Segunda passagem: verificações depois da primeira falha (22/12/2026)
+
+Cada arquivo rodou sem parar na primeira falha (cada instrução de topo protegida por try/catch): 204 mensagens de falha, contra uma por arquivo antes. Limites: um arquivo não completa nesse modo (`test-v56-final`), 12 passam hoje e uma falha pode causar outras em cascata.
+
+As verificações que protegem contrato foram conferidas no código atual:
+
+| Garantia | Situação |
+|---|---|
+| Acesso revogado recusado no Admin | **Lacuna real**: 4 rotas (aceitar, revisar, reenviar e saúde) e o seed HML não conferiam. Corrigido; protegido por `test-admin-acesso-revogado` |
+| Só administrador grava; leitura admite conta de teste só na HML | Vigente (`isAdminEmail` / `isAdminReader`, testes HML no CI) |
+| Canário de mensagens fecha por padrão | Vigente em `r32ManualNextStopPolicy` |
+| Carrinho bloqueado quando precisa de revisão; personalização incompatível recusada | Vigente em `CartModal` |
+| Horários só gravam quando alterados; agenda confirma o publicado | Vigente |
+| Troca de conta não mostra dados da anterior; visitante oculto para quem está logado | Vigente |
+| Ofertas só de categorias visíveis | Vigente |
+| Confirmação destrutiva começa no botão seguro; busca do cardápio adiada | Vigente |
+| Último pedido por consulta limitada | Vigente (20, para achar o último concluído) |
+
+As demais mensagens dizem respeito a posição, classe, texto ou versão de telas redesenhadas. Essa parte foi lida pela mensagem, não reexecutada uma a uma contra um substituto.
+

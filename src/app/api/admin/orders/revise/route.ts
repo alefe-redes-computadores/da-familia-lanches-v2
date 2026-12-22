@@ -21,7 +21,7 @@ export async function POST(req:NextRequest){
  let uid:string;
  try{
    if(!token)return reply({ok:false,error:"UNAUTHORIZED"},401);
-   const claims=await adminAuth.verifyIdToken(token);
+   const claims=await adminAuth.verifyIdToken(token,true);
    if(!claims.email||!isAdminEmail(claims.email))return reply({ok:false,error:"UNAUTHORIZED"},401);
    uid=claims.uid;
  }catch{return reply({ok:false,error:"UNAUTHORIZED"},401);}
