@@ -77,7 +77,7 @@ export function AdminChoiceSelect<T extends string>({ label, value, options, onC
     </button>
     {open && createPortal(<div className={styles.overlay} onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <section ref={sheet} id={id} className={styles.sheet} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onKeyDown={keys}>
-        <header className={styles.head}><div><span>SELECIONAR</span><h3>{label}</h3></div><button type="button" onClick={() => setOpen(false)} aria-label="Fechar opções"><X size={20}/></button></header>
+        <header className={styles.head}><div><h3>{label}</h3></div><button type="button" onClick={() => setOpen(false)} aria-label="Fechar opções"><X size={20}/></button></header>
         {searchable && <div className={styles.search}><input type="search" inputMode="search" enterKeyHint="search" autoComplete="off" value={query} onChange={event => setQuery(event.target.value)} placeholder={searchPlaceholder} aria-label={`Buscar em ${label}`} /></div>}
         <div className={styles.options} role="listbox" aria-label={label}>
           {shown.map((option, index) => <div key={`${option.group ?? ''}:${option.value}`}>
