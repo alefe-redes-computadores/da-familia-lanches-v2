@@ -21,6 +21,15 @@ assert(deadOrders.length<=3,"OrdersModal.module.css sem regras mortas: "+deadOrd
 // Meus pedidos: superfície clara e plana, conforme o desenho aprovado (sem fundo escuro nem contornos dourados).
 const ordersCss=rd("src/components/ui/OrdersModal.module.css");
 assert(!/#(101010|0e1111|171717)/i.test(ordersCss)&&!/linear-gradient/.test(ordersCss),"Meus pedidos sem superfície escura/gradiente");
+// Estética comercial moderna: superfícies de cliente claras e planas, sem caixa alta ornamental nem gradiente/!important de remendo.
+for(const f of ["src/components/tracking/TrackingExperience.module.css","src/components/ui/RewardsModal.module.css","src/components/ui/AccountModal.module.css","src/components/home/CustomerPwaInvite.module.css"]){
+  const css=fs.readFileSync(f,"utf8");
+  assert(!/linear-gradient|radial-gradient/.test(css),f+": sem gradiente decorativo");
+  assert(!/!important/.test(css),f+": sem !important");
+  assert(!/text-transform:\s*uppercase/.test(css),f+": sem caixa alta ornamental");
+  assert(!/font-size:\s*(\d|1[01])(\.\d+)?px/.test(css),f+": fonte mínima 12px");
+}
+assert(/color-scheme:light/.test(fs.readFileSync("src/components/tracking/TrackingExperience.module.css","utf8")),"rastreio público claro");
 assert(orders.includes('tone="light"')&&!orders.includes('tone="dark"'),"Meus pedidos usa modal claro");
 assert(orders.includes("statusRow")&&orders.includes("timelineSteps")&&orders.includes("RefreshCw"),"cartão com status em ícone, etapas e última atualização");
 for(const f of ["src/components/ui/form/DflForm.module.css","src/components/ui/OrdersModal.module.css","src/components/tracking/TrackingLinkEntry.module.css"])

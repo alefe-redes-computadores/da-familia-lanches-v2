@@ -315,7 +315,7 @@
 
 /* DFL-R32-CATALOG-RECOVERY */
 .emptyRecovery{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
-.emptyRecovery button{flex:1 1 135px;max-width:210px;min-height:44px;padding:10px 13px;border:1px solid #d7c9a6;border-radius:12px;background:#fffaf0;color:#4d3810;font-size:12px;font-weight:850;cursor:pointer;touch-action:manipulation}
+.emptyRecovery button{flex:1 1 135px;max-width:210px;min-height:44px;padding:10px 13px;border:1px solid #e4dccb;border-radius:12px;background:#fff;color:#1f1b14;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .emptyRecovery button:focus-visible{outline:3px solid #c58f15;outline-offset:3px}
 @media(max-width:360px){.emptyRecovery{flex-direction:column}.emptyRecovery button{flex-basis:auto;width:100%;max-width:none}}
 

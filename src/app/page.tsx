@@ -596,7 +596,7 @@ export default function Home() {
             </div>}
             {Boolean(search.trim()) && !relationQuery && <div className={styles.emptyRecovery}>
               <button type="button" onClick={() => { setSearch("combo"); setActiveCategory("todos"); }}>Buscar combos</button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Perguntar ao Bão</button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Buscar com o Bão</button>
             </div>}
             <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
           </div>
