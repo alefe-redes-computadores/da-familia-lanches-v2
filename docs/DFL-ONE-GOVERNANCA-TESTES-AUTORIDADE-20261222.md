@@ -190,3 +190,5 @@ As verificações que protegem contrato foram conferidas no código atual:
 | Último pedido por consulta limitada | Vigente (20, para achar o último concluído) |
 
 As demais mensagens dizem respeito a posição, classe, texto ou versão de telas redesenhadas. Essa parte foi lida pela mensagem, não reexecutada uma a uma contra um substituto.
+
+As garantias da tabela passaram a ser conferidas por `scripts/test-site-garantias-historicas.cjs` no CI. É conferência de código, não de comportamento em tela; a leitura das demais mensagens não equivale a certificação.
