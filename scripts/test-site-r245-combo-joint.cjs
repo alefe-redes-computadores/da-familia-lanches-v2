@@ -155,7 +155,9 @@ for(const file of ['src/lib/comboUnitIngredientRulesDraft.ts','src/lib/comboUnit
 // Always exercise the pinned R242 parser fixture in Site CI (which doesn't clone Entregas).
 // On the owner's Termux ALSO exercise the current sibling Entregas source, so drift blocks publication.
 const fixture=load('scripts/fixtures/r242-entregas-consumer.ts');
-const deliveriesRoot=process.env.DFL_ENTREGAS_REPO||path.join(os.homedir(),'projects','dfl-entregas');
+// Mesma convenção do R249: pasta irmã (../dfl-entregas) quando existir; no Termux do dono continua valendo ~/projects/dfl-entregas.
+const siblingRoot=path.resolve(process.cwd(),'..','dfl-entregas');
+const deliveriesRoot=process.env.DFL_ENTREGAS_REPO||(fs.existsSync(path.join(siblingRoot,'lib/integration/site-combo-unit-preview.ts'))?siblingRoot:path.join(os.homedir(),'projects','dfl-entregas'));
 const receiverFile=path.join(deliveriesRoot,'lib/integration/site-combo-unit-preview.ts');
 const readers=[['R242 verified fixture',fixture]];
 if(fs.existsSync(receiverFile)){

@@ -77,3 +77,7 @@
 .tourWhatsApp{min-height:46px;display:flex;justify-content:center;align-items:center;padding:10px;border:1px solid var(--bao-line);border-radius:13px;color:var(--bao-text);background:var(--bao-surface-2);text-decoration:none;font-size:14px;font-weight:850}
 @media(max-width:360px){.pick{grid-template-columns:60px minmax(0,1fr)}.pickImage{width:60px;height:64px}.pick[data-photo="false"],.pick:has([aria-label$="imagem indisponível"]){grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.skeletonLine{animation:none}}
+.ingredientList{margin:2px 0 0;padding:0;list-style:none;display:grid;gap:8px}.ingredientList li{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.4;font-size:14px}.ingredientList small{display:block;margin-top:2px;font-size:12px;line-height:1.45;color:var(--bao-muted)}
+a.chip{display:inline-flex;align-items:center;text-decoration:none}
+.lead{margin:0;font-size:15px;line-height:1.55;color:var(--bao-text)}.fineprint{margin:0;font-size:12px;line-height:1.5;color:var(--bao-muted)}
+.ingredientList li{padding:10px 12px;border-radius:14px;background:var(--bao-surface-2)}.ingredientList li small{color:var(--bao-gold)}

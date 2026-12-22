@@ -153,8 +153,13 @@ const guardPath=path.join(ent,'lib/integration/site-combo-unit-guard.ts');
 if(fs.existsSync(guardPath)){
  const src=fs.readFileSync(guardPath,'utf8');
  ok(src.includes('SITE_COMBO_UNIT_PRODUCTION_SUPPORTED = false'),'real Entregas explicitly not ready');
- ok(src.includes('SITE_LEGACY_ORDER_SCHEMA_MAX = 2'),'real Entregas max v2');
- const g=load(guardPath);eq(g.legacySiteOrderCanPreserveContent({orderSchemaVersion:3,itens:[{unitLines:v3.item.units}]}),false,'v3 rejected by installed Entregas');
+ // O próprio Site já publica pedidos em orderSchemaVersion 3 (src/app/api/orders/route.ts); o recebedor real aceita até v3 e continua
+ // bloqueando qualquer campo por unidade. O pino antigo (= 2) era anterior a esse contrato e só rodava onde o repositório irmão existe.
+ ok(/orderSchemaVersion: 3/.test(read('src/app/api/orders/route.ts')),'Site publishes order schema v3 today');
+ ok(src.includes('SITE_LEGACY_ORDER_SCHEMA_MAX = 3'),'real Entregas max v3 (matches what the Site publishes)');
+ const g=load(guardPath);eq(g.legacySiteOrderCanPreserveContent({orderSchemaVersion:3,itens:[{unitLines:v3.item.units}]}),false,'v3 with per-unit combo fields rejected by installed Entregas');
+ eq(g.legacySiteOrderCanPreserveContent({orderSchemaVersion:3,itens:[{name:'flat'}]}),true,'flat v3 order accepted by installed Entregas');
+ eq(g.legacySiteOrderCanPreserveContent({orderSchemaVersion:4,itens:[{name:'flat'}]}),false,'unknown future schema rejected');
  console.log('R249 Entregas: verified installed sibling source, still rejects V3.');
 }else{
  const fixture=read('scripts/fixtures/r242-entregas-consumer.ts');

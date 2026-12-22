@@ -1,0 +1,65 @@
+import { statusTitle, statusDescription, nextCustomerMessage } from "@/lib/orderStatus";
+import { normalizarStatus } from "@/lib/orderUtils";
+import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
+import { paymentLabel } from "@/lib/orderCompat";
+
+/** Acompanhamento de pedido e pagamento dentro da conversa do Bão.
+ * Usa SOMENTE os pedidos da própria conta logada, já confirmados pelo servidor. Nunca inventa estado de pagamento, confirmação
+ * ou previsão de entrega: o que o pedido não informa é dito como limitação, em linguagem natural. */
+const plain = (value: string) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export type BaoOrderQuestion = { kind: "status" | "payment"; asksEta: boolean };
+export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
+  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!said) return null;
+  const asksEta = /\b(previsao|quanto tempo|quando chega|que horas chega|demora|falta muito|chega quando)\b/.test(said);
+  // "Formas de pagamento", "aceita Pix", "como pagar" são perguntas gerais, não sobre o pedido da pessoa.
+  if (/\b(formas? de pagamento|aceita|aceitam|como pagar|como posso pagar|posso pagar)\b/.test(said)) return null;
+  const payment = /\b(meu |o )?(pix|pagamento)\b.{0,40}\b(confirmad\w*|caiu|foi (?:confirmad\w*|recebid\w*|aprovad\w*)|pago|aprovad\w*|recebid\w*|compensou)\b/.test(said)
+    || /\b(?:ja )?(?:caiu|compensou) (?:o |meu )?(?:pix|pagamento)\b/.test(said)
+    || /\b(?:meu )?(?:pix|pagamento) (?:ja )?(?:caiu|compensou|foi)\b/.test(said);
+  if (payment) return { kind: "payment", asksEta };
+  const status = /\b(cade|onde (?:esta|ta|anda)|como (?:esta|ta|anda)|status|acompanhar|rastrear|andamento)\b.{0,30}\bpedido\b/.test(said)
+    || /\bmeu pedido (?:ja )?(?:saiu|chegou|ficou pronto|esta pronto|ta pronto|foi aceito|foi confirmado|esta a caminho|esta sendo feito)\b/.test(said)
+    || /\b(?:previsao|quanto tempo|quando chega|demora).{0,25}\b(?:meu )?pedido\b/.test(said)
+    || /\b(?:meu )?pedido\b.{0,25}\b(?:previsao|demora|quando chega|quanto tempo)\b/.test(said);
+  return status ? { kind: "status", asksEta } : null;
+}
+
+export type BaoOrderSource = { loading: boolean; stale: boolean; error: string; orders: readonly Record<string, any>[] };
+export type BaoOrderAnswer = { title: string; text: string; lines: string[]; state: "waiting" | "limited" | "empty" | "found"; showOrders: boolean };
+
+const scheduledLabel = (order: Record<string, any>) => {
+  const at = typeof order.scheduledFor === "string" ? Date.parse(order.scheduledFor) : Number.NaN;
+  return Number.isFinite(at)
+    ? new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(at)).replace(".", "")
+    : "";
+};
+export function baoOrderPaymentLine(order: Record<string, any>) {
+  const status = normalizarStatus(order.status);
+  if (status === "Cancelado") return "Pedido cancelado: nenhum pagamento a acompanhar por aqui.";
+  if (isPixOrder(order)) return pixPaid(order) ? "Pix: pagamento confirmado no pedido." : "Pix: o pagamento ainda não consta como confirmado. Não considere pago até a confirmação aparecer no pedido.";
+  const label = paymentLabel(order.metodoPagamento);
+  return label === "NÃO INFORMADO" ? "A forma de pagamento não está registrada neste pedido." : `Forma escolhida: ${label.charAt(0) + label.slice(1).toLowerCase()}. É só a escolha feita no pedido: não confirma recebimento.`;
+}
+export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSource): BaoOrderAnswer {
+  if (source.loading) return { state: "waiting", title: "Conferindo seus pedidos…", text: "Só um instante.", lines: [], showOrders: false };
+  if (source.error || source.stale) return { state: "limited", title: "Não consegui confirmar seus pedidos agora", showOrders: true, lines: [],
+    text: "Sem essa confirmação eu prefiro não dizer em que etapa está, nem se o pagamento caiu. Abra Meus Pedidos para ver a situação atualizada ou fale com a equipe." };
+  const active = source.orders.filter((order) => !["Finalizado", "Cancelado"].includes(normalizarStatus(order.status)));
+  if (!active.length) return { state: "empty", title: "Não encontrei pedido em andamento", showOrders: true, lines: [],
+    text: "Na sua conta não há pedido aberto agora. Pedidos anteriores ficam em Meus Pedidos. Se você acabou de pedir e ele não aparece, confira se entrou com a mesma conta." };
+  const shown = active.slice(0, 3);
+  const lines: string[] = [];
+  for (const order of shown) {
+    const pickup = order.tipoEntrega === "pickup";
+    const code = String(order.id ?? "").slice(-6).toUpperCase();
+    const when = normalizarStatus(order.status) === "Agendado" ? scheduledLabel(order) : "";
+    const head = `${shown.length > 1 && code ? `Pedido ${code}: ` : ""}${statusTitle(order.status, pickup)}${when ? ` para ${when}` : ""}${pickup ? " · retirada" : ""}.`;
+    const next = nextCustomerMessage(order.status, pickup);
+    lines.push(question.kind === "payment" ? `${head} ${baoOrderPaymentLine(order)}` : `${head} ${statusDescription(order.status, pickup)}${next ? " " + next : ""}`);
+  }
+  if (active.length > shown.length) lines.push(`Há mais ${active.length - shown.length} em andamento em Meus Pedidos.`);
+  if (question.asksEta && !active.some((order) => normalizarStatus(order.status) === "Agendado")) lines.push("Previsão de chegada: o site ainda não tem um horário confirmado para informar. Quando houver, aparece no pedido.");
+  return { state: "found", showOrders: true, lines, title: question.kind === "payment" ? "Pagamento do seu pedido" : active.length > 1 ? "Seus pedidos em andamento" : "Seu pedido", text: "Conforme o que consta agora na sua conta." };
+}

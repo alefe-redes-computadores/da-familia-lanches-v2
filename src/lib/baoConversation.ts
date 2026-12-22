@@ -192,3 +192,105 @@ export function baoDeliveryEconomy(
   }
   return { percent, subtotal, threshold, missing, reached, headline, summary, lines, options };
 }
+
+/** Pergunta sobre ingrediente: o cliente quer SABER, não filtrar. "Tem bacon no X-Burger?" consulta o cardápio publicado e não vira
+ * restrição nem muda o que já foi pedido; "sem bacon" sozinho continua sendo restrição da busca. */
+export type BaoIngredientQuestion = {
+  /** com = contém/acompanha; sem = dá para tirar; adicionar = dá para colocar. */
+  polarity: "com" | "sem" | "adicionar";
+  term: string;
+  /** Produto ou categoria perguntados; vazio quando a pergunta é sobre o cardápio todo. */
+  subject: string;
+  /** "produto" quando a pergunta nomeia um item; "lista" quando pede quais itens têm. */
+  scope: "produto" | "lista";
+};
+const ART = "(?:o |a |os |as |um |uma )?";
+const TERM = "([a-z0-9]{3,}(?: [a-z0-9]{3,})?)";
+const PRODUCT_PREPOSITION = "(?:n[oa]s?|em|d[oa]s?|do|da|para o|para a)";
+/** Reconhece só perguntas explícitas; frases de pedido ("quero lanche com bacon") seguem para a busca. */
+export function parseBaoIngredientQuestion(text: string): BaoIngredientQuestion | null {
+  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9]+/g, " ").trim();
+  if (!said) return null;
+  const clean = (value: string) => value.replace(/\b(?:o|a|os|as|um|uma|do|da|no|na|de)\b/g, " ").replace(/\s+/g, " ").trim();
+  let m: RegExpExecArray | null;
+  // Dá para tirar/retirar X do Y?
+  if ((m = new RegExp(`^(?:da pra|da para|posso|pode|consigo|tem como|e possivel) (?:eu )?(?:tirar|retirar|remover|pedir sem) ${ART}${TERM} ${PRODUCT_PREPOSITION} (.+)$`).exec(said))) {
+    const subject = clean(m[2]); return subject ? { polarity: "sem", term: clean(m[1]), subject, scope: "produto" } : null;
+  }
+  // Dá para colocar/adicionar X no Y?
+  if ((m = new RegExp(`^(?:da pra|da para|posso|pode|consigo|tem como|e possivel) (?:eu )?(?:adicionar|colocar|botar|por|acrescentar|pedir mais) ${ART}${TERM} ${PRODUCT_PREPOSITION} (.+)$`).exec(said))) {
+    const subject = clean(m[2]); return subject ? { polarity: "adicionar", term: clean(m[1]), subject, scope: "produto" } : null;
+  }
+  // Tem X no Y? / Vem X no Y? / O Y tem X? / O Y vem com X?
+  if ((m = new RegExp(`^(?:tem|vem|leva|contem|possui|existe) ${ART}${TERM} ${PRODUCT_PREPOSITION} (.+)$`).exec(said))) {
+    const subject = clean(m[2]); return subject ? { polarity: "com", term: clean(m[1]), subject, scope: "produto" } : null;
+  }
+  if ((m = new RegExp(`^${ART}(.+?) (?:tem|vem com|vem|leva|contem|possui) ${ART}${TERM}$`).exec(said))) {
+    const subject = clean(m[1]);
+    if (subject && !/^(?:quais|que|qual|algum|alguma|tem|voces|vcs)\b/.test(subject)) return { polarity: "com", term: clean(m[2]), subject, scope: "produto" };
+  }
+  // Quais lanches têm X? / Tem algum lanche com X? / O que tem com X?
+  if ((m = new RegExp(`^(?:quais|que|qual) (?:(lanches?|combos?|opcoes|itens|produtos|hamburgueres?) )?(?:tem|tem com|vem com|levam|leva|contem|possuem|com) ${ART}${TERM}$`).exec(said))
+    || (m = new RegExp(`^(?:tem|existe|voces tem|vcs tem) (?:algum|alguma|algum item|algum produto)? ?(lanches?|combos?|hamburguer|itens|produtos)? ?(?:com) ${ART}${TERM}$`).exec(said))) {
+    const subject = (m[1] ?? "").replace(/^(?:opcoes|itens|produtos)$/, "");
+    return { polarity: "com", term: clean(m[2]), subject, scope: "lista" };
+  }
+  return null;
+}
+
+/** Texto de busca no formato do índice de relações do cardápio (módulo GPT): "<produto> com|sem <ingrediente>". */
+export function baoRelationQuery(question: BaoIngredientQuestion) {
+  const polarity = question.polarity === "sem" ? "sem" : "com";
+  return `${question.subject ? question.subject + " " : ""}${polarity} ${question.term}`.trim();
+}
+/** Produtos do cardápio confirmado que a pergunta nomeia (palavras inteiras, sem acento). */
+export function baoSubjectProducts<T extends { name: string }>(products: readonly T[], subject: string): T[] {
+  const needle = ` ${plain(subject).replace(/[^a-z0-9]+/g, " ").trim()} `;
+  if (needle.trim() === "") return [];
+  return products.filter((product) => ` ${plain(product.name).replace(/[^a-z0-9]+/g, " ").trim()} `.includes(needle));
+}
+export type BaoIngredientAnswer = {
+  /** Frase natural do Bão; sem título técnico. */
+  text: string;
+  rows: { id: string; name: string; label: string; action: string }[];
+  /** Quando só há um item possível, atalho para ver os ingredientes dele. */
+  openId?: string;
+  /** Aviso de alergia: o chamador mostra uma única vez na conversa. */
+  allergyNote?: boolean;
+};
+type RelationHitLike = { id: string; match: "included" | "configurable" | "not-listed" | "removable" | "similar"; priceCents?: number };
+export const BAO_ALLERGY_NOTE = "Em caso de alergia, confirme com a equipe. Não podemos garantir ausência de contaminação cruzada.";
+const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const moneyBR = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Resposta natural e honesta: só afirma o que o cardápio confirma; falta de dado nunca vira "não tem". */
+export function baoIngredientAnswer(
+  question: BaoIngredientQuestion, hits: readonly RelationHitLike[],
+  env: { ready: boolean; subjectMatches: number; subjectName?: string; nameOf: (id: string) => string | undefined; singleId?: string },
+): BaoIngredientAnswer {
+  const term = question.term;
+  const subject = env.subjectMatches === 1 && env.subjectName ? env.subjectName : question.subject;
+  if (!env.ready) return { rows: [], text: "Não consegui conferir o cardápio agora. Abra o item para ver os ingredientes ou fale com a equipe." };
+  if (question.scope === "produto" && env.subjectMatches === 0) return { rows: [], text: "Não achei esse item no cardápio. Me diga o nome como aparece lá." };
+  // Lista ("quais têm bacon?") só com o que já vem no item; adicional é outra coisa e só aparece quando se pergunta por um item.
+  const included = hits.filter((hit) => hit.match === "included"), extras = hits.filter((hit) => hit.match === "configurable");
+  const extraOnly = question.polarity !== "sem" && question.scope === "produto" && !included.length && extras.length > 0;
+  const wanted = question.polarity === "sem" ? hits.filter((hit) => hit.match === "removable")
+    : question.polarity === "adicionar" ? [...included, ...extras] : question.scope === "lista" ? included : [...included, ...(extraOnly ? extras : [])];
+  const rows = wanted.slice(0, 5).flatMap((hit) => {
+    const name = env.nameOf(hit.id); if (!name) return [];
+    const label = hit.match === "removable" ? `Pode pedir sem ${term}` : hit.match === "configurable" ? `${cap(term)} como adicional${hit.priceCents !== undefined ? ` (+ ${moneyBR(hit.priceCents)})` : ""}` : `${cap(term)} incluído`;
+    return [{ id: hit.id, name, label, action: "Ver lanche" }];
+  });
+  if (!rows.length) {
+    const openId = question.scope === "produto" && env.subjectMatches === 1 ? env.singleId : undefined;
+    if (question.scope === "lista") return { rows: [], text: `Não encontrei item com ${term} confirmado no cardápio. Alguns itens não trazem a lista completa de ingredientes, então vale conferir com a equipe.` };
+    const doubt = question.polarity === "sem" ? `se dá para tirar ${term} d${/^(?:a|e)\b/.test(subject) ? "a" : "o"} ${subject}` : question.polarity === "adicionar" ? `se dá para adicionar ${term} ao ${subject}` : `se ${/^(?:o|a)\b/.test(subject) ? "" : "o "}${subject} leva ${term}`;
+    return { rows: [], openId, allergyNote: true, text: `Não consegui confirmar ${doubt}. ${openId ? "Posso te mostrar os ingredientes disponíveis ou você pode conferir com nossa equipe." : "Você pode conferir os ingredientes no item ou com nossa equipe."}` };
+  }
+  const lead = question.scope === "lista" ? (rows.length === 1 ? `Encontrei esta opção com ${term} confirmado no cardápio:` : `Encontrei estas ${rows.length} opções com ${term} confirmado no cardápio:`)
+    : question.polarity === "sem" ? `Dá para pedir ${subject} sem ${term}. Você confirma na personalização.`
+    : question.polarity === "adicionar" ? `Dá para adicionar ${term} ao ${subject}.`
+    : extraOnly ? `${cap(term)} não aparece entre os ingredientes confirmados d${/^a\b/.test(subject) ? "a" : "o"} ${subject}, mas dá para adicionar como adicional.`
+    : `Sim, ${subject} leva ${term}.`;
+  return { text: lead, rows, allergyNote: question.polarity === "sem" };
+}

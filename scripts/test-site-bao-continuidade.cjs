@@ -86,6 +86,62 @@ const e4=conv.baoDeliveryEconomy(est(54),54,[{productId:'y',name:'Refri',price:5
 const e5=conv.baoDeliveryEconomy(est(54),54,[{productId:'z',name:'Combo Z',price:30}],12);assert(/custa mais que a taxa de R\$\s?12,00/.test(e5.lines.join(' ')),'com taxa confirmada compara o custo real');
 const e6=conv.baoDeliveryEconomy(est(90),90,[],null);assert.equal(e6.reached,true);assert.equal(e6.options.length,0);
 assert.equal(conv.baoDeliveryEconomy(null,10,[],null),null);assert.equal(conv.baoDeliveryEconomy(ben.projectDeliveryBenefit(settings,10,{mode:'pickup',district:'',quoteConfirmed:false}),10,[],null),null,'retirada: sem economia de entrega');
+
+{ // 10c) perguntas sobre ingrediente são consulta (nunca restrição) e usam o índice de relações do cardápio publicado
+const q=t=>conv.parseBaoIngredientQuestion(t);
+assert.deepEqual(q('Tem bacon no X-Burger?'),{polarity:'com',term:'bacon',subject:'x burger',scope:'produto'});
+assert.deepEqual(q('O X-Bacon tem bacon?'),{polarity:'com',term:'bacon',subject:'x bacon',scope:'produto'});
+assert.equal(q('dá pra tirar a cebola do X-Burger?').polarity,'sem');assert.equal(q('Posso adicionar queijo no X-Frango?').polarity,'adicionar');
+assert.deepEqual(q('Quais lanches têm bacon?'),{polarity:'com',term:'bacon',subject:'lanches',scope:'lista'});
+assert.equal(q('Tem algum lanche com cebola?').scope,'lista');
+for(const t of ['sem bacon','quero um lanche com bacon','para 2 pessoas','até 30 reais','e com bebida','cadê meu pedido']) assert.equal(q(t),null,'não é pergunta de ingrediente: '+t);
+// pergunta de ingrediente não altera o que já foi pedido
+const ctx4=conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 4 até 60');assert.equal(ctx4.people,4);
+const know=load('src/lib/one/catalogKnowledge.ts'),adapter=load('src/lib/one/catalogKnowledgeAdapter.ts');
+const KP=[
+  {id:'x1',name:'X-Burger',category:'tradicionais',disponivel:true,detailsItems:['Pão','Hambúrguer','Queijo'],removableIngredients:[{id:'queijo',label:'Queijo'}]},
+  {id:'x2',name:'X-Bacon',category:'tradicionais',disponivel:true,detailsItems:['Pão','Hambúrguer','Bacon']},
+  {id:'x3',name:'X-Frango',category:'tradicionais',disponivel:true},
+  {id:'c2',name:'Combo Dupla Bacon',category:'combos',disponivel:true,bundleItems:[{productId:'x2',quantity:2}]},
+];
+const ADD=[{id:'bacon-extra',name:'Bacon',price:4,disponivel:true}];
+const index=know.buildCatalogKnowledgeIndex(adapter.adaptCatalogKnowledge(KP,ADD,'rev-1',{eligibleAddons:(p,a)=>p.id==='x1'?a:[],permittedRemovals:p=>p.removableIngredients||[]}));
+const nameOf=id=>KP.find(p=>p.id===id)?.name;
+const ask=(t)=>{const x=q(t);const hits=know.searchCatalogRelations(index,conv.baoRelationQuery(x));const subs=x.scope==='produto'?conv.baoSubjectProducts(KP,x.subject):[];return conv.baoIngredientAnswer(x,hits,{ready:true,subjectMatches:x.scope==='produto'?subs.length:1,subjectName:subs[0]?.name,singleId:subs.length===1?subs[0].id:undefined,nameOf})};
+let a=ask('Tem bacon no X-Bacon?');assert(/^Sim, X-Bacon leva bacon/.test(a.text)&&a.rows[0].label==='Bacon incluído','ingrediente publicado confirma, em linguagem natural');
+a=ask('Posso adicionar bacon no X-Burger?');assert(a.rows[0]?.label==='Bacon como adicional (+ R$\u00a04,00)'||/R\$.?4,00/.test(a.rows[0]?.label),'adicional elegível confirma com preço: '+a.rows[0]?.label);
+a=ask('Dá pra tirar o queijo do X-Burger?');assert(/Dá para pedir X-Burger sem queijo/.test(a.text)&&a.allergyNote===true,'retirada explícita');
+a=ask('Tem bacon no X-Frango?');assert.equal(a.rows.length,0);assert(/^Não consegui confirmar se o X-Frango leva bacon/.test(a.text)&&a.openId==='x3'&&a.allergyNote,'sem dado publicado nunca vira "não tem": '+a.text);
+assert(!/composição publicada|não prova|auditoria/i.test(a.text),'sem jargão de auditoria');
+a=ask('Dá pra tirar o bacon do X-Bacon?');assert.equal(a.rows.length,0,'sem retirada explícita não afirma');
+a=ask('Tem cebola no Super Mega?');assert(/Não achei esse item/.test(a.text)&&!/cebola|super/i.test(a.text),'não ecoa texto digitado');
+a=ask('Quais lanches têm bacon?');assert(/^Encontrei esta opção com bacon confirmado no cardápio:/.test(a.text)&&a.rows.length===1&&a.rows[0].name==='X-Bacon','lista só traz o que já vem no item (adicional não conta): '+a.text);
+a=ask('Tem bacon no X-Burger?');assert(/não aparece entre os ingredientes confirmados do X-Burger, mas dá para adicionar/.test(a.text)&&/Bacon como adicional/.test(a.rows[0].label),'bacon só como adicional não vira "leva bacon": '+a.text);
+a=ask('Quais lanches têm hambúrguer?');assert.equal(a.rows.map(r=>r.name).sort().join(),'X-Bacon,X-Burger');
+a=conv.baoIngredientAnswer(q('tem bacon no X-Bacon?'),[],{ready:false,subjectMatches:1,nameOf});assert(/Não consegui conferir o cardápio agora/.test(a.text));
+}
+
+{ // 10d) acompanhamento de pedido e pagamento: só dados reais da conta, sem inventar estado
+const os=load('src/lib/baoOrderStatus.ts'),pq=os.parseBaoOrderQuestion;
+assert.equal(pq('Cadê meu pedido?').kind,'status');assert.equal(pq('meu pedido já saiu?').kind,'status');assert.equal(pq('Meu Pix foi confirmado?').kind,'payment');assert.equal(pq('já caiu o pagamento?').kind,'payment');
+assert.equal(pq('quanto tempo demora meu pedido').asksEta,true);
+for(const t of ['Formas de pagamento','aceita pix?','como posso pagar','para 2 pessoas','tem bacon no X-Burger?','quero um combo']) assert.equal(pq(t),null,'não é pergunta do pedido: '+t);
+const base={loading:false,stale:false,error:'',orders:[]};
+assert.equal(os.describeBaoOrders({kind:'status',asksEta:false},{...base,loading:true}).state,'waiting');
+const lim=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,stale:true,orders:[{id:'a1',status:'Pendente',metodoPagamento:'pix',sourceSystem:'dfl_site',isPaid:true}]});
+assert.equal(lim.state,'limited');assert(!/confirmado no pedido/.test(lim.text+lim.lines.join(' ')),'dado não confirmado nunca vira "pago"');assert(/prefiro não dizer/.test(lim.text));
+assert.equal(os.describeBaoOrders({kind:'status',asksEta:false},base).state,'empty');
+const pixOpen=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'ped123456',status:'Pendente',metodoPagamento:'pix',sourceSystem:'dfl_site'}]});
+assert(/ainda não consta como confirmado/.test(pixOpen.lines[0])&&/Não considere pago/.test(pixOpen.lines[0]),'Pix sem confirmação não é dado como pago');
+const pixPaidAns=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'ped123456',status:'Em Produção',metodoPagamento:'pix',sourceSystem:'dfl_site',pago:true}]});
+assert(/pagamento confirmado no pedido/.test(pixPaidAns.lines[0])&&/Em preparo/.test(pixPaidAns.lines[0]));
+const cash=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'x',status:'Pronto',tipoEntrega:'pickup',metodoPagamento:'dinheiro'}]});
+assert(/Pronto para retirada/.test(cash.lines[0])&&/não confirma recebimento/.test(cash.lines[0]));
+const eta=os.describeBaoOrders({kind:'status',asksEta:true},{...base,orders:[{id:'y',status:'Saiu para Entrega',metodoPagamento:'cartao'}]});
+assert(/Saiu para entrega/.test(eta.lines[0])&&eta.lines.some(l=>/ainda não tem um horário confirmado/.test(l)),'sem previsão inventada');
+const many=os.describeBaoOrders({kind:'status',asksEta:false},{...base,orders:[1,2,3,4].map(n=>({id:'pedido'+n,status:'Pendente'}))});assert.equal(many.title,'Seus pedidos em andamento');assert(many.lines.some(l=>/Há mais 1/.test(l)));
+const done=os.describeBaoOrders({kind:'status',asksEta:false},{...base,orders:[{id:'z',status:'Finalizado'},{id:'w',status:'Cancelado'}]});assert.equal(done.state,'empty','pedido finalizado/cancelado não é "em andamento"');
+}
 // 11) a interface usa esse mesmo módulo e o motor de decisão ONE
 const ui=fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8');
 for(const k of ['mergeBaoTurnWithKind','diagnoseBaoEmpty','baoDeliveryEconomy','baoRecommendationRequest','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','dropFromBaoContext'])assert(ui.includes(k),'interface usa '+k);

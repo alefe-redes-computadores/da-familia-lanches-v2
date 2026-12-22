@@ -4,6 +4,10 @@ import { BookOpen, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
+import { useAuthStore } from "@/store/auth.store";
+import { useCustomerOrders } from "@/hooks/useCustomerOrders";
+import { parseBaoOrderQuestion, describeBaoOrders, type BaoOrderQuestion } from "@/lib/baoOrderStatus";
+import { searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useCartStore } from "@/store/cart.store";
 import type { Product } from "@/data/products";
@@ -20,7 +24,7 @@ import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
-  mergeBaoTurnWithKind, type BaoContext, type BaoEconomy,
+  mergeBaoTurnWithKind, parseBaoIngredientQuestion, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
 } from "@/lib/baoConversation";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
@@ -35,8 +39,8 @@ type Props = {
 };
 type Turn = {
   id: number; text: string; ctx: BaoContext;
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery";
-  help?: DFLHelpAnswer; econ?: BaoEconomy; voice: string; note?: string;
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order";
+  help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string;
 };
 const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const greetingChips = ["Para 2 pessoas", "Combos", "Cadê meu pedido?", "Formas de pagamento"] as const;
@@ -53,12 +57,17 @@ function BaoProgress({ econ }: { econ: BaoEconomy }) {
  * o carrinho e nunca promete preço ou economia que o cardápio e as regras publicadas não sustentem. */
 export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose }: Props) {
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
-  const { confirmedProducts: products, loading, error, source } = useCatalog();
+  const { confirmedProducts: products, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
   const cartItems = useCartStore((state) => state.items);
   const cartTotal = useCartStore((state) => state.getCartTotal());
   const cartUnits = useMemo(() => cartItems.reduce((total, item) => total + (item.quantity || 0), 0), [cartItems]);
   const [commercial, setCommercial] = useState<CommercialSettings | null>(null);
+  const user = useAuthStore((state) => state.currentUser);
+  const authLoading = useAuthStore((state) => state.loading);
+  // Pedidos da conta só são consultados depois que o cliente pergunta por eles (sem leitura desnecessária ao abrir o Bão).
+  const [ordersAsked, setOrdersAsked] = useState(false);
+  const customerOrders = useCustomerOrders(ordersAsked ? user : null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -108,12 +117,26 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const eventId = `bao-turn-${id}-${value}`;
     const base = { id, text: value, ctx: lastCtx, voice: "" };
     let turn: Turn;
+    // Sem conta não há como consultar pedido nem pagamento: explica a limitação e leva ao lugar certo.
+    const guestOrderNote = !forced && (!user || authLoading) && parseBaoOrderQuestion(value) ? "Para eu acompanhar seu pedido e seu pagamento por aqui, entre na sua conta. Sem entrar, só consigo te levar até Meus Pedidos." : undefined;
     const delivery = !forced && isBaoDeliveryQuestion(value);
-    const help = forced || delivery ? null : resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
+    // Pergunta sobre ingrediente é consulta: responde com a composição publicada e não mexe no que já foi pedido.
+    const question = forced || delivery ? null : parseBaoIngredientQuestion(value);
+    const orderQuestion = forced || delivery || question || !user || authLoading ? null : parseBaoOrderQuestion(value);
+    const help = forced || delivery || question || orderQuestion ? null : resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
     if (delivery) {
       if (cartUnits > 0 && economy) turn = { ...base, kind: "delivery", econ: economy };
       else turn = { ...base, kind: "help", help: baoDeliveryAnswer(value, benefit, cartUnits) ?? undefined };
-    } else if (help) turn = { ...base, kind: "help", help };
+    } else if (orderQuestion) {
+      setOrdersAsked(true);
+      turn = { ...base, kind: "order", order: orderQuestion };
+    } else if (question) {
+      const subjectProducts = question.scope === "produto" ? baoSubjectProducts(products, question.subject) : [];
+      const hits = relationIndex.length ? searchCatalogRelations(relationIndex, baoRelationQuery(question)) : [];
+      const ingredient = baoIngredientAnswer(question, hits, { ready: catalogReady && relationIndex.length > 0, nameOf: (id) => productLookup.get(id)?.name, singleId: subjectProducts.length === 1 ? subjectProducts[0].id : undefined,
+        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name });
+      turn = { ...base, kind: "ingredient", ingredient };
+    } else if (help) turn = { ...base, kind: "help", help, note: guestOrderNote };
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
     else if (!forced && isBaoGreeting(value)) turn = { ...base, kind: "greeting" };
     else {
@@ -149,6 +172,28 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         {product.includedExtras && <p className={styles.note}>Acompanha: {product.includedExtras}</p>}
         <p className={styles.note}>Confira os ingredientes e adicionais ao escolher o lanche.</p>
       </details>}
+    </div>;
+  };
+
+  const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = turn.ingredient!; return <div className={styles.say} role="status">
+    <p className={styles.lead}>{answer.text}</p>
+    {answer.rows.length > 0 && <ul className={styles.ingredientList}>{answer.rows.map((row) => <li key={row.id}>
+      <span><strong>{row.name}</strong><small>{row.label}</small></span>
+      <button type="button" className={styles.chip} aria-label={`Abrir detalhes de ${row.name}`} onClick={() => { const product = productLookup.get(row.id); if (product) onOpenProduct(product); }}>{productLookup.get(row.id)?.bundleItems?.length ? "Ver combo" : row.action}</button></li>)}</ul>}
+    {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) onOpenProduct(product); }}>Ver ingredientes</button></div>}
+    {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
+  </div>; };
+
+  const renderOrder = (question: BaoOrderQuestion) => {
+    const answer = describeBaoOrders(question, { loading: customerOrders.loading, stale: customerOrders.activeStale, error: customerOrders.error, orders: customerOrders.activeOrders });
+    return <div className={styles.say} role="status">
+      <strong>{answer.title}</strong>
+      <p>{answer.text}</p>
+      {answer.lines.map((line) => <p className={styles.why} key={line}>{line}</p>)}
+      {answer.showOrders && <div className={styles.chips}>
+        <button type="button" className={styles.chip} onClick={onOpenOrders}>Abrir Meus Pedidos</button>
+        {answer.state === "limited" && <a className={styles.chip} href={businessWhatsAppUrl("Olá! Preciso de ajuda para acompanhar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">Falar com a equipe</a>}
+      </div>}
     </div>;
   };
 
@@ -208,6 +253,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     </>;
   };
 
+  // Só a última pergunta sobre pedido mostra o estado ao vivo; as anteriores não repetem dados que podem ter mudado.
+  // O aviso de alergia aparece uma única vez na conversa, na primeira resposta em que faz sentido.
+  const firstNoteIndex = turns.findIndex((turn) => turn.kind === "ingredient" && turn.ingredient?.allergyNote);
+  const lastOrderIndex = turns.reduce((found, turn, index) => (turn.kind === "order" ? index : found), -1);
   const callbacks = { onTour: () => onTour?.(), onOpenCart: () => onOpenCart?.(), onOpenOrders: () => onOpenOrders?.() };
   return <>
     <div className={styles.body} aria-label="Conversa com o Bão">
@@ -232,6 +281,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.note && <p className={styles.why}>{turn.note}</p>}
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={turn.help} {...callbacks} />}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
+          {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
+          {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
           {turn.kind === "delivery" && turn.econ && renderDelivery(turn.econ)}
           {turn.kind === "greeting" && <div className={styles.say}><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
