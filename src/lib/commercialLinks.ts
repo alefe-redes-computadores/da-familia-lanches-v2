@@ -64,6 +64,10 @@ export const findCommercialLink = (links: CommercialLink[], code: string) =>
   links.find((link) => link.code === code.trim().toLowerCase());
 
 // Caminho curto oficial de um link (mesmo dominio do site).
+/** Public labels never use the saved campaign copy as current catalog facts. */
+export function publicCampaignProductLabel(product: { name:string }|undefined, verified:boolean):string {
+  return verified&&product?.name.trim()?product.name:"Oferta do cardápio";
+}
 export const commercialLinkPath = (code: string) => `/p/${code}`;
 
 // Origem guardada no aparelho (so rotulo comercial, nada pessoal). Nunca e autoridade de preco ou desconto.
