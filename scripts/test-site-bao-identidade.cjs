@@ -15,7 +15,7 @@ const css=read('src/components/layout/MobileDrawerMenu.module.css');
 assert(/\.drawer \.actionGrid\{grid-template-columns:1fr/.test(css)&&/\.drawer \.utility\{grid-template-columns:1fr/.test(css),'menu em linhas compactas');
 const modal=read('src/components/ui/ProductDetailsModal.tsx'),mcss=read('src/components/ui/ProductDetailsModal.module.css'),base=read('src/components/ui/ModalBase.module.css');
 assert(/tone="light"/.test(modal)&&/\.header\[data-tone=light\]\{background:/.test(base),'cabeçalho claro no personalizar');
-assert(!/ExternalLink/.test(modal),'sem ícone externo sem finalidade: a ação mostra o nome "Página completa"');
+assert(/<SquareArrowOutUpRight[^>]*aria-hidden="true" \/><span>Ver página do produto<\/span>/.test(modal),'ícone de abrir página só acompanhado do nome da ação (referência aprovada da personalização)');
 assert(/background-clip:content-box/.test(mcss),'controles de adicionais proporcionais (círculo visível menor, toque de 44px)');
 const mb=read('src/components/ui/ModalBase.tsx');
 assert(/data-tone=\{tone \?\? "light"\}/.test(mb),'cabeçalho claro é o padrão de todos os modais de cliente');

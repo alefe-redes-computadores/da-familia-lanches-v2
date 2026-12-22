@@ -65,6 +65,8 @@ import { getDefaultDeliveryFee, SAFE_DEFAULT_DELIVERY_FEE, type DeliveryRate } f
 import { getOrderScheduleSlots, scheduleHumanLabel, type OrderScheduleSlot } from "@/lib/orderScheduling";
 import { DflNotice } from "@/components/ui/DflNotice";
 
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 const DEFAULT_DELIVERY_FEE = SAFE_DEFAULT_DELIVERY_FEE;
 const DELIVERY_CACHE_TTL = 5 * 60_000;
 let deliveryTableCache: { at: number; list: DeliveryRate[]; defaultFee: number } | null = null;
@@ -86,7 +88,7 @@ async function getDeliveryTableCached() {
 }
 
 const money = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  BRL.format(value);
 
 const normalizeText = (value: string) =>
   value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();

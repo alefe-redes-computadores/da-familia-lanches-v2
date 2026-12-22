@@ -269,7 +269,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           <h3>{customerName}</h3>
           <p>
             <span>{statusAtual==="Agendado"?`${fulfillmentLabel} agendada`:fulfillmentLabel}</span>
-            <span className={styles.orderId}>#{shortOrderId}</span>
+            {!inspector && <span className={styles.orderId}>#{shortOrderId}</span>}
             {inspector && <button
               type="button"
               className={styles.copyMini}
@@ -277,6 +277,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               aria-label="Copiar ID do pedido"
               title="Copiar ID do pedido"
             >
+              <span className={styles.orderId}>#{shortOrderId}</span>
               {copiedKey === "order" ? <Check size={13}/> : <Copy size={13}/>}
             </button>}
             {context.map((entry) => <span key={entry}>{entry}</span>)}

@@ -17,12 +17,14 @@ import { ShopStatusNotice } from "@/components/ui/ShopStatusNotice";
 import { PageTopbar } from "@/components/layout/PageTopbar";
 import styles from "./ProductPublicPage.module.css";
 
-const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const money = (value: number) => BRL.format(value);
 import { getCommercialRecommendations } from "@/lib/commercialRecommendations";
 import { haptic } from "@/lib/haptics";
 import { productLeadDescription } from "@/lib/productPresentation";
 import { rememberRecentProductId } from "@/lib/recentProductViews";
 import { readSavedProductIds, toggleSavedProductId } from "@/lib/savedProductIds";
+
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export function ProductPublicPage({ section, slug, productId }: { section: string; slug: string; productId?: string }) {
   const { products, loading,error,source } = useCatalog();

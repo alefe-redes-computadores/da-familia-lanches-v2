@@ -43,7 +43,7 @@ const doc1={body:{style:{overflow:'auto'}}},doc2={body:{style:{overflow:'scroll'
 const lock1=acquire(doc1),lock2=acquire(doc2);lock1.release();assert.equal(doc1.body.style.overflow,'auto');assert.equal(doc2.body.style.overflow,'hidden');lock2.release();assert.equal(doc2.body.style.overflow,'scroll');
 ok(true,'18 sequencias de fechamento e isolamento de documentos verificadas na implementacao real');
 ok(shop.includes('rememberRecentProductId(product.id)'),'Historico e pagina individual preservados');
-ok(modal.includes('onClick={closeModal}')&&modal.includes('Página completa'),'Transicao modal para pagina individual preservada');
+ok(modal.includes('onClick={closeModal}')&&modal.includes('Ver página do produto'),'Transicao modal para pagina individual preservada');
 ok(shell.includes('case "checkout": return <CheckoutModal />')&&shell.includes('case "product-details": return <ProductDetailsModal />'),'Modais continuam montados normalmente');
 for(const p of ['src/components/layout/AppShell.tsx','src/components/ui/ModalBase.tsx','src/components/product/ProductPublicPage.tsx']){
  const ast=ts.createSourceFile(p,rd(p),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);

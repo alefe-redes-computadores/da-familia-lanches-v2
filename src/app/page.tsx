@@ -41,17 +41,20 @@ import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
 import { clearSavedProductIds, readSavedProductIds } from "@/lib/savedProductIds";
 
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 
 
 function money(value: number) {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return BRL.format(value);
 }
 
 function normalize(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
-const R20_SEARCH_HINTS = ["Buscar lanche…", "Buscar combo…", "Buscar bebida…"] as const;
+// Texto fixo: a antiga animação redesenhava a vitrine inteira várias vezes por segundo.
+const SEARCH_PLACEHOLDER = "O que vamos pedir hoje?";
 
 export default function Home() {
   const campaign = useVisualCampaign();
@@ -80,7 +83,9 @@ export default function Home() {
   const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
-  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, stale: catalogStale, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:true});
+  // O índice de relações (ingredientes, "sem cebola") só é montado quando a busca pede; não pesa na abertura.
+  const [needsRelations,setNeedsRelations]=useState(false);
+  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, stale: catalogStale, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:needsRelations});
   // Autoridade dos dados: sem cardápio confirmado nem guardado, o catálogo local de reserva NÃO é exibido
   // (preços/ofertas/contagens provisórios mudavam depois do carregamento): só o esqueleto aparece.
   // Com o último cardápio confirmado guardado (`catalogStale`), a vitrine mantém a continuidade visual enquanto o
@@ -90,30 +95,6 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState(true);
   const { activeCategories: categories } = useCatalogCategories();
   const [search, setSearch] = useState("");
-  // R20: anima apenas o placeholder; nunca modifica a busca escrita pelo cliente.
-  const [hintIndex, setHintIndex] = useState(0);
-  const [hintLength, setHintLength] = useState(0);
-  const [reducedSearchMotion, setReducedSearchMotion] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedSearchMotion(media.matches);
-    sync();
-    media.addEventListener?.("change", sync);
-    return () => media.removeEventListener?.("change", sync);
-  }, []);
-  useEffect(() => {
-    if (search || catalogSearchFocused || reducedSearchMotion) return;
-    const full = R20_SEARCH_HINTS[hintIndex];
-    const complete = hintLength >= full.length;
-    const timer = window.setTimeout(() => {
-      if (complete) {
-        setHintIndex((value) => (value + 1) % R20_SEARCH_HINTS.length);
-        setHintLength(0);
-      } else setHintLength((value) => Math.min(full.length, value + 1));
-    }, complete ? 1500 : 100);
-    return () => window.clearTimeout(timer);
-  }, [search, catalogSearchFocused, reducedSearchMotion, hintIndex, hintLength]);
-  const searchHint = reducedSearchMotion ? "Buscar no cardápio" : R20_SEARCH_HINTS[hintIndex].slice(0, hintLength) || "Buscar";
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchScrollPending = useRef(false);
   const [searchSubmitSeq, setSearchSubmitSeq] = useState(0);
@@ -205,6 +186,7 @@ export default function Home() {
   const visibleCategoryIds = useMemo(() => new Set(categories.map((category) => category.id)), [categories]);
   const relationQuery=isCatalogRelationQuery(deferredSearch);
   const liveRelationQuery=isCatalogRelationQuery(search);
+  if((relationQuery||liveRelationQuery)&&!needsRelations)setNeedsRelations(true);
   const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
   const liveRelationHits=useMemo(()=>liveRelationQuery?new Map(searchCatalogRelations(relationIndex??[],search).map(h=>[h.id,h])):new Map(),[relationIndex,liveRelationQuery,search]);
   const filtered = useMemo(() => {
@@ -335,13 +317,13 @@ export default function Home() {
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`} data-dfl-theme-surface="true"
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
-      <div className={styles.r104OfferImage}><CatalogThumb product={product} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 92px, 118px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
+      <div className={styles.r104OfferImage}><CatalogThumb product={expanded?product:{image:product.image}} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 88vw, 420px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{pct>0?`${pct}% de desconto`:"Oferta"}</span>
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b data-dfl-theme-text="true">{money(product.price)}</b></div>
         {validDiscount&&<span className={styles.offerSavings}>Economize {money(product.oldPrice!-product.price)}</span>}
-        <small className={styles.offerCta} data-dfl-theme-primary="true">Ver oferta <span aria-hidden="true">›</span></small>
+        <small className={styles.offerCta} data-dfl-theme-primary="true">{expanded?<>Ver oferta <span aria-hidden="true">›</span></>:"Escolher"}</small>
       </div>
     </button>;
   };
@@ -405,16 +387,15 @@ export default function Home() {
   return (
     <div className={styles.page} data-dfl-campaign-home="true">
       <section className={styles.hero} data-dfl-theme-surface="true">
-        <div className={styles.heroGlow} />
-        <div className={styles.heroInner}>
-          <div className={styles.heroLead}><h1 data-dfl-theme-text="true">O que vamos pedir hoje?</h1></div>
+                <div className={styles.heroInner}>
+          <div className={styles.heroLead}><h1 className={styles.srOnly}>O que vamos pedir hoje?</h1></div>
 
           <div className={styles.searchUi} onFocusCapture={() => setSearchSuggestionsOpen(true)} onBlurCapture={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSearchSuggestionsOpen(false);
           }}>
           <label className={styles.searchBox}>
             <span aria-hidden="true"><Search size={19}/></span>
-            <input ref={searchInputRef} role="combobox" aria-keyshortcuts="Control+K Meta+K" value={search} onFocus={() => setCatalogSearchFocused(true)} onBlur={() => setCatalogSearchFocused(false)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submitCatalogSearch(); } else if (event.key === "Escape") setSearchSuggestionsOpen(false); }} onChange={(event) => { setSearch(event.target.value); if (event.target.value.trim()) setActiveCategory("todos"); }} aria-autocomplete="list" aria-controls="dfl-search-preview" aria-expanded={searchSuggestionsOpen && search.trim().length >= 2} placeholder={search || catalogSearchFocused ? "Buscar no cardápio" : searchHint} aria-label="Buscar no cardápio" /><kbd className={styles.searchShortcut} aria-hidden="true">Ctrl K</kbd>
+            <input ref={searchInputRef} role="combobox" aria-keyshortcuts="Control+K Meta+K" value={search} onFocus={() => setCatalogSearchFocused(true)} onBlur={() => setCatalogSearchFocused(false)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submitCatalogSearch(); } else if (event.key === "Escape") setSearchSuggestionsOpen(false); }} onChange={(event) => { setSearch(event.target.value); if (event.target.value.trim()) setActiveCategory("todos"); }} aria-autocomplete="list" aria-controls="dfl-search-preview" aria-expanded={searchSuggestionsOpen && search.trim().length >= 2} placeholder={SEARCH_PLACEHOLDER} aria-label="Buscar no cardápio" /><kbd className={styles.searchShortcut} aria-hidden="true">Ctrl K</kbd>
             {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca"><X size={17} aria-hidden="true"/></button>}
           </label>
           {searchSuggestionsOpen && search.trim().length >= 2 && (

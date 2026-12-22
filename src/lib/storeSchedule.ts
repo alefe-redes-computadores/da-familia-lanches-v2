@@ -106,9 +106,15 @@ export function normalizeStoreSettings(raw:unknown):StoreSettings{
  const testAllowedEmails=Array.isArray(o.testAllowedEmails)?[...new Set(o.testAllowedEmails.map(v=>String(v??"").trim().toLowerCase()).filter(v=>v&&v.includes("@")))]:[];
  return{mode,timezone:typeof o.timezone==="string"&&o.timezone?o.timezone:DEFAULT_STORE_SETTINGS.timezone,schedule,exceptions,testAllowedEmails,platformReplyEnabled:o.platformReplyEnabled!==false,platformReplyDelaySeconds:o.platformReplyDelaySeconds===0||o.platformReplyDelaySeconds===30?o.platformReplyDelaySeconds:10,...(o.operationalNotice!==undefined?{operationalNotice:normalizeOperationalNotice(o.operationalNotice)}:{})};
 }
-function parts(date:Date,tz:string){const f=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+// Criar um formatador custa caro no celular; um por fuso basta (a vitrine recalcula o estado muitas vezes).
+const zoneFormatters=new Map<string,Intl.DateTimeFormat>();
+const zoneFormatter=(tz:string)=>{let f=zoneFormatters.get(tz);if(!f){f=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});zoneFormatters.set(tz,f);}return f;};
+function readParts(date:Date,tz:string){const f=zoneFormatter(tz);
  const p=Object.fromEntries(f.formatToParts(date).map(x=>[x.type,x.value]));const map:Record<string,DayKey>={Sun:"sun",Mon:"mon",Tue:"tue",Wed:"wed",Thu:"thu",Fri:"fri",Sat:"sat"};
  return{date:`${p.year}-${p.month}-${p.day}`,day:map[p.weekday]??"sun",minutes:Number(p.hour)*60+Number(p.minute)};}
+// O resultado só muda a cada minuto; a busca da próxima abertura repete os mesmos dias muitas vezes.
+const partsCache=new Map<string,ReturnType<typeof readParts>>();
+function parts(date:Date,tz:string){const key=`${tz}|${Math.floor(date.getTime()/60000)}`;let value=partsCache.get(key);if(!value){if(partsCache.size>400)partsCache.clear();value=readParts(date,tz);partsCache.set(key,value);}return value;}
 function nextOpen(s:StoreSettings,now:Date){const current=parts(now,s.timezone);for(let i=0;i<=31;i++){const p=parts(new Date(now.getTime()+i*86400000),s.timezone);const ex=s.exceptions.find(e=>e.date===p.date);if(ex?.closed)continue;
  const d=s.schedule[p.day],open=ex?.open??d.open,enabled=ex?.open&&ex?.close?true:d.enabled;if(!enabled)continue;if(i===0&&current.minutes>=mins(open))continue;
  if(i===0)return`hoje às ${open}`;if(i===1)return`amanhã às ${open}`;if(i>=7)return`${p.date.slice(8,10)}/${p.date.slice(5,7)} às ${open}`;return`${DAYS.find(x=>x.key===p.day)?.label.toLowerCase()} às ${open}`;}return undefined;}

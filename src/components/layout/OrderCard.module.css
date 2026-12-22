@@ -258,3 +258,6 @@
   .card[data-updating="true"]::after { animation: none; }
   .historyToggle svg { transition: none; }
 }
+/* Número e copiar são uma coisa só; o rodapé fixo se separa do conteúdo que passa por baixo. */
+.card[data-inspector="true"] .copyMini { display: inline-flex; align-items: center; gap: 5px; width: auto; min-height: 44px; padding: 0 6px; white-space: nowrap; }
+.card[data-inspector="true"] .actions { border-top: 1px solid var(--line); box-shadow: 0 -12px 18px rgba(0,0,0,.45); }

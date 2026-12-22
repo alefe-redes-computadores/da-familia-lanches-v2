@@ -1103,7 +1103,7 @@ function AdminPageContent() {
                   <button type="button" disabled={Boolean(updatingOrderId)} className={styles.sheetBackdrop} aria-label="Fechar detalhes" onClick={() => setSelectedOrderId(null)} />
                   <aside className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
                     <div className={styles.inspectorHead}>
-                      <div><strong>Pedido #{String(selectedOrder.id).slice(-8).toUpperCase()}</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
+                      <div><strong>Detalhes do pedido</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
                     </div>
                     <OrderCard

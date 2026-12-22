@@ -298,3 +298,10 @@ Mapa B01–B19: o documento não está no repositório nem nos anexos desta sess
 3. No Centro (`/hml`): "Preparar dados" e "Carregar cardápio fictício" (sem o cardápio a vitrine fica vazia).
 4. Liberar a conta de teste do Muse e revogar ao terminar.
 5. Antes de produção: Entregas publicar `commercial-revision-fence` e reconferir o catálogo publicado.
+
+## Fidelidade visual e desempenho do Site público (22/12/2026)
+- Vitrine: topo claro com busca ampla, oferta com arte inteira, preço e "Escolher"; aviso de loja fechada em uma linha.
+- Personalização: folha de estilo única; linha "Ver página do produto"; controles dos adicionais parados entre os estados (posição medida igual em 320, 360 e 412 px); rodapé sem repetir valor.
+- Ficha do pedido (Admin): número uma só vez, junto do copiar; rodapé separado do conteúdo.
+- Desempenho (laboratório sintético, 360 px, CPU 4x, 4G lento, mediana de 5): contra a `main`, maior conteúdo visível ~3,9 s x ~4,7 s; salto de tela 0,03 x 0,066; atividade com a página parada ~40 ms x ~1.600 ms a cada 10 s; tempo de bloqueio na abertura continua PIOR (~400 ms x ~300 ms), em aberto.
+- Não certificado em aparelho físico nem na HML.
