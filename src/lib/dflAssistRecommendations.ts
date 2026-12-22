@@ -51,7 +51,9 @@ export function extractDFLIntent(query: string): {
     .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
   const hasExclusion = excludedTerms.length > 0;
-  const words = raw.replace(peopleMatch?.[0] ?? "\u0000", " ")
+  const words = raw.replace(/\b(?:nunca comprei aqui|primeira vez aqui|primeira compra)\b/gi," ")
+    .replace(/\b(?:o que voc[eê] recomenda|o que recomenda|pode recomendar|qual combo mais compensa)\b/gi," ")
+    .replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
     .replace(exclusionPattern, " ");
   const aliases: Record<string, string> = {
@@ -108,7 +110,7 @@ export function prepareDFLRecommendationCatalog(products:readonly Product[]):Rec
    stack.push({product:item,exit:true});
    const children=item.bundleItems??[];
    if(children.length>4096-stack.length){unavailable=true;break;}
-   for(const part of children){const child=byId.get(part.productId);if(child)stack.push({product:child,exit:false});}
+   for(const part of children){const child=byId.get(part.productId);if(child)stack.push({product:child,exit:false});else{unavailable=true;break;}}
   }
   const full=normalize(parts.join(" "));
   facts.set(root,{name:normalize(root.name),full,tokens:new Set(full.split(" ")),unavailable,portions:servings(root,byId)});
@@ -161,7 +163,7 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
       if (!facts || facts.unavailable || !names.has(facts.name) || product.disponivel === false ||
           !Number.isFinite(product.price) || product.price < 0 ||
           !product.id || !product.name ||
-          (budget !== null && product.price > budget) ||
+          (budget !== null && Math.round(product.price*100) > Math.round(budget*100)) ||
           (combos && !isCombo(product)) ||
           intent.excludedTerms.some(word => facts.tokens.has(word)||facts.tokens.has(word+"s"))) continue;
       const suggestedQuantity=people===null?1:facts.portions===null?0:Math.ceil(people/facts.portions);

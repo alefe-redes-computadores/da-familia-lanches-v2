@@ -24,7 +24,6 @@ import { LinkedGuestOrders } from "./LinkedGuestOrders";
 import { cancellationPublicMessage } from "@/lib/orderCancellation";
 import { cancelCustomerScheduledOrder, rescheduleCustomerOrder } from "@/lib/orderRepository";
 import { getOrderScheduleSlots, scheduleHumanLabel, type OrderScheduleSlot } from "@/lib/orderScheduling";
-import { trackingPositionObservedAt } from "@/lib/integration/trackingPositionRevision";
 import styles from "./OrdersModal.module.css";
 import { readGuestOrders, updateGuestOrderStatus, type GuestOrderMemory } from "@/lib/guestContinuity";
 import { DflNotice } from "@/components/ui/DflNotice";
