@@ -297,6 +297,8 @@ jobs:
         run: node scripts/test-admin-history-cursor.cjs
       - name: Admin — acesso revogado é recusado em todas as rotas
         run: node scripts/test-admin-acesso-revogado.cjs
+      - name: Admin — efeitos do cancelamento aparecem antes de confirmar
+        run: node scripts/test-admin-cancelamento-efeitos.cjs
       - name: Admin — fechamento do turno confere só o que já existe
         run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)

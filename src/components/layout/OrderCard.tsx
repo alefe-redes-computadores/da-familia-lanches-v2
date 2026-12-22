@@ -1,4 +1,5 @@
 "use client";
+import { cancellationEffects } from "@/lib/cancellationEffects";
 import { groupAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
@@ -572,6 +573,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div><TriangleAlert size={20}/><div><strong>Cancelar pedido</strong><small>Informe o motivo para manter o histórico da operação.</small></div></div>
               <button type="button" ref={cancelCloseRef} disabled={cancelBusy} onClick={() => setCancelConfirm(false)} aria-label="Fechar cancelamento"><X size={18}/></button>
             </header>
+            {cancellationEffects(pedido as unknown as Record<string, unknown>).map((effect) => <div key={effect} className={styles.cancelNotice}><AlertTriangle size={16}/><span>{effect}</span></div>)}
             <div className={styles.cancelReasons}>
               {ORDER_CANCELLATION_REASONS.map((reason) => {
                 const Icon = reason.code === "store_closed" ? Store
