@@ -299,6 +299,8 @@ jobs:
         run: node scripts/test-admin-acesso-revogado.cjs
       - name: Admin — efeitos do cancelamento aparecem antes de confirmar
         run: node scripts/test-admin-cancelamento-efeitos.cjs
+      - name: Admin — variação dos relatórios só com dias encerrados e sem causa presumida
+        run: node scripts/test-admin-relatorio-variacao.cjs
       - name: Admin — fechamento do turno confere só o que já existe
         run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)

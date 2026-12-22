@@ -51,3 +51,7 @@
 .root .filters button{min-width:0;padding:0 4px;border-radius:12px;font-size:13px;white-space:nowrap}
 .root .filters button[data-active=true]{background:#f5c542;border-color:#f5c542;color:#17120a;box-shadow:none}
 @media(max-width:360px){.root .filters button{font-size:12px}}
+.comparison{display:grid;gap:4px;padding:2px 4px}
+.comparison small{font-size:12px;color:#9aa4b0}
+.comparison p{margin:0;font-size:15px;line-height:1.45;color:#36d887}
+.comparison[data-down="true"] p{color:#f5c542}
