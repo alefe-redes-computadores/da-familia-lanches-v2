@@ -15,6 +15,7 @@ ok(page.includes("Cozinha zerada."), "tela vazia da cozinha preservada");
 ok(page.includes("alwaysShow={tab === \"agendados\"}"), "lembretes sempre visíveis na aba Agendados");
 ok(rem.includes("if (pending === 0 && !alwaysShow) return null;"), "lembretes escondidos quando não há agendamento");
 ok(rem.indexOf("dueScheduledReminder(order, nowMs, settings)") < rem.indexOf("if (pending === 0 && !alwaysShow) return null;"), "avisos continuam funcionando mesmo com o painel escondido");
+ok(rem.includes("quietDay === today()") && rem.includes("Silenciar até amanhã"), "lembretes podem ser silenciados só por hoje");
 for (const t of ["Novos", "Preparo", "Prontos", "Em rota"]) ok(pulse.includes(`"${t}"`), "contador " + t);
 ok(page.includes('className={styles.mobileBell}') && page.includes('className={styles.mobileStore}'), "sino e estado da loja no cabeçalho");
 console.log("AD01 OK", n);

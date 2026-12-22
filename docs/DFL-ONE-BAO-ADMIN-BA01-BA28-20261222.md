@@ -25,7 +25,7 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | 16 | Variação explicada | P | Relatórios comparam ontem e 7 dias encerrados com o período anterior (pedidos e valor médio), sem atribuir causa. Falta 30 dias e produtos. |
 | 17 | Cliente como relação | F/P | Ficha na janela do pedido com os pedidos carregados e o consentimento registrado; sem base de clientes própria. |
 | 18 | Fidelidade | F/D | Simulação da regra (salva × nesta tela) sobre pedidos carregados; parâmetros são do dono. |
-| 19 | Notificações | E/P | Central de avisos do Admin; sem silenciar por turno. |
+| 19 | Notificações | E/P | Central de avisos do Admin; lembretes de agendamento podem ser silenciados até o dia seguinte. |
 | 20 | Permissões/HML | F | Conta de teste só na HML, revogável. Papéis de produção: decisão do dono. |
 | 21 | Identidade do ambiente | E | Faixa HML e versão. A conferir na próxima candidata. |
 | 22 | Saúde das integrações | E/D | Painéis de saúde/360. Prova ponta a ponta depende de homologação Site↔Entregas. |

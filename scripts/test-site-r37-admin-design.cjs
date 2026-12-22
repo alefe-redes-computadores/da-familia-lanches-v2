@@ -12,7 +12,7 @@ const cardcss=src('src/components/layout/OrderCard.module.css');
 const sched=src('src/components/admin/ScheduledReminderSettings.module.css');
 const r37admin=admin.slice(admin.lastIndexOf('DFL SITE R37'));
 const r37card=cardcss.slice(cardcss.lastIndexOf('DFL SITE R37'));
-const r37schedule=sched.slice(sched.lastIndexOf('/* R37: reminder controls'));
+const r37schedule=sched; // CSS dos lembretes consolidado num bloco só (sem sobreposições).
 for(const [path,content,kind] of [['page.tsx',p,ts.ScriptKind.TSX],['card.tsx',card,ts.ScriptKind.TSX]]){
  const t=ts.createSourceFile(path,content,ts.ScriptTarget.Latest,true,kind);
  ok(t.parseDiagnostics.length===0,'parse '+path);
