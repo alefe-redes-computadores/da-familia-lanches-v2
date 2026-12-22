@@ -103,7 +103,7 @@ vm.runInNewContext(compileCjs("src/lib/publicCatalogClient.ts"), {
   fetch: () => {
     requests++;
     return failRequest ? Promise.reject(new Error("offline")) : Promise.resolve({
-      ok: true, json: async () => ({products: [{id: "recuperado", data: {id: "recuperado"}}], addons: [], categories: []}),
+      ok: true, json: async () => ({generatedAt: new Date().toISOString(), products: [{id: "recuperado", data: {id: "recuperado"}}], addons: [], categories: []}),
     });
   },
 });

@@ -61,3 +61,112 @@ Além dos dez já corrigidos, há **76** arquivos `scripts/test-*` que **não es
 | emergency-orders v2 | Fila do Admin se religa sozinha ao voltar à tela | **Diferença real:** hoje há aviso e botão de atualizar; não há religação automática. Melhoria candidata, não iniciada nesta rodada. |
 
 Os demais (estrutura visual antiga, contagem de seções, módulos que o roteiro não carrega) não foram revisados um a um e continuam sem valor de aprovação: **não contam como aprovados**.
+
+## Classificação individual dos 94 testes antigos fora do CI (22/12/2026)
+
+Cada arquivo foi executado e classificado pela primeira condição que falhava. Limite honesto: um teste para na primeira falha, então as verificações seguintes do mesmo arquivo não foram avaliadas, e em "Estrutural obsoleto" a presença da função foi conferida por amostragem, não arquivo a arquivo. "Estrutural obsoleto" e "substituída" não são aprovação da área: a proteção em vigor é a indicada. Nenhum teste foi apagado.
+
+| Classificação | Arquivos |
+|---|---|
+| Contrato vigente (reativado no CI) | 12 |
+| Regressão real (corrigida) | 5 |
+| Substituída por proteção superior | 26 |
+| Estrutural obsoleto | 50 |
+| Ambiental | 1 |
+
+| Arquivo | Classificação | Motivo | Hoje |
+|---|---|---|---|
+| `check-site-v86-r7-pre-release.mjs` | Ambiental | exige o ponto de partida publicado de uma versão antiga (HEAD fixo) | falha (registrado) |
+| `test-site-r11-assist.cjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-r33-commerce-discovery.cjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v88-r2-draft.cjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v88-r4-status.cjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v88-v90-r2-gate.cjs` | Contrato vigente (reativado no CI) | cadeia agregadora volta a passar com os itens reativados | passa |
+| `test-site-v88-v90-r3-gate.cjs` | Contrato vigente (reativado no CI) | cadeia agregadora volta a passar com os itens reativados | passa |
+| `test-site-v88-v90-r4-gate.cjs` | Contrato vigente (reativado no CI) | cadeia agregadora volta a passar com os itens reativados | passa |
+| `test-site-v90-r2-commerce.cjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v85-1-r4-thermal.mjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v85-1-r5-usb-calibration.mjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v85-1-r6-dual-ticket.mjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-site-v85-r3-conversion-resilience.mjs` | Contrato vigente (reativado no CI) | dados fictícios/carregamento modernizados; comportamento passa | passa |
+| `test-admin-v80.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r12-assist-ui.cjs` | Estrutural obsoleto | assistente antigo (componentes, filtros e textos substituídos pelo Bão) | falha (registrado) |
+| `test-site-r13-assist-conversa.cjs` | Estrutural obsoleto | assistente antigo (componentes, filtros e textos substituídos pelo Bão) | falha (registrado) |
+| `test-site-r251-assist-nudge.cjs` | Estrutural obsoleto | assistente antigo (componentes, filtros e textos substituídos pelo Bão) | falha (registrado) |
+| `test-site-r264-tracking-entry.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r29-premium.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r290-premium.cjs` | Estrutural obsoleto | assistente antigo (componentes, filtros e textos substituídos pelo Bão) | falha (registrado) |
+| `test-site-r291-print-station.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r292-admin-premium.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r294-admin-final.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r37-admin-design.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r40-preopen-release.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r62-search-tracking.cjs` | Estrutural obsoleto | assistente antigo (componentes, filtros e textos substituídos pelo Bão) | falha (registrado) |
+| `test-site-r77-video-premium.cjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-accept-card-final.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-final-responsive-v34-3-r1.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-finishing-pass-v33-1.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-mobile-feedback-v82-1.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-mobile-history-final.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-mobile-history-v3.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-mobile-polish-v34-2.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-premium-v1.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-reference-refactor.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-visual-qa-v34-1.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-visual-rebuild-v33.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-visual-v18.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-checkout-success-v16.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-commerce-polish-v54-2.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-commercial-ux-final-v1.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-final-integrity-v53.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-future-proof-v54.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-rescue-admin-v2.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r59-tracking-card.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r63-cirurgia2.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r64-video-admin.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-r65-client-tracking.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-1-r1-management-mobile.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-1-r10-admin-consolidation.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-1-r2-admin-mobile.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-1-r3-discovery.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-1-r7-operational.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-1-r7-release-audit.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-r1-mobile-product.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v85-r2-admin-premium.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v86-r3-guest-quality.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-site-v86-r5-groups.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-v55-final-polish.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-v55-final.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-v56-commerce-admin.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-v56-final.mjs` | Estrutural obsoleto | fixa nomes de classes, comentários de CSS, textos ou posições de telas já redesenhadas; primeira falha é de apresentação | falha (registrado) |
+| `test-admin-history-v10.mjs` | Regressão real (corrigida) | histórico podia deixar de fora os pedidos mais novos acima de 500; corrigido e coberto por test-admin-history-recentes | falha (registrado) |
+| `test-admin-history-v11.mjs` | Regressão real (corrigida) | histórico podia deixar de fora os pedidos mais novos acima de 500; corrigido e coberto por test-admin-history-recentes | falha (registrado) |
+| `test-admin-history-v7.mjs` | Regressão real (corrigida) | histórico podia deixar de fora os pedidos mais novos acima de 500; corrigido e coberto por test-admin-history-recentes | falha (registrado) |
+| `test-admin-operational-inspector-v34.mjs` | Regressão real (corrigida) | status de mensagem aparecia como código interno no cartão do pedido; corrigido. O restante do teste fixa o desenho antigo | falha (registrado) |
+| `test-emergency-orders-v2.mjs` | Regressão real (corrigida) | fila não se religava ao voltar à tela ou à internet; corrigido e coberto por test-site-bao-busca-memoria | falha (registrado) |
+| `test-dfl-msg-m4-site.cjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-dfl-msg-m7-site.cjs` | Substituída por proteção superior | política atual de mensagens exige recuperação habilitada e consentimento; continua bloqueando sem envio (coberto pelos testes do bot no CI) | falha (registrado) |
+| `test-site-msg-m3.cjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-site-orders-incident.cjs` | Substituída por proteção superior | funções movidas para biblioteca compartilhada (limpeza de campos vazios do pedido) | falha (registrado) |
+| `test-site-r26-operations.cjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-site-r29-certification.cjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-site-r32-manual-next-ready.cjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-site-r42-launch-freeze.cjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-site-r51-no-token-manual-next-stop.cjs` | Substituída por proteção superior | política atual de mensagens exige recuperação habilitada e consentimento; continua bloqueando sem envio (coberto pelos testes do bot no CI) | falha (registrado) |
+| `test-admin-history-final-v6.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-admin-history-v12.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-admin-history-v2.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-admin-history-v9.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-admin-orders-authority-v1.mjs` | Substituída por proteção superior | leitura usa isAdminReader (admins permanentes ou conta de teste só na HML) e escrita usa isAdminEmail; revogação segue conferida | falha (registrado) |
+| `test-admin-orders-merge-v2.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-catalog-v44.mjs` | Substituída por proteção superior | cardápio agora é um retrato materializado apagado junto com a alteração e relido pelo Admin | falha (registrado) |
+| `test-catalog-v46.mjs` | Substituída por proteção superior | cardápio agora é um retrato materializado apagado junto com a alteração e relido pelo Admin | falha (registrado) |
+| `test-images-commerce-v52.mjs` | Substituída por proteção superior | bloqueio do carrinho e criação do pedido antes de limpar continuam no código, com expressão ampliada | falha (registrado) |
+| `test-messaging-v15-4-completion.mjs` | Substituída por proteção superior | política atual de mensagens exige recuperação habilitada e consentimento; continua bloqueando sem envio (coberto pelos testes do bot no CI) | falha (registrado) |
+| `test-mobile-commerce-v51.mjs` | Substituída por proteção superior | bloqueio do carrinho e criação do pedido antes de limpar continuam no código, com expressão ampliada | falha (registrado) |
+| `test-site-v85-1-r9-commerce-performance.mjs` | Substituída por proteção superior | rascunho e dados do card são isolados por conta | falha (registrado) |
+| `test-site-v85-r4-cart-review.mjs` | Substituída por proteção superior | bloqueio do carrinho e criação do pedido antes de limpar continuam no código, com expressão ampliada | falha (registrado) |
+| `test-site-v85-r5-release-safe.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-site-v85-release-inventory.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-site-v86-r4-addon-contract.mjs` | Substituída por proteção superior | consulta do histórico e da fila foi redesenhada (coberta por test-admin-history-recentes e test-guardian-xxxviii-orders) | falha (registrado) |
+| `test-v56-3-macro.mjs` | Substituída por proteção superior | política atual de mensagens exige recuperação habilitada e consentimento; continua bloqueando sem envio (coberto pelos testes do bot no CI) | falha (registrado) |

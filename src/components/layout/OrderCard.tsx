@@ -23,6 +23,11 @@ import { AdminPixConfirmation } from "./AdminPixConfirmation";
 import { AdminOrderRevision } from "./AdminOrderRevision";
 import { DflNotice } from "@/components/ui/DflNotice";
 
+const MESSAGE_STATUS: Record<string, string> = {
+  sent: "Enviada", delivered: "Entregue", read: "Lida", pending: "Aguardando envio", queued: "Aguardando envio",
+  processing: "Enviando", failed: "Não enviada", error: "Não enviada", skipped: "Sem envio", suppressed: "Sem envio", disabled: "Sem envio",
+};
+
 export type OrderInspectorTab="resumo"|"itens"|"cliente"|"entrega"|"pagamento";
 const stageShort: Record<string,string> = { "Pendente":"Novo", "Em Produção":"Preparo", "Saiu para Entrega":"Em rota", "Finalizado":"Fim" };
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -134,7 +139,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     pedido.messageStatus ||
     ""
   ).trim();
-  const messageStatusLabel = rawMessageStatus;
+  // Nunca mostra código interno na tela: status conhecido vira frase; desconhecido fica de fora.
+  const messageStatusLabel = MESSAGE_STATUS[rawMessageStatus.toLowerCase()] ?? "";
 
   const shortOrderId = String(pedido.id || "").slice(-8).toUpperCase();
   const normalizedAddress = adminOrderAddress(pedido);
@@ -433,7 +439,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div><dt><MapPin size={15} aria-hidden="true"/>{pickup ? "Retirada" : "Entrega"}</dt><dd>{addressSummary || "Endereço não informado"}</dd></div>
               <div><dt><CreditCard size={15} aria-hidden="true"/>Pagamento</dt><dd>{paymentLabel(pedido.metodoPagamento)} · {paymentState}</dd></div>
               {hasLogisticsLink && <div><dt><Route size={15} aria-hidden="true"/>Logística</dt><dd>{logisticsSummary}</dd></div>}
-              {rawMessageStatus && <div><dt><MessageSquareText size={15} aria-hidden="true"/>Mensagens</dt><dd>{messageStatusLabel}</dd></div>}
+              {messageStatusLabel && <div><dt><MessageSquareText size={15} aria-hidden="true"/>Mensagens</dt><dd>{messageStatusLabel}</dd></div>}
             </dl>
           )}
 
