@@ -308,3 +308,13 @@ PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/comm
 - Ficha do pedido (Admin): número uma só vez, junto do copiar; rodapé separado do conteúdo.
 - Desempenho (laboratório sintético, 360 px, CPU 4x, 4G lento, mediana de 5): contra a `main`, maior conteúdo visível ~3,9 s x ~4,7 s; salto de tela 0,03 x 0,066; atividade com a página parada ~40 ms x ~1.600 ms a cada 10 s; tempo de bloqueio na abertura continua PIOR (~400 ms x ~300 ms), em aberto.
 - Não certificado em aparelho físico nem na HML.
+
+## Refinamento cumulativo do Guardian, G06 a G09 (22/12/2026)
+
+- G06: histórico do Admin por cursor (`src/lib/server/adminHistory.ts`), sem teto e sem ler tudo; conferido em simulação com mudanças entre páginas e no emulador do Firestore.
+- G07: escolhas de personalização por conta por 7 dias no aparelho, sem o texto do recado, apagadas ao sair; visitante só na aba.
+- G08: fechamento do turno e serviços da loja numa composição só; desconhecido ou desatualizado nunca vira zero.
+- G09: segunda passagem dos testes antigos e correção de revogação de acesso nas rotas do Admin (ver documento de governança de testes).
+- Telas do cliente: etapas do checkout inteiras em 360 px, agendamento em aviso claro, login sem caixa alta.
+- Pendências administrativas abertas: motivo e previsão de volta de item pausado, justificativa de oferta repetida, preço vizinho de adicionais, central de atenção ampliada, histórico completo do cliente, simulação de fidelidade, avisos por turno, desfazer em cupons e cardápio, buscas salvas, rascunho em todos os formulários. Revisão visual individual das telas de gestão restantes. Sem homologação física nem HML.
+
