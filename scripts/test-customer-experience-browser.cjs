@@ -93,12 +93,12 @@ const fixtures={
  await page.locator('header[data-compact=true]').waitFor();
  const sticky=page.locator('header[data-compact=true]');const mark=sticky.getByText('DFL',{exact:true});await mark.waitFor();
  const geometry=await mark.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));assert.equal(geometry.background,'rgb(25, 23, 19)');assert.equal(geometry.color,'rgb(255, 202, 40)');assert.equal(geometry.width,40);
- const assist=sticky.getByRole('button',{name:'Abrir DFL Assist'});const floating=page.getByRole('button',{name:'Abrir DFL Assist para escolher ou finalizar o pedido'});
+ const assist=sticky.getByRole('button',{name:'Abrir o Bão'});const floating=page.getByRole('button',{name:'Abrir o Bão para escolher ou finalizar o pedido'});
  await floating.waitFor();assert.equal(await assist.isVisible(),false);
  await page.evaluate(()=>{window.__assistOpened=0;window.addEventListener('dfl:assist-open',()=>window.__assistOpened++);});await floating.click();assert.equal(await page.evaluate(()=>window.__assistOpened),1);
  const floatBox=await floating.boundingBox();assert.ok(floatBox.x+floatBox.width<width*.5);assert.ok(floatBox.y+floatBox.height<=750);
  await page.screenshot({path:'platform-browser-evidence/customer-floating-'+width+'.png'});
- await page.evaluate(()=>window.scrollTo(0,0));const topAssist=page.locator('header[data-compact=false]').getByRole('button',{name:'Abrir DFL Assist'});await topAssist.waitFor();assert.equal(await floating.count(),0);await topAssist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),2);
+ await page.evaluate(()=>window.scrollTo(0,0));const topAssist=page.locator('header[data-compact=false]').getByRole('button',{name:'Abrir o Bão'});await topAssist.waitFor();assert.equal(await floating.count(),0);await topAssist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),2);
  await page.evaluate(()=>window.scrollTo(0,600));await floating.waitFor();
  assert.ok(await sticky.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sticky overflows '+width);
  const input=sticky.getByRole('searchbox');assert.ok((await input.boundingBox()).width>=100);
@@ -133,7 +133,7 @@ const fixtures={
  await nudge.getByRole('button',{name:'Ocultar sugestão de ajuda'}).click();assert.equal(await nudge.count(),0);
  await p.clock.runFor(31000);assert.equal(await nudge.count(),0);
  await p.evaluate(()=>{window.__manualHelp=0;window.addEventListener('dfl:assist-open',()=>window.__manualHelp++)});
- await p.getByRole('button',{name:'Abrir DFL Assist',exact:true}).click();assert.equal(await p.evaluate(()=>window.__manualHelp),1);assert.deepEqual(errors,[]);
+ await p.getByRole('button',{name:'Abrir o Bão',exact:true}).click();assert.equal(await p.evaluate(()=>window.__manualHelp),1);assert.deepEqual(errors,[]);
  await p.close();console.log('ONE_C13_AUTOMATIC_PRESENCE_PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -60,6 +60,8 @@ export default function Home() {
   const assistOpen=useUIStore(s=>s.assistOpen);
   const mobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen);
   const [catalogSearchFocused, setCatalogSearchFocused] = useState(false);
+  // A reserva do aviso evita pulo de layout enquanto o horário é confirmado; se a confirmação demora, o espaço é devolvido (um pequeno ajuste é melhor que um buraco fixo no cardápio).
+  const [noticeReserveExpired, setNoticeReserveExpired] = useState(false);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
   const shopStatus = useShopStatus();
@@ -371,6 +373,7 @@ export default function Home() {
     openModal("product-details", product);
   };
 
+  useEffect(() => { const t = window.setTimeout(() => setNoticeReserveExpired(true), 2500); return () => window.clearTimeout(t); }, []);
   const bannerEligible = Boolean(campaign && campaign.scopes.includes("home") && !catalogLoading && !catalogError && !search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products));
   // Mede a altura real do banner e do aviso operacional e guarda neste aparelho (por largura de tela): na proxima visita
   // a pagina reserva exatamente esse espaco desde o primeiro desenho e o cardapio nao pula quando eles chegam.
@@ -454,7 +457,7 @@ export default function Home() {
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && isOnline && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Você ainda pode explorar os produtos. Confira a disponibilidade ao pedir.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
         {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
-        {shopStatus.confirmed !== true && isOnline && !search.trim() && activeCategory === "todos" && <div className={styles.noticeReserve} aria-hidden="true" data-testid="operational-notice-reserve" />}
+        {shopStatus.confirmed !== true && !noticeReserveExpired && isOnline && !search.trim() && activeCategory === "todos" && <div className={styles.noticeReserve} aria-hidden="true" data-testid="operational-notice-reserve" />}
         {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-dfl-operational-notice="true" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
         {!bannerEligible && !search.trim() && activeCategory === "todos" && (catalogLoading || !campaignSettled) && <div className={styles.campaignReserve} aria-hidden="true" data-testid="campaign-banner-reserve" />}
         <VisualCampaignBanner show={bannerEligible} />
@@ -590,7 +593,7 @@ export default function Home() {
             </div>}
             {Boolean(search.trim()) && !relationQuery && <div className={styles.emptyRecovery}>
               <button type="button" onClick={() => { setSearch("combo"); setActiveCategory("todos"); }}>Buscar combos</button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Usar DFL Assist</button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Perguntar ao Bão</button>
             </div>}
             <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
           </div>

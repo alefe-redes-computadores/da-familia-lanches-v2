@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { CheckCircle2, ListChecks, X } from "lucide-react";
+import { CheckCircle2, ListChecks, Search, X } from "lucide-react";
 import type { Product } from "@/data/products";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
 import { assessProductCompleteness } from "@/lib/catalogCompleteness";
@@ -28,6 +28,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
   const [showAll, setShowAll] = useState(false);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
   const batch = useMemo(() => buildRemovalBatch(products, picked), [products, picked]);
   if (!summary.eligible) return null;
   const done = summary.missingIngredients === 0 && summary.missingRemovals === 0 && summary.toConfirm === 0;
@@ -98,13 +99,14 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
         </>}
       </section>
     </div>}
-    {sheet === "decide" && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setSheet(null); setDecisions(new Map()); } }}>
+    {sheet === "decide" && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setSheet(null); setDecisions(new Map()); setQuery(""); } }}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Confirmar ingredientes e retiradas por lanche">
         <header><div><span>CONFIRMAÇÃO</span><h3>Confirmar por lanche</h3></div><button type="button" onClick={() => { setSheet(null); setDecisions(new Map()); }} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
-        <p><b>Lista completa:</b> nenhum ingrediente está faltando, então o Bão pode dizer que um ingrediente não faz parte. <b>Sem retirada:</b> o lanche sai sempre como está. Nada vem marcado: é decisão sua.</p>
+        <p>Nada vem marcado: a decisão é sua. Com a lista completa, o Bão pode dizer que um ingrediente não faz parte do lanche.</p>
+        {rows.length > 6 && <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar lanche" aria-label="Buscar lanche" /></label>}
         <div className={styles.rows} role="group" aria-label="Lanches">
-          {rows.map(({ product, a }) => { const d = decisions.get(product.id) ?? {}; const complete = d.complete ?? a.ingredients === "complete"; const none = d.none ?? a.removals === "none-allowed"; const hasRemovals = a.removals === "configured";
-            return <div key={product.id} className={styles.row}><strong>{product.name}</strong>
+          {rows.filter(({ product }) => !query.trim() || product.name.toLowerCase().includes(query.trim().toLowerCase())).map(({ product, a }) => { const d = decisions.get(product.id) ?? {}; const complete = d.complete ?? a.ingredients === "complete"; const none = d.none ?? a.removals === "none-allowed"; const hasRemovals = a.removals === "configured";
+            return <div key={product.id} className={styles.row}><div className={styles.who}><strong>{product.name}</strong><small data-ok={complete && (none || hasRemovals)}>{complete ? "Lista confirmada" : "Lista aguardando confirmação"} · {hasRemovals ? "retiradas configuradas" : none ? "sem retirada" : "retiradas não configuradas"}</small></div>
               <label data-on={complete}><input type="checkbox" checked={complete} onChange={(event) => decide(product.id, { complete: event.target.checked })} /><span>Lista completa</span></label>
               <label data-on={none && !hasRemovals}><input type="checkbox" checked={none && !hasRemovals} disabled={hasRemovals} onChange={(event) => decide(product.id, { none: event.target.checked })} /><span>{hasRemovals ? "Já tem retirada" : "Sem retirada"}</span></label>
             </div>; })}

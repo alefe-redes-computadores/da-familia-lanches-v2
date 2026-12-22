@@ -32,7 +32,7 @@ const tourSteps = [
   },
   {
     title: "Se precisar, estamos aqui",
-    body: "Você pode voltar ao assistente quando quiser ou falar diretamente com a equipe. O WhatsApp é atendimento; abrir a conversa não envia seu carrinho nem confirma uma compra.",
+    body: "Você pode voltar ao Bão quando quiser ou falar diretamente com a equipe. O WhatsApp é atendimento; abrir a conversa não envia seu carrinho nem confirma uma compra.",
     example: "A equipe pode ajudar se alguma etapa estiver difícil.",
     icon: HelpCircle,
   },
@@ -45,7 +45,7 @@ export function DFLAssistWalkthrough({ onDone, onSkip }: { onDone: () => void; o
   const last = step === tourSteps.length - 1;
 
   return (
-    <section className={styles.tour} aria-label="Apresentação do DFL Assist" aria-live="polite">
+    <section className={styles.tour} aria-label="Apresentação do Bão" aria-live="polite">
       <div className={styles.tourTop}>
         <span className={styles.tourEyebrow}>GUIA RÁPIDO · {step + 1} DE {tourSteps.length}</span>
         <button type="button" className={styles.tourSkip} onClick={onSkip}>Pular apresentação</button>

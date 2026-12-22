@@ -155,3 +155,19 @@ Não incorporado (aguarda decisão/HOLD): contratos de pedido/pagamento, cerca d
 **Menu.** O visitante não vê mais "Entrar" duplicado (já existe "Entrar com Google" logo acima), o aviso de horário não se repete quando o horário está a confirmar e o último atalho ímpar ocupa a linha inteira. Testes novos: `test-site-catalogo-retiradas-servidor` (servidor com Firestore simulado: edição simultânea, restauração, composição, lista alterada) e ampliações de `test-site-catalogo-completude(-browser)`, `test-site-bao-continuidade`, `test-site-bao-retorno` e `test-cx-assist-browser`.
 
 **Não feito (por ordem do dono).** Homologação no HML real com dados fictícios fica para depois; nenhuma campanha, cupom ou regra comercial foi ativada; sem merge, publicação ou troca da candidata HML.
+
+## Maturidade visual sistêmica e identidade Bão (22/12/2026)
+
+**Correção de processo.** O passo novo que registrei no fluxo de proteção continha dois-pontos no nome e quebrou o arquivo: o "Sales Critical" não rodou no commit `b4b2dcf` e eu havia tratado o CI como verde. Corrigido; passa a ser regra conferir pelo **nome** que o check obrigatório existe e concluiu (check ausente ou pulado não é aprovado). Os testes do fluxo foram rodados localmente por inteiro.
+
+**Identidade única.** "DFL Assist" saiu de todo texto de cliente (botão do cabeçalho, atalho flutuante, menu, apresentação, rótulos de acessibilidade, botão "Perguntar ao Bão" da busca sem resultado); ícone do robô legado substituído pelo do Bão. Mantidos por compatibilidade apenas identificadores internos (`DFLAssist*.tsx`, evento `dfl:assist-open`). Teste novo `test-site-bao-identidade.cjs` varre `src` e falha se o nome antigo voltar.
+
+**Menu.** Cartões grandes e blocos soltos viraram um único padrão de linhas compactas (ícone, nome, apoio); o Bão é a ação em destaque dos atalhos; sem repetição de "Entrar".
+
+**Personalizar item.** Cabeçalho amarelo pesado trocado por cabeçalho claro e discreto (`ModalBase tone="light"`, reutilizável); o nome do item aparece uma vez, no corpo; controles de adicionais com círculo visível menor e área de toque de 44 px; "Ver todos os adicionais" como ação de texto; o ícone externo sem finalidade deu lugar à ação nomeada "Página completa".
+
+**Cardápio.** A área vazia entre categorias e ofertas era a reserva do aviso de horário (existe para evitar pulo de layout) que não era devolvida quando a confirmação do horário demorava; agora ela é devolvida após 2,5 s.
+
+**Admin, ingredientes e retiradas.** Lista plana (sem caixa por linha), caixas de marcação próprias, busca de lanche quando há mais de 6, situação por lanche em linguagem simples (lista confirmada ou aguardando; retiradas configuradas, sem retirada ou não configuradas) e texto de apoio curto.
+
+**Testes legados.** Pins que fixavam o desenho antigo foram atualizados com a mesma finalidade funcional (`test-cx-first-impression`, `test-campaign-banner-reserve`, `test-customer-experience-browser`, `test-site-r10-assist`, `test-site-catalogo-completude`).

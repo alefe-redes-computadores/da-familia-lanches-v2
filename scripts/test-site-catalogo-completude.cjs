@@ -47,4 +47,9 @@ assert(/Sem decisão, o cliente combina a retirada na observação/.test(panel)&
 assert(!/removableIngredients\s*:\s*\[\s*\{/.test(fs.readFileSync('src/lib/catalogCompleteness.ts','utf8')+panel),'sem lista fixa de retiradas');
 const css=fs.readFileSync('src/components/admin/CatalogCompletenessPanel.module.css','utf8');
 assert(!/!important/.test(css)&&![...css.matchAll(/font-size:(\d+)px/g)].some(m=>+m[1]<12),'tipografia mínima 12px e sem !important');
+
+// Acabamento ONE do painel: lista plana, caixas de marcação próprias, sem caixa por linha.
+{const css=fs.readFileSync('src/components/admin/CatalogCompletenessPanel.module.css','utf8');
+ assert(/appearance:none/.test(css)&&/\.row\{[^}]*border:0;border-bottom:1px solid/.test(css),'linhas planas e caixas de marcação próprias');
+ assert(!/!important/.test(css),'sem !important');}
 console.log('OK Catálogo: completude, candidatos por ingrediente e lote de retiradas protegidos');

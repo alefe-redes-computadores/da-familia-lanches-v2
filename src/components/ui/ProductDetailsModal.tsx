@@ -7,7 +7,7 @@ import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { featuredCampaignProduct } from "@/lib/visualCampaignProduct";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, ExternalLink, Plus } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import type { Addon } from "@/data/addons";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -168,7 +168,7 @@ export function ProductDetailsModal() {
   };
 
   return (
-    <ModalBase title={`Personalize seu ${product.name}`} onClose={closeModal} compactTitle>
+    <ModalBase title="Personalizar pedido" onClose={closeModal} compactTitle tone="light">
       <div className={styles.wrap}>
         <div className={styles.product}>
           <div className={styles.productMedia}><CatalogImage src={product.image} alt={product.name} sizes="(max-width: 380px) 84px, 88px" priority quality={72} /></div>
@@ -180,7 +180,7 @@ export function ProductDetailsModal() {
             <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}</div>
             <div className={styles.cx17Links}>
               {hasDetails && <button type="button" className={styles.cx17IngredientsToggle} aria-expanded={showIngredients} aria-controls="cx17-ingredients" onClick={() => setShowIngredients((current) => !current)}>{hasBundle ? "Ver composição" : "Ver ingredientes"}<ChevronDown size={14} aria-hidden="true" data-open={showIngredients} /></button>}
-              <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><ExternalLink size={16} aria-hidden="true" /><span>Página completa</span></Link>
+              <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><span>Página completa</span><ChevronRight size={16} aria-hidden="true" /></Link>
             </div>
           </div>
         </div>

@@ -19,7 +19,7 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
 
 /* DFL-R104-CORRETIVA-PREMIUM — campanhas NUNCA mudam o fundo/cores-base, layout ou preço do catálogo. */
 /* Escopo visual seguro: banner, badges, títulos secundários, botões promocionais. */
-html[data-dfl-campaign-header="true"] [data-dfl-campaign-header] button[aria-label="Abrir DFL Assist"]{border-color:var(--dfl-campaign-accent,#ffca28)}
+html[data-dfl-campaign-header="true"] [data-dfl-campaign-header] button[aria-label="Abrir o Bão"]{border-color:var(--dfl-campaign-accent,#ffca28)}
 html[data-dfl-campaign-home="true"] [data-dfl-campaign-categories] button[aria-current="true"]{box-shadow:inset 0 -2px 0 var(--dfl-campaign-accent,#ffca28)}
 html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-badge="true"],
 html[data-dfl-campaign-catalog="true"] [data-dfl-campaign-product="true"] [data-dfl-campaign-badge="true"]{

@@ -10,7 +10,7 @@ import {
   UserRound,
   Share2,
   MessageCircle,
-  Bot,
+  Sparkles,
   Smartphone,
   X,
 } from "lucide-react";
@@ -163,7 +163,7 @@ export function MobileDrawerMenu() {
         </nav>
 
         <div className={styles.utility}>
-          <button type="button" onClick={() => { closeModal(); window.dispatchEvent(new Event("dfl:assist-open")); }}><Bot size={21} aria-hidden="true" /><span>DFL Assist</span></button>
+          <button type="button" onClick={() => { closeModal(); window.dispatchEvent(new Event("dfl:assist-open")); }}><Sparkles size={21} aria-hidden="true" /><span>Bão</span></button>
           {/* Visitante já tem "Entrar com Google" logo acima: não repete a mesma ação. */}
           {currentUser && <button type="button" onClick={() => modal("account")}><Icon name="user" /><span>Minha conta</span></button>}
           <button type="button" onClick={share}><Icon name="share" /><span>{shared === "copied" ? "Link copiado" : shared === "shared" ? "Compartilhado" : shared === "failed" ? "Tente novamente" : "Compartilhar"}</span></button>

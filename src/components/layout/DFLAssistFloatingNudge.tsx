@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bot, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { useUIStore } from "@/store/ui";
 import { currentVisitorKind } from "@/lib/visitorProfile";
 import styles from "./DFLAssistFloatingNudge.module.css";
@@ -138,8 +138,8 @@ export function DFLAssistFloatingNudge() {
   return (
     <aside className={styles.floating} aria-label="Ajuda para comprar">
       <button type="button" className={styles.trigger} data-glow={phase === "typing" || phase === "hold"} onClick={open}
-        aria-label="Abrir DFL Assist para escolher ou finalizar o pedido">
-        <span className={styles.avatar}><Bot size={19} aria-hidden="true" /></span>
+        aria-label="Abrir o Bão para escolher ou finalizar o pedido">
+        <span className={styles.avatar}><Sparkles size={19} aria-hidden="true" /></span>
         <span className={styles.copy} aria-hidden="true">
           {phase === "compact" ? "Ajuda" : message.slice(0, length)}
           {phase === "typing" && <span className={styles.caret} aria-hidden="true" />}

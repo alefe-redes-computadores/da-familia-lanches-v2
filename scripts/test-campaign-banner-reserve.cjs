@@ -13,6 +13,7 @@ ok(!/fetch\(|XMLHttpRequest|POST/.test(script), 'script sem rede');
 ok(page.includes('localStorage.setItem("dfl-reserve-v1"') && page.includes('data-dfl-campaign-banner') && page.includes('data-dfl-operational-notice'), 'pagina mede banner e aviso e guarda a altura');
 ok(/if \(!catalogLoading && campaignSettled\)/.test(page) && /shopStatus\.confirmed === true/.test(page), 'so atualiza a medida depois de ler a configuracao real');
 ok(page.includes('campaign-banner-reserve') && page.includes('catalogLoading || !campaignSettled'), 'reserva do banner enquanto carrega');
-ok(page.includes('operational-notice-reserve') && /shopStatus\.confirmed !== true && isOnline/.test(page), 'reserva do aviso enquanto o horario nao esta confirmado');
+ok(page.includes('operational-notice-reserve') && /shopStatus\.confirmed !== true && !noticeReserveExpired && isOnline/.test(page), 'reserva do aviso enquanto o horario nao esta confirmado');
 ok(css.includes('.campaignReserve,.noticeReserve{display:none}') && css.includes('var(--dfl-banner-reserve)') && css.includes('var(--dfl-notice-reserve)'), 'reservas ocultas por padrao e dimensionadas pela medida guardada');
+ok(/noticeReserveExpired/.test(page)&&/setNoticeReserveExpired\(true\)/.test(page)&&/2500/.test(page), "reserva do aviso é devolvida se o horário demora a confirmar (sem buraco fixo no cardápio)");
 console.log(`DFL banner reserve: ${n} contratos aprovados.`);

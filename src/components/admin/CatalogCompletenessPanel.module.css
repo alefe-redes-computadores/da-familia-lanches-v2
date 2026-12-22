@@ -26,3 +26,19 @@
 .row strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .row label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid #2f343a;border-radius:10px;cursor:pointer;font-size:13px}.row label[data-on="true"]{border-color:#f9d06e;background:rgba(249,208,110,.09)}.row input{width:20px;height:20px;accent-color:#f9d06e}.row label:has(input:disabled){opacity:.6;cursor:default}
 .sheet footer{flex-wrap:wrap}
+
+/* ONE: lista plana (sem caixa por linha), caixas de marcação próprias e linhas separadas só por filete. */
+.sheet input[type="checkbox"]{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:22px;height:22px;margin:0;border:1.5px solid #5d646c;border-radius:7px;background:transparent;display:inline-grid;place-content:center;cursor:pointer;transition:background .12s,border-color .12s}
+.sheet input[type="checkbox"]::after{content:"";width:11px;height:6px;border-left:2.4px solid #1a1405;border-bottom:2.4px solid #1a1405;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.sheet input[type="checkbox"]:checked{background:#f9d06e;border-color:#f9d06e}.sheet input[type="checkbox"]:checked::after{opacity:1}
+.sheet input[type="checkbox"]:disabled{opacity:.4;cursor:not-allowed}.sheet input[type="checkbox"]:focus-visible{outline:3px solid #f9d06e;outline-offset:2px}
+.rows{gap:0}
+.row{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 6px;padding:6px 2px;border:0;border-bottom:1px solid #262a2f;border-radius:0;background:transparent}
+.row label{min-height:44px;padding:0 6px;border:0;border-radius:10px;background:transparent;white-space:nowrap}
+.row label[data-on="true"]{border:0;background:transparent;color:#f9d06e}
+@media(max-width:420px){.row{grid-template-columns:auto auto 1fr}.row label{padding:0 10px 0 0}}
+.list label{border-color:transparent;background:transparent;border-bottom:1px solid #262a2f;border-radius:0}.list label[data-on="true"]{border-color:transparent;border-bottom-color:#f9d06e;background:transparent;color:#f9d06e}
+.who{display:grid;gap:1px;min-width:0}.who small{font-size:12px;line-height:1.35;color:#9aa1ab}.who small[data-ok="true"]{color:#7fd1a0}
+.sheet .search{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid #2f343a;border-radius:12px;background:#1a1d21;color:#9aa1ab}
+.sheet .search input{flex:1;min-width:0;width:auto;height:auto;border:0;background:transparent;color:#eff2f5;font:inherit;font-size:14px;outline:0;appearance:none;-webkit-appearance:none}
+@media(max-width:420px){.who{grid-column:1/-1;padding-top:4px}.row strong{padding-top:0}}

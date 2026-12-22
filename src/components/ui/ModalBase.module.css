@@ -132,3 +132,8 @@
 
 /* CX17: titulo longo em uma linha; o nome completo continua no corpo e no aria-labelledby. */
 .header .title[data-compact=true]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+
+/* ONE: cabeçalho claro para modais de conteúdo — título discreto, sem barra amarela pesada; o nome do item fica no corpo. */
+.header[data-tone=light]{background:var(--dfl-surface,#fff);border-bottom:1px solid #eee9de;min-height:52px}
+.header[data-tone=light] .title{font-size:15px;font-weight:700;letter-spacing:.01em;color:#3b362d}
+.header[data-tone=light] button.close[data-dfl-action=icon]:hover{background:rgba(17,17,17,.07)}

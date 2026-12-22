@@ -1,0 +1,20 @@
+// Identidade única: o cliente só conhece "Bão". Nenhum texto público (visível, aria-label, title) pode dizer "DFL Assist".
+// Identificadores internos (DFLAssist*.tsx, evento dfl:assist-open) permanecem por compatibilidade.
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);
+const files=walk('src').filter(f=>/\.(tsx|ts|css)$/.test(f));
+const hits=files.filter(f=>/DFL Assist/.test(fs.readFileSync(f,'utf8')));
+assert.deepEqual(hits,[],'"DFL Assist" não pode aparecer em texto de cliente: '+hits.join(', '));
+const read=f=>fs.readFileSync(f,'utf8');
+const header=read('src/components/layout/Header.tsx'),menu=read('src/components/layout/MobileDrawerMenu.tsx'),nudge=read('src/components/layout/DFLAssistFloatingNudge.tsx');
+assert(/aria-label="Abrir o Bão"/.test(header)&&/<small>Bão<\/small>/.test(header),'cabeçalho: botão do Bão');
+assert(/<span>Bão<\/span>/.test(menu)&&!/<Bot /.test(menu+header+nudge),'menu e atalhos usam o ícone do Bão, não o robô legado');
+assert(/Abrir o Bão para escolher/.test(nudge));
+// Menu: um único padrão de linhas compactas (sem cartões grandes) e cabeçalho do item leve.
+const css=read('src/components/layout/MobileDrawerMenu.module.css');
+assert(/\.drawer \.actionGrid\{grid-template-columns:1fr/.test(css)&&/\.drawer \.utility\{grid-template-columns:1fr/.test(css),'menu em linhas compactas');
+const modal=read('src/components/ui/ProductDetailsModal.tsx'),mcss=read('src/components/ui/ProductDetailsModal.module.css'),base=read('src/components/ui/ModalBase.module.css');
+assert(/tone="light"/.test(modal)&&/\.header\[data-tone=light\]\{background:/.test(base),'cabeçalho claro no personalizar');
+assert(!/ExternalLink/.test(modal),'sem ícone externo sem finalidade: a ação mostra o nome "Página completa"');
+assert(/background-clip:content-box/.test(mcss),'controles de adicionais proporcionais (círculo visível menor, toque de 44px)');
+console.log('OK Bão: identidade única, menu compacto e personalização do item protegidos');

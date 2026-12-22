@@ -3,7 +3,7 @@ import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Menu, Search, ShoppingCart, UserRound, X, Bot } from "lucide-react";
+import { Menu, Search, ShoppingCart, UserRound, X, Sparkles } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
 import { auth } from "@/lib/firebaseAuth";
@@ -192,7 +192,7 @@ export function Header() {
           <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={17}/><span>Entrar</span></button>
         )}
 
-        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir DFL Assist" title="DFL Assist"><Bot size={20} aria-hidden="true" /><small>Ajuda</small></button>
+        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir o Bão" title="Bão, seu assistente de compras"><Sparkles size={20} aria-hidden="true" /><small>Bão</small></button>
         <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} ${totalItems===1?"item":"itens"}`}>
           <ShoppingCart size={19} aria-hidden="true" />
           {totalItems > 0 && <b key={totalItems} className={styles.badge} data-added={toast?.kind==="add"} aria-hidden="true">{totalItems > 99 ? "99+" : totalItems}</b>}
@@ -202,7 +202,7 @@ export function Header() {
         </button>
       </div>
     </header>
-    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir DFL Assist para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Bot size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Ajuda</span></button></aside>,document.body)}
+    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir o Bão para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Sparkles size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Ajuda</span></button></aside>,document.body)}
     </>
   );
 }
