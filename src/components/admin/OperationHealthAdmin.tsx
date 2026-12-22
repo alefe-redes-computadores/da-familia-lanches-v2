@@ -84,7 +84,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     remoteError:Boolean(remoteError),remoteState:remote?.integration.state??null,
   }),[active.length,attention.length,remote,remoteError]);
   const preopenNeedsReview=preopen.filter(item=>item.level!=="ok").length;
-  const remoteLabel=!remote?"não consultada":remote.integration.state==="healthy"?"transporte sem pendências detectadas":remote.integration.backlog>0?`${remote.integration.backlog} pendência${remote.integration.backlog===1?"":"s"}`:`${remote.integration.quarantine} em quarentena`;
+  const remoteLabel=!remote?"não consultada":remote.integration.state==="healthy"?"transporte sem pendências detectadas":remote.integration.backlog>0?`${remote.integration.backlog} pendência${remote.integration.backlog===1?"":"s"}`:`${remote.integration.quarantine} retidas para conferência`;
   // R41: só a verificação humana da Caixa de Entrada confirma o destino.
   const shiftInput = useMemo(()=>({
     activeOrders:active.length,attentionOrders:attention.length,historyHasMore,
@@ -118,12 +118,12 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   type Level="idle"|"ok"|"warn"|"bad";
   const plural=(n:number,um:string,varios:string)=>`${n} ${n===1?um:varios}`;
   const services:Array<{id:string;name:string;Icon:typeof Store;level:Level;label:string}>=[
-    {id:"site",name:"Site público",Icon:Store,level:manualChecks.storefront?"ok":"idle",label:manualChecks.storefront?"Conferido por você":"A verificar"},
-    {id:"pedidos",name:"Recebimento de pedidos",Icon:ShoppingBag,...(remote||remoteError?(attention.length>0?{level:"warn" as Level,label:plural(attention.length,"pedido precisa de atenção","pedidos precisam de atenção")}:{level:"ok" as Level,label:"Sem alertas na fila"}):{level:"idle" as Level,label:"A verificar"})},
-    {id:"mensageria",name:"Mensageria",Icon:MessageCircle,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:remote.integration.messaging.quarantined>0?{level:"bad" as Level,label:`${remote.integration.messaging.quarantined} em quarentena`}:remote.integration.messaging.pending>0?{level:"warn" as Level,label:`${remote.integration.messaging.pending} na fila`}:{level:"ok" as Level,label:"Sem pendências"})},
-    {id:"entregas",name:"Integração de entregas",Icon:Truck,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:remote.integration.state==="healthy"?{level:"ok" as Level,label:"Sem pendências"}:remote.integration.state==="quarantine"?{level:"bad" as Level,label:"Em quarentena"}:{level:"warn" as Level,label:plural(remote.integration.backlog,"pendência","pendências")})},
-    {id:"notificacoes",name:"Notificações",Icon:Bell,...(notifPermission==="granted"?{level:"ok" as Level,label:"Ativas neste aparelho"}:notifPermission==="denied"?{level:"bad" as Level,label:"Bloqueadas neste aparelho"}:notifPermission==="default"?{level:"warn" as Level,label:"Não ativadas"}:{level:"idle" as Level,label:"A verificar"})},
-    {id:"sincronizacao",name:"Sincronização",Icon:Database,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"A verificar"}:(remote.integration.outbox.failed+remote.integration.outbox.deadLetter)>0?{level:"bad" as Level,label:`${remote.integration.outbox.failed+remote.integration.outbox.deadLetter} com falha`}:(remote.integration.outbox.pending+remote.integration.outbox.processing)>0?{level:"warn" as Level,label:`${remote.integration.outbox.pending+remote.integration.outbox.processing} em andamento`}:{level:"ok" as Level,label:"Em dia"})},
+    {id:"site",name:"Site público",Icon:Store,level:manualChecks.storefront?"ok":"idle",label:manualChecks.storefront?"Conferido por você":"Não verificado"},
+    {id:"pedidos",name:"Recebimento de pedidos",Icon:ShoppingBag,...(remote||remoteError?(attention.length>0?{level:"warn" as Level,label:plural(attention.length,"pedido precisa de atenção","pedidos precisam de atenção")}:{level:"ok" as Level,label:"Sem alertas na fila"}):{level:"idle" as Level,label:"Não verificado"})},
+    {id:"mensageria",name:"Mensageria",Icon:MessageCircle,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"Não verificado"}:remote.integration.messaging.quarantined>0?{level:"bad" as Level,label:`${remote.integration.messaging.quarantined} retidas para conferência`}:remote.integration.messaging.pending>0?{level:"warn" as Level,label:`${remote.integration.messaging.pending} na fila`}:{level:"ok" as Level,label:"Sem pendências"})},
+    {id:"entregas",name:"Integração de entregas",Icon:Truck,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"Não verificado"}:remote.integration.state==="healthy"?{level:"ok" as Level,label:"Sem pendências"}:remote.integration.state==="quarantine"?{level:"bad" as Level,label:"Em quarentena"}:{level:"warn" as Level,label:plural(remote.integration.backlog,"pendência","pendências")})},
+    {id:"notificacoes",name:"Notificações",Icon:Bell,...(notifPermission==="granted"?{level:"ok" as Level,label:"Ativas neste aparelho"}:notifPermission==="denied"?{level:"bad" as Level,label:"Bloqueadas neste aparelho"}:notifPermission==="default"?{level:"warn" as Level,label:"Não ativadas"}:{level:"idle" as Level,label:"Não verificado"})},
+    {id:"sincronizacao",name:"Sincronização",Icon:Database,...(remoteError?{level:"bad" as Level,label:"Consulta falhou"}:!remote?{level:"idle" as Level,label:"Não verificado"}:(remote.integration.outbox.failed+remote.integration.outbox.deadLetter)>0?{level:"bad" as Level,label:`${remote.integration.outbox.failed+remote.integration.outbox.deadLetter} com falha`}:(remote.integration.outbox.pending+remote.integration.outbox.processing)>0?{level:"warn" as Level,label:`${remote.integration.outbox.pending+remote.integration.outbox.processing} em andamento`}:{level:"ok" as Level,label:"Sem pendências"})},
   ];
   const checkedAtLabel=remote&&Number.isFinite(new Date(remote.checkedAt).getTime())?new Date(remote.checkedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
   const verifyNote=checking?"Consultando…":remoteError?remoteError:remote?`Última verificação às ${checkedAtLabel}.`:"Aguardando verificação";
@@ -152,14 +152,13 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
 
     <div className={styles.metrics}>
       {[
-        [attention.length,"atenção"],
-        [tracking.length,"com tracking"],
-        [deferred.length,"projeções aguardando etapa"],
-        [historyHasMore?"…":"OK",historyHasMore?"histórico paginado":"histórico carregado"],
+        [attention.length,"precisam de atenção"],
+        [tracking.length,"com andamento da entrega"],
+        [deferred.length,"esperando a etapa mudar"],
       ].map(([value,label])=><div key={String(label)}><b>{value}</b><small>{label}</small></div>)}
     </div>
 
-    <div className={styles.r36StagePulse} aria-label="Distribuicao por etapa dos pedidos carregados">
+    <div className={styles.r36StagePulse} aria-label="Pedidos por etapa">
       <strong>Fila por etapa <small>apenas pedidos já carregados</small></strong>
       <div>{stageSummary.map(item=><span key={item.stage}><b>{item.count}</b>{item.stage}</span>)}</div>
     </div>
@@ -192,7 +191,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
           <span><strong>{task.title}</strong><small>{task.detail} Marque somente após conferir; vale apenas nesta sessão.</small></span>
         </label>)}
       </div>
-      <div className={styles.r41ShiftActions}><button type="button" onClick={()=>void checkIntegration()} disabled={checking}>{checking?"Consultando…":"Atualizar transporte"}</button><button type="button" onClick={()=>void copyShiftReport()}>Copiar diagnóstico</button></div>
+      <div className={styles.r41ShiftActions}><button type="button" onClick={()=>void checkIntegration()} disabled={checking}>{checking?"Consultando…":"Verificar de novo"}</button><button type="button" onClick={()=>void copyShiftReport()}>Copiar diagnóstico</button></div>
       {copyStatus&&<small className={styles.r41CopyFeedback} role="status">{copyStatus}</small>}
       <small className={styles.r41ShiftFootnote}>Sem leitura contínua e sem criar pedidos. Fila sem pendências não significa entrega confirmada.</small>
     </section>
@@ -200,9 +199,9 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     <div className={styles.integration}>
       <span className={styles.integrationIcon}><ShieldCheck size={16}/></span>
       <div>
-        <strong>Site ↔ integração</strong>
+        <strong>Ligação com o Entregas</strong>
         <small data-error={Boolean(remoteError)}>{remoteError||remoteLabel}</small>
-        {remote&&<em>Outbox: {remote.integration.outbox.pending} pend. · Mensagens enviáveis: {remote.integration.messaging.pending} · Legado/inelegível: {remote.integration.messaging.legacyOrIneligible} · Quarentena: {remote.integration.quarantine}</em>}
+        {remote&&<em>A enviar: {remote.integration.outbox.pending} · Mensagens a enviar: {remote.integration.messaging.pending} · Antigas sem envio: {remote.integration.messaging.legacyOrIneligible} · Retidas: {remote.integration.quarantine}</em>}
         {remote&&<small className={styles.r35SnapshotAge} data-stale={Boolean(remoteError)}>Última resposta confirmada: {Number.isFinite(new Date(remote.checkedAt).getTime()) ? new Date(remote.checkedAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "horário não informado"}.{remoteError ? " Nova consulta falhou; dados acima são anteriores." : " Atualize manualmente para consultar outra vez."}</small>}
       </div>
       <button type="button" disabled={checking} onClick={()=>void checkIntegration()}>
