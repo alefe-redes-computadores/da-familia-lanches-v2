@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
-import { isAdminEmail } from "@/lib/adminAuthorization";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
 
 export const runtime = "nodejs";
@@ -13,7 +13,7 @@ async function authorize(req: NextRequest) {
   if (!token) return false;
   try {
     const decoded = await adminAuth.verifyIdToken(token);
-    return Boolean(decoded.email && isAdminEmail(decoded.email));
+    return Boolean(decoded.email && await isAdminReader(decoded));
   } catch {
     return false;
   }

@@ -45,6 +45,7 @@ import { OrderPulse } from "@/components/admin/OrderPulse";
 import { ScheduledReminderSettings } from "@/components/admin/ScheduledReminderSettings";
 import styles from "./admin.module.css";
 import { haptic } from "@/lib/haptics";
+import { useHmlTestAdmin } from "@/hooks/useHmlTestAdmin";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
 import { OperationHealthAdmin } from "@/components/admin/OperationHealthAdmin";
 import { PreferencesAdmin } from "@/components/admin/PreferencesAdmin";
@@ -129,6 +130,8 @@ function AdminPageContent() {
     if (typeof performance === "undefined") return;
     if (!performance.getEntriesByName("dfl-admin-mounted", "mark").length) performance.mark("dfl-admin-mounted");
   }, []);
+  const testAdmin = useHmlTestAdmin(currentUser, Boolean(currentUser?.email && ADMINS.includes(currentUser.email)));
+  const admins = useMemo(() => testAdmin ? [...ADMINS, testAdmin] : ADMINS, [testAdmin]);
   const {
     pedidos,
     loading,
@@ -146,7 +149,7 @@ function AdminPageContent() {
     pararAlarme,
     reconhecerPedido,
     desfazerReconhecimentoPedido,
-  } = useAdminOrders(currentUser, ADMINS);
+  } = useAdminOrders(currentUser, admins);
   const ordersReady = !loading && activeConfirmed;
   const [tab, setTab] = useState<Tab>("cozinha");
   useEffect(() => {
@@ -159,7 +162,7 @@ function AdminPageContent() {
       performance.mark("dfl-admin-orders-ready");
     }
   }, [authLoading, currentUser, loading]);
-  const authorized = Boolean(currentUser?.email && ADMINS.includes(currentUser.email));
+  const authorized = Boolean(currentUser?.email && admins.includes(currentUser.email));
   const { settings: adminStoreSettings,ready:storeReady,error:storeError } = useAdminStoreSettings(authorized);
   const storeConfirmed=storeReady&&!storeError;
   const storeStatus = useMemo(() => evaluateStoreStatus(adminStoreSettings), [adminStoreSettings]);
@@ -596,6 +599,8 @@ function AdminPageContent() {
   if (!currentUser) {
     return <AdminAuthGate />;
   }
+
+  if (testAdmin === undefined) return null; // conferindo a liberação da conta de teste (só na homologação)
 
   if (!authorized) {
     return (

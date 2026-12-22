@@ -1,0 +1,20 @@
+import "server-only";
+import { adminApp, adminDb } from "./admin";
+import { isAdminEmail } from "@/lib/adminAuthorization";
+import { HML_ADMINS_COLLECTION, hmlAdminActive, hmlAdminEnvironment, hmlAdminIdentity, normalizeAdminEmail, type AdminClaims } from "@/lib/hmlAdmin";
+
+function adminProjectId(): string | undefined {
+  try { const id = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "{}").project_id; if (id) return String(id); } catch { /* cai no app */ }
+  return adminApp.options.projectId;
+}
+
+/**
+ * Pode LER superfícies do Admin: administradores permanentes, ou conta de teste liberada na homologação.
+ * Use somente em leituras. Rotas que gravam ou têm efeito externo continuam exigindo `isAdminEmail`.
+ */
+export async function isAdminReader(claims: AdminClaims): Promise<boolean> {
+  if (isAdminEmail(claims.email)) return true;
+  if (!hmlAdminEnvironment(process.env as Record<string, string | undefined>, adminProjectId()) || !hmlAdminIdentity(claims)) return false;
+  const snap = await adminDb.doc(`${HML_ADMINS_COLLECTION}/${normalizeAdminEmail(claims.email)}`).get();
+  return hmlAdminActive(snap.data());
+}

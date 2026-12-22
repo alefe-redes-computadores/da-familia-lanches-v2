@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { FieldPath } from "firebase-admin/firestore";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
-import { isAdminEmail } from "@/lib/adminAuthorization";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -134,7 +134,7 @@ async function authenticate(request: NextRequest) {
   if (!bearer) return null;
 
   const decoded = await adminAuth.verifyIdToken(bearer, true);
-  return isAdminEmail(decoded.email) ? decoded : null;
+  return (await isAdminReader(decoded)) ? decoded : null;
 }
 
 async function readActiveOrders() {

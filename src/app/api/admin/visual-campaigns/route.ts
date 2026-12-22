@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { createHash } from "node:crypto";
 import { CAMPAIGN_HISTORY_DOC,campaignRevisionPlan } from "@/lib/campaignRevision";
 import { revalidateTag } from "next/cache";
@@ -15,16 +16,16 @@ export const dynamic = "force-dynamic";
 
 const revision=(items:unknown,generation:unknown)=>createHash("sha256").update(JSON.stringify([typeof generation==="string"?generation:"",items])).digest("hex");
 const noStore={"Cache-Control":"no-store, private"};
-async function authenticate(request:NextRequest) {
+async function authenticate(request:NextRequest, readOnly = false) {
   const bearer=request.headers.get("authorization")?.replace(/^Bearer\s+/i,"").trim() || "";
   if(!bearer)return null;
   const claims=await adminAuth.verifyIdToken(bearer,true);
-  return isAdminEmail(claims.email) ? claims : null;
+  return isAdminEmail(claims.email) || (readOnly && await isAdminReader(claims)) ? claims : null;
 }
 
 export async function GET(request:NextRequest) {
   try {
-    if(!await authenticate(request))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
+    if(!await authenticate(request, true))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
     const [snap,history]=await adminDb.runTransaction(async tx=>Promise.all([tx.get(adminDb.doc("settings/visualCampaigns")),tx.get(adminDb.doc(CAMPAIGN_HISTORY_DOC))]));
     const items=normalizeCampaignList(snap.exists?snap.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
     const previous=history.exists?normalizeCampaignList(history.data()?.items):null;

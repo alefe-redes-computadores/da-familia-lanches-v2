@@ -7,6 +7,9 @@ const PRODUCTIVE_ENV = /^(DFL_BOT_|DFL_MESSAGING_|DFL_MANUAL_MESSAGING_|DFL_SITE
 const OFF = new Set(['', '0', 'false', 'off']);
 
 export type Gate = { allowed: true } | { allowed: false; reason: string };
+/** Há alguma integração com efeito externo (mensageria, pagamento, banco de outro ambiente) configurada? */
+export const hasProductiveIntegration = (env: Record<string, string | undefined>) =>
+  Object.entries(env).some(([key, value]) => PRODUCTIVE_ENV.test(key) && !OFF.has(String(value ?? '').trim().toLowerCase()));
 export function hmlSeedGate(env: Record<string, string | undefined>, adminProjectId: string | undefined): Gate {
   if (env.DFL_HML_SEED_ENABLED !== '1') return { allowed: false, reason: 'FLAG_OFF' };
   if (env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION == null || env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === '') return { allowed: false, reason: 'NOT_HML_BUILD' };
@@ -14,9 +17,7 @@ export function hmlSeedGate(env: Record<string, string | undefined>, adminProjec
   if (client !== HML_FIREBASE_PROJECT_ID) return { allowed: false, reason: 'CLIENT_PROJECT_NOT_HML' };
   if (adminProjectId !== HML_FIREBASE_PROJECT_ID) return { allowed: false, reason: 'ADMIN_PROJECT_NOT_HML' };
   if ((PRODUCTION_FIREBASE_PROJECT_IDS as readonly string[]).includes(String(client)) || (PRODUCTION_FIREBASE_PROJECT_IDS as readonly string[]).includes(String(adminProjectId))) return { allowed: false, reason: 'PRODUCTION_PROJECT' };
-  for (const [key, value] of Object.entries(env)) {
-    if (PRODUCTIVE_ENV.test(key) && !OFF.has(String(value ?? '').trim().toLowerCase())) return { allowed: false, reason: 'PRODUCTIVE_INTEGRATION_CONFIGURED' };
-  }
+  if (hasProductiveIntegration(env)) return { allowed: false, reason: 'PRODUCTIVE_INTEGRATION_CONFIGURED' };
   return { allowed: true };
 }
 

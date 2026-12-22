@@ -5,6 +5,7 @@ import { auth } from '@/lib/firebase';
 import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import { DflToast, type DflToastTone } from '@/components/ui/DflToast';
 import { BUILD_SHA } from '@/lib/buildInfo';
+import { HmlTestAdmins } from './HmlTestAdmins';
 import styles from './HmlCenter.module.css';
 
 type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
@@ -103,6 +104,7 @@ export function HmlCenter() {
         </div>
         {!reg && <p className={styles.note}>Para apagar também os pedidos feitos pela conta de teste, cadastre o UID dela acima.</p>}
       </section>}
+      {ready && <HmlTestAdmins />}
       {msg && <p role="status" className={styles.msg}>{msg}</p>}
       {toast && <div className={styles.toastHost}><DflToast tone={toast.tone} title={toast.title} message={toast.message} onClose={toast.tone === 'progress' ? undefined : () => setToast(null)} /></div>}
     </main>

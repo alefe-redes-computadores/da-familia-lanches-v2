@@ -67,7 +67,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  const blockedDates=Array.from({length:14},(_,i)=>{const d=new Date("2026-12-10T12:00:00Z");d.setUTCDate(d.getUTCDate()+i);return {date:d.toISOString().slice(0,10),closed:true}});
  const extendedClosure=store.evaluateStoreStatus(store.normalizeStoreSettings({...base,exceptions:blockedDates}),new Date(now));assert.match(extendedClosure.nextOpenLabel,/\d{2}\/\d{2}/);
  assert.match(read("src/components/admin/StoreOperationAdmin.tsx"),/await runTransaction\(db,async tx/);assert.match(read("src/app/api/admin/media/route.ts"),/operationalImage/);
- assert.match(read("src/components/layout/Footer.tsx"),/BUSINESS_CONTACT\.instagramUrl/);assert.match(read("src/components/ui/OperationalNoticeArt.tsx"),/if\(step>=candidates.length\)return null/);
+ assert.match(read("src/components/layout/Footer.tsx"),/link\("instagram", /);assert.match(read("src/lib/officialChannels.ts"),/url: BUSINESS_CONTACT\.instagramUrl/);assert.match(read("src/components/ui/OperationalNoticeArt.tsx"),/if\(step>=candidates.length\)return null/);
  const customerHook=read("src/hooks/useCustomerOrders.ts");assert.match(customerHook,/activeStale:true/);assert.match(customerHook,/preserveCursor/);assert.match(customerHook,/current\.generation\+\+/);
  assert.match(orders,/Última posição registrada/);assert.match(customerHook,/page.some\(/);assert.match(customerHook,/historyRefreshPending/);
  const lockModule=load("src/lib/commerceScrollLock.ts",{});const doc={body:{style:{overflow:"auto"}}};
@@ -140,7 +140,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  "node:crypto":crypto,"next/cache":{revalidateTag:()=>{if(cacheFailure)throw Error("CACHE_OFFLINE")}},
  "firebase-admin/firestore":{FieldValue:{serverTimestamp:()=>1}},
  "@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async token=>({uid:"operator",email:token==="admin"?"admin@example.invalid":"other@example.invalid"})}},
- "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},
+ "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},"@/lib/integration/server/adminReader":{isAdminReader:async claims=>claims.email==="admin@example.invalid"},
  "@/lib/visualCampaigns":visual,"@/lib/campaignRevision":revisionPolicy,
  "@/lib/mediaRetirement":{campaignRetirement:()=>[]},
  "@/lib/integration/server/mediaRetirementQueue":{queueMediaRetirement:(_db,tx)=>tx.queue()}

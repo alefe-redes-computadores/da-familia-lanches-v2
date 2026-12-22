@@ -320,5 +320,9 @@ jobs:
           node scripts/test-one-relay-recovery.cjs
           node scripts/test-one-receipt-composition.cjs
           node scripts/test-one-bao-commercial-context.cjs
+      - name: Canais - rotas proprias, origem, cupom e respostas prontas (protecao permanente)
+        run: node scripts/test-site-canais-origem.cjs
+      - name: HML - conta de teste no Admin isolada da producao (protecao permanente)
+        run: node scripts/test-hml-admin-teste.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

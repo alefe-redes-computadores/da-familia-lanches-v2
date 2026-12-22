@@ -4,12 +4,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // HML (dfl-finance): somente a conta do proprietario, com e-mail verificado.
-    // Diferente de firestore.rules apenas nesta funcao (ver test-hml-rules-certificacao.cjs).
-    function isAdmin() {
+    // HML (dfl-finance): proprietário, mais contas de teste que ele liberar em hml_admins (Google, e-mail verificado).
+    // Diferente de firestore.rules apenas aqui e no bloco hml_admins (ver test-hml-rules-certificacao.cjs).
+    function isOwner() {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email.matches("(?i)alefejohsefe@gmail.com");
+    }
+    function isTestAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == "google.com"
+        && exists(/databases/$(database)/documents/hml_admins/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/hml_admins/$(request.auth.token.email)).data.active == true;
+    }
+    function isAdmin() {
+      return isOwner() || isTestAdmin();
+    }
+
+    match /hml_admins/{email} {
+      allow get: if isOwner() || (request.auth != null && request.auth.token.email == email);
+      allow list, create, update, delete: if isOwner();
     }
 
     match /Pedidos/{documentId} {
