@@ -189,8 +189,20 @@ function decodeHistoryCursor(value: string | null): number {
 /* HISTORY V12: snapshot on-demand. Sem listener, backfill ou escrita. */
 const HISTORY_SNAPSHOT_LIMIT = 500;
 async function readHistorySnapshot() {
-  const snap=await adminDb.collection("Pedidos").limit(HISTORY_SNAPSHOT_LIMIT).get();
-  const terminal=snap.docs.filter((doc)=>{
+  // Com mais pedidos que o teto, uma leitura sem ordem devolveria os primeiros por ID e poderia
+  // deixar os mais novos de fora. Aí a janela passa a ser a dos mais recentes por criação e por
+  // última mudança (união: registros antigos com data em outro formato não somem).
+  const orders=adminDb.collection("Pedidos");
+  const all=await orders.limit(HISTORY_SNAPSHOT_LIMIT).get();
+  let docs=all.docs;
+  const truncated=all.size>=HISTORY_SNAPSHOT_LIMIT;
+  if(truncated){
+    const recent=await Promise.all((["data","statusUpdatedAt"] as const).map(field=>orders.orderBy(field,"desc").limit(HISTORY_SNAPSHOT_LIMIT).get()));
+    const merged=new Map<string,FirebaseFirestore.QueryDocumentSnapshot>();
+    for(const page of recent) for(const doc of page.docs) merged.set(doc.id,doc);
+    docs=[...merged.values()];
+  }
+  const terminal=docs.filter((doc)=>{
     const status=looseStatus(doc.data().status);
     return status==="Finalizado" || status==="Cancelado";
   });
@@ -200,8 +212,8 @@ async function readHistorySnapshot() {
   });
   return {
     orders:terminal.map((doc)=>({id:doc.id,...(serialize(doc.data()) as Raw)})),
-    scanned:snap.size,
-    truncated:snap.size>=HISTORY_SNAPSHOT_LIMIT,
+    scanned:docs.length,
+    truncated,
   };
 }
 async function readHistory(cursorValue: string | null) {

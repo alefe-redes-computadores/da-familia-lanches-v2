@@ -293,6 +293,8 @@ jobs:
         run: node scripts/test-site-bao-contas.cjs
       - name: Bão — erro de digitação, rascunho por produto e conta, religação da fila do Admin (proteção permanente)
         run: node scripts/test-site-bao-busca-memoria.cjs
+      - name: Admin — histórico mostra os pedidos mais recentes mesmo acima do teto de leitura
+        run: node scripts/test-admin-history-recentes.cjs
       - name: Bão — identidade única, menu compacto e personalização do item (proteção permanente)
         run: node scripts/test-site-bao-identidade.cjs
       - name: Catálogo — servidor, lote só nos campos pertinentes, confirmações explícitas e restauração segura (proteção permanente)
