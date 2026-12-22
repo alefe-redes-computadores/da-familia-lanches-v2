@@ -30,6 +30,8 @@ const ActiveOrderBanner = dynamic(() => import("@/components/ui/ActiveOrderBanne
 const LastOrderCard = dynamic(() => import("@/components/home/LastOrderCard").then(m => m.LastOrderCard), { ssr: false });
 import { CustomerExperiencePrompt } from "@/components/home/CustomerExperiencePrompt";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
+import { useCustomerOrders } from "@/hooks/useCustomerOrders";
+import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
 import { CATALOG_SEARCH_EVENT, rankCatalogProducts } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
@@ -64,6 +66,7 @@ export default function Home() {
   const [noticeReserveExpired, setNoticeReserveExpired] = useState(false);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
+  const { activeOrders: baoActiveOrders } = useCustomerOrders(currentUser);
   const shopStatus = useShopStatus();
   const [operationNow,setOperationNow]=useState(()=>Date.now());
   useEffect(()=>{
@@ -492,7 +495,7 @@ export default function Home() {
 
 
 
-        {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite/>}
+        {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite hold={Boolean(currentUser ? baoActiveOrders.some(isPixPaymentPending) : guestLastOrder && isGuestPixPending(guestLastOrder))}/>}
         {(Boolean(search.trim()) || activeCategory !== "todos") && catalogRevealed && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           <div className={styles.searchSummary} role="status" aria-live="polite">

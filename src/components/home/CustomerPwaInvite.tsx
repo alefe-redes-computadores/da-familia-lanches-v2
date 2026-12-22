@@ -11,7 +11,7 @@ const COOLDOWN_MS = 30 * 86400_000;
 const VISITS_KEY="dfl:customer-pwa-visits-v2",SESSION_KEY="dfl:customer-pwa-visit-v2";
 
 /** Convite PWA: nenhum pedido/WhatsApp, nenhum prompt automatico, sem telemetria pessoal. */
-export function CustomerPwaInvite({permanent=false,orderConfirmed=false}:{permanent?:boolean;orderConfirmed?:boolean}={}) {
+export function CustomerPwaInvite({permanent=false,orderConfirmed=false,hold=false}:{permanent?:boolean;orderConfirmed?:boolean;hold?:boolean}={}) {
   const [eligible, setEligible] = useState(false);
   const blocking=useUIStore(s=>Boolean(s.assistOpen||s.activeModal&&!(orderConfirmed&&s.activeModal==="order-success")));
   const [howTo, setHowTo] = useState(false);
@@ -45,6 +45,8 @@ export function CustomerPwaInvite({permanent=false,orderConfirmed=false}:{perman
     };
   }, [permanent,orderConfirmed]);
   if (installed) return permanent?<section className={styles.invite}><strong>Da Família já está instalada neste aparelho.</strong></section>:null;
+  // Bão: o convite não compete com ações prioritárias (ex.: Pix a pagar).
+  if (hold&&!permanent) return null;
   if (blocking||!eligible&&!permanent) return null;
   const dismiss = () => {
     try { localStorage.setItem(COOLDOWN_KEY, String(Date.now() + COOLDOWN_MS)); } catch {}
@@ -62,7 +64,7 @@ export function CustomerPwaInvite({permanent=false,orderConfirmed=false}:{perman
   };
   return (
     <section className={styles.invite} aria-label="Adicionar Da Familia Lanches a tela inicial">
-      <div className={styles.top}><div><strong>Da Família no seu celular</strong><p>Peça em um toque direto da tela inicial e acompanhe o preparo ou retirada. Avisos de cupons serão opcionais quando disponíveis.</p></div>
+      <div className={styles.top}><div><strong>Da Família sempre à mão</strong><small className={styles.tip}>Uma dica do Bão</small><p>Peça em um toque direto da tela inicial e acompanhe o preparo ou retirada. Avisos de cupons serão opcionais quando disponíveis.</p></div>
         {!permanent&&<button type="button" className={styles.close} onClick={dismiss} aria-label="Não mostrar convite agora">×</button>}
       </div>
       <div className={styles.actions}><button type="button" onClick={() => void install()}>Adicionar ao celular</button>{!permanent&&<button type="button" onClick={dismiss}>Agora não</button>}</div>

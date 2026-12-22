@@ -252,7 +252,7 @@ export function OrderSuccessModal() {
 
         <button type="button" className={styles.link} onClick={closeModal}>Voltar ao cardápio</button>
 
-        {data.orderId&&<CustomerPwaInvite orderConfirmed/>}
+        {data.orderId&&<CustomerPwaInvite orderConfirmed hold={isPix}/>}
         <small className={styles.deliveryNote}>
           Confira o andamento em Meus pedidos. Os avisos dependem das suas escolhas e da disponibilidade de cada canal.
         </small>

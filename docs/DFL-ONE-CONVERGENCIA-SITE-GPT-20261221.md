@@ -222,3 +222,10 @@ Defeito apontado pelo Guardian na captura anterior: cinco etapas quebravam em du
 - Sem impedimento de ferramenta/autoridade. Limite honesto: o laboratório usa emulador (sem login Google real) e o CI só valida o que está registrado.
 - Patrimônio GPT: checkout já idêntico/incorporado; contratos críticos isolados até convergência coordenada com o Entregas.
 - Próxima transformação transversal: `TrackingExperience` (página pública escura), `OrderCard`, `CartModal`, `ProductDetailsModal`, fidelidade e conta consumindo `DflForm` e o mesmo cartão claro.
+
+## Bão — ecossistema de inteligência comercial (22/12/2026)
+Patrimônio reaproveitado (sem reconstruir): `baoConversation` (contexto da conversa e refinamento), `baoOrderStatus` (status e pagamento dentro do chat), `baoVoice`, `dflAssistGuidance/Recommendations/Offers/HelpDesk` (ajuda e recomendações), `pixCustomerPolicy` (autoridade do pagamento). Não há motor novo.
+
+Primeira manifestação contextual entregue (determinística, `src/lib/baoMoments.ts`): Pix pendente. (1) O convite de instalação do app espera enquanto houver Pix a pagar (confirmação do pedido, início e convidado); (2) o banner de pedido em andamento mostra "Falta só o Pix · Já pagou? A equipe vai conferir o pagamento."; (3) o convite virou "Uma dica do Bão" em superfície limpa. Teste comportamental no CI (`test-site-bao-momentos`).
+
+Mapa de manifestações (estado real): busca sem resultado (já oferece "Perguntar ao Bão", falta destaque proporcional); loja fechada (aviso existente, falta ação "explorar o cardápio" contextual); sacola/checkout (guiados por regras existentes; sem sugestões que interrompam); pagamentos e acompanhamento (linha Pix pendente entregue; status no chat já existe); fidelidade, notificações, conta, Admin, relatórios e mensagens de WhatsApp: levantamento pendente, aproveitando o conhecimento compartilhado sem novos disparos. Pendências reais: laboratório de atualização diante de mudança de catálogo/preço, isolamento de permissões por cliente em cada manifestação, integração Entregas (contratos GPT isolados aguardam convergência coordenada).
