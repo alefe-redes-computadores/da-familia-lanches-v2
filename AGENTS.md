@@ -25,11 +25,20 @@ Responder ao dono (Álefe, não técnico) em português simples, sem jargão.
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.
 - Deploy de produção só via Vercel MCP `create_deployment`; nunca usar a CLI da Vercel para furar o limite (402) — aguardar/agendar.
-- Não editar `CatalogImage.tsx`; não enfraquecer testes (atualizar os obsoletos); fonte mínima 12px; sem `!important` em `CatalogAdmin.module.css`.
+- Não editar `CatalogImage.tsx`; não enfraquecer testes (atualizar os obsoletos, ver "Hierarquia de autoridade e governança de testes"); fonte mínima 12px; sem `!important` em `CatalogAdmin.module.css`.
 - Um PR por assunto, com teste novo registrado em `.github/workflows/site-sales-protection.yml`; merge só com checks obrigatórios verdes.
 - Git: desenvolver na branch designada da sessão; PR e deploy só quando o dono pedir.
 - Homologação (HML): ao término de cada engenharia ONE, reutilizar o Centro de Homologação (`/hml` no `dfl-site-tracking-hml`, ver `docs/DFL-HML-SEED-MUSE-20261221.md`). A homologação independente do Muse antecede a homologação final do dono. Publicar na HML só com `[hml]` no commit.
 
+## Hierarquia de autoridade e governança de testes (determinação permanente V2 — 22/12/2026)
+Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integridade de dados e contratos operacionais legítimos; 3) Design DNA ONE e referências aprovadas; 4) arquitetura e implementações evolutivas vigentes; 5) testes compatíveis com os contratos e padrões atuais; 6) estruturas e expectativas legadas. Expectativa visual legada nunca impede evolução autorizada.
+- **Testes protegem qualidade e contratos; não congelam implementações legadas.** Se uma evolução autorizada torna obsoleta uma expectativa, o executor atualiza o teste na mesma entrega, preservando ou fortalecendo a cobertura funcional e semântica, e registra a justificativa (commit/docs). Nunca devolver ao dono a decisão de "mexer em testes".
+- Investigar e modernizar testes que fixam indevidamente: estrutura HTML, classes CSS, dimensões/espaçamentos, quantidade ou disposição de componentes, textos e nomes de funcionalidades substituídas, seletores de implementação legada, comportamento visual superado. Preferir testes de comportamento, acessibilidade, contrato semântico, responsividade e experiência real.
+- Proibido: remover proteção legítima; alterar contrato financeiro, comercial, de autenticação, autorização, pagamento, estoque, integração ou persistência para satisfazer teste; trocar verificação real por mock incapaz de provar o comportamento; esconder componente obsoleto só para satisfazer seletor; afrouxar critério para obter CI verde.
+- Autonomia visual: referências são piso, não teto; reorganizar, substituir padrões antigos e reduzir redundância sem pedir aprovação por decisão visual ordinária coberta pelo Design DNA. Ao dono ficam só decisões comerciais, operacionais e de autoridade.
+- Bão é a identidade pública única do assistente comercial (sem "DFL Assist" em texto de cliente; identificadores internos mantidos por compatibilidade; sem segundo catálogo nem segunda autoridade comercial).
+- Check obrigatório é conferido pelo nome: ausente ou pulado não é aprovado. Captura de laboratório não é homologação física; teste simulado não é integração real certificada.
+
 ## Consulta sob demanda (não carregar tudo)
-`docs/DFL-CHECKPOINT-*.md`, `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
+`docs/DFL-CHECKPOINT-*.md`, `docs/DFL-ONE-CONVERGENCIA-SITE-GPT-20261221.md` (convergência com o patrimônio GPT e estado da engenharia), `docs/DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md` (justificativas e índice de autoridade), `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.
