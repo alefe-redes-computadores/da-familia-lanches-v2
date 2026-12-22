@@ -1,3 +1,4 @@
+import { inspectProductSelections } from "@/lib/catalogModifierGroups";
 import type { Product } from "@/data/products";
 import type { CartItem } from "@/store/cart.store";
 import { resolveBundleItems } from "@/lib/catalogComposition";
@@ -251,4 +252,19 @@ export function selectSmartCartSuggestions(
     )
     .sort((a, b) => priority[a.kind] - priority[b.kind])
     .slice(0, limit);
+}
+
+/** Exact ordinary complements for a benefit calculation. No alternative combos,
+ * replacements, inferred discounts or duplicate drinks are counted as additions. */
+export function selectBenefitTopUpProducts(items:CartItem[],products:Product[]):Product[]{
+ if(!items.length)return [];
+ const byId=new Map(products.map(p=>[p.id,p]));
+ const composition=includedProductIds(items,byId,p=>bundleEvidence(p,byId));
+ if(!composition.complete)return [];
+ const cartIds=new Set(items.map(i=>i.id));
+ const hasNoDrink=cartContainsCatalogDrink(items,byId)==="absent";
+ return products.filter(p=>p.disponivel===true&&Number.isFinite(p.price)&&p.price>0&&!isCombo(p)&&
+  !cartIds.has(p.id)&&!composition.ids.has(p.id)&&
+  (isDrink(p)?hasNoDrink:p.isSuggestion===true)&&bundleEvidence(p,byId).complete&&
+  inspectProductSelections(p,[],{allowRepeat:false}).valid);
 }

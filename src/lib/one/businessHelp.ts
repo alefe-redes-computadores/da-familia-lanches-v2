@@ -18,12 +18,12 @@ export function resolveBusinessHelp(query:string,status:ShopStatus,now=Date.now(
  const q=normalized(query);
  if(/\b(?:historia (?:da|do) (?:loja|empresa|lanchonete|da familia)|quando (?:a loja|a empresa|a lanchonete) (?:fundou|foi fundada|comecou)|quem fundou)\b/.test(q))
   return answer("Sobre a Da Família Lanches","Não tenho uma história institucional publicada e confirmada para responder com segurança. A equipe pode esclarecer.");
- const operation=/\b(?:abre|abrir|aberto|aberta|fecha|fechar|fechado|fechada|funciona|funcionar|funcionamento|expediente|horario|horarios|atendimento)\b/.test(q);
+ const operation=/\b(?:abre|abrem|abrir|abertos?|abertas?|fecha|fecham|fechar|fechados?|fechadas?|funciona|funcionar|funcionamento|expediente|horario|horarios|atendimento)\b/.test(q);
  if(!operation)return null;
  // Explicit holidays require a public date exception; don't reuse weekly defaults.
  const special=/\b(?:natal|vespera de natal|ano novo|reveillon|virada|feriado)\b/.test(q);
  const future=/\b(?:amanha|semana que vem|proximo|proxima|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(q)||/\b\d{1,2}\/\d{1,2}\b/.test(q);
- const current=/\b(?:agora|hoje|nesse momento|esta aberto|esta fechad[oa]|que horas|horario de funcionamento|horario da loja|qual o horario)\b/.test(q);
+ const current=/\b(?:agora|hoje|nesse momento|esta abert[oa]|estao abert[oa]s|esta fechad[oa]|estao fechad[oa]s|que horas|horario de funcionamento|horario da loja|qual o horario)\b/.test(q);
  if(!special&&!future&&!current)return null;
  if(status.confirmed!==true||!status.publicFactsConfirmed||!status.publicSchedule||!Number.isFinite(now))return unknown();
  if(special||future){

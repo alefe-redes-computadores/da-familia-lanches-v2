@@ -16,7 +16,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCatalog } from "@/hooks/useCatalog";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
-import { remainingUpsellUnits, allocateUpsellLines } from "@/lib/upsellEntitlement";
+import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { canRestoreClearedCart } from "@/lib/cartRestoreSafety";
 import { Trash2, ShoppingCart, X } from "lucide-react";
 import {confirmedCartSavings} from "@/lib/cartCommercialEvidence";
@@ -25,11 +25,11 @@ import styles from "./CartModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { CartPromotionInsight } from "@/components/ui/CartPromotionInsight";
 import { selectSmartCartSuggestions } from "@/lib/smartCart";
-import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { getConfirmedCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { readCheckoutDraft } from "@/lib/checkoutDraft";
+import { reconcileCartCatalog,confirmedCartSubtotal,cartCatalogSignature } from "@/lib/cartCatalogReconciliation";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
-import { availableAddonsForProduct } from "@/lib/catalog";
-import { validAddonSelection, addonPolicyHint } from "@/lib/catalogAddonPolicy";
+import { addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
 import { inspectLegacyCartForUnitDraft } from "@/lib/comboUnitCartDraft";
 import { DflNotice } from "@/components/ui/DflNotice";
@@ -65,54 +65,14 @@ export function CartModal() {
   const catalogIndex = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const [loginIntentAlreadyShown, setLoginIntentAlreadyShown] = useState(false);
   useEffect(() => { try{setLoginIntentAlreadyShown(window.sessionStorage.getItem("dfl_login_intent_shown") === "1");}catch{/* session storage is optional */} }, []);
-  useEffect(() => { let alive=true;void getCommercialSettings().then(value=>{if(alive)setCommercial(value)}).catch(()=>{});return()=>{alive=false}; }, []);
+  useEffect(() => { let alive=true;void getConfirmedCommercialSettings().then(value=>{if(alive)setCommercial(value)}).catch(()=>{});return()=>{alive=false}; }, []);
   // V85 R4: preparo puro, sem alterar o carrinho ao abrir o modal.
   // A atualizacao so acontece apos o cliente conferir e confirmar.
   const reconciliation = useMemo(() => {
     // Fallback em falha da API NAO pode sobrescrever preco ou disponibilidade
     // do carrinho persistido. O servidor valida novamente no fechamento.
     if (catalogLoading || !items.length || catalogError || catalogSource !== "hybrid") return null;
-    const byId = catalogIndex;
-    const next = items.flatMap((item) => {
-      const product = byId.get(item.id);
-      if (!product || product.disponivel === false) return [];
-      const allowed = new Map(availableAddonsForProduct(product, allAddons).map((addon) => [addon.id, addon]));
-      const selectedAddons = (item.selectedAddons ?? []).flatMap((addon) => {
-        const current = allowed.get(addon.id);
-        return !current || current.disponivel === false ? [] : [current];
-      });
-      const addonsId = selectedAddons.map((addon) => addon.id).sort().join("-");
-      const observation = (item.observation ?? "").trim();
-      const source = item.upsellSourceId ? byId.get(item.upsellSourceId) : undefined;
-      const validUpsell = Boolean(source && source.disponivel !== false && source.upsellProductId === product.id &&
-        source.upsellUnitPrice != null && source.upsellUnitPrice >= 0 && source.upsellUnitPrice < product.price);
-      const basePrice = validUpsell ? Number(source!.upsellUnitPrice) : Number(product.price);
-      const commercialKey = validUpsell ? `upsell:${source!.id}` : "regular";
-      return [{ ...product, cartId: `${product.id}|${addonsId}|${observation}|${commercialKey}`,
-        quantity: item.quantity, selectedAddons, observation,
-        price: basePrice + selectedAddons.reduce((sum, addon) => sum + Number(addon.price), 0),
-        ...(validUpsell ? { upsellSourceId: source!.id } : {}) }];
-    });
-    const compactedRaw = Array.from(next.reduce((map, item) => {
-      const previous = map.get(item.cartId);
-      map.set(item.cartId, previous ? { ...item, quantity: Math.min(30,previous.quantity + item.quantity) } : item);
-      return map;
-    }, new Map<string, (typeof next)[number]>()).values());
-    const compacted = allocateUpsellLines(compactedRaw);
-    const signature = (entries: typeof items) => JSON.stringify(entries.map((item) => ({
-      id: item.id, cartId: item.cartId, name: item.name, quantity: item.quantity, price: item.price,
-      upsellSourceId: item.upsellSourceId ?? "", observation: item.observation ?? "",
-      addons: (item.selectedAddons ?? []).map((addon) => [addon.id, addon.name, addon.price]),
-    })));
-    if (signature(items) === signature(compacted)) return null;
-    const removedNames = [...new Set(items.filter((item) => {
-      const oldQuantity = items.filter((old) => old.id === item.id && old.upsellSourceId === item.upsellSourceId)
-        .reduce((sum, old) => sum + old.quantity, 0);
-      const newQuantity = compacted.filter((updated) => updated.id === item.id && updated.upsellSourceId === item.upsellSourceId)
-        .reduce((sum, updated) => sum + updated.quantity, 0);
-      return newQuantity < oldQuantity;
-    }).map((item) => item.name))];
-    return { next: compacted, removedNames, originalSignature: signature(items) };
+    return reconcileCartCatalog(items,catalogIndex,allAddons);
   }, [allAddons, catalogLoading, catalogError, catalogSource, items, products, catalogIndex]);
   const invalidSelections = useMemo(()=>items.flatMap(item=>{
     const product=catalogIndex.get(item.id);
@@ -122,9 +82,10 @@ export function CartModal() {
   }),[items,products,catalogIndex]);
   const total = getCartTotal();
   const context=draftContext?.scope===scope?draftContext:null;
-  const benefit=projectDeliveryBenefit(commercial,total,{mode:shopStatus.mode==="platforms_pickup_only"||context?.mode==="pickup"?"pickup":"delivery",district:context?.district??"",quoteConfirmed:false,estimate:true});
-  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const catalogConfirmed=!catalogLoading&&!catalogError&&catalogSource==="hybrid";
+  const confirmedSubtotal=useMemo(()=>confirmedCartSubtotal(items,products,allAddons,catalogConfirmed,clientAddonQuantityEnabled()),[items,products,allAddons,catalogConfirmed]);
+  const benefit=projectDeliveryBenefit(confirmedSubtotal===null?null:commercial,confirmedSubtotal??0,{mode:shopStatus.mode==="platforms_pickup_only"||context?.mode==="pickup"?"pickup":"delivery",district:context?.district??"",quoteConfirmed:false,estimate:true});
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const productSavings=useMemo(()=>confirmedCartSavings(items,catalogIndex,catalogConfirmed&&!reconciliation),[items,catalogIndex,catalogConfirmed,reconciliation]);
   const suggestions=useMemo(()=>catalogConfirmed&&!reconciliation?selectSmartCartSuggestions(items,products,3):[],[items,products,catalogConfirmed,reconciliation]);
 
@@ -195,12 +156,7 @@ export function CartModal() {
     if (!reconciliation) return;
     // Mudancas feitas no carrinho durante a revisao nunca sao sobrescritas.
     const current = useCartStore.getState().items;
-    const signature = (entries: typeof items) => JSON.stringify(entries.map((item) => ({
-      id: item.id, cartId: item.cartId, name: item.name, quantity: item.quantity, price: item.price,
-      upsellSourceId: item.upsellSourceId ?? "", observation: item.observation ?? "",
-      addons: (item.selectedAddons ?? []).map((addon) => [addon.id, addon.name, addon.price]),
-    })));
-    if (signature(current) !== reconciliation.originalSignature) {
+    if (cartCatalogSignature(current) !== reconciliation.originalSignature) {
       setCatalogNotice("Seu carrinho mudou. Confira os itens antes de atualizar.");
       return;
     }

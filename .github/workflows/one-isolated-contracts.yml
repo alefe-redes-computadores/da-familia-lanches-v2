@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: '24'
       - name: Directed runtime tests
-        run: node --experimental-strip-types --test scripts/one-context-decision.test.mjs scripts/one-catalog-knowledge.test.mjs scripts/one-catalog-knowledge-adapter.test.mjs scripts/one-commercial-drink-presence.test.mjs scripts/one-delivery-benefit.test.mjs scripts/one-business-help.test.mjs
+        run: node --experimental-strip-types --test scripts/one-context-decision.test.mjs scripts/one-catalog-knowledge.test.mjs scripts/one-catalog-knowledge-adapter.test.mjs scripts/one-commercial-drink-presence.test.mjs scripts/one-delivery-benefit.test.mjs scripts/one-business-help.test.mjs scripts/one-commercial-context-help.test.mjs
       - name: Install locked development dependencies without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Strict typecheck of isolated modules
