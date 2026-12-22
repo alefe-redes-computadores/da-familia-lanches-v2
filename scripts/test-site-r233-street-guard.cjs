@@ -33,8 +33,9 @@ ok(checkout.includes('import { streetNeedsClarification } from "@/lib/streetName
 ok(checkout.includes('rua.trim().length >= 4 && !streetNeedsClarification(rua) && numero.trim()'),'checkout blocks proceeding with partial street');
 ok(checkout.includes('aria-invalid={streetNeedsClarification(rua)}'),'street input exposes invalid state');
 ok(checkout.includes('role="alert">O nome da rua parece incompleto'),'customer sees friendly notice');
-ok(checkout.includes('!streetNeedsClarification(rua) && Boolean(numero.trim())'),'address preview does not falsely mark ready');
-ok(checkout.includes('data-done={rua.trim().length >= 4 && !streetNeedsClarification(rua)}'),'address step is not completed prematurely');
+// Atualizado: a prévia duplicada foi removida; o endereço só fica pronto (e o botão avança) se a rua não precisar de esclarecimento.
+ok(checkout.includes('!streetNeedsClarification(rua) && numero.trim()'),'address readiness does not falsely mark ready');
+ok(checkout.includes('rua.trim().length >= 4 && !streetNeedsClarification(rua) && numero.trim()'),'address step is not completed prematurely');
 ok(api.includes('text(delivery.street).length < 4 || streetNeedsClarification(delivery.street)'),'API rejects suspicious street as well');
 ok(api.includes('street: text(delivery.street, 180)'),'full street preserved with 180-char field limit');
 ok(suggestions.includes('!streetNeedsClarification(item.name)'),'optional Geoapify street suggestion cannot insert obvious partial text');

@@ -18,7 +18,7 @@ assert(!checkout.includes('(["pix", "cartao", "dinheiro"] as PaymentMethod[])'),
 // 3) cardápio/preço mudou: recarrega o catálogo público (autoridade única)
 assert(/PRICE_CHANGED[\s\S]{0,700}reloadPublicCatalog\(\)/.test(checkout),"preço mudou recarrega o catálogo");
 // 4) Design DNA: ação secundária discreta, ajuda sem caixa, avisos em lista plana, ajuda do bairro sem repetição
-assert(checkout.includes('data-quiet="true"')&&css.includes('.cepToggle[data-quiet="true"]'),"agendar para mais tarde é link discreto");
+assert(checkout.includes('title={scheduledFor?`Agendado:')&&checkout.includes('"Receber assim que estiver pronto"'),"agendamento é uma linha contextual discreta");
 assert(help.includes("border:0;border-top:1px solid")&&help.includes("background:transparent"),"ajuda do checkout sem caixa própria");
 assert(css.includes(".r35NotificationChoice{padding:4px 0 0;border:0"),"avisos do pedido sem caixa dentro de caixa");
 assert(!picker.includes("Digite qualquer parte do nome"),"ajuda do bairro não se repete");
@@ -30,8 +30,9 @@ assert(cart.includes('"Pedidos indisponíveis no momento"')&&cart.includes('shop
 // 5c) revisão enxuta: sem eyebrow em caixa alta, sem frase redundante, sem cartão "tudo pronto" quando nada a corrigir, telefone != consentimento
 assert(!checkout.includes("CONFIRA SUA ESCOLHA")&&!checkout.includes("Confira produtos, quantidades e adicionais antes de confirmar."),"revisão sem texto redundante");
 assert(checkout.includes("{(!finalReview.ready||orderOutcomeUncertain)&&<section"),"cartão de verificação só aparece quando há algo a corrigir");
-assert(checkout.includes("Telefone para contato")&&checkout.includes("os avisos você escolhe no fim"),"telefone de contato distinto do consentimento de avisos");
-assert(css.includes(".label,.sectionLabel,.stepCaption{text-transform:none"),"títulos em frase normal");
+assert(checkout.includes('<DflField label="Telefone" hint="Para falarmos sobre o pedido. Os avisos você escolhe no fim."'),"telefone de contato distinto do consentimento de avisos");
+assert(!css.includes("text-transform:uppercase;letter-spacing:.05em"),"rótulos do formulário não usam caixa alta; campos vêm de DflForm");
+assert(checkout.includes('from "@/components/ui/form/DflForm"')&&checkout.includes("<DflSegmented")&&checkout.includes("<DflStepper")&&checkout.includes("<DflFooterBar"),"etapa 1 usa as primitivas compartilhadas");
 // 6) fonte mínima 12px nos acréscimos
 for(const block of [css.slice(css.indexOf("/* ONE: ações secundárias")),help.slice(help.indexOf("/* ONE: ajuda"))])for(const m of block.matchAll(/font-size:(\d+(?:\.\d+)?)px/g))assert(Number(m[1])>=12,"fonte mínima 12px");
 console.log("Convergência de checkout GPT→Site e Design DNA: contratos verificados; nenhum pedido real.");

@@ -24,7 +24,7 @@ const checkout=read('src/components/ui/CheckoutModal.tsx');
 const css=read('src/components/ui/CheckoutModal.module.css');
 const streets=read('src/components/ui/StreetSuggestions.tsx');
 assert(checkout.includes('inspectCheckoutReadiness')&&checkout.includes('readiness.next.hint')&&checkout.includes('onClick={focusNextCheckoutField}'));
-assert(checkout.includes('styles.r55CheckoutHint')&&css.includes('DFL-R34-CHECKOUT-ASSISTED'));
+assert(checkout.includes('readiness.next.hint')&&checkout.includes('<DflFooterBar'),'dica do próximo campo no rodapé da etapa');
 assert(checkout.includes('void calculateDeliveryFee(bairro)')&&checkout.includes('styles.addressHelpActions'));
 assert(checkout.includes('businessWhatsAppUrl("Olá! Preciso de ajuda para identificar meu bairro'));
 assert(!checkout.includes('openModal("checkout-help-order")'));

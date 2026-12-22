@@ -30,7 +30,7 @@ ok(!x.checkout.includes('readiness.done}/{readiness.total'),'sem placar de oito 
 ok(!x.checkout.includes('readiness.items.map(item =>'),'sem chips repetidos');
 ok(x.checkout.includes('readiness.next.hint')&&x.checkout.includes('focusNextCheckoutField'),'ajuda progressiva mantida');
 ok(x.checkout.includes('!scheduleExpanded ? (')&&x.checkout.includes('Ver horários disponíveis'),'agenda recolhida ate cliente solicitar');
-ok(x.checkout.includes('Boolean(bairro.trim() && rua.trim()) && <div className={styles.addressLiveSummary}'),'previa so depois de preencher');
+ok(x.checkout.includes('Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor)')&&!x.checkout.includes('addressLiveSummary'),'dica so depois de preencher; previa duplicada removida');
 ok(x.checkout.includes('inspectCheckoutReadiness')&&x.checkout.includes('finishOrder('),'validacao e finalizacao preservadas');
 ok(x.checkout.includes('whatsappNotificationsConsent: consentChoice'),'consentimento intacto');
 ok(x.checkout.includes('resolveCheckoutAttempt('),'idempotencia e recuperacao preservadas');
@@ -48,5 +48,5 @@ ok(
   x.drawer.includes('"Em manutenção · Pedidos temporariamente indisponíveis"'),
   'modo manutenção é dito com clareza no cabeçalho e no menu (pedidos indisponíveis), sem fingir loja aberta'
 );
-ok(x.checkoutCss.includes('.r55ScheduleReveal')&&x.checkoutCss.includes('.r55CheckoutHint'),'estilos do checkout progressivo');
+ok(x.checkout.includes('<DflFooterBar')&&x.checkoutCss.includes('.r55ScheduleReveal'),'estilos do checkout progressivo');
 console.log(`R55 SITE: ${checks} contratos locais aprovados; sem rede e sem pedidos reais.`);

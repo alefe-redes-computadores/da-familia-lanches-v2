@@ -67,7 +67,8 @@ ok(checkout.includes('matchDeliveryRate(district, list)'),'real rate table remai
 ok(checkout.includes('deliveryFeeRequestRef.current += 1'),'stale rate requests still invalidated');
 ok(checkout.includes('orderOutcomeUncertain'),'checkout idempotency safety preserved');
 ok(pickerCss.includes('.list button > span:first-child')&&pickerCss.includes('font-size:13px'),'mobile result typography corrected');
-ok(checkoutCss.includes('.addressForm .districtExample'),'helper mobile style exists');
+// Atualizado: a dica do bairro é a dica do campo compartilhado (DflField), legível (12px+) em qualquer largura.
+ok(require('fs').readFileSync('src/components/ui/form/DflForm.module.css','utf8').includes('.fieldHint,.fieldError{font-size:12px'),'helper mobile style exists');
 const api=rd('src/app/api/orders/route.ts');
 ok(api.includes('inspectDistrict(district, rates.map')&&api.includes('matchDeliveryRate(district, rates)'),'server controls rate and address validation');
 for(const source of [rd('src/lib/districtCatalog.ts'),picker]){

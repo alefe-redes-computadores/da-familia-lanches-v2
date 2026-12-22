@@ -29,7 +29,7 @@ assert(admin.includes('<CatalogConversionPulse products={products} categories={c
 assert(pulse.includes('useMemo')&&pulse.includes('summarizeCatalogConversion')&&!pulse.includes('fetch('));
 assert(store.includes('styles.r35DirtyNotice')&&store.includes('setS(liveSettings)')&&store.includes('editingSchedule.current=false'));
 assert(health.includes('styles.r35SnapshotAge')&&health.includes('data-stale={Boolean(remoteError)}'));
-assert(checkout.includes('const focusNextCheckoutField = () => {')&&checkout.includes('>Ir ao campo</button>'));
+assert(checkout.includes('const focusNextCheckoutField = () => {')&&checkout.includes('>Ir ao campo</DflLinkButton>'));
 for(const value of ['"cart"','"schedule"','"district"','"street"','"number"','"cep"','"name"','"phone"']) assert(checkout.includes(value),value);
 assert(checkout.includes('const finishOrder = async (consentChoice: boolean) => {'));
 assert(checkout.includes('canOfferManualOrderFallback(code)')&&checkout.includes('orderOutcomeUncertain'));

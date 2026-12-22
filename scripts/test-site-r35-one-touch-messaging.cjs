@@ -16,7 +16,7 @@ ok(!checkout.includes('checked={whatsappNotificationsConsent}')&&!checkout.inclu
 ok(!/whatsappNotificationsConsent:\s*true\b/.test(checkout),'no forced consent in client payload');
 ok(checkout.includes('disabled={loading || !isOnline}'),'cannot double-submit or submit while offline');
 ok(checkout.includes('setStep(1)')&&checkout.includes('Voltar e conferir dados'),'back navigation maintained');
-for(const marker of ['.r35NotificationChoice','.r35NotificationConfirm','.r35NotificationWithout','.r35NotificationBack','.r35NotificationActions'])
+for(const marker of ['.r35NotificationChoice','.r35NotificationConfirm','.r35NotificationBack','.payTiles','.noticeBody'] /* Atualizado: classes de caixas antigas (Without/Actions) saíram; confirmação vive no DflFooterBar */)
   ok(css.includes(marker),'premium CSS present '+marker);
 ok(css.includes('min-height:52px')&&css.includes('safe-area-inset-bottom'),'mobile tap and safe-area');
 ok(css.includes('prefers-reduced-motion:reduce'),'motion accessibility');

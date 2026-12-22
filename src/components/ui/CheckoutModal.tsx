@@ -4,11 +4,12 @@ import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
 import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
+import { DflField, DflSection, DflSegmented, DflLinkButton, DflRow, DflStepper, DflFooterBar, dflInput, dflFieldPair } from "@/components/ui/form/DflForm";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import {CheckoutNoticeChannels} from "./CheckoutNoticeChannels";
-import {MessageCircle,Check} from "lucide-react";
+import {MessageCircle,Check,Bike,ShoppingBag,Clock,Plus,Map as MapIcon,MessageSquare,QrCode,CreditCard,Banknote,Bell} from "lucide-react";
 import { readGuestIdentity, saveGuestIdentity, rememberGuestOrder } from "@/lib/guestContinuity";
 import { doc, getDoc, getDocFromServer, serverTimestamp } from "firebase/firestore";
 import {couponEvidenceMatches,type CouponEvidence} from "@/lib/cartCommercialEvidence";
@@ -902,6 +903,9 @@ function CheckoutScoped() {
 
   useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
+  const [referenceOpen,setReferenceOpen]=useState(false);
+  const [noteOpen,setNoteOpen]=useState(false);
+  const [noticesOpen,setNoticesOpen]=useState(false);
   const readableCartSnapshot=()=>{
     const cart=useCartStore.getState().items;
     if(!inspectLegacyCartForUnitDraft(cart).safe)return null;
@@ -1370,38 +1374,28 @@ function CheckoutScoped() {
           {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se este carrinho for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
           <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
         </section>}
-        <div className={styles.r63FlowHeading} role="status" aria-label={`Etapa ${step} de 2`}>
-          <span data-active={step === 1}>1 · Entrega e contato</span>
-          <span aria-hidden="true">/</span>
-          <span data-active={step === 2}>2 · Revisão e pagamento</span>
-        </div>
-         {step === 1 && !readiness.ready && readiness.next && Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor) && (
-           <div className={styles.r55CheckoutHint} role="status" aria-label="Proximo campo do pedido">
-             <span>{readiness.next.hint}</span>
-             <button type="button" onClick={focusNextCheckoutField}>Ir ao campo</button>
-           </div>
-         )}
+        <DflStepper steps={["Entrega e contato","Revisão e pagamento"]} current={step}/>
         {errorMessage && <div className={styles.errorFallback}><DflNotice tone="error">{errorMessage}</DflNotice>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>FINALIZAÇÃO ALTERNATIVA</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><DflButton brand="whatsapp" surface="light" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</DflButton><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>
-            <div className={styles.modeTabs}>
-              <button type="button" disabled={pickupOnly} data-active={!pickupOnly&&deliveryMode === "delivery"} onClick={() => setDeliveryMode("delivery")}><b>Entrega</b><small>{pickupOnly?"Pelas plataformas":"Receber no endereço"}</small></button>
-              <button type="button" data-active={deliveryMode === "pickup"} onClick={() => setDeliveryMode("pickup")}><b>Retirada</b><small>Buscar no balcão</small></button>
-            </div>
-            {/* DFL R293: acesso ao agendamento visivel antes de preencher o endereco. */}
-            {!maintenance&&!shopClosed&&<button type="button" className={styles.cepToggle} data-quiet="true" onClick={() => {
-              if (!shopClosed) setWantsSchedule(true);
+            <DflSegmented label="Como você quer receber" value={pickupOnly?"pickup":deliveryMode} onChange={(v)=>setDeliveryMode(v)} options={[
+              {value:"delivery",title:"Entrega",subtitle:pickupOnly?"Pelas plataformas":"Receber no endereço",icon:<Bike aria-hidden="true"/>,disabled:pickupOnly},
+              {value:"pickup",title:"Retirada",subtitle:"Buscar no balcão",icon:<ShoppingBag aria-hidden="true"/>}]}/>
+            {!maintenance&&!shopClosed&&<DflRow icon={<Clock aria-hidden="true"/>} title={scheduledFor?`Agendado: ${scheduleHumanLabel(scheduledFor)}`:"Receber assim que estiver pronto"} action={wantsSchedule?"Ver horários":"Agendar"} onClick={() => {
+              setWantsSchedule(true);
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
-            }}>{shopClosed ? "Ver horários para agendar" : wantsSchedule ? "Ver horários de agendamento" : "Agendar para mais tarde"}</button>}
+            }}/>}
             {(profile||profileLoading)&&<div className={styles.profileHint} data-loaded={Boolean(profile)}><div><strong>{profile ? "Dados carregados da sua conta" : isPickup ? "Seus dados para retirada" : "Seus dados de entrega"}</strong><span>{profile ? "Você pode alterar aqui. Salvamos a atualização depois do pedido." : ""}</span></div>{profileLoading && <b>Carregando…</b>}</div>}
-            <label className={styles.label}>Nome para o pedido<input ref={r35NameRef} className={styles.input} data-invalid={Boolean(customerName && !nameReady)} placeholder="Seu nome" value={customerName} onChange={(event) => { customerEditingRef.current = true; setCustomerName(event.target.value); }} autoComplete="name" /></label>
-            <label className={styles.label}>Telefone para contato <span>(obrigatório · os avisos você escolhe no fim)</span><input ref={r35PhoneRef} className={styles.input} data-invalid={Boolean(userPhone && !phoneReady)} placeholder="(34) 99999-9999" value={userPhone} onChange={(event) => { customerEditingRef.current = true; setUserPhone(formatPhoneBR(event.target.value)); }} inputMode="tel" autoComplete="tel" /></label>
+            <DflSection title="Seus dados">
+              <DflField label="Nome"><input ref={r35NameRef} className={dflInput} data-invalid={Boolean(customerName && !nameReady)} placeholder="Seu nome" value={customerName} onChange={(event) => { customerEditingRef.current = true; setCustomerName(event.target.value); }} autoComplete="name" /></DflField>
+              <DflField label="Telefone" hint="Para falarmos sobre o pedido. Os avisos você escolhe no fim."><input ref={r35PhoneRef} className={dflInput} data-invalid={Boolean(userPhone && !phoneReady)} placeholder="(34) 99999-9999" value={userPhone} onChange={(event) => { customerEditingRef.current = true; setUserPhone(formatPhoneBR(event.target.value)); }} inputMode="tel" autoComplete="tel" /></DflField>
+            </DflSection>
             {deliveryMode === "delivery" ? <>
               <section className={styles.addressChoice}>
                 <div className={styles.addressHeading}>
-                  <strong>{addressReady && !addressEditorOpen ? "Vamos entregar aqui" : "Onde vamos entregar?"}</strong>
+                  <strong>{addressReady && !addressEditorOpen ? "Vamos entregar aqui" : "Endereço de entrega"}</strong>{(!addressReady||addressEditorOpen)&&<DflLinkButton aria-expanded={cepExpanded} onClick={()=>{setCepExpanded(v=>!v);setManualMode(true);}}>{cepExpanded?"Ocultar CEP":"Buscar CEP"}</DflLinkButton>}
                   {addressReady && !addressEditorOpen && <small>Confira o endereço antes de continuar.</small>}
                 </div>
                 {addressReady && !addressEditorOpen && <>
@@ -1424,11 +1418,9 @@ function CheckoutScoped() {
                   </div>
                 </div>}
                 {(!addressReady || addressEditorOpen) && <div className={styles.addressForm}>
-
                   {cepExpanded&&<div className={styles.cepAuto}><label><span>CEP</span><input className={styles.input} placeholder="00000-000" value={cep} onChange={e=>{customerEditingRef.current=true;cepRequestRef.current+=1;cepLookupRef.current="";setCep(formatCEPBR(e.target.value));if(!submittingRef.current)setLoading(false)}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();cepLookupRef.current="";void handleSearchCep()}}} inputMode="numeric" autoComplete="postal-code"/></label><small>{loading?"Buscando endereço…":"O CEP é opcional. Consulte para preencher automaticamente."}</small><button className={styles.cepSearchAction} type="button" onClick={()=>void handleSearchCep()} disabled={loading || cep.replace(/\D/g,"").length!==8}>Buscar endereço pelo CEP</button></div>}
-                  <label className={styles.addressFirstField}><span>Bairro</span><input ref={districtInputRef} className={styles.input} placeholder="Ex.: Quebec, América, São José" aria-label="Bairro da entrega" aria-invalid={!isPickup && !districtInspection.valid && Boolean(rua.trim() && numero.trim())} value={bairro} onChange={e=>{customerEditingRef.current=true;districtManuallyEditedRef.current=true;setBairro(e.target.value);deliveryFeeRequestRef.current += 1;setConfirmedFeeDistrict("");setDeliveryStatus("")}} onBlur={()=>{if(manualMode&&bairro.trim()&&districtInspection.valid&&districtSuggestions.length===0)void calculateDeliveryFee(bairro);}} /></label>
-                   <small className={styles.districtExample}>Pode digitar só parte do nome, como “Quebec”, “América” ou “Nossa Senhora”, e escolher na lista.</small>
-                    {/* DFL-R38-ADDRESS-CATALOG: fonte cadastrada quando disponivel, sem alterar calculo de frete */}
+                  <DflField label="Bairro" hint="Pode digitar só parte do nome, como “Quebec”, “América” ou “Nossa Senhora”, e escolher na lista."><input ref={districtInputRef} className={dflInput} placeholder="Ex.: Quebec, América, São José" aria-label="Bairro da entrega" aria-invalid={!isPickup && !districtInspection.valid && Boolean(rua.trim() && numero.trim())} value={bairro} onChange={e=>{customerEditingRef.current=true;districtManuallyEditedRef.current=true;setBairro(e.target.value);deliveryFeeRequestRef.current += 1;setConfirmedFeeDistrict("");setDeliveryStatus("")}} onBlur={()=>{if(manualMode&&bairro.trim()&&districtInspection.valid&&districtSuggestions.length===0)void calculateDeliveryFee(bairro);}} /></DflField>
+                  {/* DFL-R38-ADDRESS-CATALOG: fonte cadastrada quando disponivel, sem alterar calculo de frete */}
                    <DistrictQuickPicker query={bairro} configured={configuredDistricts} onOpen={openDistrictCatalog} onSelect={name => {
                      customerEditingRef.current = true;
                      districtManuallyEditedRef.current = true;
@@ -1438,39 +1430,31 @@ function CheckoutScoped() {
                      void calculateDeliveryFee(name);
                      window.requestAnimationFrame(() => r35StreetRef.current?.focus());
                    }} />
-                   <label className={styles.addressFirstField}><span>Rua ou avenida</span><input ref={r35StreetRef} className={styles.input} placeholder="Rua" value={rua} onChange={e=>{customerEditingRef.current=true;setRua(e.target.value)}}  autoComplete="address-line1" aria-invalid={streetNeedsClarification(rua)}/></label>
+                  <DflField label="Rua ou avenida"><input ref={r35StreetRef} className={dflInput} placeholder="Rua" value={rua} onChange={e=>{customerEditingRef.current=true;setRua(e.target.value)}}  autoComplete="address-line1" aria-invalid={streetNeedsClarification(rua)}/></DflField>
                   {streetNeedsClarification(rua) && <div className={styles.streetCompletionPanel}><small className={styles.streetCompletionHint} role="alert">O nome da rua parece incompleto. Confira o nome inteiro (ex.: Rua Dezesseis) antes de continuar. Não completaremos automaticamente.</small><button type="button" onClick={() => { customerEditingRef.current=true;setRua("Rua Dezesseis");window.requestAnimationFrame(() => numberInputRef.current?.focus()); }}>Usar Rua Dezesseis</button></div>}
-                   {manualMode && districtInspection.valid && <StreetSuggestions street={rua} district={bairro} onSelect={name => { customerEditingRef.current=true; setRua(name); }} />}
-                  <label className={styles.addressFirstField}><span>Número</span><input ref={numberInputRef} className={styles.input} placeholder="Nº" value={numero} onChange={e=>{customerEditingRef.current=true;setNumero(e.target.value)}} inputMode="numeric"/></label>
-                  {/* DFL-R22:ADDRESS-SUMMARY */}
-                  {!addressReady && Boolean(bairro.trim() && rua.trim()) && <div className={styles.addressLiveSummary}
-                    data-ready={districtInspection.valid && rua.trim().length >= 4 && !streetNeedsClarification(rua) && Boolean(numero.trim()) && (cep.replace(/\\D/g, "").length === 0 || cep.replace(/\\D/g, "").length === 8)}
-                    aria-label="Resumo do endereço">
-                    <div className={styles.addressLiveTop}>
-                      <strong>Prévia da entrega</strong>
-                      <span>{districtInspection.valid && rua.trim().length >= 4 && !streetNeedsClarification(rua) && numero.trim() ? "Confira os dados" : "Preencha os 3 passos"}</span>
-                    </div>
-                    <div className={styles.addressLiveCopy}>
-                      <strong>{displayDistrict(bairro) || "Bairro ainda não informado"}</strong>
-                      <span>{rua.trim() || "Rua ou avenida"}{numero.trim() ? `, ${numero.trim()}` : " · número pendente"}</span>
-                      <small>Patos de Minas · MG</small>
-                    </div>
-                    <div className={styles.addressLiveSteps}>
-                      <span data-done={districtInspection.valid}>Bairro</span>
-                      <span data-done={rua.trim().length >= 4 && !streetNeedsClarification(rua)}>Rua</span>
-                      <span data-done={Boolean(numero.trim())}>Número</span>
-                    </div>
-                    {!districtInspection.valid && bairro.trim() && <small className={styles.addressLiveHint}>Confira o nome completo do bairro ou escolha uma sugestão.</small>}
-                    {cep.replace(/\\D/g, "").length > 0 && cep.replace(/\\D/g, "").length !== 8 && <small className={styles.addressLiveHint}>O CEP é opcional. Se preencher, informe os 8 números.</small>}
-                  </div>}
+                  {manualMode && districtInspection.valid && <StreetSuggestions street={rua} district={bairro} onSelect={name => { customerEditingRef.current=true; setRua(name); }} />}
+                  <div className={dflFieldPair}>
+                    <DflField label="Número"><input ref={numberInputRef} className={dflInput} placeholder="Nº" value={numero} onChange={e=>{customerEditingRef.current=true;setNumero(e.target.value)}} inputMode="numeric"/></DflField>
+                    <DflField label="Complemento"><input className={dflInput} placeholder="Complemento (opcional)" aria-label="Complemento (opcional)" value={complemento} onChange={e=>{customerEditingRef.current=true;setComplemento(e.target.value)}} autoComplete="address-line2"/></DflField>
+                  </div>
                   <div className={styles.districtHelper} aria-live="polite" data-invalid={(!districtInspection.valid && Boolean(rua.trim() && numero.trim())) || (Boolean(rua.trim()) && rua.trim().length < 4)}>
                     {Boolean(rua.trim() && numero.trim() && !bairro.trim()) && <strong>Falta informar o bairro da entrega. Toque no campo Bairro para completar.</strong>}{Boolean(bairro.trim()) && !districtInspection.valid && <strong>Confira o bairro: use o nome completo, não apenas a inicial.</strong>}
                     {Boolean(rua.trim()) && rua.trim().length < 4 && <strong>Confira a rua: informe o nome completo, não apenas uma letra.</strong>}
                     {bairro.trim().length >= 4 && districtInspection.valid && configuredDistricts.length > 0 && !districtKnownToTable && districtSuggestions.length === 0 && <small className={styles.districtMatchNote}>Bairro não encontrado na tabela carregada. Confira a escrita; você pode continuar preenchendo, mas a taxa será confirmada na finalização.</small>}
                     {districtSuggestions.length > 0 && manualMode && <div className={styles.districtSuggestions} aria-label="Sugestões de bairros"><small>Você quis dizer:</small>{districtSuggestions.map(name=><button type="button" key={name} onClick={()=>{setBairro(name);setDeliveryStatus(`Bairro escolhido: ${name}. Confira rua e número.`);void calculateDeliveryFee(name);}}>{name}</button>)}</div>}
                   </div>
-                  <input className={styles.input} placeholder="Complemento (opcional)" aria-label="Complemento (opcional)" value={complemento} onChange={e=>{customerEditingRef.current=true;setComplemento(e.target.value)}} autoComplete="address-line2"/><input className={styles.input} placeholder="Referência (opcional)" aria-label="Referência (opcional)" value={referencia} onChange={e=>{customerEditingRef.current=true;setReferencia(e.target.value)}}/>{matchingSavedAddress && addressEditorOpen && <div className={styles.info} role="status">Esse endereço já está salvo. Ao finalizar, usaremos o cadastro existente em vez de duplicá-lo. <button type="button" onClick={() => selectSavedAddress(matchingSavedAddress)}>Usar endereço salvo</button></div>}{deliveryStatus&&<div className={styles.info} role="status" aria-live="polite">{deliveryStatus}</div>}
-                   <details className={styles.addressHelpDisclosure}>
+                  {matchingSavedAddress && addressEditorOpen && <div className={styles.info} role="status">Esse endereço já está salvo. Ao finalizar, usaremos o cadastro existente em vez de duplicá-lo. <button type="button" onClick={() => selectSavedAddress(matchingSavedAddress)}>Usar endereço salvo</button></div>}{deliveryStatus&&<div className={styles.info} role="status" aria-live="polite">{deliveryStatus}</div>}
+                  <DflRow icon={<Plus aria-hidden="true"/>} title="Adicionar referência" detail={referenceOpen||referencia.trim()?undefined:"Ajuda o entregador a encontrar"} onClick={()=>setReferenceOpen(v=>!v)} expanded={referenceOpen||Boolean(referencia.trim())}>
+                    {(referenceOpen||Boolean(referencia.trim()))&&<DflField label="Referência"><input className={dflInput} placeholder="Referência (opcional)" aria-label="Referência (opcional)" value={referencia} onChange={e=>{customerEditingRef.current=true;setReferencia(e.target.value)}}/></DflField>}
+                  </DflRow>
+                  {/* DFL-R39-GEOAPIFY-ON-DEMAND: nunca substitui a tabela de frete ou o envio da compra. */}
+                   {showAddressMap ? (
+                     <div className={styles.addressMapOptional}>
+                       <AddressMapPreview district={bairro} street={rua} number={numero} />
+                       <button type="button" onClick={() => setShowAddressMap(false)}>Ocultar mapa</button>
+                     </div>
+                   ) : <DflRow icon={<MapIcon aria-hidden="true"/>} title="Ver mapa" detail="Conferir o endereço (opcional)" onClick={() => setShowAddressMap(true)}/>}
+                  <details className={styles.addressHelpDisclosure}>
                      <summary>Precisa de ajuda com o endereço?</summary>
                      <div className={styles.addressHelpActions}>
                      {bairro.trim() && districtInspection.valid && <button type="button" onClick={() => void calculateDeliveryFee(bairro)} disabled={loading} aria-label="Consultar novamente a taxa para o bairro informado">Consultar taxa deste bairro</button>}
@@ -1479,19 +1463,12 @@ function CheckoutScoped() {
                      <small>Você pode continuar preenchendo manualmente. O WhatsApp acima é só atendimento: não envia carrinho nem registra pedido.</small>
                      </div>
                    </details>
-                   {/* DFL-R39-GEOAPIFY-ON-DEMAND: nunca substitui a tabela de frete ou o envio da compra. */}
-                   {showAddressMap ? (
-                     <div className={styles.addressMapOptional}>
-                       <AddressMapPreview district={bairro} street={rua} number={numero} />
-                       <button type="button" onClick={() => setShowAddressMap(false)}>Ocultar mapa</button>
-                     </div>
-                   ) : <button className={styles.mapToggle} type="button" onClick={() => setShowAddressMap(true)}>Conferir no mapa (opcional)</button>}
-                   {addressReady && <DflButton variant="primary" surface="light" className={styles.confirmAddress} type="button" onClick={() => {
+                  {addressReady && <DflButton variant="primary" surface="light" className={styles.confirmAddress} type="button" onClick={() => {
                      // Fecha apenas a edicao visual; cadastro persiste depois de confirmar a compra.
                      setAddressEditorOpen(false);
                      setAddressPickerOpen(false);
                    }}>Usar este endereço ✓</DflButton>}
-                   <div className={styles.addressFormActions}><button className={styles.cepToggle} type="button" aria-expanded={cepExpanded} onClick={()=>{setCepExpanded(v=>!v);setManualMode(true);}}>{cepExpanded?"Ocultar busca pelo CEP":"Prefiro buscar pelo CEP (opcional)"}</button>{savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}</div>
+                  {savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}
                 </div>}
               </section>
               {benefit.state==="paid" && freeThreshold !== null && benefit.missing!==null && benefit.missing>0 && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{benefit.state==="pending" && bairro.trim() && <div className={styles.freightProgress} role="status">Taxa e benefícios de entrega a confirmar para este endereço.</div>}{benefit.state==="rate_zero" && <div className={styles.successHint}>Entrega sem taxa para este endereço conforme a cotação atual.</div>}{freightConfirmed && hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
@@ -1587,19 +1564,18 @@ function CheckoutScoped() {
                 }}>Prefiro pedir agora</button>}
               </section>
             )}
-            <details className={styles.r63OptionalNote}>
-              <summary>Adicionar observação ao pedido (opcional)</summary>
-              <label className={styles.observationFirst}>Observações do pedido <span>(opcional)</span>
-                <textarea className={`${styles.input} ${styles.orderObservation}`} rows={2}
+            <DflRow icon={<MessageSquare aria-hidden="true"/>} title="Observação do pedido" detail={noteOpen||orderObservation.trim()?undefined:"Opcional"} onClick={()=>setNoteOpen(v=>!v)} expanded={noteOpen||Boolean(orderObservation.trim())}>
+              {(noteOpen||Boolean(orderObservation.trim()))&&<DflField label="Observações do pedido" hint="Ex.: tocar a campainha, retirar ingrediente, ponto de referência."><textarea className={dflInput} rows={2}
                   placeholder="Ex.: tocar a campainha, retirar ingrediente, ponto de referência…"
                   value={orderObservation} maxLength={300}
-                  onChange={event => setOrderObservation(event.target.value.slice(0, 300))} />
-              </label>
-            </details>
+                  onChange={event => setOrderObservation(event.target.value.slice(0, 300))} /></DflField>}
+            </DflRow>
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
-            <div className={styles.checkoutBottomAction}>
-            <DflButton variant="primary" surface="light" className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</DflButton>
-            </div>
+            <DflFooterBar
+              note={!readiness.ready&&readiness.next&&Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor)?<>{readiness.next.hint} <DflLinkButton onClick={focusNextCheckoutField}>Ir ao campo</DflLinkButton></>:undefined}
+              summary={<>{!isPickup&&<span>Taxa de entrega {freightConfirmed?money(finalFee):"a confirmar"}</span>}<b>{money(subtotal+(isPickup||!freightConfirmed?0:finalFee))}</b></>}>
+              <DflButton variant="primary" surface="light" className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</DflButton>
+            </DflFooterBar>
           </div>
         ) : (
           <div className={styles.stack}>
@@ -1630,18 +1606,19 @@ function CheckoutScoped() {
             <section className={styles.card}><div className={styles.cardTitle}><div><strong>Cupom ou benefício</strong><span>Você também pode usar aqui um código liberado pela fidelidade.</span></div></div><div className={styles.inline}><input className={styles.input} placeholder="Código do cupom" aria-label="Código do cupom ou benefício" value={linked.reward?.code ?? couponCode} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(event) => changeCouponCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }}/><button className={styles.yellowButton} type="button" onClick={() => void applyCoupon()} disabled={loading || couponChecking || !!linked.reward || !couponCode.trim()}>{couponChecking ? "Verificando…" : "Aplicar"}</button></div>{(linkedMessage || couponMessage || manualReviewNeeded) && <span className={safeDiscount > 0 ? styles.couponOk : styles.couponError} role={safeDiscount > 0 ? "status" : "alert"}>{linkedMessage || (manualReviewNeeded?"O pedido ou a conta mudou. Valide o cupom novamente.":couponMessage)}</span>}{manualReviewNeeded&&<DflButton variant="secondary" surface="light" onClick={()=>{changeCouponCode("");setAppliedCouponCode("");setAppliedRewardId("");setDiscount(0);setManualEvidence(null);setCouponMessage("");}}>Remover cupom</DflButton>}{linked.error&&<DflButton variant="secondary" surface="light" onClick={linked.retry}>Atualizar benefício</DflButton>}{linked.code && <DflButton variant="secondary" surface="light" className={styles.secondary} onClick={()=>setRetentionIntent("")}>Remover benefício selecionado</DflButton>}</section>
             </details>
             <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
-            <section><div className={styles.sectionLabel}>Como você quer pagar?</div><div className={styles.paymentTabs}>{CHECKOUT_PAYMENT_METHODS.map((option) => <button type="button" key={option} data-active={method === option} onClick={() => setMethod(option)}>{option === "pix" ? "PIX" : option === "cartao" ? "Cartão" : "Dinheiro"}</button>)}</div></section>
-            {method === "pix" && <div className={styles.pixCard}><div><strong>Pagamento via PIX</strong><span>Primeiro registraremos o pedido. Na tela seguinte você poderá copiar a chave, conferir o valor e enviar o comprovante.</span></div></div>}
-            {method === "dinheiro" && <label className={styles.label}>Troco para quanto? <span>(opcional)</span><input className={styles.input} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></label>}
-            <label className={styles.label}>Observação do pedido <span>(opcional)</span><textarea className={`${styles.input} ${styles.orderObservation}`} placeholder="Ex.: tocar o interfone, retirar ingrediente de todos os itens…" value={orderObservation} onChange={(event) => setOrderObservation(event.target.value.slice(0, 300))} maxLength={300}/><small className={styles.counter}>{orderObservation.length}/300</small></label>
+            <DflSection title="Como você quer pagar?">
+              <div className={styles.payTiles} role="group" aria-label="Forma de pagamento">{CHECKOUT_PAYMENT_METHODS.map((option) => <button type="button" key={option} data-active={method === option} aria-pressed={method === option} onClick={() => setMethod(option)}>{option === "pix" ? <QrCode aria-hidden="true"/> : option === "cartao" ? <CreditCard aria-hidden="true"/> : <Banknote aria-hidden="true"/>}<b>{option === "pix" ? "Pix" : option === "cartao" ? "Cartão" : "Dinheiro"}</b></button>)}</div>
+            </DflSection>
+            {method === "pix" && <p className={styles.payNote}>Primeiro registramos o pedido. Na tela seguinte você copia a chave, confere o valor e envia o comprovante.</p>}
+            {method === "dinheiro" && <DflField label="Troco para quanto?" aside={<span>opcional</span>}><input className={dflInput} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></DflField>}
+            
             <CommunicationNotice context="checkout" enabled={receiveWhatsappUpdates}/>
             {/* R35: uma acao afirmativa para opt-in; a outra conclui sem WhatsApp. */}
             <section className={styles.r35NotificationChoice} aria-label="Escolha de avisos sobre este pedido">
-              <div className={styles.r35NotificationIntro}>
-                <strong>Como deseja receber avisos?</strong>
-                <p>Somente sobre este pedido, sem promoções.</p>
-              </div>
-              <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={(value)=>{setEmailChoiceExplicit(true);setReceiveOrderEmail(value)}} onDeviceChange={setDeviceNoticeActive} disabled={loading||orderOutcomeUncertain} online={isOnline}>
+              <DflRow icon={<Bell aria-hidden="true"/>} title="Avisos do pedido" detail={<span data-testid="checkout-summary" role="status" aria-live="polite" className={styles.noticeSummary}><span>Avisos selecionados</span> <b>{selectedNoticeLabels.length ? selectedNoticeLabels.join(", ") : "Nenhum"}</b></span>} action={noticesOpen?"Fechar":"Alterar"} onClick={()=>setNoticesOpen(v=>!v)} expanded={noticesOpen}>
+                <div className={styles.noticeBody}>
+                  <p className={styles.noticeIntro}>Somente sobre este pedido, sem promoções.</p>
+                  <CheckoutNoticeChannels user={currentUser} pickup={isPickup} emailSelected={receiveOrderEmail} onEmailChange={(value)=>{setEmailChoiceExplicit(true);setReceiveOrderEmail(value)}} onDeviceChange={setDeviceNoticeActive} disabled={loading||orderOutcomeUncertain} online={isOnline}>
               <button
                 type="button"
                 role="switch"
@@ -1659,21 +1636,17 @@ function CheckoutScoped() {
                 <span className={styles.r39NotificationIndicator} aria-hidden="true">{receiveWhatsappUpdates&&<Check size={13} strokeWidth={3}/>}</span>
               </button>
               </CheckoutNoticeChannels>
-              <div className={styles.r35NoticeSummary} role="status" aria-live="polite" data-testid="checkout-summary">
-                <div><span>Total do pedido</span><b>{money(total)}</b></div>
-                <div><span>Pagamento</span><b>{CHECKOUT_PAYMENT_LABELS[method]}</b></div>
-                <div><span>Avisos selecionados</span><b>{selectedNoticeLabels.length ? selectedNoticeLabels.join(", ") : "Nenhum"}</b></div>
-              </div>
-              <div className={styles.r35NotificationActions}>
-                <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(receiveWhatsappUpdates)} disabled={loading || !isOnline} aria-busy={loading}>
-                  {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <><span>Confirmar pedido</span><b>{money(total)}</b></>}
-                </DflButton>
-                <p className={styles.r35NoticeConsent}>{selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."}</p>
-              </div>
-              <p className={styles.r35NotificationFootnote}>Você também pode acompanhar em Meus pedidos.</p>
+                </div>
+              </DflRow>
             </section>
+            
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
-            <div className={styles.r35NotificationBack}><DflButton variant="secondary" surface="light" className={styles.secondary} type="button" onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</DflButton></div>
+            <div className={styles.r35NotificationBack}><DflLinkButton onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</DflLinkButton></div>
+            <DflFooterBar note={selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."} summary={<><span>Total do pedido · {CHECKOUT_PAYMENT_LABELS[method]}</span><b>{money(total)}</b></>}>
+              <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => void finishOrder(receiveWhatsappUpdates)} disabled={loading || !isOnline} aria-busy={loading}>
+                {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <span>Confirmar pedido</span>}
+              </DflButton>
+            </DflFooterBar>
           </div>
         ))}
       </div>
