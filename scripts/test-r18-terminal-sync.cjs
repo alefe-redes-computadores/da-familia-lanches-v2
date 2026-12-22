@@ -16,6 +16,9 @@ const db={collection:coll,doc:ref,runTransaction:async fn=>{
 }};
 const mockRequire=name=>{
  if(name==='server-only')return {};
+ // Módulos reais e puros (recibo canônico, idempotência, revisão de posição), sem dublê.
+ const real={'./receiptIntegrity':'server/receiptIntegrity','../idempotency':'idempotency','../trackingPositionRevision':'trackingPositionRevision'}[name];
+ if(real){const m={exports:{}};new Function('require','module','exports',ts.transpileModule(fs.readFileSync('src/lib/integration/'+real+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mockRequire,m,m.exports);return m.exports;}
  if(name==='firebase-admin/firestore')return {Timestamp:{fromMillis:n=>({ms:n})}};
  if(name==='./admin')return {adminDb:db};
  if(name==='../contracts')return {buildOutboxRecord:x=>x};

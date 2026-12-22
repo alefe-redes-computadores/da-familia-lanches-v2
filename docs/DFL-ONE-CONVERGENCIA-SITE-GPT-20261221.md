@@ -246,3 +246,26 @@ Mapa de manifestações (estado real): busca sem resultado (já oferece "Pergunt
 **Limitações metodológicas do executor anterior (não reproduzir):** (a) critério de "maduro" era "sem overflow + testes verdes" — insuficiente; comparar cada tela com a referência e medir geometria; (b) preservou telas "razoáveis" e reportou "não refiz/só tipografia" mesmo autorizado; (c) tratou aprovação anterior (Admin escuro, chat escuro) como congelamento; (d) criou primitivas e as aplicou só a parte das telas; (e) relatórios longos competindo com trabalho estrutural; (f) não renderizou os fluxos internos do Admin antes de decidir. Estes pontos descrevem falhas de método, não critérios de qualidade a herdar.
 
 **Retomada (comandos):** `git fetch origin claude/dazzling-brown-nhjuyu && git checkout claude/dazzling-brown-nhjuyu`; `npx tsc --noEmit`; testes: `node scripts/<teste>.cjs` (lista em `.github/workflows/site-sales-protection.yml` e `r85-site-hermetic-lab.yml`; browser: `RUNNER_TEMP=<dir> NODE_PATH=$(npm root -g):$PWD/node_modules`). Laboratório: emulador `(cd tools/admin-local && firebase emulators:start --only auth,firestore --project da-familia-lanches)`; seeds `tools/operational-lab/seed-scenario.cjs aberta-regular` e catálogo; build `NEXT_PUBLIC_DFL_EMULATOR=1 npx next build`; servir com `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GOOGLE_CLOUD_PROJECT=da-familia-lanches [DFL_SITE_TRACKING_ENABLED=1] npx next start -p 3111` (matar `next-server` antigo antes); jornada `node tools/operational-lab/jornada.cjs <cenário> --modo=entrega --rastreio`; Admin `node tools/admin-local/seed.cjs && node tools/admin-local/admin-shot.cjs out.png`. CI por SHA: `gh api repos/alefe-redes-computadores/da-familia-lanches-v2/commits/<sha>/check-runs?per_page=100`. Antes de commitar: restaurar PNGs de evidência (`git checkout -- live-health-evidence platform-browser-evidence`), `git diff --cached --check`, `git add docs scripts src tools AGENTS.md .github`.
+
+## Convergência dos contratos críticos (22/12/2026, adendo "Controlled GPT Convergence")
+
+Trazidos da `engineering/one-absolute-intelligence-gold` por `cherry-pick -x` (sem merge integral): `7533ab4`, `f92a387`, `9b385d7`, `24b30f7`, `d77f8aa`, `2f4388a`, `2fc37a2`, `80d6957`, `6e30f49`, `8c31ac7`, `d197563`, `a14a28a`, `87236a6`, `58596ce`, `6afb4e9`.
+
+| Capacidade | Estado | Prova local |
+|---|---|---|
+| Revisão comercial de itens (painel → rota → fila) com reserva assinada no Entregas | incorporada | `test-one-admin-order-revision`; testemunha cruzada com a rota real da PR #33 do Entregas (banco dublê) |
+| Recibo de evento ligado ao conteúdo; aceite da cozinha por revisão | incorporada | `test-one-order-roundtrip` |
+| Relay exige recibo explícito do Entregas e renova a posse da fila | incorporada | `test-one-relay-recovery`; o Entregas de produção já devolve `ok/accepted/already_processed` + `x-dfl-event-id` (leitura de código) |
+| Composição do combo gravada no pedido e usada no papel | incorporada | `test-one-receipt-composition` |
+| Posição do rastreio por revisão autoritativa | incorporada | `test-one-tracking-browser` (navegador, 320 a 1280 px) |
+
+Resoluções próprias desta linha (não voltar atrás): o cupom continua com a autoridade única (`couponTransaction`), que agora também informa as condições simples (`terms`) para a revisão; cupom com regra avançada fica sem condições e a revisão pede conferência. As telas do Bão e do acompanhamento mantêm o desenho atual, recebendo só os dados novos.
+
+**Não trazido, com motivo:**
+- `04256a6` (catálogo publicado como única fonte): remove o catálogo de reserva embutido no Site. Sem conferir que o catálogo publicado em produção está completo, um produto ausente sumiria da vitrine e o pedido seria recusado. Depende dessa conferência (decisão/dado do dono).
+- `adbf5fd` (projeção financeira): Finance permanece só como base proporcional.
+- `abd7138`, `498f87b`, `6d2bd83`, `3dfd669` (telas): superados pelo desenho atual.
+
+**Ordem de publicação:** o Entregas com `/api/integration/commercial-revision-fence` precisa estar publicado antes (ou junto) do Site. Sem ele, "Revisar itens" não altera nada e fica uma proposta pendente até o Entregas responder.
+
+**Ainda não certificado:** Firestore/HTTP reais entre os dois sistemas (`test-one-real-tracking` do Entregas não foi executado) e homologação no aparelho.
