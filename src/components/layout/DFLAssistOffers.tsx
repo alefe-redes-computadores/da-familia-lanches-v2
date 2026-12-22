@@ -320,7 +320,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
           {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
-          {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p><div className={styles.chips}><button type="button" className={styles.chip} onClick={onOpenCart}>Abrir sacola</button></div></div>}
+          {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p></div>}
           {turn.kind === "delivery" && turn.econ && renderDelivery(turn.econ)}
           {turn.kind === "greeting" && <div className={styles.say}><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
