@@ -701,11 +701,9 @@ function AdminPageContent() {
     day: "2-digit",
     month: "long",
   }).format(currentMoment).replace(".", "");
-  // Cabecalho do celular: data curta ("sex, 18/12") para nao cortar o horario.
+  // Cabecalho do celular: so dia e mes ("18/12") para o horario caber inteiro em 360 px.
   const mobileDate = (() => {
-    const parts = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).formatToParts(currentMoment);
-    const pick = (type: string) => parts.find((part) => part.type === type)?.value.replace(".", "") ?? "";
-    return `${pick("weekday")}, ${pick("day")}/${pick("month")}`;
+    return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(currentMoment);
   })();
   const desktopTime = new Intl.DateTimeFormat("pt-BR", {
     hour: "2-digit",
@@ -948,12 +946,7 @@ function AdminPageContent() {
               <ArrowLeft size={16} aria-hidden="true" />
               <span>Gestão</span>
             </button>
-            <div className={styles.r64ManagementCurrent}>
-              <div className={styles.r64ManagementTitle}>
-                <span>Gestão da loja</span>
-                <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
-              </div>
-            </div>
+            <strong className={styles.r64ManagementTitle}>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
           </section>
         )}
 
