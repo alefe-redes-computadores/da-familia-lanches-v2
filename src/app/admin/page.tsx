@@ -869,7 +869,7 @@ function AdminPageContent() {
         >
           <div className={styles.operationHeroMain}>
             <span className={styles.operationEyebrow}>
-              {counts.attention > 0 ? "ATENÇÃO AGORA" : activeOrders > 0 ? "OPERAÇÃO AGORA" : "OPERAÇÃO TRANQUILA"}
+              {counts.attention > 0 ? "Atenção agora" : activeOrders > 0 ? "Operação agora" : "Operação tranquila"}
             </span>
 
             <div className={styles.operationHeroTitle}>
@@ -900,7 +900,7 @@ function AdminPageContent() {
               }}
             >
               <span>
-                {counts.attention > 0 ? "PRIORIDADE" : storeStatus.isOpen ? "FLUXO SOB CONTROLE" : "STATUS DA LOJA"}
+                {counts.attention > 0 ? "Prioridade" : storeStatus.isOpen ? "Fluxo sob controle" : "Status da loja"}
               </span>
               <strong>
                 {counts.attention > 0
@@ -1072,7 +1072,7 @@ function AdminPageContent() {
             </button>
             <div className={styles.r64ManagementCurrent}>
               <div className={styles.r64ManagementTitle}>
-                <span>GESTÃO DA LOJA</span>
+                <span>Gestão da loja</span>
                 <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
               </div>
             </div>
@@ -1097,25 +1097,25 @@ function AdminPageContent() {
             <PreferencesAdmin density={density} onOpenNotifications={() => setNotificationCenterOpen(true)} onDensity={(value) => { setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }} />
           </section>
         ) : tab === "catalogo" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>CATÁLOGO</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Catálogo</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
         ) : tab === "operacao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>FUNCIONAMENTO</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="primary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Funcionamento</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="primary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
         ) : tab === "agendamentos" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>AGENDAMENTOS</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Agendamentos</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
         ) : tab === "frete" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>ENTREGA & FRETE</span><h2>Taxas e benefícios de entrega</h2></div><p>Taxa padrão, bairros e regras de frete grátis em um único lugar.</p></div><AdminSectionBoundary section="Entrega e frete" onBack={() => setTab("cozinha")}><DeliveryRatesAdmin /><FreeDeliveryAdmin /></AdminSectionBoundary></section>
         ) : tab === "cupons" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>CENTRAL DE PROMOÇÕES</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /><PublicPromotionsAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Central de promoções</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /><PublicPromotionsAdmin /></AdminSectionBoundary></section>
         ) : tab === "campanhas" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>MARKETING & IDENTIDADE</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Links personalizados" onBack={() => setTab("cozinha")}><CommercialLinksAdmin /></AdminSectionBoundary></section>
          ) : tab === "midia" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>INFRAESTRUTURA</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Infraestrutura</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "fidelidade" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>FIDELIDADE</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Fidelidade</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin /></AdminSectionBoundary></section>
         ) : tab === "mensageria" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>COMUNICAÇÃO</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "gestao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>SAÚDE DA OPERAÇÃO</span><h2>Saúde da loja</h2></div><p>Alertas da operação, abertura da loja, consumo de leituras e indicadores, sem atualização em tempo real.</p></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Saúde da operação</span><h2>Saúde da loja</h2></div><p>Alertas da operação, abertura da loja, consumo de leituras e indicadores, sem atualização em tempo real.</p></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
             <AdminSectionBoundary
                 section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary
@@ -1124,7 +1124,7 @@ function AdminPageContent() {
                 section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary>
           </AdminSectionBoundary></section>
         ) : tab === "relatorios" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>DESEMPENHO</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Desempenho</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>
             <AdminSectionBoundary
                 section={"Relatórios"} onBack={() => setTab("cozinha")}>{ordersReady?<RelatoriosAdmin pedidos={pedidos} />:<p>Relatórios aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
           </section>
@@ -1253,7 +1253,7 @@ function AdminPageContent() {
                   <button type="button" disabled={Boolean(updatingOrderId)} className={styles.sheetBackdrop} aria-label="Fechar detalhes" onClick={() => setSelectedOrderId(null)} />
                   <aside className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
                     <div className={styles.inspectorHead}>
-                      <div><span>PEDIDO SELECIONADO</span><strong>#{String(selectedOrder.id).slice(-8).toUpperCase()} · Detalhes e ações</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
+                      <div><span>Pedido selecionado</span><strong>#{String(selectedOrder.id).slice(-8).toUpperCase()} · Detalhes e ações</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
                     </div>
                     <OrderCard
