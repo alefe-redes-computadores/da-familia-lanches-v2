@@ -1,5 +1,6 @@
 "use client";
 
+import { shouldReconnectOrders } from "@/lib/adminOrdersReconnect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import {
@@ -79,6 +80,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   const [activeError, setActiveError] = useState<string | null>(null);
   const [retryVersion, setRetryVersion] = useState(0);
   const alarmOwnerRef = useRef<string | null>(null);
+  const listenerDownRef = useRef(false);
   const retryActive = useCallback(() => setRetryVersion(v=>v+1), []);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyHasMore, setHistoryHasMore] = useState(false);
@@ -278,6 +280,29 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   }, []);
 
   useEffect(() => {
+    if (!currentUser) return;
+    let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0;
+    let lastAt = 0;
+    const recover = () => {
+      if (document.visibilityState === "hidden") { hiddenAt = hiddenAt || Date.now(); return; }
+      const now = Date.now();
+      const hiddenMs = hiddenAt ? now - hiddenAt : 0;
+      hiddenAt = 0;
+      if (!shouldReconnectOrders({ failed: listenerDownRef.current, hiddenMs, sinceLastMs: now - lastAt, visible: true, online: navigator.onLine !== false })) return;
+      lastAt = now;
+      retryActive();
+    };
+    document.addEventListener("visibilitychange", recover);
+    window.addEventListener("focus", recover);
+    window.addEventListener("online", recover);
+    return () => {
+      document.removeEventListener("visibilitychange", recover);
+      window.removeEventListener("focus", recover);
+      window.removeEventListener("online", recover);
+    };
+  }, [currentUser, retryActive]);
+
+  useEffect(() => {
     const email = currentUser?.email;
 
     if (!email || !admins.includes(email)) {
@@ -286,10 +311,13 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       return;
     }
 
+    // Mesmo usuário = religação: os pedidos na tela, o histórico e os avisos já dados permanecem.
+    const reconnecting = alarmOwnerRef.current === currentUser.uid;
+    listenerDownRef.current = false;
     setConfirmedUid(null);
     setActiveError(null);
     cancelledRef.current = false;
-    initializedRef.current = false;
+    if (!reconnecting) initializedRef.current = false;
     if(alarmOwnerRef.current!==currentUser.uid){
       alarmOwnerRef.current=currentUser.uid;
       alertedPendingIdsRef.current = new Set();
@@ -297,14 +325,16 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       setPedidos([]);
       silenceAlarm();
     }
-    knownActiveStatusRef.current = new Map();
-    authoritativeOrdersRef.current = new Map();
-    realtimeOrdersRef.current = new Map();
-    historyCursorRef.current = null;
-    historyCatalogRef.current = [];
-    historyVisibleRef.current = 20;
-    setHistoryHasMore(false);
-    setLoading(true);
+    if (!reconnecting) {
+      knownActiveStatusRef.current = new Map();
+      authoritativeOrdersRef.current = new Map();
+      realtimeOrdersRef.current = new Map();
+      historyCursorRef.current = null;
+      historyCatalogRef.current = [];
+      historyVisibleRef.current = 20;
+      setHistoryHasMore(false);
+      setLoading(true);
+    }
 
     let subscriptionActive = true;
     let serverSnapshotSeen = false;
@@ -479,6 +509,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       (error) => {
         if(!subscriptionActive)return;
         listenerFailed=true;
+        listenerDownRef.current=true;
         setConfirmedUid(null);
         setActiveError("Não foi possível atualizar a operação.");
         setLoading(false);

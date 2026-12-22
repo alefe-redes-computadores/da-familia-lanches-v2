@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const read=p=>fs.readFileSync(p,'utf8');
 const load=(p,imports={})=>{const m={exports:{}};new Function('require','module','exports',ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(k=>Object.hasOwn(imports,k)?imports[k]:require(k),m,m.exports);return m.exports;};
-const recovery=load('src/lib/catalogSearchRecovery.ts'),engine=load('src/lib/dflAssistRecommendations.ts',{'@/lib/catalogSearchRecovery':recovery});
+const recovery=load('src/lib/catalogSearchRecovery.ts'),engine=load('src/lib/dflAssistRecommendations.ts',{'@/lib/catalogLexicon':load('src/lib/catalogLexicon.ts'),'@/lib/catalogSearchRecovery':recovery});
 const p=(id,name,price,extra={})=>({id,name,price,description:'',category:'lanches',disponivel:true,image:'',...extra});
 const items=[p('b','Bacon',20),p('f','Frango',25),p('both','Frango e queijo',30),p('combo','Combo Família',45,{bundleItems:[{productId:'b',quantity:4}]}),p('paused','Frango e queijo',1,{disponivel:false})];
 assert.equal(engine.extractDFLIntent('combo para quatro até R$ 60').people,4);

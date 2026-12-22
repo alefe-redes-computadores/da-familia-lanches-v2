@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 function load(file,imports={}){const m={exports:{}};new Function('require','module','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(k=>Object.hasOwn(imports,k)?imports[k]:require(k),m,m.exports);return m.exports;}
-const recovery=load('src/lib/catalogSearchRecovery.ts'),engine=load('src/lib/dflAssistRecommendations.ts',{'@/lib/catalogSearchRecovery':recovery});
+const recovery=load('src/lib/catalogSearchRecovery.ts'),engine=load('src/lib/dflAssistRecommendations.ts',{'@/lib/catalogLexicon':load('src/lib/catalogLexicon.ts'),'@/lib/catalogSearchRecovery':recovery});
 const p=(id,name,price,extra={})=>({id,name,price,category:'lanches',description:'',disponivel:true,image:'',...extra});
 const items=[p('uai','Uai',15),p('four','Combo quatro',59.99,{bundleItems:[{productId:'uai',quantity:4}]}),p('two','Combo dois',35,{bundleItems:[{productId:'uai',quantity:2}]}),p('missing','Combo incompleto',5,{bundleItems:[{productId:'ghost',quantity:1}]}),p('bacon','Bacon',12,{disponivel:false})];
 const first='Nunca comprei aqui. O que você recomenda?';

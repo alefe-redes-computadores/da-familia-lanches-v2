@@ -1,5 +1,6 @@
 import type { Product } from "@/data/products";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
+import { correctQuery, SEARCH_ALIASES } from "@/lib/catalogLexicon";
 
 export type AssistRequest = {
   query?: string;
@@ -56,10 +57,10 @@ export function extractDFLIntent(query: string): {
     .replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
     .replace(exclusionPattern, " ");
+  // Plural e apelidos; erro de digitação é corrigido contra o cardápio em correctQuery.
   const aliases: Record<string, string> = {
-    franguinho: "frango", frangos: "frango", frnago: "frango", hamburgueres: "hamburguer",
-    hambuguer: "hamburguer", burgers: "burger", bacons: "bacon", queijos: "queijo",
-    refrigente: "refrigerante", refri: "refrigerante",
+    ...SEARCH_ALIASES, frangos: "frango", frnago: "frango", hambuguer: "hamburguer", burgers: "burger", burger: "burger",
+    bacons: "bacon", queijos: "queijo", refrigente: "refrigerante",
   };
   const terms = [...new Set(tokenize(words).map(token => aliases[token] ?? token))];
   return { terms, people, budget, comboOnly, hasExclusion, excludedTerms };
@@ -121,7 +122,7 @@ export function prepareDFLRecommendationCatalog(products:readonly Product[]):Rec
  * Nunca cria pedido, altera carrinho, calcula frete nem promete porcoes exatas.
  */
 export function recommendDFLProducts(products: readonly Product[], request: AssistRequest, limit = 5, prepared?:RecommendationCatalog): AssistRecommendation[] {
-  const query = String(request.query ?? "").slice(0, 180);
+  const query = correctQuery(String(request.query ?? "").slice(0, 180), products).query;
   const intent = extractDFLIntent(query);
   const words = intent.terms;
   // A frase tem prioridade real; filtros manuais sao usados somente se a frase nao limitar o valor.
@@ -172,6 +173,6 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
       results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: facts.portions,suggestedQuantity,estimatedProductTotal});
     }
   }
-  return results.sort((a,b) => (request.sort==="cheapest"?a.estimatedProductTotal-b.estimatedProductTotal:request.sort==="expensive"?b.estimatedProductTotal-a.estimatedProductTotal:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(8, Math.floor(limit))));
+  return results.sort((a,b) => (request.sort==="cheapest"?a.estimatedProductTotal-b.estimatedProductTotal:request.sort==="expensive"?b.estimatedProductTotal-a.estimatedProductTotal:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(60, Math.floor(limit))));
 }
 // DFL-R33-INTENT-PRIORITY

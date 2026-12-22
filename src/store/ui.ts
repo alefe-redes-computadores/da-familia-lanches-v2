@@ -40,7 +40,7 @@ interface UIStore {
   closeAssist: () => void;
   activeModal: ModalType;
   modalData: unknown;
-  openModal: (type: ModalType, data?: unknown) => void;
+  openModal: (type: ModalType, data?: unknown, intent?: ProductIntent) => void;
   /** Produto aberto a partir do Bão: ao fechar, o cliente volta para a conversa, e o pedido dele (ex.: "sem cebola") já vem no item. */
   openProductFromAssist: (product: unknown, intent?: ProductIntent) => void;
   productIntent: ProductIntent | null;
@@ -51,7 +51,7 @@ interface UIStore {
 let toastSeq = 0;
 const MAX_TOASTS = 3;
 
-export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number };
+export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number; removed?: string[] };
 
 export const useUIStore = create<UIStore>((set,get) => ({
   cartToasts: [],
@@ -70,7 +70,7 @@ export const useUIStore = create<UIStore>((set,get) => ({
   closeAssist:()=>set({assistOpen:false}),
   activeModal: null,
   modalData: null,
-  openModal: (type, data = null) => set({ activeModal: type, modalData: data, assistOpen:false, isMobileMenuOpen:false, productIntent: null, returnToAssist: false }),
+  openModal: (type, data = null, intent) => set({ activeModal: type, modalData: data, assistOpen:false, isMobileMenuOpen:false, productIntent: intent ?? null, returnToAssist: false }),
   productIntent: null,
   returnToAssist: false,
   openProductFromAssist: (product, intent) => set({ activeModal: "product-details", modalData: product, assistOpen:false, isMobileMenuOpen:false, productIntent: intent ?? null, returnToAssist: true }),

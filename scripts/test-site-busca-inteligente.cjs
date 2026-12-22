@@ -1,7 +1,7 @@
 'use strict';
-const fs=require('fs'),assert=require('assert'),ts=require('typescript');
-const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/catalogSearch.ts','utf8'),{compilerOptions:{module:1,target:9}}).outputText)(m,m.exports,()=>({}));
-const {rankCatalogProducts,canonicalSearchQuery,searchIntent}=m.exports;
+const fs=require('fs'),assert=require('assert');
+const {loadTs}=require('./lib/ts-module-loader.cjs');
+const {rankCatalogProducts,canonicalSearchQuery,searchIntent}=loadTs('src/lib/catalogSearch.ts');
 const P=(name,x={})=>({id:name,name,price:10,category:'x',description:'',detailsItems:[],...x});
 const ps=[P('Uai Burger',{description:'hamburguer artesanal',detailsItems:['pão','hambúrguer','queijo','cebola']}),P('Coca-Cola 2L',{category:'refrigerante'}),P('Batata Frita'),P('Suco de Laranja')];
 const top=q=>rankCatalogProducts(ps,q).map(p=>p.name);
@@ -12,6 +12,7 @@ assert.deepEqual(top('queijos'),['Uai Burger']);
 assert.deepEqual(top('hamburguer sem cebola'),['Uai Burger'],'"sem X" é personalização: não procura X');
 assert.deepEqual(searchIntent('lanche sem cebola').without,['cebola']);
 assert.equal(canonicalSearchQuery('Hambúrgueres'),'hamburguer');
+assert.deepEqual(top('hamburgur'),['Uai Burger'],'erro de digitação recuperado');
 assert.deepEqual(top('coca'),['Coca-Cola 2L'],'busca direta preservada');
 assert.deepEqual(top('xyzabc'),[],'sem resultado inventado');
 assert.equal(rankCatalogProducts(ps,'').length,4,'busca vazia lista tudo');

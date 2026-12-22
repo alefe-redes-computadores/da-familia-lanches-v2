@@ -38,7 +38,8 @@ import { CATALOG_SEARCH_EVENT, rankCatalogProducts } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
-import { pricePerSandwich, searchByIntent } from "@/lib/baoAdvisor";
+import { pricePerLitre, pricePerSandwich, recoverIntentSearch, searchByIntent } from "@/lib/baoAdvisor";
+import { draftedProductIds } from "@/lib/productDraft";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
 import { clearSavedProductIds, readSavedProductIds } from "@/lib/savedProductIds";
 
@@ -185,13 +186,16 @@ export default function Home() {
 
   // R30: categorias visiveis indexadas uma unica vez por atualizacao.
   const visibleCategoryIds = useMemo(() => new Set(categories.map((category) => category.id)), [categories]);
-  const relationQuery=isCatalogRelationQuery(deferredSearch);
-  const liveRelationQuery=isCatalogRelationQuery(search);
+  // Frase com pessoas, orçamento ou preço vai para o motor do Bão, mesmo que tenha "sem X".
+  const phraseSearch = useMemo(() => !deferredSearch.trim() ? null : searchByIntent(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch), [deferredSearch, products, visibleCategoryIds]);
+  const relationQuery=!phraseSearch&&isCatalogRelationQuery(deferredSearch);
+  const liveRelationQuery=isCatalogRelationQuery(search)&&!searchByIntent(products, search);
   if((relationQuery||liveRelationQuery)&&!needsRelations)setNeedsRelations(true);
   const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
   const liveRelationHits=useMemo(()=>liveRelationQuery?new Map(searchCatalogRelations(relationIndex??[],search).map(h=>[h.id,h])):new Map(),[relationIndex,liveRelationQuery,search]);
   // Pedido em frase ("barato pra 4 pessoas") usa o motor do Bão na própria busca; nome do cardápio continua direto.
-  const intentSearch = useMemo(() => relationQuery || !deferredSearch.trim() ? null : searchByIntent(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch), [relationQuery, deferredSearch, products, visibleCategoryIds]);
+  const intentSearch = phraseSearch;
+  const drafted = useMemo(() => activeModal ? new Set<string>() : draftedProductIds(currentUser?.uid ?? "anon"), [activeModal, currentUser]);
   const intentNotes = useMemo(() => new Map((intentSearch?.results ?? []).filter(r => r.suggestedQuantity > 1).map(r => [r.product.id, `${r.suggestedQuantity} unidades: ${money(r.estimatedProductTotal)}`])), [intentSearch]);
   const filtered = useMemo(() => {
     const term = normalize(deferredSearch);
@@ -245,6 +249,8 @@ export default function Home() {
     const available = products.filter(candidate => candidate.disponivel !== false && visibleCategoryIds.has(candidate.category));
     return suggestCatalogQueries(available, deferredSearch, 4);
   }, [catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch, search,relationQuery]);
+
+  const intentRecovery = useMemo(() => intentSearch && !catalogLoading && !filtered.length ? recoverIntentSearch(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch) : null, [intentSearch, catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch]);
 
   useEffect(() => {
     const onSearch = (event: Event) => {
@@ -506,7 +512,7 @@ export default function Home() {
             <div className={styles.recentRail}>
               {savedProducts.map((product) => <button type="button" key={product.id} onClick={() => openProduct(product)} aria-label={`Abrir favorito ${product.name}`}>
                 <span className={styles.recentImage}><CatalogThumb product={product} alt="" sizes="68px" quality={68}/></span>
-                <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b></span>
+                <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b>{drafted.has(product.id) && <small>Continuar do seu jeito</small>}</span>
                 <span className={styles.recentArrow} aria-hidden="true">›</span>
               </button>)}
             </div>
@@ -514,12 +520,12 @@ export default function Home() {
         )}
         {activeCategory === "todos" && !search.trim() && recentlyViewed.length > 0 && (
           <section className={styles.recentSection} aria-label="Produtos vistos nesta visita">
-            <div className={styles.recentHeading}><div><span>Continue explorando</span><h2>Vistos por você</h2></div><small>Só nesta visita</small></div>
+            <div className={styles.recentHeading}><div><h2>Vistos por você</h2></div><small>Só nesta visita</small></div>
             <div className={styles.recentRail}>
               {recentlyViewed.map((product) => (
                 <button key={product.id} type="button" onClick={() => openProduct(product)} aria-label={"Voltar para " + product.name}>
                   <span className={styles.recentImage}><CatalogThumb product={product} alt="" sizes="68px" quality={68}/></span>
-                  <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b></span>
+                  <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b>{drafted.has(product.id) && <small>Continuar do seu jeito</small>}</span>
                   <span className={styles.recentArrow} aria-hidden="true">›</span>
                 </button>
               ))}
@@ -565,6 +571,7 @@ export default function Home() {
                             {hasDiscount && <span className={styles.oldPrice} data-dfl-theme-muted="true">{money(product.oldPrice!)}</span>}
                             <strong data-dfl-theme-text="true">{money(product.price)}</strong>
                             {hasDiscount&&available&&<small className={styles.catalogSavings}>Economize {money(product.oldPrice!-product.price)}</small>}
+                            {pricePerLitre(product)&&<small className={styles.perLitre}>{pricePerLitre(product)}</small>}
                           </div>
                           {available?<a href={productHref(product)} className={styles.addButton} data-dfl-campaign-add="true" data-dfl-theme-primary="true" onClick={event=>{if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){event.preventDefault();openProduct(product);}}} aria-label={`Ver opções de ${product.name}`}>+</a>:<span className={styles.addButton} aria-hidden="true" data-unavailable="true">—</span>}
                         </div>
@@ -579,17 +586,18 @@ export default function Home() {
 
         {!catalogLoading && filtered.length === 0 && (
           <div className={styles.empty}>
-            <strong>{search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
-            <span>{relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
+            <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Produtos parecidos no cardápio. Toque para procurar:</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>
             </div>}
-            {Boolean(search.trim()) && !relationQuery && <div className={styles.emptyRecovery}>
+            {intentRecovery && <button type="button" className={styles.recoveryMain} onClick={() => { setSearch(intentRecovery.query); setActiveCategory("todos"); }}>{intentRecovery.label}</button>}
+            {Boolean(search.trim()) && !relationQuery && !intentRecovery && <div className={styles.emptyRecovery}>
               <button type="button" onClick={() => { setSearch("combo"); setActiveCategory("todos"); }}>Buscar combos</button>
               <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Buscar com o Bão</button>
             </div>}
-            <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
+            <button type="button" className={intentRecovery ? styles.recoveryQuiet : undefined} onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
           </div>
         )}
       </div>

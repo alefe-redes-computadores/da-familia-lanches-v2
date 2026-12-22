@@ -540,3 +540,8 @@
 /* A arte comercial aparece inteira: nada de preço ou marca cortados. */
 .r104OfferCardPreview .r104OfferImage{background:#17140f}
 .r104OfferCardPreview .r104OfferImage img{object-fit:contain;object-position:center center}
+
+.perLitre{display:block;font-size:12px;line-height:1.35;color:var(--dfl-muted-on-light,#5f5a52)}
+.recentInfo small{display:block;font-size:12px;font-weight:800;color:var(--dfl-gold-on-light,#7a5800)}
+.empty button.recoveryMain{background:var(--dfl-yellow,#ffc928);color:#191611;border:0}
+.empty button.recoveryQuiet{background:transparent;color:inherit;border:1px solid rgba(25,22,17,.18)}
