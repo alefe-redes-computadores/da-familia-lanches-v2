@@ -303,6 +303,8 @@ jobs:
         run: node scripts/test-admin-relatorio-variacao.cjs
       - name: Site — agendamento por dia e subtotal separado do total
         run: node scripts/test-site-agendamento-por-dia.cjs
+      - name: Admin — adicional parecido com preço diferente é apontado
+        run: node scripts/test-admin-adicional-preco-parecido.cjs
       - name: Admin — fechamento do turno confere só o que já existe
         run: node scripts/test-admin-fechamento-turno.cjs
       - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)
