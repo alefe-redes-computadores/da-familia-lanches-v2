@@ -37,12 +37,17 @@ ok(catalogCss.includes("min-height: 48px"), "Catálogo: controles não foram con
 ok(!catalogCss.includes("!important"), "Catálogo: dívida !important reapareceu após V47");
 for (const [name, css] of [
   ["Fretes", ratesCss], ["Frete grátis", freeCss], ["Cupons", couponsCss],
-  ["Fidelidade", rewardsCss], ["Agendamentos", schedulingCss], ["Promoções", promosCss],
+  ["Agendamentos", schedulingCss], ["Promoções", promosCss],
 ]) {
   ok(css.includes("DFL ADMIN V36 — MODULE EXPERIENCE AUTHORITY"), `${name}: autoridade V36 ausente`);
   ok(css.includes("font-size: 12px !important"), `${name}: microtipografia não foi elevada`);
   ok(css.includes("min-height: 48px !important"), `${name}: controles não foram consolidados`);
 }
+
+// Fidelidade tem folha única: as mesmas garantias (letra e toque), sem camadas com !important.
+ok(!rewardsCss.includes("!important"), "Fidelidade: camadas com !important voltaram");
+ok([...rewardsCss.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].every(m => Number(m[1]) >= 12), "Fidelidade: texto abaixo de 12px");
+ok(/\.card input\{height:48px/.test(rewardsCss) && /\.save\{[^}]*min-height:48px/.test(rewardsCss) && /\.statusCard button\{[^}]*min-height:44px/.test(rewardsCss), "Fidelidade: controles menores que o alvo de toque");
 
 ok(couponsCss.includes(".headerActions"), "Cupons: cabeçalho compacto ausente");
 ok(catalogCss.includes("V36 — catálogo"), "Catálogo: polimento mobile ausente");

@@ -122,7 +122,7 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
     <div className={styles.wrap}>
       {loadedFingerprint===null&&<div className={styles.notice} role="status"><strong>{loading?"Consultando campanha":"Configuração a confirmar"}</strong><p>É necessário confirmar a configuração atual antes de salvar.</p>{!loading&&<button className={styles.save} type="button" onClick={()=>{setFeedback("");setReloadKey(k=>k+1);}}><RefreshCw size={15}/>Consultar novamente</button>}</div>}
       <section className={styles.statusCard} data-active={active}>
-        <div><span>SITUAÇÃO</span><strong><i aria-hidden="true"/>{active ? "Fidelidade ativa" : "Fidelidade pausada"}</strong><p>Somente pedidos marcados como Finalizado contam para o próximo marco.</p></div>
+        <div><strong><i aria-hidden="true"/>{active ? "Fidelidade ativa" : "Fidelidade pausada"}</strong><p>Somente pedidos marcados como Finalizado contam para o próximo marco. A mudança vale ao salvar.</p></div>
         <button type="button" disabled={loading||saving||loadedFingerprint===null} onClick={() => { haptic("step"); setActive((value) => !value); }}>
           {active ? <><Pause size={15}/>Pausar</> : <><Play size={15}/>Ativar</>}
         </button>

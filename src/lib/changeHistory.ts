@@ -39,3 +39,27 @@ export function changedFields(before: Record<string, unknown> | null, after: Rec
   const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
   return [...keys].filter((key) => key !== "schemaVersion" && canonical(before?.[key]) !== canonical(after?.[key])).map((key) => LABELS[key] ?? "outros ajustes");
 }
+
+export type ChangeDetail = { label: string; from: string | null; to: string | null };
+const MODES: Record<string, string> = { auto: "automático", force_open: "aberta", force_closed: "fechada", platforms_pickup_only: "plataformas e retirada", test_open: "teste" };
+function readable(key: string, value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return "vazio";
+  if (key === "active") return value ? "ligada" : "pausada";
+  if (key === "discountType") return value === "percent" ? "porcentagem" : "valor em R$";
+  if (key === "mode") return MODES[String(value)] ?? "outro";
+  if (key === "expiresDays") return `${value} dias`;
+  if (typeof value === "boolean") return value ? "sim" : "não";
+  if (typeof value === "number") return value.toLocaleString("pt-BR");
+  if (typeof value === "string") return value.length > 40 ? `${value.slice(0, 39)}…` : value;
+  return null; // listas e grupos: só o nome do que mudou
+}
+/** Antes e depois em linguagem de gente; sem registro anterior não há comparação. */
+export function describeChanges(before: Record<string, unknown> | null, after: Record<string, unknown> | null): ChangeDetail[] {
+  if (!before) return [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after ?? {})]);
+  return [...keys].filter((key) => key !== "schemaVersion" && canonical(before[key]) !== canonical(after?.[key])).map((key) => {
+    const simple = key !== "testAllowedEmails";
+    const from = simple ? readable(key, before[key]) : null, to = simple ? readable(key, after?.[key]) : null;
+    return { label: LABELS[key] ?? "outros ajustes", from: from === null || to === null ? null : from, to: from === null || to === null ? null : to };
+  });
+}

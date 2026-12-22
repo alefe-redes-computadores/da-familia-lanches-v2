@@ -4,7 +4,7 @@ import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
 import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { isAdminEmail } from "@/lib/adminAuthorization";
-import { canonical, changedFields, historySnapshot, HISTORY_COLLECTION, HISTORY_TARGETS, isHistoryTarget, isRestorable, type HistoryTarget } from "@/lib/changeHistory";
+import { canonical, changedFields, describeChanges, historySnapshot, HISTORY_COLLECTION, HISTORY_TARGETS, isHistoryTarget, isRestorable, type HistoryTarget } from "@/lib/changeHistory";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     entries: list.docs.map((doc) => {
       const data = doc.data();
       return {
-        id: doc.id, at: data.at?.toMillis?.() ?? 0, by: String(data.by ?? ""), fields: changedFields(data.before ?? null, data.after ?? null),
+        id: doc.id, at: data.at?.toMillis?.() ?? 0, by: String(data.by ?? ""), fields: changedFields(data.before ?? null, data.after ?? null), changes: describeChanges(data.before ?? null, data.after ?? null),
         undone: Boolean(data.revertedAt), reversible: !data.revertedAt && Boolean(data.before) && canonical(data.after) === now,
       };
     }),

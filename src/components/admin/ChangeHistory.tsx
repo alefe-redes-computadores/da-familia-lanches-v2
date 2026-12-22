@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { HISTORY_EVENT, historyRequest } from "@/lib/changeHistoryClient";
-import type { HistoryTarget } from "@/lib/changeHistory";
+import type { ChangeDetail, HistoryTarget } from "@/lib/changeHistory";
 import styles from "./AdminInsights.module.css";
 
-type Entry = { id: string; at: number; by: string; fields: string[]; undone: boolean; reversible: boolean };
+type Entry = { id: string; at: number; by: string; fields: string[]; changes?: ChangeDetail[]; undone: boolean; reversible: boolean };
 const when = (at: number) => (at ? new Date(at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "agora");
 
 export function ChangeHistory({ target, onReverted }: { target: HistoryTarget; onReverted: () => void }) {
@@ -41,7 +41,12 @@ export function ChangeHistory({ target, onReverted }: { target: HistoryTarget; o
         <ul className={styles.history}>
           {entries.map((entry) => (
             <li key={entry.id}>
-              <div><b>{entry.fields.join(", ") || "sem mudança visível"}</b><small>{when(entry.at)} · {entry.by.split("@")[0]}{entry.undone ? " · desfeita" : ""}</small></div>
+              <div>
+                <small>{when(entry.at)} · {entry.by.split("@")[0]}{entry.undone ? " · desfeita" : ""}</small>
+                {entry.changes?.length ? entry.changes.map((change) => (
+                  <p key={change.label}><b>{change.label}</b>{change.from !== null && <span><s>{change.from}</s> → {change.to}</span>}</p>
+                )) : <p><b>Primeira configuração registrada</b></p>}
+              </div>
               {entry.reversible && <button type="button" disabled={busy} onClick={() => void undo(entry)}>Desfazer</button>}
             </li>
           ))}
