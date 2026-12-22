@@ -146,7 +146,7 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
 
         {pedidos && <LoyaltySimulationPanel orders={pedidos} saved={savedRule} draft={{ everyOrders, discountType, discountValue, minOrder, expiresDays }} />}
 
-        <ChangeHistory target="loyalty" onReverted={()=>{setFeedback("");setReloadKey(k=>k+1);}} />
+        <ChangeHistory target="loyalty" onReverted={()=>{setFeedback("Mudança desfeita. A campanha voltou ao que era antes.");setReloadKey(k=>k+1);}} />
 
         <details data-dfl-fold="" className={styles.rule}><summary><div><span>como funciona</span><strong>Regra operacional</strong></div></summary><p>A recompensa é criada quando você finaliza o pedido que completa uma meta. Cada meta gera uma só recompensa, sem duplicar.</p></details>
 

@@ -119,7 +119,7 @@ export function OfficialChannelsAdmin() {
         </div>
       </ModalBase>}
       {campaignOpen && <WelcomeCampaignEditor initial={welcome} saving={saving} onClose={() => setCampaignOpen(false)} onSave={(next) => void saveWelcome(next)} />}
-      <ChangeHistory target="channels" onReverted={() => { invalidateOfficialChannelsCache(); setReloadKey((key) => key + 1); }} />
+      <ChangeHistory target="channels" onReverted={() => { invalidateOfficialChannelsCache(); setMessage("Mudança desfeita."); setReloadKey((key) => key + 1); }} />
     </section>
   );
 }
