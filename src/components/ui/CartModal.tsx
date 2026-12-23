@@ -12,7 +12,8 @@ import { getCheckoutStoreAccess } from "@/lib/shopStatus";
 import { ModalBase } from "./ModalBase";
 import { CartToast } from "./CartToast";
 import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
-import { useCartStore } from "@/store/cart.store";
+import { cartSaveFailed, useCartStore } from "@/store/cart.store";
+import { BaoNote } from "@/components/ui/BaoNote";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -223,6 +224,7 @@ export function CartModal() {
         {items.length === 0 ? (
           <div className={styles.empty}><ShoppingCart size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Seu carrinho está vazio</strong><p>Escolha seus favoritos e volte aqui para finalizar. Se tiver cupom, ele entra na confirmação do pedido.</p>{seen.length > 0 && <div className={styles.seen}><span>Você viu há pouco</span>{seen.map((product) => <button type="button" key={product.id} onClick={() => openModal("product-details", product)}><b>{product.name}</b><i>{money(product.price)}</i></button>)}</div>}<DflButton variant="primary" surface="light" onClick={closeModal}>Explorar cardápio</DflButton></div>
         ) : <>
+          {cartSaveFailed() && <BaoNote tone="light">Este aparelho não está deixando guardar a sacola. Finalize sem fechar a página.</BaoNote>}
           <div className={styles.items}>{items.map((item) => <article className={styles.item} key={item.cartId}>
             <div className={styles.itemMedia}>{item.image ? <CatalogThumb product={item} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
             <div className={styles.itemInfo}><strong>{item.name}</strong>{item.upsellSourceId && <span className={styles.offerBadge}>Preço especial do combo</span>}{item.selectedAddons?.length > 0 && <small>+ {describeAddonUnits(item.selectedAddons)}</small>}{Boolean(item.bundleItems?.length) && (() => { const owner = catalogIndex.get(item.id); const parts = owner ? displayComposition(owner, products) : []; return <>{parts.length > 0 && <small className={styles.comboInside}><b>Inclui</b>{parts.map((part) => <span key={part.key}>{part.quantity}× {part.product?.name || part.label}</span>)}</small>}{(item.selectedAddons?.length > 0 || item.quantity > 1) && <small className={styles.r235ComboScope}>{item.selectedAddons?.length ? "Extras por porção. " : ""}{item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}</>; })()}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}{editableProduct(item) && <button type="button" className={styles.editItem} aria-label={`Alterar ${item.name}`} onClick={() => handleEditItem(item)}>Alterar</button>}<b>{money(item.price * item.quantity)}</b>{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { Product } from "@/data/products";
 import { Addon } from "@/data/addons";
 
@@ -10,6 +10,23 @@ export interface CartItem extends Product {
   selectedAddons: Addon[];
   observation: string;
   upsellSourceId?: string;
+}
+
+// Aparelho sem espaço ou com armazenamento bloqueado: a sacola segue valendo na página aberta, sem quebrar o clique.
+let saveFailed = false;
+export const cartSaveFailed = () => saveFailed;
+const deviceStorage: StateStorage = {
+  getItem: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
+  setItem: (key, value) => { try { localStorage.setItem(key, value); saveFailed = false; } catch { saveFailed = true; } },
+  removeItem: (key) => { try { localStorage.removeItem(key); } catch { saveFailed = true; } },
+};
+
+/** O que volta do aparelho não é confiável: só entra item inteiro; o resto é descartado, sem inventar preço nem quantidade. */
+export function readStoredCartItems(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is CartItem => Boolean(item) && typeof item.id === "string" && typeof item.cartId === "string"
+    && typeof item.name === "string" && Number.isFinite(item.price) && item.price >= 0 && Number.isFinite(item.quantity) && item.quantity > 0)
+    .map((item) => ({ ...item, selectedAddons: Array.isArray(item.selectedAddons) ? item.selectedAddons : [], observation: typeof item.observation === "string" ? item.observation : "" }));
 }
 
 interface CartState {
@@ -115,6 +132,8 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: "dfl-cart-storage",
+      storage: createJSONStorage(() => deviceStorage),
+      merge: (stored, current) => ({ ...current, items: readStoredCartItems((stored as { items?: unknown } | undefined)?.items) }),
     }
   )
 );
