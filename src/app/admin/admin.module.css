@@ -1989,3 +1989,10 @@
 @media(max-width:820px){.orderInspector .inspectorHead{margin:0 -12px 10px;padding:12px 12px !important}}
 /* 320 px: rótulos inteiros na navegação e na marca (a data e as ações ficam). */
 @media(max-width:340px){.workspace .operationBar .primaryNav{gap:0!important;grid-template-columns:repeat(5,minmax(max-content,1fr))!important;padding-inline:0!important}.workspace .operationBar .primaryNav button{padding-inline:0!important}.workspace .operationBar .primaryNav button span{letter-spacing:-.04em;overflow:visible!important}.mobileBrand strong{display:none}}
+
+/* Impressão: uma linha de ferramenta ao fim de Loja e horários (a classe existia só no código). */
+.printTools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding:16px 4px 4px;border-top:1px solid #2a2e33}
+.printTools>div{display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1 1 220px}
+.printTools svg{flex:none}
+.printTools h3{margin:0;font-size:15px}
+.printTools p{margin:2px 0 0;font-size:12px;line-height:1.45;color:#aab4be}

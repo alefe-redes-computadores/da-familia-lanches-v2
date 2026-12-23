@@ -138,7 +138,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root.root .advancedToggle{min-height:48px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:700}
 .root.root .listHead{margin-top:4px}
 .root.root .listHead>strong{font-size:18px;color:#f4f5f7}
-.root.root .listHead button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:800}
+.root.root .listHead button{min-height:44px;padding:0 16px;border:1px solid rgba(245,197,66,.55);border-radius:12px;background:transparent;color:#f5c542;font-weight:800}
 .root.root .editHead{margin-top:6px;padding:16px 0 4px;border-top:1px solid rgba(148,163,184,.14)}
 .root.root .editHead h4{font-size:21px;letter-spacing:-.02em}
 .root.root .editHead button{border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:700}
