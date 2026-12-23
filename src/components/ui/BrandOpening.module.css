@@ -1,0 +1,13 @@
+.opening{display:grid;justify-items:center;gap:14px;padding:24px;color:inherit;text-align:center}
+.label{font-size:13px;opacity:.75}
+.mark,.name{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.name{animation-delay:.12s}
+.track{opacity:.22}
+.bar{transform-box:fill-box;transform-origin:center;animation:grow .45s .18s ease-out both,breathe 1.3s .63s ease-in-out infinite}
+/* Espera curta não pisca: a abertura só fica visível se a espera passar de um instante. */
+.opening{animation:appear .2s .12s both}
+@keyframes appear{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes breathe{50%{transform:scaleX(.34)}}
+@media(prefers-reduced-motion:reduce){.mark,.name,.bar{animation:none}}

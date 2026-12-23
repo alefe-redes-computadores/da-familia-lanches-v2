@@ -48,6 +48,7 @@ import styles from "./admin.module.css";
 import { haptic } from "@/lib/haptics";
 import { useHmlTestAdmin } from "@/hooks/useHmlTestAdmin";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
+import { BrandOpening } from "@/components/ui/BrandOpening";
 import { OperationHealthAdmin } from "@/components/admin/OperationHealthAdmin";
 import { PreferencesAdmin } from "@/components/admin/PreferencesAdmin";
 import { ManagementDirectory } from "@/components/admin/ManagementDirectory";
@@ -601,7 +602,7 @@ function AdminPageContent() {
 
   // DFL-R71-AUTH-RESTORE: nao mostrar Google enquanto Firebase restaura a sessao.
   if (authLoading) {
-    return <div className={styles.statePage} role="status" aria-live="polite" aria-busy="true"><AdminLoadingState label="Restaurando sua sessão segura…" /></div>;
+    return <div className={styles.statePage}><BrandOpening label="Restaurando sua sessão segura…" /></div>;
   }
   if (!currentUser) {
     return <AdminAuthGate />;

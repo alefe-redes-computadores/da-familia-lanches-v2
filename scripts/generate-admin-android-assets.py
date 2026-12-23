@@ -15,20 +15,12 @@ if not bbox:
 
 cropped = master.crop(bbox)
 
-def contain_rgba(image, size, ratio=0.78):
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    limit = max(1, int(size * ratio))
-    content = ImageOps.contain(image, (limit, limit), Image.Resampling.LANCZOS)
-    x = (size - content.width) // 2
-    y = (size - content.height) // 2
-    canvas.alpha_composite(content, (x, y))
-    return canvas
+# O master já é a arte R06 em marfim integral, com a marca dentro da área segura do ícone adaptativo.
+def square(size):
+    return master.resize((size, size), Image.Resampling.LANCZOS)
 
 def legacy_icon(size):
-    bg = Image.new("RGBA", (size, size), (9, 9, 11, 255))
-    fg = contain_rgba(cropped, size, 0.74)
-    bg.alpha_composite(fg)
-    return bg.convert("RGB")
+    return square(size).convert("RGB")
 
 densities = {
     "mdpi": 48,
@@ -48,16 +40,15 @@ for density, size in densities.items():
 drawable = RES / "drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
 
-foreground = contain_rgba(cropped, 432, 0.68)
+foreground = square(432)
 foreground.save(drawable / "ic_launcher_foreground.png", optimize=True)
 
-splash = Image.new("RGB", (1152, 1152), (9, 9, 11))
-splash_fg = ImageOps.contain(cropped, (430, 430), Image.Resampling.LANCZOS)
-x = (splash.width - splash_fg.width) // 2
-y = (splash.height - splash_fg.height) // 2
-splash_rgba = splash.convert("RGBA")
-splash_rgba.alpha_composite(splash_fg, (x, y))
-splash_rgba.convert("RGB").save(drawable / "splash.png", optimize=True)
+# Abertura do app: variante clara oficial sobre o fundo escuro do Admin.
+mark = Image.open(ROOT / "brand" / "r06" / "da-familia" / "master-dark-transparente.png").convert("RGBA")
+splash = Image.new("RGBA", (1152, 1152), (9, 9, 11, 255))
+mark = ImageOps.contain(mark.crop(mark.getchannel("A").getbbox()), (560, 420), Image.Resampling.LANCZOS)
+splash.alpha_composite(mark, ((1152 - mark.width) // 2, (1152 - mark.height) // 2))
+splash.convert("RGB").save(drawable / "splash.png", optimize=True)
 
 # Ícone de notificação Android: silhueta branca da marca DFL COMMAND (R06), usada só em notificações
 # administrativas. Ícone de instalação e splash do Admin continuam os do master institucional.

@@ -46,7 +46,7 @@
   height: 54px;
   flex: 0 0 54px;
   border-radius: 15px;
-  background: #14111c url('/admin-icon-192x192.png?v=54') center/cover no-repeat;
+  background: #14111c url('/admin-icon-192x192.png?v=r06') center/cover no-repeat;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 34px rgba(0,0,0,.32);
 }
 
@@ -759,7 +759,7 @@
     height: 39px;
     flex: 0 0 39px;
     border-radius: 11px;
-    background: #15121d url('/admin-icon-192x192.png?v=54') center/cover no-repeat;
+    background: #15121d url('/admin-icon-192x192.png?v=r06') center/cover no-repeat;
     box-shadow: 0 0 0 1px rgba(255,255,255,.08);
   }
 

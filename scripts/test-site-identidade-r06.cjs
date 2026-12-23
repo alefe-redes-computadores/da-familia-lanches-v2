@@ -16,3 +16,13 @@ assert.match(read("scripts/prepare-client-android.py"), /public\/notification-ic
 // Cache: endereços versionados para o aparelho buscar a marca nova.
 assert.doesNotMatch(read("public/manifest.json") + read("src/app/layout.tsx"), /\?v=23/);
 console.log("Identidade R06: marca pública no Site; COMMAND só nas notificações administrativas.");
+
+// Abertura: só onde há espera real, sem temporizador, com movimento reduzido; Admin usa a marca Da Família.
+const opening = read("src/components/ui/BrandOpening.tsx") + read("src/components/ui/BrandOpening.module.css") + read("src/app/loading.tsx");
+assert.doesNotMatch(opening, /setTimeout|setInterval|command/i);
+assert.match(opening, /prefers-reduced-motion/);
+for (const file of ["src/app/admin/page.tsx", "src/components/tracking/TrackingExperience.tsx"]) assert.match(read(file), /<BrandOpening/);
+assert.match(read("src/components/admin/AdminAuthGate.tsx"), /<BrandMark/);
+assert.match(read("scripts/generate-identity-r06.py"), /admin-icon-maskable/);
+assert.match(read("scripts/client_android_splash_premium.py"), /brand\/r06\/da-familia\/master-dark-transparente\.png/);
+console.log("Identidade R06: abertura oficial nas esperas reais; Admin com a marca Da Família.");

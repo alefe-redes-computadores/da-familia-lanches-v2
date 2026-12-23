@@ -156,3 +156,5 @@
     -webkit-tap-highlight-color:transparent;
   }
 }
+.logo{background:#f5f3ed;color:#12151a}
+.logo svg{display:block;width:70%;height:auto;margin:auto}

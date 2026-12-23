@@ -57,6 +57,12 @@ def main():
         favicon(size).save(PUBLIC / f"favicon-{size}x{size}.png", optimize=True)
     favicon(48).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     silhouette("da-familia/notificacao.png", 96).save(PUBLIC / "notification-icon.png", optimize=True)
+    # Admin: mesma marca Da Família (instalação, favicon, atalhos). COMMAND não entra aqui.
+    for size in (192, 512):
+        rounded.resize((size, size), LANCZOS).save(PUBLIC / f"admin-icon-{size}x{size}.png", optimize=True)
+        maskable(size).save(PUBLIC / f"admin-icon-maskable-{size}x{size}.png", optimize=True)
+    load("da-familia/icone-marfim.png").resize((180, 180), LANCZOS).convert("RGB").save(PUBLIC / "admin-apple-touch-icon.png", optimize=True)
+    maskable(1024).save(PUBLIC / "dfl-admin-icon-master.png", optimize=True)
     # DFL COMMAND: exclusivamente notificações administrativas.
     load("command/icone-arredondado.png").resize((192, 192), LANCZOS).save(PUBLIC / "command-notification-192.png", optimize=True)
     silhouette("command/notificacao.png", 96).save(PUBLIC / "admin-notification-badge.png", optimize=True)

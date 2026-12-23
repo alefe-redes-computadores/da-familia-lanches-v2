@@ -145,3 +145,6 @@ Feito: lacunas e contradições de cadastro; itens indisponíveis; recados repet
 
 ## Ensaio integrado das retentativas Site × Entregas (23/12/2026)
 Laboratório local, dois emuladores e os dois servidores reais trocando eventos assinados (Entregas em cc101371), só dados sintéticos: 16/16 — pedido, falha, pedido do cliente, reenvio, chave errada, confirmação com taxa, aceite divergente recusado, aceite, valor intacto, repetição sem efeito, nova saída, conclusão, recusa da loja e recusa definitiva. A decisão da loja e a falha foram gravadas com as funções do Entregas pelo Admin SDK (a tela do app não foi exercitada). Não é homologação em HML.
+
+## Experiência de entrada (23/12/2026)
+`BrandOpening` (mesma linguagem do Entregas, geometria do master) nas esperas reais: sessão do Admin, acompanhamento e troca de tela. O cardápio, que já chega pronto, não ganhou tela de abertura. Admin (favicon, instalação, cabeçalho, login, Android) usa Da Família. Abertura dos apps Android derivada do master. Laboratório local, mediana de 5 (antes → depois): início LCP 552→496 ms; Admin 648→600 ms; acompanhamento 288→260 ms (diferenças dentro da variação; sem piora). Falta homologação física (launcher e abertura no S24 Ultra).

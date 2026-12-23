@@ -71,4 +71,4 @@ Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integr
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.
 
 ## Identidade visual (R06, determinação do dono de 23/12/2026)
-Masters e regras em `brand/r06/`. Público: Da Família Lanches. **DFL COMMAND só nas notificações administrativas** (não renomeia o Admin nem troca ícone, favicon, cabeçalho ou login). Derivar por `scripts/generate-identity-r06.py`; não redesenhar.
+Masters e regras em `brand/r06/`. Público: Da Família Lanches. **DFL COMMAND só nas notificações administrativas** (não renomeia o Admin). Abertura, login, cabeçalho, favicon e instalação do Admin usam a marca Da Família Lanches. Abertura (`BrandOpening`) só onde há espera real: sem temporizador, sem reapresentar na navegação, respeitando movimento reduzido. Derivar por `scripts/generate-identity-r06.py`; não redesenhar.
