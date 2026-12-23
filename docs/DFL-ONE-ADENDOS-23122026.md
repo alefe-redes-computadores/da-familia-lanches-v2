@@ -256,4 +256,4 @@ Desenho do chat: estrutura e ações seguidas no tema claro já aprovado; a imag
 | Canais novos pelo Admin (criar, renomear, pausar, ocultar, remover) com efeito ao vivo | implementado e testado com canal fictício; cliques de canal novo não entram na contagem |
 | Histórico da conversa e qualidade das respostas como indicador | não implementado |
 | Nuvem (institucional e aprendido) | já persistido no banco (`settings/*`); o aparelho só guarda a conversa |
-| Entregas/Ligeiro consumir `channelStates` | contrato enviado ao executor do Entregas; aguardando |
+| Entregas/Ligeiro consumir `channelStates` | o executor do Entregas informa consumo da leitura pública (commit cc388535, PR #33), só testado com resposta simulada; certificação contra a rota publicada pendente |
