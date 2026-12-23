@@ -72,7 +72,6 @@ const CouponsAdmin = dynamic(() => import("@/components/admin/CouponsAdmin").the
 const CommercialLinksAdmin = dynamic(() => import("@/components/admin/CommercialLinksAdmin").then(mod => mod.CommercialLinksAdmin), {loading: AdminPanelLoading});
 const VisualCampaignsAdmin = dynamic(() => import("@/components/admin/VisualCampaignsAdmin").then(mod => mod.VisualCampaignsAdmin), {loading: AdminPanelLoading});
 const MediaCenterAdmin = dynamic(() => import("@/components/admin/MediaCenterAdmin").then(mod => mod.MediaCenterAdmin), {loading: AdminPanelLoading});
-const PublicPromotionsAdmin = dynamic(() => import("@/components/admin/PublicPromotionsAdmin").then((mod) => mod.PublicPromotionsAdmin), { loading: AdminPanelLoading });
 const FirestoreBudgetAdmin = dynamic(() => import("@/components/admin/FirestoreBudgetAdmin").then((mod) => mod.FirestoreBudgetAdmin), { loading: AdminPanelLoading });
 const CustomerExperienceAdmin = dynamic(() => import("@/components/admin/CustomerExperienceAdmin").then((mod) => mod.CustomerExperienceAdmin), { loading: AdminPanelLoading });
 const OfficialChannelsAdmin = dynamic(() => import("@/components/admin/OfficialChannelsAdmin").then((mod) => mod.OfficialChannelsAdmin), { loading: AdminPanelLoading });
@@ -977,7 +976,7 @@ function AdminPageContent() {
         ) : tab === "frete" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Entrega & frete</span><h2>Taxas e benefícios de entrega</h2></div><p>Taxa padrão, bairros e regras de frete grátis em um único lugar.</p></div><AdminSectionBoundary section="Entrega e frete" onBack={() => setTab("cozinha")}><DeliveryRatesAdmin /><FreeDeliveryAdmin /></AdminSectionBoundary></section>
         ) : tab === "cupons" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Central de promoções</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /><PublicPromotionsAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Central de promoções</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /></AdminSectionBoundary></section>
         ) : tab === "campanhas" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Marketing & identidade</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Links personalizados" onBack={() => setTab("cozinha")}><CommercialLinksAdmin /></AdminSectionBoundary></section>
          ) : tab === "midia" ? (

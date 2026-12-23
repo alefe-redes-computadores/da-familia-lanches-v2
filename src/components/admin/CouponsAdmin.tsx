@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
-import { MoreVertical, Pencil, Pause, Play, Plus, RefreshCw, Save, Search, Trash2, X, TicketPercent } from "lucide-react";
+import { ChevronDown, Pencil, Pause, Play, Plus, RefreshCw, Save, Search, Trash2, X, TicketPercent } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { normalizeCoupon, type CouponDiscountType, type StoreCoupon } from "@/lib/coupons";
 import { adminMoneyBRL, adminMoneyText, adminMoneyTyping, adminPercentText, parseAdminMoney } from "@/lib/admin-money";
@@ -12,6 +12,7 @@ import { AdminLoadingState } from "@/components/admin/ui/AdminState";
 import { couponMark, couponRestorePatch, type CouponUndo } from "@/lib/couponUndo";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
+import { PublicPromotionsAdmin } from "@/components/admin/PublicPromotionsAdmin";
 import styles from "./CouponsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
@@ -268,7 +269,7 @@ export function CouponsAdmin() {
       show({
         tone: "success",
         title: editing ? "Cupom atualizado" : "Cupom criado",
-        message: `${code} já está refletido na lista local.`,
+        message: `${code} já aparece na sua lista.`,
         key: "coupon-save",
       });
     } catch (error) {
@@ -557,6 +558,17 @@ export function CouponsAdmin() {
             <strong>Seus cupons</strong>
             <span>{loading ? "Carregando cupons…" : <>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}</>}</span>
           </div>
+          <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={styles.reload}
+            disabled={loading}
+            aria-label="Recarregar cupons"
+            title="Recarregar"
+            onClick={() => void load(true)}
+          >
+            <RefreshCw size={17}/>
+          </button>
           {!editorOpen && !editor.originalCode && <button
             type="button"
             className={styles.createCoupon}
@@ -568,9 +580,10 @@ export function CouponsAdmin() {
           >
             <Plus size={16}/>Criar
           </button>}
+          </div>
         </div>
 
-        <div className={styles.toolsRow}>
+        {coupons.length > 4 && <div className={styles.toolsRow}>
           <label className={styles.searchBox}>
             <Search size={16}/>
             <input
@@ -581,27 +594,17 @@ export function CouponsAdmin() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className={styles.reload}
-            disabled={loading}
-            aria-label="Recarregar cupons"
-            title="Recarregar"
-            onClick={() => void load(true)}
-          >
-            <RefreshCw size={17}/>
-          </button>
-        </div>
+        </div>}
 
-        <div className={styles.statusFilters} role="group" aria-label="Filtrar situação de cupons">
-          {([ ["all","Todos"], ["active","Ativos"], ["scheduled","Agendados"], ["paused","Pausados"], ["expired","Expirados"] ] as const).map(([key,title]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}><span>{title}</span><b>{summary[key]}</b></button>)}
-        </div>
+        {new Set(coupons.map((c) => couponState(c, Date.now()))).size > 1 && <div className={styles.statusFilters} role="group" aria-label="Filtrar situação de cupons">
+          {([ ["all","Todos"], ["active","Ativos"], ["scheduled","Agendados"], ["paused","Pausados"], ["expired","Expirados"] ] as const).filter(([key]) => key === "all" || summary[key] > 0).map(([key,title]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}><span>{title}</span><b>{summary[key]}</b></button>)}
+        </div>}
         {(search || statusFilter !== "all") && <div className={styles.filterInfo} role="status"><span>{filtered.length} de {coupons.length} cupons</span><button type="button" onClick={() => {setSearch("");setStatusFilter("all");}}>Limpar filtros</button></div>}
         {loading
           ? <AdminLoadingState label="Carregando cupons" compact />
           : <div className={styles.list}>
               {filtered.length === 0
-                ? <div className={styles.empty}>Nenhum cupom encontrado.</div>
+                ? <div className={styles.empty}>{coupons.length ? "Nenhum cupom encontrado." : "Nenhum cupom ainda. Toque em Criar para fazer o primeiro."}</div>
                 : filtered.map((coupon) => {
                     const currentState = couponState(coupon, Date.now());
                     const status = currentState === "paused" ? "Pausado" : currentState === "expired" ? "Expirado" : currentState === "scheduled" ? "Agendado" : "Ativo";
@@ -626,26 +629,24 @@ export function CouponsAdmin() {
                           <button
                             type="button"
                             className={styles.menuButton}
-                            aria-label={`Mais opções de ${coupon.code}`}
+                            aria-label={`Ações de ${coupon.code}`}
                             aria-expanded={menuCode === coupon.code}
                             onClick={() => setMenuCode(menuCode === coupon.code ? null : coupon.code)}
                             onKeyDown={(event) => { if (event.key === "Escape") setMenuCode(null); }}
                           >
-                            <MoreVertical size={18}/>
+                            <ChevronDown size={18} aria-hidden="true"/>
                           </button>
                         </div>
 
-                        {menuCode === coupon.code && <div className={styles.actions} role="menu">
+                        {menuCode === coupon.code && <div className={styles.actions} role="group" aria-label={`Ações de ${coupon.code}`}>
                           <button
                             type="button"
-                            role="menuitem"
                             onClick={() => { setMenuCode(null); editCoupon(coupon); }}
                           >
                             <Pencil size={14}/>Editar
                           </button>
                           <button
                             type="button"
-                            role="menuitem"
                             disabled={saving}
                             onClick={() => { setMenuCode(null); void toggle(coupon); }}
                           >
@@ -655,7 +656,6 @@ export function CouponsAdmin() {
                           </button>
                           <button
                             type="button"
-                            role="menuitem"
                             data-admin-action="danger"
                             disabled={saving}
                             onClick={() => { setMenuCode(null); void remove(coupon); }}
@@ -668,6 +668,7 @@ export function CouponsAdmin() {
                   })}
             </div>}
       </section>
+      {!editorOpen && !editor.originalCode && !loading && <PublicPromotionsAdmin coupons={coupons} />}
     </div>
   );
 }

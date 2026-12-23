@@ -24,10 +24,12 @@
 
 .listTitle{display:grid;gap:2px;min-width:0}
 .listTitle span{font-size:12px;color:#aab4be}
-.toolsRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.toolsRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .searchBox{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:0 12px;border:1px solid #2a2e33;border-radius:12px;background:#0b1015;color:#aab4be}
 .wrap .listCard .searchBox.searchBox input[type="search"]{width:100%;min-width:0;border:0;outline:0;background:transparent;box-shadow:none;padding:0;color:#f6f8fa;font:inherit;font-size:16px}
 .searchBox:focus-within{border-color:#f5c542}
+.headerActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.menuButton[aria-expanded="true"] svg{transform:rotate(180deg)}
 .reload{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border:1px solid #2a2e33;border-radius:12px;background:transparent;color:inherit;cursor:pointer}
 .statusFilters{display:flex;flex-wrap:wrap;gap:8px}
 .statusFilters button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #2a2e33;border-radius:999px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
@@ -56,6 +58,7 @@
 .couponDesc{font-size:12px;line-height:1.4;color:#aab4be;overflow-wrap:anywhere}
 .couponValue{font-size:16px;white-space:nowrap}
 .menuButton{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border:0;border-radius:12px;background:transparent;color:inherit;cursor:pointer}
+.coupon:first-child{border-top:0}
 .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #2a2e33;border-radius:12px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
 .actions button[data-admin-action="danger"]{color:#ff9aa2}
@@ -64,3 +67,5 @@
 @media(min-width:960px){.wrap:has(>.editor){grid-template-columns:minmax(320px,.8fr) minmax(0,1.2fr)}}
 @media(max-width:360px){.couponRow{grid-template-columns:minmax(0,1fr) auto 44px}.couponIcon{display:none}}
 @media(max-width:340px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* No celular o formulário é a tarefa da vez; a lista volta ao fechar. */
+@media(max-width:959px){.wrap:has(>.editor)>.listCard{display:none}}

@@ -4,6 +4,41 @@ import { BadgePercent, Save, Sparkles } from "lucide-react";
 import { doc,getDoc,serverTimestamp,setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { normalizeCoupon } from "@/lib/coupons";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
+import { couponSummary, showcaseChoices, type ShowcaseCoupon } from "@/lib/couponShowcase";
 import styles from "./PublicPromotionsAdmin.module.css";
 import { haptic } from "@/lib/haptics";
-export function PublicPromotionsAdmin(){const[codes,setCodes]=useState("");const[published,setPublished]=useState<string[]>([]);const[feedback,setFeedback]=useState("");const[saving,setSaving]=useState(false);useEffect(()=>{void getDoc(doc(db,"settings","publicPromotions")).then((snap)=>{if(!snap.exists())return;const items=Array.isArray(snap.data()?.items)?snap.data().items as Array<{code?:unknown}>:[];const next=items.map((x)=>String(x.code??"").trim().toUpperCase()).filter(Boolean);setPublished(next);setCodes(next.join("\n"));}).catch(()=>setFeedback("Não foi possível carregar a vitrine pública."));},[]);const save=async()=>{const requested=[...new Set(codes.split(/[\n,;]+/).map((v)=>v.trim().toUpperCase()).filter(Boolean))].slice(0,12);setSaving(true);setFeedback("");try{const snapshots=await Promise.all(requested.map(async(code)=>({code,snap:await getDoc(doc(db,"Cupons",code))})));const items=[];const ignored:string[]=[];for(const{code,snap}of snapshots){if(!snap.exists()){ignored.push(code);continue;}const c=normalizeCoupon(snap.id,snap.data());const expired=Boolean(c.expiresAt&&c.expiresAt.toMillis()<Date.now());if(!c.active||c.value<=0||expired){ignored.push(code);continue;}items.push({code:c.code,active:true,type:c.type,value:c.value,minOrder:c.minOrder,startsAt:c.startsAt,expiresAt:c.expiresAt,description:c.description,...(c.firstPurchaseOnly?{firstPurchaseOnly:true}:{}),...(c.stackWithPromotions===false?{stackWithPromotions:false}:{}),...(c.maxUses?{maxUses:c.maxUses}:{}),...(c.perCustomerLimit?{perCustomerLimit:c.perCustomerLimit}:{})});}await setDoc(doc(db,"settings","publicPromotions"),{schemaVersion:1,items,updatedAt:serverTimestamp()},{merge:true});const next=items.map((x)=>x.code);setPublished(next);setCodes(next.join("\n"));setFeedback(ignored.length?`Vitrine atualizada. Ignorados: ${ignored.join(", ")}.`:`Vitrine atualizada com ${next.length} cupom(ns).`);haptic("success");}catch(error){console.error("Erro ao publicar promoções",error);setFeedback("Não foi possível atualizar a vitrine.");haptic("error");}finally{setSaving(false);}};return <section className={styles.card}><div className={styles.heading}><div><strong><Sparkles size={17}/>Ofertas públicas e cupons</strong></div><b data-on={published.length>0?"true":"false"}>{published.length} {published.length===1?"publicado":"publicados"}</b></div><p>Publique apenas campanhas que podem aparecer para o cliente. Cupons privados continuam privados; produto e promoção permanecem separados.</p><label className={styles.field}><span>Códigos da vitrine</span><textarea rows={3} value={codes} onChange={(e)=>setCodes(e.target.value.toUpperCase())} placeholder={"FAMILIA10\nCOMBO5"}/><small>Um código por linha, máximo 12. O checkout continua revalidando tudo.</small></label>{published.length>0&&<div className={styles.live}><em>No ar agora</em><div className={styles.chips}>{published.map((code)=><span key={code}><BadgePercent size={12}/>{code}</span>)}</div></div>}{feedback&&<div className={styles.feedback} role="status">{feedback}</div>}<button type="button" className={styles.save} disabled={saving} onClick={()=>void save()}>{saving?"Publicando…":<><Save size={15}/>Atualizar vitrine</>}</button></section>;}
+export function PublicPromotionsAdmin({ coupons }: { coupons: ShowcaseCoupon[] }) {
+  const [published, setPublished] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    void getDoc(doc(db, "settings", "publicPromotions")).then((snap) => {
+      const items = snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items as Array<{ code?: unknown }> : [];
+      const codes = items.map((x) => String(x.code ?? "").trim().toUpperCase()).filter(Boolean);
+      setPublished(codes); setSelected(codes); setLoaded(true);
+    }).catch(() => setFeedback("Não foi possível carregar a vitrine pública."));
+  }, []);
+  const choices = showcaseChoices(coupons, published, Date.now());
+  const chosen = choices.filter((c) => selected.includes(c.code));
+  const changed = [...selected].sort().join() !== [...published].sort().join();
+  const save = async () => {
+    const requested = chosen.map((c) => c.code).slice(0, 12);
+    setSaving(true); setFeedback("");
+    try {
+      const snapshots=await Promise.all(requested.map(async(code)=>({code,snap:await getDoc(doc(db,"Cupons",code))})));const items=[];const ignored:string[]=[];for(const{code,snap}of snapshots){if(!snap.exists()){ignored.push(code);continue;}const c=normalizeCoupon(snap.id,snap.data());const expired=Boolean(c.expiresAt&&c.expiresAt.toMillis()<Date.now());if(!c.active||c.value<=0||expired){ignored.push(code);continue;}items.push({code:c.code,active:true,type:c.type,value:c.value,minOrder:c.minOrder,startsAt:c.startsAt,expiresAt:c.expiresAt,description:c.description,...(c.firstPurchaseOnly?{firstPurchaseOnly:true}:{}),...(c.stackWithPromotions===false?{stackWithPromotions:false}:{}),...(c.maxUses?{maxUses:c.maxUses}:{}),...(c.perCustomerLimit?{perCustomerLimit:c.perCustomerLimit}:{})});}await setDoc(doc(db,"settings","publicPromotions"),{schemaVersion:1,items,updatedAt:serverTimestamp()},{merge:true});const next=items.map((x)=>x.code);setPublished(next); setSelected(next);
+      setFeedback(ignored.length ? `Vitrine atualizada. Ficaram de fora (pausados ou vencidos): ${ignored.join(", ")}.` : next.length === 1 ? "Vitrine atualizada com 1 cupom." : `Vitrine atualizada com ${next.length} cupons.`);
+      haptic("success");
+    } catch (error) { console.error("Erro ao publicar promoções", error); setFeedback("Não foi possível atualizar a vitrine."); haptic("error"); } finally { setSaving(false); }
+  };
+  if (!choices.length) return null;
+  return <section className={styles.card} aria-label="Cupons na vitrine">
+    <div className={styles.heading}><div><strong><Sparkles size={17} aria-hidden="true"/>Cupons na vitrine</strong><p>Escolha quais ofertas os clientes veem.</p></div></div>
+    <div className={styles.choices}>{choices.map((c) => <AdminSwitch key={c.code} icon={<BadgePercent size={18} aria-hidden="true"/>} label={c.code} detail={c.blocked ? `${couponSummary(c)} · ${c.blocked}: sai da vitrine ao salvar` : couponSummary(c)} checked={selected.includes(c.code)} disabled={!loaded || saving || (!selected.includes(c.code) && (Boolean(c.blocked) || selected.length >= 12))} onChange={(on) => setSelected((current) => on ? [...current, c.code] : current.filter((code) => code !== c.code))} />)}</div>
+    <p className={styles.count}>{chosen.length} de {choices.length} {choices.length === 1 ? "cupom selecionado" : "cupons selecionados"}. Os outros continuam valendo para quem digita o código.</p>
+    {feedback && <div className={styles.feedback} role="status">{feedback}</div>}
+    <button type="button" className={styles.save} disabled={!loaded || saving || !(changed || choices.some((c) => c.blocked && published.includes(c.code)))} onClick={() => void save()}>{saving ? "Publicando…" : <><Save size={15} aria-hidden="true"/>Salvar vitrine</>}</button>
+  </section>;
+}

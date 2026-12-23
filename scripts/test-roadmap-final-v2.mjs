@@ -26,7 +26,6 @@ const heavy=[
   "SchedulingAdmin",
   "RewardsAdmin",
   "CouponsAdmin",
-  "PublicPromotionsAdmin",
   "FirestoreBudgetAdmin",
   "FreeDeliveryAdmin",
   "DeliveryRatesAdmin",

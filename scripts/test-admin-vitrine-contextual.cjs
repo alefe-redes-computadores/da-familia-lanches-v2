@@ -1,0 +1,23 @@
+// CX33–CX36: vitrine por seleção, controles proporcionais, sem ações repetidas e formulário em foco.
+const fs=require('fs'),assert=require('assert'),ts=require('typescript');
+const r=p=>fs.readFileSync(p,'utf8');
+const mod={exports:{}};
+new Function('module','exports',ts.transpileModule(r('src/lib/couponShowcase.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
+const {showcaseChoices,couponSummary}=mod.exports;
+const now=Date.UTC(2026,11,23),at=ms=>({toMillis:()=>ms});
+const c=(code,extra={})=>({code,type:'fixed',value:10,active:true,...extra});
+const list=[c('OK'),c('PAUSADO',{active:false}),c('VENCIDO',{expiresAt:at(now-1)}),c('ZERO',{value:0})];
+assert.deepEqual(showcaseChoices(list,[],now).map(x=>x.code),['OK'],'cupom pausado, vencido ou sem valor não é oferecido à vitrine');
+assert.deepEqual(showcaseChoices(list,['PAUSADO','VENCIDO'],now).map(x=>x.code+':'+x.blocked),['OK:','PAUSADO:pausado','VENCIDO:vencido'],'publicado que ficou inelegível aparece para sair');
+assert.equal(couponSummary(c('P',{type:'percent',value:5})),'5% de desconto');
+const vit=r('src/components/admin/PublicPromotionsAdmin.tsx');
+assert(/getDoc\(doc\(db,"Cupons",code\)/.test(vit)&&/!c\.active\|\|c\.value<=0\|\|expired/.test(vit),'cada cupom é relido antes de publicar');
+assert(!/<textarea|<input/.test(vit),'sem digitação de códigos');
+assert(/slice\(0, 12\)/.test(vit),'limite de 12 ofertas preservado');
+const adm=r('src/components/admin/CouponsAdmin.tsx'),css=r('src/components/admin/CouponsAdmin.module.css');
+assert(/coupons\.length > 4 &&/.test(adm),'busca só quando há volume');
+assert(/summary\[key\] > 0/.test(adm),'filtro vazio não aparece');
+assert(!/MoreVertical|role="menuitem"/.test(adm),'um único controle abre as ações da linha');
+assert(/\.wrap:has\(>\.editor\)>\.listCard\{display:none\}/.test(css),'no celular o formulário fica em foco');
+assert(/<PublicPromotionsAdmin coupons=\{coupons\}/.test(adm)&&!/PublicPromotionsAdmin/.test(r('src/app/admin/page.tsx')),'uma única vitrine, com os cupons já carregados');
+console.log('CX33–CX36 — vitrine contextual OK');

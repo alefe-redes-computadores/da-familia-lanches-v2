@@ -12,7 +12,7 @@ a(/\.createCoupon\{[^}]*flex:none/.test(c)&&!c.includes("!important"),"Criar cup
 console.log("test-admin-ux03c: 5 contratos OK");
 const t=fs.readFileSync("src/components/admin/CouponsAdmin.tsx","utf8");
 a(/couponIcon/.test(t)&&/couponValue/.test(t)&&/couponInfo/.test(t),"cupom compacto: ícone, informações e valor");
-a(/aria-label=\{`Mais opções de \$\{coupon\.code\}`\}/.test(t),"menu de cada cupom continua acessível");
+a(/aria-expanded/.test(t)&&/Ações de /.test(t)&&/Escape/.test(t),"ações de cada cupom continuam acessíveis");
 a(/\.couponRow\{[^}]*grid-template-columns:40px minmax\(0,1fr\) auto 44px/.test(c),"linha compacta do cupom");
 console.log("test-admin-ux03d: 3 contratos OK");
 a(/UX03e[\s\S]*summary>div>strong\{order:1/.test(f),"título em cima e descrição curta embaixo (desenho Loja e horários)");
@@ -58,7 +58,7 @@ a(/getElementById\("dfl-agenda-details"\)/.test(so2)&&/id="dfl-agenda-details"/.
 console.log("test-admin-ux03m: 3 contratos OK");
 const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
 a(/\.filters button\[aria-pressed=true\]\{background:#f5c542/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");
-a(/\.save\{[^}]*min-height:48px/.test(pp)&&/\.chips span\{[^}]*#f5c542/.test(pp)&&/publicado"\s*:\s*"publicados"/.test(ppt),"promoções: botão de atualizar com 48 px e contagem no singular/plural");
+a(/\.save\{[^}]*min-height:48px/.test(pp)&&/"cupom selecionado" : "cupons selecionados"/.test(ppt),"promoções: botão de salvar com 48 px e contagem no singular/plural");
 console.log("test-admin-ux03n: 2 contratos OK");
 const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
 a(/UX03o[\s\S]*input\[type="checkbox"\]\{appearance:none/.test(fd)&&/UX03o[\s\S]*width:48px!important/.test(fd),"entrega grátis: chave liga/desliga com tamanho fixo");
@@ -111,7 +111,7 @@ a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#f5c542/.t
 console.log("test-admin-ux03z: 1 contrato OK");
 
 // UX03ab — Central de promoções redesenhada
-a(/No ar agora/.test(ppt)&&/className=\{styles\.save\}/.test(ppt)&&/Códigos da vitrine/.test(ppt),"promoções: cartão com lista \"No ar agora\" e botão amarelo");
+a(/<AdminSwitch /.test(ppt)&&/Salvar vitrine/.test(ppt)&&!/<textarea/.test(ppt),"promoções: vitrine por seleção dos cupons cadastrados, sem digitar código");
 // UX03ac/ad — Entregas e taxas com botões amarelos; Mensageria com ferramentas de suporte no padrão
 a(/UX03ac[\s\S]*button\.save[\s\S]*#f5c542/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: botões principais amarelos");
 a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#f5c542/.test(fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8")),"mensageria: ações secundárias com contorno e principal amarela");
