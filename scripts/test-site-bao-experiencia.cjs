@@ -1,0 +1,48 @@
+// Matriz de conversas realistas: cada fala precisa de uma resposta útil (dado concreto ou ação), não só de alguma resposta.
+const assert = require("node:assert/strict");
+const { loadTs } = require("./lib/ts-module-loader.cjs");
+const x = loadTs("src/lib/baoExperience.ts");
+const service = loadTs("src/lib/baoService.ts");
+const channelsLib = loadTs("src/lib/officialChannels.ts");
+const profileLib = loadTs("src/lib/storeProfile.ts");
+const payments = loadTs("src/lib/paymentFacts.ts");
+
+const profile = profileLib.normalizeStoreProfile({ name: "Da Família Lanches", street: "Rua Um, 10", district: "Centro", city: "Patos de Minas", state: "MG", reference: "ao lado da praça", description: "Lanche de família desde sempre." });
+const channels = channelsLib.normalizeOfficialChannels({ channels: { whatsapp: { url: "https://wa.me/5534911112222" }, instagram: { url: "https://www.instagram.com/loja_teste/" }, keeta: { temporarilyUnavailable: true, note: "voltamos amanhã" } } });
+const facts = payments.normalizePaymentFacts({ facts: [{ category: "voucher", name: "Alelo", status: "refused" }], disabledMethods: [] });
+const one = (text) => x.resolveBaoPrepay(text, facts) ?? x.resolveBaoInstitutional(text, profile, channels) ?? service.resolveBaoService(x.baoSpeech(text), { address: profileLib.storeAddressLine(profile) }, facts);
+const ask = (text) => x.composeBaoAnswers(text, one);
+const says = (text, ...patterns) => { const found = ask(text); assert.ok(found, "sem resposta: " + text); const all = [found.title, found.guidance, found.caution, found.copy?.value, ...(found.links ?? []).map((l) => l.label + " " + l.href)].join(" "); for (const p of patterns) assert.match(all, p, text); return found; };
+
+// Institucional: dado concreto + ação.
+says("qual o zap de vcs?", /\(34\) 91111-2222/, /Abrir WhatsApp/);
+says("passa o numero", /91111-2222/);
+says("qual o instragam de vocês", /@loja_teste/, /instagram\.com/);
+says("onde vcs ficam?", /Rua Um, 10/, /ao lado da praça/, /Abrir no mapa/);
+says("qual o endereço da loja", /Copiar|Rua Um/);
+says("vocês estão no ifood?", /Abrir iFood/, /Não consigo conferir/);
+says("tem keeta?", /indisponível por enquanto \(voltamos amanhã\)/);
+says("quem são vocês", /Lanche de família/);
+assert.equal(x.resolveBaoInstitutional("meu pedido não chegou e ninguém responde no whatsapp", profile, channels), null, "problema não vira contato");
+assert.equal(x.resolveBaoInstitutional("x salada de 99 reais", profile, channels), null);
+
+// Pagamento antecipado: só o que existe.
+const prepay = says("Escolhi cartão na entrega, mas não vou estar em casa. Posso pagar antes?", /Pix/, /Não tenho confirmação de pagamento por link/, /não altero o pedido/);
+assert.equal(prepay.also, "orders");
+assert.doesNotMatch(x.resolveBaoPrepay("posso pagar antes?", { facts: [], deliveryTime: "", disabledMethods: ["pix"] }).guidance, /escolha Pix/);
+assert.match(x.resolveBaoPrepay("tem link de pagamento?", payments.normalizePaymentFacts({ facts: [{ category: "modality", name: "Link de pagamento", status: "accepted" }] })).guidance, /Aceitamos Link de pagamento/);
+
+// Fala regional, abreviada, composta e longa.
+says("vcs aceita alelo?", /Não aceitamos Alelo/);
+const two = says("vocês aceitam alelo e onde vocês ficam?", /Não aceitamos Alelo/, /Rua Um, 10/);
+assert.equal(two.title, "Sobre o que você perguntou");
+says("aceita alelo? qual o zap de vcs?", /Alelo/, /91111-2222/);
+says("oi boa noite, tudo bem com vocês por aí? queria saber uma coisinha antes de pedir hoje: qual é o instagram da loja?", /@loja_teste/);
+says("meu lanche veio errado", /equipe/i);
+says("cobraram duas vezes", /cobrança/i);
+says("preciso cancelar", /Meus Pedidos/);
+says("o entregador nao me achou", /Meus Pedidos|equipe/);
+
+// A equipe recebe o contexto, sem enviar nada sozinha.
+assert.equal(x.handoffText("Olá!", "veio faltando a coca", "AB12CD34"), "Olá! Pedido AB12CD34. Minha pergunta: “veio faltando a coca”");
+console.log("Bão: matriz de conversas (institucional, pagamento, pós-venda, composta e regional) com resposta útil.");

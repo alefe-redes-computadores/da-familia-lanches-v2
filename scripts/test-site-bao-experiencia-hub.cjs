@@ -4,7 +4,7 @@ const fs=require('fs'),assert=require('assert');
 const r=p=>fs.readFileSync(p,'utf8');
 const shell=r('src/components/layout/DFLAssist.tsx'),conv=r('src/components/layout/DFLAssistOffers.tsx'),css=r('src/components/layout/DFLAssist.module.css'),help=r('src/components/layout/DFLAssistHelpDesk.tsx');
 // identidade única: só "Bão" visível, sem repetir "DFL Assist" na casca
-assert(/<strong>Bão<\/strong>/.test(shell)&&/Seu assistente de compras/.test(shell)&&/Que bão ter você por aqui!/.test(conv)&&/Sparkles/.test(shell),'cabeçalho do Bão (Lucide)');
+assert(/<strong>Bão<\/strong>/.test(shell)&&/Assistente Da Família/.test(shell)&&/Que bão ter você por aqui!/.test(conv)&&/Sparkles/.test(shell),'cabeçalho do Bão (Lucide)');
 assert(!/>DFL Assist</.test(shell)&&!/<Bot /.test(shell),'sem identidade duplicada nem ícone legado');
 assert(/data-bao="true" data-tour=\{tour\} role="dialog" aria-modal="true"/.test(shell),'mesma janela de diálogo');
 // cabeçalho fixo; só o corpo rola (nada se sobrepõe ao conteúdo)

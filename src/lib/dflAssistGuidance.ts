@@ -1,9 +1,13 @@
 /** R251 — Orientações determinísticas, sem coleta de dados, sem IA remota e sem criar pedidos. */
 export type DFLHelpTopic = "order" | "checkout" | "address" | "payment" | "human" | "catalog";
-export type DFLHelpAction = "orders" | "cart" | "tour" | "human" | "catalog";
+export type DFLHelpAction = "orders" | "cart" | "tour" | "human" | "catalog" | "none";
 export type DFLHelpAnswer = {
   /** Escrita pelo administrador em Conhecimento do Bão. */
   taught?: boolean;
+  /** Ações diretas: abrir canal ou mapa, copiar uma informação, e um segundo caminho. */
+  links?: { label: string; href: string }[];
+  copy?: { label: string; value: string };
+  also?: "orders" | "cart";
   topic: DFLHelpTopic;
   title: string;
   guidance: string;
@@ -14,7 +18,7 @@ export type DFLHelpAnswer = {
   whatsappText?: string;
 };
 
-const clean = (raw: string) => String(raw ?? "").slice(0, 150)
+const clean = (raw: string) => String(raw ?? "").slice(0, 240)
   .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 

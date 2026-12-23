@@ -10,7 +10,7 @@ const plain = (value: string) => String(value ?? "").normalize("NFD").replace(/[
 
 export type BaoOrderQuestion = { kind: "status" | "payment"; asksEta: boolean };
 export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
-  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   if (!said) return null;
   const asksEta = /\b(previsao|quanto tempo|quando chega|que horas chega|demora|falta muito|chega quando)\b/.test(said);
   // "Formas de pagamento", "aceita Pix", "como pagar" são perguntas gerais, não sobre o pedido da pessoa.

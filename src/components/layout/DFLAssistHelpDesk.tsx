@@ -1,6 +1,7 @@
 "use client";
 
-import { BookOpen, ClipboardList, MessageCircle, ShoppingCart } from "lucide-react";
+import { BookOpen, ClipboardList, Copy, ExternalLink, MessageCircle, ShoppingCart } from "lucide-react";
+import { channelLinks, handoffText } from "@/lib/baoExperience";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getDFLHelpAnswer, type DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import { channelById, channelSentence, channelState, visibleChannels } from "@/lib/officialChannels";
@@ -35,11 +36,13 @@ function useWelcomeCoupon(active: boolean) {
 }
 
 /** Resposta de ajuda do Bão dentro da conversa: uma só caixa, orientação objetiva e uma ação. Nunca cria pedido nem envia dados. */
-export function DFLAssistHelpDesk({ query, answer: given, voice = "", onTour, onOpenCart, onOpenOrders }: {
+export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode = null, onTour, onOpenCart, onOpenOrders }: {
   query: string;
   answer?: DFLHelpAnswer | null;
   /** Frase da Bão Voice escolhida quando a fala foi criada (nunca a cada renderização). */
   voice?: string;
+  /** Pedido aberto do próprio cliente, quando há um só. */
+  orderCode?: string | null;
   onTour: () => void;
   onOpenCart: () => void;
   onOpenOrders: () => void;
@@ -52,6 +55,9 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", onTour, on
   const whatsappState = whatsapp ? channelState(whatsapp) : "enabled";
   const coupon = useWelcomeCoupon(asksCoupon(query));
   const whatsappBase = (whatsapp?.url || businessWhatsAppUrl()).split("?")[0];
+  const [copied, setCopied] = useState(false);
+  const copy = (value: string) => { void navigator.clipboard?.writeText(value).then(() => setCopied(true)).catch(() => setCopied(false)); };
+  const message = (base: string) => `${whatsappBase}?text=${encodeURIComponent(handoffText(base, answer?.whatsappText ? query : "", orderCode))}`;
   if (!answer && !channelLines.length) return null;
 
   return (
@@ -59,17 +65,24 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", onTour, on
       {channelLines.length > 0 ? <>
         <strong>{voice ? `${voice}: canais oficiais` : "Canais oficiais"}</strong>
         {channelLines.map(line => <p key={line}>{line}</p>)}
+        <div className={styles.links}>{channelLinks(channels).map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
       </> : answer && <>
         <strong>{answer.title}</strong>
-        <p>{answer.guidance}</p>
+        <p className={styles.guidance}>{answer.guidance}</p>
+        {(answer.links?.length || answer.copy) ? <div className={styles.links}>
+          {answer.links?.map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}
+          {answer.copy && <button type="button" onClick={() => copy(answer.copy!.value)}><Copy size={16} aria-hidden="true" />{copied ? "Copiado" : answer.copy.label}</button>}
+        </div> : null}
         {coupon && <p>{coupon}</p>}
         {answer.caution && <small className={styles.caution}>{answer.caution}</small>}
         {answer.action === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />{answer.actionLabel}</button>}
         {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingCart size={16} aria-hidden="true" />{answer.actionLabel}</button>}
         {answer.action === "tour" && <div className={styles.row}><button type="button" onClick={onTour}><BookOpen size={16} aria-hidden="true" />{answer.actionLabel}</button><button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Conferir Meus Pedidos</button></div>}
         {answer.action === "human" && whatsappState === "unavailable" && <small>{whatsapp?.note || "O WhatsApp está indisponível por enquanto."}</small>}
-        {answer.action === "human" && whatsappState === "enabled" && <a href={`${whatsappBase}?text=${encodeURIComponent(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")}`} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} />{answer.actionLabel}</a>}
-        {answer.action === "orders" && answer.whatsappText && whatsappState === "enabled" && <a href={`${whatsappBase}?text=${encodeURIComponent(answer.whatsappText)}`} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</a>}
+        {answer.action === "human" && whatsappState === "enabled" && <a href={message(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} />{answer.actionLabel}</a>}
+        {answer.action === "orders" && answer.whatsappText && whatsappState === "enabled" && <a href={message(answer.whatsappText)} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</a>}
+        {answer.also === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Abrir Meus Pedidos</button>}
+        {(answer.action === "human" || (answer.action === "orders" && answer.whatsappText)) && whatsappState === "enabled" && <small>A conversa abre com a mensagem pronta; a equipe só recebe quando você enviar.</small>}
         {answer.action === "catalog" && <small>Me diga pessoas, orçamento ou ingrediente que eu separo opções do cardápio.</small>}
       </>}
     </section>

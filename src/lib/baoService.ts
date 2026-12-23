@@ -5,7 +5,7 @@
 import { categorySentence, factSentence, mentionedFacts, paymentLine, type PaymentFacts } from "@/lib/paymentFacts";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 
-const plain = (text: string) => String(text ?? "").slice(0, 160).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+const plain = (text: string) => String(text ?? "").slice(0, 240).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export type BaoServiceKind =

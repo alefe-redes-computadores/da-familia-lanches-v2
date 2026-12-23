@@ -26,6 +26,8 @@ import { sendBaoSignal } from "@/lib/baoSignalClient";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
 import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
+import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay } from "@/lib/baoExperience";
+import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
@@ -94,6 +96,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const authLoading = useAuthStore((state) => state.loading);
   // Pedidos da conta só são consultados depois que o cliente pergunta por eles (sem leitura desnecessária ao abrir o Bão).
   const storeProfile = useStoreProfile();
+  const officialChannels = useOfficialChannels();
   const [ordersAsked, setOrdersAsked] = useBaoMemory<boolean>("ordersAsked", false);
   const customerOrders = useCustomerOrders(ordersAsked ? user : null);
   const [turns, setTurns] = useBaoMemory<Turn[]>("turns", NO_TURNS);
@@ -178,8 +181,13 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       return ingredient;
   };
   /** Conversa guardada não congela fatos: preço, pagamento, horário e endereço são relidos das autoridades de agora. */
-  const liveHelp = (turn: Turn) => taughtAnswer(turn.text) ?? (turn.help?.taught ? baoUnknownAnswer(null) : null) ?? resolveBaoService(turn.text, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts)
-    ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? resolveDFLAssistHelp(turn.text) ?? resolveBusinessHelp(turn.text, shopStatus) ?? turn.help;
+  /** Uma pergunta: o que o administrador ensinou, depois cadastros vigentes, depois orientação permanente. */
+  const factualAnswer = (text: string): DFLHelpAnswer | null => taughtAnswer(text) ?? resolveBaoPrepay(text, paymentFacts)
+    ?? resolveBaoInstitutional(text, storeProfile, officialChannels)
+    ?? resolveBaoService(baoSpeech(text), { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts);
+  const guidedAnswer = (text: string) => factualAnswer(text) ?? resolveDFLAssistHelp(baoSpeech(text)) ?? resolveBusinessHelp(baoSpeech(text), shopStatus);
+  const liveHelp = (turn: Turn) => (turn.help?.taught ? taughtAnswer(turn.text) ?? baoUnknownAnswer(null) : null)
+    ?? composeBaoAnswers(turn.text, guidedAnswer) ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? turn.help;
   const liveIngredient = (turn: Turn) => {
     if (!catalogReady) return turn.ingredient;
     const priceSubject = parseBaoPriceQuestion(turn.text);
@@ -188,7 +196,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     return question ? ingredientFor(question) : turn.ingredient;
   };
   const addTurn = (text: string, forced?: BaoContext) => {
-    const typed = text.trim().slice(0, 100);
+    const typed = text.trim().slice(0, 240);
     if (!typed) return;
     const value = applyAliases(typed, knowledge);
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
@@ -200,9 +208,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const delivery = !forced && isBaoDeliveryQuestion(value);
     // Pedido de ajuda ou pós-venda vem antes de virar busca. Pergunta sobre o próprio pedido, com conta, continua ao vivo.
     const liveOrder = !forced && user && !authLoading ? parseBaoOrderQuestion(value) : null;
-    const taught = forced || delivery || liveOrder ? null : taughtAnswer(value);
-    const service = taught ?? (forced || delivery || liveOrder ? null : resolveBaoService(value, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts));
-    const unknownPayment = taught ? null : unknownPaymentTerm(value, paymentFacts);
+    const service = forced || delivery || liveOrder ? null : composeBaoAnswers(value, factualAnswer);
+    const unknownPayment = service?.taught ? null : unknownPaymentTerm(value, paymentFacts);
     if (unknownPayment) sendBaoSignal("unanswered", unknownPayment);
     // "2 X-Burger": só vale quando o nome aponta para um item do cardápio; senão segue a conversa normal.
     const quantityRequest = forced || delivery || service ? null : parseBaoQuantityRequest(value);
@@ -218,7 +225,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const compare = forced || delivery || service || quantityPick || priceSubject || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
     const compared = compare?.map((name) => baoSubjectProducts(products, name));
     const pair = compared?.every((found) => found.length === 1) && compared[0][0].id !== compared[1][0].id ? [compared[0][0].id, compared[1][0].id] as [string, string] : null;
-    const help = forced || delivery || quantityPick || priceSubject || question || orderQuestion || pair ? null : service ?? resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
+    const help = forced || delivery || quantityPick || priceSubject || question || orderQuestion || pair ? null : service ?? composeBaoAnswers(value, guidedAnswer);
     if (delivery) {
       if (cartUnits > 0 && economy) turn = { ...base, kind: "delivery", econ: economy };
       else turn = { ...base, kind: "help", help: baoDeliveryAnswer(value, benefit, cartUnits) ?? undefined };
@@ -416,6 +423,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   // O aviso de alergia aparece uma única vez na conversa, na primeira resposta em que faz sentido.
   const firstNoteIndex = turns.findIndex((turn) => turn.kind === "ingredient" && turn.ingredient?.allergyNote);
   const lastOrderIndex = turns.reduce((found, turn, index) => (turn.kind === "order" ? index : found), -1);
+  // Só quando há um único pedido aberto já lido: aí a equipe recebe o número sem o cliente repetir.
+  const knownOrderCode = customerOrders.activeOrders.length === 1 ? String(customerOrders.activeOrders[0].id ?? "").slice(-8).toUpperCase() || null : null;
   const callbacks = { onTour: () => onTour?.(), onOpenCart: () => onOpenCart?.(), onOpenOrders: () => onOpenOrders?.() };
   return <>
     <div className={styles.body} aria-label="Conversa com o Bão">
@@ -438,7 +447,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
           {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
           {turn.note && turn.kind !== "bag" && <p className={styles.why}>{turn.note}</p>}
-          {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} {...callbacks} />}
+          {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
           {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
@@ -463,7 +472,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         {turns.length > 0 && <button type="button" onClick={restart}><RotateCcw size={16} aria-hidden="true" />Nova conversa</button>}
       </div>
       <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); addTurn(draft); }}>
-        <div className={styles.askField}><input ref={inputRef} id="dfl-assist-ingredients" type="search" autoComplete="off" maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Pergunte ao Bão…" aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
+        <div className={styles.askField}><input ref={inputRef} id="dfl-assist-ingredients" type="search" autoComplete="off" maxLength={240} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Pergunte ao Bão…" aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
         <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Enviar ao Bão"><Send size={19} aria-hidden="true" /></button>
       </form>
     </div>

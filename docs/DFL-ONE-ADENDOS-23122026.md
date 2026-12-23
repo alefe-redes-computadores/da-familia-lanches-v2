@@ -229,3 +229,18 @@ Diferença do desenho, por privacidade: o título mostra o termo (`Procuraram �
 Atenção: o apelido ensinado fica em documento de leitura pública (quem ensina é o administrador).
 Estado: implementado, aguardando certificação independente. Parcial: não há detecção automática de "resposta insuficiente"
 (o cliente não avalia respostas) nem de contradição além de cartão desligado × bandeira aceita.
+
+## Bão: conhecimento híbrido e atendimento (mandato "Hybrid Knowledge", 23/12/2026)
+| Item | Estado |
+|---|---|
+| 01 três camadas | implementado: orientação no código, fatos nos cadastros, contexto da conversa e do pedido |
+| 02 institucional | implementado: WhatsApp, Instagram, endereço, mapa, plataformas e descrição com abrir/copiar; história só se o administrador escrever |
+| 03 pagamentos | parcial: pagar antes, link (só se cadastrado), vales e bandeiras; não distingue ainda a forma escolhida no pedido aberto |
+| 04 pedidos e pós-venda | parcial: orientação e encaminhamento; a solicitação/registro de ocorrência continua com a equipe |
+| 05 encaminhamento | implementado: mensagem pronta e editável com a pergunta e o número do pedido quando há um só; aviso de que nada foi enviado |
+| 06 conversa | parcial: abreviações, pergunta composta (até 3) e 240 caracteres (eram 100); retomada de assunto anterior não mudou |
+| 07 recuperação comercial | sem mudança neste lote |
+| 08 aprendizado | integrado à Central de Conhecimento |
+| 09 autoridade | `lib/one/commercialContextHelp.ts` tem lista fixa de pagamentos mas nenhuma tela o usa; contatos da conversa vêm dos cadastros (canais relidos a cada 5 min) |
+| 10 laboratório | `scripts/test-site-bao-experiencia.cjs` (no CI) e `tools/lab-continuidade/conversa.cjs` 320/412 px |
+Desenho do chat: estrutura e ações seguidas no tema claro já aprovado; a imagem de 23/12 mostra tema escuro — decisão do dono.

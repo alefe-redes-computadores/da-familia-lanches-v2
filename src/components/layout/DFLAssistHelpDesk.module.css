@@ -9,3 +9,9 @@
 .reply :is(button,a) svg{color:var(--bao-accent,#75540f)}
 .reply :is(button,a):focus-visible{outline:3px solid var(--bao-gold,#ffc928);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.reply :is(button,a){transition:none}}
+.guidance{white-space:pre-line}
+.links{display:grid;gap:8px}
+/* Ações do desenho aprovado: linha inteira, contorno da marca e seta. */
+.reply :is(button,a){justify-self:stretch;justify-content:flex-start;border-radius:14px;border-color:color-mix(in srgb,var(--bao-gold,#ffc928) 55%,transparent)}
+.reply :is(button,a)::after{content:"›";margin-left:auto;padding-left:8px;font-size:20px;line-height:1;opacity:.7}
+.row{display:grid}

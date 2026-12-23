@@ -35,7 +35,7 @@ const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
 export function classifyBaoTurn(previous: BaoContext, text: string): BaoTurnKind {
   if (isBaoRestart(text)) return "restart";
   if (!hasBaoConstraint(previous)) return "new";
-  const raw = String(text ?? "").slice(0, 100), said = plain(raw), intent = extractDFLIntent(raw);
+  const raw = String(text ?? "").slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
   const terms = stripConversation(intent.terms);
   // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
   if (terms.some((word) => !previous.excluded.includes(word)) && !CONTINUES.test(said)) return "new";
@@ -51,7 +51,7 @@ export function classifyBaoTurn(previous: BaoContext, text: string): BaoTurnKind
 export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx: BaoContext; kind: BaoTurnKind } {
   const kind = classifyBaoTurn(previous, text);
   if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT }, kind };
-  const raw = String(text ?? "").slice(0, 100);
+  const raw = String(text ?? "").slice(0, 240);
   const said = plain(raw);
   const intent = extractDFLIntent(raw);
   const base: BaoContext = kind === "new" ? { ...EMPTY_BAO_CONTEXT, people: previous.people } : previous;
@@ -219,7 +219,7 @@ const TERM = "([a-z0-9]{3,}(?: [a-z0-9]{3,})?)";
 const PRODUCT_PREPOSITION = "(?:n[oa]s?|em|d[oa]s?|do|da|para o|para a)";
 /** Reconhece só perguntas explícitas; frases de pedido ("quero lanche com bacon") seguem para a busca. */
 export function parseBaoIngredientQuestion(text: string): BaoIngredientQuestion | null {
-  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9]+/g, " ").trim();
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim();
   if (!said) return null;
   const clean = (value: string) => value.replace(/\b(?:o|a|os|as|um|uma|do|da|no|na|de)\b/g, " ").replace(/\s+/g, " ").trim();
   let m: RegExpExecArray | null;
@@ -374,7 +374,7 @@ export function baoQuantityAnswer(request: BaoQuantityRequest, product: { id: st
 
 /** "Quanto custa o Bão?", "preço do Trem": o nome do item perguntado. Frete e taxa têm resposta própria. */
 export function parseBaoPriceQuestion(text: string): string | null {
-  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
   const match = /^(?:e )?(?:quanto (?:que )?(?:custam?|e|sai|ta|esta|fica|sao)|qual (?:e )?(?:o )?(?:preco|valor)(?: d[oae]s?)?|(?:preco|valor) d[oae]s?) (?:o |a |os |as |um |uma )?(.+)$/.exec(said)
     ?? /^(?:o |a )?(.+?) (?:custa quanto|quanto custa|quanto e|quanto sai|quanto ta)$/.exec(said);
   const subject = match?.[1]?.trim();
@@ -395,7 +395,7 @@ export const isBaoCouponQuestion = (text: string) => /\b(cupom|cupons|desconto)\
 /** "Uai x Trem", "Uai ou Trem?", "diferença entre Uai e Trem": os dois nomes que o cliente quer comparar. */
 export function parseBaoCompareQuestion(text: string): [string, string] | null {
   // "X-Tudo" é nome de lanche; só o "x" solto entre espaços compara ("Uai x Trem").
-  const said = plain(String(text ?? "").slice(0, 100)).replace(/\bx-/g, "x\u0001").replace(/[^a-z0-9\u0001]+/g, " ")
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/\bx-/g, "x\u0001").replace(/[^a-z0-9\u0001]+/g, " ")
     .replace(/\s+(?:mantendo|mas|so que|e)?\s*sem [a-z]+(?: e [a-z]+)*\s*$/, "").trim();
   const match = (said.match(/\b(?:diferenca (?:entre|do|da)|compar(?:a|ar|e)) (?:o |a )?(.+?) (?:e|com|para|pro|pra|do|da) (?:o |a )?(.+)$/)
     ?? said.match(/^(?:qual (?:e )?(?:o )?melhor )?(?:o |a )?(.+?) (?:x|vs|versus|ou) (?:o |a )?(.+)$/))
