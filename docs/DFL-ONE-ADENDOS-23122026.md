@@ -272,3 +272,8 @@ Desenho do chat: estrutura e ações seguidas no tema claro já aprovado; a imag
 | HS107 regressão | testes do CI e de navegador locais verdes; homologação independente pendente | |
 | Muse A Bão transacional | respondido nos casos do parecer; comparação com nome desconhecido corrigida | laboratório |
 | Muse D conversa persiste, sacola altera personalização, retiradas completas, Bão Gestor visível | já atendidos na versão atual | laboratório e código |
+
+Rechecagem dos blocos B e C (parte do Site) na versão atual, em laboratório: sacola e primeiro passo do fechamento sem
+controle coberto nem estouro em 320/390/430 (`tools/lab-continuidade/fechamento.cjs`); buscas "refrigerante" e "x salda"
+com resultado; "hamburguer sem cebola" sem resultado no laboratório (cardápio fictício), a conferir na HML; Bão aponta o
+cupom no segundo passo. O ajuste do criativo com telefone roda sozinho quando a HML lê o cardápio, só depois de publicada.
