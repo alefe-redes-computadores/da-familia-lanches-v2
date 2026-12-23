@@ -56,11 +56,11 @@ Aviso ao cliente: `delivery.failed` cria intenção `delivery_failed`. O envio d
 4. Pedido de nova tentativa pelo cliente: novo evento Site → Entregas. Entregas publica primeiro; o Site só mostra a ação quando o Entregas declarar a capacidade (mesmo padrão do "Revisar itens").
 5. Cobrança adicional, somente se o dono decidir.
 
-## Decisões do dono
-1. Nova tentativa é cobrada do cliente? Quando, quanto e como se paga?
-2. O cliente pode pedir nova tentativa pelo link, até quando, e a loja precisa aceitar?
-3. O cliente recebe mensagem quando a entrega não é concluída?
-4. Depois de quantas tentativas ou de quanto tempo o pedido é encerrado, e o que acontece com o valor pago?
+## Decisões do dono (definidas em 23/12/2026)
+- **D01 Cobrança:** retentativa gratuita por padrão; o operador pode cobrar caso a caso, só com apresentação clara e aceite do cliente antes da nova saída; nunca automática; valor original intacto; sem cobrança duplicada; remuneração do motoboy independente.
+- **D02 Solicitação:** pelo acompanhamento; a loja confirma a disponibilidade; o cliente pode atualizar observação, referência e localização sem apagar o anterior; nada de promessa antes da confirmação; Bão e Ligeiro participam do ciclo.
+- **D03 Comunicação:** automática como objetivo, só com ocorrência confirmada e após homologação independente; envio manual, recuperação e reenvio controlado como contingência.
+- **D04 Encerramento:** decisão humana; tratamento financeiro e reembolso registrados; Ligeiro aponta pendências; nunca encerrar pedido pago automaticamente.
 
 ## Segunda rodada (23/12/2026): transições, produção e implantação
 
@@ -106,3 +106,30 @@ Do lado do Entregas: devolvido que é o primeiro pendente, após outra entrega c
 Antes do passo 3: conferir no painel se `delivery.failed` está fora dos eventos liberados. Manter a chave de posição desligada até o passo 2.
 
 Não coberto: emulador de Firestore com os dois aplicativos juntos, comportamento do bot no Supabase e aparelho físico.
+
+## Terceira rodada (23/12/2026): contratos para as decisões
+
+### O que existe e o que falta
+| Decisão | Reaproveitar | Falta |
+|---|---|---|
+| D01 | Confirmação manual de Pix no Admin; dinheiro na entrega; remuneração `redelivery_fee` | Registro próprio da cobrança, ligado à tentativa. A revisão de pedido (`admin/orders/revise`) **não serve**: só muda total de pedido em dinheiro, não pago e antes da saída |
+| D02 | Acesso do cliente (conta ou convidado), capacidade de acompanhamento, `order.contact_corrected` | Evento de solicitação Site → Entregas e resposta Entregas → Site; tela da loja; histórico dos dados anteriores a conferir |
+| D03 | Intenções de mensagem, consentimento, R11, idempotência por evento | Modelo da mensagem, chave própria, envio e reenvio manual da ocorrência (Entregas) |
+| D04 | Fechamento de turno (já separa devolvidos), Ligeiro | Registro do encerramento e do tratamento financeiro; pendências no fechamento |
+
+### Contrato proposto (aguarda o Entregas)
+- `delivery.failed`: `attemptId`, `failedReason` em código, `occurred_at` = hora da tentativa.
+- Saída que retoma: `delivery.out_for_delivery` com `afterAttemptId`; `occurred_at` ≥ reinserção.
+- Cobrança adicional (entidade própria, chave = `attemptId`): proposta → aceita pelo cliente → paga ou dispensada; recusada/expirada não gera saída com cobrança. Total do pedido e pagamento original não mudam.
+- Solicitação: `order.redelivery_requested` (dados novos + versão) e resposta `delivery.redelivery_decided` (confirmada, ajustada, recusada). O Site só mostra o botão quando o Entregas declarar a capacidade.
+
+### Ensaio do passo 2 (Site), não aplicado
+`docs/retentativas/site-passo2-ensaio.patch`, sobre a candidata 8077f4a, feito em cópia isolada.
+- Sai da falha pela identidade da tentativa superada (vale em rota já iniciada e com autoridade de posição); falha superada não volta; posição, próxima parada, fim de rota e rota só atribuída não apagam a ocorrência.
+- Bão responde "precisa de atenção" em vez de "saiu para entrega".
+- Aviso automático com chave própria `DFL_BOT_DELIVERY_FAILED_ENABLED`, desligada, além da lista de eventos.
+- Teste novo (incluído no patch e no fluxo do CI). `tsc` limpo; 230 comandos dos três fluxos: 22 falham igual com e sem a mudança (ambiente local), nenhuma falha nova. CI real não executado.
+- Aplicar: `git apply docs/retentativas/site-passo2-ensaio.patch`, quando o Guardian autorizar.
+
+### Volta atrás
+Se o Entregas for revertido depois de emitir falhas, uma rota nova e mais recente ainda libera o pedido (sem autoridade de posição). Com a posição ligada, só a conclusão libera: desligar a chave de posição antes de reverter.
