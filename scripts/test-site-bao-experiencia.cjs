@@ -32,6 +32,12 @@ assert.equal(prepay.also, "orders");
 assert.doesNotMatch(x.resolveBaoPrepay("posso pagar antes?", { facts: [], deliveryTime: "", disabledMethods: ["pix"] }).guidance, /escolha Pix/);
 assert.match(x.resolveBaoPrepay("tem link de pagamento?", payments.normalizePaymentFacts({ facts: [{ category: "modality", name: "Link de pagamento", status: "accepted" }] })).guidance, /Aceitamos Link de pagamento/);
 
+assert.match(x.resolveBaoPrepay("posso pagar antes?", facts, { code: "AB12CD", payment: "Forma escolhida: Cartão." }).guidance, /pedido AB12CD: Forma escolhida: Cartão/);
+says("aceita alelo?", /Não aceitamos Alelo/, /pagar com Pix, dinheiro ou cartão/);
+const menu = [{ name: "X-Bacon", category: "l", price: 20, disponivel: false }, { name: "X-Salada", category: "l", price: 19, disponivel: true }, { name: "Coca", category: "b", price: 8 }];
+assert.match(x.resolveBaoPaused("tem x-bacon hoje?", menu).guidance, /X-Salada \(R\$\s?19,00\)/);
+assert.equal(x.resolveBaoPaused("tem x-salada?", menu), null);
+
 // Fala regional, abreviada, composta e longa.
 says("vcs aceita alelo?", /Não aceitamos Alelo/);
 const two = says("vocês aceitam alelo e onde vocês ficam?", /Não aceitamos Alelo/, /Rua Um, 10/);

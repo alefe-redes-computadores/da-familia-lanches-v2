@@ -4,6 +4,7 @@ import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import { channelState, visibleChannels, type OfficialChannel } from "@/lib/officialChannels";
 import { activeFacts, factSentence, type PaymentFacts } from "@/lib/paymentFacts";
 import { storeAddressLine, storeMapsUrl, type StoreProfile } from "@/lib/storeProfile";
+import type { Product } from "@/data/products";
 
 const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -65,17 +66,21 @@ export const channelLinks = (channels: readonly OfficialChannel[]): BaoLink[] =>
 
 const PREPAY = /\b(pagar (antes|antecipad\w*|adiantad\w*)|pagamento antecipad\w*|adiantar (o )?pagamento|link (de|para|pra) (pagamento|pagar)|nao (vou )?(estar|estarei) (em casa|la|no local)|nao vou estar)\b/;
 /** Pagar antes: só oferece o que existe hoje. Não cobra, não confirma e não altera pedido. */
-export function resolveBaoPrepay(text: string, facts: PaymentFacts | null): DFLHelpAnswer | null {
-  if (!PREPAY.test(baoSpeech(text))) return null;
+export const isBaoPrepay = (text: string) => PREPAY.test(baoSpeech(text));
+
+/** `order`: o único pedido aberto do próprio cliente, com a linha de pagamento que consta nele. */
+export function resolveBaoPrepay(text: string, facts: PaymentFacts | null, order?: { code: string; payment: string } | null): DFLHelpAnswer | null {
+  if (!isBaoPrepay(text)) return null;
   const whatsappText = "Olá! Quero pagar antes o meu pedido. Quais opções vocês têm?";
   if (!facts) return answer("Pagar antes", "Não consegui conferir as formas de pagamento agora. Confirme com a equipe.", { action: "human", actionLabel: "Falar com a equipe", whatsappText });
   const link = activeFacts(facts).find((fact) => /\blink\b/.test(plain(fact.name)));
   const pix = !facts.disabledMethods.includes("pix");
   return answer("Pagar antes", [
+    order ? `No seu pedido ${order.code}: ${order.payment}` : "",
     pix ? "Dá pra pagar antes por Pix: escolha Pix ao finalizar." : "Hoje o pedido pelo Site não está recebendo Pix.",
     link ? factSentence(link) : "Não tenho confirmação de pagamento por link.",
     "Se o pedido já foi enviado com outra forma, peça a troca à equipe antes de ele sair: eu não altero o pedido.",
-  ].join(" "), { action: "human", actionLabel: "Falar com a equipe", whatsappText, also: "orders" });
+  ].filter(Boolean).join(" "), { action: "human", actionLabel: "Falar com a equipe", whatsappText, also: "orders" });
 }
 
 /** "Aceita vale e que horas abre?" são duas perguntas: cada uma recebe a sua resposta, num cartão só. */
@@ -95,4 +100,17 @@ export function composeBaoAnswers(text: string, one: (part: string) => DFLHelpAn
 export function handoffText(base: string, question: string, orderCode?: string | null): string {
   const said = question.replace(/\s+/g, " ").trim().slice(0, 240);
   return [base, orderCode ? `Pedido ${orderCode}.` : "", said ? `Minha pergunta: “${said}”` : ""].filter(Boolean).join(" ");
+}
+
+/** Citou um item que está pausado: diz isso e oferece o que há do mesmo tipo. Não põe nada na sacola. */
+export function resolveBaoPaused(text: string, products: readonly Product[]): DFLHelpAnswer | null {
+  const said = ` ${baoSpeech(text)} `;
+  const named = (item: Product) => said.includes(` ${baoSpeech(item.name)} `);
+  const paused = products.find((item) => item.disponivel === false && named(item));
+  if (!paused || products.some((item) => item.disponivel !== false && named(item) && item.name.length >= paused.name.length)) return null;
+  const similar = products.filter((item) => item.disponivel !== false && item.category === paused.category)
+    .sort((a, b) => Math.abs(a.price - paused.price) - Math.abs(b.price - paused.price)).slice(0, 3);
+  const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return { topic: "catalog", title: `${paused.name} está indisponível agora`, action: "catalog", actionLabel: "Explorar sugestões abaixo",
+    guidance: similar.length ? `Do mesmo tipo, hoje tem ${similar.map((item) => `${item.name} (${money(item.price)})`).join(", ")}.` : "Não há outro do mesmo tipo disponível agora." };
 }

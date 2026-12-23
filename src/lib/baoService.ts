@@ -97,6 +97,8 @@ function fromFacts(text: string, kind: BaoServiceKind | null, facts: PaymentFact
   if (!named.length && (kind === "card_brand" || kind === "voucher") && /\b(visa|master|mastercard|elo|hipercard|amex|sodexo|ticket|alelo|pluxee|vr|va)\b/.test(plain(text)) && lines.length && categorySentence(facts, kind === "voucher" ? "voucher" : "brand"))
     lines.unshift("Sobre essa que você falou, não tenho informação.");
   if (!named.length && !categories.some((category) => categorySentence(facts, category))) return null;
+  // Recusado não encerra a conversa: diz o que de fato resolve.
+  if (named.length && named.every((fact) => fact.status === "refused") && kind !== "payment") lines.push(paymentLine(facts));
   return { ...(kind === "payment" ? { topic: "payment", action: "cart", actionLabel: "Ver sacola" } as const : { topic: "human", action: "human", actionLabel: "Falar com a equipe", whatsappText: "Olá! Quero confirmar uma forma de pagamento." } as const),
     title: kind === "voucher" ? "Vale-refeição" : kind === "card_brand" && !both ? "Bandeiras de cartão" : "Formas de pagamento", guidance: `${kind === "payment" ? `${paymentLine(facts)} ` : ""}${lines.join(" ")}` };
 }

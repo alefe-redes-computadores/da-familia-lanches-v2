@@ -235,11 +235,11 @@ Estado: implementado, aguardando certificação independente. Parcial: não há 
 |---|---|
 | 01 três camadas | implementado: orientação no código, fatos nos cadastros, contexto da conversa e do pedido |
 | 02 institucional | implementado: WhatsApp, Instagram, endereço, mapa, plataformas e descrição com abrir/copiar; história só se o administrador escrever |
-| 03 pagamentos | parcial: pagar antes, link (só se cadastrado), vales e bandeiras; não distingue ainda a forma escolhida no pedido aberto |
+| 03 pagamentos | implementado: pagar antes, link (só se cadastrado), vales e bandeiras, alternativa quando recusado e a forma que consta no pedido aberto; não cobra nem confirma |
 | 04 pedidos e pós-venda | parcial: orientação e encaminhamento; a solicitação/registro de ocorrência continua com a equipe |
 | 05 encaminhamento | implementado: mensagem pronta e editável com a pergunta e o número do pedido quando há um só; aviso de que nada foi enviado |
 | 06 conversa | parcial: abreviações, pergunta composta (até 3) e 240 caracteres (eram 100); retomada de assunto anterior não mudou |
-| 07 recuperação comercial | sem mudança neste lote |
+| 07 recuperação comercial | parcial: item pausado oferece o mesmo tipo disponível; forma recusada mostra as aceitas; loja fechada, cupom e entrega como já eram |
 | 08 aprendizado | integrado à Central de Conhecimento |
 | 09 autoridade | `lib/one/commercialContextHelp.ts` tem lista fixa de pagamentos mas nenhuma tela o usa; contatos da conversa vêm dos cadastros (canais relidos a cada 5 min) |
 | 10 laboratório | `scripts/test-site-bao-experiencia.cjs` (no CI) e `tools/lab-continuidade/conversa.cjs` 320/412 px |

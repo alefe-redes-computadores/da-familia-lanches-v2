@@ -24,9 +24,10 @@ import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDe
 import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
 import { sendBaoSignal } from "@/lib/baoSignalClient";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
+import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
 import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
-import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay } from "@/lib/baoExperience";
+import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay, isBaoPrepay, resolveBaoPaused } from "@/lib/baoExperience";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
@@ -181,8 +182,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       return ingredient;
   };
   /** Conversa guardada não congela fatos: preço, pagamento, horário e endereço são relidos das autoridades de agora. */
+  // Só quando há um único pedido aberto já lido: a resposta e a equipe recebem o contexto sem o cliente repetir.
+  const openOrder = customerOrders.activeOrders.length === 1 ? customerOrders.activeOrders[0] : null;
   /** Uma pergunta: o que o administrador ensinou, depois cadastros vigentes, depois orientação permanente. */
-  const factualAnswer = (text: string): DFLHelpAnswer | null => taughtAnswer(text) ?? resolveBaoPrepay(text, paymentFacts)
+  const factualAnswer = (text: string): DFLHelpAnswer | null => taughtAnswer(text) ?? resolveBaoPrepay(text, paymentFacts, openOrder ? { code: String(openOrder.id ?? "").slice(-6).toUpperCase(), payment: baoOrderPaymentLine(openOrder) } : null)
+    ?? (catalogReady ? resolveBaoPaused(text, products) : null)
     ?? resolveBaoInstitutional(text, storeProfile, officialChannels)
     ?? resolveBaoService(baoSpeech(text), { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts);
   const guidedAnswer = (text: string) => factualAnswer(text) ?? resolveDFLAssistHelp(baoSpeech(text)) ?? resolveBusinessHelp(baoSpeech(text), shopStatus);
@@ -209,6 +213,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Pedido de ajuda ou pós-venda vem antes de virar busca. Pergunta sobre o próprio pedido, com conta, continua ao vivo.
     const liveOrder = !forced && user && !authLoading ? parseBaoOrderQuestion(value) : null;
     const service = forced || delivery || liveOrder ? null : composeBaoAnswers(value, factualAnswer);
+    if (user && isBaoPrepay(value)) setOrdersAsked(true);
     const unknownPayment = service?.taught ? null : unknownPaymentTerm(value, paymentFacts);
     if (unknownPayment) sendBaoSignal("unanswered", unknownPayment);
     // "2 X-Burger": só vale quando o nome aponta para um item do cardápio; senão segue a conversa normal.
@@ -423,8 +428,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   // O aviso de alergia aparece uma única vez na conversa, na primeira resposta em que faz sentido.
   const firstNoteIndex = turns.findIndex((turn) => turn.kind === "ingredient" && turn.ingredient?.allergyNote);
   const lastOrderIndex = turns.reduce((found, turn, index) => (turn.kind === "order" ? index : found), -1);
-  // Só quando há um único pedido aberto já lido: aí a equipe recebe o número sem o cliente repetir.
-  const knownOrderCode = customerOrders.activeOrders.length === 1 ? String(customerOrders.activeOrders[0].id ?? "").slice(-8).toUpperCase() || null : null;
+  const knownOrderCode = openOrder ? String(openOrder.id ?? "").slice(-6).toUpperCase() || null : null;
   const callbacks = { onTour: () => onTour?.(), onOpenCart: () => onOpenCart?.(), onOpenOrders: () => onOpenOrders?.() };
   return <>
     <div className={styles.body} aria-label="Conversa com o Bão">
