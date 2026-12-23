@@ -33,7 +33,7 @@ import {
   baoCompareProducts, baoRemovableFor, isBaoCouponQuestion, parseBaoCompareQuestion,
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
-  mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
+  mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
 } from "@/lib/baoConversation";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
@@ -174,19 +174,24 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const quantityRequest = forced || delivery || service ? null : parseBaoQuantityRequest(value);
     const quantityProducts = quantityRequest ? baoSubjectProducts(products, quantityRequest.subject) : [];
     const quantityPick = quantityRequest && quantityProducts.length === 1 && catalogReady ? { request: quantityRequest, product: quantityProducts[0] } : null;
+    // Preço sai do cardápio confirmado; sem ele, segue a conversa (que avisa que não atualizou).
+    const priceSubject = forced || delivery || service || quantityPick || !catalogReady ? null : parseBaoPriceQuestion(value);
+    const priced = priceSubject ? baoSubjectProducts(products, priceSubject) : [];
     // Pergunta sobre ingrediente é consulta: responde com a composição publicada e não mexe no que já foi pedido.
-    const question = forced || delivery || service || quantityPick ? null : parseBaoIngredientQuestion(value);
+    const question = forced || delivery || service || quantityPick || priceSubject ? null : parseBaoIngredientQuestion(value);
     const orderQuestion = question ? null : liveOrder;
     // Comparação só quando os dois nomes apontam, cada um, para um item do cardápio.
-    const compare = forced || delivery || service || quantityPick || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
+    const compare = forced || delivery || service || quantityPick || priceSubject || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
     const compared = compare?.map((name) => baoSubjectProducts(products, name));
     const pair = compared?.every((found) => found.length === 1) && compared[0][0].id !== compared[1][0].id ? [compared[0][0].id, compared[1][0].id] as [string, string] : null;
-    const help = forced || delivery || quantityPick || question || orderQuestion || pair ? null : service ?? resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
+    const help = forced || delivery || quantityPick || priceSubject || question || orderQuestion || pair ? null : service ?? resolveDFLAssistHelp(value) ?? resolveBusinessHelp(value, shopStatus);
     if (delivery) {
       if (cartUnits > 0 && economy) turn = { ...base, kind: "delivery", econ: economy };
       else turn = { ...base, kind: "help", help: baoDeliveryAnswer(value, benefit, cartUnits) ?? undefined };
     } else if (quantityPick) {
       turn = { ...base, kind: "ingredient", ingredient: baoQuantityAnswer(quantityPick.request, quantityPick.product) };
+    } else if (priceSubject) {
+      turn = priced.length ? { ...base, kind: "ingredient", ingredient: baoPriceAnswer(priced) } : { ...base, kind: "help", help: baoUnknownAnswer(priceSubject) };
     } else if (orderQuestion) {
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };

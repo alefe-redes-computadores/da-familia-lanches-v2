@@ -67,7 +67,7 @@ const drinkless=conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo com bebida');ass
 assert.deepEqual(conv.mergeBaoTurn(ctx,'começar de novo'),conv.EMPTY_BAO_CONTEXT);assert(conv.isBaoGreeting('Oi!')&&conv.isBaoGreeting('boa noite')&&!conv.isBaoGreeting('oi quero combo'));
 assert(!conv.hasBaoConstraint(conv.EMPTY_BAO_CONTEXT)&&conv.hasBaoConstraint(conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo')));
 // 9) descrição fiel ao contexto, sem inventar limite
-assert.equal(conv.describeBaoContext(conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 2 pessoas')),'Para 2 pessoas · só combos · sem limite de preço informado');
+assert.equal(conv.describeBaoContext(conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 2 pessoas')),'Para 2 pessoas · só combos');
 assert(/até R\$\s?40/.test(conv.describeBaoContext(conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'lanche até 40 reais'))));
 // 10) entrega grátis: só com o benefício calculado (estimativa) e nunca inventa valor
 const settings={freeDeliveryEnabled:true,globalMinimum:60,neighborhoodMinimum:40,freeNeighborhoods:[]};

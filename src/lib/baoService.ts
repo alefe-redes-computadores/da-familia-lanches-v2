@@ -9,7 +9,7 @@ const plain = (text: string) => String(text ?? "").slice(0, 160).normalize("NFD"
 
 export type BaoServiceKind =
   | "pix_done" | "voucher" | "card_brand" | "no_card" | "payment" | "charge_issue" | "no_messages" | "complaint"
-  | "feedback" | "cancel" | "change_order" | "delivery_issue" | "delivery_fee" | "catering" | "how_it_works" | "address" | "contact";
+  | "feedback" | "cancel" | "change_order" | "delivery_issue" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
 
 /** A ordem importa: o problema do cliente vem antes da pergunta comercial. */
 const RULES: readonly [BaoServiceKind, RegExp][] = [
@@ -26,6 +26,9 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["card_brand", /\b(visa|master|mastercard|elo|hipercard|amex|american express)\b|\bbandeiras?\b/],
   ["payment", /\b(formas? de pagamento|como (posso |eu )?pag\w+|aceita\w* (pix|cartao|dinheiro|debito|credito)|parcela\w*|debito|credito)\b/],
   ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\b(entregam|voces entregam|fazem entrega)\b/],
+  ["delivery_time", /\b(quanto tempo|demora (quanto|muito)|quanto demora|prazo de entrega|tempo de entrega)\b/],
+  ["cash_change", /\btroco\b/],
+  ["pay_on_delivery", /\b(pag\w+) (na|no ato da) (entrega|porta)\b/],
   ["catering", /\b(encomenda|festa|evento|aniversario|confraternizacao|atacado)\b/],
   ["address", /\b(onde (voces )?(ficam|fica|e a loja|estao)|qual (e )?o endereco|endereco (de voces|da loja)|localizacao|como chego|fica onde)\b/],
   ["contact", /\b((telefone|numero|contato|whats ?app|zap|instagram) (de voces|da loja)|qual (e )?o (telefone|whats ?app|zap|instagram))\b/],
@@ -62,6 +65,9 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   no_messages: orders("As mensagens não chegaram?", "Seu pedido continua em Meus Pedidos, mesmo sem mensagem. Confira se o número do seu cadastro está certo; se precisar, chame a equipe.", "Olá! Não estou recebendo as mensagens sobre o meu pedido."),
   complaint: team("Poxa, sinto muito por isso", "Conta pra equipe o que aconteceu, com o número do pedido e, se tiver, uma foto. Assim eles conferem e respondem você.", "Olá! Quero relatar um problema com o meu pedido."),
   feedback: team("Que bão saber disso!", "Manda para a equipe pelo WhatsApp: é por lá que o seu recado chega até quem prepara.", "Olá! Quero deixar um recado sobre o meu pedido."),
+  delivery_time: orders("Tempo de entrega", "Não tenho um horário confirmado para te passar antes do pedido. Depois de pedir, acompanhe o andamento em Meus Pedidos."),
+  cash_change: { topic: "checkout", title: "Troco", guidance: "Ao finalizar, escolha dinheiro e informe para quanto precisa de troco.", action: "cart", actionLabel: "Ver sacola" },
+  pay_on_delivery: { topic: "payment", title: "Pagar na entrega", guidance: "Na entrega dá pra pagar em dinheiro ou cartão. Pix também vale; você escolhe ao finalizar.", action: "cart", actionLabel: "Ver sacola" },
   cancel: orders("Sobre cancelar", "Abra o pedido em Meus Pedidos. Quando o cancelamento ainda é possível, o botão aparece ali; se não aparecer, fale com a equipe.", "Olá! Preciso cancelar um pedido."),
   change_order: orders("Mudar um pedido", "Antes de confirmar, é só voltar e ajustar na sacola. Se o pedido já foi enviado, avise a equipe o quanto antes: eles dizem se ainda dá tempo.", "Olá! Preciso corrigir um pedido que já enviei.", "Não faça um segundo pedido só para corrigir o primeiro."),
   delivery_issue: orders("Vamos ver sua entrega", "Veja a situação em Meus Pedidos e fale com a equipe: passe o endereço com um ponto de referência. Nova tentativa só vale depois que a loja confirmar.", "Olá! Preciso de ajuda com a entrega do meu pedido."),

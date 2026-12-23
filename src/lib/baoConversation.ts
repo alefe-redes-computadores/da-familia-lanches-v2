@@ -20,7 +20,7 @@ const CONVERSATION_WORDS = new Set([
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
   "pode", "ter", "tenha", "aceito", "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
-  "qual", "quais", "melhor", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
+  "qual", "quais", "melhor", "quanto", "custa", "custam", "sai", "fica", "voces", "voce", "tem", "tempo", "demora", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
 ]);
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
@@ -116,7 +116,7 @@ export function describeBaoContext(ctx: BaoContext): string {
     ctx.terms.length ? `com ${ctx.terms.join(", ")}` : "",
     ctx.excluded.length ? `sem ${ctx.excluded.join(", ")}` : "",
     ctx.sort === "cheapest" ? "do mais barato" : "",
-    ctx.budget !== null ? `até ${money(ctx.budget)}` : "sem limite de preço informado",
+    ctx.budget !== null ? `até ${money(ctx.budget)}` : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -369,6 +369,23 @@ export function baoQuantityAnswer(request: BaoQuantityRequest, product: { id: st
   return {
     text: `Certo! Separei ${qty}${product.name}${note}. É só confirmar no item para colocar na sacola.`,
     rows: [{ id: product.id, name: product.name, action: "Personalizar", kind: "personalize" }],
+  };
+}
+
+/** "Quanto custa o Bão?", "preço do Trem": o nome do item perguntado. Frete e taxa têm resposta própria. */
+export function parseBaoPriceQuestion(text: string): string | null {
+  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
+  const match = /^(?:e )?(?:quanto (?:que )?(?:custam?|e|sai|ta|esta|fica|sao)|qual (?:e )?(?:o )?(?:preco|valor)(?: d[oae]s?)?|(?:preco|valor) d[oae]s?) (?:o |a |os |as |um |uma )?(.+)$/.exec(said)
+    ?? /^(?:o |a )?(.+?) (?:custa quanto|quanto custa|quanto e|quanto sai|quanto ta)$/.exec(said);
+  const subject = match?.[1]?.trim();
+  return subject && !/\b(?:frete|entrega|taxa|pedido|total)\b/.test(subject) && subject.split(" ").length <= 5 ? subject : null;
+}
+/** Preço lido do cardápio confirmado no momento da pergunta; nunca um valor fixo no código. */
+export function baoPriceAnswer(found: readonly { id: string; name: string; price: number }[]): BaoIngredientAnswer {
+  const shown = found.slice(0, 4);
+  return {
+    text: shown.length === 1 ? `${shown[0].name} custa ${money(shown[0].price)} no cardápio de agora.` : "Achei estes no cardápio de agora:",
+    rows: shown.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })),
   };
 }
 

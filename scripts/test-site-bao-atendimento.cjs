@@ -62,3 +62,22 @@ assert(cs.rankCatalogProducts(prods,"cachorro quente").every(p=>p.category!=="tr
 assert(names("lanche com bacon").includes("Uai"));
 for(const q of ["pizza","natal","cupom","lanche com abacaxi"])assert.equal(names(q).length,0,q+": não inventa resultado");
 assert.match(cs.searchNotAProduct("cupom"),/finalizar/);assert.equal(cs.searchNotAProduct("pizza"),null);
+
+// Parecer unificado do Muse (23/12/2026): preço, tempo de entrega, troco e pagamento na entrega.
+{
+  const assert2 = require("node:assert/strict");
+  const { loadTs: load } = require("./lib/ts-module-loader.cjs");
+  const conv = load("src/lib/baoConversation.ts"), service = load("src/lib/baoService.ts"), help = load("src/lib/one/businessHelp.ts");
+  for (const [said, subject] of [["quanto custa o bão?", "bao"], ["Qual o preço do Trem?", "trem"], ["o uai quanto custa", "uai"], ["quanto é o x tudo hoje", "x tudo"]]) assert2.equal(conv.parseBaoPriceQuestion(said), subject, said);
+  for (const said of ["qual o valor do frete?", "quanto fica a entrega", "combo até 40 reais", "quero um bão"]) assert2.equal(conv.parseBaoPriceQuestion(said), null, said);
+  // O preço é sempre o do item recebido (cardápio confirmado), nunca um número do código.
+  for (const price of [12, 13.5]) assert2.match(conv.baoPriceAnswer([{ id: "bao", name: "Bão", price }]).text, new RegExp(`R\\$\\s?${price.toFixed(2).replace(".", ",")}`));
+  assert2.equal(service.classifyBaoService("quanto tempo demora a entrega?"), "delivery_time");
+  assert2.equal(service.classifyBaoService("troco pra 50"), "cash_change");
+  assert2.equal(service.classifyBaoService("posso pagar na entrega?"), "pay_on_delivery");
+  // Nada de metadado de busca na resposta ao cliente.
+  assert2.doesNotMatch(conv.describeBaoContext(conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT, "quanto custa pizza")), /informado|quanto|custa/);
+  const open = help.resolveBusinessHelp("Está aberto agora?", { confirmed: true, publicFactsConfirmed: false, isOpen: true, mode: "auto" }, Date.now());
+  assert2.match(open.title, /não confirmado/); assert2.match(open.guidance, /aceitando pedidos agora/);
+  assert2.doesNotMatch(help.resolveBusinessHelp("Está aberto agora?", { confirmed: false, isOpen: true }, Date.now()).guidance, /aceitando/);
+}

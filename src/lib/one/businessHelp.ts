@@ -29,7 +29,11 @@ export function resolveBusinessHelp(query:string,status:ShopStatus,now=Date.now(
  // "Qual o horário?", "que dias abrem?": pergunta geral sobre a agenda publicada.
  const general=/\b(?:horarios?|que horas|que dias|funcionamento|expediente|abre|abrem|fecha|fecham)\b/.test(q);
  if(!special&&!future&&!current&&!general)return null;
- if(status.confirmed!==true||!status.publicFactsConfirmed||!status.publicSchedule||!Number.isFinite(now))return unknown();
+ if(status.confirmed!==true||!status.publicFactsConfirmed||!status.publicSchedule||!Number.isFinite(now)){
+  // O topo do Site mostra o estado efetivo lido agora; o Bão diz o mesmo, sem afirmar horário que ninguém publicou.
+  if(current&&!special&&!future&&status.confirmed===true&&status.mode!=="test_open")return answer("Horário não confirmado",status.isOpen?"O Site está aceitando pedidos agora, mas o horário de fechamento não está publicado.":"O Site não está aceitando pedidos agora. Confirme o horário com a equipe.");
+  return unknown();
+ }
  if(special||future){
   const civil=dateParts(now,status.publicSchedule.timezone||"America/Sao_Paulo");
   if(!civil)return unknown();
