@@ -1,4 +1,6 @@
 import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
+import { PAYMENT_FACTS_DOC, normalizePaymentFacts } from "@/lib/paymentFacts";
+import type { CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
 import { commitCouponUsage, evaluateCouponInTransaction, type CouponCartItem, type CouponUsagePlan } from "@/lib/server/couponTransaction";
 import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
@@ -356,6 +358,8 @@ export async function POST(request: NextRequest) {
 
       const method = ["pix", "cartao", "dinheiro"].includes(String(incoming.metodoPagamento)) ? String(incoming.metodoPagamento) : "";
       if (!method) throw new Error("PAYMENT_INVALID");
+      const paymentSnap = await tx.get(adminDb.doc(`settings/${PAYMENT_FACTS_DOC}`));
+      if (normalizePaymentFacts(paymentSnap.exists ? paymentSnap.data() : null).disabledMethods.includes(method as CheckoutPaymentMethod)) throw new Error("PAYMENT_DISABLED");
       const phoneE164 = phoneCanonicalE164BR(incoming.userPhone);
       if (!phoneE164) throw new Error("PHONE_INVALID");
       const phone = phoneE164.slice(3);
@@ -510,7 +514,7 @@ export async function POST(request: NextRequest) {
     const rawCode = String((error && typeof error === "object" && "code" in error) ? (error as { code?: unknown }).code ?? "" : "").toLowerCase();
     const original = error instanceof Error ? error.message : "ORDER_FAILED";
     const message = rawCode.includes("resource-exhausted") || rawCode === "8" || /quota|resource exhausted/i.test(original) ? "SERVICE_BUSY" : rawCode.includes("permission-denied") || rawCode === "7" ? "SERVICE_CONFIG" : rawCode.includes("unavailable") || rawCode === "14" ? "SERVICE_UNAVAILABLE" : original;
-    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
+    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|PAYMENT_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
     if (!known) console.error("[orders/create] exception_category", {
       traceId: trace.id,
       failureKind: safeOrderFailureKind(error),

@@ -69,7 +69,7 @@ A confirmar com o executor do Entregas: se em produção os dois usam o mesmo pr
 
 | Requisito | Estado |
 |---|---|
-| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: cadastro da loja criado em Funcionamento (nome, descrição, endereço, CEP, referência, mapa); horários e canais já existiam; conferido no laboratório a 360 e 320 px (salvar → rodapé e Bão); formas de pagamento seguem fixas |
+| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: cadastro da loja criado em Funcionamento (nome, descrição, endereço, CEP, referência, mapa); horários e canais já existiam; conferido no laboratório a 360 e 320 px (salvar → rodapé e Bão); detalhes de pagamento passaram a ser cadastro (seção "Fatos comerciais dinâmicos") |
 | Uma autoridade por campo, sem sincronização nos dois sentidos | P |
 | Bão lê as autoridades | F para endereço, horário, canais (inclusive WhatsApp em todo o site), frete e cupom; aguarda certificação |
 | Ligeiro compreende o contexto institucional | do Entregas |
@@ -108,3 +108,25 @@ Acompanhamento reutilizável (D05): Site pronto, depende do Entregas emitir `reu
 
 Verificações puladas no CI (`postgres-fence`, `handler-regression`): o próprio arquivo do roteiro só as executa em ramos
 específicos do bot; não se aplicam a esta mudança.
+
+## Fatos comerciais dinâmicos (determinação do dono, 23/12/2026)
+
+Informação mutável (bandeiras, modalidades, benefícios, operadoras, condições) é cadastro do administrador, nunca
+constante nem resposta fixa. "Não informado" é diferente de "não aceito". O Bão relê a autoridade vigente, inclusive em
+conversa recuperada.
+
+| Requisito | Estado |
+|---|---|
+| Incluir, alterar e desativar no Admin sem novo deploy | F: Gestão › Loja e horários › Formas de pagamento (`settings/paymentFacts`); aguarda certificação |
+| Desligar Pix, cartão ou dinheiro do pedido pelo Site | F: o fechamento esconde e o servidor recusa (`PAYMENT_DISABLED`); sem registro, os três valem |
+| Aceito × não aceito × não informado | F: três estados; desativado conta como não informado |
+| Bão relê em conversa recuperada | F: pagamento, horário, endereço, preço e ingredientes são recalculados ao exibir |
+| Chave Pix, telefone e redes | P: a chave Pix segue fixa no código (muda dinheiro; exige decisão própria) |
+| Regras de cada operadora (parcelas, mínimo) | P: só como texto de "condição comercial"; o fechamento não aplica regra |
+
+## Bão Gestor: escopo integral preservado (determinação do dono, 23/12/2026)
+
+O escopo aprovado é o dos cadernos (D50–D62, D69–D70) e o BA01–BA28. O que há hoje em Gestão › Bão Gestor (faltas de
+cadastro, de cardápio e de pagamento; recados repetidos; cancelamentos por falta) é a **capacidade inicial**, não a
+conclusão. O estado de cada item está em `DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md`; o que está marcado P, N ou D lá
+continua em aberto.

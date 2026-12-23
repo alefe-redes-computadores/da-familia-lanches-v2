@@ -22,6 +22,7 @@ import { getCommercialSettings, type CommercialSettings } from "@/lib/commercial
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
 import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
+import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
@@ -70,6 +71,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
   const { confirmedProducts: products, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
+  const paymentFacts = usePaymentFacts();
   const cartItems = useCartStore((state) => state.items);
   const cartTotal = useCartStore((state) => state.getCartTotal());
   // Ao abrir um item, guardo como estava a sacola: na volta, o Bão confirma o que foi adicionado (sem repetir se nada mudou).
@@ -157,6 +159,25 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     return selectContextDecision(candidates, { enabled: cartUnits > 0, scope: "bao-hub", now, sensitive: false, criticalModal: false, permissions: new Set(), dismissed: new Set(), evidence: new Map([["cart", { revision: 1, revoked: false }]]) });
   }, [complements, economy, cartUnits]);
 
+  const ingredientFor = (question: NonNullable<ReturnType<typeof parseBaoIngredientQuestion>>) => {
+      const subjectProducts = question.scope === "produto" ? baoSubjectProducts(products, question.subject) : [];
+      const found = relationIndex.length ? searchCatalogRelations(relationIndex, baoRelationQuery(question)) : [];
+      // Pergunta sobre um item responde só sobre esse item (a busca por nome também alcança combos que o citam).
+      const hits = question.scope === "produto" && subjectProducts.length ? found.filter((hit) => subjectProducts.some((product) => product.id === hit.id)) : found;
+      const ingredient = baoIngredientAnswer(question, hits, { ready: catalogReady && relationIndex.length > 0, nameOf: (id) => productLookup.get(id)?.name, singleId: subjectProducts.length === 1 ? subjectProducts[0].id : undefined,
+        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name, subjectIngredients: subjectProducts.length === 1 ? baoIngredientList(subjectProducts[0]) : [], subjectComplete: subjectProducts.length === 1 && subjectProducts[0].ingredientsComplete === true, subjectNoRemovals: subjectProducts.length === 1 && subjectProducts[0].noRemovalsAllowed === true });
+      return ingredient;
+  };
+  /** Conversa guardada não congela fatos: preço, pagamento, horário e endereço são relidos das autoridades de agora. */
+  const liveHelp = (turn: Turn) => resolveBaoService(turn.text, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts)
+    ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? resolveDFLAssistHelp(turn.text) ?? resolveBusinessHelp(turn.text, shopStatus) ?? turn.help;
+  const liveIngredient = (turn: Turn) => {
+    if (!catalogReady) return turn.ingredient;
+    const priceSubject = parseBaoPriceQuestion(turn.text);
+    if (priceSubject) { const found = baoSubjectProducts(products, priceSubject); return found.length ? baoPriceAnswer(found) : turn.ingredient; }
+    const question = parseBaoQuantityRequest(turn.text) ? null : parseBaoIngredientQuestion(turn.text);
+    return question ? ingredientFor(question) : turn.ingredient;
+  };
   const addTurn = (text: string, forced?: BaoContext) => {
     const value = text.trim().slice(0, 100);
     if (!value) return;
@@ -169,7 +190,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const delivery = !forced && isBaoDeliveryQuestion(value);
     // Pedido de ajuda ou pós-venda vem antes de virar busca. Pergunta sobre o próprio pedido, com conta, continua ao vivo.
     const liveOrder = !forced && user && !authLoading ? parseBaoOrderQuestion(value) : null;
-    const service = forced || delivery || liveOrder ? null : resolveBaoService(value, { address: storeAddressLine(storeProfile), reference: storeProfile.reference });
+    const service = forced || delivery || liveOrder ? null : resolveBaoService(value, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts);
     // "2 X-Burger": só vale quando o nome aponta para um item do cardápio; senão segue a conversa normal.
     const quantityRequest = forced || delivery || service ? null : parseBaoQuantityRequest(value);
     const quantityProducts = quantityRequest ? baoSubjectProducts(products, quantityRequest.subject) : [];
@@ -196,13 +217,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };
     } else if (question) {
-      const subjectProducts = question.scope === "produto" ? baoSubjectProducts(products, question.subject) : [];
-      const found = relationIndex.length ? searchCatalogRelations(relationIndex, baoRelationQuery(question)) : [];
-      // Pergunta sobre um item responde só sobre esse item (a busca por nome também alcança combos que o citam).
-      const hits = question.scope === "produto" && subjectProducts.length ? found.filter((hit) => subjectProducts.some((product) => product.id === hit.id)) : found;
-      const ingredient = baoIngredientAnswer(question, hits, { ready: catalogReady && relationIndex.length > 0, nameOf: (id) => productLookup.get(id)?.name, singleId: subjectProducts.length === 1 ? subjectProducts[0].id : undefined,
-        subjectMatches: question.scope === "produto" ? subjectProducts.length : 1, subjectName: subjectProducts[0]?.name, subjectIngredients: subjectProducts.length === 1 ? baoIngredientList(subjectProducts[0]) : [], subjectComplete: subjectProducts.length === 1 && subjectProducts[0].ingredientsComplete === true, subjectNoRemovals: subjectProducts.length === 1 && subjectProducts[0].noRemovalsAllowed === true });
-      turn = { ...base, kind: "ingredient", ingredient };
+      turn = { ...base, kind: "ingredient", ingredient: ingredientFor(question) };
     } else if (pair) {
       const merged = mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT, value).ctx;
       turn = { ...base, kind: "compare", pair, ctx: { ...lastCtx, excluded: [...new Set([...lastCtx.excluded, ...merged.excluded])] } };
@@ -265,7 +280,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     if (question.polarity === "sem") return { observation: `Sem ${question.term}` };
     return personalize ? { addonTerm: question.term } : undefined;
   };
-  const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = turn.ingredient!; return <div className={styles.say} role="status">
+  const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = liveIngredient(turn)!; return <div className={styles.say} role="status">
     <p className={styles.lead}>{answer.text}</p>
     {(expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
       return <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={row.id}>
@@ -409,7 +424,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
           {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
           {turn.note && turn.kind !== "bag" && <p className={styles.why}>{turn.note}</p>}
-          {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={turn.help} {...callbacks} />}
+          {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} {...callbacks} />}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
           {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}

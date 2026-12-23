@@ -2,7 +2,7 @@
  * já leu; sem consulta nova, sem gravação. Só conta o que está nos pedidos carregados e nunca apresenta isso como total. */
 import type { BaoFinding } from "@/lib/baoDomains";
 
-export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas"; label: string; detail: string; tab: "operacao" | "catalogo" };
+export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales"; label: string; detail: string; tab: "operacao" | "catalogo" };
 export type BaoDemandOrder = Record<string, unknown>;
 export type BaoAsk = { text: string; orders: number };
 
@@ -12,12 +12,16 @@ export function baoGaps(input: {
   /** null: o funcionamento ainda não foi lido; não vira lacuna nem "tudo certo". */
   hoursPublished: boolean | null;
   catalog: { eligible: number; missingIngredients: number; toConfirm: number; missingRemovals: number } | null;
+  /** Ausente ou null: cadastro de pagamento ainda não lido. */
+  payments?: { brands: number; vouchers: number } | null;
 }): BaoGap[] {
   const gaps: BaoGap[] = [], catalog = input.catalog;
   if (input.hoursPublished === false) gaps.push({ key: "horarios", label: "Horários não publicados", detail: "Sem isso, não dá para dizer quando abre ou fecha.", tab: "operacao" });
   if (catalog?.missingIngredients) gaps.push({ key: "ingredientes", label: n(catalog.missingIngredients, "lanche sem ingredientes", "lanches sem ingredientes"), detail: "Perguntas sobre o que vem no lanche ficam sem resposta.", tab: "catalogo" });
   if (catalog?.toConfirm) gaps.push({ key: "listas", label: n(catalog.toConfirm, "lista de ingredientes por confirmar", "listas de ingredientes por confirmar"), detail: "Não dá para garantir que um ingrediente fica de fora.", tab: "catalogo" });
   if (catalog?.missingRemovals) gaps.push({ key: "retiradas", label: n(catalog.missingRemovals, "lanche sem retiradas definidas", "lanches sem retiradas definidas"), detail: "O cliente só consegue pedir pela observação.", tab: "catalogo" });
+  if (input.payments?.brands === 0) gaps.push({ key: "bandeiras", label: "Bandeiras de cartão não informadas", detail: "Quem pergunta pela bandeira não recebe resposta.", tab: "operacao" });
+  if (input.payments?.vouchers === 0) gaps.push({ key: "vales", label: "Vale-refeição não informado", detail: "Cadastre se aceita ou não; sem isso, o cliente precisa perguntar à equipe.", tab: "operacao" });
   return gaps;
 }
 

@@ -150,6 +150,8 @@ const deep=(file)=>{const m={exports:{}};new Function('module','exports','requir
 fakeModules['@/lib/orderCatalogAuthority']=real('src/lib/orderCatalogAuthority.ts',{'@/lib/catalog':deep('src/lib/catalog.ts')});
 const composition=real('src/lib/catalogComposition.ts',{}),drinks=real('src/lib/comboDrinkCheck.ts',{'@/lib/catalogComposition':composition});
 fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real('src/lib/integration/orderEvents.ts',{'@/lib/catalogComposition':composition,'@/lib/comboDrinkCheck':drinks,'@/data/products':{products:[]}}).snapshotOrderBundleComponents;}
+// Cadastro de pagamento real: sem registro os três meios valem; meio desligado é recusado.
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}
 const exportsObject={};
 const sandboxModule={exports:exportsObject};
 function fakeRequire(name){ if(name==='node:crypto') return crypto; if(Object.hasOwn(fakeModules,name)) return fakeModules[name]; throw Error(`Sales gate: unexpected import ${name}`); }
@@ -349,7 +351,16 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
       assert.equal(docs.get('Pedidos/'+r.body.id).status,'Agendado');}
    finally{docs.set('settings/loja',{mode:'force_open'});}
  });
- await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada aceita',async()=>{
+ await check('Forma de pagamento desligada no Admin é recusada sem gravar pedido',async()=>{
+  docs.set('settings/paymentFacts',{disabledMethods:['pix']});
+  try{
+    const before=docs.size;
+    const denied=await call(input({}));
+    assert.equal(denied.status,409);assert.equal(denied.body.error,'PAYMENT_DISABLED');assert.equal(docs.size,before);
+  }finally{docs.delete('settings/paymentFacts');}
+  assert.equal((await call(input({}))).status,201);
+});
+await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada aceita',async()=>{
    docs.set('settings/loja',{mode:'platforms_pickup_only'});
    try{
      for(const auth of [false,true])for(const scheduled of [false,true]){

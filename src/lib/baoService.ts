@@ -2,6 +2,7 @@
  * Módulo puro e determinístico. Responde só com o que o Site sabe (formas de pagamento do checkout, telas que existem) e,
  * quando a informação não está publicada, diz isso e leva à equipe. Nunca promete estorno, prazo, bandeira ou benefício,
  * e nunca registra pedido, reclamação ou alteração por conta própria. */
+import { categorySentence, factSentence, mentionedFacts, paymentLine, type PaymentFacts } from "@/lib/paymentFacts";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 
 const plain = (text: string) => String(text ?? "").slice(0, 160).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -78,7 +79,47 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   how_it_works: { topic: "checkout", title: "Funciona assim", guidance: "Escolha no cardápio, confira a sacola, informe entrega ou retirada, escolha como pagar e confirme uma vez.", action: "tour", actionLabel: "Ver passo a passo" },
 };
 
-export function resolveBaoService(text: string, store?: { address: string; reference?: string }): DFLHelpAnswer | null {
+/** Resposta a partir do cadastro vigente; null quando o cadastro não tem nada sobre o assunto. */
+function fromFacts(text: string, kind: BaoServiceKind | null, facts: PaymentFacts): DFLHelpAnswer | null {
+  if (kind === "delivery_time") return facts.deliveryTime ? orders("Tempo de entrega", `${facts.deliveryTime.replace(/[.!?]*$/, ".")} Depois de pedir, acompanhe o andamento em Meus Pedidos.`) : null;
+  // Problema, cancelamento ou outro assunto vem antes de citar uma forma de pagamento.
+  if (kind && !["voucher", "card_brand", "no_card", "payment"].includes(kind)) return null;
+  const named = mentionedFacts(facts, text), both = cardAndVoucher(text);
+  const categories = both ? ["brand", "voucher"] as const : kind === "voucher" ? ["voucher"] as const : kind === "card_brand" ? ["brand"] as const : kind === "payment" ? ["brand", "voucher", "modality"] as const : [];
+  const lines = [...named.map(factSentence)];
+  for (const category of categories) {
+    if (named.some((fact) => fact.category === category)) continue;
+    const summary = categorySentence(facts, category);
+    if (summary) lines.push(summary);
+    else if (kind !== "payment") lines.push(category === "brand" ? "Ainda não tenho a lista de bandeiras." : "Ainda não tenho a informação sobre vale.");
+  }
+  // Perguntou por uma bandeira ou vale que não está cadastrado: não é o mesmo que recusar.
+  if (!named.length && (kind === "card_brand" || kind === "voucher") && /\b(visa|master|mastercard|elo|hipercard|amex|sodexo|ticket|alelo|pluxee|vr|va)\b/.test(plain(text)) && lines.length && categorySentence(facts, kind === "voucher" ? "voucher" : "brand"))
+    lines.unshift("Sobre essa que você falou, não tenho informação.");
+  if (!named.length && !categories.some((category) => categorySentence(facts, category))) return null;
+  return { ...(kind === "payment" ? { topic: "payment", action: "cart", actionLabel: "Ver sacola" } as const : { topic: "human", action: "human", actionLabel: "Falar com a equipe", whatsappText: "Olá! Quero confirmar uma forma de pagamento." } as const),
+    title: kind === "voucher" ? "Vale-refeição" : kind === "card_brand" && !both ? "Bandeiras de cartão" : "Formas de pagamento", guidance: `${kind === "payment" ? `${paymentLine(facts)} ` : ""}${lines.join(" ")}` };
+}
+
+/** `facts`: cadastro vigente; null = não foi possível conferir agora. */
+export function resolveBaoService(text: string, store?: { address: string; reference?: string }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
+  const answer = resolveService(text, store, facts);
+  if (!answer || !facts?.disabledMethods.length) return answer;
+  // Meio desligado pelo administrador não é repetido por nenhuma resposta escrita de antemão.
+  const kind = classifyBaoService(text), off = (method: "pix" | "cartao" | "dinheiro") => facts.disabledMethods.includes(method);
+  if (kind === "cash_change" && off("dinheiro")) return { ...answer, guidance: `Hoje o pedido pelo Site não aceita dinheiro. ${paymentLine(facts)}` };
+  if (kind === "no_card" || kind === "pay_on_delivery") return { ...answer, guidance: `${paymentLine(facts)} Você escolhe na hora de finalizar.` };
+  return { ...answer, guidance: answer.guidance.split(PAYMENT_LINE).join(paymentLine(facts)) };
+}
+
+function resolveService(text: string, store?: { address: string; reference?: string }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
+  const found = classifyBaoService(text);
+  if (facts) {
+    const answer = fromFacts(text, cardAndVoucher(text) ? "card_brand" : found, facts);
+    if (answer) return answer;
+  } else if (facts === null && (found === "voucher" || found === "card_brand" || cardAndVoucher(text))) {
+    return team("Formas de pagamento", `${PAYMENT_LINE} Não consegui conferir os detalhes agora: confirme com a equipe antes de pedir.`, "Olá! Quero confirmar uma forma de pagamento.");
+  }
   if (cardAndVoucher(text)) return team("Cartão e vale", `${PAYMENT_LINE} Não tenho publicada a lista de bandeiras nem a informação sobre vale-refeição ou alimentação: confirme as duas com a equipe antes de pedir.`, "Olá! Quero confirmar a bandeira do meu cartão e se aceitam vale-refeição ou alimentação.");
   const kind = classifyBaoService(text);
   // O endereço é o cadastrado no Admin; sem ele, o Bão não repete um valor antigo.

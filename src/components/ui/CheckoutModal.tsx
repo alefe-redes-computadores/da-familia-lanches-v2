@@ -1,5 +1,7 @@
 "use client";
-import { CHECKOUT_PAYMENT_METHODS,CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
+import { CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
+import { usePaymentFacts } from "@/hooks/usePaymentFacts";
+import { enabledMethods } from "@/lib/paymentFacts";
 import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
 import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
@@ -186,6 +188,9 @@ function CheckoutScoped() {
   const [confirmedFeeDistrict,setConfirmedFeeDistrict]=useState("");
   const [configuredDistricts, setConfiguredDistricts] = useState<string[]>(() => deliveryTableCache?.list.map(item => String(item.nome ?? "")) ?? []); // DFL-R38-REACTIVE-DISTRICTS
   const [method, setMethod] = useState<PaymentMethod>("pix");
+  // Meios ligados agora no Admin; se o escolhido foi desligado, passa para o primeiro disponível.
+  const paymentOptions = enabledMethods(usePaymentFacts());
+  useEffect(() => { if (!paymentOptions.includes(method)) setMethod(paymentOptions[0]); }, [paymentOptions, method]);
   const [troco, setTroco] = useState("");
   const [orderObservation, setOrderObservation] = useState("");
   // R39: preferência de avisos inicialmente ligada na interface; NÃO concede autorização sozinha.
@@ -1300,6 +1305,8 @@ function CheckoutScoped() {
         setDiscount(0);
         setCouponMessage("O cupom ou benefício mudou desde a validação. Aplique o código novamente.");
         setErrorMessage("Revise o cupom ou benefício antes de confirmar. Seu carrinho foi preservado.");
+      } else if (code === "PAYMENT_DISABLED") {
+        setErrorMessage("Essa forma de pagamento não está mais disponível. Escolha outra; seu carrinho foi preservado.");
       } else if (["PRICE_CHANGED", "DELIVERY_CHANGED", "PRODUCT_UNAVAILABLE", "ADDON_UNAVAILABLE", "ADDON_SELECTION_INVALID", "ADDON_POLICY_INVALID", "ADDON_GROUP_INVALID", "ADDON_GROUP_SELECTION_INVALID", "UPSELL_CHANGED", "UPSELL_INVALID"].includes(code)) {
         setErrorMessage("O cardápio ou a taxa mudou. Feche o checkout, confira o carrinho atualizado e tente novamente.");
         void reloadPublicCatalog();
@@ -1523,7 +1530,7 @@ function CheckoutScoped() {
             </details>
             <section className={styles.totalCard}><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>{isPickup ? "Retirada" : "Entrega"}</span><b data-free={freightConfirmed&&finalFee === 0}>{!freightConfirmed ? "A confirmar" : isPickup ? "Sem taxa" : finalFee === 0 ? "Grátis" : money(finalFee)}</b></div>{safeDiscount > 0 && <div className={styles.discount}><span>Desconto {appliedCouponCode ? `(${appliedCouponCode})` : ""}</span><b>-{money(safeDiscount)}</b></div>}<div className={styles.total}><strong>Total</strong><strong>{freightConfirmed?money(total):"A confirmar"}</strong></div>{!freightConfirmed&&<button type="button" className={styles.secondary} onClick={()=>void retryFreight()}>Conferir taxa e total</button>}{freightConfirmed && !isPickup && finalFee === 0 && <small>{hasFreeDelivery ? `Você ganhou entrega grátis por atingir o valor mínimo${freeThreshold ? ` de ${money(freeThreshold)}` : ""}.` : deliveryFee === 0 && bairro.trim() ? `Entrega grátis configurada para ${bairro.trim()}.` : "Entrega grátis aplicada a este pedido."}</small>}</section>
             <DflSection title="Como você quer pagar?">
-              <div className={styles.payTiles} role="group" aria-label="Forma de pagamento">{CHECKOUT_PAYMENT_METHODS.map((option) => <button type="button" key={option} data-active={method === option} aria-pressed={method === option} onClick={() => setMethod(option)}>{option === "pix" ? <QrCode aria-hidden="true"/> : option === "cartao" ? <CreditCard aria-hidden="true"/> : <Banknote aria-hidden="true"/>}<b>{option === "pix" ? "Pix" : option === "cartao" ? "Cartão" : "Dinheiro"}</b></button>)}</div>
+              <div className={styles.payTiles} role="group" aria-label="Forma de pagamento">{paymentOptions.map((option) => <button type="button" key={option} data-active={method === option} aria-pressed={method === option} onClick={() => setMethod(option)}>{option === "pix" ? <QrCode aria-hidden="true"/> : option === "cartao" ? <CreditCard aria-hidden="true"/> : <Banknote aria-hidden="true"/>}<b>{option === "pix" ? "Pix" : option === "cartao" ? "Cartão" : "Dinheiro"}</b></button>)}</div>
             </DflSection>
             {method === "pix" && <p className={styles.payNote}>Primeiro registramos o pedido. Na tela seguinte você copia a chave, confere o valor e envia o comprovante.</p>}
             {method === "dinheiro" && <DflField label="Troco para quanto?" aside={<span>opcional</span>}><input className={dflInput} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></DflField>}
