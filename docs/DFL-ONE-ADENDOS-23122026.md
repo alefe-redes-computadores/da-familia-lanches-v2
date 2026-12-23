@@ -202,3 +202,11 @@ Revisar o parágrafo novo da página de privacidade (contagem de buscas e pergun
 
 **Não é comprovadamente anônimo:** no laboratório, "maria silva" digitado na busca passou pelo filtro e foi gravado. Por isso o
 texto não promete anonimato. Alternativa, se o dono preferir risco zero: guardar só os motivos de recusa e desligar os termos.
+
+## Convergência institucional: laboratório do item 08 (23/12/2026)
+`tools/lab-continuidade/loja-12.cjs`, servidor real no emulador com o `firestore.rules` real e dados fictícios: 11/11 — horário,
+pausa, horário especial, contato, endereço, pagamento, canal, disponibilidade, dados ausentes (nada inventado), recarga após
+alteração e permissões (escrita anônima e leitura das áreas privadas recusadas; APIs do Admin 401; leitura pública sem e-mail
+nem chave Pix). Respostas do Bão conferidas em horário, endereço e dado ausente.
+Fora deste laboratório: alterações concorrentes (só teste de unidade de `storeSettingsPatch`); propagação Site × Entregas
+(**bloqueada**: o Entregas ainda não lê `GET /api/public/store`); manifestações do Ligeiro (Entregas).
