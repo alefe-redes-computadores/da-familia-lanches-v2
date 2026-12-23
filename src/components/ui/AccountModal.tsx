@@ -223,7 +223,7 @@ export function AccountModal() {
               <div><span>WhatsApp</span><strong>{phone || "Não informado"}</strong></div>
               <div className={styles.emailSummary}><span>E-mail</span><strong>{currentUser.email}</strong></div>
               <small className={profile?.phoneVerified ? styles.verified : styles.unverified}>
-                {profile?.phoneVerified ? "WhatsApp verificado" : "WhatsApp informado · ainda não verificado"}
+                {!profile?.phone ? "Sem WhatsApp cadastrado" : profile.phoneVerified ? "WhatsApp verificado" : "WhatsApp ainda não verificado"}
               </small>
             </div>
           ) : (
