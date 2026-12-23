@@ -16,6 +16,7 @@ import {
   ClipboardList,
   Gift,
   Settings,
+  Settings2,
   History,
   Images,
   Megaphone,
@@ -89,6 +90,7 @@ const ADMINS = [
 ];
 
 type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao" | "relatorios";
+const MODULE_ICONS: Partial<Record<Tab, typeof Store>> = { operacao: Store, agendamentos: CalendarClock, frete: Truck, cupons: Ticket, campanhas: Megaphone, midia: Images, fidelidade: Gift, mensageria: MessageCircle, relatorios: TrendingUp, gestao: Activity, catalogo: BookOpen, preferencias: SlidersHorizontal };
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
 const normalizeSearch = (value: unknown) =>
@@ -942,11 +944,11 @@ function AdminPageContent() {
 
         {managementActive && tab !== "diretorio" && (
           <section id="admin-management" className={styles.r64ManagementSwitch} aria-label="Gestão da loja">
-            <button type="button" className={styles.directoryBack} onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); }}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Gestão</span>
+            <button type="button" className={styles.directoryBack} aria-label="Voltar para Gestão" onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); }}>
+              <ArrowLeft size={20} aria-hidden="true" />
             </button>
             <strong className={styles.r64ManagementTitle}>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
+            <span className={styles.moduleIcon} aria-hidden="true">{(() => { const Icon = MODULE_ICONS[tab] ?? Settings2; return <Icon size={22} />; })()}</span>
           </section>
         )}
 

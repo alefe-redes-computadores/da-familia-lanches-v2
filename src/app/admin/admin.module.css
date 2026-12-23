@@ -1993,3 +1993,7 @@
 .printTools svg{flex:none}
 .printTools h3{margin:0;font-size:15px}
 .printTools p{margin:2px 0 0;font-size:12px;line-height:1.45;color:#aab4be}
+
+/* Topo das ferramentas no padrão aprovado: voltar, título e ícone da área. */
+.workspace[data-r37-stage] .directoryBack{justify-content:center;min-width:44px;margin-left:-10px;padding:0;border-right:0}
+.moduleIcon{display:grid;place-items:center;flex:none;margin-left:auto;color:#f5c542}

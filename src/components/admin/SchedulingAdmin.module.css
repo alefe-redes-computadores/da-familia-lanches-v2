@@ -1,39 +1,34 @@
-/* Agendamentos — uma única autoridade de apresentação: seções separadas por linha, horários em grade compacta. */
-.card{display:grid;gap:14px;min-width:0;margin-top:14px;padding:16px;border:1px solid rgba(148,163,184,.14);border-radius:20px;background:#0f161d;color:#f4f5f7}
-.card button{font:inherit;cursor:pointer}
-.card button:disabled{opacity:.55;cursor:default}
-.card input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid rgba(148,163,184,.18);border-radius:12px;background:#0b1117;color:#f4f5f7;font-size:16px}
-.head{display:grid;gap:8px;min-width:0}
-.settings label>span,.quick>span,.slotHead span{display:block;font-size:12px;font-weight:800;color:#9aa4b0}
-.head p{margin:0;font-size:12px;line-height:1.45;color:#9aa4b0}
-.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:14px;border-top:1px solid rgba(148,163,184,.14)}
-.settings label{display:grid;align-content:start;gap:6px;min-width:0}
-.settings label:first-child{grid-column:1/-1}
-.segmented{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#0b1117}
-.segmented button{min-height:44px;border:0;border-radius:9px;background:transparent;color:#aab4be;font-weight:800}
-.segmented button[data-active="true"]{background:#1f2a35;color:#f5c542}
-.suffix{position:relative}
-.suffix input{padding-right:40px}
-.suffix b{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;color:#9aa4b0}
-.quick{display:grid;gap:8px}
-.quick>div{display:flex;flex-wrap:wrap;gap:8px}
-.quick button,.slotTools button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:transparent;color:#e8eaec;font-size:13px;font-weight:700;white-space:nowrap}
-.slotHead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid rgba(148,163,184,.14)}
-.slotHead strong{display:block;margin:2px 0;font-size:14px}
-.slotHead small{display:block;font-size:12px;line-height:1.4;color:#9aa4b0}
-.slotTools{display:grid;gap:6px}
-.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;max-height:360px;overflow:auto}
-.slots article{display:grid;align-content:start;gap:6px;min-width:0;min-height:56px;padding:6px;border:1px solid rgba(148,163,184,.14);border-radius:12px}
-.slots article[data-enabled="true"]{border-color:rgba(54,216,135,.38);background:rgba(54,216,135,.06)}
-.slots article>button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:0 8px;border:0;background:transparent;color:#aab4be}
-.slots article[data-enabled="true"]>button{color:#76e6aa}
-.slots button strong{font-size:14px;color:#f4f5f7}
-.slots button span{font-size:12px;font-weight:700}
-.slots label{display:grid;grid-template-columns:1fr 56px;align-items:center;gap:6px;font-size:12px;color:#9aa4b0}
-.slots label input{width:56px;padding:4px;text-align:center}
-.emptySlots{padding:18px 4px;text-align:center;font-size:13px;color:#9aa4b0}
-.feedback{padding:10px 12px;border-radius:12px;background:#151d25;font-size:12px}
-.card .save{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:48px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:800}
-.card .save:disabled{background:#1b242e;color:#9aa4b0;opacity:1}
-@media(max-width:600px){.card{padding:13px}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:340px){.slots,.settings{grid-template-columns:1fr}}
+/* Agendamentos — padrão aprovado: estado da loja em um só quadro, seções por linha, horários em três colunas. */
+.screen{display:grid;gap:22px;min-width:0;padding:4px 2px;color:#f4f5f7}
+.screen button{font:inherit;cursor:pointer}
+.screen button:disabled{opacity:.5;cursor:default}
+.status{padding:4px 16px;border-radius:18px;background:#131b23}
+.hours{display:flex;align-items:center;gap:12px;min-height:56px;font-size:13px;color:#aab4be}
+.hours svg{flex:none;color:#f5c542}
+.hours strong{margin-left:auto;font-size:15px;color:#f4f5f7;white-space:nowrap}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fields label{display:grid;gap:8px;align-content:start;font-size:13px;color:#aab4be}
+.screen input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 18px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px}
+.bulk{display:flex;flex-wrap:wrap;gap:8px}
+.bulk button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:#e8eaec;font-size:13px;font-weight:700}
+.bulk .selectAll{border:1px solid rgba(148,163,184,.34)}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slots button{min-height:56px;border:1px solid rgba(148,163,184,.18);border-radius:16px;background:#131b23;color:#aab4be;font-size:15px}
+.slots button[aria-pressed="true"]{border-color:#f5c542;background:rgba(245,197,66,.14);color:#f4f5f7;font-weight:800}
+.legend{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:#aab4be}
+.legend i{width:10px;height:10px;border-radius:50%;background:#46515d}
+.legend i[data-on="true"]{background:#f5c542}
+.legend i:not([data-on]){margin-left:8px}
+.empty{margin:0;padding:14px 0;text-align:center;font-size:13px;color:#9aa4b0}
+.more summary{display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:700;color:#aab4be;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more[open] summary svg{transform:rotate(180deg)}
+.more[open]{display:grid;gap:12px}
+.perSlot{display:grid;gap:8px;margin-top:12px;font-size:13px;color:#aab4be}
+.perSlot>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.perSlot label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.perSlot input{min-height:44px;text-align:center}
+.feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
+.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:800}
+.screen .save:disabled{background:#131b23;color:#9aa4b0;opacity:1}
+@media(max-width:340px){.fields{grid-template-columns:1fr}}

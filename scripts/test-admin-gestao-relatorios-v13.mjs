@@ -8,7 +8,7 @@ const rcss=read('src/components/layout/RelatoriosAdmin.module.css');
 const admin=read('src/app/admin/admin.module.css');
 ok(sched.includes('data-scheduling-enabled={c.enabled}'),'scheduling semantic state');
 ok(sched.includes('data-dirty={dirty}'),'scheduling dirty save');
-ok(/\.slots article\[data-enabled="true"\][^{]*\{[^}]*rgba\(54,216,135/.test(scss),'enabled green authority');
+ok(/\.slots button\[aria-pressed="true"\]\{[^}]*#f5c542/.test(scss)&&scss.includes('.legend'),'selected slot marked and explained by legend');
 ok(sched.includes('<AdminSwitch')&&sched.includes('Só pedidos para agora'),'disabled state said in words');
 ok(rep.includes('Consolidado Site + Entregas'),'report consolidated source label');
 ok(rep.includes('Modo parcial · somente Site'),'report partial state explicit');
