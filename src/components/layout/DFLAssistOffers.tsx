@@ -22,6 +22,7 @@ import { getCommercialSettings, type CommercialSettings } from "@/lib/commercial
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
 import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
+import { sendBaoSignal } from "@/lib/baoSignalClient";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
@@ -213,6 +214,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       turn = { ...base, kind: "ingredient", ingredient: baoQuantityAnswer(quantityPick.request, quantityPick.product) };
     } else if (priceSubject) {
       turn = priced.length ? { ...base, kind: "ingredient", ingredient: baoPriceAnswer(priced) } : { ...base, kind: "help", help: baoUnknownAnswer(priceSubject) };
+      if (!priced.length) sendBaoSignal("unanswered", priceSubject);
     } else if (orderQuestion) {
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };
@@ -237,7 +239,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         const free = ctx.people === lastCtx.people && ctx.budget === null && !ctx.comboOnly && !ctx.withDrink && !ctx.drinksOnly && !ctx.excluded.length && ctx.sort !== "cheapest";
         const vocabulary = catalogVocabulary(products);
         const known = correctQuery(ctx.terms.join(" "), products).query.split(/\s+/).some((word) => vocabulary.has(word) || vocabulary.has(word.replace(/s$/, "")));
-        if (free && !known) turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) };
+        if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); }
       }
     }
     setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);

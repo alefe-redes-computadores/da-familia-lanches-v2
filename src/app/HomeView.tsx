@@ -39,6 +39,7 @@ import { CATALOG_SEARCH_EVENT, rankCatalogProducts, searchNotAProduct } from "@/
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
+import { sendBaoSignal } from "@/lib/baoSignalClient";
 import { pricePerLitre, pricePerSandwich, recoverIntentSearch, searchByIntent } from "@/lib/baoAdvisor";
 import { draftedProductIds } from "@/lib/productDraft";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
@@ -213,6 +214,13 @@ export default function Home() {
     if(intentSearch){const byId=new Map(base.map(p=>[p.id,p]));return intentSearch.results.map(r=>byId.get(r.product.id)).filter((p):p is Product=>Boolean(p));}
     return term ? rankCatalogProducts(base, term) : base;
   }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,intentSearch]);
+
+  // Busca que não achou nada vira contagem anônima para o gestor (depois que a pessoa para de digitar).
+  useEffect(() => {
+    if (catalogLoading || relationQuery || filtered.length || deferredSearch.trim().length < 3 || searchNotAProduct(deferredSearch)) return;
+    const timer = window.setTimeout(() => sendBaoSignal("search", deferredSearch), 2_500);
+    return () => window.clearTimeout(timer);
+  }, [catalogLoading, relationQuery, filtered.length, deferredSearch]);
 
   // R62: sugestoes derivadas somente do catalogo local ja carregado.
   const liveSearchMatches = useMemo(() => {

@@ -139,3 +139,6 @@ Trocada em Gestão › Loja e horários › "Chave Pix": só administrador perma
 
 ## Informativo × aplicado no fechamento
 Aplicados pelo servidor: formas de pagamento ligadas/desligadas, chave Pix, horários e exceções, modo da loja, taxas por bairro e frete grátis, cupons. Só informativos (Bão conta, fechamento não cobra): bandeiras, vales, benefícios, condições e prazo de entrega; a tela do Admin diz isso. Contatos vêm da Central de canais e o endereço do cadastro da loja; os valores no código são apenas reserva até a primeira leitura.
+
+## Bão Gestor ampliado (23/12/2026)
+Feito: lacunas e contradições de cadastro; itens indisponíveis; recados repetidos; buscas sem resultado e perguntas sem resposta (contagem anônima, só o que se repete, 14 dias); motivos de recusa no fechamento (dificuldade de conversão); itens que saem juntos (oportunidade, sem sugerir preço). Sem dado pessoal; coleção `bao_signals` fora do alcance do navegador; texto de privacidade ganhou uma frase (o dono deve revisar). Parcial: variação com causa, ordenação de qualidade por vendas, histórico de preço praticado e itens BA marcados P/D continuam como na tabela BA01–BA28.

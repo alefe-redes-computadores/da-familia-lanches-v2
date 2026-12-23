@@ -1,0 +1,42 @@
+/**
+ * Sinais anônimos para o Bão Gestor: buscas sem resultado, perguntas sem resposta e pedidos recusados.
+ * Só contagem por dia; nenhum nome, telefone, e-mail, número, aparelho ou conta.
+ */
+export type BaoSignalKind = "search" | "unanswered" | "refusal";
+export const BAO_SIGNALS_COLLECTION = "bao_signals";
+
+/** Termo curto e sem dado pessoal reconhecível, ou "" (não guarda). */
+export function signalTerm(value: unknown): string {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw || raw.length > 32 || /[\d@]/.test(raw)) return "";
+  const term = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+  return term.length >= 3 && term.split(" ").length <= 3 ? term : "";
+}
+
+/** Recusas que o gestor pode resolver; o resto é técnico ou do próprio aparelho. */
+export const REFUSAL_LABELS: Record<string, string> = {
+  PRODUCT_UNAVAILABLE: "item indisponível na hora de fechar",
+  ADDON_UNAVAILABLE: "adicional indisponível",
+  PRICE_CHANGED: "preço mudou durante o pedido",
+  DELIVERY_CHANGED: "taxa de entrega mudou durante o pedido",
+  COUPON_INVALID: "cupom recusado",
+  ADDRESS_INVALID: "endereço não aceito",
+  SCHEDULE_REQUIRED: "tentativa com a loja fechada",
+  SCHEDULE_UNAVAILABLE: "horário de agendamento indisponível",
+  STORE_PICKUP_ONLY: "tentativa de entrega em modo somente retirada",
+  PAYMENT_DISABLED: "forma de pagamento desligada",
+};
+export const refusalKey = (code: string) => code.startsWith("COUPON_") ? "COUPON_INVALID" : code.startsWith("SCHEDULE_") && code !== "SCHEDULE_REQUIRED" ? "SCHEDULE_UNAVAILABLE" : code;
+
+export type BaoSignalSummary = { days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
+
+export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoSignalSummary {
+  const total = (field: string) => {
+    const sum = new Map<string, number>();
+    for (const doc of docs) for (const [key, value] of Object.entries((doc[field] as Record<string, unknown>) ?? {})) if (typeof value === "number") sum.set(key, (sum.get(key) ?? 0) + value);
+    return [...sum].sort((a, b) => b[1] - a[1]);
+  };
+  // Termo visto uma única vez pode ser engano ou algo pessoal: só aparece o que se repetiu.
+  const terms = (field: string) => total(field).filter(([, count]) => count > 1).slice(0, 8).map(([term, count]) => ({ term, count }));
+  return { days: docs.length, searches: terms("search"), unanswered: terms("unanswered"), refusals: total("refusal").filter(([code]) => REFUSAL_LABELS[code]).map(([code, count]) => ({ code, label: REFUSAL_LABELS[code], count })) };
+}

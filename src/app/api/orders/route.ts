@@ -19,6 +19,8 @@ import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/li
 import { normalizeStoreSettings, evaluateStoreStatus, canPlaceImmediateTestOrder } from "@/lib/storeSchedule";
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import { currentPixKey, PIX_KEY_DOC } from "@/lib/pixKey";
+import { REFUSAL_LABELS, refusalKey } from "@/lib/baoSignals";
+import { recordBaoSignal } from "@/lib/server/baoSignals";
 import { effectiveTestEmails, TEST_ACCESS_DOC } from "@/lib/testAccess";
 import { isScheduledValueAllowed } from "@/lib/orderSchedulePolicy";
 import { addonPolicy, validAddonSelection } from "@/lib/catalogAddonPolicy";
@@ -540,6 +542,8 @@ export async function POST(request: NextRequest) {
       exceptionName: error instanceof Error ? error.name : "unknown",
     });
     // Recusa de regra de negocio (endereco, cupom, loja fechada...) nao e falha do servidor: registra como aviso, sem alarme falso.
+    // O gestor vê quantas vezes cada recusa barrou um pedido (só a contagem).
+    if (known && REFUSAL_LABELS[refusalKey(message)]) after(() => recordBaoSignal("refusal", refusalKey(message)));
     finishRouteTrace(trace,known?"degraded":"error",{errorCode:errorCode(error),businessCode:known?message:"ORDER_FAILED",status:known?409:500,failureKind: known?"BUSINESS_REJECTION":safeOrderFailureKind(error)});
     return NextResponse.json({ok:false,error:known?message:"ORDER_FAILED"},{status:known?409:500,headers:{"x-dfl-trace-id":trace.id}});
   }

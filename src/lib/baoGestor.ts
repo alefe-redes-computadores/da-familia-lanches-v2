@@ -50,9 +50,26 @@ export function baoDemand(orders: readonly BaoDemandOrder[]): { considered: numb
   return { considered: orders.length, asks: [...asks.values()].filter((ask) => ask.orders > 1).sort((a, b) => b.orders - a.orders).slice(0, 5), unavailable };
 }
 
+/** Itens que saem juntos nos pedidos carregados: oportunidade para o gestor avaliar; preço e oferta são dele. */
+export function baoPairs(orders: readonly BaoDemandOrder[]): { names: [string, string]; orders: number }[] {
+  const pairs = new Map<string, { names: [string, string]; orders: number }>();
+  for (const order of orders) {
+    const names = [...new Set((Array.isArray(order.itens) ? order.itens : []).map((item: { name?: unknown }) => typeof item?.name === "string" ? item.name.trim() : "").filter((name) => name && !/combo/i.test(name)))].sort().slice(0, 8);
+    for (let i = 0; i < names.length; i += 1) for (let j = i + 1; j < names.length; j += 1) {
+      const id = `${names[i]}|${names[j]}`, current = pairs.get(id);
+      if (current) current.orders += 1; else pairs.set(id, { names: [names[i], names[j]], orders: 1 });
+    }
+  }
+  return [...pairs.values()].filter((pair) => pair.orders >= 3).sort((a, b) => b.orders - a.orders).slice(0, 3);
+}
+
 /** Uma manifestação só, pela maior necessidade; sem nada a dizer, silêncio. */
-export function baoManagerFinding(gaps: readonly BaoGap[], demand: { unavailable: number }): BaoFinding | null {
+export function baoManagerFinding(gaps: readonly BaoGap[], demand: { unavailable: number }, signals?: { refusals: readonly { label: string; count: number }[]; searches: readonly { term: string; count: number }[] } | null): BaoFinding | null {
   if (demand.unavailable) return { tag: "Atenção", title: "Cliente ficou sem o que pediu", text: `${n(demand.unavailable, "pedido foi cancelado", "pedidos foram cancelados")} por item indisponível entre os carregados. Vale conferir o que está pausado.` };
+  const refusal = signals?.refusals[0];
+  if (refusal && refusal.count > 2) return { tag: "Atenção", title: "Pedido travando no fechamento", text: `Mais frequente nos últimos 14 dias: ${refusal.label} (${refusal.count} vezes). Vale conferir o cadastro ligado a isso.` };
+  const search = signals?.searches[0];
+  if (search && search.count > 2) return { title: "Procuraram e não acharam", text: `“${search.term}” foi buscado ${search.count} vezes sem resultado. Se vocês têm, vale ajustar o nome ou a descrição.` };
   if (gaps.length) return { title: "Tem pergunta que eu ainda não sei responder", text: `${gaps[0].label}. ${gaps[0].detail}` };
   return null;
 }
