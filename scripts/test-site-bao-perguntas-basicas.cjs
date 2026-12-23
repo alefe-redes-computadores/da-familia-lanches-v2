@@ -1,0 +1,25 @@
+'use strict';
+// Perguntas que o Bão não pode errar (parecer de 23/12): cupom, comparação de dois lanches, "barato" e conversa que não vira ingrediente.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const cache=new Map();
+const load=file=>{if(cache.has(file))return cache.get(file);const m={exports:{}};cache.set(file,m.exports);
+ new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):id.startsWith('.')?load(path.join(path.dirname(file),id)+'.ts'):require(id));
+ return m.exports;};
+const bao=load('src/lib/baoConversation.ts');
+assert(bao.isBaoCouponQuestion('tem cupom?')&&bao.isBaoCouponQuestion('algum desconto hoje')&&!bao.isBaoCouponQuestion('x-bacon'));
+assert.deepEqual(bao.parseBaoCompareQuestion('Uai x Trem'),['uai','trem']);
+assert.deepEqual(bao.parseBaoCompareQuestion('qual a diferença entre o Uai e o Trem?'),['uai','trem']);
+assert.equal(bao.parseBaoCompareQuestion('quero um lanche'),null);
+const a={name:'Uai',price:13,detailsItems:['Pão','Presunto'],ingredientsComplete:true},b={name:'Trem',price:14,detailsItems:['Pão','Presunto','Salsicha'],ingredientsComplete:true};
+assert.deepEqual(bao.baoCompareProducts(a,b),{lines:['Trem custa R$\u00a01,00 a mais.','Só Trem traz: salsicha.'],partial:false});
+assert.equal(bao.baoCompareProducts(a,{...b,ingredientsComplete:false}).partial,true,'lista incompleta é declarada');
+let ctx=bao.mergeBaoTurn(bao.EMPTY_BAO_CONTEXT,'qual é o melhor combo?');
+assert.deepEqual(ctx.terms,[],'conversa não vira ingrediente');assert.equal(ctx.comboOnly,true);
+ctx=bao.mergeBaoTurn(bao.EMPTY_BAO_CONTEXT,'barato pra 4');assert(ctx.sort==='cheapest'&&ctx.people===4&&!ctx.terms.length);
+const x={id:'u',price:13,disponivel:true,removableIngredients:[{label:'Cebola'}]};
+assert.deepEqual(bao.baoRemovableFor([x,{price:1,removableIngredients:[{label:'Tomate'}]}],['cebola']),[x],'só o que o gestor liberou para tirar');
+assert.deepEqual(bao.baoRemovableFor([x],['cebola','ovo']),[]);
+const ui=fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8');
+assert(ui.includes('currentWelcomeCoupon(')&&!/BEMVINDO10/.test(ui),'cupom vem do cadastro, sem texto fixo');
+assert(ui.includes('ctx.excluded.length && !ctx.terms.length'),'"sem X" não responde com bebida');
+console.log('ok bao perguntas basicas');

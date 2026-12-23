@@ -18,6 +18,7 @@ const CONVERSATION_WORDS = new Set([
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
   "pode", "ter", "tenha", "aceito", "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
+  "qual", "quais", "melhor", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
 ]);
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
@@ -59,7 +60,7 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx:
   if (noCombo) next.comboOnly = false; else if (intent.comboOnly) next.comboOnly = true;
   if (/\bsem (?:a |uma |nenhuma )?(?:bebidas?|refrigerantes?|refri)\b/.test(said)) next.withDrink = false;
   else if (/\b(?:com|e|incluindo|inclui|incluida|mais uma|tambem)\s+(?:uma |a |um |o )?(?:bebidas?|refrigerantes?|refri|sucos?)\b|\bbebida (?:incluida|junto)\b/.test(said)) next.withDrink = true;
-  if (/\b(mais barat[oa]s?|menor preco|mais em conta|economic[oa]s?)\b/.test(said)) next.sort = "cheapest";
+  if (/\b(barat[oa]s?|baratinho|menor preco|mais em conta|economic[oa]s?)\b/.test(said)) next.sort = "cheapest";
   const excluded = intent.excludedTerms.filter((word) => !/^combos?$/.test(word) && !/^bebidas?$/.test(word) && !CONVERSATION_WORDS.has(word));
   next.excluded = [...new Set([...next.excluded, ...excluded])];
   let terms = stripConversation(intent.terms);
@@ -360,4 +361,41 @@ export function baoQuantityAnswer(request: BaoQuantityRequest, product: { id: st
     text: `Certo! Separei ${qty}${product.name}${note}. É só confirmar no item para colocar na sacola.`,
     rows: [{ id: product.id, name: product.name, action: "Personalizar", kind: "personalize" }],
   };
+}
+
+/** "tem cupom?", "tem algum desconto?": pergunta sobre benefício, não busca de ingrediente. */
+export const isBaoCouponQuestion = (text: string) => /\b(cupom|cupons|desconto)\b/.test(plain(text));
+
+/** "Uai x Trem", "Uai ou Trem?", "diferença entre Uai e Trem": os dois nomes que o cliente quer comparar. */
+export function parseBaoCompareQuestion(text: string): [string, string] | null {
+  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9]+/g, " ").trim();
+  const match = said.match(/\b(?:diferenca (?:entre|do|da)|compar(?:a|ar|e)) (?:o |a )?(.+?) (?:e|com|para|do|da) (?:o |a )?(.+)$/)
+    ?? said.match(/^(?:qual (?:e )?(?:o )?melhor )?(?:o |a )?(.+?) (?:x|vs|versus|ou) (?:o |a )?(.+)$/);
+  if (!match) return null;
+  const [first, second] = [match[1].trim(), match[2].trim()];
+  return first && second && first !== second ? [first, second] : null;
+}
+
+export type BaoComparison = { lines: string[]; partial: boolean };
+/** Compara só o que está publicado: preço e itens declarados. Lista incompleta é dita como incompleta. */
+export function baoCompareProducts(a: { name: string; price: number; detailsItems?: readonly string[]; description?: string; ingredientsComplete?: boolean }, b: typeof a): BaoComparison {
+  const gap = Math.round(Math.abs(a.price - b.price) * 100) / 100;
+  const lines = [gap === 0 ? "Os dois custam o mesmo." : `${a.price > b.price ? a.name : b.name} custa ${money(gap)} a mais.`];
+  const first = baoIngredientList(a), second = baoIngredientList(b);
+  const partial = !(a.ingredientsComplete === true && b.ingredientsComplete === true);
+  if (!first.length || !second.length) return { lines: [...lines, "Os ingredientes dos dois não estão publicados para comparar."], partial: true };
+  const flat = (value: string) => plain(value).replace(/[^a-z]+/g, " ").replace(/\b(\w+?)s\b/g, "$1").trim();
+  const only = (own: string[], other: string[]) => own.filter((item) => !other.some((entry) => flat(entry) === flat(item))).map((item) => item.toLowerCase());
+  const onlyA = only(first, second), onlyB = only(second, first);
+  if (onlyA.length) lines.push(`Só ${a.name} traz: ${onlyA.join(", ")}.`);
+  if (onlyB.length) lines.push(`Só ${b.name} traz: ${onlyB.join(", ")}.`);
+  if (!onlyA.length && !onlyB.length) lines.push("Os itens publicados são os mesmos.");
+  return { lines, partial };
+}
+
+/** "Sem X" quando todos os lanches levam X: só os que o gestor marcou como "dá pra tirar" cada ingrediente pedido. */
+export function baoRemovableFor<T extends { disponivel?: boolean; price: number; removableIngredients?: readonly { label: string }[] }>(products: readonly T[], excluded: readonly string[], limit = 3): T[] {
+  if (!excluded.length) return [];
+  return products.filter((product) => product.disponivel !== false && excluded.every((term) => (product.removableIngredients ?? []).some((item) => plain(item.label).split(/[^a-z]+/).some((word) => word === plain(term) || word === `${plain(term)}s`))))
+    .sort((a, b) => a.price - b.price).slice(0, limit);
 }

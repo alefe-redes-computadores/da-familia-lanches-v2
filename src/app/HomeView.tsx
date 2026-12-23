@@ -414,7 +414,7 @@ export default function Home() {
             <section className={styles.searchPreview} id="dfl-search-preview" aria-label="Sugestões do cardápio">
               <div className={styles.searchPreviewTitle} role="status" aria-live="polite">
                 <strong>{liveSearchMatches.length} {liveSearchMatches.length === 1 ? "produto encontrado" : "produtos encontrados"}</strong>
-                <span>Toque em um produto ou veja todos os resultados</span>
+                <span>{liveSearchMatches.length ? "Toque em um produto ou veja todos os resultados" : "Tente outro nome ou ingrediente"}</span>
               </div>
               {liveSearchMatches.slice(0, 4).map(product => (
                 <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => { setSearchSuggestionsOpen(false); searchInputRef.current?.blur(); openProduct(product); }}>
