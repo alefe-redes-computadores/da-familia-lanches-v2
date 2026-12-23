@@ -13,5 +13,6 @@
 .links{display:grid;gap:8px}
 /* Ações do desenho aprovado: linha inteira, contorno da marca e seta. */
 .reply :is(button,a){justify-self:stretch;justify-content:flex-start;border-radius:14px;border-color:color-mix(in srgb,var(--bao-gold,#ffc928) 55%,transparent)}
-.reply :is(button,a)::after{content:"›";margin-left:auto;padding-left:8px;font-size:20px;line-height:1;opacity:.7}
+/* Seta desenhada, sem texto: não entra no nome lido pelo leitor de tela. */
+.reply :is(button,a)::after{content:"";flex:none;width:7px;height:7px;margin-left:auto;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);opacity:.6}
 .row{display:grid}
