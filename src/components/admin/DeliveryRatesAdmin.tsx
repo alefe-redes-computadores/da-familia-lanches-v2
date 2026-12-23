@@ -1,5 +1,7 @@
 "use client";
 
+import { BaoNote } from "@/components/ui/BaoNote";
+import { baoDelivery } from "@/lib/baoDomains";
 import { useEffect, useMemo, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { Check, Pencil, Plus, Save, Search, Trash2, Truck } from "lucide-react";
@@ -163,6 +165,7 @@ export function DeliveryRatesAdmin() {
       <p>Vale quando o bairro do cliente não está na lista.</p>
     </div>
 
+    {!loading && !dirty && (() => { const finding = baoDelivery({ zeros, total: rates.length }); return finding && <BaoNote headline={finding.title}><p>{finding.text}</p></BaoNote>; })()}
     <AdminSection title="Bairros" aside={rates.length === 1 ? "1 bairro" : <>{rates.length} bairros</>} hint="Toque em um bairro para editar.">
       {invalidCount > 0 && <p className={styles.warning} role="status">Para revisar antes de publicar: {invalidCount === 1 ? "1 bairro incompleto" : `${invalidCount} bairros incompletos`}.</p>}
       {!loading && (zeros > 0 || onlyZeroRates) && <div className={styles.filters} role="group" aria-label="Revisar taxas">

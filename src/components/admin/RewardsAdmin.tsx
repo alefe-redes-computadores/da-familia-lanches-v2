@@ -1,5 +1,7 @@
 "use client";
 
+import { BaoNote } from "@/components/ui/BaoNote";
+import { baoLoyalty } from "@/lib/baoDomains";
 import { useEffect, useState } from "react";
 import { getDocFromServer, doc, serverTimestamp, runTransaction } from "firebase/firestore";
 import {rewardConfigFingerprint,validateRewardDraft} from "@/lib/rewardConfigDraft";
@@ -134,6 +136,7 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
 
         </AdminSection>
 
+        {savedRule && (() => { const finding = baoLoyalty({ ...savedRule, active }); return finding && <BaoNote headline={finding.title} tag={finding.tag}><p>{finding.text}</p></BaoNote>; })()}
         <AdminSection title="Regra do benefício">
         <div className={styles.grid}>
           <label><span>A cada quantos pedidos?</span><input value={everyOrders} onChange={(event) => setEveryOrders(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" /></label>

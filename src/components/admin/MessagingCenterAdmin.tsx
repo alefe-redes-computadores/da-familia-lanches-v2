@@ -1,4 +1,6 @@
 'use client';
+import { BaoNote } from "@/components/ui/BaoNote";
+import { baoMessaging } from "@/lib/baoDomains";
 import { DflNotice } from "@/components/ui/DflNotice";
 import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import {R34MessagingAuditCard} from './R34MessagingAuditCard';
@@ -235,6 +237,8 @@ export function MessagingCenterAdmin() {
     </div>}
 
     {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Toque em “Consultar mensagens” para ver a situação atual. Nada é contado antes disso.</span></div>}
+
+    {data && (() => { const finding = baoMessaging({ failed: metrics.failed }); return finding && <BaoNote headline={finding.title} tag={finding.tag} action={status === "failed" ? undefined : { label: finding.action!, onClick: () => { setView("messages"); setStatus("failed"); } }}><p>{finding.text}</p></BaoNote>; })()}
 
     <button type="button" className={styles.findRow} onClick={() => void findMessage()}>
       <span><Search size={17}/>Localizar mensagem</span>

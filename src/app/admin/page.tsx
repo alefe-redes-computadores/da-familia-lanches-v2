@@ -59,6 +59,10 @@ import { PixKeyAdmin } from "@/components/admin/PixKeyAdmin";
 import { ShiftClosingCard } from "@/components/admin/ShiftClosingCard";
 import { BaoGestorCard } from "@/components/admin/BaoGestorCard";
 import { BaoContextNote } from "@/components/admin/BaoContextNote";
+import { BaoNote } from "@/components/ui/BaoNote";
+import { baoPendingPix } from "@/lib/baoDomains";
+import { orderCreatedTimestamp } from "@/lib/adminOrders";
+import { isPixPaymentPending } from "@/lib/baoMoments";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
@@ -873,6 +877,7 @@ function AdminPageContent() {
         <ScheduledReminderSettings alwaysShow={tab === "agendados"} orders={operationalPedidos} onOpenSchedules={() => {
           setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setSelectedOrderId(null);
         }} />
+        {tab === "cozinha" && (() => { const finding = baoPendingPix({ waiting: operationalPedidos.filter((p) => isPixPaymentPending(p) && now - (orderCreatedTimestamp(p) || now) > 30 * 60_000).length }); return finding && <BaoNote headline={finding.title}><p>{finding.text}</p></BaoNote>; })()}
         {overdueScheduledCount > 0 && (
           <section className={styles.scheduledPriorityBanner} role="status" aria-label="Agendamentos que chegaram ao horário">
             <div><strong>{overdueScheduledCount} {overdueScheduledCount === 1 ? "agendamento precisa de conferência" : "agendamentos precisam de conferência"}</strong><span>O horário previsto chegou. Confira a fila para iniciar o preparo quando apropriado.</span></div>

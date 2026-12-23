@@ -25,6 +25,20 @@ assert.equal(baoManagerFinding([], { unavailable: 0 }), null, "sem nada a dizer,
 const page = fs.readFileSync("src/app/admin/page.tsx", "utf8");
 assert.match(page, /<BaoGestorCard/);
 assert.doesNotMatch(fs.readFileSync("src/lib/baoGestor.ts", "utf8"), /fetch\(|firebase|setDoc|addDoc/);
+// Bão nas demais áreas: só com evidência; sem ela, silêncio.
+{
+  const d = require("./lib/ts-module-loader.cjs").loadTs("src/lib/baoDomains.ts"), now = Date.UTC(2026, 11, 23), check = require("node:assert/strict");
+  check.equal(d.baoCoupons({ welcomeOn: false, active: [], now }), null);
+  check.match(d.baoCoupons({ welcomeOn: true, active: [], now }).title, /sem cupom valendo/);
+  check.match(d.baoCoupons({ welcomeOn: true, active: [{ code: "A10", expiresAt: now + 86_400_000 }], now }).title, /A10 está no fim/);
+  check.equal(d.baoCoupons({ welcomeOn: true, active: [{ code: "A10", expiresAt: null }], now }), null);
+  check.equal(d.baoLoyalty({ active: true, discountType: "fixed", discountValue: 10, minOrder: 30 }), null);
+  check.ok(d.baoLoyalty({ active: true, discountType: "fixed", discountValue: 30, minOrder: 30 }));
+  check.equal(d.baoLoyalty({ active: false, discountType: "fixed", discountValue: 30, minOrder: 0 }), null);
+  check.equal(d.baoDelivery({ zeros: 0, total: 9 }), null); check.match(d.baoDelivery({ zeros: 1, total: 9 }).title, /^1 bairro está/);
+  check.equal(d.baoMessaging({ failed: 0 }), null); check.match(d.baoMessaging({ failed: 2 }).title, /^2 avisos não chegaram/);
+  check.equal(d.baoPendingPix({ waiting: 0 }), null); check.match(d.baoPendingPix({ waiting: 1 }).title, /^1 pedido espera/);
+}
 console.log("Bão Gestor: lacunas e pedidos repetidos só com dados já lidos.");
 
 // Cadastro institucional incompleto vira um único apontamento; sem leitura, nada é afirmado.
