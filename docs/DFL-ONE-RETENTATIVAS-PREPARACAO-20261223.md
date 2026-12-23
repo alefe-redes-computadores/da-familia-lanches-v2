@@ -61,3 +61,48 @@ Aviso ao cliente: `delivery.failed` cria intenção `delivery_failed`. O envio d
 2. O cliente pode pedir nova tentativa pelo link, até quando, e a loja precisa aceitar?
 3. O cliente recebe mensagem quando a entrega não é concluída?
 4. Depois de quantas tentativas ou de quanto tempo o pedido é encerrado, e o que acontece com o valor pago?
+
+## Segunda rodada (23/12/2026): transições, produção e implantação
+
+### Produção, conferida só em leitura
+- Site `43cc8ff`, Entregas `d36a878`. Nenhum dos dois tem autoridade de posição; `DFL_TRACKING_POSITION_REVISION_V1` não existe em nenhum dos dois projetos. O travamento com posição é risco das candidatas, se a chave for ligada.
+- `DFL_MESSAGING_R11_*` são sigilosas e não foram lidas: não se sabe se `delivery.failed` ou `delivery.next_stop` estão liberados para envio.
+- O defeito original (devolvido como "próximo") vale para o código de produção dos dois lados.
+
+### Transições simuladas
+`consumeDflEntregasEvent` real (produção e candidata, com e sem posição) e `eventTypes` real do Entregas; banco e impressão digital substituídos.
+
+| Caso | Sem posição (produção e candidata) | Candidata com posição |
+|---|---|---|
+| Falha e depois `next_stop` do devolvido | **aviso de falha é apagado; volta "Prepare-se"** | mantém a falha |
+| Saída com relógio anterior à falha (mesma rota, ou rota que já estava na rua) | **preso em "precisa de atenção"** | idem |
+| Rota nova atribuída, ainda na loja | "Sua entrega já está na operação" (status "Saiu para Entrega") | preso na falha |
+| Rota nova iniciada depois da falha | limpa a falha | **preso na falha** |
+| Falha antiga atrasada depois da nova saída | ignorada | sem falha |
+| Falha repetida / segunda falha | correta | correta |
+| Falha depois de entregue / entrega depois da falha | "Pedido entregue" | idem |
+| Rota encerrada com o devolvido | "Situação a confirmar" | mantém a falha |
+| Mesmo id de evento com conteúdo diferente | recusado como conflito (candidata) | idem |
+| Devolvido retirado da rota | nenhum evento: o Site mantém o último estado | idem |
+
+Do lado do Entregas: devolvido que é o primeiro pendente, após outra entrega concluída, gera `next_stop` (pode disparar o aviso "você é o próximo"; as políticas manuais excluem o devolvido, o reconciliador não). Os seguintes continuam contando a parada.
+
+### Repercussões
+- **Previsão:** o Site não publica horário de chegada; nada a corrigir ali.
+- **Posição na fila:** o devolvido conta à frente (Entregas).
+- **Notificações:** risco de "você é o próximo" para quem não recebeu; mensagem de falha depende da decisão 3.
+- **Acompanhamento do Entregas:** `delivery_issue` permanece enquanto houver qualquer tentativa, mesmo após novo envio (falha histórica prevalecendo).
+- **Bão:** `describeBaoOrders` responde só pelo estado comercial; diria "saiu para entrega" enquanto a faixa mostra a ocorrência (leitura do código).
+- **Ligeiro:** o histórico de tentativa por destino (`departureStopRisks`) é correto; `operationalLifecycle` mantém o rótulo `tentativa_registrada` até concluir, sem bloquear a ação.
+
+### Implantação e volta atrás
+| Passo | Publica | Compatível com o outro lado antigo? | Voltar atrás |
+|---|---|---|---|
+| 1. Devolvido fora da contagem e sem `next_stop`/posição (inclui autoridade de posição) | Entregas | sim, sem contrato novo | reverter |
+| 2. Sair da falha por identidade da nova visita (não só relógio); Bão considera a ocorrência | Site | sim, inerte sem `delivery.failed` | reverter enquanto o passo 3 estiver desligado |
+| 3. Emitir `delivery.failed` (uma por `attempt_id`, hora da tentativa) e retomada identificada, atrás de chave | Entregas | exige o passo 2 | desligar a chave; não reverter o passo 2 com a chave ligada |
+| 4. Pedido de nova tentativa pelo cliente | Entregas, depois Site | por capacidade declarada | esconder a ação |
+
+Antes do passo 3: conferir no painel se `delivery.failed` está fora dos eventos liberados. Manter a chave de posição desligada até o passo 2.
+
+Não coberto: emulador de Firestore com os dois aplicativos juntos, comportamento do bot no Supabase e aparelho físico.
