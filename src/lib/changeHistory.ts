@@ -4,6 +4,7 @@ export const HISTORY_TARGETS = {
   loyalty: "RecompensasConfig/loyalty",
   channels: "settings/officialChannels",
   store: "settings/loja",
+  storeProfile: "settings/storeProfile",
 } as const;
 export type HistoryTarget = keyof typeof HISTORY_TARGETS;
 export const isHistoryTarget = (value: unknown): value is HistoryTarget => typeof value === "string" && Object.hasOwn(HISTORY_TARGETS, value);
@@ -33,7 +34,7 @@ const LABELS: Record<string, string> = {
   active: "campanha ligada/pausada", title: "nome", description: "descrição", everyOrders: "pedidos por benefício",
   discountType: "tipo de desconto", discountValue: "valor do desconto", minOrder: "pedido mínimo", expiresDays: "validade",
   channels: "canais", welcome: "boas-vindas", mode: "modo da loja", schedule: "horários", exceptions: "exceções",
-  operationalNotice: "aviso da operação", testAllowedEmails: "e-mails de teste",
+  operationalNotice: "aviso da operação", name: "nome", street: "rua e número", district: "bairro", city: "cidade", state: "estado", cep: "CEP", reference: "ponto de referência", mapsUrl: "link do mapa", testAllowedEmails: "e-mails de teste",
 };
 export function changedFields(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string[] {
   const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);

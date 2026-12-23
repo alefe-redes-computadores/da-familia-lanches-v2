@@ -68,11 +68,11 @@ A confirmar com o executor do Entregas: se em produção os dois usam o mesmo pr
 
 | Requisito | Estado |
 |---|---|
-| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: horários e canais existem; identidade, endereço e contatos são fixos no código |
+| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: cadastro da loja criado em Funcionamento (nome, descrição, endereço, CEP, referência, mapa); horários e canais já existiam; falta certificar na tela; formas de pagamento seguem fixas |
 | Uma autoridade por campo, sem sincronização nos dois sentidos | P |
-| Bão lê as autoridades | P: horário, canais, frete, cupom; endereço e contato ainda fixos |
+| Bão lê as autoridades | F para endereço, horário, canais (inclusive WhatsApp em todo o site), frete e cupom; aguarda certificação |
 | Ligeiro compreende o contexto institucional | do Entregas |
-| Bão Gestor aponta configuração incompleta ou contraditória e leva até ela | A |
+| Bão Gestor aponta configuração incompleta ou contraditória e leva até ela | P: aponta faltas do cadastro da loja; contradições entre áreas ainda não |
 | Laboratório integrado (12 cenários do adendo) | A |
 
 Proposta de ordem: cadastro da loja no Admin (nome, descrição, endereço, CEP, referência, localização, telefone, WhatsApp, Instagram),

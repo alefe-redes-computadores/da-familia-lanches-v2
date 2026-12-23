@@ -1,7 +1,8 @@
 "use client";
 
 import { MapPin, MessageCircle, Bike, Utensils } from "lucide-react";
-import { BUSINESS_CONTACT } from "@/lib/businessContact";
+import { storeAddressLine, storeMapsUrl } from "@/lib/storeProfile";
+import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { channelById, channelState, type ChannelId } from "@/lib/officialChannels";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { sendCampaignEvent } from "@/lib/commercialLinks";
@@ -14,6 +15,7 @@ import styles from "./Footer.module.css";
 export function Footer() {
   const channels = useOfficialChannels();
   const shop = useShopStatus();
+  const profile = useStoreProfile();
   // Só o horário publicado pelo gestor e confirmado agora; sem isso, nada é prometido.
   const hours = shop.publicFactsConfirmed && shop.publicSchedule ? weeklyHoursSentence(shop.publicSchedule as StoreSettings) : "";
   // Canal desativado some; pausado aparece sem link e com o aviso do gestor.
@@ -26,7 +28,7 @@ export function Footer() {
   return (
     <footer className={styles.footer} data-dfl-campaign-footer="true" data-dfl-theme-surface="true">
       <div className={styles.inner}>
-        <div className={styles.brand}><span>DA FAMÍLIA LANCHES</span><strong>Feito para matar a fome de verdade.</strong><p>{BUSINESS_CONTACT.address}</p>{hours&&<p>Horário habitual: {hours}</p>}</div>
+        <div className={styles.brand}><span>DA FAMÍLIA LANCHES</span><strong>Feito para matar a fome de verdade.</strong><p><a href={storeMapsUrl(profile)} target="_blank" rel="noopener noreferrer">{storeAddressLine(profile)}</a>{profile.reference ? ` · ${profile.reference}` : ""}</p>{hours&&<p>Horário habitual: {hours}</p>}</div>
         <nav className={styles.linkGroups} aria-label="Canais da Da Família Lanches"><section><h2>Atendimento</h2><div className={styles.links}>
           {link("whatsapp", <><MessageCircle size={18}/> WhatsApp</>, "whatsapp")}
           </div></section><section><h2>Redes sociais</h2><div className={styles.links}>{link("instagram", <><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> Instagram</>, "instagram")}</div></section><section><h2>Localização</h2><div className={styles.links}>

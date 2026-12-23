@@ -9,7 +9,7 @@ const plain = (text: string) => String(text ?? "").slice(0, 160).normalize("NFD"
 
 export type BaoServiceKind =
   | "pix_done" | "voucher" | "card_brand" | "no_card" | "payment" | "charge_issue" | "no_messages" | "complaint"
-  | "feedback" | "cancel" | "change_order" | "delivery_issue" | "delivery_fee" | "catering" | "how_it_works";
+  | "feedback" | "cancel" | "change_order" | "delivery_issue" | "delivery_fee" | "catering" | "how_it_works" | "address" | "contact";
 
 /** A ordem importa: o problema do cliente vem antes da pergunta comercial. */
 const RULES: readonly [BaoServiceKind, RegExp][] = [
@@ -27,6 +27,8 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["payment", /\b(formas? de pagamento|como (posso |eu )?pag\w+|aceita\w* (pix|cartao|dinheiro|debito|credito)|parcela\w*|debito|credito)\b/],
   ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\b(entregam|voces entregam|fazem entrega)\b/],
   ["catering", /\b(encomenda|festa|evento|aniversario|confraternizacao|atacado)\b/],
+  ["address", /\b(onde (voces )?(ficam|fica|e a loja|estao)|qual (e )?o endereco|endereco (de voces|da loja)|localizacao|como chego|fica onde)\b/],
+  ["contact", /\b((telefone|numero|contato|whats ?app|zap|instagram) (de voces|da loja)|qual (e )?o (telefone|whats ?app|zap|instagram))\b/],
   ["how_it_works", /\b(como (que )?funciona|como faco (um |o )?pedido|como e que funciona)\b/],
 ];
 
@@ -65,12 +67,16 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   delivery_issue: orders("Vamos ver sua entrega", "Veja a situação em Meus Pedidos e fale com a equipe: passe o endereço com um ponto de referência. Nova tentativa só vale depois que a loja confirmar.", "Olá! Preciso de ajuda com a entrega do meu pedido."),
   delivery_fee: { topic: "address", title: "Taxa de entrega", guidance: "A taxa depende do bairro. Informe o endereço ao finalizar e o valor aparece antes de você confirmar.", action: "cart", actionLabel: "Ver sacola" },
   catering: team("Encomendas e eventos", "Não tenho informação publicada sobre encomendas. A equipe diz se dá para atender e como combinar.", "Olá! Quero saber sobre encomenda para um evento."),
+  address: team("Onde estamos", "O endereço da loja aparece no rodapé do site.", "Olá! Qual é o endereço da loja?"),
+  contact: team("Fale com a loja", "O atendimento é pelo WhatsApp, no botão abaixo.", "Olá! Quero falar com a loja."),
   how_it_works: { topic: "checkout", title: "Funciona assim", guidance: "Escolha no cardápio, confira a sacola, informe entrega ou retirada, escolha como pagar e confirme uma vez.", action: "tour", actionLabel: "Ver passo a passo" },
 };
 
-export function resolveBaoService(text: string): DFLHelpAnswer | null {
+export function resolveBaoService(text: string, store?: { address: string; reference?: string }): DFLHelpAnswer | null {
   if (cardAndVoucher(text)) return team("Cartão e vale", `${PAYMENT_LINE} Não tenho publicada a lista de bandeiras nem a informação sobre vale-refeição ou alimentação: confirme as duas com a equipe antes de pedir.`, "Olá! Quero confirmar a bandeira do meu cartão e se aceitam vale-refeição ou alimentação.");
   const kind = classifyBaoService(text);
+  // O endereço é o cadastrado no Admin; sem ele, o Bão não repete um valor antigo.
+  if (kind === "address" && store?.address) return { ...ANSWERS.address, guidance: `${store.address}.${store.reference ? ` Referência: ${store.reference}.` : ""} A retirada é no balcão.` };
   return kind ? ANSWERS[kind] : null;
 }
 

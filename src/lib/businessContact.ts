@@ -22,8 +22,22 @@ export const BUSINESS_CONTACT = IS_HML
       address,
     };
 
+// O WhatsApp e o Instagram publicados são os da Central de canais; o valor fixo acima só vale até ela ser lida.
+const live: { whatsappUrl: string; instagramUrl: string } = { whatsappUrl: "", instagramUrl: "" };
+export function setLiveContact(urls: Partial<typeof live>): void {
+  live.whatsappUrl = urls.whatsappUrl || "";
+  live.instagramUrl = urls.instagramUrl || "";
+}
+export const currentInstagramUrl = () => live.instagramUrl || BUSINESS_CONTACT.instagramUrl;
+
 export function businessWhatsAppUrl(message?: string) {
-  return message
-    ? `${BUSINESS_CONTACT.whatsappUrl}?text=${encodeURIComponent(message)}`
-    : BUSINESS_CONTACT.whatsappUrl;
+  const base = live.whatsappUrl || BUSINESS_CONTACT.whatsappUrl;
+  if (!message) return base;
+  try {
+    const url = new URL(base);
+    // Só o link de conversa aceita texto pronto; um link curto é aberto como está.
+    if (!/^(wa\.me|api\.whatsapp\.com)$/.test(url.hostname) && !url.hostname.endsWith(".invalid")) return base;
+    const separator = url.search ? "&" : "?";
+    return `${base}${separator}text=${encodeURIComponent(message)}`;
+  } catch { return base; }
 }

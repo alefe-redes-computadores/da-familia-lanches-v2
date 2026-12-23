@@ -22,6 +22,8 @@ import { getCommercialSettings, type CommercialSettings } from "@/lib/commercial
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
 import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
+import { useStoreProfile } from "@/hooks/useStoreProfile";
+import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
@@ -80,6 +82,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const user = useAuthStore((state) => state.currentUser);
   const authLoading = useAuthStore((state) => state.loading);
   // Pedidos da conta só são consultados depois que o cliente pergunta por eles (sem leitura desnecessária ao abrir o Bão).
+  const storeProfile = useStoreProfile();
   const [ordersAsked, setOrdersAsked] = useBaoMemory<boolean>("ordersAsked", false);
   const customerOrders = useCustomerOrders(ordersAsked ? user : null);
   const [turns, setTurns] = useBaoMemory<Turn[]>("turns", NO_TURNS);
@@ -166,7 +169,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const delivery = !forced && isBaoDeliveryQuestion(value);
     // Pedido de ajuda ou pós-venda vem antes de virar busca. Pergunta sobre o próprio pedido, com conta, continua ao vivo.
     const liveOrder = !forced && user && !authLoading ? parseBaoOrderQuestion(value) : null;
-    const service = forced || delivery || liveOrder ? null : resolveBaoService(value);
+    const service = forced || delivery || liveOrder ? null : resolveBaoService(value, { address: storeAddressLine(storeProfile), reference: storeProfile.reference });
     // "2 X-Burger": só vale quando o nome aponta para um item do cardápio; senão segue a conversa normal.
     const quantityRequest = forced || delivery || service ? null : parseBaoQuantityRequest(value);
     const quantityProducts = quantityRequest ? baoSubjectProducts(products, quantityRequest.subject) : [];

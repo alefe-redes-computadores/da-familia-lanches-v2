@@ -16,6 +16,7 @@ import { campaignMatchesCatalogOffer, useVisualCampaign, useVisualCampaignDate, 
 import { resolveShowcaseVariant } from "@/lib/visualCampaigns";
 import { getOrderScheduleSlots } from "@/lib/orderScheduling";
 import { restaurantSchema,jsonLd } from "@/lib/publicRestaurantSchema";
+import { useStoreProfile } from "@/hooks/useStoreProfile";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useCatalogCategories } from "@/hooks/useCatalogCategories";
@@ -74,6 +75,7 @@ export default function Home() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const { activeOrders: baoActiveOrders } = useCustomerOrders(currentUser);
   const shopStatus = useShopStatus();
+  const storeProfile = useStoreProfile();
   const [operationNow,setOperationNow]=useState(()=>Date.now());
   useEffect(()=>{
     const sync=()=>{if(document.visibilityState==="visible")setOperationNow(Date.now())};
@@ -443,7 +445,7 @@ export default function Home() {
       </div>
 
       <div className={styles.content} id="dfl-family-catalog">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[],shopStatus.publicSchedule))}}/>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(restaurantSchema(!catalogLoading&&!catalogError&&catalogSource==="hybrid"?products.filter(p=>visibleCategoryIds.has(p.category)):[],shopStatus.publicSchedule,storeProfile))}}/>
         {/* CX16: o estado da loja e o aviso mais importante; vem antes de conexao/catalogo. */}
         {shopStatus.confirmed!==false&&!shopStatus.isOpen && (shopStatus.mode === "test_open" || shopStatus.mode === "force_closed" || shopStatus.source === "exception") && (
           <div className={styles.closedNotice} role="status" data-maintenance={shopStatus.mode==="test_open"}>
