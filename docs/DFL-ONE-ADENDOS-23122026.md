@@ -84,3 +84,27 @@ faltas e contradições. A chave Pix fica fora desse cadastro (muda dinheiro; ex
 Roteiros de CI locais (161 comandos e 4 blocos) e compilação aprovados; vitrine e busca conferidas a 320/390/430 px.
 Retentativas: momentos "Precisamos da sua ajuda" e "A caminho de novo" feitos; pedido pelo cliente (D02) e cobrança combinada (D01) aguardam o contrato do Entregas.
 Acompanhamento reutilizável (D05): Site pronto, depende do Entregas emitir `reusable_v1`. Nada publicado na HML nem em produção.
+
+## Parecer unificado do Muse e reconciliação do Guardian (23/12/2026) — parte do Site
+
+"F" = feito e conferido em laboratório, aguarda certificação independente. "P" = parcial. "E" = é do Entregas.
+
+| Item | Estado | Observação |
+|---|---|---|
+| Troco × valor do pedido × valor recebido | F no Site | `trocoPara` é o valor que o cliente vai entregar; o recibo mostra "Troco solicitado para". Importação é E (avisado) |
+| Bão: Visa/vale, frete, Pix feito, sem cartão, reclamação, elogio, comparação | F | |
+| Bão: preço, tempo de entrega, troco, pagar na entrega, cupom | F | preço vem do cardápio vigente; nada fixo no código |
+| Bão sem texto técnico de busca | F | |
+| Preço do Bão (R$ 12) | F no código; P na HML | o cardápio fictício é corrigido na próxima publicação; produção segue o Admin |
+| Horário com fonte única | F | sem horário publicado, o Bão diz o mesmo estado do topo e não inventa horário |
+| Criativo sem contato real na HML | F | aguarda publicação |
+| Sinônimos e frase natural na busca | F | |
+| Contagens explicadas | F | |
+| Fechamento do pedido sem sobreposição a 320/360 | F | o rodapé fixo cobre só o conteúdo que rola |
+| Frete antes do endereço completo | P | taxa depende do bairro; a revisão com pagamento ainda pede o endereço |
+| Bão Gestor visível | F | Gestão › Bão Gestor: lacunas e recados repetidos nos pedidos carregados |
+| Bão Gestor: perguntas feitas ao Bão sem resposta | Não feito | exigiria guardar conversas de clientes: depende de decisão do dono |
+| Ligeiro nas demais superfícies | E | |
+
+Verificações puladas no CI (`postgres-fence`, `handler-regression`): o próprio arquivo do roteiro só as executa em ramos
+específicos do bot; não se aplicam a esta mudança.
