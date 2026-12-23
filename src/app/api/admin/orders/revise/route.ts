@@ -10,7 +10,7 @@ import { drainIntegrationOutboxEvent } from "@/lib/integration/server/relay";
 import { reviseExistingOrderLines } from "@/lib/adminOrderRevision";
 import { orderDateToMillis } from "@/lib/orderCompat";
 import { parseRevisionAdditions,resolveRevisionAdditions } from "@/lib/integration/server/revisionCatalog";
-import { sendRevisionFence,type RevisionFence } from "@/lib/integration/server/commercialRevisionFence";
+import { revisionFenceSupported,sendRevisionFence,type RevisionFence } from "@/lib/integration/server/commercialRevisionFence";
 import { createHash } from "node:crypto";
 
 export const runtime="nodejs";
@@ -27,11 +27,14 @@ export async function POST(req:NextRequest){
  }catch{return reply({ok:false,error:"UNAUTHORIZED"},401);}
  const body=await req.json().catch(()=>null);
  if(!body||typeof body.orderId!=="string"||!/^[A-Za-z0-9_-]{8,80}$/.test(body.orderId)||
- (body.cancelPending!==true&&body.pendingStatus!==true&&(typeof body.base!=="string"||body.base.length>180000||typeof body.attempt!=="string"||!/^[a-zA-Z0-9-]{16,80}$/.test(body.attempt)||
+ (body.cancelPending!==true&&body.pendingStatus!==true&&body.capability!==true&&(typeof body.base!=="string"||body.base.length>180000||typeof body.attempt!=="string"||!/^[a-zA-Z0-9-]{16,80}$/.test(body.attempt)||
  !Array.isArray(body.lines)||body.lines.length>80)))return reply({ok:false,error:"REVISION_INVALID"},400);
  try{
   const ref=adminDb.collection("Pedidos").doc(body.orderId);
   const pending=ref.collection("CommercialRevisionState").doc("current");
+  // Sem a capacidade no Entregas, nada é cotado, reservado nem gravado no pedido.
+  const supported=await revisionFenceSupported();
+  if(body.capability===true)return reply({ok:true,supported});
   if(body.pendingStatus===true){
    const value=(await pending.get()).data();
    return reply({ok:true,attempt:typeof value?.attempt==="string"?value.attempt:null,state:value?.state??null});
@@ -48,7 +51,8 @@ export async function POST(req:NextRequest){
     return saved.fence as RevisionFence;
    });
    if(!fence)return;
-   await sendRevisionFence(fence,"release");
+   // Entregas sem a capacidade nunca reservou nada: a pendência local é removida sem chamada.
+   if(supported)await sendRevisionFence(fence,"release");
    await adminDb.runTransaction(async tx=>{
     const saved=(await tx.get(pending)).data();
     if(saved?.state==="cancelled"&&saved.fence?.eventId===fence.eventId)tx.delete(pending);
@@ -59,6 +63,7 @@ export async function POST(req:NextRequest){
    const expected=integrationEventId({event_type:"order.updated",entity_id:body.orderId,occurrence_id:"commercial-"+body.attempt});
    await cancelPending(expected);return reply({ok:true,cancelled:true});
   }
+  if(!supported)throw Error("REVISION_UNSUPPORTED");
   const additions=parseRevisionAdditions(body.additions);
   const previewOnly=body.preview===true;
   if(body.quote!==undefined&&(typeof body.quote!=="string"||!/^[a-f0-9]{64}$/.test(body.quote)))throw Error("REVISION_INVALID");

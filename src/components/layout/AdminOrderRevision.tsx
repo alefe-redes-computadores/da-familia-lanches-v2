@@ -21,6 +21,7 @@ const errors:Record<string,string>={
  REVISION_QUOTE_CHANGED:"Os valores mudaram. Consulte a cotação novamente.",
  REVISION_OPERATIONAL_CONFLICT:"O pedido avançou no Entregas ou existe uma revisão operacional em andamento. Nenhum valor foi alterado.",
  REVISION_PENDING:"Há uma revisão ainda não concluída. Retome a mesma proposta ou cancele a revisão pendente antes de editar.",
+ REVISION_UNSUPPORTED:"Revisar itens fica disponível depois da atualização do app Entregas. Nada foi alterado neste pedido.",
  REVISION_UNAVAILABLE:"Não foi possível confirmar a conciliação. Tente novamente com a mesma proposta ou cancele a revisão pendente.",
  REVISION_CONFLICT:"Já existe uma alteração diferente com esta referência. Atualize o pedido.",
 };
@@ -45,8 +46,16 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
  const locked=useRef(false);
  if(!initial&&!draft&&!feedback)return null;
  const items=Array.isArray(order.itens)?order.itens:[];
- const start=()=>{
-   if(!initial)return;
+ const [unsupported,setUnsupported]=useState(false);
+ const start=async()=>{
+   if(!initial||locked.current)return;
+   locked.current=true;setBusy(true);
+   try{
+    const user=auth.currentUser;
+    const res=user?await fetch("/api/admin/orders/revise",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({orderId:order.id,capability:true}),signal:AbortSignal.timeout(6000)}):null;
+    if(res&&(await res.json().catch(()=>null))?.supported===false){setUnsupported(true);setSuccess(false);setFeedback(errors.REVISION_UNSUPPORTED);return;}
+   }catch{/* sem resposta: o servidor volta a conferir antes de gravar */}
+   finally{locked.current=false;setBusy(false);}
    setBase(revisionFingerprint(order));setDraft(initial);setAdditions([]);setCandidate("");setCandidateAddons([]);setQuote(null);setFeedback("");setSuccess(false);attempt.current=crypto.randomUUID();
  };
  const edit=(index:number,patch:Partial<RevisionLine>)=>{
@@ -106,7 +115,7 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
   finally{locked.current=false;setBusy(false);}
  };
  return <section className={styles.box} aria-label="Revisão comercial do pedido">
-  {!draft?<button type="button" className={styles.open} disabled={disabled||!initial} onClick={start}><PencilLine size={16}/> Revisar itens</button>:<>
+  {!draft?<button type="button" className={styles.open} disabled={disabled||busy||unsupported||!initial} onClick={()=>void start()}><PencilLine size={16}/> Revisar itens</button>:<>
    <div className={styles.heading}><strong>Revisar itens</strong><small>Preserve os itens já conferidos. Altere somente o necessário.</small></div>
    {draft.map((line,i)=><div className={styles.line} key={i}>
     <div className={styles.row}><strong>{String(items[i]?.name??"Item")}</strong><div className={styles.stepper}>
@@ -128,6 +137,6 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
    <div className={styles.actions}><button type="button" disabled={busy||recoverable} onClick={()=>{setDraft(null);setFeedback("");setQuote(null);}}>Voltar</button>{quote?<button type="button" disabled={busy||disabled||!quote.changed} onClick={()=>void save()}>{busy?"Salvando…":"Confirmar revisão"}</button>:<button type="button" disabled={busy||disabled} onClick={()=>void requestQuote()}>{busy?"Conferindo…":"Conferir valores"}</button>}</div>
   </>}
   {recoverable&&<button type="button" className={styles.open} disabled={busy||disabled} onClick={()=>void cancelPending()}>Cancelar revisão ainda pendente</button>}
-  {feedback&&<p role={success?"status":"alert"} className={success?styles.success:styles.warning}>{feedback}</p>}
+  {feedback&&<p role={success||unsupported?"status":"alert"} className={success?styles.success:styles.warning}>{feedback}</p>}
  </section>
 }
