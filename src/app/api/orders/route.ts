@@ -17,6 +17,8 @@ import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/lib/schedulingConfig";
 import { normalizeStoreSettings, evaluateStoreStatus, canPlaceImmediateTestOrder } from "@/lib/storeSchedule";
+import { BUSINESS_CONTACT } from "@/lib/businessContact";
+import { currentPixKey, PIX_KEY_DOC } from "@/lib/pixKey";
 import { effectiveTestEmails, TEST_ACCESS_DOC } from "@/lib/testAccess";
 import { isScheduledValueAllowed } from "@/lib/orderSchedulePolicy";
 import { addonPolicy, validAddonSelection } from "@/lib/catalogAddonPolicy";
@@ -179,6 +181,8 @@ export async function POST(request: NextRequest) {
           id: orderRef.id,
           eventId: null,
           reused: true,
+          // A chave do pedido é a do dia em que ele nasceu, mesmo que o Admin troque depois.
+          pixKey: existing.metodoPagamento === "pix" ? text(existing.pixKeySnapshot, 120) || BUSINESS_CONTACT.pixKey : undefined,
           adminPush: null,
           emailRequested: false,
         };
@@ -365,6 +369,12 @@ export async function POST(request: NextRequest) {
       if (!method) throw new Error("PAYMENT_INVALID");
       const paymentSnap = await tx.get(adminDb.doc(`settings/${PAYMENT_FACTS_DOC}`));
       if (normalizePaymentFacts(paymentSnap.exists ? paymentSnap.data() : null).disabledMethods.includes(method as CheckoutPaymentMethod)) throw new Error("PAYMENT_DISABLED");
+      let pixKey = "";
+      if (method === "pix") {
+        const pixSnap = await tx.get(adminDb.doc(PIX_KEY_DOC));
+        pixKey = currentPixKey(pixSnap.exists ? pixSnap.data() : undefined, BUSINESS_CONTACT.pixKey);
+        if (!pixKey) throw new Error("PAYMENT_UNAVAILABLE");
+      }
       const phoneE164 = phoneCanonicalE164BR(incoming.userPhone);
       if (!phoneE164) throw new Error("PHONE_INVALID");
       const phone = phoneE164.slice(3);
@@ -403,6 +413,8 @@ export async function POST(request: NextRequest) {
       };
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
+      // Referência histórica: a chave que valia quando este pedido nasceu (só no pedido, não no evento).
+      if (pixKey) canonicalOrder.pixKeySnapshot = pixKey;
       tx.create(orderRef, canonicalOrder);
       // Uso do cupom gravado no MESMO commit do pedido (sem corrida: leituras acima bloqueiam o concorrente).
       if (couponUsage && discount > 0) commitCouponUsage(tx, couponUsage, orderRef.id);
@@ -461,6 +473,7 @@ export async function POST(request: NextRequest) {
         eventId: event.event_id,
         reused: false,
         emailRequested: canonicalOrder.orderEmailRequested===true,
+        pixKey: pixKey || undefined,
         adminPush: {
           orderId: orderRef.id,
           customerName: text(customer.name, 120) || text(incoming.userName, 120) || "Cliente",
@@ -509,6 +522,7 @@ export async function POST(request: NextRequest) {
         id: result.id,
         integration,
         reused: result.reused,
+        pixKey: result.pixKey,
       },
       {
         status: result.reused ? 200 : 201,

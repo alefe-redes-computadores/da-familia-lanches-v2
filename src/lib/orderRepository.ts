@@ -65,6 +65,7 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput) {
       .catch(() => ({})) as {
         ok?: boolean;
         id?: string;
+        pixKey?: string;
         error?: string;
       };
 
@@ -72,7 +73,7 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput) {
       throw new Error(payload.error || "ORDER_FAILED");
     }
 
-    return { id: payload.id };
+    return { id: payload.id, pixKey: payload.pixKey };
   } catch (error) {
     if (
       error instanceof DOMException &&

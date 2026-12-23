@@ -153,6 +153,8 @@ fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real(
 // Cadastro de pagamento real: sem registro os três meios valem; meio desligado é recusado.
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/testAccess.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/testAccess']=m.exports;}
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/pixKey.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/pixKey']=m.exports;}
+fakeModules['@/lib/businessContact']={BUSINESS_CONTACT:{pixKey:'34900000000'}};
 const exportsObject={};
 const sandboxModule={exports:exportsObject};
 function fakeRequire(name){ if(name==='node:crypto') return crypto; if(Object.hasOwn(fakeModules,name)) return fakeModules[name]; throw Error(`Sales gate: unexpected import ${name}`); }
@@ -337,6 +339,20 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
    const n=docs.size;docs.set('settings/loja',{mode:'test_open',testAllowedEmails:['someoneelse@example.invalid']});
    try{const r=await call(input(),true);assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,n);}
    finally{docs.set('settings/loja',{mode:'force_open'});}
+ });
+ await check('Pix: o pedido guarda a chave vigente e a repetição devolve a mesma',async()=>{
+   docs.set('store_private/pix',{key:'loja@example.invalid'});
+   const p=input();
+   try{
+     const first=await call(p);assert.equal(first.status,201,JSON.stringify(first.body));
+     assert.equal(first.body.pixKey,'loja@example.invalid');assert.equal(docs.get('Pedidos/'+first.body.id).pixKeySnapshot,'loja@example.invalid');
+     docs.set('store_private/pix',{key:'nova@example.invalid'});
+     const again=await call(p);assert.equal(again.status,200);assert.equal(again.body.pixKey,'loja@example.invalid');
+   }finally{docs.delete('store_private/pix');}
+   const published=await call(input());assert.equal(published.body.pixKey,'34900000000','sem cadastro vale a chave publicada');
+   const n=docs.size;docs.set('store_private/pix',{key:''});
+   try{const r=await call(input());assert.equal(r.status,409);assert.equal(r.body.error,'PAYMENT_UNAVAILABLE');assert.equal(docs.size,n+1,'só o documento de teste foi acrescentado');}
+   finally{docs.delete('store_private/pix');}
  });
  await check('R2: a lista privada de teste vale acima do campo público antigo',async()=>{
    const n=docs.size;docs.set('settings/loja',{mode:'test_open',testAllowedEmails:['buyer@example.invalid']});docs.set('store_private/testAccess',{emails:[]});

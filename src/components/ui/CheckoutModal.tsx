@@ -48,7 +48,7 @@ import { resolveCheckoutAttempt } from "@/lib/checkoutAttemptResolver";
 import {checkoutCartDigest,reserveCheckoutFence,releaseCheckoutFence,existingCheckoutFence,listCheckoutFences,createCheckoutAttemptKey,hasUnresolvedCheckoutFence,readLegacyCheckoutAttempt,clearRecoveredCheckoutCart} from "@/lib/checkoutAttemptFence";
 import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
-import { BUSINESS_CONTACT, businessWhatsAppUrl } from "@/lib/businessContact";
+import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { buildOrderWhatsAppMessage } from "@/lib/orderWhatsApp";
 import { haptic } from "@/lib/haptics";
 import {
@@ -983,6 +983,7 @@ function CheckoutScoped() {
     // R3: um HTTP 201/200 ja e compromisso confirmado. Erros locais posteriores
     // nunca podem virar uma mensagem de "pedido nao registrado".
     let confirmedOrderId: string | null = null;
+    let confirmedPixKey: string | undefined;
     let newFence=false;
     setLoading(true);
     try {
@@ -1047,14 +1048,14 @@ function CheckoutScoped() {
           deliverySnapshot: isPickup ? null : { cep: cep.trim(), street: rua.trim(), number: numero.trim(), district: bairro.trim(), complement: complemento.trim(), reference: referencia.trim() },
         };
         const created=await createCustomerOrder({ userId: null, order: guestOrder, subtotal, discount: safeDiscount > 0 && appliedCouponCode ? { code: appliedCouponCode, rewardId: null, expectedDiscount: safeDiscount } : null });
-        confirmedOrderId = created.id;
+        confirmedOrderId = created.id; confirmedPixKey = created.pixKey;
         const guestMessage=buildOrderWhatsAppMessage({registered:true,orderId:created.id,customerName:customerName.trim()||"Cliente",phone:userPhone.trim(),items:items.map((item)=>({quantity:item.quantity,name:item.name,price:item.price,addons:item.selectedAddons?.map((addon)=>addon.name)??[],observation:item.observation})),deliveryMode,address:isPickup?"Retirada no balcão":finalAddress,district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),subtotal,deliveryFee:finalFee,discount:safeDiscount,couponCode:appliedCouponCode,total,paymentMethod:method,changeFor:troco,orderObservation,scheduledLabel:isClosed?scheduleHumanLabel(selectedSchedule):undefined});
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:deliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?BUSINESS_CONTACT.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }
 
@@ -1118,7 +1119,7 @@ function CheckoutScoped() {
           expectedDiscount: safeDiscount,
         } : null,
       });
-      confirmedOrderId = created.id;
+      confirmedOrderId = created.id; confirmedPixKey = created.pixKey;
       if(!scopeMatches())return;
 
       // O perfil e apenas conveniencia. Nao segurar confirmacao esperando Firestore.
@@ -1184,7 +1185,7 @@ function CheckoutScoped() {
         total,
         whatsappUrl,
         paymentMethod: method,
-        pixKey: method === "pix" ? BUSINESS_CONTACT.pixKey : undefined,
+        pixKey: method === "pix" ? created.pixKey : undefined,
         cartPreserved: !cartCleared,
         rescueMessage: whatsappMessage,
       });
@@ -1209,7 +1210,7 @@ function CheckoutScoped() {
             total,
             whatsappUrl: "",
             paymentMethod: method,
-            pixKey: method === "pix" ? BUSINESS_CONTACT.pixKey : undefined,
+            pixKey: method === "pix" ? confirmedPixKey : undefined,
             cartPreserved: true,
           });
         } catch {

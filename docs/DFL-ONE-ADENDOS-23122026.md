@@ -133,3 +133,6 @@ continua em aberto.
 
 ## Configuração privada da loja
 A lista de e-mails de teste saiu de `settings/loja` (leitura pública) para `store_private/testAccess`, que só o servidor lê e grava. Não exige publicar regras: a coleção cai na negação geral. A migração do campo antigo acontece na primeira abertura da tela "Funcionamento" por um administrador permanente; até lá o campo antigo continua valendo.
+
+## Chave Pix sob o Admin
+Trocada em Gestão › Loja e horários › "Chave Pix": só administrador permanente, login recente, chave digitada duas vezes, validação por tipo, confirmação, conferência de concorrência e histórico (`store_private/pix`, fora da leitura pública). Cada pedido guarda a chave que recebeu (`pixKeySnapshot`). Sem cadastro vale a chave já publicada; nada muda sozinho.
