@@ -8,12 +8,12 @@ Link válido durante todo o ciclo do pedido (inclui ocorrências e retentativas)
 ## Achados do Muse (estado)
 | ID | Achado | Estado |
 |---|---|---|
-| P1-1 | Bão: intenções de compra/suporte caem em busca e expõem jargão | aberto |
-| P1-2 | Horário/status sem fonte única (topo, rodapé, Admin, Bão) | aberto |
-| P1-3 | Criativo de combo com contato real na HML | aberto |
-| P1-4 | Preço do Bão R$ 11 × R$ 12 informado pelo dono | aberto (conferir a autoridade; não fixar valor no código) |
-| P2-5 | Busca sem frases naturais (refrigerante, x salda, hambúrguer sem cebola) | aberto |
-| P2-6 | Cupom: Bão indica a sacola, campo fica no checkout | aberto |
-| P2-7 | Contagens/rótulos confusos | aberto |
-| P2-8 | Sobreposições no checkout | aberto |
-| P3 | Bão Gestor pouco localizável; conversa some ao recarregar; editar item da sacola; retiradas incompletas | aberto |
+| P1-1 | Bão: intenções de compra/suporte caem em busca e expõem jargão | implementado, aguarda Muse (roteador de atendimento, respostas sem jargão) |
+| P1-2 | Horário/status sem fonte única (topo, rodapé, Admin, Bão) | implementado, aguarda Muse (agenda publicada é a fonte) |
+| P1-3 | Criativo de combo com contato real na HML | implementado, aguarda Muse (artes com contato trocadas no catálogo fictício) |
+| P1-4 | Preço do Bão R$ 11 × R$ 12 informado pelo dono | implementado no catálogo fictício (R$ 12); preço real é o cadastrado no Admin |
+| P2-5 | Busca sem frases naturais (refrigerante, x salda, hambúrguer sem cebola) | implementado, aguarda Muse |
+| P2-6 | Cupom: Bão indica a sacola, campo fica no checkout | parcial: a busca e o Bão dizem onde digitar; campo de cupom continua no fim do pedido |
+| P2-7 | Contagens/rótulos confusos | implementado, aguarda Muse |
+| P2-8 | Sobreposições no checkout | conferido no laboratório a 320/360 px; sem sobreposição; selo HML já na borda |
+| P3 | Bão Gestor pouco localizável; conversa some ao recarregar; editar item da sacola; retiradas incompletas | conversa guardada e Alterar item feitos; Bão Gestor e retiradas: parcial |

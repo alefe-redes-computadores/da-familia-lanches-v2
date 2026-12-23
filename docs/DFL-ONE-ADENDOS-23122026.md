@@ -79,3 +79,8 @@ A confirmar com o executor do Entregas: se em produção os dois usam o mesmo pr
 Proposta de ordem: cadastro da loja no Admin (nome, descrição, endereço, CEP, referência, localização, telefone, WhatsApp, Instagram),
 com o valor atual do código como reserva → rodapé, Bão, dados para buscadores e mensagens passam a ler dele → Bão Gestor aponta
 faltas e contradições. A chave Pix fica fora desse cadastro (muda dinheiro; exige decisão própria).
+
+## Candidata cumulativa na PR #188 (ca22b8a)
+Roteiros de CI locais (161 comandos e 4 blocos) e compilação aprovados; vitrine e busca conferidas a 320/390/430 px.
+Retentativas: momentos "Precisamos da sua ajuda" e "A caminho de novo" feitos; pedido pelo cliente (D02) e cobrança combinada (D01) aguardam o contrato do Entregas.
+Acompanhamento reutilizável (D05): Site pronto, depende do Entregas emitir `reusable_v1`. Nada publicado na HML nem em produção.
