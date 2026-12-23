@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {hasPublishedStoreAuthority,DEFAULT_STORE_SETTINGS} from '../src/lib/storeSchedule.ts';
-import {resolveBusinessHelp} from '../src/lib/one/businessHelp.ts';
+import {createRequire} from 'node:module';
+// Carregador do projeto: a ajuda usa a mesma agenda do rodapé (módulos com o alias "@/").
+const {loadTs}=createRequire(import.meta.url)('./lib/ts-module-loader.cjs');
+const {hasPublishedStoreAuthority,DEFAULT_STORE_SETTINGS}=loadTs('src/lib/storeSchedule.ts');
+const {resolveBusinessHelp}=loadTs('src/lib/one/businessHelp.ts');
 const now=Date.parse('2026-12-20T21:00:00Z');
 const base={isOpen:true,confirmed:true,publicFactsConfirmed:true,mode:'auto',nextCloseLabel:'hoje às 23:15',publicSchedule:{timezone:'America/Sao_Paulo',exceptions:[],schedule:{}}};
 test('only explicit operational intent, no product misinformation',()=>{
@@ -20,6 +23,16 @@ test('fail closed: remote/default unavailable, explicit holidays and conflicts',
  assert.match(resolveBusinessHelp('Vai abrir no Natal?',withEx([ex,{...ex,closed:true}]),now).title,/não confirmado/);
  assert.match(resolveBusinessHelp('Vai abrir no Natal?',withEx([{...ex,open:undefined}]),now).title,/não confirmado/);
  assert.match(resolveBusinessHelp('Qual a história da loja?',base,now).guidance,/Não tenho uma história/);
+});
+
+test('weekday, tomorrow and general questions answer from the published weekly agenda',()=>{
+ const agenda={...base,publicSchedule:{...base.publicSchedule,schedule:DEFAULT_STORE_SETTINGS.schedule}};
+ // 20/12/2026 é um domingo
+ assert.match(resolveBusinessHelp('Abre domingo?',agenda,now).guidance,/18:00 às 23:00/);
+ assert.match(resolveBusinessHelp('Vocês abrem segunda?',agenda,now).guidance,/fechada/);
+ assert.match(resolveBusinessHelp('Amanhã vocês abrem?',agenda,now).guidance,/Amanhã: a agenda publicada está fechada/);
+ assert.match(resolveBusinessHelp('Qual o horário de vocês?',agenda,now).guidance,/Horário habitual: Quinta a Domingo, das 18:00 às 23:00/);
+ assert.match(resolveBusinessHelp('Que horas vocês fecham?',agenda,now).guidance,/23:15/);
 });
 
 test('normalization defaults are not a confirmed published fact, even if document exists',()=>{

@@ -10,7 +10,7 @@ export function weeklyHoursSentence(settings: StoreSettings): string {
   const groups: { from: string; to: string; hours: string; last: number }[] = [];
   week.forEach((day, index) => {
     const value = settings.schedule[day.key];
-    if (!value.enabled) return;
+    if (!value?.enabled) return;
     const hours = `das ${value.open} às ${value.close}`, previous = groups[groups.length - 1];
     if (previous && previous.hours === hours && previous.last === index - 1) { previous.to = day.label; previous.last = index; }
     else groups.push({ from: day.label, to: day.label, hours, last: index });

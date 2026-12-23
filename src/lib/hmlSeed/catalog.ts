@@ -23,7 +23,22 @@ const FICTITIOUS_DETAILS: Record<string, string[]> = { bao: ['Pão', 'Hambúrgue
 /** A regra de retirada exige linha começando por letra: "2 presuntos" vira "Presuntos (2)". */
 const label = (line: string) => line.replace(/^(\d+)\s+(.+)$/, (_, n: string, name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)} (${n})`);
 
-function sample(source: Product) {
+// Os cartazes da loja trazem telefone e endereço reais: na homologação entram fotos sem texto.
+const CREATIVE = /^\/img\/(combo-|promo)/;
+const cleanPhoto = (id: string) => `/img/combo${([...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4) + 1}.webp`;
+/** Preço confirmado pelo proprietário para o lanche Bão (23/12/2026). O preço real da loja é o do Admin. */
+const HML_PRICES: Record<string, number> = { bao: 12 };
+
+/** O que mudou no cardápio fictício já publicado: só vale enquanto o cadastro ainda tem o valor antigo. */
+export function hmlCatalogCorrections(): { path: string; field: 'image' | 'price'; from: string | number; to: string | number }[] {
+  return products.flatMap((p) => [
+    ...(CREATIVE.test(p.image) ? [{ path: `CatalogoProdutos/${p.id}`, field: 'image' as const, from: p.image, to: cleanPhoto(p.id) }] : []),
+    ...(HML_PRICES[p.id] !== undefined && HML_PRICES[p.id] !== p.price ? [{ path: `CatalogoProdutos/${p.id}`, field: 'price' as const, from: p.price, to: HML_PRICES[p.id] }] : []),
+  ]);
+}
+
+function sample(input: Product) {
+  const source = { ...input, ...(CREATIVE.test(input.image) ? { image: cleanPhoto(input.id) } : {}), ...(HML_PRICES[input.id] !== undefined ? { price: HML_PRICES[input.id] } : {}) };
   const listed = FICTITIOUS_DETAILS[source.id] ? { ...source, detailsItems: FICTITIOUS_DETAILS[source.id] } : source;
   const p = WITH_REMOVALS.has(listed.id) ? { ...listed, detailsItems: listed.detailsItems?.map(label) } : listed;
   const base = { ...p, disponivel: p.disponivel !== false && !PAUSED.has(p.id) };

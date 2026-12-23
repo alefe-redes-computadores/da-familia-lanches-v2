@@ -1,4 +1,6 @@
 import type { ShopStatus } from "../shopStatus";
+import { weeklyHoursSentence } from "../channelReplies";
+import { DAYS, type StoreSettings } from "../storeSchedule";
 import type { DFLHelpAnswer } from "../dflAssistGuidance";
 
 /** Use the existing public store authority, not conversational guesses or calendar defaults. */
@@ -24,7 +26,9 @@ export function resolveBusinessHelp(query:string,status:ShopStatus,now=Date.now(
  const special=/\b(?:natal|vespera de natal|ano novo|reveillon|virada|feriado)\b/.test(q);
  const future=/\b(?:amanha|semana que vem|proximo|proxima|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(q)||/\b\d{1,2}\/\d{1,2}\b/.test(q);
  const current=/\b(?:agora|hoje|nesse momento|esta abert[oa]|estao abert[oa]s|esta fechad[oa]|estao fechad[oa]s|que horas|horario de funcionamento|horario da loja|qual o horario)\b/.test(q);
- if(!special&&!future&&!current)return null;
+ // "Qual o horário?", "que dias abrem?": pergunta geral sobre a agenda publicada.
+ const general=/\b(?:horarios?|que horas|que dias|funcionamento|expediente|abre|abrem|fecha|fecham)\b/.test(q);
+ if(!special&&!future&&!current&&!general)return null;
  if(status.confirmed!==true||!status.publicFactsConfirmed||!status.publicSchedule||!Number.isFinite(now))return unknown();
  if(special||future){
   const civil=dateParts(now,status.publicSchedule.timezone||"America/Sao_Paulo");
@@ -35,7 +39,20 @@ export function resolveBusinessHelp(query:string,status:ShopStatus,now=Date.now(
   else if(/\b(?:reveillon|virada)\b/.test(q))dayMonth="12-31";
   else if(/\bano novo\b/.test(q))dayMonth="01-01";
   else { const m=q.match(/\b(\d{1,2})\/(\d{1,2})\b/);if(m)dayMonth=m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"); }
-  if(!dayMonth)return unknown();
+  // Dia da semana ou "amanhã": vale a agenda habitual publicada, com a exceção da data quando houver.
+  if(!dayMonth){
+   const names=["domingo","segunda","terca","quarta","quinta","sexta","sabado"];
+   const today=new Date(`${civil.date}T12:00:00Z`);
+   const named=names.findIndex(name=>new RegExp(`\\b${name}\\b`).test(q));
+   const offset=/\bamanha\b/.test(q)?1:named>=0?(named-today.getUTCDay()+7)%7:null;
+   if(offset===null||special)return unknown();
+   const date=new Date(today.getTime()+offset*86400000),iso=date.toISOString().slice(0,10),index=date.getUTCDay();
+   const ex=status.publicSchedule.exceptions.find(e=>e.date===iso),day=status.publicSchedule.schedule[DAYS[index].key];
+   const when=/\bamanha\b/.test(q)?"Amanhã":`${DAYS[index].label} (${iso.slice(8,10)}/${iso.slice(5,7)})`;
+   const open=ex?.open??day.open,close=ex?.close??day.close,enabled=!ex?.closed&&(ex?.open&&ex?.close?true:day.enabled);
+   if(!enabled)return answer("Não abrimos nesse dia",`${when}: a agenda publicada está fechada.`);
+   return answer("Horário publicado",`${when}: das ${open} às ${close}.`,"O atendimento pode mudar; no dia, o cardápio mostra se a loja está aberta.");
+  }
   const year=q.match(/\b(20\d{2})\b/);
   let target=(year?Number(year[1]):civil.year)+"-"+dayMonth;
   if(!year&&target<civil.date)target=(civil.year+1)+"-"+dayMonth;
@@ -46,10 +63,12 @@ export function resolveBusinessHelp(query:string,status:ShopStatus,now=Date.now(
   if(hours(ex.open)&&hours(ex.close)&&ex.open!==ex.close)return answer("Expediente especial publicado",`Para ${label}, o calendário informa abertura às ${ex.open} e encerramento às ${ex.close}${ex.close<ex.open?" do dia seguinte":""}.`,"O atendimento efetivo pode sofrer mudanças; confira antes de pedir.");
   return unknown();
  }
- if(status.mode==="test_open"||status.mode==="force_closed")return answer("Atendimento indisponível","O último estado confirmado informa que o atendimento pelo Site está fechado no momento.");
+ const week=weeklyHoursSentence(status.publicSchedule as StoreSettings);
+ const usual=week?` Horário habitual: ${week}`:"";
+ if(status.mode==="test_open"||status.mode==="force_closed")return answer("Atendimento indisponível","O atendimento pelo Site está fechado no momento."+usual);
  if(status.isOpen){
   if(status.mode==="platforms_pickup_only")return answer("Site com retirada disponível","O estado confirmado permite retirada pelo Site, sem entrega própria.");
-  return answer("Loja aberta no último estado confirmado",status.nextCloseLabel?`Encerramento previsto ${status.nextCloseLabel}. Confira as modalidades disponíveis ao finalizar.`:"Confira as modalidades disponíveis no carrinho antes de confirmar.");
+  return answer("Estamos abertos agora",(status.nextCloseLabel?`Fechamos ${status.nextCloseLabel}.`:"Confira as modalidades disponíveis na sacola.")+usual);
  }
- return answer("Loja fechada no último estado confirmado",status.nextOpenLabel?`Abertura prevista ${status.nextOpenLabel}. Consulte os horários disponíveis no checkout.`:"A próxima abertura ainda não tem horário confirmado.");
+ return answer("Estamos fechados agora",(status.nextOpenLabel?`Abrimos ${status.nextOpenLabel}. Já dá para agendar ao finalizar.`:"A próxima abertura ainda não está definida.")+usual);
 }

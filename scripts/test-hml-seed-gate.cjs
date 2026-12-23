@@ -73,4 +73,9 @@ const boot=fs2.readFileSync('src/lib/hmlSeed/bootstrap.ts','utf8');
 assert2(/hmlSeedGate\(/.test(boot)&&/cleared === true\) return false/.test(boot)&&/limit\(1\)\)\)\.empty\) return false/.test(boot)&&/!current\[i\]\.exists/.test(boot),'carga automática protegida');
 const route=fs2.readFileSync('src/app/api/internal/hml-seed/route.ts','utf8');
 assert2(/action === 'seed-catalog'/.test(route)&&/current\[i\]\.data\(\)\?\.\[HML_MARK\] === true/.test(route),'cadastro manual preservado');
+// Homologação sem contato real nos cartazes e com o preço confirmado do Bão
+assert2(products.every(p=>!/^\/img\/(combo-|promo)/.test(p.image))&&products.find(p=>p.id==='bao').price===12,'cardápio fictício sem cartaz com telefone e com o Bão a R$ 12');
+const fixes=load('src/lib/hmlSeed/catalog.ts').hmlCatalogCorrections();
+assert2(fixes.length>=17&&fixes.every(f=>f.path.startsWith('CatalogoProdutos/')&&f.from!==f.to),'correção cobre cartazes e preço do Bão');
+assert2(/data\?\.\[HML_MARK\] !== true \|\| data\[fix\.field\] !== fix\.from/.test(require('node:fs').readFileSync('src/lib/hmlSeed/bootstrap.ts','utf8')),'edição do Admin e cadastro real nunca são sobrescritos');
 console.log('ok cardapio ficticio da homologacao');}

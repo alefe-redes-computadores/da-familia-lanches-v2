@@ -1,7 +1,7 @@
 import 'server-only';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
-import { buildCatalogDocs, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from './catalog';
+import { buildCatalogDocs, hmlCatalogCorrections, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from './catalog';
 import { buildOrders, hmlBuildEnabled, hmlSeedGate, HML_MARK } from './policy';
 
 export const hmlAdminProjectId = (): string | undefined => {
@@ -30,6 +30,34 @@ export async function ensureHmlCatalog(): Promise<boolean> {
   });
   if (published) await repairSyntheticOrders();
   return published;
+}
+
+const CORRECTIONS_VERSION = 2;
+let corrected = false;
+
+/** Ajusta o cardápio fictício que já estava publicado (cartazes com contato real, preço do Bão). Só documentos
+ * marcados como fictícios e só enquanto o campo ainda tem o valor antigo: edição feita no Admin fica. */
+export async function correctHmlCatalog(): Promise<boolean> {
+  if (corrected || !hmlCatalogBootstrapAllowed()) return false;
+  const changed = await adminDb.runTransaction(async (tx) => {
+    const stateRef = adminDb.doc(HML_CATALOG_STATE);
+    const state = await tx.get(stateRef);
+    if (Number(state.data()?.corrections) >= CORRECTIONS_VERSION) return false;
+    const fixes = hmlCatalogCorrections();
+    const current = await tx.getAll(...fixes.map((fix) => adminDb.doc(fix.path)));
+    let touched = false;
+    fixes.forEach((fix, i) => {
+      const data = current[i].data();
+      if (data?.[HML_MARK] !== true || data[fix.field] !== fix.from) return;
+      tx.update(current[i].ref, { [fix.field]: fix.to, ...(fix.field === 'image' ? { thumbImage: '' } : {}) });
+      touched = true;
+    });
+    tx.set(stateRef, { corrections: CORRECTIONS_VERSION }, { merge: true });
+    if (touched) tx.delete(adminDb.doc(HML_CATALOG_SNAPSHOT));
+    return touched;
+  });
+  corrected = true;
+  return changed;
 }
 
 /** Pedidos fictícios gravados com a grafia antiga passam à canônica, com datas novas. Só documentos marcados; o dono do pedido é mantido. */
