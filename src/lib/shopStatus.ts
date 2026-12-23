@@ -20,6 +20,8 @@ export type ShopStatus = {
   nextCloseLabel?: string;
   mode?: string;
   source?: string;
+  /** Aberta à mão num momento em que o horário habitual estaria fechado. */
+  outsideHours?: boolean;
   operationalNotice?:OperationalNotice|null;
   publicSchedule?: Pick<StoreSettings,"schedule"|"exceptions">&{timezone?:string};
 };

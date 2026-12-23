@@ -133,7 +133,7 @@ export function Header() {
   const operationLabel=operationPending ? "Consultando horários" : shopStatus.mode==="test_open" ? "Em manutenção"
     : shopStatus.mode==="platforms_pickup_only" ? (shopStatus.isOpen ? "Aberto para retirada" : "Fechado")
     : shopStatus.mode==="force_closed" ? "Pausa temporária"
-    : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora")
+    : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : shopStatus.outsideHours ? "Aberto fora do horário" : "Aberto agora")
     : shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}`
     : shopStatus.source==="exception" ? "Fechado excepcionalmente" : "Fechado agora";
   const operationAccessible=operationPending ? "Horário de atendimento em confirmação" : shopStatus.mode==="test_open" ? "Loja em manutenção"

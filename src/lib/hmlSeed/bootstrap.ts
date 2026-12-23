@@ -1,7 +1,8 @@
 import 'server-only';
+import { Timestamp } from 'firebase-admin/firestore';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { buildCatalogDocs, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from './catalog';
-import { hmlBuildEnabled, hmlSeedGate } from './policy';
+import { buildOrders, hmlBuildEnabled, hmlSeedGate, HML_MARK } from './policy';
 
 export const hmlAdminProjectId = (): string | undefined => {
   try { const id = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '{}').project_id; if (typeof id === 'string' && id) return id; } catch { /* sem credencial legível */ }
@@ -17,7 +18,7 @@ export const hmlCatalogBootstrapAllowed = () => {
 /** Homologação sem nenhum produto: publica o cardápio fictício. Idempotente; nunca sobrescreve um cadastro. */
 export async function ensureHmlCatalog(): Promise<boolean> {
   if (!hmlCatalogBootstrapAllowed()) return false;
-  return adminDb.runTransaction(async (tx) => {
+  const published = await adminDb.runTransaction(async (tx) => {
     const state = await tx.get(adminDb.doc(HML_CATALOG_STATE));
     if (state.data()?.cleared === true) return false;
     if (!(await tx.get(adminDb.collection('CatalogoProdutos').limit(1))).empty) return false;
@@ -27,4 +28,19 @@ export async function ensureHmlCatalog(): Promise<boolean> {
     tx.delete(adminDb.doc(HML_CATALOG_SNAPSHOT));
     return true;
   });
+  if (published) await repairSyntheticOrders();
+  return published;
+}
+
+/** Pedidos fictícios gravados com a grafia antiga passam à canônica, com datas novas. Só documentos marcados; o dono do pedido é mantido. */
+async function repairSyntheticOrders() {
+  const now = Date.now();
+  for (const order of buildOrders(now, 'hml-demo-customer')) {
+    const ref = adminDb.doc(order.path);
+    const saved = (await ref.get()).data();
+    if (saved?.[HML_MARK] !== true || !['Entrega', 'Retirada'].includes(saved.tipoEntrega)) continue;
+    const { userId: _demo, at, ...data } = order.data as Record<string, unknown>;
+    const time = Timestamp.fromMillis(at as number);
+    await ref.set({ ...saved, ...data, data: time, createdAt: time });
+  }
 }

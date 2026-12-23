@@ -50,6 +50,8 @@ const page=fs.readFileSync('src/app/hml/page.tsx','utf8');assert(page.includes('
 {const cmp2=fs.readFileSync('src/components/hml/HmlCenter.tsx','utf8'),css2=fs.readFileSync('src/components/hml/HmlCenter.module.css','utf8');
  assert(cmp2.includes('DflToast')&&/tone: 'progress'/.test(cmp2)&&/tone: 'success'/.test(cmp2)&&/tone: 'error'/.test(cmp2),'ONE TOAST: progresso, sucesso e erro');
  assert(/\.toastHost\{position:fixed/.test(css2),'toast visível sem rolar a tela');}
+// Grafia canônica do Site: com outra, cliente, Admin e fidelidade contam diferente.
+assert(orders.every(o=>['delivery','pickup'].includes(o.data.tipoEntrega)&&['Pendente','Em Produção','Pronto','Saiu para Entrega','Finalizado','Agendado','Cancelado'].includes(o.data.status)&&o.data.itens.every(i=>i.name&&i.quantity>0&&i.price>0)),'pedidos fictícios canônicos');
 console.log('ok hml seed gate');
 
 // Cardápio fictício: publicado com disponibilidade explícita e marca sintética.
