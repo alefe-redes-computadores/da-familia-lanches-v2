@@ -8,6 +8,8 @@ export type DFLHelpAnswer = {
   action: DFLHelpAction;
   actionLabel: string;
   caution?: string;
+  /** Mensagem já preenchida ao chamar a equipe; sem ela vale a mensagem padrão. */
+  whatsappText?: string;
 };
 
 const clean = (raw: string) => String(raw ?? "").slice(0, 150)

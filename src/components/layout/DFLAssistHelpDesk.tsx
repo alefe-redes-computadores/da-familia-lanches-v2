@@ -68,7 +68,8 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", onTour, on
         {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingCart size={16} aria-hidden="true" />{answer.actionLabel}</button>}
         {answer.action === "tour" && <div className={styles.row}><button type="button" onClick={onTour}><BookOpen size={16} aria-hidden="true" />{answer.actionLabel}</button><button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Conferir Meus Pedidos</button></div>}
         {answer.action === "human" && whatsappState === "unavailable" && <small>{whatsapp?.note || "O WhatsApp está indisponível por enquanto."}</small>}
-        {answer.action === "human" && whatsappState === "enabled" && <a href={`${whatsappBase}?text=${encodeURIComponent("Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")}`} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} />{answer.actionLabel}</a>}
+        {answer.action === "human" && whatsappState === "enabled" && <a href={`${whatsappBase}?text=${encodeURIComponent(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")}`} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} />{answer.actionLabel}</a>}
+        {answer.action === "orders" && answer.whatsappText && whatsappState === "enabled" && <a href={`${whatsappBase}?text=${encodeURIComponent(answer.whatsappText)}`} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</a>}
         {answer.action === "catalog" && <small>Me diga pessoas, orçamento ou ingrediente que eu separo opções do cardápio.</small>}
       </>}
     </section>

@@ -338,6 +338,8 @@ jobs:
         run: node scripts/test-site-catalogo-completude.cjs
       - name: Bão — continuidade da conversa (memória de pessoas, orçamento, bebida e restrições)
         run: node scripts/test-site-bao-continuidade.cjs
+      - name: Bão atendimento (compra e pós-venda)
+        run: node scripts/test-site-bao-atendimento.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)

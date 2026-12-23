@@ -8,9 +8,11 @@ import type { DeliveryBenefit } from "@/lib/one/deliveryBenefit";
 export type BaoContext = {
   people: number | null; budget: number | null; comboOnly: boolean; withDrink: boolean;
   terms: string[]; excluded: string[]; sort: "relevance" | "cheapest";
+  /** O cliente pediu só bebida ("tem refrigerante?"). */
+  drinksOnly?: boolean;
 };
 export const EMPTY_BAO_CONTEXT: BaoContext = { people: null, budget: null, comboOnly: false, withDrink: false, terms: [], excluded: [], sort: "relevance" };
-export type BaoDrop = "people" | "budget" | "comboOnly" | "withDrink" | "terms" | "excluded" | "sort";
+export type BaoDrop = "people" | "budget" | "comboOnly" | "withDrink" | "terms" | "excluded" | "sort" | "drinksOnly";
 
 const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Palavras de conversa que a leitura de intenção devolve como "ingrediente": nunca podem virar filtro de produto.
@@ -23,7 +25,7 @@ const CONVERSATION_WORDS = new Set([
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
 export function isBaoRestart(text: string) { return /\b(comecar de novo|comecar do zero|esquece(?:r)? tudo|limpar tudo|outra coisa)\b/.test(plain(text)); }
-export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.sort === "cheapest");
+export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.drinksOnly || ctx.sort === "cheapest");
 
 export type BaoTurnKind = "restart" | "new" | "refine" | "change";
 const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word));
@@ -67,6 +69,12 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx:
   // "com bacon" / "pode ter bacon": a preferência mudou, então a restrição antiga sai.
   const allowed = terms.filter((word) => next.excluded.includes(word));
   if (allowed.length) { next.excluded = next.excluded.filter((word) => !allowed.includes(word)); if (/\b(pode ter|aceito)\b/.test(said)) terms = terms.filter((word) => !allowed.includes(word)); }
+  // "Tem refrigerante?" é pedido de bebida; "com refrigerante" é bebida junto do lanche.
+  const drinkWord = /\b(?:bebidas?|refrigerantes?|refris?|sucos?)\b/.test(said);
+  const drinkAlong = /\b(?:com|e|incluindo|inclui|incluida|sem|tambem|mais)\b[a-z ]{0,8}\b(?:bebidas?|refrigerantes?|refris?|sucos?)\b|\bbebida (?:incluida|junto)\b/.test(said);
+  terms = terms.filter((word) => !/^(?:refrigerante|refri|bebida|suco)s?$/.test(word));
+  if (drinkWord && !drinkAlong && !terms.length) { next.drinksOnly = true; next.comboOnly = false; next.withDrink = false; next.terms = []; }
+  else if (terms.length || intent.comboOnly || next.withDrink) delete next.drinksOnly;
   if (terms.length) next.terms = CONTINUES.test(said) && kind !== "new" ? [...new Set([...next.terms, ...terms])] : terms;
   return { ctx: next, kind };
 }
@@ -88,7 +96,7 @@ export function dropFromBaoContext(ctx: BaoContext, key: BaoDrop): BaoContext {
   const next: BaoContext = { ...ctx, terms: [...ctx.terms], excluded: [...ctx.excluded] };
   if (key === "people") next.people = null; else if (key === "budget") next.budget = null;
   else if (key === "comboOnly") next.comboOnly = false; else if (key === "withDrink") next.withDrink = false;
-  else if (key === "terms") next.terms = []; else if (key === "excluded") next.excluded = []; else next.sort = "relevance";
+  else if (key === "terms") next.terms = []; else if (key === "drinksOnly") delete next.drinksOnly; else if (key === "excluded") next.excluded = []; else next.sort = "relevance";
   return next;
 }
 
@@ -103,6 +111,7 @@ export function describeBaoContext(ctx: BaoContext): string {
   return [
     ctx.people ? `Para ${ctx.people} ${ctx.people === 1 ? "pessoa" : "pessoas"}` : "",
     ctx.comboOnly ? "só combos" : "",
+    ctx.drinksOnly ? "bebidas" : "",
     ctx.withDrink ? "com bebida" : "",
     ctx.terms.length ? `com ${ctx.terms.join(", ")}` : "",
     ctx.excluded.length ? `sem ${ctx.excluded.join(", ")}` : "",
@@ -157,9 +166,9 @@ export function diagnoseBaoEmpty(ctx: BaoContext, count: (candidate: BaoContext)
   return present.length > 2 && count(ctx) === 0 ? { kind: "combination", blockers: present } : { kind: "none", blockers: [] };
 }
 export function describeBaoDiagnosis(d: BaoDiagnosis): string {
-  if (d.kind === "single") return d.blockers.length === 1 ? `O que está travando é ${d.blockers[0].label}. Sem isso, tenho opções pra você.` : `Qualquer um destes já trava a busca: ${d.blockers.map((b) => b.label).join(" ou ")}.`;
-  if (d.kind === "combination") return `Cada pedido sozinho tem opções, mas ${d.blockers.map((b) => b.label).join(" junto com ")} não deixa nenhuma.`;
-  return "Não achei no cardápio nada que atenda esse pedido, nem relaxando um ou dois pontos.";
+  if (d.kind === "single") return d.blockers.length === 1 ? `Com ${d.blockers[0].label} não sobrou nada. Tirando isso, tenho opções pra você.` : `Não sobrou nada por causa de ${d.blockers.map((b) => b.label).join(" e de ")}.`;
+  if (d.kind === "combination") return `Juntando ${d.blockers.map((b) => b.label).join(" com ")}, não sobrou nenhuma opção.`;
+  return "Não achei no cardápio nada que atenda esse pedido. A equipe pode te ajudar a escolher.";
 }
 
 /** Economia da entrega grátis com linguagem proporcional ao progresso real. Sem taxa confirmada não há "custo efetivo": só se compara o que é publicado. */
@@ -368,9 +377,12 @@ export const isBaoCouponQuestion = (text: string) => /\b(cupom|cupons|desconto)\
 
 /** "Uai x Trem", "Uai ou Trem?", "diferença entre Uai e Trem": os dois nomes que o cliente quer comparar. */
 export function parseBaoCompareQuestion(text: string): [string, string] | null {
-  const said = plain(String(text ?? "").slice(0, 100)).replace(/[^a-z0-9]+/g, " ").trim();
-  const match = said.match(/\b(?:diferenca (?:entre|do|da)|compar(?:a|ar|e)) (?:o |a )?(.+?) (?:e|com|para|do|da) (?:o |a )?(.+)$/)
-    ?? said.match(/^(?:qual (?:e )?(?:o )?melhor )?(?:o |a )?(.+?) (?:x|vs|versus|ou) (?:o |a )?(.+)$/);
+  // "X-Tudo" é nome de lanche; só o "x" solto entre espaços compara ("Uai x Trem").
+  const said = plain(String(text ?? "").slice(0, 100)).replace(/\bx-/g, "x\u0001").replace(/[^a-z0-9\u0001]+/g, " ")
+    .replace(/\s+(?:mantendo|mas|so que|e)?\s*sem [a-z]+(?: e [a-z]+)*\s*$/, "").trim();
+  const match = (said.match(/\b(?:diferenca (?:entre|do|da)|compar(?:a|ar|e)) (?:o |a )?(.+?) (?:e|com|para|pro|pra|do|da) (?:o |a )?(.+)$/)
+    ?? said.match(/^(?:qual (?:e )?(?:o )?melhor )?(?:o |a )?(.+?) (?:x|vs|versus|ou) (?:o |a )?(.+)$/))
+    ?.map((part) => part?.replace(/\u0001/g, " "));
   if (!match) return null;
   const [first, second] = [match[1].trim(), match[2].trim()];
   return first && second && first !== second ? [first, second] : null;
