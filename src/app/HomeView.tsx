@@ -584,7 +584,14 @@ export default function Home() {
           );
         })}
 
-        {!catalogLoading && filtered.length === 0 && (
+        {!catalogLoading && catalogProducts.length === 0 && (
+          <div className={styles.empty} role="status">
+            <strong>O cardápio não apareceu agora.</strong>
+            <span>Nenhum item publicado chegou até aqui. Tente de novo em instantes.</span>
+            <button type="button" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing ? "Atualizando…" : "Tentar novamente"}</button>
+          </div>
+        )}
+        {!catalogLoading && catalogProducts.length > 0 && filtered.length === 0 && (
           <div className={styles.empty}>
             <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
             <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
