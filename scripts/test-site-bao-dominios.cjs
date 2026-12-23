@@ -1,0 +1,23 @@
+"use strict";
+// Bão como camada de inteligência: fala só quando há o que dizer, nunca transforma falta de acesso em zero.
+const fs=require("node:fs"),ts=require("typescript"),Module=require("node:module"),assert=require("node:assert/strict");
+const m=new Module("bao");m._compile(ts.transpileModule(fs.readFileSync("src/lib/baoDomains.ts","utf8"),{compilerOptions:{module:1,target:7}}).outputText,"bao.js");
+const{baoMedia,baoReports,baoIngredients}=m.exports;
+const media=(o)=>baoMedia({failed:false,r2Available:true,githubAvailable:true,review:0,...o});
+assert.equal(baoMedia(null),null,"sem leitura, silêncio");
+assert.equal(media({}),null,"tudo certo, silêncio");
+assert.match(media({r2Available:false,githubAvailable:false}).title,/Não consegui verificar/);
+assert.match(media({failed:true}).title,/Não consegui verificar/);
+assert.match(media({githubAvailable:false}).text,/cópia de segurança não respondeu.*incompletos/i);
+assert.match(media({review:1}).title,/^1 imagem pede/);
+assert.equal(baoReports({partial:false}),null);
+assert.match(baoReports({partial:true}).text,/só dos pedidos do Site, não o total/);
+const ing=(o)=>baoIngredients({eligible:16,missingIngredients:0,toConfirm:0,missingRemovals:0,...o});
+assert.equal(ing({}),null);assert.equal(baoIngredients({eligible:0,missingIngredients:0,toConfirm:0,missingRemovals:0}),null);
+assert.equal(ing({missingIngredients:10}).action,"Ver 10 lanches sem ingredientes");
+assert.equal(ing({missingIngredients:1}).action,"Ver 1 lanche sem ingredientes");
+assert.match(ing({toConfirm:2}).title,/confirmar/);assert.match(ing({missingRemovals:3}).text,/3 lanches/);
+const tela=fs.readFileSync("src/components/admin/MediaCenterAdmin.tsx","utf8");
+assert.match(tela,/unknown\?"—":data\.items\.length/,"inventário não consultado não aparece como zero");
+assert.ok(!fs.readFileSync("src/lib/baoDomains.ts","utf8").match(/fetch\(|firebase|firestore/i),"regras puras, sem consulta própria");
+console.log("ok bão nos domínios: mídia, relatórios e ingredientes, sem falsa inteligência");

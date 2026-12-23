@@ -197,6 +197,8 @@ jobs:
         run: node scripts/test-admin-dv10-produto-editor.cjs
       - name: Fidelidade - resumo da regra
         run: node scripts/test-admin-dv10-fidelidade-resumo.cjs
+      - name: Bão - inteligência por área
+        run: node scripts/test-site-bao-dominios.cjs
       - name: Pesos tipográficos - escala única
         run: node scripts/test-site-pesos-tipograficos.cjs
       - name: Saude da operacao - singular de eventos

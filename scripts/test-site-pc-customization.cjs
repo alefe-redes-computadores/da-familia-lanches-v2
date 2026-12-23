@@ -135,7 +135,8 @@ for(const [f,re] of bad)a.ok(!re.test(fs.readFileSync(f,"utf8")),f+": sem cor/es
 console.log("ok sem estilo solto (9 pontos)");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
-for(const f of ["admin/CatalogLaunchCenter","admin/MediaCenterAdmin","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+a.ok(fs.readFileSync("src/components/admin/MediaCenterAdmin.tsx","utf8").includes("<BaoNote"),"mídia: falha de consulta avisada pelo Bão");
+for(const f of ["admin/CatalogLaunchCenter","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
 console.log("ok 12 mensagens no aviso padrão");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");

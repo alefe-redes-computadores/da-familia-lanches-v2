@@ -2,7 +2,11 @@
 .note[data-tone="light"]{--bao-bg:linear-gradient(135deg,#fff3cd,#fffaf0);--bao-name:#7a5800;--bao-ink:#2b2722}
 .mark{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#ffd766,#f0a91f);color:#2a1d00}
 .bubble{display:grid;gap:2px;min-width:0;padding:10px 14px;border-radius:4px 18px 18px 18px;background:var(--bao-bg)}
-.name{font-size:12px;font-weight:var(--fw-title);color:var(--bao-name)}
+.name{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:var(--fw-title);color:var(--bao-name)}
+.name em{font-style:normal;font-weight:var(--fw-medium)}
+.headline{font-size:14px;line-height:1.35;color:var(--bao-ink)}
+.note .action{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-bottom:-8px;padding:0;border:0;background:transparent;color:var(--bao-name);font:inherit;font-size:13px;font-weight:var(--fw-strong);text-align:left;cursor:pointer}
+.note .action:disabled{opacity:.6;cursor:default}
 .text{font-size:13px;line-height:1.5;color:var(--bao-ink);overflow-wrap:anywhere}
 .text p{margin:0}
 .text p+p{margin-top:6px}
