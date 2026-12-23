@@ -18,5 +18,36 @@ if(qw.length>1 && qw.every(w=>w.length>=2 && fields.some((field)=>field.split(" 
   return qw.some(w=>name.split(" ").includes(w))?460:320;
 }
 return qw.every(w=>w.length>=3&&nw.some(n=>distance(w,n)<=Math.min(2,Math.floor(w.length/4))))?300:0}
-export function rankCatalogProducts(products:Product[],raw:string):Product[]{const direct=rankExact(products,raw);if(direct.length)return direct;const fixed=correctQuery(raw,products);return fixed.changed?rankExact(products,fixed.query):direct}
+// Jeito de falar que não está escrito no cadastro ("refri", "x-salada", "cachorro quente"): vira um grupo do cardápio,
+// com os demais termos ainda exigidos. Não cria produto: se o cardápio não tem, a lista continua vazia.
+const FILLER=new Set(["com","de","da","do","um","uma","o","a","e","quero","queria","tem","voces","me","ver","algum","alguma"]);
+const textOf=(p:Product)=>normalizeCatalogTerm([p.name,p.description,(p.detailsItems??[]).join(" "),p.category].join(" "));
+// Cachorro-quente pelo que é vendido (categoria, nome ou composição do combo), não por levar salsicha dentro.
+const HOTDOG=(p:Product)=>p.category==="hotdogs"||/\bhot ?dogs?\b/.test(textOf(p))||(p.category==="promocoes"&&/\bpure\b|\bpurizin\b|\bpadana\b|\btrembao\b/.test(textOf(p)));
+const isBurger=(p:Product)=>p.category!=="bebidas"&&!HOTDOG(p)&&/\b(lanches?|hamburguer\w*|burgers?|pao)\b/.test(textOf(p));
+const CONCEPTS:readonly [RegExp,(p:Product)=>boolean][]=[
+  [/\b(refrigerantes?|refris?)\b/,p=>p.category==="bebidas"&&/\b(coca|fanta|kuat|guarana|sprite|pepsi|soda)\b/.test(textOf(p))],
+  [/\bbebidas?\b/,p=>p.category==="bebidas"],
+  [/\b(cachorros? quentes?|dogao|hot ?dogs?)\b/,HOTDOG],
+  [/\b(promocao|promocoes|ofertas?)\b/,p=>p.category==="promocoes"],
+  [/\b(x|xis) (salada|salda)\b/,p=>isBurger(p)&&/\balface\b/.test(textOf(p))&&/\btomate\b/.test(textOf(p))],
+  [/\b(x|xis) (tudo|burguer|burger)\b/,isBurger],
+  [/\b(x|xis)(?= \w)/,isBurger],
+  [/\blanches?\b(?= (com )?\w)/,isBurger],
+];
+export function conceptSearch(products:Product[],raw:string):Product[]|null{
+  const q=searchIntent(raw).positive;
+  const found=CONCEPTS.find(([pattern])=>pattern.test(q));
+  if(!found)return null;
+  const terms=q.replace(found[0]," ").split(" ").filter(w=>w&&!FILLER.has(w)).map(w=>SEARCH_SYNONYMS[w]??singular(w));
+  return products.filter(p=>found[1](p)&&terms.every(term=>textOf(p).split(" ").some(token=>token===term||(term.length>=4&&token.startsWith(term)))));
+}
+/** O que se procura na busca e não é comida: diz onde resolver em vez de só "não achei". */
+export function searchNotAProduct(raw:string):string|null{
+  const q=normalizeCatalogTerm(raw);
+  if(/\b(cupom|cupons|desconto)\b/.test(q))return "Cupom não é item do cardápio: digite o código ao finalizar o pedido.";
+  if(/\b(natal|feriado|horario|horarios|abre|aberto)\b/.test(q))return "A busca é do cardápio. Para horários e datas, pergunte ao Bão.";
+  return null;
+}
+export function rankCatalogProducts(products:Product[],raw:string):Product[]{const direct=rankExact(products,raw);if(direct.length)return direct;const concept=conceptSearch(products,raw);if(concept?.length)return concept;if(direct.length)return direct;const fixed=correctQuery(raw,products);return fixed.changed?rankExact(products,fixed.query):direct}
 function rankExact(products:Product[],raw:string){return products.map((product,index)=>({product,index,score:catalogSearchScore(product,raw)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.product)}

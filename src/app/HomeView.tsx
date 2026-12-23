@@ -35,7 +35,7 @@ import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
-import { CATALOG_SEARCH_EVENT, rankCatalogProducts } from "@/lib/catalogSearch";
+import { CATALOG_SEARCH_EVENT, rankCatalogProducts, searchNotAProduct } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -596,7 +596,7 @@ export default function Home() {
         {!catalogLoading && catalogProducts.length > 0 && filtered.length === 0 && (
           <div className={styles.empty}>
             <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
-            <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? searchNotAProduct(search) ?? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Produtos parecidos no cardápio. Toque para procurar:</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>

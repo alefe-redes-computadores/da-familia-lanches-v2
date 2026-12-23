@@ -53,3 +53,12 @@ assert(m.restoreBaoSession(m.serializeBaoSession({turns:[turn]},"guest",1000),"u
 assert.equal(m.restoreBaoSession("{lixo","u1",2000),null);
 assert.equal(m.serializeBaoSession({turns:[]},"u1",1),null);
 console.log("Bão atendimento: intenções, honestidade, bebidas, comparação e conversa guardada.");
+// Busca da vitrine: jeito de falar que não está no cadastro (parecer de 23/12)
+const cs=loadTs("src/lib/catalogSearch.ts"),prods=loadTs("src/data/products.ts").products;
+const names=q=>cs.rankCatalogProducts(prods,q).map(p=>p.name);
+assert(names("refrigerante").length>=5&&cs.rankCatalogProducts(prods,"refri").every(p=>p.category==="bebidas"));
+assert(names("x salda").includes("Uai")&&names("x-salada").includes("Uai"),"x-salada acha lanche com alface e tomate");
+assert(cs.rankCatalogProducts(prods,"cachorro quente").every(p=>p.category!=="tradicionais"&&p.category!=="artesanais"),"cachorro-quente não traz hambúrguer");
+assert(names("lanche com bacon").includes("Uai"));
+for(const q of ["pizza","natal","cupom","lanche com abacaxi"])assert.equal(names(q).length,0,q+": não inventa resultado");
+assert.match(cs.searchNotAProduct("cupom"),/finalizar/);assert.equal(cs.searchNotAProduct("pizza"),null);
