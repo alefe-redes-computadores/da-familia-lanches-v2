@@ -20,7 +20,7 @@ const CONVERSATION_WORDS = new Set([
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
   "pode", "ter", "tenha", "aceito", "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
-  "qual", "quais", "melhor", "quanto", "custa", "custam", "sai", "fica", "voces", "voce", "tem", "tempo", "demora", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
+  "diferenca", "entre", "compara", "comparar", "compare", "versus", "qual", "quais", "melhor", "quanto", "custa", "custam", "sai", "fica", "voces", "voce", "tem", "tempo", "demora", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
 ]);
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
@@ -262,6 +262,18 @@ export function baoSubjectProducts<T extends { name: string }>(products: readonl
   // Nome exato ganha: "Trem" é o lanche Trem, não todo combo que o cita.
   const exact = found.filter((product) => flat(product.name) === needle);
   return exact.length ? exact : found;
+}
+/** Comparação pedida com nome que não é item do cardápio ("x salada"): mostra os parecidos e pede os dois nomes, sem virar busca. */
+export function baoCompareUnknown<T extends { id: string; name: string }>(asked: readonly [string, string], found: readonly (readonly T[])[], without: readonly string[]): BaoIngredientAnswer {
+  const unknown = asked.filter((_, index) => found[index]?.length !== 1);
+  const rows = found.flatMap((items) => items.slice(0, 2)).filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index);
+  const names = unknown.map((name) => `“${name}”`).join(" e ");
+  return {
+    text: [`${names} ${unknown.length > 1 ? "não apontam" : "não aponta"} para um item só do cardápio.`,
+      rows.length ? "Veja os parecidos abaixo ou me diga os dois nomes como aparecem para eu comparar." : "Me diga os dois nomes como aparecem no cardápio para eu comparar.",
+      without.length ? `Anotei: sem ${without.join(", ")}.` : ""].filter(Boolean).join(" "),
+    rows: rows.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })),
+  };
 }
 export type BaoIngredientAnswer = {
   /** Frase natural do Bão; sem título técnico. */

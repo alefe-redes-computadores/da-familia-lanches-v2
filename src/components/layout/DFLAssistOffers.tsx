@@ -27,6 +27,7 @@ import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
 import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
+import { rankCatalogProducts } from "@/lib/catalogSearch";
 import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay, isBaoPrepay, resolveBaoPaused } from "@/lib/baoExperience";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
@@ -37,7 +38,7 @@ import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import { loadFirestore } from "@/lib/firestoreClient";
 import { currentWelcomeCoupon, welcomeCouponSentence, WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
 import {
-  baoCompareProducts, baoRemovableFor, isBaoCouponQuestion, parseBaoCompareQuestion,
+  baoCompareProducts, baoCompareUnknown, baoRemovableFor, isBaoCouponQuestion, parseBaoCompareQuestion,
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
@@ -230,7 +231,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const compare = forced || delivery || service || quantityPick || priceSubject || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
     const compared = compare?.map((name) => baoSubjectProducts(products, name));
     const pair = compared?.every((found) => found.length === 1) && compared[0][0].id !== compared[1][0].id ? [compared[0][0].id, compared[1][0].id] as [string, string] : null;
-    const help = forced || delivery || quantityPick || priceSubject || question || orderQuestion || pair ? null : service ?? composeBaoAnswers(value, guidedAnswer);
+    const unmatched = compare && !pair ? compare : null;
+    const help = forced || delivery || quantityPick || priceSubject || question || orderQuestion || pair || unmatched ? null : service ?? composeBaoAnswers(value, guidedAnswer);
     if (delivery) {
       if (cartUnits > 0 && economy) turn = { ...base, kind: "delivery", econ: economy };
       else turn = { ...base, kind: "help", help: baoDeliveryAnswer(value, benefit, cartUnits) ?? undefined };
@@ -247,6 +249,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     } else if (pair) {
       const merged = mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT, value).ctx;
       turn = { ...base, kind: "compare", pair, ctx: { ...lastCtx, excluded: [...new Set([...lastCtx.excluded, ...merged.excluded])] } };
+    } else if (unmatched) {
+      const excluded = [...new Set([...lastCtx.excluded, ...mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT, value).ctx.excluded])];
+      const similar = unmatched.map((name) => { const exact = baoSubjectProducts(products, name); return exact.length ? exact : rankCatalogProducts(products, name); });
+      turn = { ...base, kind: "ingredient", ingredient: baoCompareUnknown(unmatched, similar, excluded), ctx: { ...lastCtx, excluded } };
     }
     else if (!forced && isBaoCouponQuestion(value) && !help) turn = { ...base, kind: "coupon" };
     else if (help) turn = { ...base, kind: "help", help, note: guestOrderNote };

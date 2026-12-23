@@ -52,6 +52,17 @@ own.parkCart("u1",[item],1000,area);assert.deepEqual(own.takeParkedCart("u1",100
 assert(m.restoreBaoSession(m.serializeBaoSession({turns:[turn]},"guest",1000),"u1",2000),"visitante que entra continua");
 assert.equal(m.restoreBaoSession("{lixo","u1",2000),null);
 assert.equal(m.serializeBaoSession({turns:[]},"u1",1),null);
+// Comparação com nome que não é item: explica, mostra parecidos, guarda a restrição e não vaza palavra da pergunta.
+{
+  const conv = loadTs("src/lib/baoConversation.ts");
+  const asked = conv.parseBaoCompareQuestion("qual a diferença entre x salada e x bacon sem cebola?");
+  assert.deepEqual(asked, ["x salada", "x bacon"]);
+  const answer = conv.baoCompareUnknown(asked, [[{ id: "a", name: "Uai" }, { id: "b", name: "Trem" }], [{ id: "b", name: "Trem" }]], ["cebola"]);
+  assert.match(answer.text, /“x salada”.*nomes como aparecem.*Anotei: sem cebola\./);
+  assert.deepEqual(answer.rows.map((row) => row.id), ["a", "b"]);
+  const ctx = conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT, "qual a diferença entre x salada e x bacon sem cebola?");
+  assert.ok(!ctx.terms.some((word) => /diferenca|entre|compar/.test(word)), ctx.terms.join());
+}
 console.log("Bão atendimento: intenções, honestidade, bebidas, comparação e conversa guardada.");
 // Busca da vitrine: jeito de falar que não está no cadastro (parecer de 23/12)
 const cs=loadTs("src/lib/catalogSearch.ts"),prods=loadTs("src/data/products.ts").products;
