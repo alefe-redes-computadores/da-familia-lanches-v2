@@ -336,3 +336,14 @@ Candidata HML para o Muse **congelada em `c885731`** (commits seguintes sem `[hm
 Feito depois dela: taxas e frete grátis no padrão aprovado; Loja e horários com uma só agenda; Fidelidade; escala única de pesos (500/600/700) para cliente e Admin e fim do peso forçado no Admin; seções recolhíveis por linha; Mensageria, Canais oficiais e Central de mídia sem caixas; busca com um campo só.
 
 Descobertas em aberto: (1) o Site do cliente declara a fonte Poppins mas não a carrega, então cada aparelho usa a fonte do sistema (decidir entre carregar uma fonte, com custo de desempenho, ou assumir a do sistema); (2) Cardápio do Admin ainda tem caixas; Campanhas também (Relatórios e a identidade do Bão foram feitos); (4) desempenho (TBT/JS) sem correção comprovada.
+
+## Nova candidata HML para o Muse (23/12/2026, autorizada pelo dono) [substitui c885731]
+Atualização controlada somente da HML, com maturidade visual transversal, fonte única, Bão nas áreas do Admin e os itens da madrugada. Depois de publicada, **congelar durante a auditoria**. Merge e produção seguem condicionados à homologação e à autorização do dono.
+
+### Passos do dono (uma vez, nesta ordem)
+1. **Regras do banco de teste:** abrir [`firestore.hml.rules`](https://github.com/alefe-redes-computadores/da-familia-lanches-v2/blob/claude/dazzling-brown-nhjuyu/firestore.hml.rules), copiar o arquivo inteiro. Em console.firebase.google.com, projeto **dfl-finance** (nunca o da loja) → Firestore Database → Regras → substituir o texto e Publicar.
+2. **Liberar a conta do Muse:** abrir `dfl-site-tracking-hml.vercel.app/hml`, entrar com a conta do dono, em "Contas de teste no Admin" conferir `musehomologacao@gmail.com` e tocar em **Liberar no Admin**.
+3. **Acesso à página protegida (se a Vercel pedir):** projeto `dfl-site-tracking-hml` → Settings → Deployment Protection → Protection Bypass for Automation; entregar ao Muse por canal privado, nunca em chat ou documento.
+4. Conferir que a faixa "HML" mostra o mesmo código da candidata publicada.
+
+Para encerrar a rodada: em `/hml`, "Retirar acesso" da conta de teste.
