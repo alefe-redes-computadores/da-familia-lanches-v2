@@ -12,3 +12,9 @@ assert.equal(c(days,"30d","2026-12-22"),null,"sem 60 dias não compara");
 assert.equal(c([d("2026-12-21",2,100)],"yesterday","2026-12-22"),null,"sem base não inventa variação");
 assert(fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx","utf8").includes("compareReportPeriod("));
 console.log("OK: variação dos relatórios");
+
+// Produto que mais mudou: só com diferença real, sem atribuir causa.
+{const day=(dateKey,products)=>({dateKey,sales:2,revenue:100,products});
+const out=c([day("2026-12-22",{Bitela:6,Trem:1}),day("2026-12-15",{Bitela:2,Trem:5})],"yesterday","2026-12-23");
+assert.match(out.detail,/Mais subiu: Bitela \(\+4 un\.\)\. Mais caiu: Trem \(−4 un\.\)\./);
+assert.doesNotMatch(c([day("2026-12-22",{Bitela:2}),day("2026-12-15",{Bitela:1})],"yesterday","2026-12-23").detail,/subiu|caiu/);}

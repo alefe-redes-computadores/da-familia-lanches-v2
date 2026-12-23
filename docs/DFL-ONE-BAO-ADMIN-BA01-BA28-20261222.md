@@ -22,7 +22,7 @@ Estados: **E** existente · **P** parcial · **N** nova (não feita) · **D** de
 | 13 | Central de atenção | P | Pulso por etapa, motivo no cartão e agendado vencido no topo da fila. Sem prazo inventado; risco por tempo de preparo depende do dono. |
 | 14 | Consequência antes da ação | P/F | Cancelamento mostra o texto que o cliente vai ler e o que fica por fazer (Pix recebido, preparo, entrega, agenda). Efeito em pontos de fidelidade e no Entregas não é calculado. |
 | 15 | Falha em linguagem humana | P | Cartões de saúde e erros tratados; não padronizado em todas as telas. |
-| 16 | Variação explicada | P | Relatórios comparam ontem e 7 dias encerrados com o período anterior (pedidos e valor médio), sem atribuir causa. Falta 30 dias e produtos. |
+| 16 | Variação explicada | P | Relatórios comparam ontem e 7 dias encerrados com o período anterior (pedidos e valor médio), sem atribuir causa. Aponta o produto que mais subiu e o que mais caiu (23/12). Falta 30 dias. |
 | 17 | Cliente como relação | F/P | Ficha na janela do pedido com os pedidos carregados e o consentimento registrado; sem base de clientes própria. |
 | 18 | Fidelidade | F/D | Simulação da regra (salva × nesta tela) sobre pedidos carregados; parâmetros são do dono. |
 | 19 | Notificações | E/P | Central de avisos do Admin; lembretes de agendamento podem ser silenciados até o dia seguinte. |

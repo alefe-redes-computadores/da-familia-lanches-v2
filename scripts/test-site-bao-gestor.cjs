@@ -26,3 +26,7 @@ const page = fs.readFileSync("src/app/admin/page.tsx", "utf8");
 assert.match(page, /<BaoGestorCard/);
 assert.doesNotMatch(fs.readFileSync("src/lib/baoGestor.ts", "utf8"), /fetch\(|firebase|setDoc|addDoc/);
 console.log("Bão Gestor: lacunas e pedidos repetidos só com dados já lidos.");
+
+// Cadastro institucional incompleto vira um único apontamento; sem leitura, nada é afirmado.
+assert.deepEqual(baoGaps({ hoursPublished: true, catalog: null, profile: null }), []);
+assert.match(baoGaps({ hoursPublished: true, catalog: null, profile: ["Falta o CEP.", "Falta a descrição da loja."] })[0].detail, /Falta o CEP\. E mais 1 ponto\./);

@@ -7,6 +7,8 @@ import type { BaoSignalSummary } from "@/lib/baoSignals";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
+import { loadFirestore } from "@/lib/firestoreClient";
+import { STORE_PROFILE_DOC, normalizeStoreProfile, storeProfileGaps } from "@/lib/storeProfile";
 import { activeFacts } from "@/lib/paymentFacts";
 import { summarizeCatalogCompleteness } from "@/lib/catalogCompleteness";
 import { baoDemand, baoGaps, baoManagerFinding, baoPairs, type BaoDemandOrder, type BaoGap } from "@/lib/baoGestor";
@@ -19,7 +21,18 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
   const shop = useShopStatus();
   const catalogReady = !loading && !error;
   const payments = usePaymentFacts();
+  // Lê o documento publicado: os padrões do código nunca contam como cadastro preenchido.
+  const [profile, setProfile] = useState<string[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    void loadFirestore().then(async ({ fs: { doc, getDocFromServer }, db }) => {
+      const snap = await getDocFromServer(doc(db, "settings", STORE_PROFILE_DOC));
+      if (active) setProfile(storeProfileGaps(normalizeStoreProfile(snap.exists() ? snap.data() : null)));
+    }).catch(() => { if (active) setProfile(null); });
+    return () => { active = false; };
+  }, []);
   const gaps = baoGaps({
+    profile,
     hoursPublished: shop.confirmed === true ? shop.publicFactsConfirmed === true : null,
     catalog: catalogReady ? summarizeCatalogCompleteness(products) : null,
     payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length, cardOff: payments.disabledMethods.includes("cartao"), acceptedCards: [...activeFacts(payments, "brand"), ...activeFacts(payments, "voucher")].filter((fact) => fact.status === "accepted").length } : null,
@@ -43,10 +56,10 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
   return <div className={styles.manager}>
     {finding && <BaoNote headline={finding.title} tag={finding.tag}><p>{finding.text}</p></BaoNote>}
     <AdminSection title="O que o Bão ainda não sabe" aside={catalogReady && shop.confirmed === true ? gaps.length || undefined : undefined}
-      hint={!catalogReady || shop.confirmed !== true || !payments ? "Ainda não consegui conferir tudo. Esta lista pode estar incompleta." : gaps.length ? undefined : "Horários, cardápio e pagamentos conferidos."}>
+      hint={!catalogReady || shop.confirmed !== true || !payments || !profile ? "Ainda não consegui conferir tudo. Esta lista pode estar incompleta." : gaps.length ? undefined : "Horários, cardápio, pagamentos e cadastro da loja conferidos."}>
       {gaps.length > 0 && <ul className={styles.list}>{gaps.map((gap) => <li key={gap.key}><button type="button" onClick={() => onGo(gap.tab)}><span><strong>{gap.label}</strong><small>{gap.detail}</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul>}
     </AdminSection>
-    <AdminSection title="O que não acharam ou o Bão não soube" hint={signals === undefined ? "Conferindo os últimos 14 dias." : signals === null ? "Não consegui ler agora. Isso não quer dizer que não houve buscas." : quiet ? "Nada se repetiu nos últimos 14 dias." : "Últimos 14 dias, sem identificar ninguém. Só aparece o que se repetiu."}>
+    <AdminSection title="O que não acharam ou o Bão não soube" hint={signals === undefined ? "Conferindo os últimos 14 dias." : signals === null ? "Não consegui ler agora. Isso não quer dizer que não houve buscas." : quiet ? "Nada se repetiu nos últimos 14 dias." : "Últimos 14 dias, sem conta nem aparelho. Só aparece o que se repetiu."}>
       {terms.length > 0 && <ul className={styles.asks}>{terms.map((item) => <li key={item.what + item.term}><span>{item.term}</span><b>{item.count} {item.what}</b></li>)}</ul>}
     </AdminSection>
     {signals && signals.refusals.length > 0 && <AdminSection title="Onde o pedido travou" hint="Recusas no fechamento nos últimos 14 dias.">
