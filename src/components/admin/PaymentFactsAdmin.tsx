@@ -63,6 +63,7 @@ export function PaymentFactsAdmin() {
         return <AdminSwitch key={method} label={`${CHECKOUT_PAYMENT_LABELS[method]} no pedido pelo Site`} detail={on ? "Disponível ao finalizar" : "Desligado ao finalizar"} checked={on} disabled={saved === null || (on && lastMethod)}
           onChange={(next) => setDraft((current) => ({ ...current, disabledMethods: next ? current.disabledMethods.filter((item) => item !== method) : [...current.disabledMethods, method] }))} />; })}
       <AdminPills label="Tipo de informação" options={FACT_CATEGORIES} value={category} onChange={setCategory} />
+      {category === "condition" && <p className={styles.message}>Condição é só informação: o Bão conta ao cliente, mas o fechamento não cobra nem bloqueia por ela. O fechamento aplica as formas ligadas ou desligadas acima, além de horários, taxas e cupons já cadastrados.</p>}
       {known.map((fact) => <div key={fact.id} className={styles.fact}>
         <div className={styles.factHead}><strong>{fact.name}</strong>
           <button type="button" aria-label={`Excluir ${fact.name}`} onClick={() => setDraft((current) => ({ ...current, facts: current.facts.filter((item) => item.id !== fact.id) }))}><Trash2 size={18} aria-hidden="true" /></button></div>

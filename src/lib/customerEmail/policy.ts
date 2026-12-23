@@ -63,7 +63,7 @@ function groupedAddons(raw:unknown):string[]{
  }
  return rows.map(r=>r.count>1?r.count+"× "+r.name:r.name);
 }
-export function orderEmail(id:string,order:Record<string,unknown>){
+export function orderEmail(id:string,order:Record<string,unknown>,pickupAddress="Rua Lázaro Martins Marciel (Rua 7), 164 - Jardim Quebec, Patos de Minas/MG"){
  const number=id.slice(-8).toUpperCase(),name=text(order.userName,120).split(/\s+/)[0]||"Cliente";
  const rawItems=Array.isArray(order.itens)?order.itens:[];
  // Keep even unusually large receipts below common email clipping thresholds.
@@ -77,7 +77,7 @@ export function orderEmail(id:string,order:Record<string,unknown>){
   return {name:text(r.name??r.nome)||"Item do pedido",quantity,line,addons,moreAddons,image:orderEmailImage(r.image??r.imagem)};
  });
  const pickup=order.tipoEntrega==="pickup",delivery=order.tipoEntrega==="delivery";
- const detail=pickup?"Retirada no balcão: Rua Lázaro Martins Marciel (Rua 7), 164 - Jardim Quebec, Patos de Minas/MG.":delivery?"Entrega no endereço registrado no pedido.":"Confira a modalidade no acompanhamento.";
+ const detail=pickup?"Retirada no balcão: "+pickupAddress+".":delivery?"Entrega no endereço registrado no pedido.":"Confira a modalidade no acompanhamento.";
  const schedule=typeof order.scheduledFor==="string"&&Number.isFinite(Date.parse(order.scheduledFor))?"Agendamento: "+new Date(order.scheduledFor).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"";
  const method=order.metodoPagamento==="pix"?"Pix":order.metodoPagamento==="cartao"?"Cartão":order.metodoPagamento==="dinheiro"?"Dinheiro":"";
  const status=statusLabel(order),total=amount(order.total),subtotal=amount(order.subtotal),fee=amount(order.taxaEntrega),discount=amount(order.desconto);

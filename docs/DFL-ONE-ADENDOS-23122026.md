@@ -136,3 +136,6 @@ A lista de e-mails de teste saiu de `settings/loja` (leitura pública) para `sto
 
 ## Chave Pix sob o Admin
 Trocada em Gestão › Loja e horários › "Chave Pix": só administrador permanente, login recente, chave digitada duas vezes, validação por tipo, confirmação, conferência de concorrência e histórico (`store_private/pix`, fora da leitura pública). Cada pedido guarda a chave que recebeu (`pixKeySnapshot`). Sem cadastro vale a chave já publicada; nada muda sozinho.
+
+## Informativo × aplicado no fechamento
+Aplicados pelo servidor: formas de pagamento ligadas/desligadas, chave Pix, horários e exceções, modo da loja, taxas por bairro e frete grátis, cupons. Só informativos (Bão conta, fechamento não cobra): bandeiras, vales, benefícios, condições e prazo de entrega; a tela do Admin diz isso. Contatos vêm da Central de canais e o endereço do cadastro da loja; os valores no código são apenas reserva até a primeira leitura.
