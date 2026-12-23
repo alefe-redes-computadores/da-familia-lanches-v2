@@ -100,8 +100,10 @@ const fixtures={
  assert.equal(await page.getByRole('button',{name:'Ver todas (6)',exact:true}).getAttribute('aria-expanded'),'false');
  await page.evaluate(()=>window.scrollTo(0,600));
  await page.locator('header[data-compact=true]').waitFor();
- const sticky=page.locator('header[data-compact=true]');const mark=sticky.getByText('DFL',{exact:true});await mark.waitFor();
- const geometry=await mark.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));assert.equal(geometry.background,'rgb(25, 23, 19)');assert.equal(geometry.color,'rgb(255, 202, 40)');assert.equal(geometry.width,40);
+
+ // Identidade R06: o monograma é a marca vetorial oficial (grafite + marfim + barra amarela); o teste protege cores e largura do selo.
+ const sticky=page.locator('header[data-compact=true]');const art=sticky.locator('svg[aria-label="DFL"]');await art.waitFor();const mark=art.locator('xpath=..');
+ const geometry=await mark.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));assert.equal(geometry.background,'rgb(18, 21, 26)');assert.equal(geometry.color,'rgb(245, 243, 237)');assert.equal(geometry.width,40);
  const assist=sticky.getByRole('button',{name:'Abrir o Bão'});const floating=page.getByRole('button',{name:'Abrir o Bão para escolher ou finalizar o pedido'});
  await floating.waitFor();assert.equal(await assist.isVisible(),false);
  await page.evaluate(()=>{window.__assistOpened=0;window.addEventListener('dfl:assist-open',()=>window.__assistOpened++);});await floating.click();assert.equal(await page.evaluate(()=>window.__assistOpened),1);
