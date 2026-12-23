@@ -1,7 +1,13 @@
 const fs=require('fs'),assert=require('assert');
 const main=fs.readFileSync('firestore.rules','utf8'),hml=fs.readFileSync('firestore.hml.rules','utf8');
 const fnBlock=name=>new RegExp('function '+name+'\\(\\) \\{[\\s\\S]*?\\n    \\}\\n');
-const strip=t=>t.replace(/^\s*\/\/.*$/gm,'').replace(fnBlock('isOwner'),'').replace(fnBlock('isTestAdmin'),'').replace(fnBlock('isAdmin'),'').replace(/match \/hml_admins\/\{email\} \{[\s\S]*?\n    \}\n/,'').replace(/\s+/g,' ').trim();
+// Bloco do Entregas HML (cumulativo): só administradores de homologação, só coleções operacionais, sem tocar as regras do Site.
+const entregas=/\/\/ --- INICIO ENTREGAS ---[\s\S]*?\/\/ --- FIM ENTREGAS ---/;
+const block=hml.match(entregas)?.[0];assert(block,'bloco do Entregas ausente: publicar sem ele apagaria as permissões dele');
+assert.equal((block.match(/allow /g)||[]).length,1);assert(/allow read, write: if isAdmin\(\) && colecao in \[/.test(block),'Entregas: só isAdmin e lista fechada');
+for(const c of ['Cupons','settings','Usuarios','CatalogoProdutos','hml_admins','CuponsUsuarios','Entregadores'])assert(!block.includes(`'${c}'`),'Entregas não amplia coleção do Site: '+c);
+assert(!entregas.test(main),'produção não recebe o bloco');
+const strip=t=>t.replace(/\/\/ Bloco do DFL Entregas HML[^\n]*\n\s*\/\/ --- INICIO ENTREGAS ---[\s\S]*?\/\/ --- FIM ENTREGAS ---\n\n?/,'').replace(/^\s*\/\/.*$/gm,'').replace(fnBlock('isOwner'),'').replace(fnBlock('isTestAdmin'),'').replace(fnBlock('isAdmin'),'').replace(/match \/hml_admins\/\{email\} \{[\s\S]*?\n    \}\n/,'').replace(/\s+/g,' ').trim();
 assert.strictEqual(strip(hml),strip(main),'firestore.hml.rules só pode diferir de firestore.rules nas funções de administrador, no bloco hml_admins e em comentários');
 assert(/allow read, write: if false;\s*\}\s*\}\s*\}\s*$/.test(hml),'default deny final ausente');
 const owner=hml.match(fnBlock('isOwner'))[0],tester=hml.match(fnBlock('isTestAdmin'))[0];

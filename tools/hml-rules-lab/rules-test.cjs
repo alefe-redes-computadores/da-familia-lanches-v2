@@ -79,5 +79,24 @@ const fs = require('node:fs');
   // Admin SDK (regras desligadas) segue funcionando: independente das regras
   await env.withSecurityRulesDisabled(async ctx => { await assertSucceeds(ctx.firestore().doc('Pedidos/HML-ADMIN').set({ hmlSynthetic: true })); n++; console.log('ok   Admin SDK independe das regras'); });
   // Seed/reset usam o Admin SDK: ignoram regras; as regras não são o limite — o limite é o gate + marca hmlSynthetic.
-  console.log(`RULES_OK ${n} verificações (positivas e negativas)`); await env.cleanup();
+  console.log(`RULES_OK ${n} verificações (positivas e negativas)`);   // Cenários do ambiente de homologação (só quando as regras testadas são as da HML).
+  if (/hml_admins/.test(fs.readFileSync(process.env.RULES_FILE || 'firestore.rules', 'utf8'))) {
+    await env.withSecurityRulesDisabled(async ctx => { const db = ctx.firestore();
+      await db.doc('hml_admins/muse@exemplo.invalid').set({ active: true });
+      await db.doc('hml_admins/revogado@exemplo.invalid').set({ active: false }); });
+    const google = email => env.authenticatedContext(email, { email, email_verified: true, firebase: { sign_in_provider: 'google.com' } }).firestore();
+    const muse = google('muse@exemplo.invalid'), fora = google('revogado@exemplo.invalid'), comum = google('cliente@exemplo.invalid');
+    await ok(assertSucceeds(muse.doc('Pedidos/HML-1002').get()), 'testador liberado lê pedidos');
+    await ok(assertSucceeds(muse.doc('deliveries/d1').set({ x: 1 })), 'testador liberado usa coleção do Entregas');
+    await ok(assertFails(muse.doc('hml_admins/outro@exemplo.invalid').set({ active: true })), 'testador não libera acessos');
+    await ok(assertFails(muse.collection('hml_admins').get()), 'testador não lista liberações');
+    await ok(assertFails(fora.doc('Pedidos/HML-1002').get()), 'acesso revogado não lê pedidos');
+    await ok(assertFails(comum.doc('Pedidos/HML-1002').get()), 'cliente comum não lê pedido alheio');
+    await ok(assertFails(comum.doc('CatalogoProdutos/uai').set({ price: 1 })), 'cliente comum não altera o cardápio');
+    await ok(assertFails(comum.doc('settings/loja').set({ x: 1 })), 'cliente comum não altera a loja');
+    await ok(assertFails(comum.doc('deliveries/d1').get()), 'cliente comum não entra no Entregas');
+    await ok(assertFails(comum.doc('hml_admins/cliente@exemplo.invalid').set({ active: true })), 'cliente comum não se libera');
+    await ok(assertFails(muse.doc('hml_state/catalog').set({ cleared: true })), 'estado do seed é só do servidor');
+  }
+await env.cleanup();
 })().catch(e => { console.error('RULES_FALHOU', e.message); process.exit(1); });
