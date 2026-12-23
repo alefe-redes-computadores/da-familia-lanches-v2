@@ -80,7 +80,7 @@ export function HmlCenter() {
             {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca.' : ''}</li>}
             {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
             {status.catalog && <li>Cardápio publicado: {status.catalog.CatalogoProdutos} produtos · {status.catalog.CatalogoAdicionais} adicionais · {status.catalog.CatalogoCategorias} categorias</li>}
-            {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')}</li>}
+            {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')} <small>(o total de pedidos inclui os que não são da conta de teste; na conta aparecem só os dela)</small></li>}
             {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
           </ul>
         )}

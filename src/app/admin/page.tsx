@@ -237,7 +237,8 @@ function AdminPageContent() {
 
 
   useEffect(() => {
-    if (tab !== "concluidos" && tab !== "cancelados") return;
+    // Relatórios também precisam do histórico: sem ele, cancelados apareciam como 0.
+    if (tab !== "concluidos" && tab !== "cancelados" && tab !== "relatorios") return;
     void refreshHistory();
   }, [tab, refreshHistory]);
   useEffect(() => {

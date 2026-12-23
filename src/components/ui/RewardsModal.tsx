@@ -82,7 +82,7 @@ export function RewardsModal() {
             )}
 
             <div className={styles.stats}>
-              <div><strong>{stats.loading||stats.error||!stats.initialized?"—":stats.total}</strong><span>registrados</span></div>
+              <div><strong>{stats.loading||stats.error||!stats.initialized?"—":stats.total}</strong><span>pedidos pelo site</span></div>
               <div><strong>{rewards.walletLoading||rewards.error?"—":rewards.used.length}</strong><span>benefícios usados</span></div>
               <div><strong>{rewards.walletLoading||rewards.error?"—":rewards.expired.length}</strong><span>benefícios vencidos</span></div>
             </div>

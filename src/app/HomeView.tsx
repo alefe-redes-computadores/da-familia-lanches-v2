@@ -539,12 +539,14 @@ export default function Home() {
            // Na busca por frase a ordem é a do pedido (orçamento, pessoas, preço), sem reagrupar por categoria.
            const categoryProducts = intentSearch ? filtered : groupedProducts.get(category.id) ?? [];
           if (!categoryProducts.length) return null;
+          // O que já está nas ofertas não se repete aqui; a contagem diz onde estão os outros.
+          const inOffers = !intentSearch && activeCategory === "todos" && !search.trim() ? showcaseProducts.filter(p => p.category === category.id && !categoryProducts.some(c => c.id === p.id)).length : 0;
 
           return (
             <section className={styles.section} key={category.id} id={category.id}>
               <div className={styles.sectionHeader}>
                 <div><h2>{category.label}</h2></div>
-                <span className={styles.count}>{categoryProducts.length} {categoryProducts.length===1?"item":"itens"}</span>
+                <span className={styles.count}>{categoryProducts.length} {categoryProducts.length===1?"item":"itens"}{inOffers > 0 ? ` · mais ${inOffers} nas ofertas` : ""}</span>
               </div>
               <div className={styles.grid}>
                 {categoryProducts.map((product) => {
