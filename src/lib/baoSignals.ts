@@ -1,16 +1,20 @@
 /**
- * Sinais anônimos para o Bão Gestor: buscas sem resultado, perguntas sem resposta e pedidos recusados.
- * Só contagem por dia; nenhum nome, telefone, e-mail, número, aparelho ou conta.
+ * Sinais para o Bão Gestor: buscas sem resultado, perguntas sem resposta e pedidos recusados. Só contagem por dia, sem
+ * conta, telefone ou aparelho. O termo é texto digitado: os filtros reduzem, mas NÃO garantem que não seja pessoal
+ * (um nome próprio passa). Por isso há descarte após SIGNAL_RETENTION_DAYS.
  */
 export type BaoSignalKind = "search" | "unanswered" | "refusal";
 export const BAO_SIGNALS_COLLECTION = "bao_signals";
+export const SIGNAL_RETENTION_DAYS = 14;
+/** Palavras que indicam endereço, identificação ou contato: o termo inteiro é descartado. */
+const PERSONAL = /\b(rua|avenida|av|travessa|praca|bairro|casa|apto|apartamento|bloco|cep|cpf|rg|nome|chamo|telefone|celular|zap|whatsapp|senha|endereco|moro)\b/;
 
 /** Termo curto e sem dado pessoal reconhecível, ou "" (não guarda). */
 export function signalTerm(value: unknown): string {
   const raw = typeof value === "string" ? value.trim() : "";
   if (!raw || raw.length > 32 || /[\d@]/.test(raw)) return "";
   const term = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
-  return term.length >= 3 && term.split(" ").length <= 3 ? term : "";
+  return term.length >= 3 && term.split(" ").length <= 3 && !PERSONAL.test(term) ? term : "";
 }
 
 /** Recusas que o gestor pode resolver; o resto é técnico ou do próprio aparelho. */

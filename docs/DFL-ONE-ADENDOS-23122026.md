@@ -103,7 +103,7 @@ Acompanhamento reutilizável (D05): Site pronto, depende do Entregas emitir `reu
 | Fechamento do pedido sem sobreposição a 320/360 | F | o rodapé fixo cobre só o conteúdo que rola |
 | Frete antes do endereço completo | P | taxa depende do bairro; a revisão com pagamento ainda pede o endereço |
 | Bão Gestor visível | F | Gestão › Bão Gestor: lacunas e recados repetidos nos pedidos carregados |
-| Bão Gestor: perguntas feitas ao Bão sem resposta | F | contagem anônima de termos, sem guardar conversa (ver "Bão Gestor ampliado") |
+| Bão Gestor: perguntas feitas ao Bão sem resposta | F | contagem de termos, sem guardar conversa (ver "Bão Gestor ampliado") |
 | Ligeiro nas demais superfícies | E | |
 
 Verificações puladas no CI (`postgres-fence`, `handler-regression`): o próprio arquivo do roteiro só as executa em ramos
@@ -141,7 +141,7 @@ Trocada em Gestão › Loja e horários › "Chave Pix": só administrador perma
 Aplicados pelo servidor: formas de pagamento ligadas/desligadas, chave Pix, horários e exceções, modo da loja, taxas por bairro e frete grátis, cupons. Só informativos (Bão conta, fechamento não cobra): bandeiras, vales, benefícios, condições e prazo de entrega; a tela do Admin diz isso. Contatos vêm da Central de canais e o endereço do cadastro da loja; os valores no código são apenas reserva até a primeira leitura.
 
 ## Bão Gestor ampliado (23/12/2026)
-Feito: lacunas e contradições de cadastro; itens indisponíveis; recados repetidos; buscas sem resultado e perguntas sem resposta (contagem anônima, só o que se repete, 14 dias); motivos de recusa no fechamento (dificuldade de conversão); itens que saem juntos (oportunidade, sem sugerir preço). Sem dado pessoal; coleção `bao_signals` fora do alcance do navegador; texto de privacidade ganhou uma frase (o dono deve revisar). Parcial: variação com causa, ordenação de qualidade por vendas, histórico de preço praticado e itens BA marcados P/D continuam como na tabela BA01–BA28.
+Feito: lacunas e contradições de cadastro; itens indisponíveis; recados repetidos; buscas sem resultado e perguntas sem resposta (contagem sem conta nem aparelho, mostra só o que se repete, apagada após 14 dias; ver "Coleta do Bão Gestor"); motivos de recusa no fechamento (dificuldade de conversão); itens que saem juntos (oportunidade, sem sugerir preço). Coleção `bao_signals` fora do alcance do navegador; texto de privacidade ganhou uma frase (o dono deve revisar). Parcial: variação com causa, ordenação de qualidade por vendas, histórico de preço praticado e itens BA marcados P/D continuam como na tabela BA01–BA28.
 
 ## Ensaio integrado das retentativas Site × Entregas (23/12/2026)
 Laboratório local, dois emuladores e os dois servidores reais trocando eventos assinados (Entregas em cc101371), só dados sintéticos: 16/16 — pedido, falha, pedido do cliente, reenvio, chave errada, confirmação com taxa, aceite divergente recusado, aceite, valor intacto, repetição sem efeito, nova saída, conclusão, recusa da loja e recusa definitiva. A decisão da loja e a falha foram gravadas com as funções do Entregas pelo Admin SDK (a tela do app não foi exercitada). Não é homologação em HML.
@@ -183,5 +183,22 @@ de teste saiu de `settings/loja` para área privada do servidor. O Entregas cuid
 Masters em `brand/r06/`; gerador `scripts/generate-identity-r06.py`; regras no `AGENTS.md`.
 
 ### Depende do dono
-Revisar a frase nova da página de privacidade (contagem anônima de buscas e perguntas); homologação física no S24 Ultra
+Revisar o parágrafo novo da página de privacidade (contagem de buscas e perguntas); homologação física no S24 Ultra
 (ícones e abertura); autorização para HML, merge e produção. Troca da chave Pix exige administrador permanente.
+
+## Coleta do Bão Gestor: o que entra, fica e sai (23/12/2026)
+
+**Texto publicado na candidata (`/privacidade`)**, para revisão do dono:
+> Para melhorar o cardápio, contamos por dia quais buscas não encontraram nada, quais perguntas o assistente não soube responder e por que um pedido foi recusado no fechamento. Guardamos só o termo curto (até três palavras, sem números nem e-mail), sem sua conta, telefone ou aparelho. Como é um texto que você digita, evite escrever dados pessoais nesses campos. Essas contagens são apagadas depois de 14 dias.
+
+| Etapa | O que acontece |
+|---|---|
+| Coleta | Busca sem resultado (após 2,5 s parada), pergunta sem resposta (termo), código de recusa no fechamento. Até 10 termos por visita. |
+| Filtro | No aparelho e no servidor: até 32 letras e 3 palavras; recusa números, e-mail e palavras de endereço/identificação. |
+| Envio | Só `tipo` e `termo`; sem login, conta ou identificador. O servidor de hospedagem registra IP e rota, como em qualquer acesso; o app não grava. |
+| Armazenamento | `bao_signals/{dia}`: contagem por termo, até 150 termos diferentes por tipo/dia. Navegador não lê nem grava. |
+| Agregação | Admin vê 14 dias somados e só termos com 2 ou mais ocorrências. Os vistos uma vez **ficam gravados**, mas não aparecem. |
+| Descarte | Documentos com 14 dias ou mais são apagados no primeiro registro do dia e a cada leitura do Admin. Sem nenhuma atividade, só na próxima. |
+
+**Não é comprovadamente anônimo:** no laboratório, "maria silva" digitado na busca passou pelo filtro e foi gravado. Por isso o
+texto não promete anonimato. Alternativa, se o dono preferir risco zero: guardar só os motivos de recusa e desligar os termos.
