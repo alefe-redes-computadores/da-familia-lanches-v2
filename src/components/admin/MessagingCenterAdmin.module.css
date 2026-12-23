@@ -164,4 +164,3 @@
 .advanced summary>span:last-child{grid-area:d;display:block;font-size:12px;font-weight:var(--fw-medium);color:#9aa4b0;line-height:1.35;padding-left:25px}
 .advanced summary>span:last-child svg{position:absolute;right:0;top:50%;margin-top:-8px}
 .advancedBody{padding:0 0 14px}
-
