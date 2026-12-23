@@ -133,3 +133,22 @@ Não coberto: emulador de Firestore com os dois aplicativos juntos, comportament
 
 ### Volta atrás
 Se o Entregas for revertido depois de emitir falhas, uma rota nova e mais recente ainda libera o pedido (sem autoridade de posição). Com a posição ligada, só a conclusão libera: desligar a chave de posição antes de reverter.
+
+## Alinhamento com o Entregas (23/12/2026)
+Desenho dele: dfl-entregas `c8ef745d`, `docs/ONE-RETENTATIVAS-PREPARACAO-20261223.md`. Ele assume o passo 1 (inclui o acompanhamento sem falha superada); o Site fica com o passo 2.
+
+Contrato aceito, com três condições:
+1. O Entregas passa a gravar a reinserção (`redispatch {after_attempt_id, at}`). APK antigo não grava: **o passo 3 só liga depois do APK novo**; sem o campo, não há `afterAttemptId`.
+2. `afterAttemptId` entra na identidade da saída, para a volta à mesma rota não repetir o id do evento.
+3. `delivery.failed` só quando houver devolução à loja (`return_to_store`).
+
+Cobrança: registro próprio `redelivery-fee:{entrega}:{tentativa}`. O Entregas atual recusa `order.redelivery_requested`: o botão do Site depende de capacidade declarada.
+
+### Onde o cliente do Site pede e aceita
+- **Conta:** rota de servidor com o token do Firebase e conferência do dono do pedido (mesmo padrão das rotas `api/customer`).
+- **Convidado:** a mesma rota com `orderId` + `trackingKey`, a prova já usada em `guest-order-status`; essa rota precisa devolver também o estado da solicitação e o valor proposto. A chave vive no aparelho da compra.
+- O servidor grava; o aparelho só lê. O aceite leva o valor e a versão apresentados, e é recusado se mudaram.
+- Link público de acompanhamento continua só de leitura. Pedido manual ou de WhatsApp é tratado pelo Entregas.
+
+### Como o Bão lê a ocorrência
+Dos mesmos pedidos de "Meus pedidos" (`deliveryTrackingEvent`; no convidado, devolvido por `guest-order-status`). O ensaio cobre a ocorrência; estados de solicitação e cobrança entram pelo mesmo registro, sem segunda autoridade.
