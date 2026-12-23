@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
 import { readCampaignOrigin, writeCampaignOrigin } from "@/lib/commercialLinks";
 import { entryCode, isEntryOrigin, ORIGIN_PARAM } from "@/lib/channelRoutes";
 import { currentWelcomeCoupon, welcomeCouponSentence, WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
@@ -28,6 +27,7 @@ export function OriginWelcome() {
     try { if (sessionStorage.getItem(DISMISS_KEY)) return; } catch { /* sem armazenamento: pode mostrar */ }
     const origin = visitorOrigin(readCampaignOrigin());
     void (async () => {
+      const { fs: { doc, getDoc }, db } = await loadFirestore();
       const settings = await getDoc(doc(db, "settings", "officialChannels"));
       const campaign = normalizeWelcome(settings.data()?.welcome);
       if (!welcomeApplies(campaign, origin)) return;

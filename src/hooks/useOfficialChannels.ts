@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
 import { defaultChannels, normalizeOfficialChannels, type OfficialChannel } from "@/lib/officialChannels";
 
 let cache: { at: number; value: OfficialChannel[] } | null = null;
@@ -13,14 +12,12 @@ export function useOfficialChannels(): OfficialChannel[] {
   useEffect(() => {
     if (cache && Date.now() - cache.at < TTL) return;
     let active = true;
-    let request: Promise<unknown>;
-    try { request = getDoc(doc(db, "settings", "officialChannels")); } catch { return; } // sem Firestore disponível: mantém os padrões
-    void request.then((raw) => {
-      const snap = raw as Awaited<ReturnType<typeof getDoc>>;
+    void loadFirestore().then(async ({ fs: { doc, getDoc }, db }) => {
+      const snap = await getDoc(doc(db, "settings", "officialChannels"));
       const value = snap.exists() ? normalizeOfficialChannels(snap.data()) : defaultChannels();
       cache = { at: Date.now(), value };
       if (active) setChannels(value);
-    }).catch(() => { /* mantém os padrões já publicados */ });
+    }).catch(() => { /* sem Firestore disponível: mantém os padrões já publicados */ });
     return () => { active = false; };
   }, []);
   return channels;
