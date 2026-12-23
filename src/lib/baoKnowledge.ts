@@ -1,5 +1,6 @@
 /** Central de Conhecimento do Bão: regras puras. Nenhum catálogo paralelo: produtos, pagamentos, horários e endereço
- * continuam nos cadastros próprios. Aqui só entram dois registros do administrador (`settings/baoKnowledge`): outros
+ * continuam nos cadastros próprios. O administrador guarda aqui (área só do servidor, com a cópia pública mínima em
+ * `settings/baoKnowledge`) outros
  * nomes para o que já existe e respostas oficiais sobre o que não tem cadastro. Texto de cliente nunca vira fato. */
 import type { Product } from "@/data/products";
 import type { BaoGap } from "@/lib/baoGestor";
@@ -9,6 +10,9 @@ import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { activeFacts, factSentence, mentionedFacts, type PaymentFacts } from "@/lib/paymentFacts";
 
 export const BAO_KNOWLEDGE_DOC = "baoKnowledge";
+/** Cadastro completo (origem, data, desligados): só o servidor lê e grava. */
+export const BAO_KNOWLEDGE_PRIVATE = "store_private/baoKnowledge";
+export const BAO_KNOWLEDGE_PUBLIC = `settings/${BAO_KNOWLEDGE_DOC}`;
 /** origin: "demanda" quando nasceu de uma procura de cliente; at: dia (aaaa-mm-dd) do ensinamento. */
 export type BaoAlias = { term: string; target: string; active: boolean; origin?: string; at?: string };
 export type BaoAnswer = { term: string; answer: string; active: boolean; origin?: string; at?: string };
@@ -48,6 +52,20 @@ export function normalizeBaoKnowledge(raw: unknown): BaoKnowledge {
     }),
   };
 }
+
+/** O que pode ir para a leitura pública: só ensinamento ativo, só o texto que o Bão precisa (sem origem, data ou desligados). */
+export function publicBaoKnowledge(knowledge: BaoKnowledge) {
+  return {
+    schemaVersion: 1,
+    aliases: knowledge.aliases.filter((item) => item.active).map(({ term, target }) => ({ term, target })),
+    answers: knowledge.answers.filter((item) => item.active).map(({ term, answer }) => ({ term, answer })),
+  };
+}
+
+/** Texto que parece dado de alguém (e-mail, telefone, documento, número longo) não é conhecimento da loja. */
+export const hasPersonalData = (text: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:\d[\s().-]?){8,}/i.test(text);
+export const knowledgeHasPersonalData = (knowledge: BaoKnowledge) =>
+  [...knowledge.aliases.flatMap((item) => [item.term, item.target]), ...knowledge.answers.flatMap((item) => [item.term, item.answer])].some(hasPersonalData);
 
 /** Troca o apelido pelo nome do cadastro; sem apelido no texto, devolve o texto como veio. */
 export function applyAliases(text: string, knowledge: BaoKnowledge | null | undefined): string {

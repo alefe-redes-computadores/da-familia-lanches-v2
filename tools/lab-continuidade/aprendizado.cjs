@@ -7,7 +7,7 @@ let n=0;const step=async(name,fn)=>{try{const d=await fn();console.log('LAB OK',
 (async()=>{
  const day=new Date(Date.now()-3*3600000).toISOString().slice(0,10);
  await db.doc('bao_signals/'+day).set({unanswered:{alelo:5,estacionamento:3},search:{turbinado:4,pizza:2,combos:2,combo:2},refusal:{PRODUCT_UNAVAILABLE:3}});
- await db.doc('settings/baoKnowledge').delete();await db.doc('store_private/baoIgnored').delete();
+ await db.doc('settings/baoKnowledge').delete();await db.doc('store_private/baoKnowledge').delete();await db.doc('store_private/baoIgnored').delete();
  await db.doc('settings/paymentFacts').set({facts:[],disabledMethods:[]});
  const b=await chromium.launch();
  const customer=async(fn)=>{const c=await b.newContext({...devices['Pixel 7'],viewport:{width:360,height:740},deviceScaleFactor:1,serviceWorkers:'block'});const p=await c.newPage();try{await p.goto(base+'/',{waitUntil:'load'});await p.waitForTimeout(3500);return await fn(p)}finally{await c.close()}};
@@ -28,6 +28,12 @@ let n=0;const step=async(name,fn)=>{try{const d=await fn();console.log('LAB OK',
    await category(p,'Pagamentos');assert.equal(await card(p,'alelo').count(),1);await shot(p,'pagamentos-390');await p.getByRole('button',{name:'Voltar para o Bão Gestor'}).click();
    await category(p,'Cardápio e ingredientes');await done();});
  await step('resposta oficial escrita no painel',async()=>{const p=await central();await category(p,'Informações da loja');await card(p,'estacionamento').getByRole('button',{name:'Escrever resposta'}).click();await p.locator('textarea').last().fill('Temos vaga na porta.');await p.getByRole('button',{name:'Ensinar o Bão'}).click();await p.getByText('Pronto. O Bão já responde com isso.').waitFor();await done();});
+ const REST='http://127.0.0.1:8080/v1/projects/da-familia-lanches/databases/(default)/documents/';
+ await step('público só vê o ensinamento; origem, data e cadastro completo ficam no servidor',async()=>{const pub=await (await fetch(REST+'settings/baoKnowledge')).text();assert.match(pub,/vaga na porta/);assert.doesNotMatch(pub,/origin|demanda|\"at\"|active/);
+   assert.equal((await fetch(REST+'store_private/baoKnowledge')).status,403);assert.equal((await fetch(base+'/api/admin/bao-knowledge')).status,401);
+   assert.equal((await fetch(base+'/api/admin/bao-knowledge',{method:'PUT',headers:{authorization:'Bearer falso'},body:'{}'})).status,401);
+   const full=(await db.doc('store_private/baoKnowledge').get()).data();assert.ok(full.answers[0].at);});
+ await step('dado pessoal não vira conhecimento da loja',async()=>{const p=await central();await category(p,'Demandas não atendidas');await card(p,'pizza').getByRole('button',{name:'Escrever resposta'}).click();await p.locator('textarea').last().fill('Chame 34 99999-8888');await p.getByRole('button',{name:'Ensinar o Bão'}).click();await p.getByText(/Não guardei/).waitFor();assert.doesNotMatch(await (await fetch(REST+'settings/baoKnowledge')).text(),/99999/);await done();});
  await step('depois: o Bão responde sem nova publicação',async()=>{assert.match(await ask('tem estacionamento?'),/vaga na porta/)});
  await step('nome que não existe é recusado; apelido válido é aceito',async()=>{const p=await central();await category(p,'Demandas não atendidas');await card(p,'turbinado').getByRole('button',{name:'É outro nome'}).click();await p.locator('input[list="bao-nomes"]').fill('qwzxv');await p.getByRole('button',{name:'Ensinar o Bão'}).click();await p.getByText(/Não achei isso no cardápio/).waitFor();
    await p.locator('input[list="bao-nomes"]').fill('Combo Bitela');await shot(p,'demanda-390');await p.getByRole('button',{name:'Ensinar o Bão'}).click();await p.getByText('Pronto. A busca e o Bão já entendem esse nome.').waitFor();await done();});
@@ -38,7 +44,8 @@ let n=0;const step=async(name,fn)=>{try{const d=await fn();console.log('LAB OK',
  await step('desligar o ensinado desfaz, inclusive na conversa retomada',async()=>{await customer(async p=>{await bao(p);assert.match(await say(p,'tem estacionamento?'),/vaga na porta/);
    const q=await central();await category(q,'O que você ensinou');await shot(q,'ensinado-390');for(const s of await q.getByRole('switch').all()){await s.click();await q.getByText(/Desligado\. O Bão deixou/).waitFor();await q.waitForTimeout(600)}await done();
    await p.waitForTimeout(1500);const t=(await p.getByRole('dialog').last().textContent());assert.doesNotMatch(t,/vaga na porta/,'conversa aberta');await p.reload({waitUntil:'load'});await p.waitForTimeout(3000);await bao(p);assert.doesNotMatch((await p.getByRole('dialog').last().textContent()),/vaga na porta/,'conversa retomada')});
-   assert.equal(await found('turbinado'),0,'apelido desligado');});
+   assert.equal(await found('turbinado'),0,'apelido desligado');
+   const pub=await (await fetch(REST+'settings/baoKnowledge')).text();assert.doesNotMatch(pub,/vaga na porta|turbinado/,'desligado sai da cópia pública');});
  await step('ignorar e voltar',async()=>{const p=await central();await category(p,'Demandas não atendidas');await card(p,'pizza').getByRole('button',{name:'Ignorar'}).click();await p.waitForTimeout(2500);assert.equal(await card(p,'pizza').count(),0);await p.getByRole('button',{name:'Filtrar por situação'}).click();await p.getByRole('button',{name:'Ignoradas'}).click();await card(p,'pizza').getByRole('button',{name:'Voltar a acompanhar'}).click();await done();});
  await step('aparece no cardápio e na loja, onde se resolve',async()=>{const p=await central();await p.getByRole('button',{name:'Gestão'}).first().click();await p.getByRole('button',{name:/^Cardápio/}).first().click();await p.getByText(/Complete a composição|Clientes procuraram|assuntos que os clientes/).first().waitFor({timeout:20000});await p.screenshot({path:SHOTS+'cardapio-390.png'});await done();});
  await step('larguras 320 e 412 sem estouro',async()=>{for(const w of [320,412]){const p=await central(w);await shot(p,'central-'+w);for(const t of ['','Demandas não atendidas']){if(t)await category(p,t);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(o<=0,w+' '+o)}await shot(p,'demanda-'+w);await done()}});

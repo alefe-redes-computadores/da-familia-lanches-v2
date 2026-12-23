@@ -3,11 +3,11 @@ import { ChangeHistory } from "./ChangeHistory";
 import { recordChange } from "@/lib/changeHistoryClient";
 import { useEffect, useState } from "react";
 import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { Bike, Camera, ChevronRight, Copy, Globe, MessageCircle, Plus, Save, ShoppingBag, Sparkles, Ticket, Trash2 } from "lucide-react";
+import { Bike, Camera, ChevronRight, Copy, Globe, Megaphone, MessageCircle, Plus, Save, ShoppingBag, Sparkles, Ticket, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import { ModalBase } from "@/components/ui/ModalBase";
-import { channelState, channelTakesUrl, customChannelId, isCustomChannel, normalizeOfficialChannels, safeChannelUrl, defaultChannels, type ChannelId, type OfficialChannel } from "@/lib/officialChannels";
+import { channelState, channelTakesUrl, CUSTOM_KINDS, customChannelId, isCustomChannel, normalizeOfficialChannels, safeChannelUrl, defaultChannels, type ChannelId, type OfficialChannel } from "@/lib/officialChannels";
 import { sharePath } from "@/lib/channelRoutes";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import { DEFAULT_WELCOME, normalizeWelcome, type WelcomeCampaign } from "@/lib/welcomeCampaign";
@@ -57,10 +57,11 @@ export function OfficialChannelsAdmin() {
     if (draft.url && !safeChannelUrl(draft.url)) { setMessage("O link precisa começar com https://"); haptic("error"); return; }
     const label = draft.label.trim().slice(0, 30);
     const id = adding ? customChannelId(label) : draft.id;
+    const custom = isCustomChannel(id);
     if (!label) { setMessage("Diga o nome do canal."); return; }
     if (adding && (!isCustomChannel(id) || channels.some((c) => c.id === id || c.label.toLowerCase() === label.toLowerCase()))) { setMessage("Já existe um canal com esse nome."); return; }
     const entry = { enabled: draft.enabled, temporarilyUnavailable: draft.temporarilyUnavailable, note: draft.note.trim().slice(0, 140), ...(draft.url ? { url: draft.url.trim() } : {}),
-      ...(channelTakesUrl(draft.kind) ? { label } : {}), ...(isCustomChannel(id) ? { kind: draft.kind, purpose: draft.purpose.trim().slice(0, 90) } : {}) };
+      ...(channelTakesUrl(draft.kind) ? { label } : {}), ...(custom ? { kind: draft.kind, purpose: draft.purpose.trim().slice(0, 90) } : {}) };
     if (await persist({ channels: { [id]: entry } }, `${label} ${adding ? "criado" : "atualizado"}.`)) {
       const saved = { ...draft, id, label, url: draft.url ? safeChannelUrl(draft.url) : null };
       setChannels((list) => adding ? [...list, saved] : list.map((c) => c.id === id ? saved : c));
@@ -86,7 +87,7 @@ export function OfficialChannelsAdmin() {
     <div className={styles.group}>
       <h3>{title}</h3>
       {items.map((c) => {
-        const Icon = ICONS[c.id] ?? (c.kind === "social" ? Camera : ShoppingBag), path = sharePath(c.id);
+        const Icon = ICONS[c.id] ?? (c.kind === "social" ? Camera : c.kind === "support" ? MessageCircle : c.kind === "communication" ? Megaphone : ShoppingBag), path = sharePath(c.id);
         return <button type="button" key={c.id} className={styles.item} data-channel={c.id} disabled={!loaded} onClick={() => open(c)}>
           <span className={styles.icon} data-channel={c.id} aria-hidden="true"><Icon size={20} /></span>
           <span className={styles.copyText}><b>{c.label}</b><small>{path ? `${path} · ` : ""}{c.purpose}</small></span>
@@ -105,7 +106,7 @@ export function OfficialChannelsAdmin() {
         <p>{available} disponíveis{paused ? ` · ${paused} ${paused === 1 ? "pausado" : "pausados"}` : ""}. Quem informa a disponibilidade é você: o Site não consulta os aplicativos.</p>
       </header>
       {group("Canais próprios", channels.filter((c) => c.kind !== "platform"))}
-      {group("Aplicativos de entrega", channels.filter((c) => c.kind === "platform"))}
+      {group("Aplicativos de pedidos", channels.filter((c) => c.kind === "platform"))}
       <button type="button" className={styles.add} disabled={!loaded} onClick={create}><Plus size={16} aria-hidden="true" />Adicionar canal</button>
       <button type="button" className={styles.item} disabled={!loaded} onClick={() => setCampaignOpen(true)}>
         <span className={styles.icon} data-channel="welcome" aria-hidden="true"><Ticket size={20} /></span>
@@ -121,9 +122,10 @@ export function OfficialChannelsAdmin() {
         <div className={styles.sheet}>
           {!adding && <p>{draft.purpose}</p>}
           {channelTakesUrl(draft.kind) && <label className={styles.field}><span>Nome</span><input maxLength={30} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></label>}
-          {adding && <fieldset className={styles.choices}><legend>Tipo</legend>
-            {([["platform", "Aplicativo de entrega"], ["social", "Rede social"]] as const).map(([value, title]) => <label key={value} className={styles.check}><input type="radio" name="kind" checked={draft.kind === value} onChange={() => setDraft({ ...draft, kind: value })} />{title}</label>)}
+          {(adding || isCustomChannel(draft.id)) && <fieldset className={styles.choices}><legend>Tipo</legend>
+            {CUSTOM_KINDS.map(({ kind, title }) => <label key={kind} className={styles.check}><input type="radio" name="kind" checked={draft.kind === kind} onChange={() => setDraft({ ...draft, kind })} />{title}</label>)}
           </fieldset>}
+          {(adding || isCustomChannel(draft.id)) && <label className={styles.field}><span>Para que serve (opcional)</span><input maxLength={90} placeholder={CUSTOM_KINDS.find((item) => item.kind === draft.kind)?.purpose} value={draft.purpose} onChange={(e) => setDraft({ ...draft, purpose: e.target.value })} /></label>}
           {link && !adding && <div className={styles.share}><span><small>Link para divulgar</small><b>{SITE_ORIGIN.replace("https://", "")}{link}</b></span><button type="button" className={styles.copy} aria-label="Copiar link" onClick={() => void copy(SITE_ORIGIN + link)}><Copy size={16} aria-hidden="true" />Copiar</button></div>}
           {channelTakesUrl(draft.kind) && <label className={styles.field}><span>Endereço de destino</span><input inputMode="url" placeholder="Cole o endereço com https://" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} /></label>}
           {missingLink(draft) && <p>Sem endereço, o canal não aparece para o cliente.</p>}

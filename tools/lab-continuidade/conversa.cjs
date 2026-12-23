@@ -18,6 +18,9 @@ const base='http://127.0.0.1:'+process.argv[2],SHOTS='__LAB__/shots/conversa/';r
   // Canal criado com a conversa aberta: vale sem recarregar.
   await db.doc('settings/officialChannels').set({channels:{'x-zapfood':{label:'ZapFood',kind:'platform',url:'https://zapfood.example/loja'}}},{merge:true});await p.waitForTimeout(2500);
   await say('vocês estão no zapfood?',[/ZapFood/,/Consultar a loja na plataforma/],'canal-novo');
+  await db.doc('settings/officialChannels').set({channels:{'x-zapfood':{label:'ZapFood',kind:'communication',purpose:'Cupons da semana.',url:'https://zapfood.example/loja'}}},{merge:true});
+  await say('e o zapfood?',[/ZapFood: cupons da semana/],'canal-outra-finalidade');
+  await say('vocês têm iFood e Instagram?',[/Para pedir: iFood/,/Instagram: novidades e promoções/],'ifood-e-instagram');
   await db.doc('settings/officialChannels').set({channels:{'x-zapfood':{label:'ZapFood',kind:'platform',url:'https://zapfood.example/loja',enabled:false}}},{merge:true});await p.waitForTimeout(2500);
   await say('vocês estão no zapfood?',[/não estamos no ZapFood/],'canal-desativado');
   await db.doc('settings/officialChannels').delete();

@@ -10,7 +10,15 @@
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import { IS_HML } from "@/lib/buildInfo";
 
-export type ChannelKind = "own" | "support" | "social" | "platform" | "assistant";
+/** A natureza decide o que se pode dizer: só "platform" recebe pedido e tem expediente lá fora. */
+export type ChannelKind = "own" | "support" | "social" | "communication" | "platform" | "assistant";
+/** Naturezas que o gestor escolhe num canal novo, com a finalidade que vale quando ele não escreve outra. */
+export const CUSTOM_KINDS = [
+  { kind: "platform", title: "Aplicativo de pedidos", purpose: "Pedidos externos com entrega." },
+  { kind: "social", title: "Rede social", purpose: "Novidades e promoções." },
+  { kind: "support", title: "Atendimento", purpose: "Atendimento e suporte." },
+  { kind: "communication", title: "Avisos (lista ou comunidade)", purpose: "Avisos da loja." },
+] as const;
 /** `x-…`: canal que o gestor criou no Admin (plataforma ou rede nova), sem depender de publicação. */
 export type ChannelId = "site" | "whatsapp" | "instagram" | "ifood" | "ifood-premium" | "food99-normal" | "food99-premium" | "keeta" | "bao" | `x-${string}`;
 export type ChannelState = "enabled" | "unavailable" | "disabled";
@@ -98,9 +106,11 @@ function customChannel(id: string, value: unknown): OfficialChannel[] {
   const e = value as Record<string, unknown>;
   const label = typeof e.label === "string" ? e.label.trim().slice(0, 30) : "";
   if (!label) return [];
-  const kind = e.kind === "social" ? "social" : "platform";
+  // Sem natureza reconhecida, o canal não vira app de pedidos por adivinhação.
+  const nature = CUSTOM_KINDS.find((item) => item.kind === e.kind) ?? CUSTOM_KINDS[3];
+  const kind: ChannelKind = nature.kind;
   const url = safeChannelUrl(e.url);
-  return [{ id, label, kind, purpose: typeof e.purpose === "string" && e.purpose.trim() ? e.purpose.trim().slice(0, 90) : kind === "social" ? "Novidades e promoções." : "Pedidos externos com entrega.",
+  return [{ id, label, kind, purpose: typeof e.purpose === "string" && e.purpose.trim() ? e.purpose.trim().slice(0, 90) : nature.purpose,
     url: url && IS_HML ? fictitious(id) : url, enabled: e.enabled !== false, temporarilyUnavailable: e.temporarilyUnavailable === true,
     note: typeof e.note === "string" ? e.note.trim().slice(0, 140) : "", customUrl: true }];
 }

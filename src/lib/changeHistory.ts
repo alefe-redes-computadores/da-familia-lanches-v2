@@ -6,7 +6,7 @@ export const HISTORY_TARGETS = {
   store: "settings/loja",
   storeProfile: "settings/storeProfile",
   paymentFacts: "settings/paymentFacts",
-  baoKnowledge: "settings/baoKnowledge",
+  baoKnowledge: "store_private/baoKnowledge",
 } as const;
 export type HistoryTarget = keyof typeof HISTORY_TARGETS;
 export const isHistoryTarget = (value: unknown): value is HistoryTarget => typeof value === "string" && Object.hasOwn(HISTORY_TARGETS, value);

@@ -39,7 +39,7 @@ export function resolveBaoInstitutional(text: string, profile: StoreProfile, cha
   const paused = (item: OfficialChannel | undefined) => item && channelState(item) === "unavailable" ? `${item.label} está indisponível por enquanto${item.note ? ` (${item.note})` : ""}.` : "";
 
   // O nome cadastrado é conferido também no texto original: a troca de fala ("zap") não pode esconder um nome.
-  const asked = channels.filter((item) => (item.kind === "platform" || item.kind === "social") && (mentions(said, item) || mentions(plain(text), item)));
+  const asked = channels.filter((item) => item.kind !== "own" && item.kind !== "assistant" && item.id !== "whatsapp" && (mentions(said, item) || mentions(plain(text), item)));
   if (/\bredes? socia\w+/.test(said)) asked.push(...channels.filter((item) => item.kind === "social" && !asked.includes(item)));
   const soloInstagram = asked.length === 1 && asked[0].id === "instagram";
   if (soloInstagram) {
@@ -55,7 +55,12 @@ export function resolveBaoInstitutional(text: string, profile: StoreProfile, cha
     const gone = off.length ? `Hoje não estamos ${off.length > 1 ? "nessas plataformas" : `no ${names(off)}`}.` : "";
     if (!live.length) return answer("Canais oficiais", `${gone || "Esse canal não está ativo agora."} O pedido pelo Site continua valendo.`, { quietTitle: true });
     const cards = [...live].sort((a, b) => Number(b.kind === "platform") - Number(a.kind === "platform")).flatMap((item) => usable(item) ? [{ label: item.label, hint: item.kind === "platform" ? "Consultar a loja na plataforma" : item.purpose.replace(/\.$/, ""), href: item.url!, kind: item.id === "instagram" ? "instagram" : item.kind }] : []);
-    const lead = !cards.length ? "" : live.every((item) => item.kind === "platform") ? `Temos, sim! ${NOT_VERIFIABLE}` : "Temos! Você também pode acompanhar a Da Família pelos nossos canais oficiais.";
+    // Expediente só existe onde se faz pedido; rede social e avisos falam da própria finalidade.
+    const reachable = live.filter((item) => usable(item)), orderApps = reachable.filter((item) => item.kind === "platform"), others = reachable.filter((item) => item.kind !== "platform");
+    const purposes = others.map((item) => `${item.label}: ${item.purpose.replace(/\.$/, "").toLowerCase()}.`).join(" ");
+    const lead = !cards.length ? "" : !others.length ? `Temos, sim! ${NOT_VERIFIABLE}`
+      : !orderApps.length ? `Temos! ${purposes}`
+      : `Temos, sim! Para pedir: ${names(orderApps)}. ${NOT_VERIFIABLE} ${purposes}`;
     return answer("Canais oficiais", [lead, ...live.map(paused), gone].filter(Boolean).join(" ") || "Ainda não tenho o link desse canal.", { quietTitle: true, cards });
   }
   const elsewhere = said.match(/\b(?:voces (?:estao|tao|vendem)|tem loja) (?:no|na|pelo|pela) (rappi|aiqfome|uber ?eats|delivery much|[a-z0-9]{3,20} ?(?:food|eats|delivery))\b/);

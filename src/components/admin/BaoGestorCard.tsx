@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, BrainCircuit, Check, ChevronRight, CreditCard, Ellipsis, ListFilter, Pencil, Search, ShieldCheck, ShoppingBag, Store, UtensilsCrossed, WholeWord } from "lucide-react";
-import { doc, getDocFromServer, serverTimestamp, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import { recordChange } from "@/lib/changeHistoryClient";
 import { baoDemand, baoManagerFinding, baoPairs, type BaoDemandOrder, type BaoGap } from "@/lib/baoGestor";
-import { BAO_KNOWLEDGE_DOC, answerNeedsOfficialRecord, normalizeBaoKnowledge, plainTerm, type BaoCategory, type BaoItem, type BaoItemStatus, type BaoKnowledge } from "@/lib/baoKnowledge";
+import { answerNeedsOfficialRecord, plainTerm, type BaoCategory, type BaoItem, type BaoItemStatus, type BaoKnowledge } from "@/lib/baoKnowledge";
 import { rankCatalogProducts } from "@/lib/catalogSearch";
 import { AdminPills, AdminSection } from "@/components/admin/ui/AdminSection";
 import { BaoOpportunity } from "./BaoOpportunity";
@@ -57,10 +56,14 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     if (busy) return;
     setBusy(true); setMessage("");
     try {
-      const ref = doc(db, "settings", BAO_KNOWLEDGE_DOC);
-      const previous = await getDocFromServer(ref).then((snap) => snap.data() ?? null);
-      await setDoc(ref, { schemaVersion: 1, ...normalizeBaoKnowledge(edit(normalizeBaoKnowledge(previous))), updatedAt: serverTimestamp() });
-      recordChange("baoKnowledge", previous);
+      const authorization = `Bearer ${await auth.currentUser?.getIdToken()}`;
+      const read = await fetch("/api/admin/bao-knowledge", { cache: "no-store", headers: { authorization } });
+      if (!read.ok) throw new Error(String(read.status));
+      const previous = (await read.json() as { knowledge: BaoKnowledge }).knowledge;
+      const saved = await fetch("/api/admin/bao-knowledge", { method: "PUT", headers: { authorization, "content-type": "application/json" }, body: JSON.stringify({ knowledge: edit(previous) }) });
+      if (saved.status === 422) { setMessage("Não guardei: isso parece telefone, e-mail, CEP ou documento. Contatos e endereço ficam nos cadastros próprios."); haptic("error"); return; }
+      if (!saved.ok) throw new Error(String(saved.status));
+      recordChange("baoKnowledge", { schemaVersion: 1, ...previous });
       setTeaching(null); setMessage(done); haptic("success"); refresh();
     } catch (error) { console.error(error); setMessage("Não foi possível salvar. Nada mudou."); haptic("error"); }
     finally { setBusy(false); }

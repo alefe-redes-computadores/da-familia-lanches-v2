@@ -45,4 +45,14 @@ const route = fs.readFileSync("src/app/api/admin/bao-signals/route.ts", "utf8");
 assert.match(route, /isAdminEmail\(claims\.email\)/);
 assert.match(route, /store_private\/baoIgnored/);
 assert.match(fs.readFileSync("firestore.rules", "utf8"), /match \/settings\/\{documentId\} \{ allow read: if true; allow write: if isAdmin\(\); \}/);
+// Privacidade: a cópia pública não leva desligados, origem nem data; dado pessoal é recusado.
+const full = k.normalizeBaoKnowledge({ aliases: [{ term: "turbinado", target: "Combo Bitela", origin: "demanda", at: "2026-12-23" }, { term: "velho", target: "Uai", active: false }], answers: [{ term: "estacionamento", answer: "Temos vaga na porta." }] });
+const shown = k.publicBaoKnowledge(full);
+assert.deepEqual(shown.aliases, [{ term: "turbinado", target: "Combo Bitela" }]);
+assert.doesNotMatch(JSON.stringify(shown), /origin|demanda|2026|velho/);
+for (const bad of ["ligue 34 99999-8888", "fulano@exemplo.com", "cpf 123.456.789-09"]) assert.equal(k.knowledgeHasPersonalData({ aliases: [], answers: [{ term: "x y z", answer: bad, active: true }] }), true, bad);
+assert.equal(k.knowledgeHasPersonalData(full), false);
+const knowledgeRoute = require("node:fs").readFileSync("src/app/api/admin/bao-knowledge/route.ts", "utf8");
+assert.match(knowledgeRoute, /isAdminEmail/); assert.match(knowledgeRoute, /isAdminReader/);
+assert.doesNotMatch(require("node:fs").readFileSync("src/components/admin/BaoGestorCard.tsx", "utf8"), /setDoc\(/, "o painel não grava direto no cadastro público");
 console.log("Conhecimento do Bão: aprende com cadastro, reavalia, revoga e não inventa.");

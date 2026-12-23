@@ -6,6 +6,8 @@ import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 import { canonical, changedFields, describeChanges, historySnapshot, HISTORY_COLLECTION, HISTORY_TARGETS, isHistoryTarget, isRestorable, type HistoryTarget } from "@/lib/changeHistory";
 
+import { BAO_KNOWLEDGE_PUBLIC, normalizeBaoKnowledge, publicBaoKnowledge } from "@/lib/baoKnowledge";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "cache-control": "private, no-store, max-age=0" };
@@ -70,6 +72,8 @@ export async function POST(request: NextRequest) {
       if (canonical(historySnapshot(live.data())) !== canonical(historySnapshot(data.after))) return "CHANGED_SINCE";
       const legacy = live.data()?.testAllowedEmails;
       tx.set(ref, { ...historySnapshot(data.before), ...(legacy === undefined ? {} : { testAllowedEmails: legacy }), updatedAt: FieldValue.serverTimestamp() });
+      // Desfazer o que foi ensinado também refaz a cópia pública, na mesma operação.
+      if (target === "baoKnowledge") tx.set(adminDb.doc(BAO_KNOWLEDGE_PUBLIC), { ...publicBaoKnowledge(normalizeBaoKnowledge(data.before)), updatedAt: FieldValue.serverTimestamp() });
       tx.update(entryRef, { revertedAt: FieldValue.serverTimestamp(), revertedBy: by });
       tx.set(entries(target).doc(), { before: data.after, after: data.before, by, at: FieldValue.serverTimestamp() });
       return "OK";

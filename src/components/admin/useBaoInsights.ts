@@ -6,12 +6,11 @@ import { loadFirestore } from "@/lib/firestoreClient";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
-import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
 import { STORE_PROFILE_DOC, normalizeStoreProfile, storeProfileGaps } from "@/lib/storeProfile";
 import { activeFacts } from "@/lib/paymentFacts";
 import { summarizeCatalogCompleteness } from "@/lib/catalogCompleteness";
 import { baoGaps } from "@/lib/baoGestor";
-import { EMPTY_BAO_KNOWLEDGE, baoCoverage, baoCoverageChecks, baoLearningItems } from "@/lib/baoKnowledge";
+import { EMPTY_BAO_KNOWLEDGE, type BaoKnowledge, baoCoverage, baoCoverageChecks, baoLearningItems } from "@/lib/baoKnowledge";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 
 /** Uma leitura só para a Central e para os avisos nas outras telas: mesmas fontes, mesma conclusão. */
@@ -19,7 +18,8 @@ export function useBaoInsights() {
   const { products, loading, error } = useCatalog();
   const shop = useShopStatus();
   const payments = usePaymentFacts();
-  const knowledge = useBaoKnowledge();
+  // O gestor vê o cadastro completo (inclusive desligados); o público só a projeção.
+  const [knowledge, setKnowledge] = useState<BaoKnowledge | null>(null);
   const catalogReady = !loading && !error;
   // Lê o documento publicado: os padrões do código nunca contam como cadastro preenchido.
   const [profile, setProfile] = useState<string[] | null>(null);
@@ -38,6 +38,11 @@ export function useBaoInsights() {
       const response = await fetch("/api/admin/bao-signals", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
       if (active) setSignals(response.ok ? await response.json() as BaoSignalSummary : null);
     })().catch(() => { if (active) setSignals(null); });
+    void (async () => {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch("/api/admin/bao-knowledge", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
+      if (active) setKnowledge(response.ok ? (await response.json() as { knowledge: BaoKnowledge }).knowledge : null);
+    })().catch(() => { if (active) setKnowledge(null); });
     return () => { active = false; };
   }, [round]);
 

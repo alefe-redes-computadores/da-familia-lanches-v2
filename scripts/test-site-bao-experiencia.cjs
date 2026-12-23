@@ -50,6 +50,18 @@ assert.match(about(null).guidance, /Não tenho zapfood entre os canais/);
 assert.equal(make({ ...zap, url: "javascript:alert(1)" }).find((c) => c.id === "x-zapfood").url, null);
 const both2 = x.resolveBaoInstitutional("vocês têm iFood e Instagram?", profile, channels);
 assert.deepEqual([...new Set(both2.cards.map((c) => c.label))].sort(), ["Instagram", "iFood"]);
+// Cada natureza fala do que é: expediente só onde se faz pedido.
+assert.match(both2.guidance, /Para pedir: iFood\. Não consigo conferir/);
+assert.match(both2.guidance, /Instagram: novidades e promoções\./);
+for (const kind of ["social", "communication", "support"]) {
+  const reply = about({ ...zap, kind, purpose: "Cupons da semana." });
+  assert.doesNotMatch(reply.guidance, /aberto|Para pedir/, kind);
+  assert.match(reply.guidance, /ZapFood: cupons da semana\./, kind);
+}
+assert.match(about(zap).guidance, /Não consigo conferir daqui se está aberto/);
+assert.equal(make({ label: "ZapFood", url: zap.url, kind: "outra" }).find((c) => c.id === "x-zapfood").kind, "communication", "natureza desconhecida não vira app de pedidos");
+assert.equal(about({ ...zap, kind: "communication" }).cards[0].hint, "Avisos da loja");
+
 assert.equal(ask("vocês aceitam alelo e onde fica a loja?").action, "none", "dúvidas resolvidas não chamam a equipe");
 
 // Fala regional, abreviada, composta e longa.

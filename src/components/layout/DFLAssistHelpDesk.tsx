@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Camera, ClipboardList, Copy, CreditCard, ExternalLink, MapPin, MessageCircle, ShoppingBag, ShoppingCart } from "lucide-react";
+import { BookOpen, Camera, ClipboardList, Copy, CreditCard, ExternalLink, MapPin, MessageCircle, ShoppingBag, ShoppingCart, Megaphone } from "lucide-react";
 import { channelLinks, handoffText } from "@/lib/baoExperience";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getDFLHelpAnswer, type DFLHelpAnswer } from "@/lib/dflAssistGuidance";
@@ -70,7 +70,7 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
         {!answer.quietTitle && <strong>{answer.title}</strong>}
         {answer.sections?.length ? answer.sections.map(part => <div className={styles.section} key={part.title}><strong>{part.title}</strong><p>{part.text}</p></div>) : <p className={styles.guidance}>{answer.guidance}</p>}
         {answer.cards?.map(card => <a className={styles.card} data-kind={card.kind} key={card.href} href={card.href} target="_blank" rel="noopener noreferrer">
-          {card.kind === "instagram" || card.kind === "social" ? <Camera size={20} aria-hidden="true" /> : <ShoppingBag size={20} aria-hidden="true" />}
+          {card.kind === "instagram" || card.kind === "social" ? <Camera size={20} aria-hidden="true" /> : card.kind === "support" ? <MessageCircle size={20} aria-hidden="true" /> : card.kind === "communication" ? <Megaphone size={20} aria-hidden="true" /> : <ShoppingBag size={20} aria-hidden="true" />}
           <span><b>{card.label}</b><small>{card.hint}</small></span><ExternalLink size={16} aria-hidden="true" />
         </a>)}
         {(answer.links?.length || answer.copy) ? <div className={styles.links}>
