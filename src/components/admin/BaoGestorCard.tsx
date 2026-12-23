@@ -157,6 +157,13 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
       {pairs.length > 0 && <AdminSection title="Saem juntos" hint="Nos pedidos carregados. Se fizer sentido uma oferta, o preço é você que decide.">
         <ul className={styles.asks}>{pairs.map((pair) => <li key={pair.names.join()}><span>{pair.names.join(" + ")}</span><b>{pair.orders} pedidos</b></li>)}</ul>
       </AdminSection>}
+      {signals?.quality && (() => { const q = signals.quality, total = q.answered + q.unknown + q.handoff, rated = q.helped + q.not_helped; return <AdminSection title="Qualidade das respostas" hint="Últimos 14 dias. Conto o desfecho; não guardo as conversas.">
+        {total + rated === 0 ? <p className={styles.note}>Ainda não há conversas contadas.</p> : <>
+          <ul className={styles.asks}><li><span>Respondidas</span><b>{q.answered}</b></li><li><span>Sem resposta</span><b>{q.unknown}</b></li><li><span>Levadas à equipe</span><b>{q.handoff}</b></li>
+            <li><span>Disseram que ajudou</span><b>{rated ? `${q.helped} de ${rated}` : "ninguém avaliou"}</b></li></ul>
+          {total < 10 && <p className={styles.note}>Ainda é pouco movimento para tirar conclusão.</p>}
+        </>}
+      </AdminSection>; })()}
       <AdminSection title="O que os clientes têm pedido"
         hint={!ready ? "Pedidos ainda não confirmados." : `Recados repetidos em ${demand.considered === 1 ? "1 pedido carregado" : `${demand.considered} pedidos carregados`}${historyHasMore ? " (há mais no histórico)" : ""}.`}>
         {ready && (demand.asks.length > 0

@@ -32,7 +32,18 @@ export const REFUSAL_LABELS: Record<string, string> = {
 };
 export const refusalKey = (code: string) => code.startsWith("COUPON_") ? "COUPON_INVALID" : code.startsWith("SCHEDULE_") && code !== "SCHEDULE_REQUIRED" ? "SCHEDULE_UNAVAILABLE" : code;
 
-export type BaoSignalSummary = { ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
+/** Qualidade das respostas: só contagem por desfecho e por dia. Nenhum texto de conversa, conta ou aparelho. */
+export const BAO_OUTCOMES = ["answered", "unknown", "handoff", "helped", "not_helped"] as const;
+export type BaoOutcome = (typeof BAO_OUTCOMES)[number];
+export type BaoQuality = Record<BaoOutcome, number>;
+export const isBaoOutcome = (value: unknown): value is BaoOutcome => (BAO_OUTCOMES as readonly unknown[]).includes(value);
+export function summarizeQuality(days: Record<string, Record<string, unknown>>, since: string): BaoQuality {
+  const total = Object.fromEntries(BAO_OUTCOMES.map((key) => [key, 0])) as BaoQuality;
+  for (const [day, counts] of Object.entries(days)) if (day > since) for (const key of BAO_OUTCOMES) if (typeof counts?.[key] === "number") total[key] += counts[key] as number;
+  return total;
+}
+
+export type BaoSignalSummary = { quality?: BaoQuality; ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
 
 export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoSignalSummary {
   const total = (field: string) => {

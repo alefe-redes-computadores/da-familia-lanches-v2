@@ -254,6 +254,21 @@ Desenho do chat: estrutura e ações seguidas no tema claro já aprovado; a imag
 | B04 chat claro, cartões de canais, pagar antes, composta, produto | implementado aguardando certificação |
 | B05 aviso no Cardápio | implementado; nas demais telas (cupons, campanhas, fidelidade, pedidos, entregas, comunicação) há só o que já existia |
 | Canais novos pelo Admin (criar, renomear, pausar, ocultar, remover) com efeito ao vivo | implementado e testado com canal fictício; cliques de canal novo não entram na contagem |
-| Histórico da conversa e qualidade das respostas como indicador | não implementado |
+| Histórico da conversa e qualidade das respostas como indicador | ver HS105 abaixo: desfechos contados; o texto das conversas não é guardado |
 | Nuvem (institucional e aprendido) | já persistido no banco (`settings/*`); o aparelho só guarda a conversa |
 | Entregas/Ligeiro consumir `channelStates` | o executor do Entregas informa consumo da leitura pública (commit cc388535, PR #33), só testado com resposta simulada; certificação contra a rota publicada pendente |
+
+## HS99–HS107 e ordem única v2 do Muse (parte do Site)
+| Item | Estado | Evidência |
+|---|---|---|
+| HS99 canais por natureza | implementado aguardando certificação | test-site-bao-experiencia; laboratório de conversa 320/412 |
+| HS100 cobertura ≠ precisão | implementado: cobertura e qualidade em quadros separados, sem percentual de qualidade | laboratório do Gestor |
+| HS101 carregamento | parcial: a abertura saiu da vitrine; painéis não revisados um a um | ssr sem JavaScript: 33 cartões visíveis |
+| HS102 privacidade | implementado: cadastro completo só no servidor, cópia pública só com o ativo, dado pessoal recusado | laboratório com as regras reais |
+| HS103 desempenho | implementado: cardápio 1,17 s × 1,10 s da versão no ar (laboratório, rede lenta, mediana de 5; antes 1,61 s) | compara |
+| HS104 demais áreas | implementado em pedidos, cupons, fidelidade, entregas e mensagens; campanhas visuais já tinha | 320/412 sem estouro |
+| HS105 histórico e qualidade | parcial: contagem diária de desfechos (62 dias) e "Isso ajudou?"; não há histórico de texto, de propósito | laboratório |
+| HS106 Site × Entregas em HML | não feito: depende de publicar a candidata na HML (não autorizado agora) | contrato lido pelo Entregas só com resposta simulada |
+| HS107 regressão | testes do CI e de navegador locais verdes; homologação independente pendente | |
+| Muse A Bão transacional | respondido nos casos do parecer; comparação com nome desconhecido corrigida | laboratório |
+| Muse D conversa persiste, sacola altera personalização, retiradas completas, Bão Gestor visível | já atendidos na versão atual | laboratório e código |

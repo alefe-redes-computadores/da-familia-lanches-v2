@@ -1,5 +1,5 @@
 import { adminDb } from "@/lib/integration/server/admin";
-import { BAO_SIGNALS_COLLECTION, SIGNAL_RETENTION_DAYS, type BaoSignalKind } from "@/lib/baoSignals";
+import { BAO_SIGNALS_COLLECTION, SIGNAL_RETENTION_DAYS, type BaoSignalKind, type BaoOutcome } from "@/lib/baoSignals";
 
 const MAX_DISTINCT = 150;
 export const signalDay = (at = Date.now()) => new Date(at - 3 * 3_600_000).toISOString().slice(0, 10);
@@ -28,4 +28,18 @@ export async function recordBaoSignal(kind: BaoSignalKind, key: string): Promise
     });
     if (firstOfDay) await pruneBaoSignals();
   } catch (error) { console.warn("[bao-signals]", error instanceof Error ? error.name : "UNKNOWN"); }
+}
+
+/** Um número a mais no desfecho do dia; guarda no máximo 62 dias. */
+export const BAO_QUALITY = "store_private/baoQuality";
+export async function recordBaoOutcome(outcome: BaoOutcome): Promise<void> {
+  try {
+    const ref = adminDb.doc(BAO_QUALITY);
+    await adminDb.runTransaction(async (tx) => {
+      const days = { ...(((await tx.get(ref)).data()?.days ?? {}) as Record<string, Record<string, number>>) };
+      const today = signalDay();
+      days[today] = { ...days[today], [outcome]: (days[today]?.[outcome] ?? 0) + 1 };
+      tx.set(ref, { days: Object.fromEntries(Object.entries(days).sort().slice(-62)) });
+    });
+  } catch (error) { console.warn("[bao-quality]", error instanceof Error ? error.name : "UNKNOWN"); }
 }

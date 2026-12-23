@@ -4,8 +4,8 @@ import { adminDb } from "@/lib/integration/server/admin";
 import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { isAdminEmail } from "@/lib/adminAuthorization";
 import { signalTerm } from "@/lib/baoSignals";
-import { BAO_SIGNALS_COLLECTION, SIGNAL_RETENTION_DAYS as DAYS, summarizeSignals } from "@/lib/baoSignals";
-import { pruneBaoSignals, signalDay } from "@/lib/server/baoSignals";
+import { BAO_SIGNALS_COLLECTION, SIGNAL_RETENTION_DAYS as DAYS, summarizeQuality, summarizeSignals } from "@/lib/baoSignals";
+import { BAO_QUALITY, pruneBaoSignals, signalDay } from "@/lib/server/baoSignals";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     const days = ((await adminDb.doc(COVERAGE).get()).data()?.days ?? {}) as Record<string, number>;
     // Comparação com a primeira leitura do mês corrente; sem leitura anterior a hoje, não há evolução a mostrar.
     const today = signalDay(), first = Object.keys(days).filter((day) => day.startsWith(today.slice(0, 7)) && day < today).sort()[0];
-    return NextResponse.json({ ok: true, ...summarizeSignals(docs), ignored, coverageMonthStart: first ? days[first] : null }, { headers });
+    return NextResponse.json({ ok: true, ...summarizeSignals(docs), ignored, coverageMonthStart: first ? days[first] : null, quality: summarizeQuality(((await adminDb.doc(BAO_QUALITY).get()).data()?.days ?? {}) as Record<string, Record<string, unknown>>, signalDay(Date.now() - DAYS * 86_400_000)) }, { headers });
   } catch { return NextResponse.json({ ok: false, error: "SIGNALS_UNAVAILABLE" }, { status: 503, headers }); }
 }
 

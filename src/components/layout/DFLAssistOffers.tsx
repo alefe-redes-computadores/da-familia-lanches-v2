@@ -22,7 +22,7 @@ import { getCommercialSettings, type CommercialSettings } from "@/lib/commercial
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
 import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
-import { sendBaoSignal } from "@/lib/baoSignalClient";
+import { sendBaoOutcome, sendBaoSignal } from "@/lib/baoSignalClient";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
@@ -193,6 +193,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const guidedAnswer = (text: string) => factualAnswer(text) ?? resolveDFLAssistHelp(baoSpeech(text)) ?? resolveBusinessHelp(baoSpeech(text), shopStatus);
   const liveHelp = (turn: Turn) => (turn.help?.taught ? taughtAnswer(turn.text) ?? baoUnknownAnswer(null) : null)
     ?? composeBaoAnswers(turn.text, guidedAnswer) ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? turn.help;
+  const [rated, setRated] = useState<string | number | null>(null);
+  const rate = (id: string | number, outcome: "helped" | "not_helped") => { setRated(id); sendBaoOutcome(outcome); };
   const liveIngredient = (turn: Turn) => {
     if (!catalogReady) return turn.ingredient;
     const priceSubject = parseBaoPriceQuestion(turn.text);
@@ -241,6 +243,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     } else if (priceSubject) {
       turn = priced.length ? { ...base, kind: "ingredient", ingredient: baoPriceAnswer(priced) } : { ...base, kind: "help", help: baoUnknownAnswer(priceSubject) };
       if (!priced.length) sendBaoSignal("unanswered", priceSubject);
+      sendBaoOutcome(priced.length ? "answered" : "unknown");
     } else if (orderQuestion) {
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };
@@ -255,7 +258,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       turn = { ...base, kind: "ingredient", ingredient: baoCompareUnknown(unmatched, similar, excluded), ctx: { ...lastCtx, excluded } };
     }
     else if (!forced && isBaoCouponQuestion(value) && !help) turn = { ...base, kind: "coupon" };
-    else if (help) turn = { ...base, kind: "help", help, note: guestOrderNote };
+    else if (help) { turn = { ...base, kind: "help", help, note: guestOrderNote }; sendBaoOutcome(unknownPayment ? "unknown" : help.action === "human" ? "handoff" : "answered"); }
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
     else if (!forced && isBaoGreeting(value)) turn = { ...base, kind: "greeting" };
     else {
@@ -269,7 +272,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         const free = ctx.people === lastCtx.people && ctx.budget === null && !ctx.comboOnly && !ctx.withDrink && !ctx.drinksOnly && !ctx.excluded.length && ctx.sort !== "cheapest";
         const vocabulary = catalogVocabulary(products);
         const known = correctQuery(ctx.terms.join(" "), products).query.split(/\s+/).some((word) => vocabulary.has(word) || vocabulary.has(word.replace(/s$/, "")));
-        if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); }
+        if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); sendBaoOutcome("unknown"); }
       }
     }
     setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);
@@ -459,6 +462,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
           {turn.note && turn.kind !== "bag" && <p className={styles.why}>{turn.note}</p>}
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
+          {turn.kind === "help" && isLast && <div className={styles.helped} role="group" aria-label="Avaliar a resposta">{rated === turn.id ? <span>Obrigado por avisar!</span> : <><span>Isso ajudou?</span><button type="button" onClick={() => rate(turn.id, "helped")}>Sim</button><button type="button" onClick={() => rate(turn.id, "not_helped")}>Não</button></>}</div>}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
           {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}

@@ -39,6 +39,12 @@ assert.doesNotMatch(fs.readFileSync("src/lib/baoGestor.ts", "utf8"), /fetch\(|fi
   check.equal(d.baoMessaging({ failed: 0 }), null); check.match(d.baoMessaging({ failed: 2 }).title, /^2 avisos não chegaram/);
   check.equal(d.baoPendingPix({ waiting: 0 }), null); check.match(d.baoPendingPix({ waiting: 1 }).title, /^1 pedido espera/);
 }
+// Qualidade: só desfechos contados, dentro da janela; nada de texto.
+{
+  const q = require("./lib/ts-module-loader.cjs").loadTs("src/lib/baoSignals.ts"), check = require("node:assert/strict");
+  check.deepEqual(q.summarizeQuality({ "2026-12-01": { answered: 9 }, "2026-12-20": { answered: 2, unknown: 1, outra: 5 }, "2026-12-21": { helped: 1 } }, "2026-12-09"), { answered: 2, unknown: 1, handoff: 0, helped: 1, not_helped: 0 });
+  check.equal(q.isBaoOutcome("qualquer texto"), false);
+}
 console.log("Bão Gestor: lacunas e pedidos repetidos só com dados já lidos.");
 
 // Cadastro institucional incompleto vira um único apontamento; sem leitura, nada é afirmado.

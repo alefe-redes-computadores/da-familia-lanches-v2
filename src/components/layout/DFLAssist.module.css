@@ -88,3 +88,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 /* Desenho B04: a ação do produto é verde, na largura do cartão. */
 .pick:not(.pickRow) .pickBtn{grid-column:1/-1;justify-self:stretch;justify-content:center;min-height:48px;border-radius:14px;background:#264a38;color:#fff}
 .pickCopy b{color:#264a38}
+
+/* Avaliação discreta da última orientação. */
+.helped { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 13px; opacity: .85; }
+.helped button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(0 0 0 / .14); background: transparent; color: inherit; font: inherit; }
