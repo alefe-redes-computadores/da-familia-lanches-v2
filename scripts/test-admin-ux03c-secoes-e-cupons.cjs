@@ -4,7 +4,7 @@ const f=fs.readFileSync("src/components/admin/ui/admin-foundation.css","utf8");
 const s=fs.readFileSync("src/components/admin/StoreOperationAdmin.tsx","utf8");
 const c=fs.readFileSync("src/components/admin/CouponsAdmin.module.css","utf8");
 const n=(s.match(/<details data-dfl-fold=""/g)||[]).length;
-a(n>=4,"as 4 seções de Gestão precisam da marca global (achou "+n+")");
+a(n>=3,"as seções dobráveis de Gestão precisam da marca global (achou "+n+")");
 a(/details\[data-dfl-fold\]>summary\{display:flex/.test(f),"regra global das dobráveis");
 a(/summary::marker\{content:""\}/.test(f),"sem triângulo solto");
 a(/summary>div>span/.test(f)&&/summary>div\{[^}]*display:grid/.test(f),"título e texto em linhas separadas");
@@ -16,7 +16,7 @@ a(/aria-expanded/.test(t)&&/Ações de /.test(t)&&/Escape/.test(t),"ações de c
 a(/\.couponRow\{[^}]*grid-template-columns:40px minmax\(0,1fr\) auto 44px/.test(c),"linha compacta do cupom");
 console.log("test-admin-ux03d: 3 contratos OK");
 a(/UX03e[\s\S]*summary>div>strong\{order:1/.test(f),"título em cima e descrição curta embaixo (desenho Loja e horários)");
-a(/UX03e[\s\S]*details\[data-dfl-fold\]\{border-radius:18px/.test(f),"seção em cartão arredondado");
+a(/details\[data-dfl-fold\]\{border-radius:0;background:transparent;border:0;border-top:1px solid/.test(f),"seção recolhível separada por linha (padrão aprovado)");
 console.log("test-admin-ux03e: 2 contratos OK");
 const d=fs.readFileSync("src/components/admin/DeliveryRatesAdmin.tsx","utf8"),dc=fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8");
 // A contagem aparece uma vez; o cartão extra só surge quando há bairro para revisar.
@@ -49,12 +49,12 @@ const postcss=require("postcss");const path=require("node:path");
 const cssFiles=[...fs.readdirSync("src/components/admin").filter(x=>x.endsWith(".css")).map(x=>path.join("src/components/admin",x)),...fs.readdirSync("src/components/admin/ui").filter(x=>x.endsWith(".css")).map(x=>path.join("src/components/admin/ui",x)),...fs.readdirSync("src/app/admin").filter(x=>x.endsWith(".css")).map(x=>path.join("src/app/admin",x))];
 for(const f of cssFiles){try{postcss.parse(fs.readFileSync(f,"utf8"))}catch(e){a(false,"CSS quebrado em "+f+": "+e.message)}}
 const so=fs.readFileSync("src/components/admin/StoreOperationAdmin.module.css","utf8");
-a(/UX03l[\s\S]*\.root \.current\[data-open\]/.test(so),"loja: cartão de estado com título legível e ponto de cor");
+a(/\.current>strong::before\{/.test(so)&&/\.current\[data-open="true"\]>strong::before\{background:#36d887/.test(so)&&!so.includes("!important"),"loja: cartão de estado com título legível e ponto de cor");
 console.log("test-admin-ux03l: "+cssFiles.length+" arquivos de CSS válidos + cartão de estado OK");
 const so2=fs.readFileSync("src/components/admin/StoreOperationAdmin.tsx","utf8");
-a(/data-testid="week-glance"/.test(so2)&&/dias de atendimento/.test(so2)&&/\[\.\.\.DAYS\.slice\(1\),DAYS\[0\]\]/.test(so2),"loja: resumo da agenda com 7 dias começando na segunda");
+a(/<AdminSection title="Agenda semanal"/.test(so2)&&/\[\.\.\.DAYS\.slice\(1\),DAYS\[0\]\]\.map/.test(so2),"loja: agenda com 7 dias começando na segunda, direto na tela");
 a(/Próxima abertura/.test(so2)&&/nextOpenLabel/.test(so2)&&/nextCloseLabel/.test(so2),"loja: próxima abertura / fechamento no cartão de estado");
-a(/getElementById\("dfl-agenda-details"\)/.test(so2)&&/id="dfl-agenda-details"/.test(so2),"loja: Editar horários abre a agenda completa");
+a((so2.match(/type="time" value=\{d\.(open|close)\}/g)||[]).length===2&&!/dfl-agenda-details|week-glance/.test(so2),"loja: uma só agenda, editável no lugar");
 console.log("test-admin-ux03m: 3 contratos OK");
 const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
 a(/\.filters button\[aria-pressed=true\]\{background:#f5c542/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");

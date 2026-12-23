@@ -128,7 +128,8 @@ details[data-dfl-fold][open]>summary>p{margin:0;font-size:12px;line-height:1.45;
 details[data-dfl-fold][open]>summary{flex-wrap:wrap;margin-bottom:10px}
 
 /* UX03e — linhas de configuração como no desenho "Loja e horários": título em cima, descrição curta embaixo, seta à direita */
-details[data-dfl-fold]{border-radius:18px;background:#0f161d;border:1px solid rgba(148,163,184,.12);padding:6px 16px}
+/* Padrão aprovado: seção recolhível é separada por linha, sem caixa. */
+details[data-dfl-fold]{border-radius:0;background:transparent;border:0;border-top:1px solid rgba(148,163,184,.16);box-shadow:none;padding:6px 0}
 details[data-dfl-fold]>summary>div>strong{order:1;font-size:17px;font-weight:700}
 details[data-dfl-fold]>summary>div>span{order:2;text-transform:lowercase;letter-spacing:0;font-weight:500;font-size:13px;color:#9aa4b0;display:block}
 details[data-dfl-fold]>summary>div>span::first-letter{text-transform:uppercase}

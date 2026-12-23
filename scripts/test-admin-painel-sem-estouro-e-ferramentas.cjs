@@ -17,5 +17,5 @@ assert(/div\[data-editor-step="opcoes"\]\.commercialBlock \.priceFields\{grid-te
 const camp=r('src/components/admin/VisualCampaignsAdmin.tsx');
 assert(camp.includes('styles.endedHint')&&camp.includes('terminou em'),'campanha encerrada explica o que fazer');
 const store=r('src/components/admin/StoreOperationAdmin.module.css');
-assert(store.includes('.root .current[data-open]{display:block!important'),'cartão do estado da loja em largura total');
+assert(/\.current\{display:grid/.test(store),'cartão do estado da loja em largura total');
 console.log('ok painel: sem estouro, ferramentas enxutas, encerrada explicada');

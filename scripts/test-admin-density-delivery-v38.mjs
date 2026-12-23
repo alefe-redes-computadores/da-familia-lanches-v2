@@ -29,7 +29,7 @@ ok(rates.includes("slice(0, 8)"), "8 bairros iniciais não preservados");
 ok(!ratesCss.includes("!important"), "Fretes sem folha única");
 ok(ratesCss.includes("overflow-wrap:anywhere"), "nome longo de bairro precisa quebrar linha");
 
-ok(storeCss.includes("DFL ADMIN V38 — STORE DENSITY POLISH"), "Loja sem polimento");
+ok(/\.current\{display:grid/.test(storeCss) && !storeCss.includes("!important"), "Loja sem folha única");
 ok(/\.slots button\[aria-pressed="true"\]/.test(schedulingCss) && !schedulingCss.includes("!important"), "Agenda sem folha única");
 ok(/\.couponRow\{/.test(couponsCss) && !couponsCss.includes("!important"), "Cupons sem lista compacta de autoridade única");
 ok(rewardsCss.includes("DFL ADMIN V38 — REWARDS DENSITY POLISH"), "Fidelidade sem polimento");
