@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bell, BookOpen, CalendarClock, ChevronRight, Gift, Images, Megaphone, MessageCircle, Settings, Store, Ticket, TrendingUp, Truck, XCircle } from "lucide-react";
+import { Activity, Bell, BookOpen, CalendarClock, ChevronRight, Gift, Images, Megaphone, MessageCircle, Settings, Store, Ticket, TrendingUp, Truck, XCircle, Sparkles } from "lucide-react";
 import type { ComponentType } from "react";
 import { haptic } from "@/lib/haptics";
 import styles from "./ManagementDirectory.module.css";
@@ -30,6 +30,7 @@ export function ManagementDirectory({ storeState, canceledCount, attentionCount,
       ["cancelados", "Cancelados", XCircle, canceledCount, "Histórico"],
     ]],
     ["Recursos e suporte", [
+      ["bao", "Bão Gestor", Sparkles, null, "O que falta saber"],
       ["midia", "Central de mídia", Images, null, "Imagens"],
       ["gestao", "Saúde da operação", Activity, null, "Diagnóstico"],
       ["notificacoes", "Notificações", Bell, attentionCount, "Avisos"],

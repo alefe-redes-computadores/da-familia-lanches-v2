@@ -311,8 +311,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
 
   const renderCoupon = () => <div className={styles.say} role="status">
     {welcome === undefined ? <div className={styles.skeletonLine} aria-label="Conferindo cupons" /> : welcome
-      ? <><strong>Na primeira compra tem o {welcome.code}.</strong><p>{welcome.sentence}</p><p className={styles.why}>Digite ao finalizar o pedido; o valor é conferido antes de confirmar.</p></>
-      : <><strong>Não vi cupom público valendo agora.</strong><p>Se você recebeu um, digite ao finalizar o pedido: ele é conferido antes de confirmar.</p></>}
+      ? <><strong>Na primeira compra tem o {welcome.code}.</strong><p>{welcome.sentence}</p><p className={styles.why}>O campo “Cupom ou benefício” fica no segundo passo da finalização; o valor é conferido antes de confirmar.</p></>
+      : <><strong>Não vi cupom público valendo agora.</strong><p>Se você recebeu um, digite em “Cupom ou benefício”, no segundo passo da finalização.</p></>}
     <div className={styles.chips}><button type="button" className={styles.chip} onClick={onOpenCart}>Ver sacola</button></div>
   </div>;
 

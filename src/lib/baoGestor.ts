@@ -1,0 +1,52 @@
+/** Bão Gestor: o que falta para o Bão responder e o que os clientes têm pedido. Regras puras sobre dados que o Admin
+ * já leu; sem consulta nova, sem gravação. Só conta o que está nos pedidos carregados e nunca apresenta isso como total. */
+import type { BaoFinding } from "@/lib/baoDomains";
+
+export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas"; label: string; detail: string; tab: "operacao" | "catalogo" };
+export type BaoDemandOrder = Record<string, unknown>;
+export type BaoAsk = { text: string; orders: number };
+
+const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export function baoGaps(input: {
+  /** null: o funcionamento ainda não foi lido; não vira lacuna nem "tudo certo". */
+  hoursPublished: boolean | null;
+  catalog: { eligible: number; missingIngredients: number; toConfirm: number; missingRemovals: number } | null;
+}): BaoGap[] {
+  const gaps: BaoGap[] = [], catalog = input.catalog;
+  if (input.hoursPublished === false) gaps.push({ key: "horarios", label: "Horários não publicados", detail: "Sem isso, não dá para dizer quando abre ou fecha.", tab: "operacao" });
+  if (catalog?.missingIngredients) gaps.push({ key: "ingredientes", label: n(catalog.missingIngredients, "lanche sem ingredientes", "lanches sem ingredientes"), detail: "Perguntas sobre o que vem no lanche ficam sem resposta.", tab: "catalogo" });
+  if (catalog?.toConfirm) gaps.push({ key: "listas", label: n(catalog.toConfirm, "lista de ingredientes por confirmar", "listas de ingredientes por confirmar"), detail: "Não dá para garantir que um ingrediente fica de fora.", tab: "catalogo" });
+  if (catalog?.missingRemovals) gaps.push({ key: "retiradas", label: n(catalog.missingRemovals, "lanche sem retiradas definidas", "lanches sem retiradas definidas"), detail: "O cliente só consegue pedir pela observação.", tab: "catalogo" });
+  return gaps;
+}
+
+const key = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Observações repetidas (contadas uma vez por pedido) e cancelamentos por item indisponível. */
+export function baoDemand(orders: readonly BaoDemandOrder[]): { considered: number; asks: BaoAsk[]; unavailable: number } {
+  const asks = new Map<string, BaoAsk>();
+  let unavailable = 0;
+  for (const order of orders) {
+    if (order.cancelReasonCode === "item_unavailable") unavailable += 1;
+    const notes = [order.observacao, ...(Array.isArray(order.itens) ? order.itens.map((item: { observation?: unknown }) => item?.observation) : [])];
+    const seen = new Set<string>();
+    for (const note of notes) {
+      if (typeof note !== "string") continue;
+      const id = key(note);
+      // Recado curto é pedido de preparo; texto longo costuma ser conversa e pode trazer dado pessoal.
+      if (id.length < 4 || note.trim().length > 40 || /\d{4,}/.test(id) || seen.has(id)) continue;
+      seen.add(id);
+      const current = asks.get(id);
+      if (current) current.orders += 1; else asks.set(id, { text: note.trim(), orders: 1 });
+    }
+  }
+  return { considered: orders.length, asks: [...asks.values()].filter((ask) => ask.orders > 1).sort((a, b) => b.orders - a.orders).slice(0, 5), unavailable };
+}
+
+/** Uma manifestação só, pela maior necessidade; sem nada a dizer, silêncio. */
+export function baoManagerFinding(gaps: readonly BaoGap[], demand: { unavailable: number }): BaoFinding | null {
+  if (demand.unavailable) return { tag: "Atenção", title: "Cliente ficou sem o que pediu", text: `${n(demand.unavailable, "pedido foi cancelado", "pedidos foram cancelados")} por item indisponível entre os carregados. Vale conferir o que está pausado.` };
+  if (gaps.length) return { title: "Tem pergunta que eu ainda não sei responder", text: `${gaps[0].label}. ${gaps[0].detail}` };
+  return null;
+}

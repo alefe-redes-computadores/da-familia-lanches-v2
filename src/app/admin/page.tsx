@@ -54,6 +54,7 @@ import { ManagementDirectory } from "@/components/admin/ManagementDirectory";
 import { StoreOperationAdmin } from "@/components/admin/StoreOperationAdmin";
 import { StoreProfileAdmin } from "@/components/admin/StoreProfileAdmin";
 import { ShiftClosingCard } from "@/components/admin/ShiftClosingCard";
+import { BaoGestorCard } from "@/components/admin/BaoGestorCard";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
@@ -963,8 +964,9 @@ function AdminPageContent() {
             onSelect={(key) => {
               setAttentionOnly(false);
               if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
-              setTab(key as Tab);
-              window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
+              // O Bão Gestor abre no topo da tela de saúde, onde ele mora.
+              setTab(key === "bao" ? "gestao" : key as Tab);
+              window.requestAnimationFrame(() => document.getElementById(key === "bao" ? "bao-gestor" : "admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
             }}
           />
         ) : tab === "preferencias" ? (
@@ -992,6 +994,7 @@ function AdminPageContent() {
         ) : tab === "gestao" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><h2>Saúde da operação</h2></div></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
             <AdminSectionBoundary section="Fechamento do turno" onBack={() => setTab("cozinha")}><ShiftClosingCard pedidos={operationalPedidos} ready={ordersReady} stale={Boolean(activeError)} onRetry={retryActive} storeMode={storeConfirmed?storeStatus.mode:undefined} onGo={(next) => { setAttentionOnly(false); setTab(next); }} /></AdminSectionBoundary>
+            <div id="bao-gestor" /><AdminSectionBoundary section="Bão Gestor" onBack={() => setTab("cozinha")}><BaoGestorCard pedidos={pedidos} ready={ordersReady} historyHasMore={historyHasMore} onGo={(target) => { setTab(target); setAttentionOnly(false); }} /></AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary
