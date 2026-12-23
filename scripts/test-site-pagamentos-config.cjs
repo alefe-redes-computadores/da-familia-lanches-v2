@@ -37,4 +37,11 @@ assert.equal(p.normalizePaymentFacts({ disabledMethods: ["pix", "cartao", "dinhe
 const read = (file) => fs.readFileSync(file, "utf8");
 assert.match(read("src/app/api/orders/route.ts"), /disabledMethods\.includes[\s\S]{0,80}PAYMENT_DISABLED/, "o servidor recusa o meio desligado");
 assert.match(read("src/components/layout/DFLAssistOffers.tsx"), /answer=\{liveHelp\(turn\)\}/, "conversa recuperada relê as autoridades");
+const { baoGaps } = loadTs("src/lib/baoGestor.ts");
+const gaps = (cardOff) => baoGaps({ hoursPublished: true, catalog: null, payments: { brands: 1, vouchers: 1, cardOff, acceptedCards: 1 } }).map((gap) => gap.key);
+assert.deepEqual(gaps(true), ["contradicao"]);
+assert.deepEqual(gaps(false), []);
+const route = read("src/app/api/public/store/route.ts");
+assert.doesNotMatch(route, /testAllowedEmails|\.\.\.settings|data\(\) \}/, "a leitura pública usa lista fechada de campos");
+assert.match(route, /no-store/);
 console.log("Pagamentos: cadastro dinâmico; não informado, recusado e desativado continuam distintos.");

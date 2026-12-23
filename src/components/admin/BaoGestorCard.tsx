@@ -19,7 +19,7 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
   const gaps = baoGaps({
     hoursPublished: shop.confirmed === true ? shop.publicFactsConfirmed === true : null,
     catalog: catalogReady ? summarizeCatalogCompleteness(products) : null,
-    payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length } : null,
+    payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length, cardOff: payments.disabledMethods.includes("cartao"), acceptedCards: [...activeFacts(payments, "brand"), ...activeFacts(payments, "voucher")].filter((fact) => fact.status === "accepted").length } : null,
   });
   const demand = baoDemand(ready ? pedidos : []);
   const finding = baoManagerFinding(gaps, demand);
