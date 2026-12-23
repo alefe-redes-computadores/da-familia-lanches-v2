@@ -329,3 +329,10 @@ PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/comm
 Autorizada pelo dono. Contém a PR #188 até este commit: cupons consolidados (CX33–CX36), títulos em frase normal, campanhas e impressão refinadas. É intermediária, não é certificação final. Manter estável durante a rodada; não publicar outra sem necessidade.
 
 **Antes da rodada:** as regras `firestore.hml.rules` mudaram depois de `ba41cdc` (conta de teste). O dono publica no projeto `dfl-finance` e toca em "Liberar no Admin" em `/hml`; sem isso a conta de teste não entra no Admin. Seed/reset não se repetem sem os gates.
+
+## Continuidade: maturidade visual transversal (23/12/2026)
+Candidata HML para o Muse **congelada em `c885731`** (commits seguintes sem `[hml]`).
+
+Feito depois dela: taxas e frete grátis no padrão aprovado; Loja e horários com uma só agenda; Fidelidade; escala única de pesos (500/600/700) para cliente e Admin e fim do peso forçado no Admin; seções recolhíveis por linha; Mensageria, Canais oficiais e Central de mídia sem caixas; busca com um campo só.
+
+Descobertas em aberto: (1) o Site do cliente declara a fonte Poppins mas não a carrega, então cada aparelho usa a fonte do sistema (decidir entre carregar uma fonte, com custo de desempenho, ou assumir a do sistema); (2) Cardápio e Relatórios do Admin ainda têm caixas e rótulos em caixa alta; (3) Bão com identidade visual própria no Admin; (4) desempenho (TBT/JS) sem correção comprovada.
