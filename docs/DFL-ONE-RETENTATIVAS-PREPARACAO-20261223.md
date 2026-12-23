@@ -43,6 +43,12 @@ Aviso ao cliente: `delivery.failed` cria intenção `delivery_failed`. O envio d
 - **Pagamentos:** pagamento original preservado. Remuneração do motoboy é independente de cobrança ao cliente. Não existe contrato de cobrança adicional.
 - **Sem contrato hoje:** cliente pedir nova tentativa ou enviar localização pelo acompanhamento; nova taxa; validade, reenvio e revogação do link no Site.
 
+## Alinhado com o executor do Entregas (23/12/2026)
+- Defeito reproduzido também por ele; registro dele em `docs/ONE-RETENTATIVAS-PREPARACAO-20261223.md` (branch `claude/epic-fermat-is4y8s`).
+- Autoridade, no documento da entrega: `delivery_attempts` (tentativa, id estável), `return_to_store` (estado atual, nulo ao reinserir), `redelivery_visits` (nova visita confirmada, ligada por `attempt_id`).
+- Ordem adotada: tirar o devolvido da contagem; `delivery.failed` só depois de o Site aprender a retomada.
+- Nenhuma implementação iniciada nem decisão do dono sobre remuneração, aviso ou nova taxa.
+
 ## Ordem sugerida
 1. Site aprende a sair do estado de falha (compatível com o Entregas atual); depois o Entregas passa a emitir `delivery.failed` e a tirar o devolvido da contagem. Tirar da contagem não depende do Site.
 2. Texto do Site para a nova saída.
