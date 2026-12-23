@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
-import { Copy, Sparkles } from "lucide-react";
+import { Copy } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import type { OfficialChannel } from "@/lib/officialChannels";
 import { hasPublishedStoreAuthority, normalizeStoreSettings } from "@/lib/storeSchedule";
@@ -12,6 +12,7 @@ import { currentWelcomeCoupon, welcomeCouponSentence, WELCOME_COUPON_CODE } from
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import type { CommercialLinkResultFull } from "@/lib/commercialLinks";
 import styles from "./OfficialChannelsAdmin.module.css";
+import { BaoNote } from "@/components/ui/BaoNote";
 
 const ORIGIN_LABEL: Record<EntryOrigin, string> = { instagram: "Instagram", whatsapp: "WhatsApp", direto: "Link direto" };
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -56,7 +57,7 @@ export function ChannelPerformanceAdmin({ channels }: { channels: OfficialChanne
             <span><b>{o.label}</b><small>{o.views} acessos · {o.orders} {o.orders === 1 ? "pedido" : "pedidos"}</small></span>
             <i style={{ width: `${Math.round((o.orders / most) * 100)}%` }} />
           </div>)}
-          {insight && <p className={styles.insight}><Sparkles size={16} aria-hidden="true" /><span><b>Bão ·</b> {insight}</span></p>}
+          {insight && <BaoNote><p>{insight}</p></BaoNote>}
           {exits.length > 0 && <p>Cliques para fora: {exits.map((e) => `${e.label} ${e.clicks}`).join(" · ")}</p>}
           <small>Desde o início. Acessos são aproximados; pedidos feitos dentro dos aplicativos não aparecem aqui.</small>
         </>}

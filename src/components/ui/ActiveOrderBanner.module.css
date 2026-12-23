@@ -11,4 +11,4 @@
 @media(max-width:520px){.banner{padding:13px}.top strong{font-size:15px}.bottom{gap:9px}.bottom button{min-height:44px}}
 
 /* Bão: linha contextual (Pix pendente) — uma linha, sem caixa, cor semântica de atenção. */
-.baoLine{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font-size:13px;line-height:1.5;color:#7a5800}.baoLine svg{flex:none;margin-top:2px}.baoLine b{color:inherit}
+.baoLine{margin:8px 0 0}

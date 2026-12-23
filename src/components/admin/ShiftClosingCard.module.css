@@ -7,9 +7,6 @@
 .summary p{margin:0;font-size:13px;line-height:1.45;color:#aab4bf}
 .summary[data-state="stale"] p{color:#ffb2a6}
 .summary button{justify-self:start;min-height:44px;margin-top:4px;padding:0 16px;border:1px solid #f5c542;border-radius:12px;background:transparent;color:#f5c542;font:inherit;font-weight:var(--fw-strong);cursor:pointer}
-.bao{display:grid;gap:4px;padding:0 4px}
-.bao span{display:flex;align-items:center;gap:7px;color:#f5c542;font-size:14px;font-weight:var(--fw-strong)}
-.bao p{margin:0;font-size:14px;line-height:1.45;color:#e8ecef}
 .card h4{margin:6px 4px 0;font-size:13px;font-weight:600;color:#9aa4b0}
 .card ul{list-style:none;margin:0;padding:0 4px}
 .open li{border-bottom:1px solid rgba(148,163,184,.16)}

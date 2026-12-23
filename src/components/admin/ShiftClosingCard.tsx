@@ -1,9 +1,10 @@
 "use client";
 
-import { CalendarClock, ChefHat, ChevronRight, CirclePause, ClipboardList, DoorOpen, QrCode, Sparkles, Truck } from "lucide-react";
+import { CalendarClock, ChefHat, ChevronRight, CirclePause, ClipboardList, DoorOpen, QrCode, Truck } from "lucide-react";
 import { useCatalog } from "@/hooks/useCatalog";
 import type { AdminOrder } from "@/lib/adminOrders";
 import { shiftClosing, type ShiftItem, type ShiftKey } from "@/lib/shiftClosing";
+import { BaoNote } from "@/components/ui/BaoNote";
 import styles from "./ShiftClosingCard.module.css";
 
 const ICONS: Record<ShiftKey, typeof Truck> = { aceite: ClipboardList, preparo: ChefHat, entrega: Truck, pix: QrCode, agendados: CalendarClock, pausados: CirclePause, forcada: DoorOpen };
@@ -25,7 +26,7 @@ export function ShiftClosingCard({ pedidos, ready, stale, storeMode, onGo, onRet
       {(state === "unknown" || state === "stale") && <button type="button" onClick={onRetry}>Tentar de novo</button>}
     </div>
     {ready && <>
-      {hint && <div className={styles.bao}><span><Sparkles size={18} aria-hidden="true" /> Bão</span><p>{hint}</p></div>}
+      {hint && <BaoNote><p>{hint}</p></BaoNote>}
       {open.length > 0 && <ul className={styles.open}>{open.map(row)}</ul>}
       {watch.length > 0 && <><h4>Para acompanhar</h4><ul className={styles.watch}>{watch.map(row)}</ul></>}
     </>}

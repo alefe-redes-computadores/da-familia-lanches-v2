@@ -12,6 +12,7 @@ import { deliveryTrackingPresentation } from "@/lib/deliveryTracking";
 import { isPixPaymentPending, BAO_PIX_PENDING_LINE } from "@/lib/baoMoments";
 import { Sparkles } from "lucide-react";
 import { trackingPositionObservedAt } from "@/lib/integration/trackingPositionRevision";
+import { BaoNote } from "@/components/ui/BaoNote";
 import styles from "./ActiveOrderBanner.module.css";
 export function ActiveOrderBanner(){
  const currentUser=useAuthStore(s=>s.currentUser),openModal=useUIStore(s=>s.openModal); const {activeOrders,loading,error,activeStale}=useCustomerOrders(currentUser);
@@ -30,7 +31,7 @@ export function ActiveOrderBanner(){
  return <section className={`${styles.banner} ${tracking.visible?styles.tracking:""}`} data-tone={routeStale?"commercial":tracking.visible?tracking.tone:"commercial"} aria-label="Pedido em andamento">
   <div className={styles.top}><div><span className={styles.eyebrow}>{routeStale?"Rota em atualização":tracking.visible?tracking.eyebrow:(status==="Agendado"?"Pedido agendado":"Pedido em andamento")}</span><strong>{routeStale?"Última posição registrada":tracking.visible?tracking.title:publicState.title}</strong></div><span className={styles.id}>#{String(order.id).slice(-8).toUpperCase()}</span></div>
   <p>{routeStale?"A rota ainda precisa de uma nova atualização. A posição pode ter mudado.":tracking.visible?tracking.description:publicState.description}</p>{tracking.detail&&!routeStale&&<div className={styles.deliveryDetail}>{tracking.detail}</div>}
-  {isPixPaymentPending(order as Record<string,unknown>)&&!activeStale&&<div className={styles.baoLine} role="status"><Sparkles size={16} aria-hidden="true"/><span><b>{BAO_PIX_PENDING_LINE.title}</b> · {BAO_PIX_PENDING_LINE.text}</span></div>}
+  {isPixPaymentPending(order as Record<string,unknown>)&&!activeStale&&<div className={styles.baoLine} role="status"><BaoNote tone="light"><p><b>{BAO_PIX_PENDING_LINE.title}</b> · {BAO_PIX_PENDING_LINE.text}</p></BaoNote></div>}
   <div className={styles.bottom}><span>{activeStale?"Última informação confirmada":extra>0?`+ ${extra} outro${extra>1?"s":""} em andamento`:tracking.visible&&routeTime?`Posição às ${routeTime.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`:"Atualiza automaticamente"}</span><DflButton variant="primary" onClick={()=>openModal("orders",{orderId:order.id,tab:"active"})}>Acompanhar</DflButton></div>
  </section>;
 }
