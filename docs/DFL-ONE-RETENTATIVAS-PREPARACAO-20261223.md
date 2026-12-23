@@ -24,6 +24,15 @@ A branch GPT (`engineering/one-absolute-intelligence-gold`, nos dois repositóri
 
 Reprodução: `groupReverseRouteStops` + `eventTypes` com rota iniciada, A (com `return_to_store`) e B; A sai como `out_for_delivery` com 0 paradas antes, B com 1. No Site, `deliveryTrackingPresentation` com esses dados dá `isNext: true`; com `delivery.failed`, dá "precisa de atenção".
 
+### Segundo defeito, do lado do Site (correção de uma conclusão anterior)
+Teste do `consumeDflEntregasEvent` real com banco simulado, sequência falha (rota r1) → saída na mesma rota → atribuição à rota r2 → saída na r2:
+- **Sem** autoridade de posição: a saída na mesma rota é recusada (relógio = início da rota); a rota nova limpa a falha.
+- **Com** autoridade de posição (`deliveryTrackingPositionRevision` no pedido): nada limpa a falha até a conclusão. `preservePosition` não grava o evento, `positionRouteMatches` recusa a saída da rota nova e o instantâneo de posição exclui pedidos em `delivery.failed`.
+
+Portanto emitir `delivery.failed` sem ajustar o Site pode trocar um aviso errado por outro. O Site precisa aprender a retomada (por exemplo, pela identidade da nova visita) e ser publicado antes ou junto.
+
+Aviso ao cliente: `delivery.failed` cria intenção `delivery_failed`. O envio depende de `delivery.failed` estar em `DFL_MESSAGING_R11_APPROVED_EVENTS` (valor de produção não conferido); não há chave própria. `failedReason` é gravado sem validação em `deliveryFailedReason` e não aparece em tela; usar códigos fechados e não variar o motivo sob o mesmo identificador de evento.
+
 ## Contrato proposto (a combinar com o Entregas)
 - **Identidade:** `attempt_id` é a chave do evento (`delivery.failed` uma vez por tentativa). Pedido, visita, tentativa e rota continuam separados.
 - **Estados:** tentativa frustrada não muda o estado comercial do pedido. Devolvido não recebe posição nem próxima parada e não conta à frente dos outros (inclusive na autoridade de posição).
@@ -35,8 +44,8 @@ Reprodução: `groupReverseRouteStops` + `eventTypes` com rota iniciada, A (com 
 - **Sem contrato hoje:** cliente pedir nova tentativa ou enviar localização pelo acompanhamento; nova taxa; validade, reenvio e revogação do link no Site.
 
 ## Ordem sugerida
-1. Correção do defeito, só no Entregas (o Site já entende o evento; publicar e reverter sem depender do Site).
-2. Retomada na mesma rota e texto do Site para a nova saída.
+1. Site aprende a sair do estado de falha (compatível com o Entregas atual); depois o Entregas passa a emitir `delivery.failed` e a tirar o devolvido da contagem. Tirar da contagem não depende do Site.
+2. Texto do Site para a nova saída.
 3. Tentativa guiada no Entregas (L03), com cobrança e remuneração separadas na prévia.
 4. Pedido de nova tentativa pelo cliente: novo evento Site → Entregas. Entregas publica primeiro; o Site só mostra a ação quando o Entregas declarar a capacidade (mesmo padrão do "Revisar itens").
 5. Cobrança adicional, somente se o dono decidir.
