@@ -48,7 +48,7 @@ ok(/\.primary,\.createCoupon\{[^}]*min-height:48px/.test(couponsCss) && /\.menuB
 // Fidelidade tem folha única: as mesmas garantias (letra e toque), sem camadas com !important.
 ok(!rewardsCss.includes("!important"), "Fidelidade: camadas com !important voltaram");
 ok([...rewardsCss.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].every(m => Number(m[1]) >= 12), "Fidelidade: texto abaixo de 12px");
-ok(/\.card input\{height:48px/.test(rewardsCss) && /\.save\{[^}]*min-height:48px/.test(rewardsCss) && /\.statusCard button\{[^}]*min-height:44px/.test(rewardsCss), "Fidelidade: controles menores que o alvo de toque");
+ok(/\.card input\{height:48px/.test(rewardsCss) && /\.save\{[^}]*min-height:52px/.test(rewardsCss), "Fidelidade: controles menores que o alvo de toque");
 
 ok(/\.listHeader\{|\.editorHeader,\.listHeader\{/.test(couponsCss), "Cupons: cabeçalho da lista ausente");
 ok(catalogCss.includes("V36 — catálogo"), "Catálogo: polimento mobile ausente");

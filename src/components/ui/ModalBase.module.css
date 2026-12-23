@@ -41,7 +41,7 @@
 }
 
 .title {
-  font-weight: 800;
+  font-weight: var(--fw-strong);
   font-size: 1.1rem;
   color: #111;
 }
@@ -135,10 +135,10 @@
 
 /* ONE: cabeçalho claro para modais de conteúdo — título discreto, sem barra amarela pesada; o nome do item fica no corpo. */
 .header[data-tone=light]{background:var(--dfl-surface,#fff);border-bottom:1px solid #eee9de;min-height:52px}
-.header[data-tone=light] .title{font-size:15px;font-weight:700;letter-spacing:.01em;color:#3b362d}
+.header[data-tone=light] .title{font-size:15px;font-weight:var(--fw-strong);letter-spacing:.01em;color:#3b362d}
 .header[data-tone=light] button.close[data-dfl-action=icon]:hover{background:rgba(17,17,17,.07)}
 .header[data-tone=dark]{background:#101010;border-bottom:1px solid #262626;min-height:52px}
-.header[data-tone=dark] .title{font-size:15px;font-weight:700;letter-spacing:.01em;color:#f5f5f5}
+.header[data-tone=dark] .title{font-size:15px;font-weight:var(--fw-strong);letter-spacing:.01em;color:#f5f5f5}
 .header[data-tone=dark] button.close[data-dfl-action=icon]{color:#f5f5f5}
 .header[data-tone=dark] button.close[data-dfl-action=icon]:hover{background:rgba(255,255,255,.1)}
 .header[data-tone=dark] .close:focus-visible{outline-color:#ffca28}

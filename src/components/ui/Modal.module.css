@@ -36,7 +36,7 @@
 }
 
 .title {
-  font-weight: 800;
+  font-weight: var(--fw-strong);
   font-size: 1.1rem;
   color: #111;
 }

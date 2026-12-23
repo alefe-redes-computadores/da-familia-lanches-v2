@@ -5,35 +5,35 @@
 .screen input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 18px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px}
 .status{display:grid;gap:8px;padding:16px;border-radius:18px;background:#131b23}
 .status p{margin:0;font-size:12px;line-height:1.45;color:#9aa4b0}
-.fallback{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px;font-size:14px;font-weight:700}
+.fallback{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px;font-size:14px;font-weight:var(--fw-strong)}
 .moneyInput,.rate{display:flex;align-items:center;gap:8px;min-width:0}
 .moneyInput b,.rate b{font-size:13px;color:#9aa4b0}
 .warning{margin:0;font-size:13px;color:#ffc266}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
-.filters button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:#aab4be;font-size:13px;font-weight:700}
+.filters button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:#aab4be;font-size:13px;font-weight:var(--fw-strong)}
 .filters button[aria-pressed="true"]{background:#222b35;color:#f4f5f7}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .searchBox{display:flex;flex:1 1 200px;align-items:center;gap:8px;color:#9aa4b0}
-.quiet,.r93ClearSearch{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid rgba(148,163,184,.34);border-radius:999px;background:transparent;color:#e8eaec;font-size:13px;font-weight:700}
+.quiet,.r93ClearSearch{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid rgba(148,163,184,.34);border-radius:999px;background:transparent;color:#e8eaec;font-size:13px;font-weight:var(--fw-strong)}
 .list{display:grid;min-width:0}
 .row{min-width:0;border-bottom:1px solid rgba(148,163,184,.14)}
 .row[data-editing="true"]{display:grid;gap:10px;padding:12px 0}
-.name{font-weight:700}
+.name{font-weight:var(--fw-strong)}
 .rowActions{display:flex;justify-content:flex-end;gap:8px}
-.done,.remove{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid rgba(148,163,184,.34);border-radius:999px;background:transparent;color:#e8eaec;font-size:13px;font-weight:700}
+.done,.remove{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid rgba(148,163,184,.34);border-radius:999px;background:transparent;color:#e8eaec;font-size:13px;font-weight:var(--fw-strong)}
 .remove{color:#ff8e95;border-color:rgba(255,102,112,.4)}
 .remove[data-confirm="true"]{background:rgba(255,102,112,.16)}
 .rateView{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;background:transparent;color:#f4f5f7;text-align:left}
 .rateIdentity{min-width:0;overflow-wrap:anywhere}
-.rateIdentity strong{font-size:14px;font-weight:700}
+.rateIdentity strong{font-size:14px;font-weight:var(--fw-strong)}
 .rateView b{font-size:15px;white-space:nowrap}
 .editCue{display:grid;place-items:center;width:28px;color:#9aa4b0}
 .empty{margin:0;padding:16px 0;text-align:center;font-size:13px;color:#9aa4b0}
-.add summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:700;color:#f5c542;cursor:pointer;list-style:none}
+.add summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:var(--fw-strong);color:#f5c542;cursor:pointer;list-style:none}
 .add summary::-webkit-details-marker{display:none}
 .addFields{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;margin-top:8px}
 .addFields button{grid-column:1/-1;justify-self:start}
 .feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
-.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:800}
+.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
 .screen .save:disabled{background:#131b23;color:#9aa4b0}
 @media(max-width:340px){.fallback,.addFields{grid-template-columns:1fr}}

@@ -3,7 +3,7 @@
 .box strong svg{color:#ffca28}
 .box dl{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0}
 .box dt{font-size:12px;color:#9aa0a7}
-.box dd{margin:2px 0 0;font-size:18px;font-weight:900;white-space:nowrap}
+.box dd{margin:2px 0 0;font-size:18px;font-weight:var(--fw-title);white-space:nowrap}
 .box [data-tone="good"] dd{color:#7ee2a8}
 .box p{margin:0;font-size:13px;line-height:1.5;color:#c9ced4;overflow-wrap:anywhere}
 .box p[data-tone="warn"]{color:#f4d58a}

@@ -66,7 +66,7 @@
   min-width: 0;
   color: color-mix(in srgb, var(--edge-color) 80%, white);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: var(--fw-strong);
 }
 .statusDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--edge-color); }
 .time { flex: none; display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 12px; }
@@ -78,7 +78,7 @@
 .summaryMain h3 { font-size: 17px; line-height: 1.2; letter-spacing: -.01em; }
 .summaryMain p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .summaryMain p > * + *::before { content: "·"; margin-right: 6px; color: #5d6874; }
-.orderId { color: #c3ccd4; font-weight: 700; }
+.orderId { color: #c3ccd4; font-weight: var(--fw-strong); }
 .card .copyMini { display: inline-grid; place-items: center; width: 44px; height: 32px; margin: -6px -10px; border: 0; background: transparent; color: var(--muted); }
 .card .copyMini::before { display: none; }
 .summaryTotal { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
@@ -93,7 +93,7 @@
 .scheduledNotice span { color: var(--muted); }
 .scheduledUrgency { color: #f4c86a; }
 .scheduledUrgency[data-level="high"], .scheduledUrgency[data-level="critical"] { color: #ff8b92; }
-.attention { color: #f4c86a; font-weight: 700; }
+.attention { color: #f4c86a; font-weight: var(--fw-strong); }
 .attention[data-level="high"] { color: #ff8b92; }
 
 .logisticsMini { display: flex; align-items: center; gap: 10px; padding-block: 8px; border-block: 1px solid var(--line); color: #a9c8ff; }
@@ -115,7 +115,7 @@
 .card .notePreview { display: flex; align-items: flex-start; gap: 6px; min-height: 28px; padding: 3px 0; color: #f4c86a; font-size: 13px; line-height: 1.35; }
 .notePreview svg { flex: none; margin-top: 2px; }
 .notePreview span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.card .moreItems { min-height: 32px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.card .moreItems { min-height: 32px; color: var(--muted); font-size: 12px; font-weight: var(--fw-strong); }
 .card .generalNote { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; min-height: 44px; padding: 8px 10px; border-radius: 10px; background: rgba(233, 185, 73, .1); color: #f4d28a; font-size: 13px; line-height: 1.35; }
 .generalNote svg { margin-top: 2px; }
 .generalNote span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -151,11 +151,11 @@
 .stageTrack i { position: relative; z-index: 1; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--line); border-radius: 50%; background: #0d1318; color: #06130c; }
 .stageTrack li[data-state="done"] i { border-color: var(--edge-color); background: var(--edge-color); }
 .stageTrack li[data-state="current"] i { border-color: var(--edge-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--edge-color) 22%, transparent); }
-.stageTrack li[data-state="current"] span { color: var(--ink); font-weight: 800; }
+.stageTrack li[data-state="current"] span { color: var(--ink); font-weight: var(--fw-strong); }
 
 .inspectorTabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
 .card .inspectorTabs button { flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; padding-inline: 0; letter-spacing: -.01em; white-space: nowrap; }
-.card .inspectorTabs button[data-active="true"] { border-bottom-color: #ffc928; color: var(--ink); font-weight: 800; }
+.card .inspectorTabs button[data-active="true"] { border-bottom-color: #ffc928; color: var(--ink); font-weight: var(--fw-strong); }
 
 .priorityNote { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: rgba(233, 185, 73, .1); color: #f4d28a; font-size: 14px; line-height: 1.45; }
 .priorityNote strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -183,7 +183,7 @@
 .personIdentity small { display: block; color: var(--muted); font-size: 12px; }
 .phone { color: #c3ccd4; font-size: 13px; }
 .metaActions { display: flex; flex-wrap: wrap; gap: 8px; }
-.card .iconBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: 700; }
+.card .iconBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: var(--fw-strong); }
 .deliveryCopy { flex: 1; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
 .deliveryCopy > b { font-size: 13px; }
 .addressFields { display: grid; }
@@ -191,7 +191,7 @@
 .addressFields dt { color: var(--muted); }
 .deliveryNote { color: #f4c86a; font-size: 13px; }
 .deliveryActions { display: flex; flex-wrap: wrap; gap: 8px; }
-.card .deliveryActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: 700; }
+.card .deliveryActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: var(--fw-strong); }
 
 .items { display: grid; }
 .item { padding-block: 10px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
@@ -206,16 +206,16 @@
 .paymentBreakdown { display: grid; margin-top: 6px; }
 .paymentBreakdown > span { display: flex; justify-content: space-between; gap: 10px; padding-block: 7px; border-top: 1px solid var(--line); font-size: 13px; }
 .paymentBreakdown small, .paymentBreakdown > small { color: var(--muted); font-size: 12px; }
-.cash { color: #f4c86a; font-size: 14px; font-weight: 700; }
+.cash { color: #f4c86a; font-size: 14px; font-weight: var(--fw-strong); }
 
 /* Pix e avisos ao cliente */
 .pixConfirmation { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(148, 163, 184, .07); font-size: 13px; line-height: 1.4; }
-.pixConfirmationStatus { display: flex; align-items: center; gap: 7px; color: #f4c86a; font-weight: 800; }
+.pixConfirmationStatus { display: flex; align-items: center; gap: 7px; color: #f4c86a; font-weight: var(--fw-strong); }
 .pixConfirmationStatus[data-paid="true"] { color: #5fe0a0; }
 .pixConfirmationCopy { display: flex; gap: 7px; color: var(--muted); font-size: 12px; }
 .pixConfirmationCopy svg { flex: none; }
 .pixConfirmation small { color: var(--muted); font-size: 12px; }
-.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255, 201, 40, .4); border-radius: 10px; background: transparent; color: #ffd873; font-weight: 800; }
+.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255, 201, 40, .4); border-radius: 10px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
 
 /* revisar produtos após cancelar por indisponibilidade */
 .cancelConfirmPanel { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
@@ -223,7 +223,7 @@
 .cancelConfirmPanel small { color: var(--muted); font-size: 12px; }
 .cancelConfirmPanel label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .cancelConfirmActions { display: flex; gap: 8px; }
-.card .cancelConfirmActions button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: var(--ink); font-weight: 700; }
+.card .cancelConfirmActions button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: var(--ink); font-weight: var(--fw-strong); }
 
 /* folha de cancelamento */
 .cancelIntelligence { box-sizing: border-box; position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 16px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: rgba(4, 7, 12, .76); }
@@ -240,11 +240,11 @@
 .card .cancelReasons button[data-selected="true"] { border-color: #ff6b73; background: rgba(255, 107, 115, .12); }
 .cancelNotice { display: flex; gap: 9px; align-items: flex-start; margin-bottom: 8px; color: #f4c86a; font-size: 13px; line-height: 1.4; }
 .cancelNotice svg { flex: none; }
-.cancelSheet label { display: block; margin-top: 12px; font-size: 13px; font-weight: 700; }
+.cancelSheet label { display: block; margin-top: 12px; font-size: 13px; font-weight: var(--fw-strong); }
 .cancelSheet textarea { box-sizing: border-box; width: 100%; min-height: 76px; margin-top: 6px; padding: 10px 12px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, .25); color: var(--ink); font-size: 16px; }
 .cancelSheet small { color: var(--muted); font-size: 12px; }
 .cancelSheet footer { justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.card .cancelSheet footer button { min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(148, 163, 184, .07); color: var(--ink); font-weight: 700; }
+.card .cancelSheet footer button { min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(148, 163, 184, .07); color: var(--ink); font-weight: var(--fw-strong); }
 .card .cancelSheet footer button:last-child { flex: 1; border-color: rgba(255, 107, 115, .45); background: rgba(255, 107, 115, .18); }
 .card .cancelSheet footer button:disabled { opacity: .45; }
 

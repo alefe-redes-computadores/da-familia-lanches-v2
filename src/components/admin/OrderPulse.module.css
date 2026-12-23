@@ -17,4 +17,4 @@
 .stages button[data-stage="prontos"] { --tone: #36d887; }
 .stages button[data-stage="rota"] { --tone: #60a5fa; }
 .stages button[aria-pressed="true"] { border-bottom-color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
-.stages button[aria-pressed="true"] span { color: #f2f4f6; font-weight: 800; }
+.stages button[aria-pressed="true"] span { color: #f2f4f6; font-weight: var(--fw-strong); }

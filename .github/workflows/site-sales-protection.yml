@@ -197,6 +197,8 @@ jobs:
         run: node scripts/test-admin-dv10-produto-editor.cjs
       - name: Fidelidade - resumo da regra
         run: node scripts/test-admin-dv10-fidelidade-resumo.cjs
+      - name: Pesos tipográficos - escala única
+        run: node scripts/test-site-pesos-tipograficos.cjs
       - name: Saude da operacao - singular de eventos
         run: node scripts/test-admin-saude-plural-eventos.cjs
       - name: Combos Kuat/Fanta - bebida como componente real

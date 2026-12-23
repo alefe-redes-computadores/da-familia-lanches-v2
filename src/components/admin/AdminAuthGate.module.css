@@ -39,7 +39,7 @@
   background: #111;
   color: #ffd447;
   font-size: 16px;
-  font-weight: 950;
+  font-weight: var(--fw-title);
   letter-spacing: 0.08em;
 }
 
@@ -48,7 +48,7 @@
   display: block;
   color: #c9a93e;
   font-size: 9px;
-  font-weight: 950;
+  font-weight: var(--fw-title);
   letter-spacing: 0.13em;
 }
 
@@ -84,7 +84,7 @@
   background: #fff;
   color: #171717;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: var(--fw-title);
   cursor: pointer;
 }
 
@@ -100,7 +100,7 @@
   background: #351919;
   color: #f2a4a4;
   font-size: 9px;
-  font-weight: 900;
+  font-weight: var(--fw-title);
 }
 
 .error {

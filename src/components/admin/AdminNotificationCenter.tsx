@@ -277,7 +277,7 @@ export function AdminNotificationCenter({
         </div>
 
         <details className={styles.diagnostics} open={permission !== "granted" || !serviceWorkerReady}>
-          <summary style={{cursor:"pointer",listStyle:"none",minHeight:44,display:"flex",alignItems:"center",fontWeight:800}}>Diagnóstico do canal deste aparelho</summary>
+          <summary style={{cursor:"pointer",listStyle:"none",minHeight:44,display:"flex",alignItems:"center",fontWeight:600}}>Diagnóstico do canal deste aparelho</summary>
           <div className={styles.diagTitle}><div><span>Diagnóstico</span><strong>Canal deste aparelho</strong></div><button type="button" onClick={resync} disabled={busy !== null}><RefreshCw size={14} className={busy === "sync" ? styles.spin : undefined} />{busy === "sync" ? "Verificando…" : "Revalidar"}</button></div>
           <div className={styles.diagGrid}>
             <Diagnostic icon={<Smartphone size={15} />} label="Ambiente" value={environment} ok />

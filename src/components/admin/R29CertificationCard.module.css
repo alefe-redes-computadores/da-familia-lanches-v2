@@ -1,10 +1,10 @@
 .root{border:1px solid #384c50;border-radius:17px;padding:15px;background:linear-gradient(140deg,#16242a,#0c151d);display:grid;gap:12px;min-width:0;color:#eaf3f8}
 .head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
 .head>div{min-width:0;flex:1}
-.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.07em;color:#eecf7e;font-weight:800}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.07em;color:#eecf7e;font-weight:var(--fw-strong)}
 .head h4{font-size:17px;margin:6px 0 5px;line-height:1.2}
 .head p,.hint{color:#a7bac6;font-size:12px;line-height:1.55;margin:0}
-.head button{display:flex;align-items:center;gap:7px;min-height:44px;padding:9px 13px;border:1px solid #ccac62;border-radius:12px;background:#e5c16f;color:#192029;font-size:12px;font-weight:800;cursor:pointer}
+.head button{display:flex;align-items:center;gap:7px;min-height:44px;padding:9px 13px;border:1px solid #ccac62;border-radius:12px;background:#e5c16f;color:#192029;font-size:12px;font-weight:var(--fw-strong);cursor:pointer}
 .head button:disabled{opacity:.6;cursor:wait}.head button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .info{display:flex;gap:8px;align-items:flex-start;margin:0;border-radius:11px;background:#223038;padding:11px;color:#cddde1;font-size:12px;line-height:1.5}
 .info svg{flex-shrink:0}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}

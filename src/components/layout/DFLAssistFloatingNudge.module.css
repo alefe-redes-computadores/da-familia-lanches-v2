@@ -1,6 +1,6 @@
 /* R251 — CTA discreto, uma animação de escrita por sessão e contorno âmbar pontual. */
 .floating{position:fixed;right:12px;bottom:calc(114px + env(safe-area-inset-bottom,0px));z-index:955;display:flex;align-items:center;gap:5px;max-width:calc(100vw - 24px);pointer-events:auto;filter:drop-shadow(0 8px 16px rgba(25,18,11,.16))}
-.trigger{position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:49px;max-width:min(226px,calc(100vw - 74px));padding:6px 13px 6px 7px;border:1px solid #e4dccb;border-radius:999px;background:#fff;color:#1f1b14;font:inherit;font-weight:800;font-size:12px;letter-spacing:-.01em;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 16px rgba(38,30,15,.24)}
+.trigger{position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:49px;max-width:min(226px,calc(100vw - 74px));padding:6px 13px 6px 7px;border:1px solid #e4dccb;border-radius:999px;background:#fff;color:#1f1b14;font:inherit;font-weight:var(--fw-strong);font-size:12px;letter-spacing:-.01em;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 16px rgba(38,30,15,.24)}
 .avatar{flex:0 0 34px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffc928;color:#1f1b14}
 .copy{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .caret{display:inline-block;width:1.5px;height:14px;margin-left:2px;vertical-align:-3px;background:#1f1b14;opacity:.7}

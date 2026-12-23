@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getDocFromServer, doc, serverTimestamp, runTransaction } from "firebase/firestore";
 import {rewardConfigFingerprint,validateRewardDraft} from "@/lib/rewardConfigDraft";
-import { Gift, Pause, Play, Save, RefreshCw } from "lucide-react";
+import { Gift, Save, RefreshCw } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
   DEFAULT_REWARDS_CONFIG,
@@ -13,6 +13,8 @@ import {
   type RewardDiscountType,
 } from "@/lib/rewards";
 import { haptic } from "@/lib/haptics";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
+import { AdminSection, AdminSummary } from "@/components/admin/ui/AdminSection";
 import styles from "./RewardsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { LoyaltySimulationPanel } from "./LoyaltySimulationPanel";
@@ -121,18 +123,18 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
   return (
     <div className={styles.wrap}>
       {loadedFingerprint===null&&<div className={styles.notice} role="status"><strong>{loading?"Consultando campanha":"Configuração a confirmar"}</strong><p>É necessário confirmar a configuração atual antes de salvar.</p>{!loading&&<button className={styles.save} type="button" onClick={()=>{setFeedback("");setReloadKey(k=>k+1);}}><RefreshCw size={15}/>Consultar novamente</button>}</div>}
-      <section className={styles.statusCard} data-active={active}>
-        <div><strong><i aria-hidden="true"/>{active ? "Fidelidade ativa" : "Fidelidade pausada"}</strong><p>Somente pedidos marcados como Finalizado contam para o próximo marco. A mudança vale ao salvar.</p></div>
-        <button type="button" disabled={loading||saving||loadedFingerprint===null} onClick={() => { haptic("step"); setActive((value) => !value); }}>
-          {active ? <><Pause size={15}/>Pausar</> : <><Play size={15}/>Ativar</>}
-        </button>
-      </section>
+      <div className={styles.statusCard} data-active={active}>
+        <AdminSwitch label={active ? "Fidelidade ativa" : "Fidelidade pausada"} detail="Somente pedidos marcados como Finalizado contam. A mudança vale ao salvar." checked={active} disabled={loading||saving||loadedFingerprint===null} onChange={(on) => { haptic("step"); setActive(on); }} />
+      </div>
 
       <section className={styles.card}>
-        <p className={styles.rewardSummary} role="status"><Gift size={16}/>{`A cada ${everyOrders||"?"} pedidos finalizados, o cliente ganha ${discountType==="percent"?`${discountValue||"?"}% de desconto`:`R$ ${discountValue||"?"} de desconto`}${minOrder&&minOrder!=="0,00"?`, em pedido a partir de R$ ${minOrder}`:""}, válido por ${expiresDays||"?"} dias.`}</p>
+        <AdminSection title="Campanha">
         <label><span>Nome da campanha</span><input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <label><span>Descrição para o cliente</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} /></label>
 
+        </AdminSection>
+
+        <AdminSection title="Regra do benefício">
         <div className={styles.grid}>
           <label><span>A cada quantos pedidos?</span><input value={everyOrders} onChange={(event) => setEveryOrders(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" /></label>
           <div><AdminChoiceSelect label="Tipo de benefício" value={discountType} onChange={(next:RewardDiscountType)=>{
@@ -144,11 +146,15 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
           <label><span>Validade (dias)</span><input value={expiresDays} onChange={(event) => setExpiresDays(event.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" /></label>
         </div>
 
+        </AdminSection>
+
+        <div className={styles.rewardSummary} role="status"><AdminSummary icon={<Gift size={24}/>} label="Como o cliente ganha" value={discountType==="percent"?`${discountValue||"?"}% de desconto`:`R$ ${discountValue||"?"} de desconto`} detail={`A cada ${everyOrders||"?"} pedidos finalizados, o cliente ganha ${discountType==="percent"?`${discountValue||"?"}% de desconto`:`R$ ${discountValue||"?"} de desconto`}${minOrder&&minOrder!=="0,00"?`, em pedido a partir de R$ ${minOrder}`:""}, válido por ${expiresDays||"?"} dias.`} /></div>
+
         {pedidos && <LoyaltySimulationPanel orders={pedidos} saved={savedRule} draft={{ everyOrders, discountType, discountValue, minOrder, expiresDays }} />}
 
         <ChangeHistory target="loyalty" onReverted={()=>{setFeedback("Mudança desfeita. A campanha voltou ao que era antes.");setReloadKey(k=>k+1);}} />
 
-        <details data-dfl-fold="" className={styles.rule}><summary><div><span>como funciona</span><strong>Regra operacional</strong></div></summary><p>A recompensa é criada quando você finaliza o pedido que completa uma meta. Cada meta gera uma só recompensa, sem duplicar.</p></details>
+        <details data-dfl-fold="" className={styles.rule}><summary><div><strong>Como funciona</strong></div></summary><p>A recompensa é criada quando você finaliza o pedido que completa uma meta. Cada meta gera uma só recompensa, sem duplicar.</p></details>
 
         {feedback && <div className={styles.feedback}>{feedback}</div>}
 

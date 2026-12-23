@@ -5,7 +5,7 @@
 .heading strong{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.25;color:#f4f5f7}
 .heading strong svg{color:#f5c542;flex:none}
 .feedback{padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45;color:#f4f5f7;background:rgba(54,216,135,.08);border:1px solid rgba(54,216,135,.3)}
-.save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(245,197,66,.55);background:transparent;color:#f5c542;font-size:15px;font-weight:800;cursor:pointer}
+.save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(245,197,66,.55);background:transparent;color:#f5c542;font-size:15px;font-weight:var(--fw-strong);cursor:pointer}
 .save:disabled{opacity:.6;cursor:progress}
 .save:focus-visible{outline:2px solid #f4f5f7;outline-offset:2px}
 

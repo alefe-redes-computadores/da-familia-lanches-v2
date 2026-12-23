@@ -76,7 +76,7 @@ const rcss=fs.readFileSync("src/components/layout/RelatoriosAdmin.module.css","u
 a(/UX03q[\s\S]*repeat\(5,minmax\(0,1fr\)\)/.test(rcss)&&/UX03q[\s\S]*background:#f5c542/.test(rcss),"relatórios: filtros cabem na tela com o ativo em amarelo");
 console.log("test-admin-ux03q2: 1 contrato OK");
 const rw=fs.readFileSync("src/components/admin/RewardsAdmin.module.css","utf8"),rwt=fs.readFileSync("src/components/admin/RewardsAdmin.tsx","utf8");
-a(/\.save\{[^}]*background:#f5c542/.test(rw)&&/\.statusCard button\{[^}]*background:transparent/.test(rw)&&!rw.includes("!important"),"fidelidade: só Salvar em amarelo; Ativar/Pausar é secundário e legível");
+a(/\.save\{[^}]*background:#f5c542/.test(rw)&&/<AdminSwitch label=\{active \? "Fidelidade ativa"/.test(rwt)&&!rw.includes("!important"),"fidelidade: só Salvar em amarelo; ligar e desligar pela chave padrão");
 a(/<details data-dfl-fold="" className=\{styles\.rule\}>/.test(rwt),"fidelidade: regra operacional como linha com seta");
 console.log("test-admin-ux03r: 2 contratos OK");
 const oh=fs.readFileSync("src/components/admin/OperationHealthAdmin.tsx","utf8");

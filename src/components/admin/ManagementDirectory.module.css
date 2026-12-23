@@ -9,7 +9,7 @@
 .store strong{font-size:17px;color:#f4f5f7}
 .store small{font-size:13px;color:#9aa4b0;line-height:1.35}
 .group{display:grid;gap:10px}
-.group h3{margin:0 0 0 4px;font-size:14px;font-weight:700;color:#9aa4b0}
+.group h3{margin:0 0 0 4px;font-size:14px;font-weight:var(--fw-strong);color:#9aa4b0}
 .group ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .group li{min-width:0}
 .group button{width:100%;height:100%;display:grid;align-content:start;gap:12px;padding:14px;min-height:112px;border-radius:20px;border:1px solid rgba(148,163,184,.12);background:linear-gradient(160deg,#111a23,#0d141b);color:#f4f5f7;text-align:left}

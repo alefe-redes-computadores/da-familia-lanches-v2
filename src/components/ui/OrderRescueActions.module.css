@@ -19,7 +19,7 @@
 .heading>span{
   color:#9a7200;
   font-size:12px;
-  font-weight:950;
+  font-weight:var(--fw-title);
   letter-spacing:.16em;
 }
 .heading strong{

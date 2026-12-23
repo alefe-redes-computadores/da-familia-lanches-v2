@@ -30,7 +30,7 @@
   background:radial-gradient(900px 360px at 50% -150px,rgba(255,201,40,.055),transparent 60%),var(--admin-bg);
   color:var(--admin-text);
   font-family:"Manrope Variable","Segoe UI",Roboto,Arial,sans-serif;
-  font-variation-settings:"wght" 520;
+  font-weight:var(--fw-medium);
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
   -webkit-tap-highlight-color:transparent;
@@ -40,7 +40,7 @@
 [data-admin-ui] button,[data-admin-ui] input,[data-admin-ui] select,[data-admin-ui] textarea{font:inherit}
 [data-admin-ui] button,[data-admin-ui] a,[data-admin-ui] [role="button"]{-webkit-tap-highlight-color:transparent}
 [data-admin-ui] button:not(:disabled),[data-admin-ui] a[href],[data-admin-ui] [role="button"]:not([aria-disabled="true"]){touch-action:manipulation}
-[data-admin-ui] button{min-height:var(--admin-touch);border-radius:var(--admin-radius-sm);font-weight:700;letter-spacing:-.012em;transition:transform .14s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
+[data-admin-ui] button{min-height:var(--admin-touch);border-radius:var(--admin-radius-sm);font-weight:var(--fw-strong);letter-spacing:-.012em;transition:transform .14s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
 [data-admin-ui] button:active:not(:disabled){transform:scale(.985)}
 [data-admin-ui] button:disabled,[data-admin-ui] input:disabled,[data-admin-ui] select:disabled,[data-admin-ui] textarea:disabled{cursor:not-allowed;opacity:.5}
 [data-admin-ui] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),[data-admin-ui] select,[data-admin-ui] textarea{

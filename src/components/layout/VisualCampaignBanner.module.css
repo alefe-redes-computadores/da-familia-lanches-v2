@@ -3,8 +3,8 @@
 .media picture,.media img{display:block;width:100%;height:auto;max-height:460px;object-fit:contain}
 .media:focus-visible{outline:3px solid var(--dfl-campaign-accent,#facc15);outline-offset:-3px}
 .caption{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 15px;background:var(--dfl-campaign-surface,#18181b)}
-.caption>div{min-width:0;display:grid;gap:3px}.caption span{display:inline-flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#facc15);font-size:12px;font-weight:900}.caption strong{font-size:12px;line-height:1.4;color:var(--dfl-campaign-text,#fafafa);overflow-wrap:anywhere}
-.caption button{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:9px 14px;border:0;border-radius:11px;background:var(--dfl-campaign-button,#facc15);color:var(--dfl-campaign-buttonText,#0b0b0d);font-size:12px;font-weight:900;cursor:pointer}
+.caption>div{min-width:0;display:grid;gap:3px}.caption span{display:inline-flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#facc15);font-size:12px;font-weight:var(--fw-title)}.caption strong{font-size:12px;line-height:1.4;color:var(--dfl-campaign-text,#fafafa);overflow-wrap:anywhere}
+.caption button{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:9px 14px;border:0;border-radius:11px;background:var(--dfl-campaign-button,#facc15);color:var(--dfl-campaign-buttonText,#0b0b0d);font-size:12px;font-weight:var(--fw-title);cursor:pointer}
 @media(max-width:620px){.wrap{margin:0 -2px 14px;border-radius:16px}.media img{max-height:none;object-fit:contain}.caption{flex-direction:column;align-items:stretch;gap:9px;padding:12px}.caption span{font-size:12px}.caption strong{font-size:12px}.caption button{width:100%;min-height:46px}.media picture{max-height:none}}
 @media(prefers-reduced-motion:reduce){.media,.caption button{transition:none}}
 
@@ -30,7 +30,7 @@
 .festive{position:relative;isolation:isolate;display:flex;align-items:center;min-height:166px;overflow:hidden;padding:clamp(18px,3vw,36px);text-align:left;line-height:1.25;color:var(--dfl-campaign-text,#fff8ed);background:var(--dfl-campaign-background,#103b2d)}
 .festive[data-christmas=true]{background:radial-gradient(ellipse at 91% 24%,#30634b 0,transparent 47%),linear-gradient(125deg,#0a291f,#123e2e 73%,#173e2e);color:#fff8ed}
 .festiveCopy{position:relative;z-index:1;max-width:75%;display:grid;gap:8px;min-width:0}
-.eyebrow{display:flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#e9c46a);font-size:12px;letter-spacing:.12em;font-weight:800}
+.eyebrow{display:flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#e9c46a);font-size:12px;letter-spacing:.12em;font-weight:var(--fw-strong)}
 .festiveCopy>strong{font-size:clamp(24px,4.2vw,45px);line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere}
 .festiveCopy p{margin:0;font-size:clamp(12px,1.5vw,15px);line-height:1.4;color:var(--dfl-campaign-muted,#d8e6d9)}
 .festiveArt{position:absolute;right:3%;bottom:0;width:28%;height:100%;display:grid;place-items:center;color:#e9c46a;pointer-events:none}

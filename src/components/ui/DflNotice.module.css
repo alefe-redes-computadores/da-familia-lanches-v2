@@ -9,7 +9,7 @@
 .notice[data-surface=dark][data-dfl-notice=warning]{--n-bg:#2b2412;--n-bd:#6b5a22;--n-tx:#ffe29a;--n-ic:#ffca28}
 .icon{display:grid;place-items:center;height:24px;color:var(--n-ic)}
 .copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
-.copy strong{font-size:13px;font-weight:800;color:inherit}
+.copy strong{font-size:13px;font-weight:var(--fw-strong);color:inherit}
 .copy span{color:inherit}
 .action{grid-column:2;justify-self:start;min-height:44px}
 .notice[data-closable=true]{grid-template-columns:24px minmax(0,1fr) 44px}

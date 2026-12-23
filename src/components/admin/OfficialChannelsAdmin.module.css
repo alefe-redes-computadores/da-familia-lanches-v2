@@ -2,7 +2,7 @@
 .summary h3{margin:0;font-size:17px}
 .summary p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#9aa0a7}
 .group{display:grid}
-.group h3{margin:0 0 2px;font-size:13px;font-weight:800;color:#b5bbc3}
+.group h3{margin:0 0 2px;font-size:13px;font-weight:var(--fw-strong);color:#b5bbc3}
 .item{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 2px;border:0;border-bottom:1px solid #24282d;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .group .item:last-child{border-bottom:0}
 .item:disabled{opacity:.6}
@@ -12,7 +12,7 @@
 .copyText{display:grid;gap:2px;min-width:0}
 .copyText b{font-size:14px}
 .copyText small{font-size:12px;line-height:1.35;color:#8b9198}
-.state{font-size:12px;font-weight:800;color:#9aa0a7}
+.state{font-size:12px;font-weight:var(--fw-strong);color:#9aa0a7}
 .state[data-state="Ativo"]{color:#7ee2a8}.state[data-state="Pausado"]{color:#ffca28}
 .sheet{display:grid;gap:14px;margin:-4px;padding:16px;border-radius:16px;background:#131517;color:#e8eaec;text-align:left}
 .sheet p{margin:0;font-size:13px;line-height:1.45;color:#9aa0a7}
@@ -21,22 +21,22 @@
 .share span{display:grid;gap:3px;min-width:0}
 .share small{font-size:12px;color:#9aa0a7}
 .share b{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
-.field{display:grid;gap:5px}.field span{font-size:12px;font-weight:850;color:#b5bbc3}
+.field{display:grid;gap:5px}.field span{font-size:12px;font-weight:var(--fw-title);color:#b5bbc3}
 .field input,.field select{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #30353a;border-radius:11px;background:#0f1113;color:#e8eaec;padding:9px 11px;font:inherit;font-size:16px}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:700}
+.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:var(--fw-strong)}
 .check input{width:18px;height:18px}
-.save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:12px;background:#ffca28;color:#111;font:inherit;font-weight:900;touch-action:manipulation}
+.save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:12px;background:#ffca28;color:#111;font:inherit;font-weight:var(--fw-title);touch-action:manipulation}
 .save:disabled{opacity:.6}
 .feedback{padding:10px;border-radius:10px;background:#1c1f23;font-size:13px}
-.copy{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #30353a;border-radius:11px;background:#131517;color:#e8eaec;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.copy{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #30353a;border-radius:11px;background:#131517;color:#e8eaec;font:inherit;font-size:12px;font-weight:var(--fw-strong);cursor:pointer}
 .disclosure{display:grid;gap:10px;border-top:1px solid #2a2e33}
-.disclosure summary{display:flex;align-items:center;min-height:48px;font-size:14px;font-weight:850;cursor:pointer}
+.disclosure summary{display:flex;align-items:center;min-height:48px;font-size:14px;font-weight:var(--fw-title);cursor:pointer}
 .disclosure p{margin:8px 0;font-size:13px;line-height:1.5;color:#c9ced4}
 .disclosure>small{font-size:12px;line-height:1.45;color:#8b9198}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 14px}
 .metrics dt{font-size:12px;color:#9aa0a7}
-.metrics dd{margin:2px 0 0;font-size:20px;font-weight:900;white-space:nowrap}
+.metrics dd{margin:2px 0 0;font-size:20px;font-weight:var(--fw-title);white-space:nowrap}
 .bar{display:grid;gap:5px;margin-bottom:10px;--tone:#7cb7ff}
 .bar[data-origin="instagram"]{--tone:#f0a3e6}.bar[data-origin="whatsapp"]{--tone:#6ee7a0}
 .bar span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px}
@@ -48,5 +48,5 @@
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .top b{display:block;font-size:14px}.top small{display:block;margin-top:2px;font-size:12px;color:#8b9198;line-height:1.4}
 .choices{display:grid;gap:2px;margin:0;padding:0;border:0}
-.choices legend{margin-bottom:4px;font-size:12px;font-weight:850;color:#b5bbc3}
+.choices legend{margin-bottom:4px;font-size:12px;font-weight:var(--fw-title);color:#b5bbc3}
 .check input[type="radio"]{accent-color:#ffca28}

@@ -1,32 +1,20 @@
-/* Fidelidade: folha única, densidade de formulário e uma só ação em amarelo.
-   DFL ADMIN V38 — REWARDS DENSITY POLISH · V34.1 — REWARDS VISUAL QA */
-.wrap{display:flex;flex-direction:column;gap:10px;color:#e8eaec}
-.wrap :is(button,input,textarea){font:inherit;touch-action:manipulation}
-.wrap :is(button,input,textarea,summary):focus-visible{outline:3px solid #ffd052;outline-offset:2px}
-.statusCard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #2a2e33;border-radius:16px;background:#111418}
-.statusCard>div{min-width:0}
-.statusCard strong{display:flex;align-items:center;gap:8px;font-size:15px}
-.statusCard strong i{width:9px;height:9px;border-radius:50%;background:#ef4444}
-.statusCard[data-active=true] strong i{background:#22c55e}
-.statusCard p{margin:4px 0 0;font-size:12px;line-height:1.45;color:#9aa2ad}
-.statusCard button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid #3a4148;border-radius:12px;background:transparent;color:#f5f5f7;font-size:14px;font-weight:700;cursor:pointer}
-.card{display:grid;gap:12px;min-width:0}
-.card label{display:grid;gap:6px;align-content:start;min-width:0}
-.card label>span{font-size:12px;font-weight:600;color:#9aa2ad}
-.card input,.card textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid #30353a;border-radius:12px;background:#0f1113;color:#e8eaec;font-size:16px}
-.card input{height:48px;padding:0 12px}
-.card textarea{min-height:72px;padding:10px 12px;line-height:1.45;resize:vertical}
-.rewardSummary{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:#171b20;font-size:14px;line-height:1.45}
-.rewardSummary svg{flex:none;margin-top:2px;color:#ffca28}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:start}
-.grid>:last-child:nth-child(odd){grid-column:1/-1}
-.rule{border-bottom:1px solid #2a2e33}
-.rule summary{display:flex;align-items:center;min-height:48px;cursor:pointer;font-size:14px}
-.rule summary span{display:block;font-size:12px;color:#9aa2ad}
-.rule p{margin:0 0 10px;font-size:12px;line-height:1.5;color:#9aa2ad}
-.notice{padding:12px 14px;border:1px solid #6b5310;border-radius:12px;background:#201a0b;font-size:13px}
-.notice p{margin:4px 0 0;line-height:1.45}
-.feedback{position:fixed;top:max(12px,calc(env(safe-area-inset-top) + 8px));left:50%;transform:translateX(-50%);z-index:10050;width:min(92vw,500px);box-sizing:border-box;margin:0;padding:12px 14px;border:1px solid #30353a;border-radius:12px;background:#171b20;font-size:13px;box-shadow:0 16px 45px rgba(0,0,0,.4)}
-.save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:0;border-radius:12px;background:#f5c542;color:#171717;font-size:15px;font-weight:800;cursor:pointer}
-.save:disabled,.statusCard button:disabled{opacity:.5;cursor:default}
-@media(max-width:340px){.grid{grid-template-columns:minmax(0,1fr)}.statusCard{flex-wrap:wrap}}
+/* Fidelidade — padrão aprovado: chave no topo, seções por linha, resumo ao fim e um só botão amarelo. */
+.wrap{display:grid;gap:22px;min-width:0;padding:4px 2px;color:#f4f5f7}
+.statusCard{padding:4px 16px;border-radius:18px;background:#131b23}
+.statusCard button{border-bottom:0}
+.card{display:grid;gap:22px;min-width:0}
+.card label{display:grid;gap:8px;min-width:0;font-size:13px;color:#aab4be}
+.card input,.card textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid rgba(148,163,184,.28);background:transparent;color:#f4f5f7;font:inherit;font-size:16px}
+.card input{height:48px;padding:0 18px;border-radius:999px}
+.card textarea{min-height:76px;padding:12px 18px;border-radius:18px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:14px}
+.grid>*{min-width:0}
+.grid>label:last-child:nth-child(odd){grid-column:1/-1}
+.rewardSummary{min-width:0}
+.rule p{margin:0;padding:0 0 12px;font-size:13px;line-height:1.5;color:#9aa4b0}
+.notice{display:grid;gap:8px;padding:14px 16px;border:1px solid rgba(255,194,102,.45);border-radius:16px;font-size:13px}
+.notice p{margin:0;font-size:12px;color:#9aa4b0}
+.feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
+.save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font:inherit;font-weight:var(--fw-strong);cursor:pointer}
+.save:disabled{background:#131b23;color:#9aa4b0;cursor:default}
+@media(max-width:340px){.grid{grid-template-columns:1fr}}
