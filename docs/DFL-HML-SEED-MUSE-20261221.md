@@ -41,3 +41,5 @@ Parecer da candidata ac8bafa: HOLD. Esta candidata trata os achados AUD-01 a AUD
 - "Revisar itens" fica indisponível, com aviso, enquanto o Entregas publicado não tiver a capacidade; nenhum pedido é alterado.
 - Publicação em produção (quando autorizada): o Site pode ir antes ou depois do Entregas. O evento de pedido novo do Site atual e do candidato foi aceito pelos validadores do Entregas atual e candidato em laboratório. "Revisar itens" liga sozinho depois que o Entregas novo estiver no ar. Voltar o Site à versão anterior não exige mudar o Entregas.
 - Limite conhecido: produtos cuja linha de detalhe começa com número (ex.: "2 presuntos") não permitem configurar ingrediente removível no Admin. Não alterado.
+
+Candidata consolidada enviada em 23/12/2026 para nova auditoria do Muse (PR #188). Sem merge nem produção.
