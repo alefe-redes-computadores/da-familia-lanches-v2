@@ -324,3 +324,8 @@ PR #33 (`claude/epic-fermat-is4y8s`, `400383e5`) já traz `/api/integration/comm
 - Entregas: o teste bilateral passa também contra a PR #33 em `066ce408` (leitura apenas, bancos simulados).
 - Desempenho da página inicial, `main` x esta PR (laboratório, 360 px, CPU 4x, rede lenta, mediana de 9): maior conteúdo visível 4,58 s → 3,68 s; primeiro conteúdo 1,06 s → 0,94 s; salto de tela 0,066 → 0,030; script com a página parada 880 ms → 21 ms a cada 10 s. PIOROU: tempo de bloqueio 241 ms → 278 ms e JavaScript 376 KB → 387 KB.
 - Em aberto: central de atenção ampliada, histórico completo do cliente, buscas salvas, rascunho em todos os formulários, desfazer no cardápio, revisão visual de Funcionamento, Canais e Experiência dos clientes, homologação em aparelho real.
+
+## Candidata intermediária HML para descoberta do Muse (23/12/2026)
+Autorizada pelo dono. Contém a PR #188 até este commit: cupons consolidados (CX33–CX36), títulos em frase normal, campanhas e impressão refinadas. É intermediária, não é certificação final. Manter estável durante a rodada; não publicar outra sem necessidade.
+
+**Antes da rodada:** as regras `firestore.hml.rules` mudaram depois de `ba41cdc` (conta de teste). O dono publica no projeto `dfl-finance` e toca em "Liberar no Admin" em `/hml`; sem isso a conta de teste não entra no Admin. Seed/reset não se repetem sem os gates.
