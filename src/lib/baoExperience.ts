@@ -22,6 +22,13 @@ const handleFrom = (url: string | null) => { const name = url?.match(/instagram\
 const answer = (title: string, guidance: string, extra: Partial<DFLHelpAnswer> = {}): DFLHelpAnswer => ({ topic: "human", title, guidance, action: "none", actionLabel: "", ...extra });
 const NOT_VERIFIABLE = "Não consigo conferir daqui se está aberto lá agora.";
 
+const SPOKEN: Record<string, RegExp> = { ifood: /\bifood\b/, "ifood-premium": /\bifood\b/, "food99-normal": /\b99( ?food)?\b(?! reais)/, "food99-premium": /\b99( ?food)?\b(?! reais)/, keeta: /\bkeeta\b/, instagram: /\b(instagram|insta)\b/ };
+/** Nome atual do cadastro (inclusive o de um canal novo) e os jeitos conhecidos de falar. */
+const mentions = (said: string, item: OfficialChannel) => {
+  const name = plain(item.label.split(" · ")[0]);
+  return Boolean(SPOKEN[item.id]?.test(said)) || (name.length > 2 && ` ${said} `.includes(` ${name} `)) || (name.includes(" ") && said.includes(name.replace(/ /g, "")));
+};
+
 /** Contatos, endereço, redes, plataformas e quem é a loja: informação concreta com ação para usar. */
 export function resolveBaoInstitutional(text: string, profile: StoreProfile, channels: readonly OfficialChannel[]): DFLHelpAnswer | null {
   const said = baoSpeech(text);
@@ -31,20 +38,28 @@ export function resolveBaoInstitutional(text: string, profile: StoreProfile, cha
   const usable = (item: OfficialChannel | undefined) => item && channelState(item) === "enabled" && item.url ? item : null;
   const paused = (item: OfficialChannel | undefined) => item && channelState(item) === "unavailable" ? `${item.label} está indisponível por enquanto${item.note ? ` (${item.note})` : ""}.` : "";
 
-  const platforms = [/\bifood\b/.test(said) && ["ifood", "ifood-premium"], /\b99( ?food)?\b(?! reais)/.test(said) && ["food99-normal", "food99-premium"], /\bkeeta\b/.test(said) && ["keeta"]].flatMap((ids) => ids || []);
-  if (platforms.length) {
-    const found = platforms.map(channel).filter((item): item is OfficialChannel => Boolean(item && channelState(item) !== "disabled"));
-    if (!found.length) return answer("Plataformas de entrega", "Esse canal não está ativo na loja agora. O pedido pelo Site continua valendo.");
-    const links = found.flatMap((item) => usable(item) ? [{ label: `Abrir ${item.label}`, href: item.url! }] : []);
-    const notes = found.map(paused).filter(Boolean);
-    return answer("Plataformas de entrega", links.length ? `Estamos lá, sim. ${notes.join(" ")} ${NOT_VERIFIABLE}`.replace(/\s+/g, " ") : notes.join(" ") || "Ainda não tenho o link desse canal.", { links });
-  }
-  if (/\binstagram\b|\binsta\b|\bredes? socia\w+/.test(said)) {
-    const item = usable(channel("instagram"));
-    if (!item) return answer("Instagram", paused(channel("instagram")) || "O Instagram da loja não está publicado agora.");
+  // O nome cadastrado é conferido também no texto original: a troca de fala ("zap") não pode esconder um nome.
+  const asked = channels.filter((item) => (item.kind === "platform" || item.kind === "social") && (mentions(said, item) || mentions(plain(text), item)));
+  if (/\bredes? socia\w+/.test(said)) asked.push(...channels.filter((item) => item.kind === "social" && !asked.includes(item)));
+  const soloInstagram = asked.length === 1 && asked[0].id === "instagram";
+  if (soloInstagram) {
+    const item = usable(asked[0]);
+    if (!item) return answer("Instagram", paused(asked[0]) || "O Instagram da loja não está publicado agora.");
     const handle = handleFrom(item.url);
     return answer("Instagram da loja", handle ? `É o ${handle}.` : "Abra pelo botão abaixo.", { links: [{ label: "Abrir Instagram", href: item.url! }], ...(handle ? { copy: { label: "Copiar usuário", value: handle } } : {}) });
   }
+  if (asked.length) {
+    const live = asked.filter((item) => channelState(item) !== "disabled");
+    const names = (list: readonly OfficialChannel[]) => list.map((item) => item.label.split(" · ")[0]).filter((name, index, all) => all.indexOf(name) === index).join(" e ");
+    const off = asked.filter((item) => channelState(item) === "disabled" && !live.some((other) => names([other]) === names([item])));
+    const gone = off.length ? `Hoje não estamos ${off.length > 1 ? "nessas plataformas" : `no ${names(off)}`}.` : "";
+    if (!live.length) return answer("Canais oficiais", `${gone || "Esse canal não está ativo agora."} O pedido pelo Site continua valendo.`, { quietTitle: true });
+    const cards = [...live].sort((a, b) => Number(b.kind === "platform") - Number(a.kind === "platform")).flatMap((item) => usable(item) ? [{ label: item.label, hint: item.kind === "platform" ? "Consultar a loja na plataforma" : item.purpose.replace(/\.$/, ""), href: item.url!, kind: item.id === "instagram" ? "instagram" : item.kind }] : []);
+    const lead = !cards.length ? "" : live.every((item) => item.kind === "platform") ? `Temos, sim! ${NOT_VERIFIABLE}` : "Temos! Você também pode acompanhar a Da Família pelos nossos canais oficiais.";
+    return answer("Canais oficiais", [lead, ...live.map(paused), gone].filter(Boolean).join(" ") || "Ainda não tenho o link desse canal.", { quietTitle: true, cards });
+  }
+  const elsewhere = said.match(/\b(?:voces (?:estao|tao|vendem)|tem loja) (?:no|na|pelo|pela) (rappi|aiqfome|uber ?eats|delivery much|[a-z0-9]{3,20} ?(?:food|eats|delivery))\b/);
+  if (elsewhere) return answer("Canais oficiais", `Não tenho ${elsewhere[1]} entre os canais oficiais da loja. O pedido pelo Site continua valendo.`, { quietTitle: true });
   if (/\b((telefone|numero|contato|whatsapp) (de voces|da loja|de contato|da lanchonete)|qual (e )?(o )?(numero|telefone|whatsapp)|(tem|passa|manda) (o )?(numero|telefone|whatsapp)|como (falo|entro em contato))\b/.test(said)) {
     const item = usable(channel("whatsapp"));
     if (!item) return answer("WhatsApp da loja", paused(channel("whatsapp")) || "O WhatsApp da loja não está publicado agora.");
@@ -53,7 +68,7 @@ export function resolveBaoInstitutional(text: string, profile: StoreProfile, cha
   }
   if (/\b(onde (voces )?(ficam|fica|e|esta|estao)( a (loja|lanchonete))?$|onde (voces )?(ficam|fica|estao)|endereco (de voces|da loja|da lanchonete)|qual (e )?(o )?endereco|localizacao|como (chego|chegar)|fica (onde|em que)|\bcep da loja)\b/.test(said)) {
     const line = storeAddressLine(profile), cep = profile.cep ? ` CEP ${profile.cep}.` : "";
-    return answer("Onde estamos", `${line}.${cep}${profile.reference ? ` Referência: ${profile.reference}.` : ""} A retirada é no balcão.`, { links: [{ label: "Abrir no mapa", href: storeMapsUrl(profile) }], copy: { label: "Copiar endereço", value: line } });
+    return answer("Nossa localização", `${line}.${cep}${profile.reference ? ` Referência: ${profile.reference}.` : ""} A retirada é no balcão.`, { links: [{ label: "Abrir no mapa", href: storeMapsUrl(profile) }], copy: { label: "Copiar endereço", value: line } });
   }
   if (/\b(quem (sao voces|e a (da familia|loja|lanchonete))|sobre a (loja|empresa|lanchonete)|o que e (a )?da familia|nome da (loja|empresa|lanchonete))\b/.test(said))
     return answer(profile.name, profile.description ? profile.description : `Somos a ${profile.name}, em ${profile.city}/${profile.state}.`);
@@ -72,15 +87,16 @@ export const isBaoPrepay = (text: string) => PREPAY.test(baoSpeech(text));
 export function resolveBaoPrepay(text: string, facts: PaymentFacts | null, order?: { code: string; payment: string } | null): DFLHelpAnswer | null {
   if (!isBaoPrepay(text)) return null;
   const whatsappText = "Olá! Quero pagar antes o meu pedido. Quais opções vocês têm?";
-  if (!facts) return answer("Pagar antes", "Não consegui conferir as formas de pagamento agora. Confirme com a equipe.", { action: "human", actionLabel: "Falar com a equipe", whatsappText });
+  const base = { action: "human" as const, actionLabel: "Combinar pagamento com a equipe", whatsappText, also: "orders" as const, alsoLabel: "Consultar meus pedidos", quietTitle: true };
+  if (!facts) return answer("Pagar antes", "Não consegui conferir as formas de pagamento agora. Confirme com a equipe.", base);
   const link = activeFacts(facts).find((fact) => /\blink\b/.test(plain(fact.name)));
   const pix = !facts.disabledMethods.includes("pix");
   return answer("Pagar antes", [
     order ? `No seu pedido ${order.code}: ${order.payment}` : "",
-    pix ? "Dá pra pagar antes por Pix: escolha Pix ao finalizar." : "Hoje o pedido pelo Site não está recebendo Pix.",
-    link ? factSentence(link) : "Não tenho confirmação de pagamento por link.",
-    "Se o pedido já foi enviado com outra forma, peça a troca à equipe antes de ele sair: eu não altero o pedido.",
-  ].filter(Boolean).join(" "), { action: "human", actionLabel: "Falar com a equipe", whatsappText, also: "orders" });
+    pix || link ? "Consegue, sim! Dá pra combinar a antecipação do pagamento." : "Pelo Site não dá pra pagar antes agora. A equipe diz se há outro jeito.",
+  ].filter(Boolean).join(" "), { ...base,
+    box: { title: "Pagamento antecipado", text: [pix ? "Por Pix: escolha Pix ao finalizar ou peça à equipe para trocar a forma do pedido." : "Hoje o pedido pelo Site não está recebendo Pix.", link ? factSentence(link) : "Não tenho confirmação de pagamento por link."].join(" ") },
+    after: "Se o pedido já foi feito, não precisa fazer outro. Eu não altero o pedido: a equipe confirma." });
 }
 
 /** "Aceita vale e que horas abre?" são duas perguntas: cada uma recebe a sua resposta, num cartão só. */
@@ -92,8 +108,11 @@ export function composeBaoAnswers(text: string, one: (part: string) => DFLHelpAn
   const unique = answers.filter((item, index) => answers.findIndex((other) => other.guidance === item.guidance) === index);
   if (unique.length < 2) return one(text);
   const links = unique.flatMap((item) => item.links ?? []).filter((link, index, all) => all.findIndex((other) => other.href === link.href) === index);
+  // Dúvidas já respondidas não ganham atendimento humano de brinde; só quando algum assunto depende da equipe.
   const lead = unique.find((item) => item.action !== "none") ?? unique[0];
-  return { ...lead, title: "Sobre o que você perguntou", guidance: unique.map((item) => `${item.title}: ${item.guidance}`).join("\n"), links, copy: unique.find((item) => item.copy)?.copy, caution: unique.find((item) => item.caution)?.caution };
+  return { ...lead, title: "Sobre o que você perguntou", quietTitle: true, guidance: unique.map((item) => `${item.title}: ${item.guidance}`).join("\n"),
+    sections: unique.map((item) => ({ title: item.title, text: item.guidance })), cards: unique.flatMap((item) => item.cards ?? []), box: unique.find((item) => item.box)?.box, after: unique.find((item) => item.after)?.after,
+    links, copy: unique.find((item) => item.copy)?.copy, caution: unique.find((item) => item.caution)?.caution };
 }
 
 /** A equipe recebe o que o cliente já contou; ele vê e edita antes de enviar. */

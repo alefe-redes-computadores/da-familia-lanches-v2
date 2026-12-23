@@ -2,12 +2,12 @@
 import { ChangeHistory } from "./ChangeHistory";
 import { recordChange } from "@/lib/changeHistoryClient";
 import { useEffect, useState } from "react";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { Bike, Camera, ChevronRight, Copy, Globe, MessageCircle, Save, ShoppingBag, Sparkles, Ticket } from "lucide-react";
+import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { Bike, Camera, ChevronRight, Copy, Globe, MessageCircle, Plus, Save, ShoppingBag, Sparkles, Ticket, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import { ModalBase } from "@/components/ui/ModalBase";
-import { channelState, channelTakesUrl, normalizeOfficialChannels, safeChannelUrl, defaultChannels, type ChannelId, type OfficialChannel } from "@/lib/officialChannels";
+import { channelState, channelTakesUrl, customChannelId, isCustomChannel, normalizeOfficialChannels, safeChannelUrl, defaultChannels, type ChannelId, type OfficialChannel } from "@/lib/officialChannels";
 import { sharePath } from "@/lib/channelRoutes";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import { DEFAULT_WELCOME, normalizeWelcome, type WelcomeCampaign } from "@/lib/welcomeCampaign";
@@ -16,7 +16,7 @@ import { ChannelPerformanceAdmin, ChannelRepliesAdmin } from "./ChannelRepliesAd
 import { WelcomeCampaignEditor } from "./WelcomeCampaignEditor";
 import styles from "./OfficialChannelsAdmin.module.css";
 
-const ICONS: Record<ChannelId, typeof Globe> = { site: Globe, whatsapp: MessageCircle, instagram: Camera, ifood: ShoppingBag, "ifood-premium": ShoppingBag, "food99-normal": Bike, "food99-premium": Bike, keeta: Bike, bao: Sparkles };
+const ICONS: Partial<Record<ChannelId, typeof Globe>> = { site: Globe, whatsapp: MessageCircle, instagram: Camera, ifood: ShoppingBag, "ifood-premium": ShoppingBag, "food99-normal": Bike, "food99-premium": Bike, keeta: Bike, bao: Sparkles };
 
 type Situation = "active" | "paused" | "hidden";
 const situation = (c: OfficialChannel): Situation => !c.enabled ? "hidden" : c.temporarilyUnavailable ? "paused" : "active";
@@ -27,6 +27,8 @@ export function OfficialChannelsAdmin() {
   const [channels, setChannels] = useState<OfficialChannel[]>(defaultChannels);
   const [welcome, setWelcome] = useState<WelcomeCampaign>(DEFAULT_WELCOME);
   const [draft, setDraft] = useState<OfficialChannel | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,11 +55,22 @@ export function OfficialChannelsAdmin() {
   const saveChannel = async () => {
     if (!draft) return;
     if (draft.url && !safeChannelUrl(draft.url)) { setMessage("O link precisa começar com https://"); haptic("error"); return; }
-    const entry = { enabled: draft.enabled, temporarilyUnavailable: draft.temporarilyUnavailable, note: draft.note.trim().slice(0, 140), ...(draft.url ? { url: draft.url.trim() } : {}) };
-    if (await persist({ channels: { [draft.id]: entry } }, `${draft.label} atualizado.`)) {
-      setChannels((list) => list.map((c) => c.id === draft.id ? { ...draft, url: draft.url ? safeChannelUrl(draft.url) : null } : c));
+    const label = draft.label.trim().slice(0, 30);
+    const id = adding ? customChannelId(label) : draft.id;
+    if (!label) { setMessage("Diga o nome do canal."); return; }
+    if (adding && (!isCustomChannel(id) || channels.some((c) => c.id === id || c.label.toLowerCase() === label.toLowerCase()))) { setMessage("Já existe um canal com esse nome."); return; }
+    const entry = { enabled: draft.enabled, temporarilyUnavailable: draft.temporarilyUnavailable, note: draft.note.trim().slice(0, 140), ...(draft.url ? { url: draft.url.trim() } : {}),
+      ...(channelTakesUrl(draft.kind) ? { label } : {}), ...(isCustomChannel(id) ? { kind: draft.kind, purpose: draft.purpose.trim().slice(0, 90) } : {}) };
+    if (await persist({ channels: { [id]: entry } }, `${label} ${adding ? "criado" : "atualizado"}.`)) {
+      const saved = { ...draft, id, label, url: draft.url ? safeChannelUrl(draft.url) : null };
+      setChannels((list) => adding ? [...list, saved] : list.map((c) => c.id === id ? saved : c));
       setDraft(null);
     }
+  };
+  // Só o que o gestor criou pode ser apagado; os canais da loja são ocultados. Pedidos antigos não mudam.
+  const removeChannel = async () => {
+    if (!draft || !isCustomChannel(draft.id)) return;
+    if (await persist({ channels: { [draft.id]: deleteField() } }, `${draft.label} removido.`)) { setChannels((list) => list.filter((c) => c.id !== draft.id)); setDraft(null); }
   };
   const saveWelcome = async (next: WelcomeCampaign) => {
     if (await persist({ welcome: next }, "Boas-vindas atualizadas.")) { setWelcome(next); setCampaignOpen(false); }
@@ -65,14 +78,15 @@ export function OfficialChannelsAdmin() {
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); setMessage("Link copiado."); } catch { setMessage("Não consegui copiar. Selecione o texto e copie."); }
   };
-  const open = (c: OfficialChannel) => { setMessage(""); setDraft({ ...c }); };
+  const open = (c: OfficialChannel) => { setMessage(""); setAdding(false); setRemoving(false); setDraft({ ...c }); };
+  const create = () => { setMessage(""); setAdding(true); setRemoving(false); setDraft({ id: "x-novo", label: "", kind: "platform", purpose: "", url: "", enabled: true, temporarilyUnavailable: false, note: "", customUrl: true }); };
   const available = channels.filter((c) => stateText(c) === "Ativo").length;
   const paused = channels.filter((c) => stateText(c) === "Pausado").length;
   const group = (title: string, items: OfficialChannel[]) => (
     <div className={styles.group}>
       <h3>{title}</h3>
       {items.map((c) => {
-        const Icon = ICONS[c.id], path = sharePath(c.id);
+        const Icon = ICONS[c.id] ?? (c.kind === "social" ? Camera : ShoppingBag), path = sharePath(c.id);
         return <button type="button" key={c.id} className={styles.item} data-channel={c.id} disabled={!loaded} onClick={() => open(c)}>
           <span className={styles.icon} data-channel={c.id} aria-hidden="true"><Icon size={20} /></span>
           <span className={styles.copyText}><b>{c.label}</b><small>{path ? `${path} · ` : ""}{c.purpose}</small></span>
@@ -92,6 +106,7 @@ export function OfficialChannelsAdmin() {
       </header>
       {group("Canais próprios", channels.filter((c) => c.kind !== "platform"))}
       {group("Aplicativos de entrega", channels.filter((c) => c.kind === "platform"))}
+      <button type="button" className={styles.add} disabled={!loaded} onClick={create}><Plus size={16} aria-hidden="true" />Adicionar canal</button>
       <button type="button" className={styles.item} disabled={!loaded} onClick={() => setCampaignOpen(true)}>
         <span className={styles.icon} data-channel="welcome" aria-hidden="true"><Ticket size={20} /></span>
         <span className={styles.copyText}><b>Boas-vindas com cupom</b><small>{welcome.enabled ? welcome.title : "Divulgação desligada"}</small></span>
@@ -102,10 +117,14 @@ export function OfficialChannelsAdmin() {
       <ChannelPerformanceAdmin channels={channels} />
       <ChannelRepliesAdmin channels={channels} />
 
-      {draft && <ModalBase title={draft.label} tone="dark" onClose={() => setDraft(null)}>
+      {draft && <ModalBase title={adding ? "Novo canal" : draft.label} tone="dark" onClose={() => setDraft(null)}>
         <div className={styles.sheet}>
-          <p>{draft.purpose}</p>
-          {link && <div className={styles.share}><span><small>Link para divulgar</small><b>{SITE_ORIGIN.replace("https://", "")}{link}</b></span><button type="button" className={styles.copy} aria-label="Copiar link" onClick={() => void copy(SITE_ORIGIN + link)}><Copy size={16} aria-hidden="true" />Copiar</button></div>}
+          {!adding && <p>{draft.purpose}</p>}
+          {channelTakesUrl(draft.kind) && <label className={styles.field}><span>Nome</span><input maxLength={30} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></label>}
+          {adding && <fieldset className={styles.choices}><legend>Tipo</legend>
+            {([["platform", "Aplicativo de entrega"], ["social", "Rede social"]] as const).map(([value, title]) => <label key={value} className={styles.check}><input type="radio" name="kind" checked={draft.kind === value} onChange={() => setDraft({ ...draft, kind: value })} />{title}</label>)}
+          </fieldset>}
+          {link && !adding && <div className={styles.share}><span><small>Link para divulgar</small><b>{SITE_ORIGIN.replace("https://", "")}{link}</b></span><button type="button" className={styles.copy} aria-label="Copiar link" onClick={() => void copy(SITE_ORIGIN + link)}><Copy size={16} aria-hidden="true" />Copiar</button></div>}
           {channelTakesUrl(draft.kind) && <label className={styles.field}><span>Endereço de destino</span><input inputMode="url" placeholder="Cole o endereço com https://" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} /></label>}
           {missingLink(draft) && <p>Sem endereço, o canal não aparece para o cliente.</p>}
           <fieldset className={styles.choices}><legend>Disponibilidade</legend>
@@ -116,6 +135,7 @@ export function OfficialChannelsAdmin() {
           {situation(draft) === "paused" && <label className={styles.field}><span>Aviso para o cliente (opcional)</span><input maxLength={140} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></label>}
           {message && <div className={styles.feedback} role="status">{message}</div>}
           <button type="button" className={styles.save} disabled={saving} onClick={() => void saveChannel()}><Save size={16} aria-hidden="true" />{saving ? "Salvando…" : "Salvar alterações"}</button>
+          {!adding && isCustomChannel(draft.id) && <button type="button" className={styles.add} disabled={saving} onClick={() => removing ? void removeChannel() : setRemoving(true)}><Trash2 size={16} aria-hidden="true" />{removing ? "Tocar de novo para remover" : "Remover canal"}</button>}
         </div>
       </ModalBase>}
       {campaignOpen && <WelcomeCampaignEditor initial={welcome} saving={saving} onClose={() => setCampaignOpen(false)} onSave={(next) => void saveWelcome(next)} />}

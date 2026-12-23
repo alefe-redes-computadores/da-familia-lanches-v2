@@ -4,25 +4,36 @@ import { loadFirestore } from "@/lib/firestoreClient";
 import { setLiveContact } from "@/lib/businessContact";
 import { defaultChannels, normalizeOfficialChannels, type OfficialChannel } from "@/lib/officialChannels";
 
-let cache: { at: number; value: OfficialChannel[] } | null = null;
-const TTL = 5 * 60_000;
+let cache: OfficialChannel[] | null = null;
+let stop: (() => void) | null = null;
+const listeners = new Set<(value: OfficialChannel[]) => void>();
+
+const publish = (value: OfficialChannel[]) => {
+  cache = value;
+  const url = (id: string) => value.find((c) => c.id === id && c.enabled)?.url ?? "";
+  setLiveContact({ whatsappUrl: url("whatsapp"), instagramUrl: url("instagram") });
+  listeners.forEach((listener) => listener(value));
+};
+
+/** Uma única escuta para o app inteiro: mudança no Admin vale na conversa aberta, sem recarregar. */
+function subscribe() {
+  if (stop) return;
+  stop = () => {};
+  void loadFirestore().then(({ fs: { doc, onSnapshot }, db }) => {
+    stop = onSnapshot(doc(db, "settings", "officialChannels"), (snap) => publish(snap.exists() ? normalizeOfficialChannels(snap.data()) : defaultChannels()), () => { stop = null; });
+  }).catch(() => { stop = null; /* sem Firestore: mantém os padrões já publicados */ });
+}
 
 /** Nunca bloqueia a tela: começa nos padrões publicados e troca quando a configuração do Admin chega. */
 export function useOfficialChannels(): OfficialChannel[] {
-  const [channels, setChannels] = useState<OfficialChannel[]>(() => (cache && Date.now() - cache.at < TTL ? cache.value : defaultChannels()));
+  const [channels, setChannels] = useState<OfficialChannel[]>(() => cache ?? defaultChannels());
   useEffect(() => {
-    if (cache && Date.now() - cache.at < TTL) return;
-    let active = true;
-    void loadFirestore().then(async ({ fs: { doc, getDoc }, db }) => {
-      const snap = await getDoc(doc(db, "settings", "officialChannels"));
-      const value = snap.exists() ? normalizeOfficialChannels(snap.data()) : defaultChannels();
-      cache = { at: Date.now(), value };
-      const url = (id: string) => value.find((c) => c.id === id && c.enabled)?.url ?? "";
-      setLiveContact({ whatsappUrl: url("whatsapp"), instagramUrl: url("instagram") });
-      if (active) setChannels(value);
-    }).catch(() => { /* sem Firestore disponível: mantém os padrões já publicados */ });
-    return () => { active = false; };
+    listeners.add(setChannels);
+    if (cache) setChannels(cache);
+    subscribe();
+    return () => { listeners.delete(setChannels); };
   }, []);
   return channels;
 }
-export const invalidateOfficialChannelsCache = () => { cache = null; };
+/** A escuta já traz a versão nova; mantido para quem salva no Admin. */
+export const invalidateOfficialChannelsCache = () => {};

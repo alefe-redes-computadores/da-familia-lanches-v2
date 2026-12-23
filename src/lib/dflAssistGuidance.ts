@@ -8,6 +8,15 @@ export type DFLHelpAnswer = {
   links?: { label: string; href: string }[];
   copy?: { label: string; value: string };
   also?: "orders" | "cart";
+  alsoLabel?: string;
+  /** Canais oficiais como cartões tocáveis. */
+  cards?: { label: string; hint: string; href: string; kind: string }[];
+  /** Pergunta composta: um assunto por bloco. */
+  sections?: { title: string; text: string }[];
+  box?: { title: string; text: string };
+  after?: string;
+  /** A própria frase abre a resposta, sem título visível. */
+  quietTitle?: boolean;
   topic: DFLHelpTopic;
   title: string;
   guidance: string;

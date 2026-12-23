@@ -12,7 +12,7 @@ const channels = channelsLib.normalizeOfficialChannels({ channels: { whatsapp: {
 const facts = payments.normalizePaymentFacts({ facts: [{ category: "voucher", name: "Alelo", status: "refused" }], disabledMethods: [] });
 const one = (text) => x.resolveBaoPrepay(text, facts) ?? x.resolveBaoInstitutional(text, profile, channels) ?? service.resolveBaoService(x.baoSpeech(text), { address: profileLib.storeAddressLine(profile) }, facts);
 const ask = (text) => x.composeBaoAnswers(text, one);
-const says = (text, ...patterns) => { const found = ask(text); assert.ok(found, "sem resposta: " + text); const all = [found.title, found.guidance, found.caution, found.copy?.value, ...(found.links ?? []).map((l) => l.label + " " + l.href)].join(" "); for (const p of patterns) assert.match(all, p, text); return found; };
+const says = (text, ...patterns) => { const found = ask(text); assert.ok(found, "sem resposta: " + text); const all = [found.title, found.guidance, found.caution, found.copy?.value, found.box?.text, found.after, ...(found.links ?? []).map((l) => l.label + " " + l.href), ...(found.cards ?? []).map((c) => c.label + " " + c.hint + " " + c.href)].join(" "); for (const p of patterns) assert.match(all, p, text); return found; };
 
 // Institucional: dado concreto + ação.
 says("qual o zap de vcs?", /\(34\) 91111-2222/, /Abrir WhatsApp/);
@@ -20,23 +20,37 @@ says("passa o numero", /91111-2222/);
 says("qual o instragam de vocês", /@loja_teste/, /instagram\.com/);
 says("onde vcs ficam?", /Rua Um, 10/, /ao lado da praça/, /Abrir no mapa/);
 says("qual o endereço da loja", /Copiar|Rua Um/);
-says("vocês estão no ifood?", /Abrir iFood/, /Não consigo conferir/);
+says("vocês estão no ifood?", /iFood Consultar a loja na plataforma/, /Não consigo conferir/);
 says("tem keeta?", /indisponível por enquanto \(voltamos amanhã\)/);
 says("quem são vocês", /Lanche de família/);
 assert.equal(x.resolveBaoInstitutional("meu pedido não chegou e ninguém responde no whatsapp", profile, channels), null, "problema não vira contato");
 assert.equal(x.resolveBaoInstitutional("x salada de 99 reais", profile, channels), null);
 
 // Pagamento antecipado: só o que existe.
-const prepay = says("Escolhi cartão na entrega, mas não vou estar em casa. Posso pagar antes?", /Pix/, /Não tenho confirmação de pagamento por link/, /não altero o pedido/);
+const prepay = says("Escolhi cartão na entrega, mas não vou estar em casa. Posso pagar antes?", /Pix/, /Não tenho confirmação de pagamento por link/, /não altero o pedido/i);
 assert.equal(prepay.also, "orders");
-assert.doesNotMatch(x.resolveBaoPrepay("posso pagar antes?", { facts: [], deliveryTime: "", disabledMethods: ["pix"] }).guidance, /escolha Pix/);
-assert.match(x.resolveBaoPrepay("tem link de pagamento?", payments.normalizePaymentFacts({ facts: [{ category: "modality", name: "Link de pagamento", status: "accepted" }] })).guidance, /Aceitamos Link de pagamento/);
+assert.doesNotMatch(x.resolveBaoPrepay("posso pagar antes?", { facts: [], deliveryTime: "", disabledMethods: ["pix"] }).box.text, /escolha Pix/);
+assert.match(x.resolveBaoPrepay("tem link de pagamento?", payments.normalizePaymentFacts({ facts: [{ category: "modality", name: "Link de pagamento", status: "accepted" }] })).box.text, /Aceitamos Link de pagamento/);
 
 assert.match(x.resolveBaoPrepay("posso pagar antes?", facts, { code: "AB12CD", payment: "Forma escolhida: Cartão." }).guidance, /pedido AB12CD: Forma escolhida: Cartão/);
 says("aceita alelo?", /Não aceitamos Alelo/, /pagar com Pix, dinheiro ou cartão/);
 const menu = [{ name: "X-Bacon", category: "l", price: 20, disponivel: false }, { name: "X-Salada", category: "l", price: 19, disponivel: true }, { name: "Coca", category: "b", price: 8 }];
 assert.match(x.resolveBaoPaused("tem x-bacon hoje?", menu).guidance, /X-Salada \(R\$\s?19,00\)/);
 assert.equal(x.resolveBaoPaused("tem x-salada?", menu), null);
+
+// Canal novo criado no Admin: existe, muda de nome, pausa, desativa e some, sem publicar nada.
+const make = (entry) => channelsLib.normalizeOfficialChannels({ channels: entry ? { "x-zapfood": entry } : {} });
+const zap = { label: "ZapFood", kind: "platform", url: "https://zapfood.example/loja" };
+const about = (entry, q = "vocês estão no zapfood?") => x.resolveBaoInstitutional(q, profile, make(entry));
+assert.equal(about(zap).cards[0].href, "https://zapfood.example/loja");
+assert.equal(about({ ...zap, label: "Zap Food Mais" }, "tem zap food mais?").cards[0].label, "Zap Food Mais");
+assert.match(about({ ...zap, temporarilyUnavailable: true }).guidance, /indisponível por enquanto/);
+assert.match(about({ ...zap, enabled: false }).guidance, /não estamos no ZapFood/);
+assert.match(about(null).guidance, /Não tenho zapfood entre os canais/);
+assert.equal(make({ ...zap, url: "javascript:alert(1)" }).find((c) => c.id === "x-zapfood").url, null);
+const both2 = x.resolveBaoInstitutional("vocês têm iFood e Instagram?", profile, channels);
+assert.deepEqual([...new Set(both2.cards.map((c) => c.label))].sort(), ["Instagram", "iFood"]);
+assert.equal(ask("vocês aceitam alelo e onde fica a loja?").action, "none", "dúvidas resolvidas não chamam a equipe");
 
 // Fala regional, abreviada, composta e longa.
 says("vcs aceita alelo?", /Não aceitamos Alelo/);

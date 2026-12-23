@@ -98,8 +98,10 @@ function fromFacts(text: string, kind: BaoServiceKind | null, facts: PaymentFact
     lines.unshift("Sobre essa que você falou, não tenho informação.");
   if (!named.length && !categories.some((category) => categorySentence(facts, category))) return null;
   // Recusado não encerra a conversa: diz o que de fato resolve.
-  if (named.length && named.every((fact) => fact.status === "refused") && kind !== "payment") lines.push(paymentLine(facts));
-  return { ...(kind === "payment" ? { topic: "payment", action: "cart", actionLabel: "Ver sacola" } as const : { topic: "human", action: "human", actionLabel: "Falar com a equipe", whatsappText: "Olá! Quero confirmar uma forma de pagamento." } as const),
+  const resolved = named.length > 0 && named.every((fact) => fact.status === "refused") && kind !== "payment";
+  if (resolved) lines.push(paymentLine(facts));
+  // Recusa já respondida com a alternativa: não precisa chamar a equipe.
+  return { ...(resolved ? { topic: "payment", action: "none", actionLabel: "" } as const : kind === "payment" ? { topic: "payment", action: "cart", actionLabel: "Ver sacola" } as const : { topic: "human", action: "human", actionLabel: "Falar com a equipe", whatsappText: "Olá! Quero confirmar uma forma de pagamento." } as const),
     title: kind === "voucher" ? "Vale-refeição" : kind === "card_brand" && !both ? "Bandeiras de cartão" : "Formas de pagamento", guidance: `${kind === "payment" ? `${paymentLine(facts)} ` : ""}${lines.join(" ")}` };
 }
 

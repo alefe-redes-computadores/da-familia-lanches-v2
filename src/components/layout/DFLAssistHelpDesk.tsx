@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ClipboardList, Copy, ExternalLink, MessageCircle, ShoppingCart } from "lucide-react";
+import { BookOpen, Camera, ClipboardList, Copy, CreditCard, ExternalLink, MapPin, MessageCircle, ShoppingBag, ShoppingCart } from "lucide-react";
 import { channelLinks, handoffText } from "@/lib/baoExperience";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getDFLHelpAnswer, type DFLHelpAnswer } from "@/lib/dflAssistGuidance";
@@ -67,21 +67,27 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
         {channelLines.map(line => <p key={line}>{line}</p>)}
         <div className={styles.links}>{channelLinks(channels).map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
       </> : answer && <>
-        <strong>{answer.title}</strong>
-        <p className={styles.guidance}>{answer.guidance}</p>
+        {!answer.quietTitle && <strong>{answer.title}</strong>}
+        {answer.sections?.length ? answer.sections.map(part => <div className={styles.section} key={part.title}><strong>{part.title}</strong><p>{part.text}</p></div>) : <p className={styles.guidance}>{answer.guidance}</p>}
+        {answer.cards?.map(card => <a className={styles.card} data-kind={card.kind} key={card.href} href={card.href} target="_blank" rel="noopener noreferrer">
+          {card.kind === "instagram" || card.kind === "social" ? <Camera size={20} aria-hidden="true" /> : <ShoppingBag size={20} aria-hidden="true" />}
+          <span><b>{card.label}</b><small>{card.hint}</small></span><ExternalLink size={16} aria-hidden="true" />
+        </a>)}
         {(answer.links?.length || answer.copy) ? <div className={styles.links}>
-          {answer.links?.map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}
+          {answer.links?.map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{/mapa/i.test(link.label) ? <MapPin size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}{link.label}</a>)}
           {answer.copy && <button type="button" onClick={() => copy(answer.copy!.value)}><Copy size={16} aria-hidden="true" />{copied ? "Copiado" : answer.copy.label}</button>}
         </div> : null}
+        {answer.box && <div className={styles.box}><span><CreditCard size={18} aria-hidden="true" />{answer.box.title}</span><p>{answer.box.text}</p></div>}
+        {answer.after && <p>{answer.after}</p>}
         {coupon && <p>{coupon}</p>}
         {answer.caution && <small className={styles.caution}>{answer.caution}</small>}
         {answer.action === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />{answer.actionLabel}</button>}
         {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingCart size={16} aria-hidden="true" />{answer.actionLabel}</button>}
         {answer.action === "tour" && <div className={styles.row}><button type="button" onClick={onTour}><BookOpen size={16} aria-hidden="true" />{answer.actionLabel}</button><button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Conferir Meus Pedidos</button></div>}
         {answer.action === "human" && whatsappState === "unavailable" && <small>{whatsapp?.note || "O WhatsApp está indisponível por enquanto."}</small>}
-        {answer.action === "human" && whatsappState === "enabled" && <a href={message(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} />{answer.actionLabel}</a>}
-        {answer.action === "orders" && answer.whatsappText && whatsappState === "enabled" && <a href={message(answer.whatsappText)} rel="noopener noreferrer" target="_blank" data-brand="whatsapp" data-brand-chip="true"><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</a>}
-        {answer.also === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Abrir Meus Pedidos</button>}
+        {answer.action === "human" && whatsappState === "enabled" && <a href={message(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank" className={styles.primary}><MessageCircle size={16} />{answer.actionLabel}</a>}
+        {answer.action === "orders" && answer.whatsappText && whatsappState === "enabled" && <a href={message(answer.whatsappText)} rel="noopener noreferrer" target="_blank" className={styles.primary}><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</a>}
+        {answer.also === "orders" && <button type="button" className={styles.quiet} onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />{answer.alsoLabel ?? "Abrir Meus Pedidos"}</button>}
         {(answer.action === "human" || (answer.action === "orders" && answer.whatsappText)) && whatsappState === "enabled" && <small>A conversa abre com a mensagem pronta; a equipe só recebe quando você enviar.</small>}
         {answer.action === "catalog" && <small>Me diga pessoas, orçamento ou ingrediente que eu separo opções do cardápio.</small>}
       </>}

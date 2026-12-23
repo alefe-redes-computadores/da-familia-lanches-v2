@@ -49,3 +49,5 @@
 .choices{display:grid;gap:2px;margin:0;padding:0;border:0}
 .choices legend{margin-bottom:4px;font-size:12px;font-weight:var(--fw-title);color:#b5bbc3}
 .check input[type="radio"]{accent-color:#ffca28}
+.card .add{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:transparent;color:#f5c542;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.sheet .add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;background:transparent;color:#f5a3a3;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}

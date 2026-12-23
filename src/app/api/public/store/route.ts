@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/integration/server/admin";
-import { normalizeOfficialChannels, visibleChannels } from "@/lib/officialChannels";
+import { channelState, normalizeOfficialChannels, visibleChannels } from "@/lib/officialChannels";
 import { PAYMENT_FACTS_DOC, activeFacts, enabledMethods, normalizePaymentFacts } from "@/lib/paymentFacts";
 import { normalizeStoreSettings } from "@/lib/storeSchedule";
 import { STORE_PROFILE_DOC, normalizeStoreProfile } from "@/lib/storeProfile";
@@ -23,6 +23,8 @@ export async function GET() {
       hours: settings ? { mode: settings.mode === "test_open" ? "force_closed" : settings.mode, timezone: settings.timezone, schedule: settings.schedule, exceptions: settings.exceptions } : null,
       profile: profile.exists ? normalizeStoreProfile(profile.data()) : null,
       channels: visibleChannels(normalizeOfficialChannels(channels.data())),
+      // Inclui os desativados (sem link): quem consome distingue "desativado" de "não informado".
+      channelStates: normalizeOfficialChannels(channels.data()).map(({ id, label, kind }, index, all) => ({ id, label, kind, state: channelState(all[index]) })),
       payments: { methods: enabledMethods(facts), facts: activeFacts(facts).map(({ category, name, status, note }) => ({ category, name, status, note })), deliveryTime: facts.deliveryTime || null },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

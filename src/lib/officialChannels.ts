@@ -11,7 +11,8 @@ import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import { IS_HML } from "@/lib/buildInfo";
 
 export type ChannelKind = "own" | "support" | "social" | "platform" | "assistant";
-export type ChannelId = "site" | "whatsapp" | "instagram" | "ifood" | "ifood-premium" | "food99-normal" | "food99-premium" | "keeta" | "bao";
+/** `x-…`: canal que o gestor criou no Admin (plataforma ou rede nova), sem depender de publicação. */
+export type ChannelId = "site" | "whatsapp" | "instagram" | "ifood" | "ifood-premium" | "food99-normal" | "food99-premium" | "keeta" | "bao" | `x-${string}`;
 export type ChannelState = "enabled" | "unavailable" | "disabled";
 
 export type OfficialChannel = {
@@ -70,20 +71,38 @@ export function defaultChannels(): OfficialChannel[] {
 export function normalizeOfficialChannels(raw: unknown): OfficialChannel[] {
   const saved = raw && typeof raw === "object" && (raw as { channels?: unknown }).channels && typeof (raw as { channels?: unknown }).channels === "object"
     ? (raw as { channels: Record<string, unknown> }).channels : {};
-  return defaultChannels().map((channel) => {
+  const custom = Object.entries(saved).flatMap(([id, value]) => customChannel(id, value)).slice(0, 20);
+  return [...defaultChannels().map((channel) => {
     const entry = saved[channel.id];
     if (!entry || typeof entry !== "object") return channel;
     const e = entry as Record<string, unknown>;
     const custom = channelTakesUrl(channel.kind) && !IS_HML ? safeChannelUrl(e.url) : null;
+    const label = channelTakesUrl(channel.kind) && typeof e.label === "string" ? e.label.trim().slice(0, 30) : "";
     return {
       ...channel,
+      ...(label ? { label } : {}),
       enabled: e.enabled !== false,
       temporarilyUnavailable: e.temporarilyUnavailable === true,
       note: typeof e.note === "string" ? e.note.trim().slice(0, 140) : "",
       url: custom ?? channel.url,
       customUrl: Boolean(custom && custom !== channel.url),
     };
-  });
+  }), ...custom];
+}
+
+export const isCustomChannel = (id: string): id is `x-${string}` => /^x-[a-z0-9-]{1,30}$/.test(id);
+export const customChannelId = (label: string) => `x-${label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28)}` as `x-${string}`;
+
+function customChannel(id: string, value: unknown): OfficialChannel[] {
+  if (!isCustomChannel(id) || !value || typeof value !== "object") return [];
+  const e = value as Record<string, unknown>;
+  const label = typeof e.label === "string" ? e.label.trim().slice(0, 30) : "";
+  if (!label) return [];
+  const kind = e.kind === "social" ? "social" : "platform";
+  const url = safeChannelUrl(e.url);
+  return [{ id, label, kind, purpose: typeof e.purpose === "string" && e.purpose.trim() ? e.purpose.trim().slice(0, 90) : kind === "social" ? "Novidades e promoções." : "Pedidos externos com entrega.",
+    url: url && IS_HML ? fictitious(id) : url, enabled: e.enabled !== false, temporarilyUnavailable: e.temporarilyUnavailable === true,
+    note: typeof e.note === "string" ? e.note.trim().slice(0, 140) : "", customUrl: true }];
 }
 
 export function channelState(channel: OfficialChannel): ChannelState {
