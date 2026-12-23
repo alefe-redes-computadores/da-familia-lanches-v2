@@ -14,6 +14,8 @@ import { integrationSignature } from "./signature";
 import { ensureCommercialMessagingIntent } from "./messagingProjection";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
 import { projectOrderEvent } from "@/lib/analytics/server/projector";
+import { isRedeliveryRefusal } from "../../redelivery";
+import { recordRedeliveryRefusal } from "./redeliveryRefusal";
 
 export interface RelayDrainResult {
   claimed: number;
@@ -203,6 +205,9 @@ async function processClaimed(
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha desconhecida no relay.";
       await markOutboxFailed(item, config.workerId, message, config.maxAttempts);
+      if (String(item.record.event_type).startsWith("order.redelivery_") && isRedeliveryRefusal(message)) {
+        await recordRedeliveryRefusal(String(item.record.entity_id), (item.record.payload || {}) as Record<string, unknown>).catch(() => null);
+      }
       result.failed++;
       if (item.record.attempts >= config.maxAttempts) result.deadLetterCandidates++;
       result.results.push({ eventId, ok: false, error: message });

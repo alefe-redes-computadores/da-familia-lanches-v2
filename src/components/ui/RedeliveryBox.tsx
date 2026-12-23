@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { redeliveryCopy, type RedeliveryView } from "@/lib/redelivery";
+import { businessWhatsAppUrl } from "@/lib/businessContact";
 import styles from "./RedeliveryBox.module.css";
 
 /** Nova tentativa dentro do acompanhamento: pedir, esperar a loja e, se houver taxa, aceitar antes de sair. */
@@ -46,6 +47,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, onChange }: { orderI
   return <section className={styles.box} aria-live="polite">
     <strong>{copy.title}</strong>
     <p>{copy.text}</p>
+    {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {current.state === "fee_pending" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => setOpen(true)}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}

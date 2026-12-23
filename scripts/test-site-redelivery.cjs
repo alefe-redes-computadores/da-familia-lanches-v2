@@ -39,7 +39,18 @@ assert.equal(decide({ ...failed, redelivery: priced }, { decision: "declined" },
 // Nova falha (outra tentativa): o que foi combinado antes não vale mais.
 assert.equal(r.redeliveryView({ ...order, deliveryFailedAttemptId: "att-2" }).state, "offer");
 
+// Recusa definitiva do Entregas tira o "Solicitação recebida"; erro passageiro não.
+assert.equal(r.isRedeliveryRefusal("Destino DFL Entregas respondeu HTTP 409: REDELIVERY_ATTEMPT_CONFLICT"), true);
+assert.equal(r.isRedeliveryRefusal("Destino DFL Entregas respondeu HTTP 400: REDELIVERY_REQUEST_DISABLED"), true);
+for (const passing of ["Destino DFL Entregas respondeu HTTP 503.", "Destino DFL Entregas respondeu HTTP 400: PAYLOAD_INVALID", "fetch failed"]) assert.equal(r.isRedeliveryRefusal(passing), false, passing);
+const pending = { ...failed, redelivery: asked };
+assert.equal(r.refuseRedelivery(pending, { attemptId: "att-1", version: 7 }), null, "recusa de envio antigo não derruba o novo");
+const refused = r.refuseRedelivery(pending, { attemptId: "att-1", version: 1 });
+assert.equal(r.redeliveryView({ ...failed, redelivery: refused }).state, "refused");
+assert.match(r.redeliveryCopy({ state: "refused", version: 1, feeCents: null }).text, /Fale com a loja.*Nada foi cobrado/);
+
 const read = (p) => fs.readFileSync(p, "utf8");
+assert.match(read("src/lib/integration/server/relay.ts"), /isRedeliveryRefusal\(message\)[\s\S]{0,200}recordRedeliveryRefusal/);
 assert.match(read("src/app/api/integration/events/route.ts"), /delivery\.redelivery_decided[\s\S]{0,120}consumeRedeliveryDecision/);
 assert.match(read("src/app/api/customer/redelivery/route.ts"), /owns\(request[\s\S]{0,200}customerRedelivery/);
 assert.match(read("src/app/acompanhar/api/session/route.ts"), /TRACKING_REVOKED/);

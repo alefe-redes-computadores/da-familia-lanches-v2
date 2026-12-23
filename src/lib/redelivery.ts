@@ -3,12 +3,12 @@
 export const REDELIVERY_CONTRACT = "redelivery_request_v1";
 
 export type Redelivery = {
-  attemptId: string; version: number; status: "requested" | "confirmed" | "declined";
+  attemptId: string; version: number; status: "requested" | "confirmed" | "declined" | "refused";
   feeCents: number | null; feeState: "none" | "proposed" | "accepted";
   requestedAt: string; decidedAt?: string | null; acceptedAt?: string | null;
   note?: string; reference?: string; location?: { lat: number; lng: number };
 };
-export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "declined";
+export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "declined" | "refused";
 export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null };
 
 type Order = Record<string, unknown>;
@@ -26,7 +26,7 @@ export function redeliveryView(order: Order): RedeliveryView | null {
   if (/cancel|finaliz/i.test(text(order.status, 40))) return null;
   const current = currentRedelivery(order);
   if (!current) return { state: "offer", version: 0, feeCents: null };
-  const state: RedeliveryState = current.status === "requested" ? "waiting" : current.status === "declined" ? "declined"
+  const state: RedeliveryState = current.status === "requested" ? "waiting" : current.status === "declined" ? "declined" : current.status === "refused" ? "refused"
     : current.feeState === "proposed" ? "fee_pending" : current.feeState === "accepted" ? "fee_accepted" : "confirmed";
   return { state, version: current.version, feeCents: current.feeCents };
 }
@@ -69,6 +69,16 @@ export function applyRedeliveryDecision(order: Order, payload: Record<string, un
   return { ...current, status: decision === "declined" ? "declined" : "confirmed", feeCents: (fee as number | null) ?? null, feeState: fee ? "proposed" : "none", decidedAt: at, acceptedAt: null };
 }
 
+// Recusas que repetir o envio não muda. Outros erros (rede, 5xx, demais 400) continuam na fila.
+const REFUSAL = /HTTP (409|400): (REDELIVERY_ATTEMPT_CONFLICT|REDELIVERY_FEE_CONFLICT|REDELIVERY_ALREADY_PRICED|REDELIVERY_REQUEST_DISABLED|INTEGRATION_EVENT_CONFLICT)\b/;
+export const isRedeliveryRefusal = (error: string) => REFUSAL.test(error);
+/** Só derruba o que foi enviado: outra tentativa, versão mais nova ou já recusado ficam como estão. */
+export function refuseRedelivery(order: Order, sent: { attemptId?: unknown; version?: unknown }): Redelivery | null {
+  const current = currentRedelivery(order);
+  if (!current || sent.attemptId !== current.attemptId || sent.version !== current.version || current.status === "refused") return null;
+  return { ...current, status: "refused" };
+}
+
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 /** Linguagem do cliente; nenhuma promessa antes de a loja confirmar. */
 export function redeliveryCopy(view: RedeliveryView): { title: string; text: string } {
@@ -79,5 +89,6 @@ export function redeliveryCopy(view: RedeliveryView): { title: string; text: str
     case "fee_pending": return { title: "A loja pode tentar de novo", text: `Essa nova tentativa tem taxa de ${money(view.feeCents ?? 0)}. Ela só sai se você aceitar.` };
     case "fee_accepted": return { title: "Nova tentativa confirmada", text: `Taxa de ${money(view.feeCents ?? 0)} aceita. O valor do pedido não muda.` };
     case "declined": return { title: "A loja não conseguiu confirmar", text: "Fale com a loja para combinar outra forma." };
+    case "refused": return { title: "Não deu para registrar pelo Site", text: "Fale com a loja para combinar a nova tentativa. Nada foi cobrado por aqui." };
   }
 }
