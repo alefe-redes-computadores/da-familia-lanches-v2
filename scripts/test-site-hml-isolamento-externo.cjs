@@ -14,6 +14,7 @@ const payload={products:[{id:'a',data:{price:1}}],addons:[],categories:[],genera
 assert.equal(api.seededPublicCatalog(null).ready,false,'sem dado do servidor, nada de preço reserva');
 const fresh=api.seededPublicCatalog({payload,servedAt:Date.now()});
 assert(fresh.ready&&!fresh.stale&&fresh.payload===payload);
-assert.equal(api.seededPublicCatalog({payload,servedAt:Date.now()-60_000}).stale,true,'página antiga não vira verdade atual');
+api.hydratePublicCatalog({payload,servedAt:Date.now()-60_000});
+assert.equal(api.readPublicCatalog().stale,true,'página antiga não vira verdade atual');
 assert(fs.readFileSync('src/app/page.tsx','utf8').includes('force-dynamic'),'cardápio lido a cada visita');
 console.log('ok isolamento externo e cardápio inicial');
