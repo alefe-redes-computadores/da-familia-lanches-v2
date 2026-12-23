@@ -1,5 +1,5 @@
 from pathlib import Path
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "public" / "dfl-admin-icon-master.png"
@@ -59,19 +59,15 @@ splash_rgba = splash.convert("RGBA")
 splash_rgba.alpha_composite(splash_fg, (x, y))
 splash_rgba.convert("RGB").save(drawable / "splash.png", optimize=True)
 
-# Ícone de notificação Android: branco sólido + transparência, derivado
-# diretamente da silhueta alfa do Master. Engrossamos levemente para
-# continuar legível na barra de status.
-alpha = cropped.getchannel("A")
-alpha = ImageOps.contain(alpha, (72, 72), Image.Resampling.LANCZOS)
-alpha = alpha.filter(ImageFilter.MaxFilter(3))
-alpha = alpha.point(lambda value: 255 if value >= 42 else 0)
+# Ícone de notificação Android: silhueta branca da marca DFL COMMAND (R06), usada só em notificações
+# administrativas. Ícone de instalação e splash do Admin continuam os do master institucional.
+command = ROOT / "brand" / "r06" / "command" / "notificacao.png"
+alpha = Image.open(command).convert("RGBA").getchannel("A")
+alpha = ImageOps.contain(alpha.crop(alpha.getbbox()), (84, 84), Image.Resampling.LANCZOS)
 
 stat = Image.new("RGBA", (96, 96), (255, 255, 255, 0))
 mask = Image.new("L", (96, 96), 0)
-mx = (96 - alpha.width) // 2
-my = (96 - alpha.height) // 2
-mask.paste(alpha, (mx, my))
+mask.paste(alpha, ((96 - alpha.width) // 2, (96 - alpha.height) // 2))
 stat.putalpha(mask)
 stat.save(drawable / "ic_stat_dfl_admin.png", optimize=True)
 

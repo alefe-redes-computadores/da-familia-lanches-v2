@@ -67,3 +67,5 @@
 .drawer .utility>:first-child span{color:#ffe08a}
 .drawer .utility>:last-child:nth-child(odd),.drawer .utility>:last-child:nth-child(4n+1){grid-column:auto}
 @media(min-width:400px){.drawer .utility{grid-template-columns:1fr}}
+.brandMark svg{display:block;width:70%;max-width:64px;height:auto;margin:auto}
+.brandMark{background:#12151a;color:#f5f3ed}

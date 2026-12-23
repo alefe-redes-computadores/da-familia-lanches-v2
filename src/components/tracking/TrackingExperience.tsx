@@ -3,6 +3,7 @@ import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, Clock3, LockKeyhole, PackageCheck, RefreshCw, ShieldAlert, Truck, WifiOff, ChefHat, Bike, House, CalendarClock, ClipboardCheck, CircleAlert, XCircle, Route, ShoppingBag, Store } from 'lucide-react';
 import Link from 'next/link';
+import { BrandMark } from '@/components/ui/BrandMark';
 import styles from './TrackingExperience.module.css';
 import {publicOrderPresentation} from '@/lib/publicOrderProjection';
 
@@ -171,7 +172,7 @@ export function TrackingExperience(){
   const r48Active=state?r48CurrentStep(state.status):-1;
   const r48Observed=new Set((state?.timeline||[]).map(e=>e.kind));
   return <div className={styles.page}><main className={styles.wrap}>
-    <header className={styles.header}><span className={styles.brand}>DFL <span>DA FAMÍLIA LANCHES</span></span><span className={styles.private}><LockKeyhole size={14}/> Acesso protegido</span></header>
+    <header className={styles.header}><span className={styles.brand}><BrandMark /><span>Da Família Lanches</span></span><span className={styles.private}><LockKeyhole size={14}/> Acesso protegido</span></header>
     <div className={styles.title}><p>Acompanhamento</p><h1>Seu pedido, passo a passo</h1><span>Acompanhe cada etapa do seu pedido, diretamente da Da Família Lanches.</span></div>
     {phase==='ready'&&state?<>
       <section className={styles.hero} data-r74-origin={origin?.key} aria-live="polite"><div className={styles.orderIdentity}><span className={styles.label}>{friendlyOrderLabel(state.order.label)}</span><span className={styles.originBadge}>{OriginIcon&&<OriginIcon size={15} aria-hidden="true"/>}{origin?.label}</span></div><div className={styles.heroTitle}><span className={styles.circle}>{(()=>{const Icon=eventIcons[state.status]||PackageCheck;return <Icon size={26}/>})()}</span><h2>{publicState.title}</h2></div><p>{stale&&!r48RouteStatus(state.status)?'Aguardando uma nova atualização da loja. Confira as etapas confirmadas.':publicState.description}</p>{state.courier&&!state.terminal&&!pickup&&!stale&&<p className={styles.courier}>Entregador: {state.courier.first_name}</p>}</section>

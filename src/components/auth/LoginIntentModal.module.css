@@ -11,3 +11,5 @@
 .googleMark{background:#fff;border:1px solid #e6e2da;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .googleMark svg{width:17px;height:17px;display:block}
 .brand{background:linear-gradient(145deg,#151515,#050505);box-shadow:0 10px 24px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,202,40,.16)}
+.brand svg{display:block;width:70%;max-width:64px;height:auto;margin:auto}
+.brand{background:#12151a;color:#f5f3ed}

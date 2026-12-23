@@ -6,6 +6,7 @@ import { ModalBase } from "@/components/ui/ModalBase";
 import styles from "./LoginIntentModal.module.css";
 import { useEffect, useState } from "react";
 import { dismissGooglePrompt, readGuestIdentity, readGuestOrders, type GuestIdentity } from "@/lib/guestContinuity";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 export function LoginIntentModal() {
   const closeModal = useUIStore((s) => s.closeModal);
@@ -17,7 +18,7 @@ export function LoginIntentModal() {
   return (
     <ModalBase title={guest ? `Olá, ${guest.name.split(" ")[0]}` : "Seu pedido já começou"} onClose={closeModal}>
       <div className={styles.wrap}>
-        <div className={styles.brand} aria-label="Da Família Lanches">DFL</div>
+        <div className={styles.brand}><BrandMark /></div>
         <div className={styles.copy}>
           <span className={styles.eyebrow}>{guest ? "PERFIL NESTE APARELHO" : "ITEM ADICIONADO"}</span>
           <h3>{guest ? `${localOrders} ${localOrders===1?"pedido salvo":"pedidos salvos"} neste aparelho.` : "Seu pedido, do seu jeito."}</h3>

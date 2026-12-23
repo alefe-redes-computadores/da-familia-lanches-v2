@@ -9,6 +9,7 @@ import { ModalBase } from "@/components/ui/ModalBase";
 import { useUIStore, type ModalType } from "@/store/ui";
 import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./LoginModal.module.css";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type LoginData = { returnTo?: ModalType } | null;
 
@@ -49,7 +50,7 @@ export function LoginModal() {
   return (
     <ModalBase title="Entrar na Da Família" onClose={closeModal}>
       <div className={styles.wrap}>
-        <div className={styles.brand}>DFL</div>
+        <div className={styles.brand}><BrandMark /></div>
         <div className={styles.copy}>
           <h3>Seus pedidos e seu histórico em um só lugar.</h3>
           <p>Use sua conta Google. Seu carrinho continua intacto e, ao entrar, você volta exatamente para a etapa que estava fazendo.</p>

@@ -20,6 +20,7 @@ import {
 } from "@/lib/userProfile";
 import styles from "./AccountModal.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 const digits = (value: string) => value.replace(/\D/g, "");
 
@@ -176,7 +177,7 @@ export function AccountModal() {
     return (
       <ModalBase title="Minha conta" onClose={closeModal}>
         <div className={styles.guest}>
-          <div className={styles.guestIcon}>DFL</div>
+          <div className={styles.guestIcon}><BrandMark /></div>
           <strong>Entre para cuidar da sua conta</strong>
           <p>Seus dados de entrega, pedidos e benefícios ficam vinculados ao seu login.</p>
           <DflButton variant="primary" surface="light" onClick={() => openModal("login", { returnTo: "account" })}>Entrar com Google</DflButton>

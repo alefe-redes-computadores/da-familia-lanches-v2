@@ -15,6 +15,7 @@ import { haptic } from "@/lib/haptics";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import styles from "./LastOrderCard.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 export function LastOrderCard(){const user=useAuthStore(s=>s.currentUser);return <LastOrderScoped key={user?.uid??"guest"}/>}
 function LastOrderScoped() {
@@ -167,7 +168,7 @@ function LastOrderScoped() {
         ))}
 
         {!images.length && (
-          <span>DFL</span>
+          <span><BrandMark className={styles.fallbackMark} /></span>
         )}
       </div>
 

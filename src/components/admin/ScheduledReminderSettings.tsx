@@ -85,7 +85,7 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow 
     // Notificacao do Android somente se a permissao ja existir. Nunca solicitar automaticamente.
     if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
       void navigator.serviceWorker.getRegistration().then(registration => {
-        if (registration) return registration.showNotification(title, { body: message, tag: `r21-schedule-${key}` });
+        if (registration) return registration.showNotification(title, { body: message, tag: `r21-schedule-${key}`, icon: "/command-notification-192.png?v=r06", badge: "/admin-notification-badge.png?v=30" });
       }).catch(() => {});
     }
   }, [ready, nowMs, orders, settings, show, onOpenSchedules, quietDay]);

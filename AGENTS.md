@@ -69,3 +69,6 @@ Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integr
 ## Consulta sob demanda (não carregar tudo)
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-ONE-CONVERGENCIA-SITE-GPT-20261221.md` (convergência com o patrimônio GPT e estado da engenharia), `docs/DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md` (justificativas e índice de autoridade), `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md` e `docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md` (cobertura do Bão; originais em `docs/one/originais/`), `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.
+
+## Identidade visual (R06, determinação do dono de 23/12/2026)
+Masters e regras em `brand/r06/`. Público: Da Família Lanches. **DFL COMMAND só nas notificações administrativas** (não renomeia o Admin nem troca ícone, favicon, cabeçalho ou login). Derivar por `scripts/generate-identity-r06.py`; não redesenhar.

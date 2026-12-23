@@ -57,7 +57,8 @@ ok(
   generator.includes("dfl-admin-icon-master.png") &&
     generator.includes("ic_launcher_foreground.png") &&
     generator.includes("ic_stat_dfl_admin.png") &&
-    generator.includes("MaxFilter"),
+    // R06: o ícone instalado segue o master do Admin; só o da notificação é a silhueta DFL COMMAND.
+    generator.includes('"command" / "notificacao.png"'),
   "assets Android não derivam do Master",
 );
 

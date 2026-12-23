@@ -23,6 +23,7 @@ import { useShopStatus } from "@/hooks/useShopStatus";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { readGuestIdentity, readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./MobileDrawerMenu.module.css";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type IconName = "home" | "orders" | "star" | "cart" | "user" | "share" | "chat" | "close";
 
@@ -134,7 +135,7 @@ export function MobileDrawerMenu() {
       <button className={styles.backdrop} type="button" onClick={closeModal} aria-label="Fechar menu" />
       <aside ref={drawerRef} tabIndex={-1} className={styles.drawer}>
         <header className={styles.drawerHeader} data-dfl-theme-modal-header="true">
-          <div className={styles.brandMark}>DFL</div>
+          <div className={styles.brandMark}><BrandMark /></div>
           <div className={styles.brandCopy}><span>DA FAMÍLIA LANCHES</span><strong>Seu pedido começa aqui</strong></div>
           <button className={styles.closeBtn} type="button" onClick={closeModal} aria-label="Fechar"><Icon name="close" /></button>
         </header>
