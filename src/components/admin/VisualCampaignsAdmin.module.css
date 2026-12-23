@@ -151,13 +151,13 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root.root .formGrid :is(input,textarea){min-height:50px;padding:0 14px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.18);color:#f4f5f7}
 .root.root .formGrid textarea{padding:12px 14px}
 .root.root .dateField>button{min-height:50px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.18);color:#f4f5f7;display:flex;align-items:center;gap:8px;padding:0 14px}
-.root.root .section{border-radius:20px;background:#0f161d;border:1px solid rgba(148,163,184,.14);padding:16px}
+.root.root .section{border-radius:0;background:transparent;border:0;border-top:1px solid rgba(148,163,184,.14);padding:16px 0 4px}
 .root.root .notice{border-radius:14px;border:1px solid rgba(245,197,66,.3);background:rgba(245,197,66,.08);color:#f0d58a}
-.root.root .publishBar{padding:14px;border-radius:20px;background:#0f161d;border:1px solid rgba(245,197,66,.35);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.root.root .publishBar{padding:12px 0;border-radius:0;background:#090f14;border:0;border-top:1px solid rgba(148,163,184,.16);box-shadow:0 -10px 24px rgba(0,0,0,.35)}
 .root.root .publishBar>div strong{font-size:15px;color:#f4f5f7}
 .root.root .publishBar>div small{color:#9aa4b0;font-size:12px}
 .root.root .publishBar>button{min-height:50px;padding:0 20px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
-.root.root .campaignList{border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
+.root.root .campaignList{border-radius:0;background:transparent;border:0;border-top:1px solid rgba(148,163,184,.14);padding:0}
 
 /* Cabecalho compacto: o titulo da tela ja diz onde voce esta. */
 .root .hero{padding:12px 14px;gap:12px;align-items:center}
@@ -169,5 +169,4 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root .liveCard strong{font-size:22px}
 
 /* Campanha encerrada: aviso claro e nenhum botão amarelo de destaque. */
-.endedHint{margin:0 0 10px;padding:10px 12px;border:1px solid rgba(255,201,40,.28);border-radius:12px;background:rgba(255,201,40,.07);color:#e9d9a4;font-size:13px;line-height:1.45}
 .statusChoices[data-ended="true"] button[data-active="true"]{background:#1b2430;border-color:rgba(148,163,184,.35);color:#cfd6de}

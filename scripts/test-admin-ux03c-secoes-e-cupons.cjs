@@ -104,7 +104,8 @@ a(/\.createCoupon\{[^}]*background:#f5c542/.test(cx)&&/\.statusFilters\{[^}]*fle
 console.log("test-admin-ux03x: 2 contratos OK");
 const cg=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
 a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{background:#f5c542/.test(cg),"cardápio: quatro abas cabem e a ativa fica amarela");
-a(/UX03y[\s\S]*\.productGroup\{[^}]*border-radius:22px/.test(cg),"cardápio: categorias como cartões arredondados");
+// Padrão aprovado (seções sem caixa): categoria separada por linha, sem cartão. Substitui a expectativa antiga de cartão arredondado.
+a(/UX03y[\s\S]*\.productGroup\{[^}]*border:0;border-bottom:1px solid/.test(cg),"cardápio: categorias separadas por linha, sem caixa");
 console.log("test-admin-ux03y: 2 contratos OK");
 const vcz=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.module.css","utf8");
 a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#f5c542/.test(vcz)&&/UX03z[\s\S]*\.publishBar>button\{[^}]*background:#f5c542/.test(vcz)&&!vcz.includes("!important"),"campanhas: situação e Salvar e publicar em amarelo, sem !important");

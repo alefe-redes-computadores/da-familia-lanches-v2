@@ -1051,8 +1051,8 @@
 .root.root .viewTabs button[data-active=true]{background:#f5c542;color:#17120a}
 .root.root .viewTabs button[data-active=true] b{color:rgba(23,18,10,.7)}
 .root.root .ad04Search{min-height:50px;border-radius:16px;background:#0f161d;border:1px solid rgba(148,163,184,.16)}
-.root.root .productGroups{display:flex;flex-direction:column;gap:12px}
-.root.root .productGroup{padding:4px 14px;border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
+.root.root .productGroups{display:flex;flex-direction:column;gap:0}
+.root.root .productGroup{padding:2px 0;border-radius:0;background:transparent;border:0;border-bottom:1px solid rgba(148,163,184,.14)}
 .root.root .productGroup>summary{display:flex;align-items:center;gap:10px;min-height:60px;list-style:none;cursor:pointer;border:0}
 .root.root .productGroup>summary::-webkit-details-marker{display:none}
 .root.root .productGroup>summary>div{flex:1;min-width:0;display:grid;gap:2px}

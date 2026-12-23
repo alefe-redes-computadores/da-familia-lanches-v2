@@ -14,6 +14,7 @@ import {
 } from "@/lib/visualCampaigns";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
+import { BaoNote } from "@/components/ui/BaoNote";
 import styles from "./VisualCampaignsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 
@@ -145,7 +146,7 @@ export function VisualCampaignsAdmin(){
    <div className={styles.listHead}><strong>Campanhas cadastradas</strong><button type="button" disabled={!loaded||items.length>=20||busy} onClick={add}><Plus size={15}/> Nova campanha</button></div>
    <div className={styles.campaignList}>{items.map(c=>{const label=campaignStatusLabel(c);return <button key={c.id} type="button" className={styles.campaignCard} disabled={!!uploading||busy} data-active={selected.id===c.id} aria-pressed={selected.id===c.id} onClick={()=>setSelectedId(c.id)}><span className={styles.campaignCardTop}><strong>{c.name}</strong><em className={styles.statusChip} data-state={label==="Ativa"?"ativa":label==="Agendada"?"agendada":label==="Pausada"?"pausada":label==="Encerrada"?"encerrada":"rascunho"}>{label}</em></span><small><CalendarDays size={13} aria-hidden="true"/> {c.startsOn.split("-").reverse().join("/")} a {c.endsOn.split("-").reverse().join("/")}</small></button>})}</div>
    <div className={styles.editHead}><div><span>Editor de campanha</span><h4>{selected.name}</h4></div><button type="button" onClick={duplicate} disabled={!loaded||items.length>=20||busy}><Copy size={15}/> Duplicar</button></div>
-   {campaignStatusLabel(selected)==="Encerrada"&&<p className={styles.endedHint} role="note">Esta campanha terminou em {selected.endsOn.split("-").reverse().join("/")} e não aparece no site. Para colocar no ar de novo, escolha novas datas na aba Geral.</p>}
+   {campaignStatusLabel(selected)==="Encerrada"&&<BaoNote headline="Esta campanha já terminou" action={{label:"Escolher novas datas",onClick:()=>setStep("geral")}}>Ela terminou em {selected.endsOn.split("-").reverse().join("/")} e não aparece no site. Com novas datas, volta ao ar.</BaoNote>}
    <div className={styles.statusChoices} role="group" aria-label="Situação da campanha" data-ended={campaignStatusLabel(selected)==="Encerrada"?"true":"false"}>{(["draft","scheduled","active","paused"] as const).map(st=><button type="button" key={st} data-active={selected.status===st} onClick={()=>patch({status:st})}>{st==="draft"?"Rascunho":st==="scheduled"?"Agendar":st==="active"?"Ativar ao salvar":"Pausar"}</button>)}</div>
    <div className={styles.stepTabs} role="tablist" aria-label="Etapas da campanha">{([["geral","Geral"],["visual","Visual"],["ofertas","Ofertas"],["previa","Prévia"]] as const).map(([key,label])=><button type="button" role="tab" key={key} aria-selected={step===key} data-active={step===key} onClick={()=>setStep(key)}>{label}</button>)}</div>
    <div className={styles.formGrid} data-step-group="geral">

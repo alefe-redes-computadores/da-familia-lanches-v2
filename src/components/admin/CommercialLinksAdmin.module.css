@@ -1,6 +1,6 @@
 .root{display:grid;gap:12px;min-width:0;margin-top:18px;color:#e9eef2}
 .root *{box-sizing:border-box}
-.head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;padding:14px;border:1px solid #393721;border-radius:16px;background:linear-gradient(110deg,#161c20,#282315)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;padding:16px 0 4px;border-top:1px solid rgba(148,163,184,.14)}
 .head>div{min-width:0;flex:1 1 260px}
 .head span{display:block;font-size:12px;letter-spacing:.13em;font-weight:var(--fw-title);color:#e2bc5a}
 .head h3{margin:3px 0;font-size:20px;color:#fff}
@@ -10,9 +10,8 @@
 .root button:disabled{opacity:.5;cursor:not-allowed}
 .root :is(button,input,select,a):focus-visible{outline:3px solid #facc15;outline-offset:2px}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.card{border:1px solid #303b45;border-radius:14px;background:#151c22;min-width:0}
-.card[data-state="active"]{border-color:#2f6b4b}
-.cardTop{width:100%;justify-content:space-between;text-align:left;border:0;background:transparent;padding:10px 14px;min-height:56px;gap:10px}
+.card{border-bottom:1px solid rgba(148,163,184,.14);min-width:0}
+.cardTop{width:100%;justify-content:space-between;text-align:left;border:0;background:transparent;padding:10px 0;min-height:56px;gap:10px}
 .cardTop>span{display:grid;gap:3px;min-width:0}
 .cardTop strong{font-size:15px;overflow-wrap:anywhere}
 .cardTop small{font-size:12px;color:#a6b4be;overflow-wrap:anywhere;font-weight:500}
@@ -30,7 +29,7 @@
 .muted{font-size:12px;line-height:1.5;color:#a6b4be;margin:0}
 .notice{margin:0;padding:12px;border:1px solid #6e6036;border-radius:11px;background:#3a2e1b;color:#f4da99;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .problems{margin:0;padding:12px 12px 12px 28px;border:1px solid #7a3a3a;border-radius:11px;background:#2c1a1a;color:#f0b4b4;font-size:13px;line-height:1.5}
-.saveBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid #776329;border-radius:14px;background:#2a2414;font-size:13px}
+.saveBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(148,163,184,.16);font-size:13px}
 @media(max-width:560px){.dates{grid-template-columns:1fr}}
 .results{display:grid;gap:8px;padding:12px;border:1px solid #303b45;border-radius:12px;background:#10171c}
 .results>strong{font-size:14px}
