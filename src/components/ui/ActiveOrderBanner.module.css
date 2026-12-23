@@ -12,3 +12,5 @@
 
 /* Bão: linha contextual (Pix pendente) — uma linha, sem caixa, cor semântica de atenção. */
 .baoLine{margin:8px 0 0}
+
+.deliveryHelp{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;padding:0 14px;border-radius:12px;border:1px solid currentColor;color:inherit;font-size:13px;font-weight:var(--fw-strong);text-decoration:none}

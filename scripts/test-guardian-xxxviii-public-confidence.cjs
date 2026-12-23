@@ -125,7 +125,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  const activeBanner=read("src/components/ui/ActiveOrderBanner.tsx");assert.doesNotMatch(activeBanner,/statusProgress/);assert.match(activeBanner,/isPublicRouteFresh/);
  const trackingUI=read("src/components/tracking/TrackingExperience.tsx");assert.match(trackingUI,/publicOrderPresentation/);assert.match(trackingUI,/pickup&&i===4/);
  const delivery=load("src/lib/deliveryTracking.ts",{"@/lib/orderUtils":{normalizarStatus:s=>s||"Pendente"}});
- assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"A equipe registrou uma ocorrência na entrega.");
+ assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"Não conseguimos concluir a entrega. Fale com a loja para combinar uma nova tentativa; nada muda sem a confirmação dela.");
  assert.equal(delivery.paymentGuidance({metodoPagamento:"INTERNAL_PAYMENT"}),null);
  // Run the real Admin campaign route against an isolated transactional store.
  {

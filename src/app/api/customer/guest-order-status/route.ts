@@ -37,6 +37,7 @@ export async function POST(request:NextRequest){
   return NextResponse.json({ok:true,status,pixConfirmed:isPixOrder(order)&&pixPaid(order),
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),
+   ...(typeof order.deliveryResumedAttemptId==="string"&&order.deliveryResumedAttemptId?{deliveryResumed:true}:{}),
   },{status:200,headers});
  }catch(error){
   // Falhas de banco são transitórias; nunca expor detalhes internos ou identidade.

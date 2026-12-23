@@ -76,3 +76,5 @@
 @media(max-width:340px){.step span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.timeline{margin:18px 0 10px}}
 @media(max-width:360px){.body{padding:12px}.card{padding:12px}.total{font-size:17px}.cancelActions,.scheduleActions,.reschedule,.repeatConfirm div{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.details[open] .detailsLink svg{transition:none}}
+
+.deliveryHelp{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;padding:0 14px;border-radius:12px;border:1px solid currentColor;color:inherit;font-size:13px;font-weight:var(--fw-strong);text-decoration:none}

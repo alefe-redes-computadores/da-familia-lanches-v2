@@ -38,3 +38,16 @@ const F='delivery.failed',OUT='delivery.out_for_delivery';
  assert.equal(gate.r11SiteMessageGate({...input,env:{...env,DFL_BOT_DELIVERY_FAILED_ENABLED:'true'}}),null);
  console.log('retentativa-retomada ok');
 })().catch(e=>{console.error(e.message);process.exit(1)});
+
+// Momentos do cliente: ocorrência pede contato; novo despacho diz "a caminho de novo".
+{
+  const assert2 = require('node:assert/strict');
+  const { loadTs } = require('./lib/ts-module-loader.cjs');
+  const view = loadTs('src/lib/deliveryTracking.ts').deliveryTrackingPresentation;
+  const base = { status: 'Saiu para Entrega', tipoEntrega: 'delivery' };
+  assert2.equal(view({ ...base, deliveryTrackingEvent: 'delivery.failed' }).title, 'Precisamos da sua ajuda');
+  assert2.equal(view({ ...base, deliveryTrackingEvent: 'delivery.out_for_delivery', deliveryResumedAttemptId: 'a1' }).title, 'A caminho de novo');
+  assert2.notEqual(view({ ...base, deliveryTrackingEvent: 'delivery.out_for_delivery' }).title, 'A caminho de novo');
+  assert2.equal(view({ ...base, deliveryTrackingEvent: 'delivery.completed', deliveryResumed: true }).tone, 'done');
+  console.log('Momentos da retentativa OK.');
+}
