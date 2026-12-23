@@ -103,7 +103,7 @@ Acompanhamento reutilizável (D05): Site pronto, depende do Entregas emitir `reu
 | Fechamento do pedido sem sobreposição a 320/360 | F | o rodapé fixo cobre só o conteúdo que rola |
 | Frete antes do endereço completo | P | taxa depende do bairro; a revisão com pagamento ainda pede o endereço |
 | Bão Gestor visível | F | Gestão › Bão Gestor: lacunas e recados repetidos nos pedidos carregados |
-| Bão Gestor: perguntas feitas ao Bão sem resposta | Não feito | exigiria guardar conversas de clientes: depende de decisão do dono |
+| Bão Gestor: perguntas feitas ao Bão sem resposta | F | contagem anônima de termos, sem guardar conversa (ver "Bão Gestor ampliado") |
 | Ligeiro nas demais superfícies | E | |
 
 Verificações puladas no CI (`postgres-fence`, `handler-regression`): o próprio arquivo do roteiro só as executa em ramos
@@ -148,3 +148,40 @@ Laboratório local, dois emuladores e os dois servidores reais trocando eventos 
 
 ## Experiência de entrada (23/12/2026)
 `BrandOpening` (mesma linguagem do Entregas, geometria do master) nas esperas reais: sessão do Admin, acompanhamento e troca de tela. O cardápio, que já chega pronto, não ganhou tela de abertura. Admin (favicon, instalação, cabeçalho, login, Android) usa Da Família. Abertura dos apps Android derivada do master. Laboratório local, mediana de 5 (antes → depois): início LCP 552→496 ms; Admin 648→600 ms; acompanhamento 288→260 ms (diferenças dentro da variação; sem piora). Falta homologação física (launcher e abertura no S24 Ultra).
+
+## Continuidade e sucessão (23/12/2026, fim da franquia semanal)
+
+Interrupção por franquia **não é conclusão**. Retomar daqui; não repetir o que já está comprovado.
+
+### Onde está
+- Site: PR #188 (`claude/dazzling-brown-nhjuyu`) = `claude/lucid-bell-5r2q6o`. Código em 9f41f4b com o CI da PR verde
+  (`postgres-fence` e `handler-regression` pulados por regra do próprio roteiro); este registro vem depois dele.
+- Entregas: PR #33 (`claude/epic-fermat-is4y8s`, cc101371), executor próprio. Finance: fora desta etapa.
+- Nada publicado na HML nem em produção; sem merge; regras de produção intactas.
+
+### Comprovado nesta etapa
+Roteiros do `site-sales-protection` em laboratório; 20 testes de navegador (um corrigido e reexecutado); ensaio integrado
+Site × Entregas 16/16; identidade R06 e experiência de entrada (seções acima).
+
+### Falta (ordem sugerida)
+1. Laboratório de robustez (`tools/lab-continuidade/robustez.cjs`, incompleto): armazenamento corrompido/cheio, rede lenta,
+   personalização e sacola. Até aqui: sem erro de página; busca e fluxo do produto **não** comprovados.
+2. Medir busca, personalização, sacola, rede instável e Admin (seção 1, "Falta").
+3. Preferências do cliente num só lugar; personalização em andamento ligada ao Bão; memória do Bão Gestor.
+4. Convergência institucional: uma autoridade por campo (P), contradições entre áreas no Bão Gestor (P), laboratório dos 12 cenários (A).
+5. Frete antes do endereço completo (P). Itens parciais do Bão Gestor nos cadernos (BA P/D).
+6. Reconciliar item a item as especificações vinculantes antes de chamar de candidata final; pendências antigas de Admin
+   (editor de produto, shell e controles) não foram reclassificadas nesta etapa.
+7. Depois: uma única candidata para o Muse e publicação na HML só com autorização.
+
+### Contratos com o Entregas
+Eventos assinados; retentativas pelo contrato `redelivery_request_v1`; acompanhamento reutilizável depende de `reusable_v1`
+emitido pelo Entregas; chaves de ativação desligadas até certificação. Entregas lê `settings/*` do Site: a lista de contas
+de teste saiu de `settings/loja` para área privada do servidor. O Entregas cuida das aberturas dele, do Finance e do VAULT.
+
+### Identidade ONE R06
+Masters em `brand/r06/`; gerador `scripts/generate-identity-r06.py`; regras no `AGENTS.md`.
+
+### Depende do dono
+Revisar a frase nova da página de privacidade (contagem anônima de buscas e perguntas); homologação física no S24 Ultra
+(ícones e abertura); autorização para HML, merge e produção. Troca da chave Pix exige administrador permanente.
