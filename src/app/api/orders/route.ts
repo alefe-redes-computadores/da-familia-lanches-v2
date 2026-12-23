@@ -17,6 +17,7 @@ import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/lib/schedulingConfig";
 import { normalizeStoreSettings, evaluateStoreStatus, canPlaceImmediateTestOrder } from "@/lib/storeSchedule";
+import { effectiveTestEmails, TEST_ACCESS_DOC } from "@/lib/testAccess";
 import { isScheduledValueAllowed } from "@/lib/orderSchedulePolicy";
 import { addonPolicy, validAddonSelection } from "@/lib/catalogAddonPolicy";
 import { productGroupConfiguration, inspectProductSelections } from "@/lib/catalogModifierGroups";
@@ -188,6 +189,10 @@ export async function POST(request: NextRequest) {
       // um pedido ja gravado pode ser recuperado mesmo depois que a loja fecha.
       const storeSnap = await tx.get(adminDb.doc("settings/loja"));
       const authoritativeStore = normalizeStoreSettings(storeSnap.exists ? storeSnap.data() : {});
+      if (authoritativeStore.mode === "test_open") {
+        const testAccessSnap = await tx.get(adminDb.doc(TEST_ACCESS_DOC));
+        authoritativeStore.testAllowedEmails = effectiveTestEmails(testAccessSnap.exists ? testAccessSnap.data() : undefined, storeSnap.data());
+      }
       // Preserve idempotent recovery above; reject new orders before any commercial writes.
       if (authoritativeStore.mode === "test_open" && (incoming.isAgendamento === true || !canPlaceImmediateTestOrder(authoritativeStore, decoded?.email))) throw new Error("STORE_MAINTENANCE");
       if (authoritativeStore.mode === "platforms_pickup_only" && incoming.tipoEntrega !== "pickup") throw new Error("STORE_PICKUP_ONLY");

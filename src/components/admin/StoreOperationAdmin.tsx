@@ -1,5 +1,5 @@
 "use client";
-import{useEffect,useMemo,useRef,useState}from"react";import{Check,Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{db}from"@/lib/firebase";
+import{useEffect,useMemo,useRef,useState}from"react";import{Check,Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{auth,db}from"@/lib/firebase";
 import{DAYS,evaluateStoreStatus,resolveOperationalNotice,normalizeOperationalNotice,normalizeStoreSettings,prepareOperationalNotice,operationalNoticeMaxMinutes,OPERATIONAL_EDITORIAL_TITLES,OPERATIONAL_EDITORIAL_SUPPORT,type OperationalNoticeKind,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
 import { ChangeHistory } from "./ChangeHistory";
 import { recordChange } from "@/lib/changeHistoryClient";
@@ -104,8 +104,21 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
  const[testEmail,setTestEmail]=useState("");
  // R58: o feedback global nao fica preso no container transformado da pagina.
  useEffect(()=>{if(!msg)return;showFeedback({tone:/falha|erro|inválid|não foi possível|outra alteração/i.test(msg)?"error":"success",title:"Funcionamento da loja",message:msg,key:"dfl-store-operation"});setMsg("")},[msg,showFeedback]);
- const addTestEmail=()=>{const email=testEmail.trim().toLowerCase();if(!email||!email.includes("@"))return setMsg("Informe um e-mail válido.");if(s.testAllowedEmails.includes(email))return setMsg("Esse e-mail já está liberado.");setTestEmail("");void save({...s,testAllowedEmails:[...s.testAllowedEmails,email]},"E-mail liberado para teste.",["testAllowedEmails"])};
- const removeTestEmail=(email:string)=>void save({...s,testAllowedEmails:s.testAllowedEmails.filter(x=>x!==email)},"E-mail removido do teste.",["testAllowedEmails"]);
+ // Lista privada: lida e gravada só pelo servidor (fora do documento público da loja).
+ const[testEmails,setTestEmails]=useState<string[]|null>(null);
+ const testAccess=async(body?:{action:"add"|"remove";email:string})=>{
+  const token=await auth.currentUser?.getIdToken();
+  if(!token)return false;
+  try{
+   const response=await fetch("/api/admin/test-access",{method:body?"POST":"GET",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+   const data=await response.json();
+   if(!response.ok||!Array.isArray(data.emails))return false;
+   setTestEmails(data.emails);return true;
+  }catch{return false}
+ };
+ useEffect(()=>{if(ready)void testAccess()},[ready]);
+ const addTestEmail=async()=>{const email=testEmail.trim().toLowerCase();if(!email||!email.includes("@"))return setMsg("Informe um e-mail válido.");if(testEmails?.includes(email))return setMsg("Esse e-mail já está liberado.");if(await testAccess({action:"add",email})){setTestEmail("");setMsg("E-mail liberado para teste.")}else setMsg("Falha ao liberar o e-mail de teste.")};
+ const removeTestEmail=async(email:string)=>setMsg(await testAccess({action:"remove",email})?"E-mail removido do teste.":"Falha ao remover o e-mail de teste.");
  const addEx=()=>{if(!ex.date)return setMsg("Escolha a data.");if(!ex.closed&&(!ex.open||!ex.close))return setMsg("Informe abertura e fechamento.");void save({...s,exceptions:[...s.exceptions.filter(x=>x.date!==ex.date),ex].sort((a,b)=>a.date.localeCompare(b.date))},"Exceção salva.",["exceptions"]).then(ok=>{if(ok)setEx({date:"",closed:true,label:""})})};
  if(!ready)return<div className={styles.state}>Carregando funcionamento...</div>;
  const openDays=DAYS.filter(({key})=>s.schedule[key].enabled).length;
@@ -119,7 +132,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
   </div>{s.mode==="platforms_pickup_only"&&<div className={styles.testAccess}><strong>Retirada no Site · entrega nas plataformas</strong><p>A agenda continua válida. Pedidos imediatos e agendados no Site serão exclusivamente para retirada. Para voltar a oferecer entrega própria, selecione Automático.</p><div className={styles.platformBot}><div className={styles.platformBotHead}><MessageCircle size={21}/><div><strong>Assistente de atendimento</strong><small>WhatsApp · Modo Plataformas e horário de funcionamento</small></div><button type="button" role="switch" aria-label="Resposta automática do Modo Plataformas" aria-checked={s.platformReplyEnabled!==false} disabled={busy} data-on={s.platformReplyEnabled!==false} onClick={()=>void save({...s,platformReplyEnabled:s.platformReplyEnabled===false},"Preferência de resposta automática salva.",["platformReplyEnabled"])}><i/></button></div><p>Responde apenas dentro da agenda cadastrada, inclusive exceções. Envia os links uma vez por cliente a cada expediente, se você ainda não respondeu.</p><AdminChoiceSelect label="Tempo antes de responder" value={String(s.platformReplyDelaySeconds??10) as "0"|"10"|"30"} disabled={busy||s.platformReplyEnabled===false} options={[{value:"0",label:"Imediatamente"},{value:"10",label:"10 segundos (recomendado)"},{value:"30",label:"30 segundos"}]} onChange={(v:"0"|"10"|"30")=>void save({...s,platformReplyDelaySeconds:Number(v) as 0|10|30},"Tempo de resposta atualizado.",["platformReplyDelaySeconds"])}/><small className={styles.platformBotSafety}><ShieldCheck size={15}/> Sem duplicação · cancela após resposta humana · sem prévia de links</small><small>Preferência publicada; o envio depende da conexão certificada do WhatsApp.</small></div></div>}{s.mode==="test_open"&&<div className={styles.testAccess}>
    <div className={styles.testTitle}>E-mails liberados para pedido imediato</div>
    <div className={styles.testForm}><input type="email" value={testEmail} onChange={e=>setTestEmail(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addTestEmail()}}} placeholder="email@exemplo.com" className={styles.testInput}/><button disabled={busy} onClick={addTestEmail} className={styles.testAdd}>Liberar</button></div>
-   <div className={styles.testList}>{s.testAllowedEmails.length?s.testAllowedEmails.map(email=><div key={email} className={styles.testRow}><span className={styles.testEmail}>{email}</span><button disabled={busy} onClick={()=>removeTestEmail(email)} className={styles.testRemove}>Remover</button></div>):<small>Nenhum e-mail liberado.</small>}</div>
+   <div className={styles.testList}>{testEmails===null?<small>Lista indisponível no momento.</small>:testEmails.length?testEmails.map(email=><div key={email} className={styles.testRow}><span className={styles.testEmail}>{email}</span><button disabled={busy} onClick={()=>removeTestEmail(email)} className={styles.testRemove}>Remover</button></div>):<small>Nenhum e-mail liberado.</small>}</div>
   </div>}</AdminSection>
   <AdminSection title="Agenda semanal" aside={openDays===1?"1 dia":`${openDays} dias`} hint="Horário de Brasília.">
    {scheduleDirty&&<p className={styles.scheduleNotice} role="status">Você tem horários editados que ainda não foram publicados.</p>}

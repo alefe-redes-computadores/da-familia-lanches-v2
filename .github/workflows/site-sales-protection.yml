@@ -350,6 +350,8 @@ jobs:
         run: node scripts/test-site-redelivery.cjs
       - name: Cadastro dinâmico de pagamentos
         run: node scripts/test-site-pagamentos-config.cjs
+      - name: Configuração privada da loja
+        run: node scripts/test-site-config-privada.cjs
       - name: Identidade visual R06
         run: node scripts/test-site-identidade-r06.cjs
       - name: Governanca Vercel (doc sem segredos)

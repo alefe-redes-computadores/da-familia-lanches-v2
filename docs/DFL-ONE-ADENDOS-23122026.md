@@ -130,3 +130,6 @@ O escopo aprovado é o dos cadernos (D50–D62, D69–D70) e o BA01–BA28. O qu
 cadastro, de cardápio e de pagamento; recados repetidos; cancelamentos por falta) é a **capacidade inicial**, não a
 conclusão. O estado de cada item está em `DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md`; o que está marcado P, N ou D lá
 continua em aberto.
+
+## Configuração privada da loja
+A lista de e-mails de teste saiu de `settings/loja` (leitura pública) para `store_private/testAccess`, que só o servidor lê e grava. Não exige publicar regras: a coleção cai na negação geral. A migração do campo antigo acontece na primeira abertura da tela "Funcionamento" por um administrador permanente; até lá o campo antigo continua valendo.

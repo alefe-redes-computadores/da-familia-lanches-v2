@@ -1,5 +1,5 @@
 import type {StoreSettings} from "./storeSchedule";
-export const STORE_EDIT_FIELDS=["mode","schedule","exceptions","testAllowedEmails","platformReplyEnabled","platformReplyDelaySeconds"] as const;
+export const STORE_EDIT_FIELDS=["mode","schedule","exceptions","platformReplyEnabled","platformReplyDelaySeconds"] as const;
 export type StoreEditField=typeof STORE_EDIT_FIELDS[number];
 const equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 export function storeSettingsPatch(expected:StoreSettings,next:StoreSettings,actual:StoreSettings,fields:readonly StoreEditField[]){

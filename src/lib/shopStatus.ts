@@ -1,7 +1,6 @@
 import { loadFirestore } from "@/lib/firestoreClient";
 import {
   DEFAULT_STORE_SETTINGS,
-  canPlaceImmediateTestOrder,
   evaluateStoreStatus,
   hasPublishedStoreAuthority,
   normalizeStoreSettings,
@@ -103,8 +102,20 @@ export async function getCheckoutStoreAccess(
   if(forceFresh && verified!==true)throw Error("STORE_STATUS_NOT_CONFIRMED");
   return {
     status: evaluateStoreStatus(settings),
-    testAccess: canPlaceImmediateTestOrder(settings, email),
+    testAccess: await checkoutTestAccess(settings.mode, email),
   };
+}
+
+/** A lista de contas de teste é privada: o servidor responde só sobre a conta que está logada. */
+async function checkoutTestAccess(mode: string, email: string | null | undefined) {
+  if (mode !== "test_open" || !email) return false;
+  try {
+    const { auth } = await import("@/lib/firebase");
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return false;
+    const response = await fetch("/api/customer/test-access", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+    return response.ok && (await response.json()).allowed === true;
+  } catch { return false; }
 }
 
 export function invalidateShopStatusCache() {

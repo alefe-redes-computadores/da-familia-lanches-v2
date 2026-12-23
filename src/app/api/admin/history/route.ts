@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       const data = doc.data();
       return {
         id: doc.id, at: data.at?.toMillis?.() ?? 0, by: String(data.by ?? ""), fields: changedFields(data.before ?? null, data.after ?? null), changes: describeChanges(data.before ?? null, data.after ?? null),
-        undone: Boolean(data.revertedAt), reversible: !data.revertedAt && Boolean(data.before) && canonical(data.after) === now,
+        undone: Boolean(data.revertedAt), reversible: !data.revertedAt && Boolean(data.before) && canonical(historySnapshot(data.after)) === now,
       };
     }),
   });
@@ -67,8 +67,9 @@ export async function POST(request: NextRequest) {
       const [entry, live] = await Promise.all([tx.get(entryRef), tx.get(ref)]);
       const data = entry.data();
       if (!entry.exists || !data?.before || data.revertedAt) return "NOT_REVERSIBLE";
-      if (canonical(historySnapshot(live.data())) !== canonical(data.after)) return "CHANGED_SINCE";
-      tx.set(ref, { ...data.before, updatedAt: FieldValue.serverTimestamp() });
+      if (canonical(historySnapshot(live.data())) !== canonical(historySnapshot(data.after))) return "CHANGED_SINCE";
+      const legacy = live.data()?.testAllowedEmails;
+      tx.set(ref, { ...historySnapshot(data.before), ...(legacy === undefined ? {} : { testAllowedEmails: legacy }), updatedAt: FieldValue.serverTimestamp() });
       tx.update(entryRef, { revertedAt: FieldValue.serverTimestamp(), revertedBy: by });
       tx.set(entries(target).doc(), { before: data.after, after: data.before, by, at: FieldValue.serverTimestamp() });
       return "OK";

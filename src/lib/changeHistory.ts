@@ -15,6 +15,8 @@ export function historySnapshot(data: unknown): Record<string, unknown> | null {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const rest: Record<string, unknown> = { ...(data as Record<string, unknown>) };
   delete rest.updatedAt;
+  // Privado: nunca entra no histórico nem volta ao documento público ao desfazer.
+  delete rest.testAllowedEmails;
   return rest;
 }
 /** Só tipos simples podem ser restaurados sem perda. */
