@@ -154,3 +154,33 @@ Cobrança: registro próprio `redelivery-fee:{entrega}:{tentativa}`. O Entregas 
 Dos mesmos pedidos de "Meus pedidos" (`deliveryTrackingEvent`; no convidado, devolvido por `guest-order-status`). O ensaio cobre a ocorrência; estados de solicitação e cobrança entram pelo mesmo registro, sem segunda autoridade.
 
 Passo 1 ensaiado pelo Entregas e não aplicado: dfl-entregas `docs/ONE-RETENTATIVAS-ENSAIO-PASSO1.patch` (commit `553cc1f0`; resultado informado por ele, não conferido aqui). Ele manterá `afterAttemptId` mesmo com a falha desligada.
+
+## Quarta rodada (23/12/2026): pacote R1 completo
+
+As três partes foram extraídas juntas: integridade conferida (só falta o ZIP executivo, expandido em pasta), 81 imagens iguais ao índice e todas vistas. O pacote se declara preparado e não liberado para execução; os HEADs citados nele estão desatualizados. Nenhum gate G01–G12 foi executado. Imagens e fontes não são versionadas (repositório público).
+
+### O que o pacote acrescenta a D01–D04 (R01–R04, R09)
+| Pedido pelo pacote (imagem) | Situação hoje | Lado |
+|---|---|---|
+| Pedido de retorno pelo link **ou** WhatsApp, e registro manual do que veio por ligação/WhatsApp (40–48) | não existe; o Site cobre só o caminho do cliente já descrito | Entregas; Site no acompanhamento e em "Meus pedidos" |
+| Disponibilidade, motivo, referência e localização opcionais; tela se adapta ao que veio (13, 21, 40–42) | não existe | ambos |
+| Operador confirma, **ajusta ou rejeita** (14, 16) | só "confirmada/ajustada/recusada" no contrato proposto | Entregas |
+| Taxa: sem cobrança, cobrar ou **definir depois** (não confirma enquanto indefinida) (16–19) | não existe | Entregas |
+| Proposta, aceita e paga visíveis no pedido, sem mudar o valor original (59–61) | não existe | Site |
+| Cliente com mais de um pedido ativo: escolher o pedido (50) | não existe | Entregas |
+| Três estados no acompanhamento: precisa de ajuda, solicitação recebida, a caminho de novo (51–53) | só a ocorrência (ensaio do passo 2) | Site |
+| Mensagens conforme origem e informação recebida; aviso incremental ao motoboy, sem automatizar; "copiada" não é "enviada" (12, 17, 34–35, 43–45) | não existe para retorno | Entregas/bot |
+| Corrigir conclusão acidental e realocar sem criar visita ou pagamento; retentativa não baixa estoque de novo (37, 68) | a conferir no Entregas | Entregas |
+
+Ficam para frentes próprias (R05–R08, R10–R13): aprendizado e duplicidade de endereços, saneamento de clientes, estoque, acerto e imagens. As imagens 13, 51–53 e 59–61 são referência mínima das telas do Site, não texto literal.
+
+### Link de acompanhamento (R03): conferido no código, não testado hospedado
+Base: Entregas `claude/epic-fermat-is4y8s` (`lib/tracking/gate1/storage.ts`, `http.ts`), Site 8077f4a (`acompanhar/api/session/route.ts`, `lib/tracking/server.ts`).
+- O link é de **uso único**: a primeira abertura consome (`single_use_v1`), mesmo que seja do operador. Depois, só o mesmo navegador reabre, por 30 minutos.
+- Validade pedida na emissão: 5 a 1440 minutos; automático e plataformas, 90.
+- Com um acesso ativo, emitir outro devolve `already_active` (inclusive vencido, enquanto não for revogado). Só o hash é guardado: não há como reenviar o mesmo link.
+- O pacote pede leitura reutilizável, vários aparelhos, validade pelo ciclo do pedido, gerar outro sem invalidar o anterior, reenviar e revogar. **Nada disso cabe no modelo atual**: é mudança de contrato de segurança, com o Entregas como autoridade, e o passo que emite `delivery.failed` não depende dela. O botão de pedir retorno no link público depende.
+- Cuidado ao tornar reutilizável: quem tiver o link vê a tela. O link público deve continuar mostrando o mínimo atual (sem endereço nem pagamento, ainda que o conceito 51–53 os desenhe); detalhes completos só na conta ou no aparelho da compra. Pedir retorno é ação e precisa de autorização própria, separada da leitura.
+
+### Decisão do dono que o pacote deixa aberta
+Por quanto tempo o link continua abrindo depois da entrega ou do encerramento. A imagem 20 sugere 48 horas e diz que não é regra. Recomendação: enquanto o pedido estiver aberto e até 48 horas depois, só leitura, com revogação manual. Taxa, remuneração e reembolso, citados como pendentes no pacote, já estão cobertos por D01, D04 e pela regra de remuneração existente.
