@@ -18,9 +18,9 @@ ok(rates.includes("showAllRates"), "expansão dos bairros ausente");
 ok(rates.includes("visibleRates"), "lista curta dos bairros ausente");
 ok(rates.includes("slice(0, 8)"), "limite inicial não é 8");
 ok(rates.includes("Ver todos os ${sorted.length} bairros"), "CTA dos bairros ausente");
-ok(ratesCss.includes("V37.1 R2 — DELIVERY FINAL USABILITY POLISH"), "CSS final de fretes ausente");
-ok(ratesCss.includes(".rateListToggle"), "toggle de bairros sem estilo");
-ok(ratesCss.includes("overscroll-behavior:auto"), "scroll mobile não foi liberado");
+ok(!ratesCss.includes("!important"), "fretes sem folha única");
+ok(ratesCss.includes(".quiet,"), "botão de ver todos os bairros sem estilo");
+ok(!/\.list\{[^}]*max-height/.test(ratesCss), "lista não pode prender a rolagem");
 
 ok(store.includes('data-enabled={d.enabled}'), "estado aberto/fechado não exposto");
 ok(storeCss.includes('.day[data-enabled="true"]'), "dia aberto sem destaque");

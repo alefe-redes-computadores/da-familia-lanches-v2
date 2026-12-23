@@ -35,12 +35,9 @@ ok(catalogCss.includes("DFL ADMIN V36 — MODULE EXPERIENCE AUTHORITY"), "Catál
 ok(catalogCss.includes("font-size: 12px"), "Catálogo: microtipografia não foi elevada");
 ok(catalogCss.includes("min-height: 48px"), "Catálogo: controles não foram consolidados");
 ok(!catalogCss.includes("!important"), "Catálogo: dívida !important reapareceu após V47");
-for (const [name, css] of [
-  ["Fretes", ratesCss], ["Frete grátis", freeCss],
-]) {
-  ok(css.includes("DFL ADMIN V36 — MODULE EXPERIENCE AUTHORITY"), `${name}: autoridade V36 ausente`);
-  ok(css.includes("font-size: 12px !important"), `${name}: microtipografia não foi elevada`);
-  ok(css.includes("min-height: 48px !important"), `${name}: controles não foram consolidados`);
+for (const [name, css] of [["Frete grátis", freeCss], ["Fretes", ratesCss], ["Agendamentos", schedulingCss]]) {
+  ok(/min-height:4[4-9]px|min-height:5\dpx/.test(css) && !css.includes("!important"), `${name}: folha única com alvo de toque`);
+  ok(!/font-size:\s*(\d|1[01])px/.test(css), `${name}: letra abaixo de 12 px`);
 }
 // Cupons tem folha única: as mesmas garantias (letra e toque), sem camadas forçadas.
 ok(!couponsCss.includes("!important"), "Cupons: camadas forçadas voltaram");
@@ -55,7 +52,7 @@ ok(/\.card input\{height:48px/.test(rewardsCss) && /\.save\{[^}]*min-height:48px
 
 ok(/\.listHeader\{|\.editorHeader,\.listHeader\{/.test(couponsCss), "Cupons: cabeçalho da lista ausente");
 ok(catalogCss.includes("V36 — catálogo"), "Catálogo: polimento mobile ausente");
-ok(ratesCss.includes("V36 — fretes"), "Fretes: polimento de edição ausente");
+ok(/min-height:44px/.test(ratesCss) && !ratesCss.includes("!important"), "Fretes: folha única com alvo de toque");
 ok(!/font-size:\s*(\d|1[01])px/.test(schedulingCss) && /min-height:44px/.test(schedulingCss), "Agendamentos: letra mínima e alvo de toque");
 
 console.log("============================================================");

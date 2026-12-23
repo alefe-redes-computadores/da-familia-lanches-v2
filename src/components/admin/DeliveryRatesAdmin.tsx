@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { Check, MapPin, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Save, Search, Trash2, Truck } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { getDefaultDeliveryFee, SAFE_DEFAULT_DELIVERY_FEE, type DeliveryRate } from "@/lib/deliveryRates";
 import { haptic } from "@/lib/haptics";
+import { AdminSection, AdminSummary } from "@/components/admin/ui/AdminSection";
 import styles from "./DeliveryRatesAdmin.module.css";
 import { parseDeliveryFeeForAudit } from "@/lib/deliveryFeeAudit"; // DFL-R100-FINAL-POLISH
 
@@ -46,6 +47,10 @@ export function DeliveryRatesAdmin() {
   const [showAllRates, setShowAllRates] = useState(false);
   // DFL-R98-MACRO-FINAL: revisao pontual de taxas zeradas.
   const [onlyZeroRates, setOnlyZeroRates] = useState(false);
+  // o que está publicado, para o botão dizer se há algo a salvar
+  const [published, setPublished] = useState("");
+
+  const fingerprint = (list: EditableRate[], fee: string) => JSON.stringify([list.map((item) => [String(item.nome ?? "").trim(), parseMoney(item.taxa)]), parseMoney(fee)]);
 
   const load = async () => {
     setLoading(true);
@@ -57,8 +62,10 @@ export function DeliveryRatesAdmin() {
       ]);
       const rateData = snap.data()?.data;
       const list = Array.isArray(rateData) ? (rateData as DeliveryRate[]) : [];
-      setRates(list.map((item, index) => ({ ...item, _key: `${normalize(String(item.nome ?? ""))}-${index}` })));
+      const loaded = list.map((item, index) => ({ ...item, _key: `${normalize(String(item.nome ?? ""))}-${index}` }));
+      setRates(loaded);
       setDefaultFee(moneyDraft(fallback));
+      setPublished(fingerprint(loaded, moneyDraft(fallback)));
     } catch (error) {
       console.error("Erro ao carregar taxas", error);
       setMessage("Não foi possível carregar a tabela de bairros.");
@@ -127,8 +134,10 @@ export function DeliveryRatesAdmin() {
         setDoc(doc(db, "TaxasDeEntrega", "bairros", "lista", "tabela"), { data: clean, updatedAt: serverTimestamp() }, { merge: true }),
         setDoc(doc(db, "settings", "delivery"), { schemaVersion: 1, defaultFee: fallback, updatedAt: serverTimestamp() }, { merge: true }),
       ]);
-      setRates(clean.map((item, index) => ({ ...item, _key: `${normalize(item.nome || "")}-${index}` })));
+      const saved = clean.map((item, index) => ({ ...item, _key: `${normalize(item.nome || "")}-${index}` }));
+      setRates(saved);
       setDefaultFee(moneyDraft(fallback));
+      setPublished(fingerprint(saved, moneyDraft(fallback)));
       setMessage("Taxas de entrega publicadas.");
       haptic("success");
     } catch (error) {
@@ -140,43 +149,36 @@ export function DeliveryRatesAdmin() {
     }
   };
 
-  return <section className={styles.card}>
-    <div className={styles.head}>
-      <div><span>Taxas de entrega</span><strong>Bairros e valores</strong><p>Toque em um bairro para editar.</p></div>
-      <b>{rates.length} bairros</b>
-    </div>
+  const zeros = rates.filter((item) => parseMoney(item.taxa) === 0).length;
+  const fees = rates.map((item) => parseMoney(item.taxa));
+  const span = !fees.length ? money(parseMoney(defaultFee)) : Math.min(...fees) === Math.max(...fees) ? money(fees[0]) : `${money(Math.min(...fees))} – ${money(Math.max(...fees))}`;
+  const dirty = !loading && published !== "" && fingerprint(rates, defaultFee) !== published;
 
-    <div className={styles.topGrid}>
+  return <section className={styles.screen}>
+    <div className={styles.status}>
       <label className={styles.fallback}>
         <span>Taxa padrão</span>
         <div className={styles.moneyInput}><b>R$</b><input inputMode="decimal" value={defaultFee} onChange={(e) => setDefaultFee(moneyTyping(e.target.value))} onBlur={() => setDefaultFee(moneyDraft(defaultFee))}/></div>
-        <small>Usada quando o bairro não é encontrado.</small>
       </label>
-      {invalidCount > 0 && <div className={styles.health} data-warning="true" role="status">
-        <span>Para revisar antes de publicar</span><strong>{invalidCount}</strong><small>{invalidCount === 1 ? "bairro incompleto" : "bairros incompletos"}</small>
+      <p>Vale quando o bairro do cliente não está na lista.</p>
+    </div>
+
+    <AdminSection title="Bairros" aside={rates.length === 1 ? "1 bairro" : <>{rates.length} bairros</>} hint="Toque em um bairro para editar.">
+      {invalidCount > 0 && <p className={styles.warning} role="status">Para revisar antes de publicar: {invalidCount === 1 ? "1 bairro incompleto" : `${invalidCount} bairros incompletos`}.</p>}
+      {!loading && (zeros > 0 || onlyZeroRates) && <div className={styles.filters} role="group" aria-label="Revisar taxas">
+        <button type="button" aria-pressed={!onlyZeroRates} onClick={() => { setOnlyZeroRates(false); setShowAllRates(false); }}>Todos os bairros</button>
+        <button type="button" aria-pressed={onlyZeroRates} onClick={() => { setOnlyZeroRates(true); setShowAllRates(true); }}>Taxas zeradas ({zeros})</button>
       </div>}
-    </div>
+      {rates.length > 5 && <div className={styles.toolbar}>
+        {(searchOpen || search)
+          ? <label className={styles.searchBox}><Search size={16} aria-hidden="true"/><input autoFocus aria-label="Buscar bairro" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar bairro" onBlur={() => !search && setSearchOpen(false)}/></label>
+          : <button type="button" className={styles.quiet} onClick={() => { haptic("step"); setSearchOpen(true); }}><Search size={16} aria-hidden="true"/>Buscar bairro</button>}
+        {search.trim() && <button type="button" className={styles.r93ClearSearch} onClick={() => { setSearch(""); setSearchOpen(false); }}>Limpar busca ({sorted.length})</button>}
+      </div>}
 
-    {/* DFL-R93-OPERACAO-MACRO — busca e conferência sem novas consultas. */}
-    {!loading && (Boolean(search.trim()) || onlyZeroRates || invalidCount > 0) && <div className={styles.r93RateSummary} role="status">
-      <span><strong>{sorted.length}</strong> no filtro atual</span>
-      <span data-warning={invalidCount > 0}><strong>{invalidCount}</strong> para revisar</span>
-    </div>}
-    {/* DFL-R98-MACRO-FINAL: filtro direto para bairros zerados. */}
-    {!loading && <div className={styles.r98RateFilters} role="group" aria-label="Revisar taxas">
-      <button type="button" aria-pressed={!onlyZeroRates} data-active={!onlyZeroRates} onClick={() => { setOnlyZeroRates(false); setShowAllRates(false); }}>Todos os bairros</button>
-      <button type="button" aria-pressed={onlyZeroRates} data-active={onlyZeroRates} onClick={() => { setOnlyZeroRates(true); setShowAllRates(true); }}>Taxas zeradas ({rates.filter((item) => parseMoney(item.taxa) === 0).length})</button>
-    </div>}
-    <div className={styles.toolbar}>
-      {(searchOpen || search)
-        ? <label className={styles.searchBox}><Search size={15}/><input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar bairro" onBlur={() => !search && setSearchOpen(false)}/></label>
-        : <button type="button" className={styles.searchTrigger} onClick={() => { haptic("step"); setSearchOpen(true); }}><Search size={15}/>Buscar bairro</button>}
-      {search.trim() && <button type="button" className={styles.r93ClearSearch} onClick={() => { setSearch(""); setSearchOpen(false); }}>Limpar busca ({sorted.length})</button>}
-    </div>
-
-    {loading
-      ? <div className={styles.empty}>Carregando tabela…</div>
-      : <div className={styles.list}>
+      {loading
+        ? <p className={styles.empty}>Carregando tabela…</p>
+        : <div className={styles.list}>
           {visibleRates.map((item) => {
             const editing = editingKey === item._key;
             return <div className={styles.row} data-editing={editing} key={item._key}>
@@ -198,32 +200,31 @@ export function DeliveryRatesAdmin() {
                   </button>}
             </div>;
           })}
-          {!sorted.length && <div className={styles.empty}>Nenhum bairro encontrado.</div>}
+          {!sorted.length && <p className={styles.empty}>{rates.length ? "Nenhum bairro encontrado." : "Nenhum bairro cadastrado. Todos pagam a taxa padrão."}</p>}
         </div>}
 
-    {!loading && !search.trim() && !onlyZeroRates && sorted.length > 8 && (
-      <button
-        type="button"
-        className={styles.rateListToggle}
-        onClick={() => { haptic("step"); setShowAllRates((value) => !value); }}
-      >
-        {showAllRates ? "Mostrar menos bairros" : `Ver todos os ${sorted.length} bairros`}
-      </button>
-    )}
+      {!loading && !search.trim() && !onlyZeroRates && sorted.length > 8 && (
+        <button type="button" className={styles.quiet} onClick={() => { haptic("step"); setShowAllRates((value) => !value); }}>
+          {showAllRates ? "Mostrar menos bairros" : `Ver todos os ${sorted.length} bairros`}
+        </button>
+      )}
 
-    <details data-dfl-fold="" className={styles.add}>
-      <summary className={styles.foldSummary}><div><span>Novo bairro</span><strong><MapPin size={16}/>Adicionar taxa</strong></div></summary>
-      <div className={styles.addFields}>
-        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro" aria-label="Nome do bairro"/>
-        <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00" aria-label="Taxa do novo bairro em reais"/></div>
-        <button type="button" onClick={addRate}><Plus size={15}/>Adicionar</button>
-      </div>
-    </details>
+      <details className={styles.add}>
+        <summary><Plus size={16} aria-hidden="true"/>Adicionar bairro</summary>
+        <div className={styles.addFields}>
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro" aria-label="Nome do bairro"/>
+          <div className={styles.moneyInput}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00" aria-label="Taxa do novo bairro em reais"/></div>
+          <button type="button" className={styles.quiet} onClick={addRate}>Adicionar</button>
+        </div>
+      </details>
+    </AdminSection>
 
-    {message && <div className={styles.feedback}>{message}</div>}
+    <AdminSummary icon={<Truck size={26}/>} label="Taxas cobradas na entrega" value={span} detail={`${rates.length === 1 ? "1 bairro" : `${rates.length} bairros`} · padrão ${money(parseMoney(defaultFee))}`} />
 
-    <button type="button" className={styles.save} disabled={saving || loading} onClick={() => void save()}>
-      {saving ? "Publicando…" : <><Save size={15}/>{`Publicar alterações · ${money(parseMoney(defaultFee))} padrão`}</>}
+    {message && <div className={styles.feedback} role="status">{message}</div>}
+
+    <button type="button" className={styles.save} disabled={saving || loading || !dirty} onClick={() => void save()}>
+      {saving ? "Publicando…" : dirty ? <><Save size={16} aria-hidden="true"/>Publicar alterações</> : "Tudo publicado"}
     </button>
   </section>;
 }

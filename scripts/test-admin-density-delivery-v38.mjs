@@ -16,7 +16,7 @@ const orders = read("src/hooks/useAdminOrders.ts");
 const coupons = read("src/components/admin/CouponsAdmin.tsx");
 const workflow = read(".github/workflows/build-admin-android.yml");
 
-ok(rates.includes("<b>{rates.length} bairros</b>"), "contador semântico ausente");
+ok(rates.includes("{rates.length} bairros"), "contador semântico ausente");
 ok(!rates.includes("<small>Taxa de entrega</small>"), "subtítulo repetitivo ainda existe");
 ok(
   rates.includes('search.trim() && <button type="button" className={styles.r93ClearSearch}') &&
@@ -26,8 +26,8 @@ ok(
 );
 ok(rates.includes("visibleRates"), "expansão controlada desapareceu");
 ok(rates.includes("slice(0, 8)"), "8 bairros iniciais não preservados");
-ok(ratesCss.includes("DFL ADMIN V38 — DELIVERY LIST AUTHORITY"), "autoridade V38 ausente");
-ok(ratesCss.includes("-webkit-line-clamp:2"), "nome do bairro mobile não aceita 2 linhas");
+ok(!ratesCss.includes("!important"), "Fretes sem folha única");
+ok(ratesCss.includes("overflow-wrap:anywhere"), "nome longo de bairro precisa quebrar linha");
 
 ok(storeCss.includes("DFL ADMIN V38 — STORE DENSITY POLISH"), "Loja sem polimento");
 ok(/\.slots button\[aria-pressed="true"\]/.test(schedulingCss) && !schedulingCss.includes("!important"), "Agenda sem folha única");

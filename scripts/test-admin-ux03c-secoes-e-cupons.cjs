@@ -21,8 +21,8 @@ console.log("test-admin-ux03e: 2 contratos OK");
 const d=fs.readFileSync("src/components/admin/DeliveryRatesAdmin.tsx","utf8"),dc=fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8");
 // A contagem aparece uma vez; o cartão extra só surge quando há bairro para revisar.
 a(d.includes("{rates.length} bairros")&&/Para revisar antes de publicar/.test(d)&&d.includes("Taxas zeradas"),"entregas: contagem única e aviso de revisão");
-a(/<details data-dfl-fold="" className=\{styles\.add\}>/.test(d),"entregas: Adicionar taxa com título separado");
-a(/UX03f[\s\S]*\.card \.topGrid\{display:grid!important;grid-template-columns:1fr 1fr!important/.test(dc),"entregas: dois cartões lado a lado também no celular");
+a(/<details className=\{styles\.add\}>/.test(d)&&d.includes("Adicionar bairro"),"entregas: adicionar bairro fica recolhido até precisar");
+a(/\.fallback\{display:grid;grid-template-columns:minmax\(0,1fr\) 150px/.test(dc)&&!dc.includes("!important"),"entregas: taxa padrão em uma linha, folha única");
 console.log("test-admin-ux03f: 3 contratos OK");
 const m=fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8");
 a(/UX03g[\s\S]*grid-template-areas:"t chev" "d chev"/.test(m),"mensageria: linhas com título em cima e descrição embaixo");
@@ -61,7 +61,7 @@ a(/\.filters button\[aria-pressed=true\]\{background:#f5c542/.test(mc)&&/\.grid\
 a(/\.save\{[^}]*min-height:48px/.test(pp)&&/"cupom selecionado" : "cupons selecionados"/.test(ppt),"promoções: botão de salvar com 48 px e contagem no singular/plural");
 console.log("test-admin-ux03n: 2 contratos OK");
 const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
-a(/UX03o[\s\S]*input\[type="checkbox"\]\{appearance:none/.test(fd)&&/UX03o[\s\S]*width:48px!important/.test(fd),"entrega grátis: chave liga/desliga com tamanho fixo");
+a(/<AdminSwitch label="Frete grátis"/.test(fs.readFileSync("src/components/admin/FreeDeliveryAdmin.tsx","utf8"))&&!fd.includes("!important"),"entrega grátis: chave padrão do painel");
 console.log("test-admin-ux03o: 1 contrato OK");
 const swv=fs.readFileSync("public/admin-sw.js","utf8").match(/dfl-admin-v(\d+)/),pwav=fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8").match(/admin-sw\.js\?v=(\d+)/);
 a(swv&&pwav&&swv[1]===pwav[1]&&Number(swv[1])>=31,"PWA do painel: versão do cache renovada e igual no registro");
@@ -113,7 +113,7 @@ console.log("test-admin-ux03z: 1 contrato OK");
 // UX03ab — Central de promoções redesenhada
 a(/<AdminSwitch /.test(ppt)&&/Salvar vitrine/.test(ppt)&&!/<textarea/.test(ppt),"promoções: vitrine por seleção dos cupons cadastrados, sem digitar código");
 // UX03ac/ad — Entregas e taxas com botões amarelos; Mensageria com ferramentas de suporte no padrão
-a(/UX03ac[\s\S]*button\.save[\s\S]*#f5c542/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: botões principais amarelos");
+a(/\.screen \.save\{[^}]*#f5c542/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: um botão principal amarelo");
 a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#f5c542/.test(fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8")),"mensageria: ações secundárias com contorno e principal amarela");
 // UX03ae — editor de produto: cada etapa mostra só o que é dela
 const cat3=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
