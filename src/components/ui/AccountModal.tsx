@@ -1,6 +1,6 @@
 "use client";
 
-import { forgetOwnerDrafts } from "@/lib/productDraft";
+import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { DflButton } from "@/components/ui/DflButton";
 import { CustomerEmailPreference } from "@/components/home/CustomerEmailPreference";
 
@@ -164,7 +164,7 @@ export function AccountModal() {
     try {
       const owner = auth.currentUser?.uid;
       await auth.signOut();
-      if (owner) forgetOwnerDrafts(owner);
+      if (owner) cleanAfterSignOut(owner);
       closeModal();
     } catch (logoutError) {
       console.error("Erro ao sair", logoutError);

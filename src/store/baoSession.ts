@@ -6,7 +6,7 @@ import { restoreBaoSession, serializeBaoSession } from "@/lib/baoSessionStorage"
 
 /**
  * Memória da conversa do Bão. O Bão fecha quando o cliente abre um produto; ao voltar, a conversa continua de onde parou,
- * inclusive depois de recarregar a página na mesma aba (sessionStorage, por pouco tempo). Não vai para servidor.
+ * inclusive ao voltar ao site depois: 2 h para visitante, 24 h para quem está na conta. Fica só no aparelho.
  * A conversa pertence a quem a fez: sair ou trocar de conta apaga tudo. Preços e estados são relidos do cardápio ao mostrar.
  */
 type BaoMemory = { values: Record<string, unknown>; set: (key: string, value: unknown) => void; reset: () => void };
@@ -17,6 +17,15 @@ export const useBaoMemoryStore = create<BaoMemory>((set) => ({
 }));
 
 const KEY = "dfl:bao-conversa:v1";
+const OFF_KEY = "dfl:bao-conversa:nao-guardar";
+/** Escolha do cliente neste aparelho: guardar a conversa (padrão) ou esquecê-la ao fechar a página. */
+export function baoKeepsHistory(): boolean { try { return window.localStorage.getItem(OFF_KEY) !== "1"; } catch { return false; } }
+export function setBaoKeepsHistory(keep: boolean): void {
+  try {
+    if (keep) window.localStorage.removeItem(OFF_KEY);
+    else { window.localStorage.setItem(OFF_KEY, "1"); window.localStorage.removeItem(KEY); }
+  } catch { /* sem armazenamento: nada fica guardado de qualquer forma */ }
+}
 
 if (typeof window !== "undefined") {
   let owner: string | null = null; // null = ainda não sabemos quem é
@@ -25,14 +34,14 @@ if (typeof window !== "undefined") {
     if (next === owner) return;
     if (owner === null) {
       let raw: string | null = null;
-      try { raw = window.sessionStorage.getItem(KEY); } catch { /* sem armazenamento: só a memória da página */ }
+      try { raw = baoKeepsHistory() ? window.localStorage.getItem(KEY) : null; } catch { /* sem armazenamento: só a memória da página */ }
       const restored = restoreBaoSession(raw, next, Date.now());
       if (restored) useBaoMemoryStore.setState((state) => ({ values: { ...restored, ...state.values } }));
-      else if (raw) { try { window.sessionStorage.removeItem(KEY); } catch { /* idem */ } }
+      else if (raw) { try { window.localStorage.removeItem(KEY); } catch { /* idem */ } }
     } else if (owner !== "guest") {
       // Quem entra depois de conversar como visitante continua; sair ou trocar de conta não leva nada.
       useBaoMemoryStore.getState().reset();
-      try { window.sessionStorage.removeItem(KEY); } catch { /* idem */ }
+      try { window.localStorage.removeItem(KEY); } catch { /* idem */ }
     }
     owner = next;
   };
@@ -42,8 +51,8 @@ if (typeof window !== "undefined") {
   useBaoMemoryStore.subscribe((state) => {
     if (owner === null) return;
     try {
-      const raw = serializeBaoSession(state.values, owner, Date.now());
-      if (raw) window.sessionStorage.setItem(KEY, raw); else window.sessionStorage.removeItem(KEY);
+      const raw = baoKeepsHistory() ? serializeBaoSession(state.values, owner, Date.now()) : null;
+      if (raw) window.localStorage.setItem(KEY, raw); else window.localStorage.removeItem(KEY);
     } catch { /* cota ou modo privado: a conversa fica só na página */ }
   });
 }

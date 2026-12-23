@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronRight, CircleHelp, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { BookOpen, ChevronRight, CircleHelp, History, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
 import { useAuthStore } from "@/store/auth.store";
-import { useBaoMemory, useBaoMemoryStore } from "@/store/baoSession";
+import { baoKeepsHistory, setBaoKeepsHistory, useBaoMemory, useBaoMemoryStore } from "@/store/baoSession";
 import type { ProductIntent } from "@/store/ui";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { parseBaoOrderQuestion, describeBaoOrders, type BaoOrderQuestion } from "@/lib/baoOrderStatus";
@@ -219,6 +219,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     }
     setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);
   };
+  const [keepHistory, setKeepHistory] = useState(() => typeof window === "undefined" || baoKeepsHistory());
   const restart = () => { useBaoMemoryStore.getState().reset(); setDraft(""); setShowAll(false); setHelpOpen(false); inputRef.current?.focus(); };
 
   const productCard = (product: Product, voice = "") => {
@@ -417,6 +418,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       {helpOpen && <div className={styles.helpMenu} id="bao-help-menu">
         <button type="button" onClick={() => { setHelpOpen(false); onTour?.(); }}><BookOpen size={16} aria-hidden="true" />Como fazer meu pedido?</button>
         <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para escolher ou finalizar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" />Falar com a equipe pelo WhatsApp</a>
+        <button type="button" role="switch" aria-checked={keepHistory} onClick={() => { setBaoKeepsHistory(!keepHistory); setKeepHistory(!keepHistory); }}><History size={16} aria-hidden="true" />{keepHistory ? "Conversa guardada neste aparelho · tocar para não guardar" : "Conversa não é guardada · tocar para guardar"}</button>
         <p className={styles.note}>O WhatsApp é atendimento, não confirma nem cria um pedido. Seu carrinho e seus dados não são enviados.</p>
       </div>}
       <div className={styles.utility}>

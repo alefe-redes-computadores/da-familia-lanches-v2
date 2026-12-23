@@ -35,7 +35,20 @@ const raw=m.serializeBaoSession({turns:[turn],ordersAsked:true,bagMark:{a:1}},"u
 assert.deepEqual(Object.keys(m.restoreBaoSession(raw,"u1",2000)).sort(),["ordersAsked","turns"]);
 assert.equal(m.restoreBaoSession(raw,"u2",2000),null,"outra conta não vê");
 assert.equal(m.restoreBaoSession(raw,"guest",2000),null,"depois de sair, nada volta");
-assert.equal(m.restoreBaoSession(raw,"u1",1000+(m.BAO_SESSION_MINUTES+1)*60000),null,"expira");
+assert.equal(m.restoreBaoSession(raw,"u1",1000+(m.BAO_ACCOUNT_MINUTES+1)*60000),null,"expira");
+assert(m.restoreBaoSession(raw,"u1",1000+(m.BAO_GUEST_MINUTES+60)*60000),"conta guarda por 24 h");
+assert.equal(m.restoreBaoSession(m.serializeBaoSession({turns:[turn]},"guest",1000),"guest",1000+(m.BAO_GUEST_MINUTES+1)*60000),null,"visitante expira em 2 h");
+const sensitive=m.serializeBaoSession({turns:[{...turn,text:"meu número é (34) 9 9999-8888 e joao@exemplo.com, cpf 123.456.789-09"}]},"u1",1000);
+assert(!/9999|exemplo\.com|456\.789/.test(sensitive),"dado pessoal digitado não fica no aparelho");
+assert(m.serializeBaoSession({turns:[{...turn,text:"lanche até 30 reais para 4 pessoas"}]},"u1",1).includes("até 30 reais para 4"));
+// sacola por conta
+const own=loadTs("src/lib/cartOwnership.ts"),mem=new Map(),area={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+const item={cartId:"uai||",quantity:2,price:15};
+assert.equal(own.parkCart("u1",[item],1000,area),true);
+assert.deepEqual(own.takeParkedCart("u2",2000,area),[],"outra conta não recebe a sacola");
+assert.deepEqual(own.takeParkedCart("u1",2000,area),[item]);
+assert.deepEqual(own.takeParkedCart("u1",2000,area),[],"devolvida uma vez");
+own.parkCart("u1",[item],1000,area);assert.deepEqual(own.takeParkedCart("u1",1000+(own.CART_PARK_HOURS+1)*3600000,area),[],"vencida não volta");
 assert(m.restoreBaoSession(m.serializeBaoSession({turns:[turn]},"guest",1000),"u1",2000),"visitante que entra continua");
 assert.equal(m.restoreBaoSession("{lixo","u1",2000),null);
 assert.equal(m.serializeBaoSession({turns:[]},"u1",1),null);
