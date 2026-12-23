@@ -43,3 +43,5 @@ Parecer da candidata ac8bafa: HOLD. Esta candidata trata os achados AUD-01 a AUD
 - Limite conhecido: produtos cuja linha de detalhe começa com número (ex.: "2 presuntos") não permitem configurar ingrediente removível no Admin. Não alterado.
 
 Candidata consolidada enviada em 23/12/2026 para nova auditoria do Muse (PR #188). Sem merge nem produção.
+
+Publicada na HML: commit 8077f4a, deployment dpl_6nX9xCrGhJLk6rdoQEMyf4aBkB9v (READY), checks obrigatórios verdes. Enquanto a regra cumulativa não for publicada no dfl-finance, a conta de teste não abre o Admin (falha fechada).
