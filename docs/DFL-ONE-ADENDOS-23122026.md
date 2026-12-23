@@ -26,7 +26,8 @@ HML × produção: origens diferentes, armazenamento separado pelo navegador.
 
 ### Medição (laboratório local, 360 px, rede 1,6 Mbps/150 ms, CPU 4× mais lenta, mediana de 5, duas rodadas alternadas)
 
-"Antes" = candidata 8077f4a; "depois" = 43a64ec. Emuladores e dados fictícios — não é medição de produção.
+"Antes" = candidata 8077f4a; "depois" = 43a64ec. Emuladores e dados fictícios — não é medição de produção. Nesta medição o navegador leu apenas a configuração pública do projeto real
+(a compilação não apontava o cliente para o emulador); nada foi gravado.
 
 | Medida | Antes | Depois |
 |---|---|---|
@@ -68,7 +69,7 @@ A confirmar com o executor do Entregas: se em produção os dois usam o mesmo pr
 
 | Requisito | Estado |
 |---|---|
-| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: cadastro da loja criado em Funcionamento (nome, descrição, endereço, CEP, referência, mapa); horários e canais já existiam; falta certificar na tela; formas de pagamento seguem fixas |
+| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: cadastro da loja criado em Funcionamento (nome, descrição, endereço, CEP, referência, mapa); horários e canais já existiam; conferido no laboratório a 360 e 320 px (salvar → rodapé e Bão); formas de pagamento seguem fixas |
 | Uma autoridade por campo, sem sincronização nos dois sentidos | P |
 | Bão lê as autoridades | F para endereço, horário, canais (inclusive WhatsApp em todo o site), frete e cupom; aguarda certificação |
 | Ligeiro compreende o contexto institucional | do Entregas |
