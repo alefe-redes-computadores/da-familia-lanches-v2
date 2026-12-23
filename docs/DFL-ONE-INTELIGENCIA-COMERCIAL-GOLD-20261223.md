@@ -1,0 +1,19 @@
+# Inteligência comercial e continuidade do acompanhamento — mandatos de 23/12/2026
+
+Fontes (não versionadas): parecer Muse de rehomologação da candidata 8077f4a (HOLD) e os adendos do dono "Absolute Commercial Intelligence & Experience Gold" e "Tracking Continuity & Retentativas Gold". Autorizado implementar na PR #188; merge, produção e efeitos externos continuam condicionados à homologação. Uma única candidata cumulativa; sem deploys intermediários (`[hml]` só nela).
+
+## D05 — validade do acompanhamento
+Link válido durante todo o ciclo do pedido (inclui ocorrências e retentativas); após o encerramento definitivo, só consulta por 48 h; depois, expiração explicada em linguagem humana. Vários acessos, aparelhos e recarregamentos; abertura do operador não consome; troca de rota, motoboy ou tentativa não invalida. Credencial, sessão, identidade, autorização de ação, revogação e expiração são coisas distintas. O link não expõe endereço, telefone, dados financeiros, localização privada nem outro pedido.
+
+## Achados do Muse (estado)
+| ID | Achado | Estado |
+|---|---|---|
+| P1-1 | Bão: intenções de compra/suporte caem em busca e expõem jargão | aberto |
+| P1-2 | Horário/status sem fonte única (topo, rodapé, Admin, Bão) | aberto |
+| P1-3 | Criativo de combo com contato real na HML | aberto |
+| P1-4 | Preço do Bão R$ 11 × R$ 12 informado pelo dono | aberto (conferir a autoridade; não fixar valor no código) |
+| P2-5 | Busca sem frases naturais (refrigerante, x salda, hambúrguer sem cebola) | aberto |
+| P2-6 | Cupom: Bão indica a sacola, campo fica no checkout | aberto |
+| P2-7 | Contagens/rótulos confusos | aberto |
+| P2-8 | Sobreposições no checkout | aberto |
+| P3 | Bão Gestor pouco localizável; conversa some ao recarregar; editar item da sacola; retiradas incompletas | aberto |
