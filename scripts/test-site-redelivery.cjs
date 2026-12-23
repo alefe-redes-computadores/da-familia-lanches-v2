@@ -1,0 +1,47 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { loadTs } = require("./lib/ts-module-loader.cjs");
+const r = loadTs("src/lib/redelivery.ts");
+
+const failed = { status: "Saiu para Entrega", deliveryTrackingEvent: "delivery.failed", deliveryFailedAttemptId: "att-1", deliveryRedeliveryContract: "redelivery_request_v1", total: 40 };
+// Sem a capacidade declarada pelo Entregas, sem falha ou com pedido encerrado, não há ação.
+assert.equal(r.redeliveryView({ ...failed, deliveryRedeliveryContract: null }), null);
+assert.equal(r.redeliveryView({ ...failed, deliveryTrackingEvent: "delivery.out_for_delivery" }), null);
+assert.equal(r.redeliveryView({ ...failed, status: "Cancelado" }), null);
+assert.equal(r.redeliveryView(failed).state, "offer");
+assert.throws(() => r.requestRedelivery({ ...failed, status: "Finalizado" }, {}, "2026-12-23T12:00:00Z"), /UNAVAILABLE/);
+
+const asked = r.requestRedelivery(failed, { note: " portão <azul> ", location: { lat: 999, lng: 0 } }, "2026-12-23T12:00:00Z");
+assert.deepEqual([asked.version, asked.status, asked.feeState, asked.note, asked.location], [1, "requested", "none", "portão azul", undefined]);
+let order = { ...failed, redelivery: asked };
+assert.equal(r.redeliveryView(order).state, "waiting");
+assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12:01:00Z").version, 2);
+
+const decide = (o, payload, at = "2026-12-23T12:05:00Z") => r.applyRedeliveryDecision(o, { attemptId: "att-1", version: 1, ...payload }, at);
+assert.equal(decide(order, { attemptId: "outra", decision: "confirmed" }), null, "outra tentativa não altera");
+assert.equal(decide(order, { version: 9, decision: "confirmed" }), null, "versão antiga não altera");
+assert.throws(() => decide(order, { decision: "adjusted", feeCents: 0 }), /INVALID/);
+const priced = decide(order, { decision: "adjusted", feeCents: 700 });
+order = { ...failed, redelivery: priced };
+assert.deepEqual(r.redeliveryView(order), { state: "fee_pending", version: 1, feeCents: 700 });
+assert.match(r.redeliveryCopy(r.redeliveryView(order)).text, /7,00.*só sai se você aceitar/);
+assert.throws(() => r.requestRedelivery(order, {}, "2026-12-23T12:06:00Z"), /UNAVAILABLE/, "cobrança proposta não é apagada por reenvio");
+for (const wrong of [{ version: 1, feeCents: 1 }, { version: 2, feeCents: 700 }]) assert.throws(() => r.acceptRedeliveryFee(order, wrong, "x"), /CONFLICT/);
+const accepted = r.acceptRedeliveryFee(order, { version: 1, feeCents: 700 }, "2026-12-23T12:07:00Z");
+order = { ...failed, redelivery: accepted };
+assert.equal(order.total, 40, "o valor do pedido não muda");
+assert.equal(r.redeliveryView(order).state, "fee_accepted");
+assert.equal(r.acceptRedeliveryFee(order, { version: 1, feeCents: 700 }, "x"), null, "segundo toque não repete");
+assert.equal(decide(order, { decision: "adjusted", feeCents: 700 }, "2026-12-23T12:09:00Z"), null, "reenvio não desfaz o aceite");
+// A loja dispensa a taxa: mesma versão, decisão nova.
+assert.equal(decide({ ...failed, redelivery: priced }, { decision: "confirmed" }, "2026-12-23T12:08:00Z").feeState, "none");
+assert.equal(decide({ ...failed, redelivery: priced }, { decision: "declined" }, "2026-12-23T12:00:00Z"), null, "decisão mais velha é ignorada");
+// Nova falha (outra tentativa): o que foi combinado antes não vale mais.
+assert.equal(r.redeliveryView({ ...order, deliveryFailedAttemptId: "att-2" }).state, "offer");
+
+const read = (p) => fs.readFileSync(p, "utf8");
+assert.match(read("src/app/api/integration/events/route.ts"), /delivery\.redelivery_decided[\s\S]{0,120}consumeRedeliveryDecision/);
+assert.match(read("src/app/api/customer/redelivery/route.ts"), /owns\(request[\s\S]{0,200}customerRedelivery/);
+assert.match(read("src/app/acompanhar/api/session/route.ts"), /TRACKING_REVOKED/);
+assert.doesNotMatch(read("src/components/tracking/TrackingExperience.tsx"), /O pedido já foi encerrado e o prazo/);
+console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem mudar o pedido.");

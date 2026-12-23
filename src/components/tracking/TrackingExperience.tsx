@@ -63,7 +63,7 @@ const r74Origin=(source:string):R74Origin=>{
 };
 export function TrackingExperience(){
   const [state,setState]=useState<State|null>(null);
-  const [phase,setPhase]=useState<'loading'|'ready'|'denied'|'expired'|'no-link'|'offline'|'logout-error'>('loading');
+  const [phase,setPhase]=useState<'loading'|'ready'|'denied'|'expired'|'revoked'|'no-link'|'offline'|'logout-error'>('loading');
   const [busy,setBusy]=useState(false);
   const initializing = useRef(true);
   // A URL publica, sem token, nao e um erro de pedido nem uma sessao revogada.
@@ -76,7 +76,9 @@ export function TrackingExperience(){
   const linkToken = useRef('');
   const exchange=useCallback(async(token:string)=>{
     const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),body:JSON.stringify({token})});
-    return result.ok?'ok':result.status===410?'expired':result.status===503?'offline':'denied';
+    if(result.status!==410)return result.ok?'ok':result.status===503?'offline':'denied';
+    const body=await result.json().catch(()=>null) as {reason?:string}|null;
+    return body?.reason==='revoked'?'revoked':'expired';
   },[]);
   const statusRequest=useRef<AbortController|null>(null);
   const check=useCallback(async()=>{
@@ -123,7 +125,10 @@ export function TrackingExperience(){
       if(!cancelled)await check();
     };
     void launch();
-    return()=>{cancelled=true};
+    // Um link novo colado nesta mesma aba substitui o anterior: recomeça com o token dele.
+    const replaced=()=>{if(window.location.hash.startsWith('#t='))window.location.reload()};
+    window.addEventListener('hashchange',replaced);
+    return()=>{cancelled=true;window.removeEventListener('hashchange',replaced)};
   },[check,exchange]);
   useEffect(()=>{
     const visible=()=>{if(closing.current)return;if(document.visibilityState==='visible')void check();else{epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('loading')}};
@@ -192,7 +197,7 @@ export function TrackingExperience(){
       <details className={styles.timeline}><summary><h2>Histórico confirmado</h2></summary><ol>{r48Timeline.map((item)=><li key={item.id} data-kind={item.kind} data-current={item.kind===state.status?'true':'false'}><span className={styles.dot}>{(()=>{const Icon=eventIcons[item.kind]||CheckCircle2;return <Icon size={16}/>})()}</span><div><strong>{pickup&&item.kind==='delivered'?'Pedido retirado':pickup&&item.kind==='ready'?'Pronto para retirada':item.title}</strong><time dateTime={item.at}>{humanTime(item.at)}</time></div></li>)}</ol>{!state.timeline.length&&<p>Aguardando o primeiro acontecimento confirmado.</p>}</details>
       <div className={styles.footline}><Clock3 size={15}/> Última atualização confirmada: {humanTime(state.as_of)}</div>
       <div className={styles.actions}><button onClick={()=>void refresh()} disabled={busy}><RefreshCw size={17}/>{busy?'Atualizando…':'Atualizar'}</button><button onClick={()=>void close()} className={styles.secondary}>Encerrar acesso</button></div>
-    </>:<section className={styles.empty} aria-live="polite"><span className={styles.circle}>{phase==='offline'?<WifiOff size={25}/>:phase==='denied'||phase==='expired'?<ShieldAlert size={25}/>:phase==='no-link'?<LockKeyhole size={25}/>:<Clock3 size={25}/>}</span><h2>{phase==='loading'?'Conectando com segurança…':phase==='denied'?'Link inválido ou acesso encerrado':phase==='expired'?'Este acompanhamento encerrou':phase==='no-link'?'Como acompanhar seu pedido':phase==='logout-error'?'Encerramento não confirmado':'Acompanhamento indisponível'}</h2><p>{phase==='loading'?'Conferindo sua sessão.':phase==='denied'?'Abra de novo o link que você recebeu. Se não funcionar, peça um novo à loja.':phase==='expired'?'O pedido já foi encerrado e o prazo de consulta passou. Se precisar de algo, fale com a loja.':phase==='no-link'?'Para acompanhar, abra o link completo recebido pelo WhatsApp. Se ainda não recebeu, consulte Meus pedidos pelo cardápio.':phase==='logout-error'?'Não foi possível confirmar o encerramento. Seus dados estão ocultos; tente novamente quando a conexão voltar.':'Não foi possível atualizar agora. Sua compra não foi alterada.'}</p>{phase==='no-link'&&<button onClick={()=>window.location.assign('/')}><ShoppingBag size={17}/>Ver cardápio e pedidos</button>}{phase!=='loading'&&phase!=='no-link'&&phase!=='expired'&&<button onClick={()=>void (phase==='logout-error'?close():refresh())} disabled={busy||closingRequest.current}><RefreshCw size={17}/>{busy?'Tentando…':phase==='logout-error'?'Tentar encerrar novamente':'Tentar novamente'}</button>}</section>}
+    </>:<section className={styles.empty} aria-live="polite"><span className={styles.circle}>{phase==='offline'?<WifiOff size={25}/>:phase==='denied'||phase==='expired'||phase==='revoked'?<ShieldAlert size={25}/>:phase==='no-link'?<LockKeyhole size={25}/>:<Clock3 size={25}/>}</span><h2>{phase==='loading'?'Conectando com segurança…':phase==='denied'?'Link inválido ou acesso encerrado':phase==='expired'?'Este link venceu':phase==='revoked'?'Este link foi desativado':phase==='no-link'?'Como acompanhar seu pedido':phase==='logout-error'?'Encerramento não confirmado':'Acompanhamento indisponível'}</h2><p>{phase==='loading'?'Conferindo sua sessão.':phase==='denied'?'Abra de novo o link que você recebeu. Se não funcionar, peça um novo à loja.':phase==='expired'||phase==='revoked'?'Peça um novo link à loja. Isso não muda nada no seu pedido.':phase==='no-link'?'Para acompanhar, abra o link completo recebido pelo WhatsApp. Se ainda não recebeu, consulte Meus pedidos pelo cardápio.':phase==='logout-error'?'Não foi possível confirmar o encerramento. Seus dados estão ocultos; tente novamente quando a conexão voltar.':'Não foi possível atualizar agora. Sua compra não foi alterada.'}</p>{phase==='no-link'&&<button onClick={()=>window.location.assign('/')}><ShoppingBag size={17}/>Ver cardápio e pedidos</button>}{phase!=='loading'&&phase!=='no-link'&&phase!=='expired'&&phase!=='revoked'&&<button onClick={()=>void (phase==='logout-error'?close():refresh())} disabled={busy||closingRequest.current}><RefreshCw size={17}/>{busy?'Tentando…':phase==='logout-error'?'Tentar encerrar novamente':'Tentar novamente'}</button>}</section>}
     <footer className={styles.footer}>Seu acompanhamento é privado. Não compartilhe o link de acesso. <Link href="/">Voltar ao cardápio</Link></footer>
   </main></div>;
 }

@@ -1,0 +1,83 @@
+/** Nova tentativa de entrega (D01/D02): o cliente pede, a loja decide, cobrança só com aceite. Regras puras.
+ * Só existe quando o Entregas declara `redelivery_request_v1` na falha; nada muda no endereço, no total nem no pagamento. */
+export const REDELIVERY_CONTRACT = "redelivery_request_v1";
+
+export type Redelivery = {
+  attemptId: string; version: number; status: "requested" | "confirmed" | "declined";
+  feeCents: number | null; feeState: "none" | "proposed" | "accepted";
+  requestedAt: string; decidedAt?: string | null; acceptedAt?: string | null;
+  note?: string; reference?: string; location?: { lat: number; lng: number };
+};
+export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "declined";
+export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null };
+
+type Order = Record<string, unknown>;
+const text = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+const attempt = (order: Order) => text(order.deliveryFailedAttemptId, 160);
+
+export function currentRedelivery(order: Order): Redelivery | null {
+  const value = order.redelivery as Redelivery | undefined;
+  return value && typeof value === "object" && value.attemptId === attempt(order) && attempt(order) ? value : null;
+}
+
+/** O que o cliente pode ver e fazer agora; null = nada (sem falha, sem capacidade ou pedido encerrado). */
+export function redeliveryView(order: Order): RedeliveryView | null {
+  if (order.deliveryTrackingEvent !== "delivery.failed" || order.deliveryRedeliveryContract !== REDELIVERY_CONTRACT || !attempt(order)) return null;
+  if (/cancel|finaliz/i.test(text(order.status, 40))) return null;
+  const current = currentRedelivery(order);
+  if (!current) return { state: "offer", version: 0, feeCents: null };
+  const state: RedeliveryState = current.status === "requested" ? "waiting" : current.status === "declined" ? "declined"
+    : current.feeState === "proposed" ? "fee_pending" : current.feeState === "accepted" ? "fee_accepted" : "confirmed";
+  return { state, version: current.version, feeCents: current.feeCents };
+}
+
+export type RedeliveryInput = { note?: unknown; reference?: unknown; location?: unknown };
+export function requestRedelivery(order: Order, input: RedeliveryInput, now: string): Redelivery {
+  const view = redeliveryView(order);
+  // Enquanto a loja não responde, o cliente pode completar o recado; cobrança proposta ou confirmação não são reabertas.
+  if (!view || !["offer", "waiting", "declined"].includes(view.state)) throw Error("REDELIVERY_UNAVAILABLE");
+  const previous = currentRedelivery(order);
+  const note = text(input.note, 240), reference = text(input.reference, 160);
+  const place = input.location as { lat?: unknown; lng?: unknown } | null | undefined;
+  const located = typeof place?.lat === "number" && typeof place?.lng === "number" && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
+  return {
+    attemptId: attempt(order), version: (previous?.version ?? 0) + 1, status: "requested", feeCents: null, feeState: "none", requestedAt: now,
+    ...(note ? { note } : {}), ...(reference ? { reference } : {}), ...(located ? { location: { lat: place!.lat as number, lng: place!.lng as number } } : {}),
+  };
+}
+
+/** Aceite do valor exato que o cliente viu; qualquer divergência recusa. */
+export function acceptRedeliveryFee(order: Order, input: { version?: unknown; feeCents?: unknown }, now: string): Redelivery | null {
+  const current = currentRedelivery(order), view = redeliveryView(order);
+  if (!current || !view || input.version !== current.version || input.feeCents !== current.feeCents) throw Error("REDELIVERY_CONFLICT");
+  if (view.state === "fee_accepted") return null;
+  if (view.state !== "fee_pending") throw Error("REDELIVERY_CONFLICT");
+  return { ...current, feeState: "accepted", acceptedAt: now };
+}
+
+/** Decisão da loja vinda do Entregas. Antiga, de outra tentativa ou repetida não altera nada. */
+export function applyRedeliveryDecision(order: Order, payload: Record<string, unknown>, at: string): Redelivery | null {
+  const current = currentRedelivery(order);
+  if (!current || payload.attemptId !== current.attemptId || payload.version !== current.version) return null;
+  const decision = payload.decision;
+  if (decision !== "confirmed" && decision !== "adjusted" && decision !== "declined") throw Error("REDELIVERY_DECISION_INVALID");
+  const fee = decision === "adjusted" ? payload.feeCents : null;
+  if (decision === "adjusted" && (!Number.isInteger(fee) || (fee as number) < 1)) throw Error("REDELIVERY_DECISION_INVALID");
+  if (current.decidedAt && Date.parse(at) <= Date.parse(current.decidedAt)) return null;
+  // Valor já aceito pelo cliente não é reaberto pelo reenvio da mesma proposta.
+  if (current.feeState === "accepted" && fee === current.feeCents) return null;
+  return { ...current, status: decision === "declined" ? "declined" : "confirmed", feeCents: (fee as number | null) ?? null, feeState: fee ? "proposed" : "none", decidedAt: at, acceptedAt: null };
+}
+
+const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Linguagem do cliente; nenhuma promessa antes de a loja confirmar. */
+export function redeliveryCopy(view: RedeliveryView): { title: string; text: string } {
+  switch (view.state) {
+    case "offer": return { title: "Quer pedir uma nova tentativa?", text: "A loja confirma se é possível. Seu endereço e seu pagamento não mudam." };
+    case "waiting": return { title: "Solicitação recebida", text: "Aguardando confirmação da loja." };
+    case "confirmed": return { title: "Nova tentativa confirmada", text: "Sem cobrança extra. Avisamos quando sair de novo." };
+    case "fee_pending": return { title: "A loja pode tentar de novo", text: `Essa nova tentativa tem taxa de ${money(view.feeCents ?? 0)}. Ela só sai se você aceitar.` };
+    case "fee_accepted": return { title: "Nova tentativa confirmada", text: `Taxa de ${money(view.feeCents ?? 0)} aceita. O valor do pedido não muda.` };
+    case "declined": return { title: "A loja não conseguiu confirmar", text: "Fale com a loja para combinar outra forma." };
+  }
+}

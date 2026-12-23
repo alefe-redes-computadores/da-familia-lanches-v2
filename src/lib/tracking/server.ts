@@ -69,7 +69,10 @@ export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH
       },
       body: raw,
     });
-    if (!response.ok || !(response.headers.get('content-type') || '').includes('application/json'))
+    const json = (response.headers.get('content-type') || '').includes('application/json');
+    // 410 traz o motivo (link vencido ou desativado) para um token que confere; nada mais é lido em erro.
+    if (response.status === 410 && json) return { ok: false as const, status: 410, data: await response.json().catch(() => null) as unknown };
+    if (!response.ok || !json)
       return { ok: false as const, status: response.status, data: null };
     const data: unknown = await response.json();
     return { ok: true as const, status: response.status, data };

@@ -37,7 +37,12 @@ export async function POST(request: NextRequest) {
       contract:'dfl.tracking.access', version:1, action:'exchange', opaque_token:(input as {token:string}).token,
     });
     // 410 só vem para um link que confere: já encerrou. Desconhecido continua 404.
-    if (remote.status === 410) return denyAndClear(410);
+    if (remote.status === 410) {
+      const revoked = (remote.data as { error?: { code?: unknown } } | null)?.error?.code === 'TRACKING_REVOKED';
+      const reply = denyAndClear(410);
+      // Só o motivo, em uma palavra: a tela escolhe o texto.
+      return NextResponse.json({ ...trackingFailure, reason: revoked ? 'revoked' : 'expired' }, { status: 410, headers: reply.headers });
+    }
     if (remote.status === 503) return deny(503);
     if (!remote.ok || !remote.data || typeof remote.data !== 'object') return denyAndClear();
     const data = remote.data as Record<string, unknown>;

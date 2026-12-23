@@ -49,6 +49,8 @@ type ReversePayload = {
   attemptId?: string | null;
   /** Retentativa (opcional): tentativa superada, na saída que retoma a entrega. */
   afterAttemptId?: string | null;
+  /** Retentativa (opcional): o Entregas declara que aceita o pedido do cliente por esta falha. */
+  redeliveryRequest?: string | null;
   recoveryReplay?: boolean;
   commercialRevisionRef?: {revision:number;eventId:string};
   acknowledgedAt?:string;
@@ -508,7 +510,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         }:{}),
         deliveryCompletedAt: p.completedAt ?? null,
         deliveryFailedReason: p.failedReason ?? null,
-        ...(event.event_type === "delivery.failed" ? {deliveryFailedAttemptId: p.attemptId ?? null} : {}),
+        ...(event.event_type === "delivery.failed" ? {deliveryFailedAttemptId: p.attemptId ?? null, deliveryRedeliveryContract: p.redeliveryRequest === "redelivery_request_v1" ? p.redeliveryRequest : null} : {}),
         ...(resumes ? {deliveryResumedAttemptId: p.afterAttemptId, deliveryFailedAttemptId: null} : {}),
         deliveryOperationalCompleted: event.event_type === "delivery.completed" ? true : (order.deliveryOperationalCompleted === true),
         deliveryOperationalCompletedAt: event.event_type === "delivery.completed" ? (p.completedAt ?? incoming.iso) : (order.deliveryOperationalCompletedAt ?? null),

@@ -346,6 +346,8 @@ jobs:
         run: node scripts/test-site-sacola-alterar.cjs
       - name: Bao Gestor
         run: node scripts/test-site-bao-gestor.cjs
+      - name: Nova tentativa de entrega
+        run: node scripts/test-site-redelivery.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)
