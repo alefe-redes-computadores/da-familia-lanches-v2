@@ -152,3 +152,5 @@ Cobrança: registro próprio `redelivery-fee:{entrega}:{tentativa}`. O Entregas 
 
 ### Como o Bão lê a ocorrência
 Dos mesmos pedidos de "Meus pedidos" (`deliveryTrackingEvent`; no convidado, devolvido por `guest-order-status`). O ensaio cobre a ocorrência; estados de solicitação e cobrança entram pelo mesmo registro, sem segunda autoridade.
+
+Passo 1 ensaiado pelo Entregas e não aplicado: dfl-entregas `docs/ONE-RETENTATIVAS-ENSAIO-PASSO1.patch` (commit `553cc1f0`; resultado informado por ele, não conferido aqui). Ele manterá `afterAttemptId` mesmo com a falha desligada.
