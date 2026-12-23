@@ -45,6 +45,10 @@ type ReversePayload = {
   preparationStartedAt?: string | null;
   preparationReadyAt?: string | null;
   failedReason?: string | null;
+  /** Retentativa (opcional): id da tentativa frustrada, em delivery.failed. */
+  attemptId?: string | null;
+  /** Retentativa (opcional): tentativa superada, na saída que retoma a entrega. */
+  afterAttemptId?: string | null;
   recoveryReplay?: boolean;
   commercialRevisionRef?: {revision:number;eventId:string};
   acknowledgedAt?:string;
@@ -403,23 +407,41 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
     const terminalCatchUp = completionProof && beforeStatus !== "Cancelado" &&
       beforeStatus !== "Finalizado" && (terminalFirst || terminalMetadataMissing || terminalSame);
     const dispatchEvent = event.event_type === "delivery.out_for_delivery";
+    // Retentativa: a saída que declara a tentativa superada vale pela identidade,
+    // não só pelo relógio nem pela rota antiga (autoridade de posição).
+    const failedNow = order.deliveryTrackingEvent === "delivery.failed";
+    const resumes = dispatchEvent && nonEmpty(p.afterAttemptId) && p.afterAttemptId !== order.deliveryResumedAttemptId &&
+      sameDelivery && !pickup && !trackingResurrection && beforeStatus !== "Cancelado" && beforeStatus !== "Finalizado" &&
+      incoming.time <= Date.now()+30_000 &&
+      (failedNow ? p.afterAttemptId === order.deliveryFailedAttemptId : winsByClock);
     const hasPositionAuthority=typeof order.deliveryTrackingPositionRevision==="string"&&TRACKING_POSITION_REVISION.test(order.deliveryTrackingPositionRevision);
     const positionRouteMatches=!hasPositionAuthority||order.deliveryRouteId===p.routeId;
-    const preservePosition=hasPositionAuthority&&!terminalEvent&&event.event_type!=="delivery.failed";
-    const dispatchCatchUp = dispatchEvent && sameDelivery && positionRouteMatches &&
+    const preservePositionBase=hasPositionAuthority&&!terminalEvent&&event.event_type!=="delivery.failed";
+    const dispatchCatchUp = dispatchEvent && sameDelivery && (positionRouteMatches || resumes) &&
       !pickup && !operationalAlreadyCompleted && beforeStatus !== "Cancelado" &&
       beforeStatus !== "Finalizado" && beforeStatus !== "Saiu para Entrega" &&
       (!nonEmpty(order.deliveryRouteId) || order.deliveryRouteId === p.routeId) &&
-      order.deliveryTrackingEvent !== "delivery.failed" && incoming.time <= Date.now()+30_000;
+      (!failedNow || resumes) && incoming.time <= Date.now()+30_000;
     // A position is evidence for this physical delivery, never a substitute for assignment.
     const positionEvent=event.event_type==="delivery.position_changed"||event.event_type==="delivery.next_stop";
     const positionAuthority=!positionEvent||(sameDelivery&&!pickup&&Boolean(p.routeId)&&incoming.time<=Date.now()+30_000&&
       (!hasPositionAuthority||(event.event_type==="delivery.next_stop"&&positionRouteMatches&&order.deliveryIsNextStop===true)));
-    const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" && positionAuthority &&
+    // Falha de tentativa já superada não volta a valer.
+    const supersededFailure = event.event_type === "delivery.failed" && nonEmpty(p.attemptId) &&
+      p.attemptId === order.deliveryResumedAttemptId;
+    // Posição, próxima parada e fim de rota não apagam uma ocorrência aberta.
+    // Com tentativa identificada, só a retomada (ou a conclusão) sai da falha. Sem identidade na
+    // saída (Entregas revertido), uma rota diferente e mais nova ainda libera.
+    const legacyNewRoute = dispatchEvent && !nonEmpty(p.afterAttemptId) && p.routeId !== order.deliveryTrackingLastEventRouteId;
+    const keepsFailure = failedNow && (positionEvent || event.event_type === "route.completed" ||
+      (nonEmpty(order.deliveryFailedAttemptId) && !terminalEvent && event.event_type !== "delivery.failed" && !legacyNewRoute));
+    const trackingWins = resumes || (!supersededFailure && !keepsFailure &&
+      !isKitchenStage && beforeStatus !== "Cancelado" && positionAuthority &&
       (!hasPositionAuthority||sameDelivery) &&
       (event.event_type!=="delivery.failed"||positionRouteMatches) &&
       (terminalEvent ? (terminalFirst || terminalMetadataMissing) : (winsByClock && !trackingResurrection &&
-        (!dispatchEvent || (sameDelivery && !pickup && positionRouteMatches && incoming.time <= Date.now()+30_000))));
+        (!dispatchEvent || (sameDelivery && !pickup && positionRouteMatches && incoming.time <= Date.now()+30_000)))));
+    const preservePosition = preservePositionBase && !resumes;
     const wins = beforeStatus !== "Cancelado" && (isKitchenStage
       ? !operationalAlreadyCompleted
       : trackingWins || terminalCatchUp || dispatchCatchUp);
@@ -486,6 +508,8 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         }:{}),
         deliveryCompletedAt: p.completedAt ?? null,
         deliveryFailedReason: p.failedReason ?? null,
+        ...(event.event_type === "delivery.failed" ? {deliveryFailedAttemptId: p.attemptId ?? null} : {}),
+        ...(resumes ? {deliveryResumedAttemptId: p.afterAttemptId, deliveryFailedAttemptId: null} : {}),
         deliveryOperationalCompleted: event.event_type === "delivery.completed" ? true : (order.deliveryOperationalCompleted === true),
         deliveryOperationalCompletedAt: event.event_type === "delivery.completed" ? (p.completedAt ?? incoming.iso) : (order.deliveryOperationalCompletedAt ?? null),
         deliveryCommercialProjectionPending: projectionDeferred,

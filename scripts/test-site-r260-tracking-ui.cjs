@@ -17,7 +17,8 @@ ok(source.includes('eventIcons[state.status]'),'per-status icon');
 ok(!source.includes('Math.random'),'no invented order number');
 ok(!source.includes('localStorage')&&!source.includes('sessionStorage'),'no browser token persistence');
 function extraction(start,end){const a=source.indexOf(start);assert.ok(a!==-1,start);const b=source.indexOf(end,a+start.length);assert.ok(b!==-1,end);return source.slice(a+start.length,b).trim();}
-const checkCode=extraction('const check=useCallback(', ',[]);').replace('const data: State =','const data =');
+// D05 (23/12/2026): a consulta pode renovar a sessão com o link guardado só na memória da página.
+const checkCode=extraction('const check=useCallback(', ',[exchange]);').replace('const data: State =','const data =');
 const closeCode=extraction('const close=', '\n  const stale=').replace(/;\s*$/, '');
 const makeDeferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject}};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -31,9 +32,10 @@ function scene(){
  const env={epoch,initializing,closing,closingRequest,statusRequest,AbortController,window:{setTimeout:()=>0,clearTimeout:()=>{}},fetch,setPhase:x=>phases.push(x),setState:x=>states.push(x),
    document:{get visibilityState(){return visible?'visible':'hidden'}},navigator:{get onLine(){return online}},Error};
  env.noTokenAtEntry={current:false};env.hasOpenedSession={current:true};
+ env.linkToken={current:''};const renewals=[];env.exchange=async token=>{renewals.push(token);return env.renewResult};
  const check=vm.runInNewContext('('+checkCode+')',env);
  const close=vm.runInNewContext('('+closeCode+')',env);
- return {check,close,calls,phases,states,epoch,closing,closingRequest,offline:()=>online=false,online:()=>online=true,hide:()=>visible=false};
+ return {env,renewals,check,close,calls,phases,states,epoch,closing,closingRequest,offline:()=>online=false,online:()=>online=true,hide:()=>visible=false};
 }
 (async()=>{
  // Uma consulta por vez: chamadas sobrepostas não abrem leituras paralelas.
@@ -75,6 +77,14 @@ function scene(){
  s=scene();const revoked=s.check();s.calls[0].resolve({ok:false,status:404});await revoked;
  equal(s.states.at(-1),null,'revoked session private data cleared');
  equal(s.phases.at(-1),'denied','revoked session shows unavailable');
+ // Sessão vencida com o link ainda na página: renova uma vez e volta a consultar.
+ s=scene();s.env.linkToken.current='T';s.env.renewResult='ok';const renew=s.check();s.calls[0].resolve({ok:false,status:404});await tick();
+ equal(s.renewals,['T'],'one renewal attempt');s.calls[1].resolve({ok:true,json:async()=>baseProjection});await renew;
+ equal(s.phases.at(-1),'ready','renewed session shows the order again');
+ s=scene();s.env.linkToken.current='T';s.env.renewResult='expired';const gone=s.check();s.calls[0].resolve({ok:false,status:404});await gone;
+ equal(s.phases.at(-1),'expired','closed order is said as expired');equal(s.env.linkToken.current,'','expired link forgotten');
+ // Depois de encerrar o acesso, o link não serve para reabrir.
+ s=scene();s.env.linkToken.current='T';const bye=s.close();equal(s.env.linkToken.current,'','logout forgets the link');s.calls[0].resolve({ok:true,status:200});await bye;
  // No data leak by overly long technical test ID; short commercial label preserved.
  const fallback=(()=>{const match=source.match(/^const friendlyOrderLabel=(.+);$/m);assert.ok(match,'friendlyOrderLabel expression');return match[1];})();
  const label=vm.runInNewContext('('+fallback.replace('(label:string)','(label)')+')');

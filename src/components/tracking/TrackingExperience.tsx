@@ -63,7 +63,7 @@ const r74Origin=(source:string):R74Origin=>{
 };
 export function TrackingExperience(){
   const [state,setState]=useState<State|null>(null);
-  const [phase,setPhase]=useState<'loading'|'ready'|'denied'|'no-link'|'offline'|'logout-error'>('loading');
+  const [phase,setPhase]=useState<'loading'|'ready'|'denied'|'expired'|'no-link'|'offline'|'logout-error'>('loading');
   const [busy,setBusy]=useState(false);
   const initializing = useRef(true);
   // A URL publica, sem token, nao e um erro de pedido nem uma sessao revogada.
@@ -72,6 +72,12 @@ export function TrackingExperience(){
   const epoch = useRef(0);
   const closing = useRef(false);
   const closingRequest = useRef(false);
+  // O link fica só na memória desta página, para renovar a sessão sem pedir outro quando o Entregas permitir.
+  const linkToken = useRef('');
+  const exchange=useCallback(async(token:string)=>{
+    const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),body:JSON.stringify({token})});
+    return result.ok?'ok':result.status===410?'expired':result.status===503?'offline':'denied';
+  },[]);
   const statusRequest=useRef<AbortController|null>(null);
   const check=useCallback(async()=>{
     if(initializing.current || closing.current || statusRequest.current) return;
@@ -79,8 +85,14 @@ export function TrackingExperience(){
     if(document.visibilityState!=='visible'||!navigator.onLine){setState(null);setPhase('offline');return;}
     const controller=new AbortController();statusRequest.current=controller;const timeout=window.setTimeout(()=>controller.abort(),8000);
     try{
-      const response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+      let response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
       if(currentEpoch !== epoch.current) return;
+      if((response.status===401||response.status===404)&&linkToken.current&&!closing.current){
+        const renewed=await exchange(linkToken.current);
+        if(currentEpoch !== epoch.current) return;
+        if(renewed==='ok'){response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin',signal:controller.signal});if(currentEpoch !== epoch.current) return;}
+        else{if(renewed!=='offline')linkToken.current='';setState(null);setPhase(renewed);return;}
+      }
       if(!response.ok){setState(null);setPhase(response.status===401||response.status===404?(noTokenAtEntry.current&&!hasOpenedSession.current?'no-link':'denied'):'offline');return;}
       const data: State = await response.json();
       if(currentEpoch !== epoch.current) return;
@@ -88,7 +100,7 @@ export function TrackingExperience(){
       hasOpenedSession.current=true;
       setState(data);setPhase('ready');
     }catch{if(currentEpoch===epoch.current){setState(null);setPhase('offline')}}finally{window.clearTimeout(timeout);if(statusRequest.current===controller)statusRequest.current=null;}
-  },[]);
+  },[exchange]);
   useEffect(()=>{
     let cancelled=false;
     // Classify the entry URL before the async launch. R263 runs launch isolated.
@@ -102,8 +114,9 @@ export function TrackingExperience(){
         if(cancelled)return;
         if(!/^[A-Za-z0-9_-]{43}$/.test(token)){setPhase('denied');return;}
         try{
-          const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),body:JSON.stringify({token})});
-          if(!result.ok){if(!cancelled){setState(null);setPhase('denied')}return;}
+          const result=await exchange(token);
+          if(result!=='ok'){if(!cancelled){setState(null);setPhase(result)}return;}
+          linkToken.current=token;
         }catch{if(!cancelled){setState(null);setPhase('offline')}return;}
       }
       initializing.current=false;
@@ -111,7 +124,7 @@ export function TrackingExperience(){
     };
     void launch();
     return()=>{cancelled=true};
-  },[check]);
+  },[check,exchange]);
   useEffect(()=>{
     const visible=()=>{if(closing.current)return;if(document.visibilityState==='visible')void check();else{epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('loading')}};
     const online=()=>{if(closing.current)return;if(!navigator.onLine){epoch.current++;statusRequest.current?.abort();statusRequest.current=null;setState(null);setPhase('offline');return;}void check()};
@@ -126,6 +139,7 @@ export function TrackingExperience(){
     if(closingRequest.current)return;
     closingRequest.current=true;
     closing.current=true;
+    linkToken.current='';
     epoch.current++;statusRequest.current?.abort();statusRequest.current=null;
     setState(null);setPhase('loading');
     try{
@@ -178,7 +192,7 @@ export function TrackingExperience(){
       <details className={styles.timeline}><summary><h2>Histórico confirmado</h2></summary><ol>{r48Timeline.map((item)=><li key={item.id} data-kind={item.kind} data-current={item.kind===state.status?'true':'false'}><span className={styles.dot}>{(()=>{const Icon=eventIcons[item.kind]||CheckCircle2;return <Icon size={16}/>})()}</span><div><strong>{pickup&&item.kind==='delivered'?'Pedido retirado':pickup&&item.kind==='ready'?'Pronto para retirada':item.title}</strong><time dateTime={item.at}>{humanTime(item.at)}</time></div></li>)}</ol>{!state.timeline.length&&<p>Aguardando o primeiro acontecimento confirmado.</p>}</details>
       <div className={styles.footline}><Clock3 size={15}/> Última atualização confirmada: {humanTime(state.as_of)}</div>
       <div className={styles.actions}><button onClick={()=>void refresh()} disabled={busy}><RefreshCw size={17}/>{busy?'Atualizando…':'Atualizar'}</button><button onClick={()=>void close()} className={styles.secondary}>Encerrar acesso</button></div>
-    </>:<section className={styles.empty} aria-live="polite"><span className={styles.circle}>{phase==='offline'?<WifiOff size={25}/>:phase==='denied'?<ShieldAlert size={25}/>:phase==='no-link'?<LockKeyhole size={25}/>:<Clock3 size={25}/>}</span><h2>{phase==='loading'?'Conectando com segurança…':phase==='denied'?'Link inválido ou acesso encerrado':phase==='no-link'?'Como acompanhar seu pedido':phase==='logout-error'?'Encerramento não confirmado':'Acompanhamento indisponível'}</h2><p>{phase==='loading'?'Conferindo sua sessão.':phase==='denied'?'Se já abriu este link em outro aparelho ou sua sessão de até 30 minutos terminou, solicite um novo acesso à loja.':phase==='no-link'?'Para acompanhar, abra o link completo recebido pelo WhatsApp. Se ainda não recebeu, consulte Meus pedidos pelo cardápio.':phase==='logout-error'?'Não foi possível confirmar o encerramento. Seus dados estão ocultos; tente novamente quando a conexão voltar.':'Não foi possível atualizar agora. Sua compra não foi alterada.'}</p>{phase==='no-link'&&<button onClick={()=>window.location.assign('/')}><ShoppingBag size={17}/>Ver cardápio e pedidos</button>}{phase!=='loading'&&phase!=='no-link'&&<button onClick={()=>void (phase==='logout-error'?close():refresh())} disabled={busy||closingRequest.current}><RefreshCw size={17}/>{busy?'Tentando…':phase==='logout-error'?'Tentar encerrar novamente':'Tentar novamente'}</button>}</section>}
+    </>:<section className={styles.empty} aria-live="polite"><span className={styles.circle}>{phase==='offline'?<WifiOff size={25}/>:phase==='denied'||phase==='expired'?<ShieldAlert size={25}/>:phase==='no-link'?<LockKeyhole size={25}/>:<Clock3 size={25}/>}</span><h2>{phase==='loading'?'Conectando com segurança…':phase==='denied'?'Link inválido ou acesso encerrado':phase==='expired'?'Este acompanhamento encerrou':phase==='no-link'?'Como acompanhar seu pedido':phase==='logout-error'?'Encerramento não confirmado':'Acompanhamento indisponível'}</h2><p>{phase==='loading'?'Conferindo sua sessão.':phase==='denied'?'Abra de novo o link que você recebeu. Se não funcionar, peça um novo à loja.':phase==='expired'?'O pedido já foi encerrado e o prazo de consulta passou. Se precisar de algo, fale com a loja.':phase==='no-link'?'Para acompanhar, abra o link completo recebido pelo WhatsApp. Se ainda não recebeu, consulte Meus pedidos pelo cardápio.':phase==='logout-error'?'Não foi possível confirmar o encerramento. Seus dados estão ocultos; tente novamente quando a conexão voltar.':'Não foi possível atualizar agora. Sua compra não foi alterada.'}</p>{phase==='no-link'&&<button onClick={()=>window.location.assign('/')}><ShoppingBag size={17}/>Ver cardápio e pedidos</button>}{phase!=='loading'&&phase!=='no-link'&&phase!=='expired'&&<button onClick={()=>void (phase==='logout-error'?close():refresh())} disabled={busy||closingRequest.current}><RefreshCw size={17}/>{busy?'Tentando…':phase==='logout-error'?'Tentar encerrar novamente':'Tentar novamente'}</button>}</section>}
     <footer className={styles.footer}>Seu acompanhamento é privado. Não compartilhe o link de acesso. <Link href="/">Voltar ao cardápio</Link></footer>
   </main></div>;
 }

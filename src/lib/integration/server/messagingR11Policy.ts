@@ -78,5 +78,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   // nao depende da lista sensivel APPROVED_EVENTS; consentimento, kill switch e piloto continuam valendo.
   const pixCopiedApproved = eventType === 'order.pix_copied' && sourceEventType === 'order.pix_key_copied' && env.DFL_BOT_PIX_COPIED_ENABLED === 'true';
   if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved && !pixCopiedApproved) return 'template_event_not_enabled';
+  // Aviso automático de entrega não concluída: desligado até a homologação (chave própria).
+  if (eventType === 'delivery.failed' && env.DFL_BOT_DELIVERY_FAILED_ENABLED !== 'true') return 'delivery_failed_off';
   return null;
 }

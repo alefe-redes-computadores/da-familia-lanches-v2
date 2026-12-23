@@ -56,6 +56,11 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
     const code = String(order.id ?? "").slice(-6).toUpperCase();
     const when = normalizarStatus(order.status) === "Agendado" ? scheduledLabel(order) : "";
     const head = `${shown.length > 1 && code ? `Pedido ${code}: ` : ""}${statusTitle(order.status, pickup)}${when ? ` para ${when}` : ""}${pickup ? " · retirada" : ""}.`;
+    // A ocorrência aberta vale mais que a etapa comercial: o Bão não contradiz o acompanhamento.
+    if (!pickup && order.deliveryTrackingEvent === "delivery.failed" && normalizarStatus(order.status) === "Saiu para Entrega") {
+      lines.push(`${shown.length > 1 && code ? `Pedido ${code}: ` : ""}A entrega precisa de atenção. A equipe registrou uma ocorrência na entrega.`);
+      continue;
+    }
     const next = nextCustomerMessage(order.status, pickup);
     lines.push(question.kind === "payment" ? `${head} ${baoOrderPaymentLine(order)}` : `${head} ${statusDescription(order.status, pickup)}${next ? " " + next : ""}`);
   }
