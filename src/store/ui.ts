@@ -51,7 +51,9 @@ interface UIStore {
 let toastSeq = 0;
 const MAX_TOASTS = 3;
 
-export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number; removed?: string[] };
+export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number; removed?: string[];
+  /** Alterar uma linha que já está na sacola: ao confirmar, ela é substituída. */
+  editCartId?: string; addonIds?: string[] };
 
 export const useUIStore = create<UIStore>((set,get) => ({
   cartToasts: [],

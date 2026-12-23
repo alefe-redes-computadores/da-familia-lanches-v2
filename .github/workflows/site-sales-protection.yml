@@ -342,6 +342,8 @@ jobs:
         run: node scripts/test-site-bao-continuidade.cjs
       - name: Bão atendimento (compra e pós-venda)
         run: node scripts/test-site-bao-atendimento.cjs
+      - name: Sacola, alterar item
+        run: node scripts/test-site-sacola-alterar.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)

@@ -1,6 +1,8 @@
 "use client";
 import { displayComposition } from "@/lib/catalogComposition";
 import { clientAddonQuantityEnabled, describeAddonUnits } from "@/lib/addonQuantity";
+import { availableAddonsForProduct } from "@/lib/catalog";
+import { removalNote } from "@/lib/baoAdvisor";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useMemo, useState } from "react";
@@ -100,6 +102,22 @@ export function CartModal() {
     if (!removed) return;
     removeItem(cartId); haptic("remove");
     showCartToast({ title: `${removed.name} removido`, message: "Mudou de ideia? Dá para colocar exatamente como estava.", kind: "remove", actionLabel: "Desfazer", onAction: () => { restoreItem(removed); haptic("restore"); showCartToast({ title: `${removed.name} restaurado`, kind: "restore" }); } });
+  };
+  // Alterar adicionais, retiradas e recado sem apagar e montar de novo.
+  const editableProduct = (item: (typeof items)[number]) => {
+    const product = catalogIndex.get(item.id);
+    if (!product || product.disponivel === false || item.upsellSourceId || !catalogConfirmed) return null;
+    return item.selectedAddons?.length || item.observation || product.removableIngredients?.length || availableAddonsForProduct(product, allAddons).length ? product : null;
+  };
+  const handleEditItem = (item: (typeof items)[number]) => {
+    const product = editableProduct(item);
+    if (!product) return;
+    let observation = item.observation ?? "";
+    const removable = product.bundleItems?.length ? [] : product.removableIngredients ?? [];
+    const head = observation.split(". ")[0];
+    const removed = head.startsWith("Sem ") ? removable.filter((entry) => head.slice(4).split(", ").includes(entry.label.toLocaleLowerCase("pt-BR"))).map((entry) => entry.label) : [];
+    if (removed.length && head === removalNote(removed)) observation = observation.slice(head.length).replace(/^\. /, "");
+    openModal("product-details", product, { editCartId: item.cartId, addonIds: (item.selectedAddons ?? []).map((addon) => addon.id), quantity: item.quantity, removed: observation === item.observation ? [] : removed, observation });
   };
   const handleDecreaseItem = (cartId: string) => { const item = items.find((current) => current.cartId === cartId); if (!item) return; if (item.quantity <= 1) return handleRemoveItem(cartId); decreaseQtd(cartId); haptic("step"); };
   const handleIncreaseItem = (cartId: string) => {
@@ -207,7 +225,7 @@ export function CartModal() {
         ) : <>
           <div className={styles.items}>{items.map((item) => <article className={styles.item} key={item.cartId}>
             <div className={styles.itemMedia}>{item.image ? <CatalogThumb product={item} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
-            <div className={styles.itemInfo}><strong>{item.name}</strong>{item.upsellSourceId && <span className={styles.offerBadge}>Preço especial do combo</span>}{item.selectedAddons?.length > 0 && <small>+ {describeAddonUnits(item.selectedAddons)}</small>}{Boolean(item.bundleItems?.length) && (() => { const owner = catalogIndex.get(item.id); const parts = owner ? displayComposition(owner, products) : []; return <>{parts.length > 0 && <small className={styles.comboInside}><b>Inclui</b>{parts.map((part) => <span key={part.key}>{part.quantity}× {part.product?.name || part.label}</span>)}</small>}{(item.selectedAddons?.length > 0 || item.quantity > 1) && <small className={styles.r235ComboScope}>{item.selectedAddons?.length ? "Extras por porção. " : ""}{item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}</>; })()}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}<b>{money(item.price * item.quantity)}</b>{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>
+            <div className={styles.itemInfo}><strong>{item.name}</strong>{item.upsellSourceId && <span className={styles.offerBadge}>Preço especial do combo</span>}{item.selectedAddons?.length > 0 && <small>+ {describeAddonUnits(item.selectedAddons)}</small>}{Boolean(item.bundleItems?.length) && (() => { const owner = catalogIndex.get(item.id); const parts = owner ? displayComposition(owner, products) : []; return <>{parts.length > 0 && <small className={styles.comboInside}><b>Inclui</b>{parts.map((part) => <span key={part.key}>{part.quantity}× {part.product?.name || part.label}</span>)}</small>}{(item.selectedAddons?.length > 0 || item.quantity > 1) && <small className={styles.r235ComboScope}>{item.selectedAddons?.length ? "Extras por porção. " : ""}{item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}</>; })()}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}{editableProduct(item) && <button type="button" className={styles.editItem} aria-label={`Alterar ${item.name}`} onClick={() => handleEditItem(item)}>Alterar</button>}<b>{money(item.price * item.quantity)}</b>{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>
             <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={18} aria-hidden="true"/></button></div>
           </article>)}</div>
 

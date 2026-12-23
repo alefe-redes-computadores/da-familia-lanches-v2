@@ -54,6 +54,9 @@ export function ProductDetailsModal() {
   const showCartToast = useUIStore((s) => s.showCartToast);
   const modalData = useUIStore((s) => s.modalData);
   const addItem = useCartStore((s) => s.addItem);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const restoreItem = useCartStore((s) => s.restoreItem);
+  const replaceItems = useCartStore((s) => s.replaceItems);
   const cartItems = useCartStore((s) => s.items);
   const { addons, products, loading, error, source } = useCatalog();
   const { activeCategories } = useCatalogCategories();
@@ -75,7 +78,8 @@ export function ProductDetailsModal() {
   const [selectedAddonDraft, setSelectedAddons] = useState<Addon[]>(() => {
     const term = intent?.addonTerm?.trim().toLowerCase();
     const start = modalData as Product | null;
-    if (draft) return draft.addonIds.flatMap((id) => { const found = addons.find((addon) => addon.id === id); return found ? [found] : []; });
+    const chosen = intent?.addonIds ?? draft?.addonIds;
+    if (chosen) return chosen.flatMap((id) => { const found = addons.find((addon) => addon.id === id); return found ? [found] : []; });
     if (!term || !start) return [];
     const plainText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     // Só escolhe quando há uma única correspondência; com mais de uma (ex.: "Bacon" e "Bacon duplo") a escolha fica com o cliente.
@@ -97,6 +101,7 @@ export function ProductDetailsModal() {
   const confirmed = useRef(false);
   useEffect(() => {
     if (!productId || confirmed.current) return;
+    if (intent?.editCartId) return;
     saveProductDraft(owner, { id: productId, addonIds: selectedAddonDraft.map((item) => item.id), removed, observation, quantity });
   }, [owner, productId, selectedAddonDraft, removed, observation, quantity]);
   if(!product)return <ModalBase title="Produto" onClose={closeModal}><DflNotice tone="warning">{loading?"Consultando o cardápio atualizado…":"Não foi possível confirmar este produto no cardápio atual."}</DflNotice></ModalBase>;
@@ -193,8 +198,23 @@ export function ProductDetailsModal() {
     if(!verified||staleSelection){setAddonNotice("Confira a versão atual do cardápio e os adicionais antes de adicionar.");return;}
     if(!addOk){setAddonNotice(inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).reason||addonPolicyHint(product));haptic("error");return;}
     const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
+    const editing = intent?.editCartId ? useCartStore.getState().items.findIndex((item) => item.cartId === intent.editCartId) : -1;
+    const original = editing >= 0 ? useCartStore.getState().items[editing] : null;
+    if (original) removeItem(original.cartId);
+    const without = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(product, quantity, selectedAddons, orderNote);
-    const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
+    const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-(original ? without : before);
+    if (original) {
+      if (added <= 0) { restoreItem(original); showCartToast({ title: "Não deu para alterar", message: "Seu item continua como estava.", kind: "warning" }); return; }
+      // A linha volta para o mesmo lugar da sacola.
+      const lines = [...useCartStore.getState().items];
+      if (lines.length > editing && !lines.slice(0, -1).some((item) => item.cartId === original.cartId)) { const [last] = lines.splice(-1, 1); lines.splice(editing, 0, last); replaceItems(lines); }
+      confirmed.current = true;
+      haptic("add");
+      showCartToast({ title: `${product.name} atualizado`, message: "Sua sacola já está com a mudança.", kind: "add" });
+      openModal("cart");
+      return;
+    }
     if(added<=0){showCartToast({ title: "Limite do carrinho atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
     haptic("add");
     confirmed.current = true;
@@ -326,7 +346,7 @@ export function ProductDetailsModal() {
             <strong>{money(total)}</strong>
           </div>
           <div className={styles.quantity} aria-label="Quantidade de unidades"><button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Aumentar quantidade" disabled={quantity >= 30} onClick={() => setQuantity((q) => Math.min(30, q + 1))}>+</button></div>
-          <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}>Adicionar ao carrinho</DflButton>
+          <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}>{intent?.editCartId ? "Salvar alteração" : "Adicionar ao carrinho"}</DflButton>
         </div>
       </div>
     </ModalBase>

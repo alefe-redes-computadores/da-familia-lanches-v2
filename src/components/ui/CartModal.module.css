@@ -230,3 +230,5 @@
 .empty .seen button{display:flex;justify-content:space-between;gap:12px;min-height:48px;padding:10px 14px;border:1px solid #e6e1d5;border-radius:12px;background:#fff;color:#171717;font-size:13px;cursor:pointer}
 .seen i{font-style:normal;font-weight:var(--fw-strong);white-space:nowrap}
 .reward{margin:0;color:#1d6b35;font-size:13px;font-weight:var(--fw-strong);line-height:1.4}
+/* Alterar a linha: ação discreta, com área de toque de 32px. */
+.editItem{align-self:flex-start;min-height:32px;margin:0;padding:4px 0;border:0;background:transparent;color:#6f5500;font-size:12px;font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
