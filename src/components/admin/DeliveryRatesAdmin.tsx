@@ -142,7 +142,7 @@ export function DeliveryRatesAdmin() {
 
   return <section className={styles.card}>
     <div className={styles.head}>
-      <div><span>TAXAS DE ENTREGA</span><strong>Bairros e valores</strong><p>Toque em um bairro para editar.</p></div>
+      <div><span>Taxas de entrega</span><strong>Bairros e valores</strong><p>Toque em um bairro para editar.</p></div>
       <b>{rates.length} bairros</b>
     </div>
 
@@ -212,7 +212,7 @@ export function DeliveryRatesAdmin() {
     )}
 
     <details data-dfl-fold="" className={styles.add}>
-      <summary className={styles.foldSummary}><div><span>NOVO BAIRRO</span><strong><MapPin size={16}/>Adicionar taxa</strong></div></summary>
+      <summary className={styles.foldSummary}><div><span>Novo bairro</span><strong><MapPin size={16}/>Adicionar taxa</strong></div></summary>
       <div className={styles.addFields}>
         <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro" aria-label="Nome do bairro"/>
         <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00" aria-label="Taxa do novo bairro em reais"/></div>

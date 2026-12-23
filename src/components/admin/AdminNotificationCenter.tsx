@@ -244,7 +244,7 @@ export function AdminNotificationCenter({
     <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Central de notificações">
         <header className={styles.header}>
-          <div><span>AVISOS</span><h2>Notificações</h2><p>Escolha os alertas deste aparelho e confira se o canal está saudável.</p></div>
+          <div><span>Avisos</span><h2>Notificações</h2><p>Escolha os alertas deste aparelho e confira se o canal está saudável.</p></div>
           <button type="button" onClick={() => { haptic("step"); onClose(); }} aria-label="Fechar central"><X size={18} /></button>
         </header>
 
@@ -264,7 +264,7 @@ export function AdminNotificationCenter({
         </section>
 
         <div className={styles.permission} data-state={permission}>
-          <div><small>PERMISSÃO DO APARELHO</small><strong>{permissionLabel}</strong><span>{permission === "denied" ? "O DFL está configurado, mas o aparelho bloqueou os avisos." : permission === "granted" ? "O aparelho permite notificações do DFL Admin." : "Ao ativar novos pedidos, o sistema solicitará a permissão."}</span></div>
+          <div><small>Permissão do aparelho</small><strong>{permissionLabel}</strong><span>{permission === "denied" ? "O DFL está configurado, mas o aparelho bloqueou os avisos." : permission === "granted" ? "O aparelho permite notificações do DFL Admin." : "Ao ativar novos pedidos, o sistema solicitará a permissão."}</span></div>
           <b>{permission === "granted" ? "OK" : permission === "denied" ? "!" : "…"}</b>
         </div>
 
@@ -278,7 +278,7 @@ export function AdminNotificationCenter({
 
         <details className={styles.diagnostics} open={permission !== "granted" || !serviceWorkerReady}>
           <summary style={{cursor:"pointer",listStyle:"none",minHeight:44,display:"flex",alignItems:"center",fontWeight:800}}>Diagnóstico do canal deste aparelho</summary>
-          <div className={styles.diagTitle}><div><span>DIAGNÓSTICO</span><strong>Canal deste aparelho</strong></div><button type="button" onClick={resync} disabled={busy !== null}><RefreshCw size={14} className={busy === "sync" ? styles.spin : undefined} />{busy === "sync" ? "Verificando…" : "Revalidar"}</button></div>
+          <div className={styles.diagTitle}><div><span>Diagnóstico</span><strong>Canal deste aparelho</strong></div><button type="button" onClick={resync} disabled={busy !== null}><RefreshCw size={14} className={busy === "sync" ? styles.spin : undefined} />{busy === "sync" ? "Verificando…" : "Revalidar"}</button></div>
           <div className={styles.diagGrid}>
             <Diagnostic icon={<Smartphone size={15} />} label="Ambiente" value={environment} ok />
             <Diagnostic icon={<ShieldCheck size={15} />} label="Permissão" value={permissionLabel} ok={permission === "granted"} />

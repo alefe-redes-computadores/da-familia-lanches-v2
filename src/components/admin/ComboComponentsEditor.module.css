@@ -18,7 +18,7 @@
 .stepper input{box-sizing:border-box;width:100%;min-height:44px;border:0;background:transparent;color:#f6f7f9;text-align:center;font:inherit;font-size:17px;font-weight:800}
 .remove{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #5d3a35;border-radius:12px;background:transparent;color:#ff9b8a;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .note{display:grid;gap:5px}
-.note span{font-size:12px;font-weight:700;letter-spacing:.04em;color:#9fadba;text-transform:uppercase}
+.note span{font-size:12px;font-weight:700;color:#9fadba;}
 .note input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #38424c;border-radius:12px;background:#0d1218;color:#f6f7f9;padding:0 12px;font:inherit;font-size:15px}
 .problem{margin:0;font-size:13px;line-height:1.4;color:#ff9b8a}
 .add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px dashed #6b5a2c;border-radius:14px;background:transparent;color:#f7c948;font:inherit;font-size:15px;font-weight:800;cursor:pointer}

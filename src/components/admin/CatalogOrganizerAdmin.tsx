@@ -105,7 +105,7 @@ export function CatalogOrganizerAdmin() {
 
   return <section className={styles.root} aria-label="Organizador do cardápio">
     <header className={styles.header}>
-      <div><span>VITRINE PÚBLICA</span><h3><SlidersHorizontal size={18}/> Organizar produtos</h3>
+      <div><span>Vitrine pública</span><h3><SlidersHorizontal size={18}/> Organizar produtos</h3>
         <p>Faça a sequência, revise e salve de uma vez. Mover um item não grava imediatamente no banco.</p></div>
       <b>{published.length} visíveis</b>
     </header>

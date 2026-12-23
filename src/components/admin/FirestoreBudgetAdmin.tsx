@@ -15,7 +15,7 @@ export function FirestoreBudgetAdmin() {
   return (
     <section className="firestoreBudget" data-pressure={perHour >= 500 ? "high" : perHour >= 150 ? "medium" : "low"}>
       <div className="firestoreBudgetHead">
-        <div><span>DIAGNÓSTICO LOCAL</span><strong>Uso do banco de dados</strong><p>Estimativa só deste aparelho, desde que o painel foi aberto. O valor oficial está no painel do Google.</p></div>
+        <div><span>Diagnóstico local</span><strong>Uso do banco de dados</strong><p>Estimativa só deste aparelho, desde que o painel foi aberto. O valor oficial está no painel do Google.</p></div>
         <div className="firestoreBudgetTotal"><b>{snapshot.totalDocuments}</b><small>docs estimados</small></div>
       </div>
       <div className="firestoreBudgetMeta"><span>{snapshot.totalEvents} {snapshot.totalEvents === 1 ? "evento" : "eventos"}</span><span>≈ {perHour}/hora</span></div>

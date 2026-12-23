@@ -112,7 +112,7 @@ export function CommercialLinksAdmin() {
 
   return <section className={styles.root} aria-label="Links personalizados de campanha">
     <header className={styles.head}>
-      <div><span>LINKS PERSONALIZADOS</span><h3>Links privados para anúncios</h3>
+      <div><span>Links personalizados</span><h3>Links privados para anúncios</h3>
         <p>Cada link leva direto a uma oferta. Eles <b>não aparecem no site</b>: só quem recebe o endereço entra. Preço e o que vem no combo vêm sempre do cardápio.</p></div>
       <button type="button" onClick={add} disabled={!loaded || busy || items.length >= MAX_COMMERCIAL_LINKS}><Plus size={16} aria-hidden="true" /> Novo link</button>
     </header>

@@ -49,7 +49,7 @@ export function CategoryOrderAdmin() {
   return <section className={styles.root}>
     <header>
       <div>
-        <span>ORDEM DA HOME</span>
+        <span>Ordem da home</span>
         <strong>Categorias do cardápio</strong>
         <p>A sequência salva aqui vira a ordem pública. Produtos continuam dentro da própria categoria.</p>
       </div>

@@ -44,7 +44,7 @@ export function ComboUnitPremiumLabAdmin({ comboId, products, addons, onClose }:
       <header className={styles.topbar}>
         <div className={styles.brand} aria-hidden="true"><span>✦</span></div>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>DFL LAB <i/> PRÉVIA ADMINISTRATIVA</span>
+          <span className={styles.eyebrow}>DFL lab <i/> PRÉVIA ADMINISTRATIVA</span>
           <h2 id="dfl-r247-title">Personalização de combos</h2>
         </div>
         <button ref={closeRef} className={styles.close} type="button" onClick={onClose} aria-label="Fechar laboratório de combos">×</button>
@@ -56,7 +56,7 @@ export function ComboUnitPremiumLabAdmin({ comboId, products, addons, onClose }:
         </div>
         {product ? <>
           <div className={styles.product}>
-            <div className={styles.productCopy}><small>COMBO SELECIONADO</small><strong>{product.name}</strong><span>{product.bundleItems?.map(item => `${item.quantity}× ${products.find(p => p.id === item.productId)?.name ?? item.productId}`).join(" · ")}</span></div>
+            <div className={styles.productCopy}><small>Combo selecionado</small><strong>{product.name}</strong><span>{product.bundleItems?.map(item => `${item.quantity}× ${products.find(p => p.id === item.productId)?.name ?? item.productId}`).join(" · ")}</span></div>
             <div className={styles.productPrice}><small>Preço cadastrado</small><b>{brl(product.price)}</b><span>Base da prévia, não autorização</span></div>
           </div>
           <ComboUnitBatchConfiguratorDraft key={comboId} comboId={comboId} products={products} addons={addons} initialQuantity={2}/>

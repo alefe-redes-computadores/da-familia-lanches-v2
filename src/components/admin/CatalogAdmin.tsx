@@ -828,7 +828,7 @@ export function CatalogAdmin() {
 
     {pauseReview.length > 0 && (
       <section className={styles.sectionBar} aria-label="Produtos para revisar após cancelamento">
-        <div><span>REVISÃO APÓS CANCELAMENTO</span><strong>{pauseReview.length} produto(s) selecionado(s)</strong><small>Confira cada item abaixo. Nenhum produto foi pausado automaticamente.</small>
+        <div><span>Revisão após cancelamento</span><strong>{pauseReview.length} produto(s) selecionado(s)</strong><small>Confira cada item abaixo. Nenhum produto foi pausado automaticamente.</small>
           <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>{pauseReview.map(item => <button key={item.id} type="button" onClick={() => {setSearch(item.id);setCategoryFilter("all");setAvailabilityFilter("all");}}>{item.name}</button>)}</div>
         </div>
         <button type="button" onClick={() => {setPauseReview([]);setSearch("");}}>Concluir revisão</button>
@@ -842,7 +842,7 @@ export function CatalogAdmin() {
     </div>}
     <div className={styles.productGroups}>
       {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
-        <summary><div><span>CATEGORIA</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}</b><ChevronDown size={16}/></summary>
+        <summary><div><span>Categoria</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}</b><ChevronDown size={16}/></summary>
         <ul className={styles.ad04List}>
           {group.items.map((product) => {
             const hasOld = typeof product.oldPrice === "number" && product.oldPrice > product.price;
@@ -880,14 +880,14 @@ export function CatalogAdmin() {
     </>}
     {view === "categorias" && <>
     <section className={styles.categoryPanel}>
-      <div className={styles.sectionBar}><div><span>CATEGORIAS</span><strong>{categories.length} cadastradas</strong><small className={styles.sectionHint}>Organize as seções exibidas no cardápio.</small></div><button onClick={() => setCategoryDraft({ id: "", label: "", mode: "create" })}>+ Nova categoria</button></div>
-      <div className={styles.categoryGrid}>{categories.map((category,index)=>{const count=productsInCategory(category.id).length;return <article key={category.id} className={styles.categoryCard} data-off={!category.active}><div className={styles.categoryMain}><div><strong>{category.label}</strong><span>{category.id} · {count} produto{count===1?"":"s"}</span></div><b>{category.active?"VISÍVEL":"OCULTA"}</b></div><div className={styles.categoryActions}><button disabled={index===0||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,-1)}>↑</button><button disabled={index===categories.length-1||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,1)}>↓</button><button onClick={()=>setCategoryDraft({id:category.id,label:category.label,mode:"edit"})}>Renomear</button><button onClick={()=>toggleCategory(category)} disabled={busy===`category-toggle-${category.id}`}>{category.active?"Ocultar":"Reativar"}</button><button className={styles.dangerAction} data-confirm={categoryDeleteConfirm===category.id} onClick={()=>removeCategory(category)} disabled={busy===`category-delete-${category.id}`}>{categoryDeleteConfirm===category.id?"Confirmar":"Excluir"}</button></div></article>})}</div>
+      <div className={styles.sectionBar}><div><span>Categorias</span><strong>{categories.length} cadastradas</strong><small className={styles.sectionHint}>Organize as seções exibidas no cardápio.</small></div><button onClick={() => setCategoryDraft({ id: "", label: "", mode: "create" })}>+ Nova categoria</button></div>
+      <div className={styles.categoryGrid}>{categories.map((category,index)=>{const count=productsInCategory(category.id).length;return <article key={category.id} className={styles.categoryCard} data-off={!category.active}><div className={styles.categoryMain}><div><strong>{category.label}</strong><span>{category.id} · {count} produto{count===1?"":"s"}</span></div><b>{category.active?"Visível":"Oculta"}</b></div><div className={styles.categoryActions}><button disabled={index===0||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,-1)}>↑</button><button disabled={index===categories.length-1||busy.startsWith("category-order-")} onClick={()=>moveCategory(category,1)}>↓</button><button onClick={()=>setCategoryDraft({id:category.id,label:category.label,mode:"edit"})}>Renomear</button><button onClick={()=>toggleCategory(category)} disabled={busy===`category-toggle-${category.id}`}>{category.active?"Ocultar":"Reativar"}</button><button className={styles.dangerAction} data-confirm={categoryDeleteConfirm===category.id} onClick={()=>removeCategory(category)} disabled={busy===`category-delete-${category.id}`}>{categoryDeleteConfirm===category.id?"Confirmar":"Excluir"}</button></div></article>})}</div>
     </section>
 
     </>}
     {view === "adicionais" && <>
     <section className={styles.addonsPanel}>
-      <div className={styles.sectionBar}><div><span>ADICIONAIS</span><strong>{allAddons.length} cadastrados</strong></div><button onClick={openCreateAddon}>+ Novo adicional</button></div>
+      <div className={styles.sectionBar}><div><span>Adicionais</span><strong>{allAddons.length} cadastrados</strong></div><button onClick={openCreateAddon}>+ Novo adicional</button></div>
       <div className={styles.r91AddonTools} aria-label="Filtrar adicionais">
         <label className={styles.r91AddonSearch}>Buscar adicional
           <input type="search" value={addonSearch} onChange={(event) => setAddonSearch(event.target.value)} placeholder="Nome ou ID" autoComplete="off" />
@@ -950,7 +950,7 @@ export function CatalogAdmin() {
     <ToolFold title="Revisão e qualidade" hint={commercialIssueIds.size||bundleAudit.length?"Há itens para olhar":"Tudo certo por enquanto"}>
     <section className={styles.r91CommercialPanel} aria-label="Saúde comercial do catálogo">
       <div className={styles.r91CommercialHeader}>
-        <div><span>REVISÃO COMERCIAL</span><strong>{commercialOfferCount} produto(s) com desconto válido</strong><small>{commercialIssueIds.size ? `${commercialIssueIds.size} produto(s) merecem conferência` : "Nenhuma inconsistência comercial detectada pelos critérios básicos."}</small></div>
+        <div><span>Revisão comercial</span><strong>{commercialOfferCount} produto(s) com desconto válido</strong><small>{commercialIssueIds.size ? `${commercialIssueIds.size} produto(s) merecem conferência` : "Nenhuma inconsistência comercial detectada pelos critérios básicos."}</small></div>
         {commercialIssueIds.size > 0 && <button type="button" onClick={() => { jumpToCatalog("produtos"); setReviewFilter("commercial"); setOpenAllGroups(true); }}>Conferir produtos</button>}
       </div>
       {commercialAudit.length > 0 && <div className={styles.r91CommercialIssues}>
@@ -988,7 +988,7 @@ export function CatalogAdmin() {
 
     {standardizePreview && <div className={styles.overlay} onMouseDown={(event)=>{if(event.target===event.currentTarget&&busy!=="standardize")setStandardizePreview(null);}}>
       <section className={`${styles.editor} ${styles.standardizeEditor}`}>
-        <div className={styles.editorHead}><div><span>PADRONIZAÇÃO DO CATÁLOGO</span><h3>Revisar antes de aplicar</h3></div><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}>×</button></div>
+        <div className={styles.editorHead}><div><span>Padronização do catálogo</span><h3>Revisar antes de aplicar</h3></div><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}>×</button></div>
         <div className={styles.standardizeSummary}><strong>{standardizePreview.length} produto(s)</strong><span>Nenhum preço de Turbine será inventado. O combo pode vincular o lanche-base; o preço especial continua pendente até ser configurado.</span></div>
         <div className={styles.standardizeList}>{standardizePreview.map(item=><article key={item.id}><div><strong>{item.name}</strong><small>{item.id}</small></div><p>{item.changes.join(" · ")}</p></article>)}</div>
         <div className={styles.editorActions}><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}>Cancelar</button><button className={styles.save} onClick={applyStandardization} disabled={busy==="standardize"}>{busy==="standardize"?"Aplicando...":"Aplicar padronização"}</button></div>
@@ -1014,7 +1014,7 @@ export function CatalogAdmin() {
             <span className={styles.r294PhotoHint} aria-hidden="true">✎</span>
           </button>
           <div className={styles.livePreviewCopy}>
-            <span>COMO O CLIENTE VERÁ</span>
+            <span>Como o cliente verá</span>
             <strong>{productDraft.name.trim() || "Nome do produto"}</strong>
             <small>{productDraft.description.trim() || "A descrição aparecerá aqui."}</small>
             <div>{promoMetrics(productDraft.price, productDraft.oldPrice) && <s>{money(promoMetrics(productDraft.price, productDraft.oldPrice)!.oldPrice)}</s>}
@@ -1067,7 +1067,7 @@ export function CatalogAdmin() {
           <div className={styles.full} data-editor-step="conteudo"><CatalogRemovalOptions detailsItems={productDraft.detailsItems} category={productDraft.category} hasBundle={productDraft.bundleItems.length>0} value={productDraft.removableIngredients} complete={productDraft.ingredientsComplete} noRemovals={productDraft.noRemovalsAllowed} onChange={(removableIngredients,noRemovalsAllowed)=>setProductDraft({...productDraft,removableIngredients,noRemovalsAllowed:removableIngredients.length?false:(noRemovalsAllowed??productDraft.noRemovalsAllowed)})} onCompleteChange={ingredientsComplete=>setProductDraft({...productDraft,ingredientsComplete})}/></div>
           <label className={styles.full} data-editor-step="conteudo">Acompanha<textarea value={productDraft.includedExtras} onChange={(e) => setProductDraft({ ...productDraft, includedExtras: e.target.value })} placeholder="Maionese temperada da casa, molho verde e ketchup sachê" /></label>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">
-            <div className={styles.commercialHead}><div><span>LINK PÚBLICO</span><strong>Página para divulgação</strong></div><small>Google, Instagram e WhatsApp</small></div>
+            <div className={styles.commercialHead}><div><span>Link público</span><strong>Página para divulgação</strong></div><small>Google, Instagram e WhatsApp</small></div>
             <div className={styles.priceFields}>
               <label>Seção da URL<input value={productDraft.publicSection} onChange={(e) => setProductDraft({ ...productDraft, publicSection: slugify(e.target.value) })} placeholder={productDraft.showInOffers ? "ofertas-da-familia" : "lanches"} /></label>
               <label>Nome na URL<input value={productDraft.publicSlug} onChange={(e) => setProductDraft({ ...productDraft, publicSlug: slugify(e.target.value) })} placeholder={slugify(productDraft.name) || "nome-do-produto"} /></label>
@@ -1078,7 +1078,7 @@ export function CatalogAdmin() {
             <ComboComponentsEditor selfId={productDraft.id} name={productDraft.name} description={productDraft.description} ingredients={productDraft.detailsItems} items={productDraft.bundleItems} products={products} categories={categories} onChange={(bundleItems)=>setProductDraft({...productDraft,bundleItems})} />
           </div>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">
-            <div className={styles.commercialHead}><div><span>UPSELL EXPLÍCITO</span><strong>Oferta vinculada</strong></div><small>Preço definido pela loja</small></div>
+            <div className={styles.commercialHead}><div><span>Upsell explícito</span><strong>Oferta vinculada</strong></div><small>Preço definido pela loja</small></div>
             <div className={styles.priceFields}>
               <div className={styles.r292ChoiceField}><ChoicePicker label="Produto adicional" value={productDraft.upsellProductId} onChange={(upsellProductId)=>setProductDraft({...productDraft,upsellProductId,upsellUnitPrice:upsellProductId===productDraft.upsellProductId?productDraft.upsellUnitPrice:""})} options={[
                 {value:"",label:"Sem upsell"},...products.filter(candidate=>candidate.id!==productDraft.id&&candidate.disponivel!==false).map(candidate=>({value:candidate.id,label:`${candidate.name} · ${money(candidate.price)}`}))

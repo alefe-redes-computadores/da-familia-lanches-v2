@@ -718,8 +718,8 @@ function AdminPageContent() {
         <div className={styles.railBrand}>
           <div className={styles.railMark} aria-hidden="true" />
           <div>
-            <strong>DA FAMÍLIA</strong>
-            <span>LANCHES</span>
+            <strong>Da Família</strong>
+            <span>Lanches</span>
           </div>
         </div>
 
@@ -824,7 +824,7 @@ function AdminPageContent() {
         <header className={styles.mobileTopbar}>
           <div className={styles.mobileBrand}>
             <div className={styles.mobileBrandMark} aria-hidden="true" />
-            <span><strong>DA FAMÍLIA</strong><small>{mobileDate} · {desktopTime}</small></span>
+            <span><strong>Da Família</strong><small>{mobileDate} · {desktopTime}</small></span>
           </div>
           <div className={styles.mobileTopActions}>
             <button type="button" className={styles.quickJumpMobile} onClick={() => { haptic("step"); setQuickSwitcherOpen(true); }} aria-label="Buscar ferramentas do Admin"><Search size={18}/></button>
@@ -975,11 +975,11 @@ function AdminPageContent() {
         ) : tab === "agendamentos" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Agendamentos</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
         ) : tab === "frete" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>ENTREGA & FRETE</span><h2>Taxas e benefícios de entrega</h2></div><p>Taxa padrão, bairros e regras de frete grátis em um único lugar.</p></div><AdminSectionBoundary section="Entrega e frete" onBack={() => setTab("cozinha")}><DeliveryRatesAdmin /><FreeDeliveryAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Entrega & frete</span><h2>Taxas e benefícios de entrega</h2></div><p>Taxa padrão, bairros e regras de frete grátis em um único lugar.</p></div><AdminSectionBoundary section="Entrega e frete" onBack={() => setTab("cozinha")}><DeliveryRatesAdmin /><FreeDeliveryAdmin /></AdminSectionBoundary></section>
         ) : tab === "cupons" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Central de promoções</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /><PublicPromotionsAdmin /></AdminSectionBoundary></section>
         ) : tab === "campanhas" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>MARKETING & IDENTIDADE</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Links personalizados" onBack={() => setTab("cozinha")}><CommercialLinksAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Marketing & identidade</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Links personalizados" onBack={() => setTab("cozinha")}><CommercialLinksAdmin /></AdminSectionBoundary></section>
          ) : tab === "midia" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Infraestrutura</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "fidelidade" ? (

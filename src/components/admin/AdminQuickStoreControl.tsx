@@ -70,7 +70,7 @@ export function AdminQuickStoreControl({ open, settings, confirmed, stateLabel, 
     <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Controle rápido da loja">
       <header>
         <div className={styles.storeIcon}><Store size={19}/></div>
-        <div className={styles.headCopy}><span>CONTROLE RÁPIDO</span><strong>Loja {stateLabel}</strong><small>{stateDetail}</small></div>
+        <div className={styles.headCopy}><span>Controle rápido</span><strong>Loja {stateLabel}</strong><small>{stateDetail}</small></div>
         <button type="button" className={styles.close} onClick={()=>{haptic("step");onClose()}} aria-label="Fechar"><X size={18}/></button>
       </header>
 

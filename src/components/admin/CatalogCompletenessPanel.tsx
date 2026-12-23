@@ -82,7 +82,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
     </details>
     {open && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Definir retiradas por ingrediente">
-        <header><div><span>RETIRADAS</span><h3>{review ? "Revisar antes de salvar" : "O que a cozinha consegue tirar?"}</h3></div><button type="button" onClick={close} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
+        <header><div><span>Retiradas</span><h3>{review ? "Revisar antes de salvar" : "O que a cozinha consegue tirar?"}</h3></div><button type="button" onClick={close} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
         {!review ? <>
           <p>Marque os ingredientes que podem sair em qualquer lanche que os tenha. Você decide por ingrediente, não lanche por lanche. Depois ainda dá para ajustar um produto específico.</p>
           <div className={styles.list} role="group" aria-label="Ingredientes">
@@ -104,7 +104,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
     </div>}
     {sheet === "decide" && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setSheet(null); setDecisions(new Map()); setQuery(""); } }}>
       <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Confirmar ingredientes e retiradas por lanche">
-        <header><div><span>CONFIRMAÇÃO</span><h3>Confirmar por lanche</h3></div><button type="button" onClick={() => { setSheet(null); setDecisions(new Map()); }} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
+        <header><div><span>Confirmação</span><h3>Confirmar por lanche</h3></div><button type="button" onClick={() => { setSheet(null); setDecisions(new Map()); }} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
         <p>Nada vem marcado: a decisão é sua. Com a lista completa, o Bão pode dizer que um ingrediente não faz parte do lanche.</p>
         {rows.length > 6 && <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar lanche" aria-label="Buscar lanche" /></label>}
         <div className={styles.rows} role="group" aria-label="Lanches">

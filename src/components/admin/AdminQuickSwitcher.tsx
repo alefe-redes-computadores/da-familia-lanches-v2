@@ -137,7 +137,7 @@ export function AdminQuickSwitcher({
     <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
         <div className={styles.head}>
-          <div><small>CENTRAL DE ACESSO RÁPIDO</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
+          <div><small>Central de acesso rápido</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar acesso rápido"><X size={20} /></button>
         </div>
         <label className={styles.search}>

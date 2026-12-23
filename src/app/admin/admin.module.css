@@ -797,8 +797,6 @@
     margin-top: 3px;
     color: #8f7275;
     font-size: 7px;
-    letter-spacing: .12em;
-    text-transform: uppercase;
   }
 
   .mobileStore[data-tone=open] {
@@ -1219,7 +1217,6 @@
   font-weight:900!important;
   letter-spacing:.085em!important;
   line-height:1!important;
-  text-transform:uppercase!important;
   color:#f7f8fa!important;
 }
 

@@ -69,7 +69,7 @@ export function ComboUnitServerQuotePanel({comboId,batch,localTotalCents,localUn
   };
   const delta=quote&&localTotalCents!==null?quote.totalCents-localTotalCents:null;
   return <section className={styles.root} aria-label="Conferência de preços com o servidor">
-    <header className={styles.head}><div><span>✦ R248 · CONFERÊNCIA ADMINISTRATIVA</span><strong>Verificar preços no servidor</strong><p>Atualiza composição, disponibilidade e preços do catálogo antes de mostrar a prévia. Não cria pedido.</p></div><span className={styles.status}>SOMENTE LEITURA</span></header>
+    <header className={styles.head}><div><span>✦ R248 · CONFERÊNCIA ADMINISTRATIVA</span><strong>Verificar preços no servidor</strong><p>Atualiza composição, disponibilidade e preços do catálogo antes de mostrar a prévia. Não cria pedido.</p></div><span className={styles.status}>Somente leitura</span></header>
     <button type="button" className={styles.action} disabled={busy} onClick={()=>void check()}>
       {busy?'Conferindo dados atuais…':'Conferir com o servidor'}
     </button>

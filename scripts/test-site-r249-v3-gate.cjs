@@ -139,7 +139,7 @@ ok(!routeSrc.includes('buildOutboxRecord')&&!routeSrc.includes('runTransaction('
 ok(panelSrc.includes('ComboUnitV3AcceptancePanel'),'premium Admin renders status');
 ok(panelSrc.includes('setReleaseGate(null)'),'avoid stale release state');
 ok(panelSrc.includes("gate.acceptance.status!=='blocked'"),'browser refuses forged green status');
-ok(uiSrc.includes('AGUARDANDO HOMOLOGAÇÃO'),'honest premium UI');
+ok(uiSrc.includes('Aguardando homologação'),'honest premium UI');
 ok(uiSrc.includes('checkout não')||uiSrc.includes('Checkout')||uiSrc.includes('API de pedidos'),'show blockers');
 ok(!/\b(?:fetch|runTransaction|setDoc|window\.print)\s*\(/.test(core),'pure domain functions with no IO');
 ok(live.includes('raw.comboUnitCartDraft !== undefined')&&live.includes('CART_INVALID'),'live checkout blocks unit customization');

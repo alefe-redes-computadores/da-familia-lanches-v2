@@ -1,6 +1,6 @@
 .root{color:#e8eef3;border:1px solid #46505b;border-radius:17px;background:linear-gradient(150deg,#17202a,#0e141a);padding:14px;min-width:0;display:grid;gap:13px}
 .head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#edc66c;font-weight:800}
+.eyebrow{font-size:12px;color:#edc66c;font-weight:800}
 .head h4{font-size:16px;font-weight:850;line-height:1.25;margin:5px 0}.head p,.hint{font-size:12px;color:#adbcc9;margin:0;line-height:1.5}
 .head button{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-height:44px;border-radius:11px;border:1px solid #b3914b;background:#ddba67;color:#15191e;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer}
 .head button:focus-visible{outline:2px solid #fff;outline-offset:3px}.head button:disabled{opacity:.55;cursor:wait}
