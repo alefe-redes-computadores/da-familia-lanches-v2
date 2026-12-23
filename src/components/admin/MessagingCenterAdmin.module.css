@@ -1,6 +1,5 @@
 .root{display:grid;gap:16px;min-width:0;color:#f1f5f9}
 .root button,.root input,.root select{font:inherit}
-.hero{background:linear-gradient(145deg,#151b21,#0b1015);border:1px solid rgba(255,201,40,.20);border-radius:20px;padding:20px;box-shadow:0 12px 35px #0002}
 .eyebrow{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:var(--fw-strong);letter-spacing:.1em;color:#e9be4b}
 .hero h3{font-size:clamp(18px,3vw,26px);margin:12px 0 5px;line-height:1.2}
 .hero p{font-size:13px;line-height:1.6;color:#aeb9c5;margin:0;max-width:800px}
@@ -28,7 +27,6 @@
 .item[data-state=failed] .state{color:#ffa4a8;border-color:#70444a}.item[data-state=queued] .state{color:#8fe2b5;border-color:#315a46}
 .person{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 12px}.person strong{font-size:12px}.person span{font-size:12px;color:#a8b4c1;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#b4bdc7}.warning{color:#f1be8d;overflow-wrap:anywhere}.queuedDisclaimer{display:flex;gap:5px;align-items:center;font-size:12px;color:#7cc29b}
-.empty{border:1px dashed #425261;border-radius:15px;padding:26px;text-align:center;color:#aebccb;font-size:13px}
 @media(max-width:700px){.hero{padding:16px}.heroActions{align-items:stretch}.heroActions button{width:100%}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.search{grid-column:1/-1}.itemTop{flex-wrap:wrap}.hero h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.root *{scroll-behavior:auto!important;transition:none!important}}
 /* MSG-M5: painel de decisão conservador, acessível e compacto. */
@@ -47,7 +45,6 @@
 
 /* M8 · Fechamento visual: foco em pedidos e diagnóstico progressivo. */
 .root{gap:13px;max-width:1150px;margin-inline:auto;color:#eaeef5}
-.hero{position:relative;overflow:hidden;border:1px solid rgba(221,179,76,.27);border-radius:25px;padding:24px;background:radial-gradient(circle at 92% -12%,rgba(214,168,62,.18),transparent 44%),linear-gradient(135deg,#171a20 0%,#101418 58%,#0b0e14 100%);box-shadow:0 15px 40px #0003}
 .heroHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .heroSeal{display:inline-flex;align-items:center;gap:5px;color:#bac8c4;font-size:12px;border:1px solid #39453c;background:#29372d4a;padding:6px 9px;border-radius:999px}
 .hero h3{font-weight:var(--fw-title);letter-spacing:-.035em;margin:11px 0 5px;font-size:clamp(22px,3vw,30px)}
@@ -88,7 +85,6 @@
 .timelineItem small{font-size:12px;color:#c3cbd4}
 .timelineFailure{margin:3px 0 0;color:#efaba6;font-size:12px;display:flex;align-items:flex-start;gap:7px;line-height:1.5}
 .orderFootnote{font-size:12px;color:#c3cbd4;line-height:1.6;margin:11px 0 0}
-.advanced{border:1px solid #29363c;border-radius:15px;background:#11171c;overflow:hidden}
 .advanced summary{min-height:48px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 15px;cursor:pointer;list-style:none;font-size:12px;color:#d4dce2;font-weight:var(--fw-strong)}
 .advanced summary::-webkit-details-marker{display:none}
 .advanced summary span{display:flex;align-items:center;gap:8px}
@@ -110,7 +106,6 @@
 /* Apenas acabamento: métricas, razões de bloqueio e filas não são ocultadas. */
 @media(max-width:700px){
  .root{gap:10px}
- .root .hero{padding:12px!important;border-radius:15px!important;box-shadow:0 5px 18px rgba(0,0,0,.14)}
  .root .hero h3{font-size:18px!important;margin:7px 0 4px!important}
  .root .hero p{font-size:12px!important;line-height:1.45!important}
  .root .heroActions{margin-top:11px!important;gap:7px!important}
@@ -121,7 +116,6 @@
  .root .metrics small{font-size:12px!important}
  .root .notice{padding:11px!important;border-radius:12px!important}
  .root .notice p{font-size:12px!important;line-height:1.5!important}
- .root .advanced summary{min-height:46px!important}
 }
 
 .statusChips{display:flex;flex-wrap:wrap;gap:8px}
@@ -129,7 +123,6 @@
 .statusChips button span{min-width:22px;padding:1px 7px;border-radius:999px;background:#202a33;color:#aab6bf;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
 .statusChips button[aria-pressed=true]{border-color:#f5c542;background:#2a2412;color:#ffe3a5}
 .statusChips button:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
-.emptyState{display:grid;justify-items:center;gap:8px;padding:26px 16px;border:1px dashed #3a4650;border-radius:16px;background:#101820;text-align:center;color:#aab6bf}
 .emptyState strong{font-size:15px;color:#f1f4f5}
 .emptyState span{font-size:13px;line-height:1.5;max-width:34ch}
 
@@ -137,10 +130,6 @@
 .viewTabs button,.advancedControls button{min-height:44px}
 
 /* UX03g — linhas de diagnóstico e proteções como no desenho 22: título em cima, descrição embaixo, seta à direita */
-.advanced.advanced>summary{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 20px;grid-template-areas:"t chev" "d chev";align-items:center;gap:2px 10px;min-height:56px;padding:10px 14px}
-.advanced.advanced>summary>span:first-child{grid-area:t;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:var(--fw-strong);color:#f4f5f7;min-width:0}
-.advanced.advanced>summary>span:last-child{grid-area:d;display:block;font-size:12px;font-weight:500;color:#9aa4b0;line-height:1.35;padding-left:25px}
-.advanced.advanced>summary>span:last-child svg{position:absolute;right:14px;top:50%;margin-top:-8px}
 /* UX03ad — Mensageria: ferramentas de suporte no padrão do painel (cartões escuros, ações secundárias com contorno) */
 .root .advancedBody section,.root .advancedBody article{background:#0b1117;border:1px solid rgba(148,163,184,.14);border-radius:18px;box-shadow:none}
 .root .advancedBody section section,.root .advancedBody section article{background:#0f161d}
@@ -152,7 +141,6 @@
 .root .advancedBody h2,.root .advancedBody h3,.root .advancedBody strong{color:#f4f5f7}
 .root .advancedBody p,.root .advancedBody small{color:#9aa4b0}
 
-.findRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 15px;border:1px solid #29363c;border-radius:15px;background:#11171c;color:#d4dce2;font:inherit;font-size:12px;font-weight:var(--fw-strong);text-align:left;cursor:pointer}
 .findRow span{display:flex;align-items:center;gap:8px}
 .findRow span:last-child{font-size:12px;color:#c3cbd4;font-weight:500}
 .findRow:focus-visible{outline:2px solid #edc35c;outline-offset:2px}
@@ -163,3 +151,17 @@
 .metrics>div:nth-child(3) svg{color:#f08a86}
 .metrics>div:nth-child(4) svg{color:#b8c4cd}
 .safety svg{color:#7fd6a0}
+
+/* Padrão aprovado: estado em superfície suave e o restante em linhas, sem caixas. */
+.hero{padding:16px;border-radius:18px;background:#131b23}
+.empty,.emptyState{display:grid;justify-items:center;gap:8px;padding:26px 16px;text-align:center;color:#aab6bf;font-size:13px}
+.emptyState strong{font-size:15px;color:#f1f4f5}
+.emptyState span{font-size:13px;line-height:1.5;max-width:34ch}
+.advanced,.findRow{border:0;border-top:1px solid rgba(148,163,184,.16);border-radius:0;background:transparent}
+.findRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;color:#f4f5f7;font:inherit;text-align:left;cursor:pointer}
+.advanced summary{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 20px;grid-template-areas:"t chev" "d chev";align-items:center;gap:2px 10px;min-height:56px;padding:8px 0;cursor:pointer;list-style:none}
+.advanced summary>span:first-child{grid-area:t;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:var(--fw-strong);color:#f4f5f7;min-width:0}
+.advanced summary>span:last-child{grid-area:d;display:block;font-size:12px;font-weight:var(--fw-medium);color:#9aa4b0;line-height:1.35;padding-left:25px}
+.advanced summary>span:last-child svg{position:absolute;right:0;top:50%;margin-top:-8px}
+.advancedBody{padding:0 0 14px}
+

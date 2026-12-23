@@ -1,4 +1,4 @@
-.card{display:grid;gap:14px;min-width:0;margin-top:10px;padding:14px;border:1px solid #2a2e33;border-radius:18px;background:#131517;color:#e8eaec}
+.card{display:grid;gap:14px;min-width:0;margin-top:10px;padding:18px 0 0;border-top:1px solid rgba(148,163,184,.16);color:#e8eaec}
 .summary h3{margin:0;font-size:17px}
 .summary p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#9aa0a7}
 .group{display:grid}
@@ -22,7 +22,7 @@
 .share small{font-size:12px;color:#9aa0a7}
 .share b{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .field{display:grid;gap:5px}.field span{font-size:12px;font-weight:var(--fw-title);color:#b5bbc3}
-.field input,.field select{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #30353a;border-radius:11px;background:#0f1113;color:#e8eaec;padding:9px 11px;font:inherit;font-size:16px}
+.field input,.field select{width:100%;box-sizing:border-box;min-height:44px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#e8eaec;padding:9px 11px;font:inherit;font-size:16px}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:var(--fw-strong)}
 .check input{width:18px;height:18px}
