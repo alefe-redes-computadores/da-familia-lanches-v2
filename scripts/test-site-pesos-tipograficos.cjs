@@ -10,3 +10,6 @@ const g=fs.readFileSync("src/app/globals.css","utf8");
 a(/--fw-medium:500;--fw-strong:600;--fw-title:700/.test(g),"escala única declarada em globals.css");
 a(!/font-variation-settings\s*:\s*"wght"/.test(fs.readFileSync("src/app/admin/admin-ui.css","utf8")),"Admin não pode forçar um peso único (apaga a hierarquia)");
 console.log("ok pesos tipográficos: escala única sem extra-negrito");
+// Fonte declarada é fonte carregada: nada de pedir uma letra que nunca chega ao aparelho.
+a(/import "@fontsource-variable\/manrope";/.test(fs.readFileSync("src/app/layout.tsx","utf8"))&&/body\{font-family:var\(--font-ui\)/.test(g)&&!/Poppins/.test(g),"cliente e Admin usam a fonte que o Site de fato carrega");
+console.log("ok fonte única carregada");

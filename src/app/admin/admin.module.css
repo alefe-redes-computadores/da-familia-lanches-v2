@@ -1213,7 +1213,7 @@
 
 /* Marca */
 .mobileBrand strong{
-  font-family:var(--font-manrope,Manrope,system-ui,sans-serif)!important;
+  font-family:var(--font-ui)!important;
   font-weight:var(--fw-title)!important;
   letter-spacing:.085em!important;
   line-height:1!important;
