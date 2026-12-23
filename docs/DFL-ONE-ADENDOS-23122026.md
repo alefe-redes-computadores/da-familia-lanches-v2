@@ -1,0 +1,80 @@
+# Adendos de 23/12/2026 (tarde) — requisitos, estado e medições
+
+Determinações do proprietário, vinculantes (ver "Especificações aprovadas são vinculantes" no `AGENTS.md`).
+Estados: **F** feito, aguarda certificação · **P** parcial · **A** ausente · **E** já existia (conferido no código).
+
+## 1. Inteligência local e desempenho / Persistência híbrida
+
+### Onde cada dado fica hoje
+
+| Dado | Onde | Validade | Observação |
+|---|---|---|---|
+| Conversa do Bão | `localStorage` | 2 h visitante, 24 h conta | dono conferido; apaga ao sair; mascara telefone/documento/e-mail; cliente pode não guardar (F) |
+| Sacola | `localStorage` (Zustand) | sem prazo; guardada por conta 72 h ao sair | preços e disponibilidade reconciliados ao abrir (E); separação por conta (F) |
+| Rascunho do checkout | `localStorage` por dono, versionado | 72 h | E |
+| Rascunho de produto | aba e aparelho, por dono | — | E; apagado ao sair |
+| Cardápio público | `localStorage` | 30 min, marcado como não confirmado | E; nunca vale para finalizar |
+| Favoritos, vistos, visitas, voz do Bão | `localStorage`/`sessionStorage`, só IDs | — | E |
+| Páginas sem rede | Service Worker do cliente (sem cache de pedido ou API) | — | E |
+| Preço, horário, pagamento, cupom, pedido | servidor | — | autoridade; cache nunca confirma operação |
+
+**IndexedDB/Dexie: não adotado.** Todo o conteúdo guardado medido ficou abaixo de 20 KB e é lido inteiro de uma vez; não há
+consulta, índice nem volume que justifiquem. Reavaliar se surgir histórico longo ou fila de envio. O Entregas (volume e uso offline
+reais) continua com o Dexie dele.
+
+HML × produção: origens diferentes, armazenamento separado pelo navegador.
+
+### Medição (laboratório local, 360 px, rede 1,6 Mbps/150 ms, CPU 4× mais lenta, mediana de 5, duas rodadas alternadas)
+
+"Antes" = candidata 8077f4a; "depois" = 43a64ec. Emuladores e dados fictícios — não é medição de produção.
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Primeira abertura (até o cardápio) | 1254–1260 ms | 1264 ms |
+| Reabertura | 669–682 ms | 691–707 ms |
+| JavaScript da 1ª visita | 391 KB | 389 KB |
+| Abrir o Bão | 854–857 ms | 855–856 ms |
+| Resposta do Bão | 198–270 ms | 232–265 ms (ruído) |
+| Conversa após recarregar | não voltava | volta |
+| Dados no aparelho | 18 KB | 18,8 KB |
+| Memória JS | 21 MB | 17 MB |
+
+Reabertura ~25 ms maior: pequena, perto do ruído, **não investigada**.
+
+### Falta
+
+- P: preferências do cliente num só lugar; personalização em andamento ligada ao Bão.
+- A: medir busca, personalização, sacola, rede instável e Admin; simular cota cheia e armazenamento corrompido no navegador (coberto só em teste de unidade).
+- A: memória do Bão Gestor (hoje não guarda nada).
+- Remoções acumuladas contra a `main`: um arquivo apagado (`src/lib/openingHours.ts`); conferir capacidade por capacidade na certificação.
+
+## 2. Convergência institucional Site × Entregas
+
+### Autoridades (lido no código; Entregas em `claude/epic-fermat-is4y8s` c96a78ec)
+
+| Informação | Site | Entregas | Situação |
+|---|---|---|---|
+| Horário semanal, exceções, modo (aberta/pausada), aviso | `settings/loja` | — | autoridade comercial do Site |
+| Expediente, pausas, feriados, programação | — | `store/store_settings` | autoridade operacional do Entregas; **não alimenta o Site** |
+| Endereço e localização | fixo no código (`businessContact.ts`) | `store/store_settings` (endereço, latitude, longitude, link) | **duas fontes** |
+| WhatsApp, Instagram, Pix | fixo no código | — | **valor estático** |
+| Canais de venda | `settings/officialChannels` | modos de entrega por plataforma | complementares |
+| Frete, frete grátis, agendamento | Admin do Site | — | E |
+| Cardápio, ingredientes, disponibilidade, cupons | Firestore do Site | — | E |
+
+A confirmar com o executor do Entregas: se em produção os dois usam o mesmo projeto Firebase (define se basta ler ou se precisa de contrato).
+
+### Requisitos
+
+| Requisito | Estado |
+|---|---|
+| Central institucional no Admin (identidade, endereço, contatos, localização, horários, exceções, pausas, canais, pagamentos) | P: horários e canais existem; identidade, endereço e contatos são fixos no código |
+| Uma autoridade por campo, sem sincronização nos dois sentidos | P |
+| Bão lê as autoridades | P: horário, canais, frete, cupom; endereço e contato ainda fixos |
+| Ligeiro compreende o contexto institucional | do Entregas |
+| Bão Gestor aponta configuração incompleta ou contraditória e leva até ela | A |
+| Laboratório integrado (12 cenários do adendo) | A |
+
+Proposta de ordem: cadastro da loja no Admin (nome, descrição, endereço, CEP, referência, localização, telefone, WhatsApp, Instagram),
+com o valor atual do código como reserva → rodapé, Bão, dados para buscadores e mensagens passam a ler dele → Bão Gestor aponta
+faltas e contradições. A chave Pix fica fora desse cadastro (muda dinheiro; exige decisão própria).
