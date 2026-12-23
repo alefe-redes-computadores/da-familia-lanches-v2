@@ -26,7 +26,7 @@ ok(catalog.includes("ChevronDown")&&catalog.includes("<Plus")&&catalog.includes(
 ok(catalogCss.includes("V34.1 — CATALOG VISUAL QA"),"CSS catálogo ausente");
 ok(coupons.includes("TicketPercent")&&coupons.includes("moneyTyping")&&coupons.includes("<Pencil")&&coupons.includes("<Trash2"),"cupons ainda não finais");
 ok((coupons.match(/onSnapshot\s*\(/g)||[]).length===1,"listener de cupons alterado");
-ok(couponsCss.includes("V34.1 — COUPONS VISUAL QA"),"CSS cupons ausente");
+ok(couponsCss.includes(".coupon{")&&couponsCss.includes(".menuButton{"),"CSS cupons ausente");
 ok(rates.includes("moneyTyping")&&rates.includes("<Pencil")&&rates.includes("<MapPin")&&rates.includes("<Save"),"taxas ainda não finais");
 ok(ratesCss.includes("V34.1 — DELIVERY VISUAL QA"),"CSS taxas ausente");
 ok(rewards.includes("moneyTyping")&&rewards.includes("moneyText")&&rewards.includes("<Gift"),"fidelidade sem máscara final");

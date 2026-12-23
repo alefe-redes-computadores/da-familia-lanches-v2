@@ -575,7 +575,7 @@ export function CouponsAdmin() {
             <Search size={16}/>
             <input
               type="search"
-              placeholder="Buscar código ou descrição"
+              placeholder="Código ou descrição"
               aria-label="Buscar cupom"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

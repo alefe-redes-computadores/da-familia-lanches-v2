@@ -31,9 +31,9 @@ ok(ratesCss.includes("-webkit-line-clamp:2"), "nome do bairro mobile não aceita
 
 ok(storeCss.includes("DFL ADMIN V38 — STORE DENSITY POLISH"), "Loja sem polimento");
 ok(schedulingCss.includes("DFL ADMIN V38 — SCHEDULING DENSITY POLISH"), "Agenda sem polimento");
-ok(couponsCss.includes("DFL ADMIN V38 — COUPONS DENSITY POLISH"), "Cupons sem polimento");
+ok(/\.couponRow\{/.test(couponsCss) && !couponsCss.includes("!important"), "Cupons sem lista compacta de autoridade única");
 ok(rewardsCss.includes("DFL ADMIN V38 — REWARDS DENSITY POLISH"), "Fidelidade sem polimento");
-ok(promosCss.includes("DFL ADMIN V38 — PROMOTIONS DENSITY POLISH"), "Promoções sem polimento");
+ok(/\.save\{[^}]*min-height:48px/.test(promosCss) && !promosCss.includes("!important"), "Promoções sem folha única");
 
 ok((orders.match(/onSnapshot\s*\(/g) || []).length === 1, "listener principal alterado");
 ok(!coupons.includes("onSnapshot"), "Cupons voltou a realtime");
