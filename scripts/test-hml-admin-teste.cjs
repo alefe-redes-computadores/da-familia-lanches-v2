@@ -20,8 +20,8 @@ assert(!/hml_admins|musehomologacao/i.test(rules),'produção intacta');
 assert(!/musehomologacao/i.test(fs.readFileSync('src/lib/adminAuthorization.ts','utf8')+fs.readFileSync('firestore.hml.rules','utf8')),'liberação é configurável, não fixa');
 // o mesmo teste do servidor, com banco simulado
 const src=ts.transpileModule(fs.readFileSync('src/lib/integration/server/adminReader.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-let registro,leituras=0;
-const reader=(()=>{const m={exports:{}};const mocks={'server-only':{},'./admin':{adminApp:{options:{projectId:'x'}},adminDb:{doc:path=>({get:async()=>{leituras++;assert.equal(path,'hml_admins/teste@exemplo.com');return{data:()=>registro};}})}},'@/lib/adminAuthorization':{isAdminEmail:e=>e==='dono@exemplo.com'},'@/lib/hmlAdmin':h};new Function('module','exports','require',src)(m,m.exports,n=>{assert(n in mocks,n);return mocks[n];});return m.exports.isAdminReader;})();
+let registro,bloqueado=false,leituras=0;
+const reader=(()=>{const m={exports:{}};const mocks={'server-only':{},'./admin':{adminApp:{options:{projectId:'x'}},adminDb:{doc:path=>({get:async()=>{leituras++;if(path==='hml_revoked_uids/uid-teste')return{exists:bloqueado};assert.equal(path,'hml_admins/teste@exemplo.com');return{data:()=>registro};}})}},'@/lib/adminAuthorization':{isAdminEmail:e=>e==='dono@exemplo.com'},'@/lib/hmlAdmin':h};new Function('module','exports','require',src)(m,m.exports,n=>{assert(n in mocks,n);return mocks[n];});return m.exports.isAdminReader;})();
 (async()=>{
   const saved={...process.env};
   const hml=()=>Object.assign(process.env,env,{FIREBASE_SERVICE_ACCOUNT_JSON:JSON.stringify({project_id:'dfl-finance'})});
@@ -30,9 +30,11 @@ const reader=(()=>{const m={exports:{}};const mocks={'server-only':{},'./admin':
   delete process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION;
   assert.equal(await reader(ok),false,'fora da HML');assert.equal(leituras,0,'produção nem consulta a liberação');
   assert.equal(await reader({email:'dono@exemplo.com'}),true,'administrador permanente preservado');
-  hml();assert.equal(await reader(ok),true,'liberada');
-  registro={active:false};assert.equal(await reader(ok),false,'revogada');
-  registro=undefined;assert.equal(await reader(ok),false,'nunca liberada');
+  hml();const conta={...ok,uid:'uid-teste'};assert.equal(await reader(conta),true,'liberada');
+  bloqueado=true;assert.equal(await reader(conta),false,'bloqueada por UID');bloqueado=false;
+  assert.equal(await reader(ok),false,'sem UID não entra');
+  registro={active:false};assert.equal(await reader(conta),false,'revogada');
+  registro=undefined;assert.equal(await reader(conta),false,'nunca liberada');
   process.env=saved;
   console.log('ok conta de teste no Admin (só HML)');
 })().catch(e=>{console.error(e);process.exit(1);});
