@@ -58,6 +58,7 @@ import { PaymentFactsAdmin } from "@/components/admin/PaymentFactsAdmin";
 import { PixKeyAdmin } from "@/components/admin/PixKeyAdmin";
 import { ShiftClosingCard } from "@/components/admin/ShiftClosingCard";
 import { BaoGestorCard } from "@/components/admin/BaoGestorCard";
+import { BaoContextNote } from "@/components/admin/BaoContextNote";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
@@ -207,7 +208,7 @@ function AdminPageContent() {
       }
     };
     window.addEventListener("keydown", onQuickShortcut);
-    return () => window.removeEventListener("keydown", onQuickShortcut);
+  return () => window.removeEventListener("keydown", onQuickShortcut);
   }, []);
 
   useEffect(() => {
@@ -719,6 +720,8 @@ function AdminPageContent() {
   }).format(currentMoment);
   const adminInitial = String(currentUser.email || "A").trim().charAt(0).toUpperCase() || "A";
 
+  const openBaoCentral = () => { setTab("gestao"); window.setTimeout(() => document.getElementById("bao-gestor")?.scrollIntoView({ behavior: "auto", block: "start" }), 120); };
+
   return (
     <main className={styles.page}>
       <aside className={styles.desktopRail} aria-label="Navegação administrativa">
@@ -977,9 +980,9 @@ function AdminPageContent() {
             <PreferencesAdmin density={density} onOpenNotifications={() => setNotificationCenterOpen(true)} onDensity={(value) => { setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }} />
           </section>
         ) : tab === "catalogo" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Catálogo</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Catálogo</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Bão no cardápio" onBack={() => setTab("cozinha")}><BaoContextNote categories={["cardapio", "demanda"]} onOpen={openBaoCentral} /></AdminSectionBoundary><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
         ) : tab === "operacao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Funcionamento</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Cadastro da loja" onBack={() => setTab("cozinha")}><StoreProfileAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Formas de pagamento" onBack={() => setTab("cozinha")}><PaymentFactsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Chave Pix" onBack={() => setTab("cozinha")}><PixKeyAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="secondary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Funcionamento</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Bão na loja" onBack={() => setTab("cozinha")}><BaoContextNote categories={["pagamentos", "loja"]} onOpen={openBaoCentral} /></AdminSectionBoundary><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Cadastro da loja" onBack={() => setTab("cozinha")}><StoreProfileAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Formas de pagamento" onBack={() => setTab("cozinha")}><PaymentFactsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Chave Pix" onBack={() => setTab("cozinha")}><PixKeyAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="secondary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
         ) : tab === "agendamentos" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Agendamentos</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
         ) : tab === "frete" ? (

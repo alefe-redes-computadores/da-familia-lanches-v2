@@ -210,3 +210,22 @@ alteração e permissões (escrita anônima e leitura das áreas privadas recusa
 nem chave Pix). Respostas do Bão conferidas em horário, endereço e dado ausente.
 Fora deste laboratório: alterações concorrentes (só teste de unidade de `storeSettingsPatch`); propagação Site × Entregas
 (**bloqueada**: o Entregas ainda não lê `GET /api/public/store`); manifestações do Ligeiro (Entregas).
+
+## Desempenho: medição contra a produção e causa (23/12/2026)
+Celular simulado, 1,6 Mbps, CPU 4x, mediana de 5 (`tools/lab-continuidade/compara.cjs`), produção `9bea23c` × candidata:
+cardápio visível 1,13–1,19 s → 1,75 s (**pior**); busca 0,25–0,31 → 0,29–0,31 s; abrir produto 0,71–0,78 → 0,50 s; sacola igual;
+JavaScript 349 → 410 KB. Causa do atraso: o empacotador junta estilos do painel nas folhas que o cardápio precisa antes do
+primeiro desenho (8 folhas contra 4). `cssChunking: "graph"` iguala a produção (1,18 s), mas **não foi adotado**: o painel
+depende da ordem atual dos arquivos (regras genéricas de `admin-ui.css` empatam com as das telas) e 40 estilos mudariam.
+Caminho: antes, eliminar esses empates (base do painel com prioridade fixa). Pendente.
+
+## Central de Conhecimento do Bão (mandato "Continuous Learning", 23/12/2026)
+Desenho aprovado (3 imagens): topo do Bão Gestor, cobertura em percentual com barra, quatro categorias com cor e contagem, detalhe
+com selo, ocorrências, explicação e ação. Implementado em `baoKnowledge` + `BaoGestorCard`; descobertas também no Cardápio e em
+Loja e horários (`BaoContextNote`). Registros do administrador em `settings/baoKnowledge` (outros nomes e respostas oficiais, com
+desligar e histórico); pagamento, horário, endereço, preço e entrega não aceitam resposta solta. Termos ignorados em
+`store_private/baoIgnored`, vencem em 14 dias. Laboratório `tools/lab-continuidade/aprendizado.cjs`: 14/14 com as regras reais.
+Diferença do desenho, por privacidade: o título mostra o termo (`Procuraram “alelo”`), não a pergunta inteira, que não é guardada.
+Atenção: o apelido ensinado fica em documento de leitura pública (quem ensina é o administrador).
+Estado: implementado, aguardando certificação independente. Parcial: não há detecção automática de "resposta insuficiente"
+(o cliente não avalia respostas) nem de contradição além de cartão desligado × bandeira aceita.

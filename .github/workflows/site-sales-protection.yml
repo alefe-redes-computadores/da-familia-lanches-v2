@@ -360,6 +360,8 @@ jobs:
         run: node scripts/test-site-identidade-r06.cjs
       - name: Sacola com aparelho cheio, dado corrompido e sem conexão
         run: node scripts/test-site-sacola-robusta.cjs
+      - name: Central de Conhecimento do Bão
+        run: node scripts/test-site-bao-conhecimento.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)

@@ -32,7 +32,7 @@ export const REFUSAL_LABELS: Record<string, string> = {
 };
 export const refusalKey = (code: string) => code.startsWith("COUPON_") ? "COUPON_INVALID" : code.startsWith("SCHEDULE_") && code !== "SCHEDULE_REQUIRED" ? "SCHEDULE_UNAVAILABLE" : code;
 
-export type BaoSignalSummary = { days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
+export type BaoSignalSummary = { ignored?: string[]; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
 
 export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoSignalSummary {
   const total = (field: string) => {
@@ -41,6 +41,6 @@ export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoS
     return [...sum].sort((a, b) => b[1] - a[1]);
   };
   // Termo visto uma única vez pode ser engano ou algo pessoal: só aparece o que se repetiu.
-  const terms = (field: string) => total(field).filter(([, count]) => count > 1).slice(0, 8).map(([term, count]) => ({ term, count }));
+  const terms = (field: string) => total(field).filter(([, count]) => count > 1).slice(0, 60).map(([term, count]) => ({ term, count }));
   return { days: docs.length, searches: terms("search"), unanswered: terms("unanswered"), refusals: total("refusal").filter(([code]) => REFUSAL_LABELS[code]).map(([code, count]) => ({ code, label: REFUSAL_LABELS[code], count })) };
 }

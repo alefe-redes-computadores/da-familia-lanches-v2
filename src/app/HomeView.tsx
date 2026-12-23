@@ -40,6 +40,8 @@ import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalo
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { sendBaoSignal } from "@/lib/baoSignalClient";
+import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
+import { applyAliases } from "@/lib/baoKnowledge";
 import { pricePerLitre, pricePerSandwich, recoverIntentSearch, searchByIntent } from "@/lib/baoAdvisor";
 import { draftedProductIds } from "@/lib/productDraft";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
@@ -115,6 +117,8 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
   const deferredSearch = useDeferredValue(search);
+  // Outros nomes ensinados no Admin; só lê quando há busca.
+  const knowledge = useBaoKnowledge(Boolean(search.trim()));
   const [activeCategory, setActiveCategory] = useState<string>("todos");
   const [showAllOffers, setShowAllOffers] = useState(false);
   const [offerIndex,setOfferIndex]=useState(0);
@@ -212,8 +216,8 @@ export default function Home() {
     });
     if(relationQuery){const byId=new Map(base.map(p=>[p.id,p]));return Array.from(relationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     if(intentSearch){const byId=new Map(base.map(p=>[p.id,p]));return intentSearch.results.map(r=>byId.get(r.product.id)).filter((p):p is Product=>Boolean(p));}
-    return term ? rankCatalogProducts(base, term) : base;
-  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,intentSearch]);
+    return term ? rankCatalogProducts(base, applyAliases(term, knowledge)) : base;
+  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,intentSearch,knowledge]);
 
   // Busca que não achou nada vira contagem anônima para o gestor (depois que a pessoa para de digitar).
   useEffect(() => {

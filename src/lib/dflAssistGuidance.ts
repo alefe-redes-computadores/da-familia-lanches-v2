@@ -2,6 +2,8 @@
 export type DFLHelpTopic = "order" | "checkout" | "address" | "payment" | "human" | "catalog";
 export type DFLHelpAction = "orders" | "cart" | "tour" | "human" | "catalog";
 export type DFLHelpAnswer = {
+  /** Escrita pelo administrador em Conhecimento do Bão. */
+  taught?: boolean;
   topic: DFLHelpTopic;
   title: string;
   guidance: string;

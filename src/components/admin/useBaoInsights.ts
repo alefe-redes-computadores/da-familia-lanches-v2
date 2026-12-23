@@ -1,0 +1,54 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { auth } from "@/lib/firebase";
+import { loadFirestore } from "@/lib/firestoreClient";
+import { useCatalog } from "@/hooks/useCatalog";
+import { useShopStatus } from "@/hooks/useShopStatus";
+import { usePaymentFacts } from "@/hooks/usePaymentFacts";
+import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
+import { STORE_PROFILE_DOC, normalizeStoreProfile, storeProfileGaps } from "@/lib/storeProfile";
+import { activeFacts } from "@/lib/paymentFacts";
+import { summarizeCatalogCompleteness } from "@/lib/catalogCompleteness";
+import { baoGaps } from "@/lib/baoGestor";
+import { EMPTY_BAO_KNOWLEDGE, baoCoverage, baoLearningItems } from "@/lib/baoKnowledge";
+import type { BaoSignalSummary } from "@/lib/baoSignals";
+
+/** Uma leitura só para a Central e para os avisos nas outras telas: mesmas fontes, mesma conclusão. */
+export function useBaoInsights() {
+  const { products, loading, error } = useCatalog();
+  const shop = useShopStatus();
+  const payments = usePaymentFacts();
+  const knowledge = useBaoKnowledge();
+  const catalogReady = !loading && !error;
+  // Lê o documento publicado: os padrões do código nunca contam como cadastro preenchido.
+  const [profile, setProfile] = useState<string[] | null>(null);
+  // undefined: lendo; null: não deu para ler (nunca vira "nada aconteceu").
+  const [signals, setSignals] = useState<BaoSignalSummary | null | undefined>(undefined);
+  const [round, setRound] = useState(0);
+  const refresh = useCallback(() => setRound((value) => value + 1), []);
+  useEffect(() => {
+    let active = true;
+    void loadFirestore().then(async ({ fs: { doc, getDocFromServer }, db }) => {
+      const snap = await getDocFromServer(doc(db, "settings", STORE_PROFILE_DOC));
+      if (active) setProfile(storeProfileGaps(normalizeStoreProfile(snap.exists() ? snap.data() : null)));
+    }).catch(() => { if (active) setProfile(null); });
+    void (async () => {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch("/api/admin/bao-signals", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
+      if (active) setSignals(response.ok ? await response.json() as BaoSignalSummary : null);
+    })().catch(() => { if (active) setSignals(null); });
+    return () => { active = false; };
+  }, [round]);
+
+  const catalog = catalogReady ? summarizeCatalogCompleteness(products) : null;
+  const hoursPublished = shop.confirmed === true ? shop.publicFactsConfirmed === true : null;
+  const gaps = baoGaps({
+    profile, hoursPublished, catalog,
+    payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length, cardOff: payments.disabledMethods.includes("cartao"), acceptedCards: [...activeFacts(payments, "brand"), ...activeFacts(payments, "voucher")].filter((fact) => fact.status === "accepted").length } : null,
+  });
+  const items = baoLearningItems({ gaps, signals, products: catalogReady ? products : null, payments, hoursPublished, knowledge: knowledge ?? EMPTY_BAO_KNOWLEDGE, ignored: signals?.ignored ?? [] });
+  const coverage = baoCoverage({ hoursPublished, profileGaps: profile ? profile.length : null, payments, catalog });
+  const complete = catalogReady && hoursPublished !== null && Boolean(payments) && profile !== null;
+  return { items, gaps, coverage, complete, signals, knowledge, products: catalogReady ? products : null, refresh };
+}

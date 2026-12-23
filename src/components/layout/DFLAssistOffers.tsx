@@ -24,6 +24,8 @@ import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDe
 import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
 import { sendBaoSignal } from "@/lib/baoSignalClient";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
+import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
+import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
@@ -73,6 +75,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const { confirmedProducts: products, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
   const paymentFacts = usePaymentFacts();
+  const knowledge = useBaoKnowledge();
+  // Resposta escrita pelo administrador: relida a cada desenho, então desligar vale também na conversa retomada.
+  const taughtAnswer = (text: string): DFLHelpAnswer | null => {
+    const found = findAnswer(text, knowledge);
+    return found ? { topic: "human", title: "Sobre isso", guidance: found.answer, action: "human", actionLabel: "Falar com a equipe", taught: true } : null;
+  };
   const cartItems = useCartStore((state) => state.items);
   const cartTotal = useCartStore((state) => state.getCartTotal());
   // Ao abrir um item, guardo como estava a sacola: na volta, o Bão confirma o que foi adicionado (sem repetir se nada mudou).
@@ -170,7 +178,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       return ingredient;
   };
   /** Conversa guardada não congela fatos: preço, pagamento, horário e endereço são relidos das autoridades de agora. */
-  const liveHelp = (turn: Turn) => resolveBaoService(turn.text, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts)
+  const liveHelp = (turn: Turn) => taughtAnswer(turn.text) ?? (turn.help?.taught ? baoUnknownAnswer(null) : null) ?? resolveBaoService(turn.text, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts)
     ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? resolveDFLAssistHelp(turn.text) ?? resolveBusinessHelp(turn.text, shopStatus) ?? turn.help;
   const liveIngredient = (turn: Turn) => {
     if (!catalogReady) return turn.ingredient;
@@ -180,18 +188,22 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     return question ? ingredientFor(question) : turn.ingredient;
   };
   const addTurn = (text: string, forced?: BaoContext) => {
-    const value = text.trim().slice(0, 100);
-    if (!value) return;
+    const typed = text.trim().slice(0, 100);
+    if (!typed) return;
+    const value = applyAliases(typed, knowledge);
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
-    const base = { id, text: value, ctx: lastCtx, voice: "" };
+    const base = { id, text: typed, ctx: lastCtx, voice: "" };
     let turn: Turn;
     // Sem conta não há como consultar pedido nem pagamento: explica a limitação e leva ao lugar certo.
     const guestOrderNote = !forced && (!user || authLoading) && parseBaoOrderQuestion(value) ? "Para eu acompanhar seu pedido e seu pagamento por aqui, entre na sua conta. Sem entrar, só consigo te levar até Meus Pedidos." : undefined;
     const delivery = !forced && isBaoDeliveryQuestion(value);
     // Pedido de ajuda ou pós-venda vem antes de virar busca. Pergunta sobre o próprio pedido, com conta, continua ao vivo.
     const liveOrder = !forced && user && !authLoading ? parseBaoOrderQuestion(value) : null;
-    const service = forced || delivery || liveOrder ? null : resolveBaoService(value, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts);
+    const taught = forced || delivery || liveOrder ? null : taughtAnswer(value);
+    const service = taught ?? (forced || delivery || liveOrder ? null : resolveBaoService(value, { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts));
+    const unknownPayment = taught ? null : unknownPaymentTerm(value, paymentFacts);
+    if (unknownPayment) sendBaoSignal("unanswered", unknownPayment);
     // "2 X-Burger": só vale quando o nome aponta para um item do cardápio; senão segue a conversa normal.
     const quantityRequest = forced || delivery || service ? null : parseBaoQuantityRequest(value);
     const quantityProducts = quantityRequest ? baoSubjectProducts(products, quantityRequest.subject) : [];
