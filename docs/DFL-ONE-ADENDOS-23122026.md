@@ -142,3 +142,6 @@ Aplicados pelo servidor: formas de pagamento ligadas/desligadas, chave Pix, hor�
 
 ## Bão Gestor ampliado (23/12/2026)
 Feito: lacunas e contradições de cadastro; itens indisponíveis; recados repetidos; buscas sem resultado e perguntas sem resposta (contagem anônima, só o que se repete, 14 dias); motivos de recusa no fechamento (dificuldade de conversão); itens que saem juntos (oportunidade, sem sugerir preço). Sem dado pessoal; coleção `bao_signals` fora do alcance do navegador; texto de privacidade ganhou uma frase (o dono deve revisar). Parcial: variação com causa, ordenação de qualidade por vendas, histórico de preço praticado e itens BA marcados P/D continuam como na tabela BA01–BA28.
+
+## Ensaio integrado das retentativas Site × Entregas (23/12/2026)
+Laboratório local, dois emuladores e os dois servidores reais trocando eventos assinados (Entregas em cc101371), só dados sintéticos: 16/16 — pedido, falha, pedido do cliente, reenvio, chave errada, confirmação com taxa, aceite divergente recusado, aceite, valor intacto, repetição sem efeito, nova saída, conclusão, recusa da loja e recusa definitiva. A decisão da loja e a falha foram gravadas com as funções do Entregas pelo Admin SDK (a tela do app não foi exercitada). Não é homologação em HML.
