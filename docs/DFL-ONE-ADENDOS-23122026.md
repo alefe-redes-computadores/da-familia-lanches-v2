@@ -244,3 +244,16 @@ Estado: implementado, aguardando certificação independente. Parcial: não há 
 | 09 autoridade | `lib/one/commercialContextHelp.ts` tem lista fixa de pagamentos mas nenhuma tela o usa; contatos da conversa vêm dos cadastros (canais relidos a cada 5 min) |
 | 10 laboratório | `scripts/test-site-bao-experiencia.cjs` (no CI) e `tools/lab-continuidade/conversa.cjs` 320/412 px |
 Desenho do chat: estrutura e ações seguidas no tema claro já aprovado; a imagem de 23/12 mostra tema escuro — decisão do dono.
+
+## Bão B01–B05, extensibilidade e conhecimento na nuvem (adendos de 23/12/2026)
+| Requisito | Estado |
+|---|---|
+| B01 central (cobertura, entender a cobertura, prioridade, categorias, ensinado) | implementado aguardando certificação; "+N pontos neste mês" só aparece quando há leitura anterior gravada |
+| B02 demandas (ocorrências, oportunidades, buscas/perguntas, apelido × não encontrado × informação) | implementado; "descarte fundamentado" é só ignorar, sem motivo escrito |
+| B03 o que você ensinou (origem, data, estado, editar, desligar, histórico, aviso de proteção) | implementado; sem remoção definitiva do ensinamento (desligar) |
+| B04 chat claro, cartões de canais, pagar antes, composta, produto | implementado aguardando certificação |
+| B05 aviso no Cardápio | implementado; nas demais telas (cupons, campanhas, fidelidade, pedidos, entregas, comunicação) há só o que já existia |
+| Canais novos pelo Admin (criar, renomear, pausar, ocultar, remover) com efeito ao vivo | implementado e testado com canal fictício; cliques de canal novo não entram na contagem |
+| Histórico da conversa e qualidade das respostas como indicador | não implementado |
+| Nuvem (institucional e aprendido) | já persistido no banco (`settings/*`); o aparelho só guarda a conversa |
+| Entregas/Ligeiro consumir `channelStates` | contrato enviado ao executor do Entregas; aguardando |

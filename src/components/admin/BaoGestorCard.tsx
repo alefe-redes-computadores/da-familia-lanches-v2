@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowLeft, BrainCircuit, ChevronRight, CreditCard, Ellipsis, ListFilter, Search, Store, TrendingUp, UtensilsCrossed, WholeWord } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, BookOpen, BrainCircuit, Check, ChevronRight, CreditCard, Ellipsis, ListFilter, Pencil, Search, ShieldCheck, ShoppingBag, Store, UtensilsCrossed, WholeWord } from "lucide-react";
 import { doc, getDocFromServer, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
@@ -10,8 +10,7 @@ import { baoDemand, baoManagerFinding, baoPairs, type BaoDemandOrder, type BaoGa
 import { BAO_KNOWLEDGE_DOC, answerNeedsOfficialRecord, normalizeBaoKnowledge, plainTerm, type BaoCategory, type BaoItem, type BaoItemStatus, type BaoKnowledge } from "@/lib/baoKnowledge";
 import { rankCatalogProducts } from "@/lib/catalogSearch";
 import { AdminPills, AdminSection } from "@/components/admin/ui/AdminSection";
-import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
-import { BaoNote } from "@/components/ui/BaoNote";
+import { BaoOpportunity } from "./BaoOpportunity";
 import { ChangeHistory } from "./ChangeHistory";
 import { useBaoInsights } from "./useBaoInsights";
 import styles from "./BaoGestorCard.module.css";
@@ -20,14 +19,16 @@ const CATEGORIES = [
   { key: "cardapio", title: "Cardápio e ingredientes", detail: "Ingredientes, retiradas e personalizações", Icon: UtensilsCrossed },
   { key: "pagamentos", title: "Pagamentos", detail: "Bandeiras, vales e condições", Icon: CreditCard },
   { key: "loja", title: "Informações da loja", detail: "Horários, endereço e atendimento", Icon: Store },
-  { key: "demanda", title: "Demandas não atendidas", detail: "O que os clientes procuram e não conseguem", Icon: TrendingUp },
+  { key: "demanda", title: "Demandas não atendidas", detail: "O que os clientes procuram e não acham", Icon: Search },
+  { key: "compra", title: "Dificuldades na compra", detail: "Pedidos que travaram no fechamento", Icon: ShoppingBag },
 ] as const;
 const STATUS: ReadonlyArray<readonly [BaoItemStatus, string]> = [["pendente", "Pendentes"], ["respondido", "Respondidas"], ["ignorado", "Ignoradas"]];
 const STATUS_LABEL: Record<BaoItemStatus, string> = { pendente: "Pendente", respondido: "Respondido", ignorado: "Ignorado" };
 
 export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedidos: readonly BaoDemandOrder[]; ready: boolean; historyHasMore: boolean; onGo: (tab: BaoGap["tab"]) => void }) {
-  const { items, gaps, coverage, complete, signals, knowledge, products, refresh } = useBaoInsights();
-  const [view, setView] = useState<BaoCategory | "ensinado" | null>(null);
+  const { items, gaps, checks, coverage, complete, signals, knowledge, products, refresh } = useBaoInsights();
+  const [view, setView] = useState<BaoCategory | "ensinado" | "cobertura" | null>(null);
+  const [source, setSource] = useState<"todas" | "busca" | "pergunta">("todas");
   const [status, setStatus] = useState<BaoItemStatus>("pendente");
   const [filtering, setFiltering] = useState(false);
   const [menu, setMenu] = useState<"fechado" | "aberto" | "contagem">("fechado");
@@ -41,7 +42,15 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
   const finding = baoManagerFinding(gaps, demand, signals);
   const pending = (category: BaoCategory) => items.filter((item) => item.category === category && item.status === "pendente").length;
   const taught = (knowledge?.aliases.length ?? 0) + (knowledge?.answers.length ?? 0);
-  const open = (next: BaoCategory | "ensinado" | null) => { setView(next); setStatus("pendente"); setFiltering(false); setQuery(""); setTeaching(null); setMessage(""); };
+  const open = (next: BaoCategory | "ensinado" | "cobertura" | null) => { setView(next); setSource("todas"); setStatus("pendente"); setFiltering(false); setQuery(""); setTeaching(null); setMessage(""); };
+
+  // Guarda a leitura do dia; a evolução mostrada depois é sempre a diferença entre leituras reais.
+  useEffect(() => {
+    if (coverage === null) return;
+    void auth.currentUser?.getIdToken().then((token) => fetch("/api/admin/bao-signals", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ action: "coverage", value: coverage }) })).catch(() => undefined);
+  }, [coverage]);
+  const gained = coverage !== null && typeof signals?.coverageMonthStart === "number" ? coverage - signals.coverageMonthStart : 0;
+  const today = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 
   /** Relê o cadastro antes de gravar: nada ensinado em outra aba se perde. */
   const change = async (edit: (current: BaoKnowledge) => BaoKnowledge, done: string) => {
@@ -61,10 +70,10 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     const value = teaching.value.trim(), term = plainTerm(item.term);
     if (teaching.kind === "alias") {
       if (!products || !rankCatalogProducts([...products], value).length) { setMessage("Não achei isso no cardápio. Escreva o nome de um item ou ingrediente que existe."); return; }
-      void change((current) => ({ ...current, aliases: [{ term, target: value, active: true }, ...current.aliases.filter((alias) => alias.term !== term)] }), "Pronto. A busca e o Bão já entendem esse nome.");
+      void change((current) => ({ ...current, aliases: [{ term, target: value, active: true, origin: "demanda", at: today() }, ...current.aliases.filter((alias) => alias.term !== term)] }), "Pronto. A busca e o Bão já entendem esse nome.");
     } else {
       if (answerNeedsOfficialRecord(value) && answerNeedsOfficialRecord(term)) { setMessage("Esse assunto tem cadastro próprio."); return; }
-      if (value) void change((current) => ({ ...current, answers: [{ term, answer: value, active: true }, ...current.answers.filter((answer) => answer.term !== term)] }), "Pronto. O Bão já responde com isso.");
+      if (value) void change((current) => ({ ...current, answers: [{ term, answer: value, active: true, origin: "demanda", at: today() }, ...current.answers.filter((answer) => answer.term !== term)] }), "Pronto. O Bão já responde com isso.");
     }
   };
   const setIgnored = async (term: string, action: "ignore" | "restore") => {
@@ -80,14 +89,28 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
   };
 
   const section = CATEGORIES.find((item) => item.key === view);
-  const listed = items.filter((item) => item.category === view && item.status === status && (!query || plainTerm(`${item.title} ${item.problem}`).includes(plainTerm(query))));
-  const total = items.filter((item) => item.category === view).length;
+  const demanding = view === "demanda";
+  const inSection = items.filter((item) => item.category === view);
+  const listed = inSection.filter((item) => item.status === status && (source === "todas" || item.source === source) && (!query || plainTerm(`${item.title} ${item.problem}`).includes(plainTerm(query))));
+  const pendingAll = items.filter((item) => item.status === "pendente");
+  // Prioridade: o que mais se repetiu entre clientes; sem procura repetida, a primeira falta do cadastro.
+  const priority = pendingAll.find((item) => item.term) ?? null;
+  const gap = !priority ? finding : null;
+  const [editing, setEditing] = useState<string | null>(null);
+  const saveEdit = (kind: "alias" | "answer", term: string, value: string) => {
+    if (kind === "alias" && (!products || !rankCatalogProducts([...products], value).length)) { setMessage("Não achei isso no cardápio."); return; }
+    setEditing(null);
+    void change((current) => kind === "alias" ? { ...current, aliases: current.aliases.map((entry) => entry.term === term ? { ...entry, target: value } : entry) }
+      : { ...current, answers: current.answers.map((entry) => entry.term === term ? { ...entry, answer: value } : entry) }, "Ensinamento atualizado.");
+  };
+  const lessons = [...(knowledge?.aliases ?? []).map((item) => ({ ...item, type: "alias" as const, value: item.target })), ...(knowledge?.answers ?? []).map((item) => ({ ...item, type: "answer" as const, value: item.answer }))];
+  const day = (at?: string) => at ? at.split("-").reverse().join("/") : "";
 
   return <div className={styles.manager}>
     {!view ? <>
       <header className={styles.top}>
         <span className={styles.mark} aria-hidden="true"><BrainCircuit size={24} /></span>
-        <div><h3>Bão Gestor</h3><p>Conhecimento e inteligência comercial</p></div>
+        <div><h3>Bão Gestor</h3><p>Inteligência comercial</p></div>
         <button type="button" className={styles.icon} aria-label="Opções do Bão Gestor" aria-expanded={menu !== "fechado"} onClick={() => setMenu(menu === "fechado" ? "aberto" : "fechado")}><Ellipsis size={20} aria-hidden="true" /></button>
       </header>
       {menu === "aberto" && <div className={styles.menu}>
@@ -95,14 +118,21 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
         <button type="button" onClick={() => setMenu("contagem")}>Como eu conto</button>
       </div>}
       {menu === "contagem" && <p className={styles.note}>Conto por dia o termo curto que não teve resultado, sem conta nem aparelho, e apago depois de 14 dias. Só aparece o que se repetiu. O que o cliente digita nunca vira informação da loja: quem escreve é você.</p>}
-      {finding && <BaoNote headline={finding.title} tag={finding.tag}><p>{finding.text}</p></BaoNote>}
 
       <section className={styles.coverage} aria-label="Conhecimento da loja">
         <span>Conhecimento da loja</span>
-        <div><strong>{coverage === null ? "—" : `${coverage}%`}</strong><small>{coverage === null ? "Ainda conferindo os cadastros" : "do que consigo conferir"}</small></div>
+        <div><strong>{coverage === null ? "—" : `${coverage}%`}</strong><small data-gain={gained > 0 || undefined}>{coverage === null ? "Ainda conferindo os cadastros" : gained > 0 ? `+${gained} ${gained === 1 ? "ponto" : "pontos"} neste mês` : "do que consigo conferir"}</small></div>
         <span className={styles.bar} role="progressbar" aria-label="Cobertura do conhecimento" aria-valuemin={0} aria-valuemax={100} aria-valuenow={coverage ?? undefined}><i style={{ width: `${coverage ?? 0}%` }} /></span>
-        <p>{coverage === 100 ? "Os cadastros que eu consigo conferir estão completos." : "Complete as informações que mais fazem falta aos clientes."}</p>
+        <p>{coverage === null ? "Assim que eu ler os cadastros, mostro o que falta." : coverage >= 75 ? "Conheço a maior parte das informações necessárias para atender seus clientes." : "Complete as informações que mais fazem falta aos clientes."}</p>
+        {checks && <button type="button" className={styles.link} onClick={() => open("cobertura")}>Entender a cobertura<ChevronRight size={18} aria-hidden="true" /></button>}
       </section>
+
+      {(priority || gap) && <>
+        <div className={styles.row}><h4 className={styles.heading}>Prioridade de hoje</h4><small>{pendingAll.length === 1 ? "1 oportunidade" : `${pendingAll.length} oportunidades`}</small></div>
+        {priority ? <BaoOpportunity tag="Bão identificou" headline={`Clientes estão procurando “${priority.term}”`} text={priority.problem}
+          action={priority.tab ? { label: priority.tab === "catalogo" ? "Revisar o cardápio" : "Revisar no cadastro", onClick: () => onGo(priority.tab!) } : { label: "Analisar e ensinar", onClick: () => open(priority.category) }} />
+          : <BaoOpportunity tag="Bão identificou" headline={gap!.title} text={gap!.text} action={{ label: "Ver o que falta", onClick: () => open("cobertura") }} />}
+      </>}
 
       <h4 className={styles.heading}>Oportunidades de aprendizado</h4>
       {(signals === null || !complete) && <p className={styles.note}>{signals === null ? "Não consegui ler as buscas agora. Isso não quer dizer que não houve." : "Ainda não consegui conferir tudo; a lista pode estar incompleta."}</p>}
@@ -114,11 +144,11 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </li>)}
-        {taught > 0 && <li><button type="button" data-tone="ensinado" onClick={() => open("ensinado")}>
+        <li><button type="button" data-tone="ensinado" onClick={() => open("ensinado")}>
           <span className={styles.badge} aria-hidden="true"><WholeWord size={22} /></span>
-          <span className={styles.copy}><strong>O que você ensinou</strong><small>Outros nomes e respostas; dá para desligar</small></span>
+          <span className={styles.copy}><strong>O que você ensinou</strong><small>Apelidos e respostas; dá para editar e desligar</small></span>
           <b>{taught}</b><ChevronRight size={18} aria-hidden="true" />
-        </button></li>}
+        </button></li>
       </ul>
 
       {pairs.length > 0 && <AdminSection title="Saem juntos" hint="Nos pedidos carregados. Se fizer sentido uma oferta, o preço é você que decide.">
@@ -133,21 +163,32 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     </> : <>
       <header className={styles.detailTop}>
         <button type="button" className={styles.icon} aria-label="Voltar para o Bão Gestor" onClick={() => open(null)}><ArrowLeft size={20} aria-hidden="true" /></button>
-        <h3>{section?.title ?? "O que você ensinou"}</h3>
+        <div><h3>{section?.title ?? (view === "cobertura" ? "Cobertura do conhecimento" : "O que você ensinou")}</h3>
+          <p>{view === "demanda" ? "Descubra o que seus clientes procuram" : view === "ensinado" ? "Conhecimento aprovado pela gestão" : view === "cobertura" ? "O que eu confiro nos cadastros" : "O que falta para atender melhor"}</p></div>
         {section && <button type="button" className={styles.icon} aria-label="Filtrar por situação" aria-pressed={filtering} onClick={() => setFiltering(!filtering)}><ListFilter size={20} aria-hidden="true" /></button>}
       </header>
       {message && <p className={styles.note} role="status">{message}</p>}
-      {section ? <>
+      {view === "cobertura" ? <ul className={styles.checks}>{(checks ?? []).map((check) => <li key={check.label}>
+        <button type="button" onClick={() => onGo(check.tab)}>
+          <span><strong>{check.label}</strong><small>{check.share === 1 ? "Completo" : check.share === 0 ? "Falta preencher" : `${Math.floor(check.share * 100)}% preenchido`}</small></span>
+          <span className={styles.bar} aria-hidden="true"><i style={{ width: `${check.share * 100}%` }} /></span><ChevronRight size={18} aria-hidden="true" />
+        </button></li>)}</ul> : section ? <>
+        {(demanding || view === "compra") && <p className={styles.note}>Últimos 14 dias</p>}
+        {demanding && <>
+          <div className={styles.stats}>
+            <div><span>Ocorrências</span><strong>{inSection.reduce((sum, item) => sum + item.count, 0)}</strong></div>
+            <div><span>Oportunidades</span><b>{inSection.filter((item) => item.status === "pendente").length}</b></div>
+          </div>
+          <AdminPills label="Origem" options={[["todas", "Todas"], ["busca", "Buscas"], ["pergunta", "Perguntas"]] as const} value={source} onChange={setSource} />
+        </>}
         {(filtering || status !== "pendente") && <AdminPills label="Situação" options={STATUS} value={status} onChange={setStatus} />}
-        {total > 6 && <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nesta lista" aria-label="Buscar nesta lista" /></label>}
+        {inSection.length > 6 && <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nesta lista" aria-label="Buscar nesta lista" /></label>}
         {!listed.length && <p className={styles.note}>{status === "pendente" ? "Nada pendente aqui." : "Nada nesta situação."}</p>}
-        {listed.map((item) => <article key={item.id} className={styles.card}>
-          <div className={styles.cardHead}><span>{item.subject}</span><em data-status={item.status}>{STATUS_LABEL[item.status]}</em></div>
-          <h4>{item.title}</h4>
-          <p>{item.occurrences}</p>
-          <hr />
+        {listed.map((item) => <article key={item.id} className={styles.card} data-tone={item.category}>
+          <div className={styles.cardHead}><span>{item.kind ?? item.subject}</span><b>{item.term ? `${item.count} ${item.source === "busca" ? (item.count === 1 ? "busca" : "buscas") : item.count === 1 ? "pergunta" : "perguntas"}` : item.occurrences.split(" nos ")[0]}</b></div>
+          <h4>{item.term ? `“${item.term}”` : item.title}</h4>
           <p>{item.problem}</p>
-          <strong className={styles.need}>{item.need}</strong>
+          {item.status !== "pendente" && <em data-status={item.status}>{STATUS_LABEL[item.status]}</em>}
           {teaching?.id === item.id ? <form className={styles.form} onSubmit={(event) => { event.preventDefault(); teach(item); }}>
             <label>{teaching.kind === "alias" ? `“${item.term}” é o mesmo que` : "Resposta que o Bão vai dar"}
               {teaching.kind === "alias"
@@ -156,18 +197,36 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
             </label>
             <datalist id="bao-nomes">{products?.map((product) => <option key={product.id} value={product.name} />)}</datalist>
             <div className={styles.actions}><button type="submit" className={styles.primary} disabled={busy || !teaching.value.trim()}>Ensinar o Bão</button><button type="button" onClick={() => { setTeaching(null); setMessage(""); }}>Cancelar</button></div>
-          </form> : <div className={styles.actions}>
-            {item.status === "pendente" && item.tab && <button type="button" className={styles.primary} onClick={() => onGo(item.tab!)}>Resolver no cadastro</button>}
+          </form> : <div className={styles.links}>
+            {item.status === "pendente" && item.tab && <button type="button" onClick={() => onGo(item.tab!)}>Resolver no cadastro</button>}
             {item.status === "pendente" && item.teach.map((kind) => <button type="button" key={kind} onClick={() => setTeaching({ id: item.id, kind, value: "" })}>{kind === "alias" ? "É outro nome" : "Escrever resposta"}</button>)}
             {item.term && item.status !== "respondido" && <button type="button" className={styles.quiet} disabled={busy} onClick={() => void setIgnored(item.term!, item.status === "ignorado" ? "restore" : "ignore")}>{item.status === "ignorado" ? "Voltar a acompanhar" : "Ignorar"}</button>}
           </div>}
         </article>)}
+        {(demanding || view === "compra") && <p className={styles.note}>Ocorrências agregadas, sem exposição de conversas privadas.</p>}
       </> : <>
-        {knowledge?.aliases.map((alias) => <AdminSwitch key={`a:${alias.term}`} label={`“${alias.term}” é ${alias.target}`} detail={alias.active ? "A busca e o Bão entendem" : "Desligado"} checked={alias.active} disabled={busy}
-          onChange={(active) => void change((current) => ({ ...current, aliases: current.aliases.map((entry) => entry.term === alias.term ? { ...entry, active } : entry) }), active ? "Ligado." : "Desligado. O Bão deixou de usar.")} />)}
-        {knowledge?.answers.map((answer) => <AdminSwitch key={`r:${answer.term}`} label={`Sobre “${answer.term}”`} detail={answer.answer} checked={answer.active} disabled={busy}
-          onChange={(active) => void change((current) => ({ ...current, answers: current.answers.map((entry) => entry.term === answer.term ? { ...entry, active } : entry) }), active ? "Ligado." : "Desligado. O Bão deixou de responder.")} />)}
+        <section className={styles.card} aria-label="Conhecimentos ativos">
+          <div className={styles.summary}><BookOpen size={20} aria-hidden="true" /><span>Conhecimentos ativos</span><strong>{lessons.filter((item) => item.active).length}</strong></div>
+          <p>Você pode revisar, corrigir ou desativar um ensinamento a qualquer momento.</p>
+        </section>
+        {lessons.length > 0 && <h4 className={styles.heading}>Expressões, apelidos e respostas</h4>}
+        {lessons.map((lesson) => <article key={`${lesson.type}:${lesson.term}`} className={styles.card}>
+          <div className={styles.lesson}><div><h4>“{lesson.term}”</h4><p>{lesson.type === "alias" ? "Apelido de produto" : "Resposta oficial"}</p></div>
+            <button type="button" role="switch" aria-checked={lesson.active} aria-label={`Usar o que ensinei sobre ${lesson.term}`} className={styles.toggle} disabled={busy}
+              onClick={() => void change((current) => lesson.type === "alias" ? { ...current, aliases: current.aliases.map((entry) => entry.term === lesson.term ? { ...entry, active: !lesson.active } : entry) }
+                : { ...current, answers: current.answers.map((entry) => entry.term === lesson.term ? { ...entry, active: !lesson.active } : entry) }, lesson.active ? "Desligado. O Bão deixou de usar." : "Ligado.")}><Check size={18} aria-hidden="true" /></button></div>
+          {editing === `${lesson.type}:${lesson.term}` ? <form className={styles.form} onSubmit={(event) => { event.preventDefault(); const value = String(new FormData(event.currentTarget).get("value") ?? "").trim(); if (value) saveEdit(lesson.type, lesson.term, value); }}>
+            <label>{lesson.type === "alias" ? "Interpretar como" : "Resposta que o Bão dá"}{lesson.type === "alias" ? <input name="value" defaultValue={lesson.value} maxLength={60} autoFocus /> : <textarea name="value" rows={3} defaultValue={lesson.value} maxLength={240} autoFocus />}</label>
+            <div className={styles.actions}><button type="submit" className={styles.primary} disabled={busy}>Salvar</button><button type="button" onClick={() => setEditing(null)}>Cancelar</button></div>
+          </form> : <>
+            <div className={styles.meaning}><span>{lesson.type === "alias" ? "Interpretar como" : "Responder"}</span><b>{lesson.value}</b></div>
+            <hr />
+            <div className={styles.origin}><span>{lesson.origin === "demanda" ? "Origem: demanda de clientes" : "Ensinado pela gestão"}{day(lesson.at) ? ` · ${day(lesson.at)}` : ""}</span><em data-status={lesson.active ? "respondido" : "ignorado"}>{lesson.active ? "Ativo" : "Desligado"}</em></div>
+            <button type="button" className={styles.edit} onClick={() => { setEditing(`${lesson.type}:${lesson.term}`); setMessage(""); }}>Editar ensinamento<Pencil size={16} aria-hidden="true" /></button>
+          </>}
+        </article>)}
         <ChangeHistory target="baoKnowledge" onReverted={refresh} />
+        <section className={styles.protected}><span><ShieldCheck size={18} aria-hidden="true" />Conhecimento protegido</span><p>Preços, pagamentos, horários e disponibilidade continuam vindo dos cadastros oficiais.</p></section>
       </>}
     </>}
   </div>;

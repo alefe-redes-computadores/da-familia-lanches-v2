@@ -11,7 +11,7 @@ import { STORE_PROFILE_DOC, normalizeStoreProfile, storeProfileGaps } from "@/li
 import { activeFacts } from "@/lib/paymentFacts";
 import { summarizeCatalogCompleteness } from "@/lib/catalogCompleteness";
 import { baoGaps } from "@/lib/baoGestor";
-import { EMPTY_BAO_KNOWLEDGE, baoCoverage, baoLearningItems } from "@/lib/baoKnowledge";
+import { EMPTY_BAO_KNOWLEDGE, baoCoverage, baoCoverageChecks, baoLearningItems } from "@/lib/baoKnowledge";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 
 /** Uma leitura só para a Central e para os avisos nas outras telas: mesmas fontes, mesma conclusão. */
@@ -48,7 +48,8 @@ export function useBaoInsights() {
     payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length, cardOff: payments.disabledMethods.includes("cartao"), acceptedCards: [...activeFacts(payments, "brand"), ...activeFacts(payments, "voucher")].filter((fact) => fact.status === "accepted").length } : null,
   });
   const items = baoLearningItems({ gaps, signals, products: catalogReady ? products : null, payments, hoursPublished, knowledge: knowledge ?? EMPTY_BAO_KNOWLEDGE, ignored: signals?.ignored ?? [] });
-  const coverage = baoCoverage({ hoursPublished, profileGaps: profile ? profile.length : null, payments, catalog });
+  const sources = { hoursPublished, profileGaps: profile ? profile.length : null, payments, catalog };
+  const coverage = baoCoverage(sources), checks = baoCoverageChecks(sources);
   const complete = catalogReady && hoursPublished !== null && Boolean(payments) && profile !== null;
-  return { items, gaps, coverage, complete, signals, knowledge, products: catalogReady ? products : null, refresh };
+  return { items, gaps, catalog, checks, coverage, complete, signals, knowledge, products: catalogReady ? products : null, refresh };
 }

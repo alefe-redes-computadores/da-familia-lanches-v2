@@ -32,7 +32,7 @@ export const REFUSAL_LABELS: Record<string, string> = {
 };
 export const refusalKey = (code: string) => code.startsWith("COUPON_") ? "COUPON_INVALID" : code.startsWith("SCHEDULE_") && code !== "SCHEDULE_REQUIRED" ? "SCHEDULE_UNAVAILABLE" : code;
 
-export type BaoSignalSummary = { ignored?: string[]; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
+export type BaoSignalSummary = { ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
 
 export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoSignalSummary {
   const total = (field: string) => {

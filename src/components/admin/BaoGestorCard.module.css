@@ -17,9 +17,9 @@
 .bar i{display:block;height:100%;border-radius:999px;background:#f5c542;transition:width .3s ease}
 .manager .coverage p{margin:0;font-size:13px;line-height:1.45;color:#aab4bf}
 .manager .heading{margin:8px 0 0;font-size:16px;font-weight:700;color:#f4f5f7}
-.categories,.asks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.categories,.asks,.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .asks{gap:0}
-.manager .categories button{display:grid;grid-template-columns:44px minmax(0,1fr) auto 18px;align-items:center;gap:12px;width:100%;min-height:76px;padding:14px;border:0;border-radius:16px;background:#141b23;color:#f4f5f7;font:inherit;text-align:left;cursor:pointer}
+.manager .categories button{display:grid;grid-template-columns:44px minmax(0,1fr) auto 18px;align-items:center;gap:12px;width:100%;min-height:68px;padding:8px 0;border:0;border-radius:12px;background:transparent;color:#f4f5f7;font:inherit;text-align:left;cursor:pointer}
 .badge{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#1d2630}
 .copy{display:grid;gap:3px;min-width:0}
 .manager .categories strong{font-size:15px;font-weight:700;letter-spacing:0}
@@ -30,7 +30,9 @@
 [data-tone="pagamentos"] .badge,.categories [data-tone="pagamentos"] b{color:#6ee7a0}
 [data-tone="loja"] .badge,.categories [data-tone="loja"] b{color:#7cb0ff}
 [data-tone="demanda"] .badge,.categories [data-tone="demanda"] b{color:#c4a1ff}
+[data-tone="compra"] .badge,.categories [data-tone="compra"] b{color:#fbab6e}
 [data-tone="ensinado"] .badge,.categories [data-tone="ensinado"] b{color:#cbd5df}
+.manager .detailTop p{margin:2px 0 0;font-size:13px;color:#aab4bf}
 .detailTop{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
 .card{display:grid;gap:8px;padding:18px 16px;border-radius:18px;background:#141b23}
 .cardHead{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:#aab4bf}
@@ -43,8 +45,7 @@
 .manager .need{font-size:14px;font-weight:600;color:#f5c542}
 .actions{display:grid;gap:8px;margin-top:4px}
 .manager .actions button{min-height:48px;padding:0 16px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:14px;font-weight:600;cursor:pointer}
-.manager .actions button.primary{border-color:#f4f5f7;background:#f4f5f7;color:#10161d}
-.manager .actions button.quiet{min-height:44px;border-color:transparent;color:#aab4bf;font-weight:500}
+.manager .actions button.primary{border-color:#f5c542;background:#f5c542;color:#1f1b14}
 .form{display:grid;gap:8px}
 .form label{display:grid;gap:6px;font-size:13px;color:#cbd5df}
 .manager .form input,.manager .form textarea{width:100%;font-size:16px}
@@ -55,3 +56,30 @@
 .manager .asks b{flex:none;font-size:13px;font-weight:600;color:#f5c542}
 .manager .note{margin:0;font-size:13px;line-height:1.45;color:#aab4bf}
 .manager button:focus-visible{outline:2px solid #ffc928;outline-offset:2px}
+.manager .coverage small[data-gain]{color:#6ee7a0}
+.manager .link,.manager .edit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:0;border:0;background:transparent;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.manager .link{color:#f5c542}.manager .edit{color:#7cb0ff}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px}.manager .row h4{margin:0}.manager .row small{font-size:13px;color:#aab4bf}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats div{display:grid;gap:8px;padding:16px;border-radius:18px;background:#141b23;font-size:13px;color:#aab4bf}
+.manager .stats strong,.manager .stats b{font-size:28px;line-height:1;font-weight:700;color:#f4f5f7;font-variant-numeric:tabular-nums}.manager .stats b{color:#f5c542}
+.manager .cardHead b{flex:none;font-size:12px;font-weight:600;color:#f5c542}
+.manager .card[data-tone="demanda"] .cardHead b,.manager .card[data-tone="demanda"] .links button{color:#c4a1ff}
+.manager .card[data-tone="pagamentos"] .cardHead b,.manager .card[data-tone="pagamentos"] .links button{color:#6ee7a0}
+.manager .card[data-tone="loja"] .cardHead b,.manager .card[data-tone="loja"] .links button{color:#7cb0ff}
+.manager .card em,.manager .origin em{justify-self:start;font-size:12px;font-style:normal;font-weight:600;color:#aab4bf}
+.manager .card em[data-status="respondido"]{color:#6ee7a0}
+.links{display:flex;flex-wrap:wrap;gap:0 20px}
+.manager .links button{min-height:44px;padding:0;border:0;background:transparent;color:#f5c542;font-size:14px;font-weight:600;cursor:pointer}
+.manager .links button.quiet,.manager .card .links button.quiet{margin-left:auto;color:#aab4bf;font-weight:500}
+.summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:14px;color:#f4f5f7}.summary svg{color:#f5c542}.manager .summary strong{font-size:24px}
+.lesson{display:flex;justify-content:space-between;align-items:center;gap:12px}.manager .lesson h4{margin:0}
+.manager .toggle{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:2px solid rgba(148,163,184,.4);border-radius:12px;background:transparent;color:transparent;cursor:pointer}
+.manager .toggle[aria-checked="true"]{border-color:#6ee7a0;background:#6ee7a0;color:#0f1a14}
+.meaning{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#aab4bf}.manager .meaning b{min-width:0;font-weight:600;color:#f5c542;text-align:right;overflow-wrap:anywhere}
+.origin{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#aab4bf}
+.protected{display:grid;gap:6px;padding:16px;border-radius:18px;background:#16221d;font-size:14px}
+.protected span{display:flex;align-items:center;gap:8px;color:#6ee7a0;font-weight:600}.manager .protected p{margin:0;font-size:13px;line-height:1.5;color:#aab4bf}
+.checks li+li{border-top:1px solid rgba(148,163,184,.14)}
+.manager .checks button{display:grid;grid-template-columns:minmax(0,1fr) 72px 18px;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;background:transparent;color:#f4f5f7;text-align:left;cursor:pointer}
+.checks button span:first-child{display:grid;gap:2px}.manager .checks strong{font-size:15px}.manager .checks small{font-size:12px;color:#aab4bf}.checks svg{color:#94a3b8}

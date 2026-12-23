@@ -5,11 +5,14 @@ import type { Product } from "@/data/products";
 import type { BaoGap } from "@/lib/baoGestor";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 import { canonicalSearchQuery, rankCatalogProducts } from "@/lib/catalogSearch";
+import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { activeFacts, factSentence, mentionedFacts, type PaymentFacts } from "@/lib/paymentFacts";
 
 export const BAO_KNOWLEDGE_DOC = "baoKnowledge";
-export type BaoAlias = { term: string; target: string; active: boolean };
-export type BaoAnswer = { term: string; answer: string; active: boolean };
+/** origin: "demanda" quando nasceu de uma procura de cliente; at: dia (aaaa-mm-dd) do ensinamento. */
+export type BaoAlias = { term: string; target: string; active: boolean; origin?: string; at?: string };
+export type BaoAnswer = { term: string; answer: string; active: boolean; origin?: string; at?: string };
+const traced = (item: Record<string, unknown>) => ({ ...(item.origin === "demanda" ? { origin: "demanda" } : {}), ...(typeof item.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.at) ? { at: item.at } : {}) });
 export type BaoKnowledge = { aliases: BaoAlias[]; answers: BaoAnswer[] };
 export const EMPTY_BAO_KNOWLEDGE: BaoKnowledge = { aliases: [], answers: [] };
 
@@ -37,11 +40,11 @@ export function normalizeBaoKnowledge(raw: unknown): BaoKnowledge {
   return {
     aliases: list<BaoAlias>(source.aliases, (item) => {
       const term = plainTerm(clean(item.term, 32)), target = clean(item.target, 60);
-      return term.length >= 3 && plainTerm(target) && plainTerm(target) !== term ? [term, { term, target, active: item.active !== false }] : null;
+      return term.length >= 3 && plainTerm(target) && plainTerm(target) !== term ? [term, { term, target, active: item.active !== false, ...traced(item) }] : null;
     }),
     answers: list<BaoAnswer>(source.answers, (item) => {
       const term = plainTerm(clean(item.term, 32)), answer = clean(item.answer, 240);
-      return term.length >= 3 && answer && !answerNeedsOfficialRecord(term) ? [term, { term, answer, active: item.active !== false }] : null;
+      return term.length >= 3 && answer && !answerNeedsOfficialRecord(term) ? [term, { term, answer, active: item.active !== false, ...traced(item) }] : null;
     }),
   };
 }
@@ -68,13 +71,16 @@ export function unknownPaymentTerm(text: string, facts: PaymentFacts | null | un
   return plainTerm(text).match(/\b(visa|master|mastercard|elo|hipercard|amex|alelo|sodexo|ticket|pluxee|ben|flash|caju)\b/)?.[0] ?? null;
 }
 
-export type BaoCategory = "cardapio" | "pagamentos" | "loja" | "demanda";
+export type BaoCategory = "cardapio" | "pagamentos" | "loja" | "demanda" | "compra";
 export type BaoItemStatus = "pendente" | "respondido" | "ignorado";
 export type BaoItem = {
   id: string; category: BaoCategory; status: BaoItemStatus;
   subject: string; title: string; occurrences: string; problem: string; need: string;
   /** Só termos vindos de clientes: permitem ignorar, dar outro nome ou escrever a resposta. */
   term?: string;
+  /** De onde veio e que tipo de situação é (nomes do desenho B02). */
+  source?: "busca" | "pergunta";
+  kind?: string;
   tab?: "operacao" | "catalogo";
   teach: ("alias" | "answer")[];
   count: number;
@@ -96,18 +102,19 @@ export function baoLearningItems(input: {
 }): BaoItem[] {
   const items: BaoItem[] = input.gaps.map((gap) => ({ id: `gap:${gap.key}`, category: GAP_CATEGORY[gap.key], status: "pendente", subject: "Cadastro", title: gap.label, occurrences: "Conferido agora no cadastro", problem: gap.detail, need: "Conhecimento necessário", tab: gap.tab, teach: [], count: 1 }));
   // Formas parecidas de pedir a mesma coisa (plural, sinônimo, apelido ensinado) viram um registro só.
-  const groups = new Map<string, { term: string; count: number }>();
-  for (const found of [...(input.signals?.searches ?? []), ...(input.signals?.unanswered ?? [])]) {
+  const groups = new Map<string, { term: string; count: number; source: "busca" | "pergunta" }>();
+  const heard = [...(input.signals?.searches ?? []).map((item) => ({ ...item, source: "busca" as const })), ...(input.signals?.unanswered ?? []).map((item) => ({ ...item, source: "pergunta" as const }))];
+  for (const found of heard) {
     const key = canonicalSearchQuery(applyAliases(found.term, input.knowledge)) || found.term;
     const current = groups.get(key);
-    if (current) current.count += found.count; else groups.set(key, { term: found.term, count: found.count });
+    if (current) current.count += found.count; else groups.set(key, { term: found.term, count: found.count, source: found.source });
   }
   const available = input.products?.filter((product) => product.disponivel !== false) ?? null;
-  for (const { term, count } of groups.values()) {
+  for (const { term, count, source } of groups.values()) {
     const said = applyAliases(term, input.knowledge);
-    const base = { id: `term:${term}`, term, count, occurrences: times(count), title: `Procuraram “${term}”`, teach: [] as BaoItem["teach"] };
+    const base = { id: `term:${term}`, term, count, source, occurrences: times(count), title: `Procuraram “${term}”`, teach: [] as BaoItem["teach"] };
     const put = (item: Omit<BaoItem, "id" | "term" | "count" | "occurrences" | "title" | "teach"> & { teach?: BaoItem["teach"] }) =>
-      items.push({ ...base, ...item, status: input.ignored.includes(term) ? "ignorado" : item.status });
+      items.push({ kind: item.category === "cardapio" || item.subject === "Cardápio" ? "Cardápio" : item.status === "respondido" ? item.subject : "Informação desconhecida", ...base, ...item, status: input.ignored.includes(term) ? "ignorado" : item.status });
     const taught = findAnswer(said, input.knowledge);
     if (PAYMENT_WORDS.test(said)) {
       const fact = input.payments ? mentionedFacts(input.payments, said)[0] : undefined;
@@ -126,23 +133,42 @@ export function baoLearningItems(input: {
     const found = rankCatalogProducts([...available], said);
     if (found.length) { put({ category: "cardapio", status: "respondido", subject: "Cardápio", problem: `Hoje a busca encontra: ${names(found)}.`, need: "Respondido pelo cardápio" }); continue; }
     const paused = rankCatalogProducts(input.products!.filter((product) => product.disponivel === false), said);
-    if (paused.length) { put({ category: "demanda", status: "pendente", subject: "Indisponível agora", problem: `Está no cardápio, mas pausado: ${names(paused)}.`, need: "Disponibilidade", tab: "catalogo" }); continue; }
-    put({ category: "demanda", status: "pendente", subject: "Não encontrado", problem: "Não achei no cardápio. Pode ser outro nome para algo que vocês têm, ou algo que ainda não vendem.", need: "Sua avaliação", teach: answerNeedsOfficialRecord(term) ? ["alias"] : ["alias", "answer"] });
+    if (paused.length) { put({ kind: "Produto pausado", category: "demanda", status: "pendente", subject: "Indisponível agora", problem: `Está no cardápio, mas pausado: ${names(paused)}.`, need: "Disponibilidade", tab: "catalogo" }); continue; }
+    // Parecido com um nome do cardápio: provável apelido ou grafia; senão, produto que não encontrei.
+    const near = suggestCatalogQueries(available, said, 1)[0];
+    put({ kind: near ? "Possível apelido de produto" : "Produto não encontrado", category: "demanda", status: "pendente", subject: "Não encontrado",
+      problem: near ? `Parece com “${near}”, que está no cardápio. Ensine o nome se for a mesma coisa.` : "Não achei no cardápio. Pode ser outro nome para algo que vocês têm, ou algo que ainda não vendem.", need: "Sua avaliação", teach: answerNeedsOfficialRecord(term) ? ["alias"] : ["alias", "answer"] });
   }
-  for (const refusal of input.signals?.refusals ?? []) items.push({ id: `refusal:${refusal.code}`, category: "demanda", status: "pendente", subject: "Dificuldade para pedir", title: `Pedido travou: ${refusal.label}`, occurrences: times(refusal.count), problem: "O cliente não conseguiu concluir nesse momento.", need: "Conferir o cadastro ligado", tab: /PRODUCT|ADDON|PRICE/.test(refusal.code) ? "catalogo" : "operacao", teach: [], count: refusal.count });
+  for (const refusal of input.signals?.refusals ?? []) items.push({ id: `refusal:${refusal.code}`, category: "compra", status: "pendente", subject: "Dificuldade para pedir", kind: "Dificuldade na compra", title: `Pedido travou: ${refusal.label}`, occurrences: times(refusal.count), problem: "O cliente não conseguiu concluir nesse momento.", need: "Conferir o cadastro ligado", tab: /PRODUCT|ADDON|PRICE/.test(refusal.code) ? "catalogo" : "operacao", teach: [], count: refusal.count });
   return items.sort((a, b) => b.count - a.count);
 }
 
-/** Quanto do que o Bão consegue conferir está preenchido. null: alguma fonte ainda não foi lida (nunca estimado). */
-export function baoCoverage(input: {
+type CoverageInput = {
   hoursPublished: boolean | null;
   profileGaps: number | null;
   payments: PaymentFacts | null;
   catalog: { eligible: number; missingIngredients: number; toConfirm: number; missingRemovals: number } | null;
-}): number | null {
-  const { hoursPublished, profileGaps, payments, catalog } = input;
+};
+export type BaoCheck = { label: string; share: number; tab: "operacao" | "catalogo" };
+
+/** Os critérios, um a um: o percentual é a média deles. null: alguma fonte ainda não foi lida. */
+export function baoCoverageChecks({ hoursPublished, profileGaps, payments, catalog }: CoverageInput): BaoCheck[] | null {
   if (hoursPublished === null || profileGaps === null || !payments || !catalog) return null;
   const share = (missing: number) => catalog.eligible ? Math.max(0, 1 - missing / catalog.eligible) : 1;
-  const checks = [hoursPublished ? 1 : 0, profileGaps ? 0 : 1, activeFacts(payments, "brand").length ? 1 : 0, activeFacts(payments, "voucher").length ? 1 : 0, payments.deliveryTime ? 1 : 0, share(catalog.missingIngredients), share(catalog.toConfirm), share(catalog.missingRemovals)];
-  return Math.floor(checks.reduce((sum, value) => sum + value, 0) / checks.length * 100);
+  return [
+    { label: "Horários publicados", share: hoursPublished ? 1 : 0, tab: "operacao" },
+    { label: "Cadastro da loja", share: profileGaps ? 0 : 1, tab: "operacao" },
+    { label: "Bandeiras de cartão", share: activeFacts(payments, "brand").length ? 1 : 0, tab: "operacao" },
+    { label: "Vales e benefícios", share: activeFacts(payments, "voucher").length ? 1 : 0, tab: "operacao" },
+    { label: "Prazo de entrega", share: payments.deliveryTime ? 1 : 0, tab: "operacao" },
+    { label: "Lanches com ingredientes", share: share(catalog.missingIngredients), tab: "catalogo" },
+    { label: "Composições confirmadas", share: share(catalog.toConfirm), tab: "catalogo" },
+    { label: "Itens que dá para retirar", share: share(catalog.missingRemovals), tab: "catalogo" },
+  ];
+}
+
+/** Quanto do que o Bão consegue conferir está preenchido (nunca estimado). */
+export function baoCoverage(input: CoverageInput): number | null {
+  const checks = baoCoverageChecks(input);
+  return checks ? Math.floor(checks.reduce((sum, check) => sum + check.share, 0) / checks.length * 100) : null;
 }
