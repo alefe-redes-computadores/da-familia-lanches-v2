@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 const read=p=>fs.readFileSync(p,'utf8');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const homeCss=read('src/app/page.module.css');
 const banner=read('src/components/layout/VisualCampaignBanner.module.css');
 const tracking=read('src/components/home/OrderTrackingInfoCard.tsx');
@@ -15,7 +15,7 @@ const admin=read('src/app/admin/page.tsx');
 const adminCss=read('src/app/admin/admin.module.css');
 let count=0;
 const ok=(value,label)=>{assert.ok(value,`R63: ${label}`);count++;console.log('OK:',label)};
-for(const [path,source] of [['src/app/page.tsx',home],['src/components/ui/CheckoutModal.tsx',checkout],['src/components/ui/ProductDetailsModal.tsx',product],['src/app/admin/page.tsx',admin]]){
+for(const [path,source] of [['src/app/HomeView.tsx',home],['src/components/ui/CheckoutModal.tsx',checkout],['src/components/ui/ProductDetailsModal.tsx',product],['src/app/admin/page.tsx',admin]]){
   const parsed=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   ok(parsed.parseDiagnostics.length===0,`TSX sem erro: ${path}`);
 }

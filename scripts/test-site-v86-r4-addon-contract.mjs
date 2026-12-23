@@ -35,7 +35,7 @@ for(const path of ["src/data/products.ts","src/lib/catalog.ts","src/app/api/admi
 // fiscalizado aqui, sem exigir commits historicos ou diffs de 17 arquivos publicados.
 const legacyCompatFiles=[
   "scripts/test-images-commerce-v52.mjs",
-  "src/app/admin/page.tsx","src/app/page.module.css","src/app/page.tsx",
+  "src/app/admin/page.tsx","src/app/page.module.css","src/app/HomeView.tsx",
   "src/components/admin/CatalogAdmin.module.css","src/components/admin/CatalogAdmin.tsx",
   "src/components/admin/StoreOperationAdmin.module.css","src/components/admin/StoreOperationAdmin.tsx",
   "src/components/admin/ui/AdminExperienceProvider.tsx",

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { startTransition, useContext, useEffect, useMemo, useState } from "react";
 import {
   availableAddonsForProduct,
   publishedProducts,
@@ -8,10 +8,11 @@ import {
   type CatalogSource,
 } from "@/lib/catalog";
 import {
-  readPublicCatalog,
+  seededPublicCatalog,
   reloadPublicCatalog,
   subscribePublicCatalog,
 } from "@/lib/publicCatalogClient";
+import { CatalogSeedContext } from "@/lib/catalogSeedContext";
 import type { Product } from "@/data/products";
 import type { Addon } from "@/data/addons";
 import { adaptCatalogKnowledge, eligibleAddonsWithWitness } from "@/lib/one/catalogKnowledgeAdapter";
@@ -22,7 +23,8 @@ import { productGroupConfiguration, inspectProductSelections } from "@/lib/catal
 export const reloadCatalog = reloadPublicCatalog;
 
 export function useCatalog(options:{withRelations?:boolean} = {}) {
-  const [snapshot, setSnapshot] = useState(readPublicCatalog);
+  const seed = useContext(CatalogSeedContext);
+  const [snapshot, setSnapshot] = useState(() => seededPublicCatalog(seed));
 
   // A chegada do cardápio redesenha muita coisa: como transição, o React fatia o trabalho e o toque continua respondendo.
   useEffect(() => subscribePublicCatalog(next => startTransition(() => setSnapshot(next))), []);

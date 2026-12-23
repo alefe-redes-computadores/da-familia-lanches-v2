@@ -8,6 +8,7 @@
  * para iFood/Keeta/99Food — só o que o gestor informou.
  */
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
+import { IS_HML } from "@/lib/buildInfo";
 
 export type ChannelKind = "own" | "support" | "social" | "platform" | "assistant";
 export type ChannelId = "site" | "whatsapp" | "instagram" | "ifood" | "ifood-premium" | "food99-normal" | "food99-premium" | "keeta" | "bao";
@@ -58,8 +59,11 @@ export function safeChannelUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
+// Homologação: nenhum canal carrega endereço real, nem o padrão nem o colado no Admin.
+const fictitious = (id: ChannelId) => `https://${id}.hml.invalid/ficticio`;
+
 export function defaultChannels(): OfficialChannel[] {
-  return DEFAULTS.map((d) => ({ ...d, enabled: true, temporarilyUnavailable: false, note: "", customUrl: false }));
+  return DEFAULTS.map((d) => ({ ...d, ...(IS_HML && d.url ? { url: fictitious(d.id) } : {}), enabled: true, temporarilyUnavailable: false, note: "", customUrl: false }));
 }
 
 /** Mescla a configuração do Admin (`settings/officialChannels`) sobre os padrões, sem confiar em nenhum campo. */
@@ -70,7 +74,7 @@ export function normalizeOfficialChannels(raw: unknown): OfficialChannel[] {
     const entry = saved[channel.id];
     if (!entry || typeof entry !== "object") return channel;
     const e = entry as Record<string, unknown>;
-    const custom = channelTakesUrl(channel.kind) ? safeChannelUrl(e.url) : null;
+    const custom = channelTakesUrl(channel.kind) && !IS_HML ? safeChannelUrl(e.url) : null;
     return {
       ...channel,
       enabled: e.enabled !== false,

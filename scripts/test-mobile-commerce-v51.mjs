@@ -1,6 +1,6 @@
 import fs from "node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V51: ${m}`);console.log("OK:",m)};
-const h=r("src/components/layout/Header.tsx"),p=r("src/app/page.tsx"),c=r("src/components/ui/CartModal.tsx"),x=r("src/components/ui/CheckoutModal.tsx"),i=r("src/lib/catalogImageClient.ts"),s=r("src/lib/catalogSearch.ts"),v41=r("scripts/test-catalog-macrosurgery-v41.mjs");
+const h=r("src/components/layout/Header.tsx"),p=r("src/app/HomeView.tsx"),c=r("src/components/ui/CartModal.tsx"),x=r("src/components/ui/CheckoutModal.tsx"),i=r("src/lib/catalogImageClient.ts"),s=r("src/lib/catalogSearch.ts"),v41=r("scripts/test-catalog-macrosurgery-v41.mjs");
 ok(h.includes("CATALOG_SEARCH_EVENT")&&h.includes("compactSearch"),"header adaptativo + busca");
 ok(h.includes("ShoppingCart")&&h.includes("Menu")&&h.includes("UserRound"),"Lucide no header");
 ok(p.includes("rankCatalogProducts"),"ranking local no catálogo");

@@ -4,7 +4,7 @@ const check = (condition, label) => {if (!condition) throw new Error("V85 R3: " 
 const image = read("src/lib/catalogImageClient.ts");
 const api = read("src/app/api/admin/catalog-image/route.ts");
 const client = read("src/lib/publicCatalogClient.ts");
-const home = read("src/app/page.tsx");
+const home = read("src/app/HomeView.tsx");
 const checkout = read("src/components/ui/CheckoutModal.tsx");
 const adminOrders = read("src/hooks/useAdminOrders.ts");
 const r1 = read("src/components/product/ProductPublicPage.tsx");

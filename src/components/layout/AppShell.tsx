@@ -8,6 +8,7 @@ import { CustomerPwaRuntime } from "@/components/home/CustomerPwaRuntime";
 import { CustomerRewardIntent } from "@/components/home/CustomerRewardIntent";
 import { Header } from "@/components/layout/Header";
 import { HmlEnvironmentStrip } from "@/components/layout/HmlEnvironmentStrip";
+import { HmlExternalGuard } from "@/components/layout/HmlExternalGuard";
 import { MetaPixelRuntime } from "@/components/layout/MetaPixelRuntime";
 import { DFLAssist } from "@/components/layout/DFLAssistLazy";
 import { DFLAssistInvitation } from "@/components/layout/DFLAssistInvitation";
@@ -100,7 +101,7 @@ function CommerceShell({ children }: Props) {
   // A ordem de desmontagem não pode liberar uma janela ainda aberta.
 
   if (isAdmin) {
-    return <div className={`${styles.shell} ${styles.adminShell}`}><main className={`${styles.main} ${styles.adminMain}`}>{children}</main></div>;
+    return <div className={`${styles.shell} ${styles.adminShell}`}><HmlEnvironmentStrip /><HmlExternalGuard /><main className={`${styles.main} ${styles.adminMain}`}>{children}</main></div>;
   }
 
   const modal = (() => {
@@ -125,6 +126,7 @@ function CommerceShell({ children }: Props) {
       <CustomerPwaRuntime/>
       <MetaPixelRuntime />
       <HmlEnvironmentStrip />
+      <HmlExternalGuard />
       <Header />
       <CustomerRewardIntent />
       {activeModal === "menu" && <MobileDrawerMenu />}

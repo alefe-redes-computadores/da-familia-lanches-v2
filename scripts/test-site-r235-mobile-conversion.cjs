@@ -11,14 +11,14 @@ const style=read('src/components/ui/ProductDetailsModal.module.css');
 const cart=read('src/components/ui/CartModal.tsx');
 const cartStyle=read('src/components/ui/CartModal.module.css');
 const shell=read('src/components/layout/AppShell.module.css');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const homeStyle=read('src/app/page.module.css');
 const checkout=read('src/components/ui/CheckoutModal.tsx');
 const code=read('src/lib/storeSchedule.ts');
 const files=[
  ['src/components/ui/ProductDetailsModal.tsx',ts.ScriptKind.TSX],
  ['src/components/ui/CartModal.tsx',ts.ScriptKind.TSX],
- ['src/app/page.tsx',ts.ScriptKind.TSX],
+ ['src/app/HomeView.tsx',ts.ScriptKind.TSX],
  ['src/components/ui/CheckoutModal.tsx',ts.ScriptKind.TSX],
  ['src/lib/storeSchedule.ts',ts.ScriptKind.TS],
 ];

@@ -80,7 +80,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  ui().openModal("menu");assert.equal(ui().openAssist(),true);assert.equal(ui().activeModal,null);assert.equal(ui().assistOpen,true);
  ui().openModal("checkout");assert.equal(ui().assistOpen,false);assert.equal(ui().openAssist(),false);assert.equal(ui().activeModal,"checkout");
  ui().closeModal();assert.equal(ui().openAssist(),true);ui().closeAssist();assert.equal(ui().assistOpen,false);
- const home=read("src/app/page.tsx");assert.doesNotMatch(home,/className=\{styles\.cardActionArea\}/);assert.match(home,/<a href=\{productHref\(product\)\} className=\{styles\.addButton\}/);
+ const home=read("src/app/HomeView.tsx");assert.doesNotMatch(home,/className=\{styles\.cardActionArea\}/);assert.match(home,/<a href=\{productHref\(product\)\} className=\{styles\.addButton\}/);
  const contract=load("src/lib/integration/commercialCommandCandidate.ts",{});
  const raw={commandId:"cmd_1",orderId:"site_123",deliveryId:"site-order-v1__site_123",expectedCommercialVersion:12,operations:[{field:"delivery.address.complement",op:"replace",value:"Fundos"},{field:"customerNote",op:"clear"}],actor:{id:"operator_1",role:"authorized"},reason:"customer-request",correlationId:"corr_1"};
  const parsed=contract.parseCommercialCommandCandidate(raw);

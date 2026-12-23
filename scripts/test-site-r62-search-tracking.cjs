@@ -3,8 +3,8 @@
 (async () => {
 const assert=(await import('node:assert/strict')).default;const fs=(await import('node:fs')).default;const ts=(await import('typescript')).default;
 const read=p=>fs.readFileSync(p,'utf8');let n=0;const ok=(v,msg)=>{assert.ok(v,'R62 SITE '+msg);n++};
-const guard=read('src/lib/tracking/r41PilotRecipient.ts'),home=read('src/app/page.tsx'),css=read('src/app/page.module.css');
-for(const [path,source] of [['src/app/page.tsx',home],['src/lib/tracking/r41PilotRecipient.ts',guard]]){
+const guard=read('src/lib/tracking/r41PilotRecipient.ts'),home=read('src/app/HomeView.tsx'),css=read('src/app/page.module.css');
+for(const [path,source] of [['src/app/HomeView.tsx',home],['src/lib/tracking/r41PilotRecipient.ts',guard]]){
  const ast=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,path.endsWith('tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
  ok(ast.parseDiagnostics.length===0,`AST ${path}`);
 }

@@ -10,7 +10,7 @@ const file = {
   streets: 'src/components/ui/StreetSuggestions.tsx',
   cart: 'src/components/ui/CartModal.tsx',
   detail: 'src/components/ui/ProductDetailsModal.tsx',
-  home: 'src/app/page.tsx',
+  home: 'src/app/HomeView.tsx',
   base: 'src/components/ui/ModalBase.tsx',
   upsell: 'src/lib/upsellEntitlement.ts',
   image: 'src/components/ui/CatalogImage.tsx',

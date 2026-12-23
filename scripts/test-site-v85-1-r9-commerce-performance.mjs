@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(p,'utf8');
-const a=read('src/hooks/useShopStatus.ts'),b=read('src/hooks/useLastCustomerOrder.ts'),c=read('src/components/home/LastOrderCard.tsx'),d=read('src/components/layout/Header.tsx'),e=read('src/app/page.tsx'),css=read('src/app/page.module.css');
+const a=read('src/hooks/useShopStatus.ts'),b=read('src/hooks/useLastCustomerOrder.ts'),c=read('src/components/home/LastOrderCard.tsx'),d=read('src/components/layout/Header.tsx'),e=read('src/app/HomeView.tsx'),css=read('src/app/page.module.css');
 const tests=[
  ['status nao consulta enquanto aba oculta',a.includes('document.visibilityState === "visible") void load(true)')],
  ['retorno online/visivel recupera status com TTL',a.includes('visibilitychange", recoverVisibleStatus')&&a.includes('window.addEventListener("online", recoverVisibleStatus)')&&a.includes('void load();')],

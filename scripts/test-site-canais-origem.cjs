@@ -43,7 +43,7 @@ assert(!built.some(r=>r.id==='cupom'));
 // ligações e ausência de envio automático
 const r=f=>fs.readFileSync(f,'utf8');
 assert(/channelDestination/.test(r('src/app/ir/[canal]/page.tsx'))&&/settings\/officialChannels/.test(r('src/lib/integration/server/channelRedirect.ts')));
-assert(!/applyCoupon|setCoupon\(code/.test(r('src/components/home/OriginWelcome.tsx'))&&/OriginWelcome/.test(r('src/app/page.tsx')),'cupom visível, nunca aplicado sozinho');
+assert(!/applyCoupon|setCoupon\(code/.test(r('src/components/home/OriginWelcome.tsx'))&&/OriginWelcome/.test(r('src/app/HomeView.tsx')),'cupom visível, nunca aplicado sozinho');
 assert(/isChannelStatCode/.test(r('src/app/api/public/campaign-event/route.ts')));
 assert(/currentWelcomeCoupon/.test(r('src/components/layout/DFLAssistHelpDesk.tsx')));
 assert(!/BEMVINDO10[^\n]{0,40}10%/.test(r('src/components/layout/DFLAssistHelpDesk.tsx')),'percentual não é fixo no texto');

@@ -23,9 +23,10 @@ const snapshot={ready:true,error:'',payload:{generatedAt:new Date().toISOString(
  {id:'duplicate2',data:{id:'duplicate',name:'B',price:5,disponivel:true}}
 ],addons:[]}};
 const hook=load('src/hooks/useCatalog.ts',{
- react:{useEffect:()=>{},useMemo:run=>run(),useState:initial=>[initial()]},
+ react:{useContext:()=>null,useEffect:()=>{},useMemo:run=>run(),useState:initial=>[typeof initial==='function'?initial():initial]},
+ '@/lib/catalogSeedContext':{CatalogSeedContext:null},
  '@/lib/catalog':{publishedProducts:rows=>rows.filter(x=>x.id===x.data.id&&rows.filter(y=>y.data.id===x.data.id).length===1).map(x=>({...x.data,disponivel:x.data.disponivel===true})),publishedAddons:()=>[]},
- '@/lib/publicCatalogClient':{readPublicCatalog:()=>snapshot},
+ '@/lib/publicCatalogClient':{seededPublicCatalog:()=>snapshot},
  '@/lib/one/catalogKnowledgeAdapter':{},'@/lib/one/catalogKnowledge':{},'@/lib/catalogAddonPolicy':{},'@/lib/catalogModifierGroups':{}
 });
 assert.deepEqual(hook.useCatalog().confirmedProducts.map(x=>[x.id,x.price]),[['uai',12]]);

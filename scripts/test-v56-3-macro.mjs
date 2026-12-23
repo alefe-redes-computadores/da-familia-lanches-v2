@@ -4,7 +4,7 @@ const must=(ok,msg)=>{if(!ok)throw new Error('V56.3: '+msg);console.log('OK:',ms
 const cfg=read('src/lib/integration/server/config.ts');
 const relay=read('src/lib/integration/server/relay.ts');
 const co=read('src/components/ui/CheckoutModal.tsx');
-const page=read('src/app/page.tsx');
+const page=read('src/app/HomeView.tsx');
 const header=read('src/components/layout/Header.tsx');
 must(cfg.includes('Boolean(clean(process.env.DFL_ENTREGAS_INTEGRATION_URL)'), 'relay auto-habilita quando infraestrutura outbound existe');
 must(!cfg.includes('DFL_RELAY_TRIGGER_SECRET não configurado'), 'fast-lane não depende do secret do worker');

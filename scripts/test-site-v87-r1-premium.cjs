@@ -2,7 +2,7 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const read=p=>fs.readFileSync(p,"utf8");
-const home=read("src/app/page.tsx");
+const home=read("src/app/HomeView.tsx");
 const css=read("src/app/page.module.css");
 const pwa=read("src/components/admin/AdminPwa.tsx");
 const center=read("src/components/admin/AdminNotificationCenter.tsx");

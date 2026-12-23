@@ -121,6 +121,25 @@ function recoverOnVisibility() {
   if (document.visibilityState === "visible") recoverOnConnection();
 }
 
+/** Cardápio lido pelo servidor para esta mesma página. */
+export type CatalogSeed = { payload: PublicCatalogPayload; servedAt: number };
+// HTML recém-entregue vale como confirmado; qualquer coisa mais velha (voltar do histórico, página guardada,
+// relógio adiantado) aparece só como exibição e é reconfirmada antes de valer para a sacola.
+const SEED_CONFIRMED_MS = 15_000;
+const seedAge = (seed: CatalogSeed) => Date.now() - seed.servedAt;
+const seedFresh = (seed: CatalogSeed) => seedAge(seed) > -30_000 && seedAge(seed) < SEED_CONFIRMED_MS;
+/** Estado do primeiro desenho: igual no servidor e no navegador (sem relógio, para não divergir na hidratação). */
+export function seededPublicCatalog(seed: CatalogSeed | null): State {
+  if (typeof window !== "undefined" && (state.payload || state.ready)) return state;
+  return seed ? { payload: seed.payload, ready: true, error: "", refreshing: false, stale: false } : state;
+}
+export function hydratePublicCatalog(seed: CatalogSeed) {
+  if (state.ready || state.payload) return;
+  const fresh = seedFresh(seed);
+  state = { payload: seed.payload, ready: true, error: "", refreshing: false, stale: !fresh };
+  if (fresh) { lastConfirmedAt = Date.now(); storeSnapshot(seed.payload); }
+}
+
 export function subscribePublicCatalog(listener: (value: State) => void) {
   const first = listeners.size === 0;
   listeners.add(listener);

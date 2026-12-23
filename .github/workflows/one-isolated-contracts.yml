@@ -44,7 +44,7 @@ on:
       - 'src/hooks/useAutomaticAssistPresence.ts'
       - 'src/components/layout/DFLAssistInvitation.tsx'
       - 'src/components/layout/DFLAssistFloatingNudge.tsx'
-      - 'src/app/page.tsx'
+      - 'src/app/HomeView.tsx'
       - 'src/app/page.module.css'
       - 'scripts/test-customer-experience-browser.cjs'
       - 'scripts/test-one-tracking-browser.cjs'

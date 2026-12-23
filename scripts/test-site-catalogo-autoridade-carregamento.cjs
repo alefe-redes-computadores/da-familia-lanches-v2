@@ -1,7 +1,7 @@
 // Autoridade dos dados na vitrine: enquanto o cardápio confirmado não chega, o catálogo local de reserva
 // (preços/ofertas provisórios) não pode aparecer sob o esqueleto. Achado Muse HML-06.
 const fs=require('fs'),assert=require('assert');
-const page=fs.readFileSync('src/app/page.tsx','utf8'),css=fs.readFileSync('src/app/page.module.css','utf8');
+const page=fs.readFileSync('src/app/HomeView.tsx','utf8'),css=fs.readFileSync('src/app/page.module.css','utf8');
 assert(/products:\s*catalogProducts[^}]*loading:\s*catalogLoading,\s*stale:\s*catalogStale/.test(page),'page deve separar catalogProducts de products e conhecer o cardápio guardado');
 assert(/const catalogRevealed = !catalogLoading \|\| catalogStale;/.test(page)&&/const products = useMemo\(\(\) => \(catalogRevealed \? catalogProducts : \[\]\), \[catalogRevealed, catalogProducts\]\)/.test(page),'products só aparece com cardápio confirmado OU último confirmado guardado; nunca o de reserva');
 const idx=(re)=>page.search(re);

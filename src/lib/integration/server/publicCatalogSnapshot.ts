@@ -10,6 +10,7 @@ import {
   finishRouteTrace,
   startRouteTrace,
 } from "@/lib/server/observability";
+import { ensureHmlCatalog } from "@/lib/hmlSeed/bootstrap";
 
 const SNAPSHOT_COLLECTION = "public_materialized";
 const SNAPSHOT_DOCUMENT = "catalog_v1";
@@ -103,4 +104,9 @@ async function readCatalog(): Promise<CatalogSnapshot> {
 
 // Read the single authoritative materialization anew per request. Never serve
 // Next's previous cached snapshot after an acknowledged price mutation.
-export const getPublicCatalogSnapshot=readCatalog;
+// Homologação vazia: ensureHmlCatalog publica o cardápio fictício (no-op em produção) e a leitura se repete.
+export async function getPublicCatalogSnapshot():Promise<CatalogSnapshot>{
+  const snapshot=await readCatalog();
+  if(snapshot.products.length)return snapshot;
+  return (await ensureHmlCatalog().catch(error=>{console.warn("[hml] carga do cardápio fictício falhou:",error instanceof Error?error.message:error);return false;}))?readCatalog():snapshot;
+}

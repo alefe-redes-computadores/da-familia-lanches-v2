@@ -10,8 +10,8 @@ has("src/components/admin/StoreOperationAdmin.tsx",/disabled=\{[^}]*!scheduleDir
 has("src/components/admin/SchedulingAdmin.tsx","savedRef.current=JSON.stringify(snapshot)","agenda confirma o que foi publicado");
 has("src/components/admin/ui/AdminExperienceProvider.tsx",'data-admin-action="secondary"',"confirmação destrutiva começa no botão seguro");
 has("src/components/admin/CatalogAdmin.tsx","useDeferredValue(search)","busca do cardápio não trava a digitação");
-has("src/app/page.tsx","visibleCategoryIds.has(product.category)","ofertas só de categorias visíveis");
-has("src/app/page.tsx","!currentUser && guestLastOrder","pedido de visitante não aparece para quem está logado");
+has("src/app/HomeView.tsx","visibleCategoryIds.has(product.category)","ofertas só de categorias visíveis");
+has("src/app/HomeView.tsx","!currentUser && guestLastOrder","pedido de visitante não aparece para quem está logado");
 has("src/hooks/useLastCustomerOrder.ts",/owned\.uid===uid/,"troca de conta não mostra dados da anterior");
 has("src/hooks/useLastCustomerOrder.ts",/limit\(20\)/,"último pedido por consulta limitada");
 has("src/lib/messaging/r32ManualNextStopPolicy.ts",/DFL_MANUAL_NEXT_STOP_ENABLED !== 'true'[\s\S]*KILL_SWITCH !== 'false'/,"canário de mensagens fecha por padrão");

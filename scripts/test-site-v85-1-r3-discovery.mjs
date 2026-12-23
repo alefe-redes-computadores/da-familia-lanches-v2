@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read = path => fs.readFileSync(path,'utf8');
-const site=read('src/app/page.tsx');
+const site=read('src/app/HomeView.tsx');
 const admin=read('src/app/admin/page.tsx');
 const siteCss=read('src/app/page.module.css');
 const adminCss=read('src/app/admin/admin.module.css');

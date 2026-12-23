@@ -24,7 +24,7 @@ const modal=read('src/components/ui/ProductDetailsModal.tsx');
 const page=read('src/components/product/ProductPublicPage.tsx');
 const modalCss=read('src/components/ui/ProductDetailsModal.module.css');
 const pageCss=read('src/components/product/ProductPublicPage.module.css');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const homeCss=read('src/app/page.module.css');
 const modalBaseCss=read('src/components/ui/ModalBase.module.css');
 const mobileNavCss=read('src/components/layout/MobileBottomNav.module.css');
@@ -36,5 +36,5 @@ ok(()=>{assert(homeCss.includes('.r104OffersPreview'));assert(homeCss.includes('
 ok(()=>{assert(mobileNavCss.includes('R106-MOBILE-COMPOSITOR'));assert(modalBaseCss.includes('R106-MOBILE-COMPOSITOR'));assert(mobileNavCss.includes('backdrop-filter:none'));},'Composicao mobile evita desfoque GPU persistente');
 ok(()=>{const checkout=read('src/components/ui/CheckoutModal.tsx');const api=read('src/app/api/orders/route.ts');assert(checkout.includes('confirmedOrderId = created.id;')&&checkout.includes('orderAttemptRef.current'));assert(api.includes('requestFingerprint')&&api.includes('tx.create(orderRef, canonicalOrder)'));},'Checkout idempotente e pagamento continuam fora da cirurgia');
 ok(()=>{for(const [p,s] of [['.github/workflows/build-admin-android.yml',read('.github/workflows/build-admin-android.yml')],['.github/workflows/site-sales-protection.yml',read('.github/workflows/site-sales-protection.yml')]])assert(s.includes('node scripts/test-site-r106-pwa-polish.cjs'),p)},'Gates Android e vendas executam R106');
-ok(()=>{for(const p of ['src/lib/visualCampaignProduct.ts','src/components/ui/ProductDetailsModal.tsx','src/components/product/ProductPublicPage.tsx','src/app/page.tsx']){const f=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);assert.equal(f.parseDiagnostics.length,0,p);}},'Sintaxe TS/TSX dos arquivos envolvidos');
+ok(()=>{for(const p of ['src/lib/visualCampaignProduct.ts','src/components/ui/ProductDetailsModal.tsx','src/components/product/ProductPublicPage.tsx','src/app/HomeView.tsx']){const f=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);assert.equal(f.parseDiagnostics.length,0,p);}},'Sintaxe TS/TSX dos arquivos envolvidos');
 console.log(`R106 PREMIUM PWA — ${count} contratos aprovados. Sem trafego/gravacao comercial.`);

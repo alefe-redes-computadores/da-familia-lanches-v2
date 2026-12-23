@@ -1,6 +1,6 @@
 import fs from "node:fs";import path from "node:path";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V54: ${m}`);console.log("OK:",m)};
-const c=r("src/lib/catalogImageClient.ts"),s=r("src/app/api/admin/catalog-image/route.ts"),h=r("src/app/page.tsx"),a=r("src/components/admin/CatalogAdmin.tsx");
+const c=r("src/lib/catalogImageClient.ts"),s=r("src/app/api/admin/catalog-image/route.ts"),h=r("src/app/HomeView.tsx"),a=r("src/components/admin/CatalogAdmin.tsx");
 ok(c.includes("CATALOG_IMAGE_MAX_EDGE = 1280"),"dimensão futura 1280px");
 ok(c.includes("CATALOG_IMAGE_TARGET_BYTES = 520 * 1024"),"alvo futuro ~520KB");
 ok(c.includes("image/jpeg")&&c.includes("image/png")&&c.includes("image/webp"),"entrada comum convertida pelo pipeline");

@@ -58,7 +58,7 @@ ok(/declaredThumb\?\{thumbImage:/.test(route), 'rota so grava thumbImage se decl
 ok(/before\.image!==payload\.image/.test(route), 'rota descarta miniatura de foto trocada');
 
 // cards usam CatalogThumb; pagina de produto continua com a imagem grande
-const home = fs.readFileSync('src/app/page.tsx', 'utf8');
+const home = fs.readFileSync('src/app/HomeView.tsx', 'utf8');
 ok((home.match(/<CatalogThumb /g) || []).length === 4, 'home: 4 usos de CatalogThumb');
 ok(!/<CatalogImage /.test(home), 'home sem CatalogImage direto');
 ok(!/CatalogThumb/.test(fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8')), 'pagina de produto segue com a foto grande');

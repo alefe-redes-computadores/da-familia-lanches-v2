@@ -54,10 +54,21 @@ console.log('ok hml seed gate');
 
 // Cardápio fictício: publicado com disponibilidade explícita e marca sintética.
 {const fs2=require('fs'),ts2=require('typescript'),assert2=require('assert');
-const load=(file)=>{const m={exports:{}};new Function('module','exports','require',ts2.transpileModule(fs2.readFileSync(file,'utf8'),{compilerOptions:{module:ts2.ModuleKind.CommonJS,target:ts2.ScriptTarget.ES2022}}).outputText)(m,m.exports,(id)=>load(id==='./policy'?'src/lib/hmlSeed/policy.ts':'src/data/'+id.split('/').pop()+'.ts'));return m.exports;};
+const load=(file)=>{const m={exports:{}};new Function('module','exports','require',ts2.transpileModule(fs2.readFileSync(file,'utf8'),{compilerOptions:{module:ts2.ModuleKind.CommonJS,target:ts2.ScriptTarget.ES2022}}).outputText)(m,m.exports,(id)=>load(require('path').join(require('path').dirname(file),id)+'.ts'));return m.exports;};
 const docs=load('src/lib/hmlSeed/catalog.ts').buildCatalogDocs();
 assert2(docs.length>=50,'cardápio completo');
-assert2(docs.every(d=>/^Catalogo(Produtos|Adicionais)\//.test(d.path)&&typeof d.data.disponivel==='boolean'&&d.data.hmlSynthetic===true));
+assert2(docs.every(d=>/^Catalogo(Produtos|Adicionais|Categorias)\//.test(d.path)&&d.data.hmlSynthetic===true&&(d.path.startsWith('CatalogoCategorias/')||typeof d.data.disponivel==='boolean')));
+// Cenários comerciais necessários à homologação: categorias, preço anterior, pausado, combo, adicionais e os três estados de ingredientes.
+const products=docs.filter(d=>d.path.startsWith('CatalogoProdutos/')).map(d=>d.data);
+assert2(docs.filter(d=>d.path.startsWith('CatalogoCategorias/')).length>=6&&products.some(p=>p.oldPrice>p.price)&&products.some(p=>p.disponivel===false)&&products.some(p=>p.bundleItems?.length)&&docs.some(d=>d.path.startsWith('CatalogoAdicionais/')));
+// A própria regra comercial precisa aceitar as retiradas semeadas (senão a tela não as mostra).
+const rem=load('src/lib/catalogRemovableIngredients.ts');
+const removable=products.filter(p=>p.removableIngredients?.length);
+assert2(removable.length>=5&&removable.every(p=>rem.parseCatalogRemovableIngredients(p.removableIngredients,p.detailsItems,p.category,p.bundleItems).length===p.removableIngredients.length),'retiradas válidas');
+assert2(products.some(p=>p.noRemovalsAllowed)&&products.some(p=>p.detailsItems&&!p.ingredientsComplete&&!p.bundleItems),'sem retirada e ainda não revisado');
+// Homologação vazia se recompõe sozinha, mas nunca sobrescreve cadastro nem um reset intencional; produção fica fora.
+const boot=fs2.readFileSync('src/lib/hmlSeed/bootstrap.ts','utf8');
+assert2(/hmlSeedGate\(/.test(boot)&&/cleared === true\) return false/.test(boot)&&/limit\(1\)\)\)\.empty\) return false/.test(boot)&&/!current\[i\]\.exists/.test(boot),'carga automática protegida');
 const route=fs2.readFileSync('src/app/api/internal/hml-seed/route.ts','utf8');
 assert2(/action === 'seed-catalog'/.test(route)&&/current\[i\]\.data\(\)\?\.\[HML_MARK\] === true/.test(route),'cadastro manual preservado');
 console.log('ok cardapio ficticio da homologacao');}

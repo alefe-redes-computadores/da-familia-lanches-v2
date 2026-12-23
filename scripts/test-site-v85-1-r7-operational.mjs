@@ -32,7 +32,7 @@ const legacy=adminOrderAddress({endereco:'Rua Esperanca, 978 - Jardim',deliveryS
 ok(legacy.full.startsWith('Rua Esperanca, 978 - Jardim'),'bairro isolado nao substitui endereco legado');
 const newDelivery=adminOrderAddress({addressSnapshot:{street:'Rua Original',number:'10'},deliverySnapshot:{street:'Rua Revisada',number:'11'}});
 ok(newDelivery.summary.startsWith('Rua Revisada, 11'),'snapshot novo de entrega tem prioridade quando completo');
-const page=read('src/app/page.tsx');
+const page=read('src/app/HomeView.tsx');
 ok(page.includes('const currentUser = useAuthStore') && page.includes('!currentUser && guestLastOrder && <button'),'card de convidado oculto em conta Google autenticada');
 ok(page.includes('!currentUser && guestLastOrder && <CustomerExperiencePrompt />'),'prompt de convidado oculto em conta Google autenticada');
 const receipt=read('src/lib/thermalReceipt.ts');

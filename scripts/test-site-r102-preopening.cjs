@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const read = p => fs.readFileSync(p,'utf8');
 const check = (ok,msg)=>{assert(ok,msg);console.log('OK R102:',msg)};
-const home = read('src/app/page.tsx');
+const home = read('src/app/HomeView.tsx');
 const homeCss = read('src/app/page.module.css');
 const assist = read('src/components/layout/DFLAssist.tsx');
 const shell = read('src/components/layout/AppShell.tsx');

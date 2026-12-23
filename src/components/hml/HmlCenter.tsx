@@ -8,7 +8,7 @@ import { BUILD_SHA } from '@/lib/buildInfo';
 import { HmlTestAdmins } from './HmlTestAdmins';
 import styles from './HmlCenter.module.css';
 
-type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
 
 const maskEmailLocal = (v: string) => { const [u = '', d = ''] = v.split('@'); return u ? `${u.slice(0, 2)}***@${d}` : ''; };
 
@@ -54,7 +54,7 @@ export function HmlCenter() {
       <h1>Centro de Homologação</h1>
       <section className={styles.card}>
         <h2>Esta conta não administra o Centro</h2>
-        <p>Você entrou como <b>{user.email ? maskEmailLocal(user.email) : 'conta de teste'}</b>. As ações de preparar, restaurar e reset são só do proprietário do ambiente (e-mail administrador verificado). Contas de teste de cliente usam o Site normalmente e não precisam deste Centro.</p>
+        <p>Você entrou como <b>{user.email ? maskEmailLocal(user.email) : 'conta de teste'}</b>. Para ver cenários e evidências, o proprietário precisa tocar em <b>Liberar no Admin</b> para este e-mail (login Google). Preparar, restaurar e apagar continuam só com ele.</p>
         <ul>
           <li>Ambiente: <b>Homologação isolada (HML)</b> · dados fictícios</li>
           <li>Versão em execução: <b>{BUILD_SHA ? BUILD_SHA.slice(0, 12) : 'indisponível neste build'}</b></li>
@@ -64,6 +64,7 @@ export function HmlCenter() {
     </main>
   );
   const ready = status?.ready === true;
+  const readOnly = status?.readOnly === true;
   const reg = (status?.accounts || []).some(a => a.uid === uid.trim());
   return (
     <main className={styles.page}>
@@ -78,6 +79,7 @@ export function HmlCenter() {
             <li>Firebase do servidor: <b>{status.version?.adminProject}</b> · do navegador: <b>{status.version?.clientProject}</b></li>
             {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca.' : ''}</li>}
             {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
+            {status.catalog && <li>Cardápio publicado: {status.catalog.CatalogoProdutos} produtos · {status.catalog.CatalogoAdicionais} adicionais · {status.catalog.CatalogoCategorias} categorias</li>}
             {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')}</li>}
             {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
           </ul>
@@ -87,7 +89,8 @@ export function HmlCenter() {
         <h2>Cenários</h2>
         <ul>{(status?.scenarios || []).map(s => <li key={s.id}>{s.ready ? '✅' : '⬜'} {s.label}</li>)}</ul>
       </section>}
-      {ready && <section className={styles.card}>
+      {readOnly && <p className={styles.note}>Conta de teste: leitura dos cenários e evidências. Preparar, restaurar, apagar e liberar acessos ficam com o proprietário.</p>}
+      {ready && !readOnly && <section className={styles.card}>
         <h2>Conta fictícia de cliente</h2>
         <ul>{(status?.accounts || []).map(a => <li key={a.uid}>{a.email} · {a.uid}</li>)}{!(status?.accounts || []).length && <li>Nenhuma conta cadastrada.</li>}</ul>
         <label className={styles.field}>UID da conta (Firebase → Authentication)
@@ -95,7 +98,7 @@ export function HmlCenter() {
         </label>
         <button disabled={busy || uid.trim().length < 6} onClick={() => run({ action: 'register-account', customerUid: uid.trim() }, 'Conta cadastrada para homologação.')}>Cadastrar como conta de homologação</button>
       </section>}
-      {ready && <section className={styles.card}>
+      {ready && !readOnly && <section className={styles.card}>
         <h2>Dados de teste</h2>
         <div className={styles.actions}>
           <button disabled={busy} onClick={() => run({ action: 'seed', ...(reg ? { customerUid: uid.trim() } : {}) }, 'Dados de teste preparados.')}>Preparar dados</button>
@@ -105,7 +108,7 @@ export function HmlCenter() {
         </div>
         {!reg && <p className={styles.note}>Para apagar também os pedidos feitos pela conta de teste, cadastre o UID dela acima.</p>}
       </section>}
-      {ready && <HmlTestAdmins />}
+      {ready && !readOnly && <HmlTestAdmins />}
       {msg && <p role="status" className={styles.msg}>{msg}</p>}
       {toast && <div className={styles.toastHost}><DflToast tone={toast.tone} title={toast.title} message={toast.message} onClose={toast.tone === 'progress' ? undefined : () => setToast(null)} /></div>}
     </main>

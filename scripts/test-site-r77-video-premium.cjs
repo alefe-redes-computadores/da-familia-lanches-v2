@@ -2,13 +2,13 @@
 /* Teste de codigo-fonte / AST; nunca acessa clientes, pagamentos ou WhatsApp. */
 const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');let n=0;
 const read=p=>fs.readFileSync(p,'utf8');const ok=(v,name)=>{assert.ok(v,'R77: '+name);n++};
-const home=read('src/app/page.tsx'),homeCss=read('src/app/page.module.css'),header=read('src/components/layout/Header.tsx');
+const home=read('src/app/HomeView.tsx'),homeCss=read('src/app/page.module.css'),header=read('src/components/layout/Header.tsx');
 const headerCss=read('src/components/layout/header.module.css');const banner=read('src/components/layout/VisualCampaignBanner.tsx');
 const bannerCss=read('src/components/layout/VisualCampaignBanner.module.css');
 const info=read('src/components/home/OrderTrackingInfoCard.tsx'),infoCss=read('src/components/home/OrderTrackingInfoCard.module.css');
 const assist=read('src/components/layout/DFLAssistOffers.tsx'),assistCss=read('src/components/layout/DFLAssist.module.css');
 const schedule=read('src/lib/storeSchedule.ts'),statusType=read('src/lib/shopStatus.ts');
-for(const path of ['src/app/page.tsx','src/components/layout/Header.tsx','src/components/layout/VisualCampaignBanner.tsx','src/components/layout/DFLAssistOffers.tsx','src/lib/storeSchedule.ts','src/lib/shopStatus.ts']){
+for(const path of ['src/app/HomeView.tsx','src/components/layout/Header.tsx','src/components/layout/VisualCampaignBanner.tsx','src/components/layout/DFLAssistOffers.tsx','src/lib/storeSchedule.ts','src/lib/shopStatus.ts']){
  const source=read(path);const ast=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);ok(ast.parseDiagnostics.length===0,'AST sem erro '+path);
 }
 ok(header.includes('shopStatus.nextCloseLabel') && header.includes('shopStatus.nextOpenLabel') && header.includes('Em manutenção'), 'header traz proxima abertura, fechamento e manutencao');

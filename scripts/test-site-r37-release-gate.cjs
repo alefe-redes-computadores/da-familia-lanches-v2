@@ -16,7 +16,7 @@ const tests=[
 for(const file of tests)test(fs.existsSync(file),`suíte local: ${file}`);
 const checkout=read("src/components/ui/CheckoutModal.tsx");
 const orders=read("src/components/ui/OrdersModal.tsx");
-const home=read("src/app/page.tsx");
+const home=read("src/app/HomeView.tsx");
 const cart=read("src/components/ui/CartModal.tsx");
 const health=read("src/components/admin/OperationHealthAdmin.tsx");
 const pulse=read("src/components/admin/CatalogConversionPulse.tsx");
@@ -41,7 +41,7 @@ const files=[
 "src/components/ui/CheckoutModal.tsx",
 "src/components/ui/OrdersModal.tsx",
 "src/components/ui/CartModal.tsx",
-"src/app/page.tsx",
+"src/app/HomeView.tsx",
 "src/components/admin/OperationHealthAdmin.tsx",
 "src/components/admin/StoreOperationAdmin.tsx",
 "src/components/admin/CatalogAdmin.tsx",

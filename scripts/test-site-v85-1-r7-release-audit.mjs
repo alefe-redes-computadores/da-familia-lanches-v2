@@ -5,7 +5,7 @@ const file=p=>fs.existsSync(p)&&fs.statSync(p).size>0;
 function check(ok,label){assert.ok(ok,`R7 RELEASE GATE: ${label}`);console.log('✓',label);}
 const admin=read('src/app/admin/page.tsx');
 const orders=read('src/hooks/useAdminOrders.ts');
-const publicPage=read('src/app/page.tsx');
+const publicPage=read('src/app/HomeView.tsx');
 const checkout=read('src/components/ui/CheckoutModal.tsx');
 const relay=read('src/lib/integration/server/relay.ts');
 const orderApi=read('src/app/api/orders/route.ts');

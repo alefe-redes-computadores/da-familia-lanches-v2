@@ -10,13 +10,13 @@ assert.equal(engine.extractDFLIntent('combo para quatro até R$ 60').budget,60);
 assert(!engine.recommendDFLProducts(items,{query:'sem bacon'}).some(x=>['b','combo'].includes(x.product.id)));
 assert.deepEqual(engine.recommendDFLProducts(items,{query:'frango queijo'}).map(x=>x.product.id),['both']);
 assert(!engine.recommendDFLProducts(items,{query:'frango queijo',budget:25}).length);
-for(const path of ['src/components/ui/CartToast.tsx','src/components/ui/OrdersModal.tsx','src/components/ui/RewardsBoundary.tsx','src/components/ui/CheckoutModal.tsx','src/components/layout/DFLAssist.tsx','src/components/auth/GoogleMark.tsx','src/app/page.tsx']){const ast=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(ast.parseDiagnostics.length,0,path);}
+for(const path of ['src/components/ui/CartToast.tsx','src/components/ui/OrdersModal.tsx','src/components/ui/RewardsBoundary.tsx','src/components/ui/CheckoutModal.tsx','src/components/layout/DFLAssist.tsx','src/components/auth/GoogleMark.tsx','src/app/HomeView.tsx']){const ast=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(ast.parseDiagnostics.length,0,path);}
 const order=read('src/components/ui/OrdersModal.tsx'),checkout=read('src/components/ui/CheckoutModal.tsx');
 assert.match(order,/catalogById\.get\(item.id\)/);assert.match(order,/open=\{modalTarget\?\.orderId===order.id\}/);assert.match(order,/repeatTarget.plan!==plan.signature/);
 assert.match(checkout,/void finishOrder\(receiveWhatsappUpdates\)/);assert.doesNotMatch(checkout,/finishOrder\((true|false)\)/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);
 {const modalSrc=read('src/components/ui/ProductDetailsModal.tsx'),pageCss=read('src/app/page.module.css');
 assert.match(modalSrc,/cx02Breakdown/);assert.match(modalSrc,/\/ un\.<\/small>/);assert.match(modalSrc,/cx17Toggle/);assert.match(modalSrc,/aria-expanded=\{showIngredients\}/);assert.match(modalSrc,/title="Personalizar pedido"[^>]*tone="light"/);assert.match(modalSrc,/<h3>\{product\.name\}<\/h3>/);assert.match(modalSrc,/aria-pressed=\{selected\}/);assert.doesNotMatch(modalSrc,/selectedAddons\.some\(item=>item\.id===addon\.id\)\)\s*\|\|\s*selectedAddons\.push/);
-assert.match(pageCss,/@media\(pointer:coarse\)\{\.offerControls\{display:none\}\}/);assert.match(read('src/app/page.tsx'),/aria-label=\{`Ver oferta \$\{i\+1\} de \$\{showcaseProducts\.length\}`\}/);}
+assert.match(pageCss,/@media\(pointer:coarse\)\{\.offerControls\{display:none\}\}/);assert.match(read('src/app/HomeView.tsx'),/aria-label=\{`Ver oferta \$\{i\+1\} de \$\{showcaseProducts\.length\}`\}/);}
 console.log('CX FIRST IMPRESSION — local intent, exclusion through bundle components, budget, syntax, order identity and consent contracts PASS');
 
 const guidance=load('src/lib/dflAssistGuidance.ts');
@@ -85,8 +85,8 @@ assert.match(read("src/lib/cartCatalogReconciliation.ts"),/allocateUpsellLines\(
 const promo=load("src/lib/publicPromotions.ts",{"firebase/firestore":{Timestamp:{fromMillis:n=>({toMillis:()=>n})}},"@/lib/coupons":{}});const timed={active:true,startsAt:{toMillis:()=>200},expiresAt:{toMillis:()=>300}};assert.equal(promo.nextPromotionBoundary([timed],500,100),200);assert.equal(promo.nextPromotionBoundary([timed],500,200),301);assert.equal(promo.nextPromotionBoundary([timed],500,301),500);assert.equal(promo.nextPromotionBoundary([timed],500,500),null);assert.equal(promo.nextPromotionBoundary([timed],150,100),150);console.log("MASTER 01/02 PASS — shared allocation and exact temporal boundaries");
 
 // Post-PR35: structural checks only; browser and physical gates remain mandatory.
-const postHome=read("src/app/page.tsx"),postProduct=read("src/components/ui/ProductDetailsModal.tsx"),postHeader=read("src/components/layout/Header.tsx");
-for(const file of ["src/app/page.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
+const postHome=read("src/app/HomeView.tsx"),postProduct=read("src/components/ui/ProductDetailsModal.tsx"),postHeader=read("src/components/layout/Header.tsx");
+for(const file of ["src/app/HomeView.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
 assert.match(postHome,/savedProducts.length===1\?"favorito":"favoritos"/);assert.doesNotMatch(postHome,/salvos? neste aparelho/);assert.match(postHome,/aria-label="Limpar todos os favoritos"/);
 assert(postHome.indexOf('data-maintenance=')<postHome.indexOf('<VisualCampaignBanner show='));
 assert.match(postHome,/data-dfl-favorites="true"/);assert.match(postHeader,/!footerNear&&!favoritesNear/);

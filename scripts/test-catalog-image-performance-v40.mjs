@@ -2,7 +2,7 @@ import fs from "node:fs";
 const read=(p)=>fs.readFileSync(p,"utf8");
 const ok=(v,m)=>{if(!v)throw new Error(`V40: ${m}`);console.log("OK:",m)};
 
-const home=read("src/app/page.tsx");
+const home=read("src/app/HomeView.tsx");
 const admin=read("src/components/admin/CatalogAdmin.tsx");
 const modal=read("src/components/ui/ProductDetailsModal.tsx");
 const product=read("src/components/product/ProductPublicPage.tsx");

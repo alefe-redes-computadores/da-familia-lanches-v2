@@ -7,7 +7,7 @@ const menu=read('src/components/layout/MobileDrawerMenu.tsx');
 const cart=read('src/components/ui/CartModal.tsx');
 const toast=read('src/components/ui/CartToast.tsx');
 const sharedToast=read('src/components/ui/DflToast.tsx');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const safety=read('src/lib/cartRestoreSafety.ts');
 const menuCss=read('src/components/layout/MobileDrawerMenu.module.css');
 const cartCss=read('src/components/ui/CartModal.module.css');
@@ -41,7 +41,7 @@ for(const p of [
  'src/components/layout/MobileDrawerMenu.tsx',
  'src/components/ui/CartModal.tsx',
  'src/components/ui/CartToast.tsx',
- 'src/app/page.tsx',
+ 'src/app/HomeView.tsx',
  'src/lib/cartRestoreSafety.ts',
 ]){
  const tree=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);

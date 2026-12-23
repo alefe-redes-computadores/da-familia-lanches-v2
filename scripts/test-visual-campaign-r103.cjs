@@ -46,7 +46,7 @@ const read=p=>fs.readFileSync(p,'utf8');
 const admin=read('src/app/api/admin/visual-campaigns/route.ts');
 const upload=read('src/app/api/admin/visual-campaign-image/route.ts');
 const publicRoute=read('src/app/api/public/visual-campaigns/route.ts');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const shell=read('src/components/layout/AppShell.tsx');
 const nudge=read('src/components/layout/DFLAssistFloatingNudge.tsx');
 const nudgeCss=read('src/components/layout/DFLAssistFloatingNudge.module.css');

@@ -8,7 +8,7 @@ const pwa=read('src/components/admin/AdminPwa.tsx');
 const center=read('src/components/admin/AdminNotificationCenter.tsx');
 const detail=read('src/components/ui/ProductDetailsModal.tsx');
 const detailCss=read('src/components/product/ProductPublicPage.module.css');
-const home=read('src/app/page.tsx');const homeCss=read('src/app/page.module.css');
+const home=read('src/app/HomeView.tsx');const homeCss=read('src/app/page.module.css');
 const cartStore=read('src/store/cart.store.ts');const cartUi=read('src/components/ui/CartModal.tsx');
 const order=read('src/app/api/orders/route.ts');
 let total=0;

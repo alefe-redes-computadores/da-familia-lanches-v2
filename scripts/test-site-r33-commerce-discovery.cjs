@@ -40,11 +40,11 @@ assert.deepEqual(eligible.map(x=>x.product.id),['a'],'limite na frase deve vence
 const limited=recomm.recommendDFLProducts(options,{query:'frango',budget:20});
 assert.equal(limited.length,0,'filtro continua valendo quando a frase nao informa valor');
 const files=[
- 'src/app/page.tsx','src/components/layout/DFLAssistOffers.tsx','src/components/ui/OrdersModal.tsx',
+ 'src/app/HomeView.tsx','src/components/layout/DFLAssistOffers.tsx','src/components/ui/OrdersModal.tsx',
  'src/lib/catalogSearchRecovery.ts','src/lib/dflAssistRecommendations.ts'
 ];
 for (const p of files){const ast=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);assert.equal(ast.parseDiagnostics.length,0,p);}
-const home=read('src/app/page.tsx'),offers=read('src/components/layout/DFLAssistOffers.tsx'),orders=read('src/components/ui/OrdersModal.tsx');
+const home=read('src/app/HomeView.tsx'),offers=read('src/components/layout/DFLAssistOffers.tsx'),orders=read('src/components/ui/OrdersModal.tsx');
 assert(home.includes('catalogRecovery.map(name')&&home.includes('styles.emptyRecovery'),'fallback R32 preservado');
 // Estrutura de apresentação da época (filtros do assistente, marcadores de CSS) foi substituída; o que se protege:
 assert(offers.includes('source === "hybrid"'),'assistente só recomenda com cardápio confirmado');

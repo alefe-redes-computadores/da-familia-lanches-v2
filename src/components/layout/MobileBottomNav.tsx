@@ -52,6 +52,8 @@ export function MobileBottomNav() {
   };
 
   const goHome = () => { if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" }); else router.push("/"); };
+  // Centro de Homologação é tela de apoio: a barra de compra ali parecia marcar o Carrinho como aba atual.
+  if (pathname.startsWith("/hml")) return null;
 
   return (
     <nav className={styles.nav} data-dfl-theme-surface="true" data-hidden={hidden ? "true" : undefined} aria-label="Ações principais" onFocusCapture={() => setHidden(false)}>

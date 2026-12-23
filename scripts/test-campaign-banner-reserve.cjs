@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 let n = 0; const ok = (c, l) => { assert.ok(c, l); n++; };
 const layout = fs.readFileSync('src/app/layout.tsx', 'utf8');
-const page = fs.readFileSync('src/app/page.tsx', 'utf8');
+const page = fs.readFileSync('src/app/HomeView.tsx', 'utf8');
 const css = fs.readFileSync('src/app/page.module.css', 'utf8');
 const script = layout.match(/BANNER_HINT_SCRIPT='.*';/)[0];
 ok(script.includes('dfl-reserve-v1') && script.includes('--dfl-banner-reserve') && script.includes('--dfl-notice-reserve'), 'layout aplica as alturas guardadas antes do primeiro desenho');

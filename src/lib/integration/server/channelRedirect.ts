@@ -2,6 +2,7 @@ import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
+import { IS_HML } from "@/lib/buildInfo";
 import { defaultChannels, normalizeOfficialChannels, type ChannelId } from "@/lib/officialChannels";
 import { channelCode, channelDestination, entryCode, entryRedirectPath, isPreviewBot, withQuery } from "@/lib/channelRoutes";
 
@@ -32,7 +33,7 @@ export async function redirectToSite(request: NextRequest, route: "insta" | "ped
 export async function redirectToChannel(request: NextRequest, id: ChannelId) {
   const target = channelDestination(await readOfficialChannels(), id);
   // Pausado, desativado ou sem link: explica na página do canal em vez de mandar para um destino errado.
-  if (target.url === null) return temporary(`/ir/${id}`);
+  if (target.url === null || IS_HML) return temporary(`/ir/${id}`);
   await countChannelHit(channelCode(target.id), request.headers.get("user-agent") || "");
   return temporary(withQuery(target.url, request.nextUrl.searchParams));
 }

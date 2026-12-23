@@ -1,7 +1,7 @@
 /** Push de entrega: o aviso leva o código do pedido e o toque abre o cartão certo. */
 const fs=require('fs');const vm=require('vm');let n=0;
 const ok=(t,v)=>{if(!v){console.error('FALHOU:',t);process.exit(1)}n++;console.log('OK PUSH:',t)};
-const sw=fs.readFileSync('public/customer-sw.js','utf8'),sv=fs.readFileSync('src/lib/customerPush/server.ts','utf8'),pg=fs.readFileSync('src/app/page.tsx','utf8'),om=fs.readFileSync('src/components/ui/OrdersModal.tsx','utf8');
+const sw=fs.readFileSync('public/customer-sw.js','utf8'),sv=fs.readFileSync('src/lib/customerPush/server.ts','utf8'),pg=fs.readFileSync('src/app/HomeView.tsx','utf8'),om=fs.readFileSync('src/components/ui/OrdersModal.tsx','utf8');
 ok('servidor inclui o código do pedido no conteúdo do aviso',sv.includes('JSON.stringify({channel:"dfl.customer.order",status:eventKind,orderId:id,'));
 // executa o service worker de verdade com um ambiente falso
 const shown=[],opened=[],navigated=[],handlers={};

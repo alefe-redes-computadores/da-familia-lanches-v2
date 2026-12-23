@@ -2,8 +2,13 @@
 // Central de canais oficiais: padrões = links já publicados; Admin sobrescreve; nada inventado; plataformas nunca "abertas agora".
 const fs=require('fs'),assert=require('assert'),ts=require('typescript');
 const load=(f,map)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>map[n]);return m.exports;};
-const bc=load('src/lib/businessContact.ts',{});
-const oc=load('src/lib/officialChannels.ts',{'@/lib/businessContact':bc});
+const env=isHml=>{const info={'@/lib/buildInfo':{IS_HML:isHml}};const contact=load('src/lib/businessContact.ts',info);return {contact,channels:load('src/lib/officialChannels.ts',{...info,'@/lib/businessContact':contact})};};
+// Homologação: nenhum canal, contato ou chave Pix real, nem o padrão nem o colado no Admin.
+const hml=env(true);
+assert(!/997178336|dafamilia_patos/.test(JSON.stringify(hml.contact.BUSINESS_CONTACT)),'contato real na homologação');
+assert(hml.channels.defaultChannels().every(c=>c.url===null||/\.hml\.invalid\//.test(c.url)),'canal real na homologação');
+assert(hml.channels.normalizeOfficialChannels({channels:{ifood:{url:'https://www.ifood.com.br/real'}}}).every(c=>c.url===null||/\.hml\.invalid\//.test(c.url)),'link do Admin não vale na homologação');
+const {contact:bc,channels:oc}=env(false);
 const d=oc.defaultChannels();
 assert.deepEqual(d.map(c=>c.id),['site','whatsapp','instagram','ifood','ifood-premium','food99-normal','food99-premium','keeta','bao']);
 // padrões = exatamente os links já publicados (a lista fica aqui; as telas não repetem endereços)

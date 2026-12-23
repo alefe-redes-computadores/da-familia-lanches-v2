@@ -22,7 +22,7 @@ assert.equal(m.baoInstallDecision({pixPending:false}).offer,true);
 // 4) uso real nas telas (manifestações proporcionais; sem segunda fonte de verdade)
 const rd=f=>fs.readFileSync(f,"utf8");
 assert(rd("src/components/ui/OrderSuccessModal.tsx").includes("hold={isPix}"),"confirmação Pix segura o convite de instalação");
-assert(rd("src/app/page.tsx").includes("isPixPaymentPending")&&rd("src/app/page.tsx").includes("isGuestPixPending"),"home segura o convite com Pix pendente");
+assert(rd("src/app/HomeView.tsx").includes("isPixPaymentPending")&&rd("src/app/HomeView.tsx").includes("isGuestPixPending"),"home segura o convite com Pix pendente");
 assert(rd("src/components/ui/ActiveOrderBanner.tsx").includes("BAO_PIX_PENDING_LINE"),"banner mostra a linha 'Falta só o Pix'");
 assert(rd("src/components/home/CustomerPwaInvite.tsx").includes("Uma dica do Bão")&&rd("src/components/home/CustomerPwaInvite.tsx").includes("hold&&!permanent"),"convite como dica do Bão e com espera");
 const lib=rd("src/lib/baoMoments.ts");

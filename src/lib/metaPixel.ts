@@ -6,7 +6,8 @@ export const META_PIXEL_ID = /^\d{8,20}$/.test(RAW_ID.trim()) ? RAW_ID.trim() : 
 export const ADS_CONSENT_KEY = "dfl-ads-consent-v1";
 export type AdsConsent = "granted" | "denied" | null;
 
-export const metaPixelConfigured = () => META_PIXEL_ID !== "";
+// Nunca mede anúncio a partir da homologação.
+export const metaPixelConfigured = () => META_PIXEL_ID !== "" && process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION !== "1";
 
 export function readAdsConsent(): AdsConsent {
   try {

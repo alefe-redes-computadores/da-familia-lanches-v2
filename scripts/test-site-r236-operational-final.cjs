@@ -44,7 +44,7 @@ check('campanha pausada nao ativa visual',campaign.chooseVisualCampaign([{...bla
 check('campanha em rascunho nao ativa visual',campaign.chooseVisualCampaign([{...blackout,status:'draft'}],'2026-11-01')===null);
 check('campanha fora de periodo nao ativa visual',campaign.chooseVisualCampaign([blackout],'2026-12-02')===null);
 check('campanha nao altera preco de produtos',!/(?:setDoc|updateDoc|addDoc|runTransaction|fetch)\s*\(/.test(read('src/lib/visualCampaigns.ts')));
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const checkout=read('src/components/ui/CheckoutModal.tsx');
 const siteSettings=read('src/lib/shopStatus.ts');
 const statusHook=read('src/hooks/useShopStatus.ts');
