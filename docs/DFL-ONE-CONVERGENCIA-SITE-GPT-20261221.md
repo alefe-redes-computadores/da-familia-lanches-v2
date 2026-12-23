@@ -335,4 +335,4 @@ Candidata HML para o Muse **congelada em `c885731`** (commits seguintes sem `[hm
 
 Feito depois dela: taxas e frete grátis no padrão aprovado; Loja e horários com uma só agenda; Fidelidade; escala única de pesos (500/600/700) para cliente e Admin e fim do peso forçado no Admin; seções recolhíveis por linha; Mensageria, Canais oficiais e Central de mídia sem caixas; busca com um campo só.
 
-Descobertas em aberto: (1) o Site do cliente declara a fonte Poppins mas não a carrega, então cada aparelho usa a fonte do sistema (decidir entre carregar uma fonte, com custo de desempenho, ou assumir a do sistema); (2) Cardápio e Relatórios do Admin ainda têm caixas e rótulos em caixa alta; (3) Bão com identidade visual própria no Admin; (4) desempenho (TBT/JS) sem correção comprovada.
+Descobertas em aberto: (1) o Site do cliente declara a fonte Poppins mas não a carrega, então cada aparelho usa a fonte do sistema (decidir entre carregar uma fonte, com custo de desempenho, ou assumir a do sistema); (2) Cardápio do Admin ainda tem caixas; Campanhas também (Relatórios e a identidade do Bão foram feitos); (4) desempenho (TBT/JS) sem correção comprovada.
