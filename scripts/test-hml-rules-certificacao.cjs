@@ -4,15 +4,15 @@ const fnBlock=name=>new RegExp('function '+name+'\\(\\) \\{[\\s\\S]*?\\n    \\}\
 // Bloco do Entregas HML (cumulativo): só administradores de homologação, só coleções operacionais, sem tocar as regras do Site.
 const entregas=/\/\/ --- INICIO ENTREGAS ---[\s\S]*?\/\/ --- FIM ENTREGAS ---/;
 const block=hml.match(entregas)?.[0];assert(block,'bloco do Entregas ausente: publicar sem ele apagaria as permissões dele');
-assert.equal((block.match(/allow /g)||[]).length,1);assert(/allow read, write: if isAdmin\(\) && colecao in \[/.test(block),'Entregas: só isAdmin e lista fechada');
+assert.equal((block.match(/allow /g)||[]).length,1);assert(/allow read, write: if isAdmin\(\)\s*&& !exists\([^\n]*hml_revoked_uids[^\n]*\n\s*&& colecao in \[/.test(block),'Entregas: só isAdmin não revogado e lista fechada');
 for(const c of ['Cupons','settings','Usuarios','CatalogoProdutos','hml_admins','CuponsUsuarios','Entregadores'])assert(!block.includes(`'${c}'`),'Entregas não amplia coleção do Site: '+c);
 assert(!entregas.test(main),'produção não recebe o bloco');
-const strip=t=>t.replace(/\/\/ Bloco do DFL Entregas HML[^\n]*\n\s*\/\/ --- INICIO ENTREGAS ---[\s\S]*?\/\/ --- FIM ENTREGAS ---\n\n?/,'').replace(/^\s*\/\/.*$/gm,'').replace(fnBlock('isOwner'),'').replace(fnBlock('isTestAdmin'),'').replace(fnBlock('isAdmin'),'').replace(/match \/hml_admins\/\{email\} \{[\s\S]*?\n    \}\n/,'').replace(/\s+/g,' ').trim();
+const strip=t=>t.replace(/\/\/ Bloco do DFL Entregas HML[^\n]*\n\s*\/\/ --- INICIO ENTREGAS ---[\s\S]*?\/\/ --- FIM ENTREGAS ---\n\n?/,'').replace(/^\s*\/\/.*$/gm,'').replace(fnBlock('isOwner'),'').replace(fnBlock('isTestAdmin'),'').replace(fnBlock('isAdmin'),'').replace(/match \/hml_admins\/\{email\} \{[\s\S]*?\n    \}\n/,'').replace(/match \/hml_revoked_uids\/\{uid\} \{[\s\S]*?\n    \}\n/,'').replace(/\s+/g,' ').trim();
 assert.strictEqual(strip(hml),strip(main),'firestore.hml.rules só pode diferir de firestore.rules nas funções de administrador, no bloco hml_admins e em comentários');
 assert(/allow read, write: if false;\s*\}\s*\}\s*\}\s*$/.test(hml),'default deny final ausente');
 const owner=hml.match(fnBlock('isOwner'))[0],tester=hml.match(fnBlock('isTestAdmin'))[0];
 assert(/email_verified == true/.test(owner)&&(owner.match(/\.matches\(/g)||[]).length===1&&/\(\?i\)alefejohsefe/.test(owner),'dono: e-mail verificado e uma única conta');
-for(const re of [/email_verified == true/,/sign_in_provider == "google\.com"/,/hml_admins/,/data\.active == true/])assert(re.test(tester),'conta de teste: '+re);
+for(const re of [/email_verified == true/,/sign_in_provider == "google\.com"/,/hml_admins/,/data\.active == true/,/hml_revoked_uids/])assert(re.test(tester),'conta de teste: '+re);
 assert(!/@/.test(tester),'conta de teste nunca fixa no código');
 assert(/allow list, create, update, delete: if isOwner\(\);/.test(hml),'só o dono libera ou revoga');
 assert(!/hml_admins|isTestAdmin/.test(main),'produção não conhece contas de teste');

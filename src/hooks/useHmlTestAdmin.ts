@@ -4,7 +4,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { db } from "@/lib/firebase";
 import { IS_HML } from "@/lib/buildInfo";
-import { HML_ADMINS_COLLECTION, hmlAdminActive, normalizeAdminEmail } from "@/lib/hmlAdmin";
+import { HML_ADMINS_COLLECTION, HML_REVOKED_COLLECTION, hmlAdminActive, normalizeAdminEmail } from "@/lib/hmlAdmin";
 
 /** E-mail da conta de teste liberada (só na homologação). `undefined` = ainda conferindo; `null` = não é. Revogação vale na hora. */
 export function useHmlTestAdmin(user: User | null, isPermanentAdmin: boolean): string | null | undefined {
@@ -13,9 +13,12 @@ export function useHmlTestAdmin(user: User | null, isPermanentAdmin: boolean): s
   useEffect(() => {
     if (!eligible || !user?.email) return;
     const uid = user.uid, email = user.email;
-    return onSnapshot(doc(db, HML_ADMINS_COLLECTION, normalizeAdminEmail(email)),
-      (snap) => setState({ uid, email: hmlAdminActive(snap.data()) ? email : null }),
-      () => setState({ uid, email: null }));
+    let active: boolean | undefined, blocked: boolean | undefined;
+    const apply = () => { if (active !== undefined && blocked !== undefined) setState({ uid, email: active && !blocked ? email : null }); };
+    const deny = () => setState({ uid, email: null });
+    const stopActive = onSnapshot(doc(db, HML_ADMINS_COLLECTION, normalizeAdminEmail(email)), (snap) => { active = hmlAdminActive(snap.data()); apply(); }, deny);
+    const stopBlocked = onSnapshot(doc(db, HML_REVOKED_COLLECTION, uid), (snap) => { blocked = snap.exists(); apply(); }, deny);
+    return () => { stopActive(); stopBlocked(); };
   }, [eligible, user]);
   if (!eligible) return null;
   return state && state.uid === user?.uid ? state.email : undefined;

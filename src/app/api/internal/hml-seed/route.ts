@@ -4,7 +4,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
-import { HML_ADMINS_COLLECTION, hmlAdminActive, hmlAdminEnvironment, hmlAdminIdentity, normalizeAdminEmail } from '@/lib/hmlAdmin';
+import { HML_ADMINS_COLLECTION, HML_REVOKED_COLLECTION, hmlAdminActive, hmlAdminEnvironment, hmlAdminIdentity, normalizeAdminEmail } from '@/lib/hmlAdmin';
 import { buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
 
 import { buildCatalogDocs, HML_CATALOG_COLLECTIONS, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from '@/lib/hmlSeed/catalog';
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     if (!claims.email) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
     if (!isAdminEmail(claims.email)) {
       // Conta de teste liberada pelo proprietário: só LÊ cenários e evidências; nunca prepara, apaga ou libera acesso.
-      if (!gate.allowed || !hmlAdminEnvironment(env(), adminProjectId()) || !hmlAdminIdentity(claims) || !hmlAdminActive((await adminDb.collection(HML_ADMINS_COLLECTION).doc(normalizeAdminEmail(claims.email)).get()).data())) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+      if (!gate.allowed || !hmlAdminEnvironment(env(), adminProjectId()) || !hmlAdminIdentity(claims) || !hmlAdminActive((await adminDb.collection(HML_ADMINS_COLLECTION).doc(normalizeAdminEmail(claims.email)).get()).data()) || (await adminDb.collection(HML_REVOKED_COLLECTION).doc(claims.uid).get()).exists) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
       readOnly = true;
     }
     adminUid = claims.uid;

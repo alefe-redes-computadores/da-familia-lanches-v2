@@ -4,6 +4,8 @@
 import { HML_FIREBASE_PROJECT_ID, hasProductiveIntegration } from "@/lib/hmlSeed/policy";
 
 export const HML_ADMINS_COLLECTION = "hml_admins";
+/** Bloqueio imediato por UID, o mesmo do Entregas: documento existente = sem acesso. */
+export const HML_REVOKED_COLLECTION = "hml_revoked_uids";
 export const normalizeAdminEmail = (email: unknown) => String(email ?? "").trim().toLowerCase();
 
 /** O servidor está mesmo na homologação isolada? Falha fechado. */
