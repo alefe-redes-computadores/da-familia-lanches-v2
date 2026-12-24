@@ -17,10 +17,10 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 33 | Busca sem resultado | B |
 | 34 | Conversa do Bão | B |
 | 35 | Entrega não concluída / nova tentativa | B | ícone, endereço do pedido, valores e "Falar com a loja"; conferido no laboratório com pedido sintético |
-| 36 | Bão Gestor | P |
+| 36 | Bão Gestor | B | conferido no laboratório: cobertura, prioridade, atendimento e aprendizado |
 | 37 | Retiradas no Admin | P |
-| 38 | Agendamentos (Admin) | P |
-| 39 | Relatórios | P |
+| 38 | Agendamentos (Admin) | B | conferido no laboratório |
+| 39 | Relatórios | B | indicadores sem quadros; aviso de visão parcial; conferido no laboratório |
 | 41 | Navegação inferior | B |
 | 44, 45 | Checkout | B |
 | 46 | Pedido em verificação (duplicidade) | B |
@@ -49,7 +49,7 @@ Precedência (G05): o desenho mais recente vale só para a composição que ele 
 | G | Assunto | Estado | Evidência ou pendência |
 |---|---|---|---|
 | G01 | Nova entrega: quem já pagou não lê o total como nova cobrança | B | `RedeliveryBox`, `isOrderPaid`, `test-site-retentativa-valores` |
-| G02 | CX36 complementa BG01–BG03, sem reduzir o Bão Gestor | P | comparar CX36 com as telas atuais |
+| G02 | CX36 complementa BG01–BG03, sem reduzir o Bão Gestor | B | tela atual mantém cobertura, prioridade, atendimento e aprendizado |
 | G03 | Combos respeitam a personalização por unidade existente | P | conferir no laboratório antes de mexer na CX43 |
 | G04 | Horário agendado no acompanhamento público | P | Site pronto e exibindo no horário da loja (`test-site-horario-agendado`); Entregas implementou (f121a0df); falta publicar Site e depois Entregas na HML |
 | G05 | Regra de precedência | B | esta seção |
