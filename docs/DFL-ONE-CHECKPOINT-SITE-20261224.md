@@ -21,3 +21,8 @@ Para retomar em conversa nova. Ler também `AGENTS.md` (determinações) e os do
 
 ## Verificação
 Testes: todos os `node scripts/...` citados em `.github/workflows/`. Quatro falhas locais antigas: dfl-dependency-audit-summary, test-dfl-contingency-premium, test-dfl-edge-public-origin, test-fin01-bilateral (esta passa no GitHub). Laboratório: build com `NEXT_PUBLIC_DFL_EMULATOR=1` + emuladores (`tools/admin-local`).
+
+## Atualização (24/12, ~16h30 UTC)
+- HML em f39533c confirmada READY antes deste envio.
+- R11 (gate visual) aplicado e testado em 2669838 (9 verificações verdes): carrossel no desenho aprovado, sacola sem falsa revisão, menos caixas, Bão no topo.
+- Ensaio Site × Entregas hospedado (HS106) segue parado: faltam na HML o segredo de assinatura comum aos dois, o endereço do Entregas no Site e um segredo de automação de cada HML protegida. O lado do Site já envia o cabeçalho (062a845). Criar segredos é decisão do dono.
