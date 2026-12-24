@@ -87,7 +87,7 @@ export function CustomerExperienceAdmin() {
 
   return <section className={styles.root} aria-label="Experiência dos clientes">
     <header className={styles.head}>
-      <div className={styles.heading}><span><Activity size={15} /> EXPERIÊNCIA DOS CLIENTES</span><h3>{loaded ? "Voz do cliente" : "Feedback da jornada"}</h3><small>{loaded ? "Até 100 respostas mais recentes." : "Ainda não buscamos as respostas."}</small></div>
+      <div className={styles.heading}><span><Activity size={15} /> Experiência dos clientes</span><h3>{loaded ? "Voz do cliente" : "Feedback da jornada"}</h3><small>{loaded ? "Até 100 respostas mais recentes." : "Ainda não buscamos as respostas."}</small></div>
       <button type="button" className={styles.refresh} disabled={busy} onClick={() => void load()}><RefreshCw size={16} className={busy ? styles.spin : ""}/>{busy ? "Consultando…" : loaded ? "Atualizar" : "Ver feedback"}</button>
     </header>
     {error && <DflNotice tone="error" surface="dark">{error}</DflNotice>}

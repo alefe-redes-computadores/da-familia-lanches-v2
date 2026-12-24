@@ -44,7 +44,7 @@ export function ComboUnitPremiumLabAdmin({ comboId, products, addons, onClose }:
       <header className={styles.topbar}>
         <div className={styles.brand} aria-hidden="true"><span>✦</span></div>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>DFL lab <i/> PRÉVIA ADMINISTRATIVA</span>
+          <span className={styles.eyebrow}>DFL lab <i/> Prévia administrativa</span>
           <h2 id="dfl-r247-title">Personalização de combos</h2>
         </div>
         <button ref={closeRef} className={styles.close} type="button" onClick={onClose} aria-label="Fechar laboratório de combos">×</button>
