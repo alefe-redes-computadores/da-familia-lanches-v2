@@ -32,6 +32,7 @@ assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12
   // Contrato bilateral: remoção em `clear`; omissão e complemento não apagam; a remoção persiste até ser preenchido de novo.
   assert.deepEqual(sent.clear, ["note", "location"]);
   assert.equal("clear" in body(r.redeliveryRequestPayload(first)), false);
+  assert.equal("reference" in body(r.redeliveryRequestPayload(first)), false, "nunca preenchido fica de fora: não apaga anotação da loja");
   assert.equal("clear" in body(r.redeliveryRequestPayload(second)), false);
   const more = r.requestRedelivery({ ...failed, redelivery: cleared }, body({ reference: "portaria" }), "2026-12-23T13:09:00Z");
   assert.deepEqual(more.cleared, ["note", "location"], "envio perdido não ressuscita o apagado");

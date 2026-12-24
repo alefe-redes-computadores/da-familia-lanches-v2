@@ -14,7 +14,7 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 | OI27, 57 | Unificar endereços repetidos já salvos | implementado (só com o toque do cliente) |
 | OI29, 58 | Escolher endereço salvo | já existia; "localização já confirmada" ausente (não vem do Entregas) |
 | Reaproveitamento autorizado | Guardar a referência informada no endereço salvo | implementado (marcação opcional) |
-| D02, contrato | Remoção só explícita (`clear`) | implementado e conferido contra a regra do Entregas |
+| D02, contrato | Remoção explícita; o que o cliente nunca preencheu não é enviado | implementado; conferido contra a regra do Entregas em a57fe962, a41f7c72 e 8fa54886 |
 
 ## Entregas (para o executor do Entregas)
 | Ref. | Tema | Achado por busca |
@@ -34,3 +34,5 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 | 20 | Copiar, reenviar, gerar e revogar link | telas de acompanhamento/revogação existem; não conferidas |
 | OI25–OI43, 55–73 | Identidade de endereço, duplicados, estoque sem baixa repetida | existem peças (`customer-duplicates`, `address-quality`, `stock-beverage-auto`); não conferidas item a item |
 | 81 | Divisão do BOT | respeitada: envio automático de rotas, entregas e acertos continua evolução futura |
+
+**Atualização do mesmo dia (informado pelo executor do Entregas, a57fe962; não conferido por mim em tela):** propagação do ponto e da referência, registro manual com localização/referência/contato e histórico já atendidos lá. Continuam abertos: copiar só o que mudou na rota, salvar destino no cadastro, vincular quando há dois pedidos e "Para resolver".

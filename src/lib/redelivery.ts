@@ -60,11 +60,16 @@ export function requestRedelivery(order: Order, input: RedeliveryInput, now: str
   };
 }
 
-/** Contrato com o Entregas: o Site manda o estado completo. Apagar é explícito, em `clear` (Entregas atual); o texto
- * vazio e a localização nula continuam indo para a versão anterior do Entregas, que apagava por eles. */
-export const redeliveryRequestPayload = (next: Redelivery) =>
-  ({ attemptId: next.attemptId, version: next.version, note: next.note ?? "", reference: next.reference ?? "", location: next.location ?? null,
-    ...(next.cleared?.length ? { clear: next.cleared } : {}) });
+/** Contrato com o Entregas: campo ausente mantém; vazio, nulo ou `clear` remove. Só o que o cliente apagou vai vazio:
+ * o que ele nunca preencheu fica de fora, para não apagar o que a loja anotou à mão (ligação ou WhatsApp). */
+export const redeliveryRequestPayload = (next: Redelivery) => {
+  const removed = (field: RedeliveryField) => Boolean(next.cleared?.includes(field));
+  return { attemptId: next.attemptId, version: next.version,
+    ...(next.note || removed("note") ? { note: next.note ?? "" } : {}),
+    ...(next.reference || removed("reference") ? { reference: next.reference ?? "" } : {}),
+    ...(next.location || removed("location") ? { location: next.location ?? null } : {}),
+    ...(next.cleared?.length ? { clear: next.cleared } : {}) };
+};
 
 /** Aceite do valor exato que o cliente viu; qualquer divergência recusa. */
 export function acceptRedeliveryFee(order: Order, input: { version?: unknown; feeCents?: unknown }, now: string): Redelivery | null {
