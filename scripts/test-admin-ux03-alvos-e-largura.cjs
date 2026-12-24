@@ -1,9 +1,9 @@
 const fs=require('fs');let n=0;const r=f=>fs.readFileSync('src/components/admin/'+f,'utf8');
 const ok=(t,v)=>{if(!v){console.error('FALHOU:',t);process.exit(1)}n++;console.log('OK UX03:',t)};
-const co=r('CouponsAdmin.module.css'),sc=r('SchedulingAdmin.module.css'),ca=r('CategoryOrderAdmin.module.css'),vc=r('VisualCampaignsAdmin.module.css'),me=r('MessagingCenterAdmin.module.css'),ff=r('ui/admin-foundation.css');
+const co=r('CouponsAdmin.module.css'),sc=r('SchedulingAdmin.module.css'),ca=r('CatalogAdmin.module.css'),vc=r('VisualCampaignsAdmin.module.css'),me=r('MessagingCenterAdmin.module.css'),ff=r('ui/admin-foundation.css');
 ok('Cupons: situação, busca, recarregar e criar com 44 px; filtros quebram linha e linha do cupom cabe em 320 px',/\.statusFilters button\{[^}]*min-height:44px/.test(co)&&/\.searchBox\{[^}]*min-height:44px/.test(co)&&/\.reload\{[^}]*min-height:44px/.test(co)&&/\.createCoupon\{[^}]*min-height:44px/.test(co)&&/\.statusFilters\{[^}]*flex-wrap:wrap/.test(co)&&/max-width:360px[^\n]*\.couponRow\{/.test(co));
 ok('Agendamentos: atalhos quebram linha em vez de sair da tela; botões com 44 px',sc.includes('.bulk{display:flex;flex-wrap:wrap')&&/\.bulk button\{[^}]*min-height:44px/.test(sc));
-ok('Categorias: setas de mover com 44 x 44 px',ca.includes('width:44px;height:44px;min-width:44px;min-height:44px'));
+ok('Categorias: setas de mover com 44 x 44 px',ca.includes('.categoryCard .categoryActions{grid-template-columns:44px 44px')&&ca.includes('.categoryCard .categoryActions button{min-height:44px'));
 ok('Campanhas: Nova campanha e Duplicar com 44 px',vc.includes('.listHead button,.editHead button{min-height:44px}'));
 ok('Mensageria: abas Por pedido/Mensagens e Diagnosticar com 44 px',me.includes('.viewTabs button,.advancedControls button{min-height:44px}'));
 ok('Avisos do painel (fechar) com 44 px',ff.includes('.adminGlobalToastClose{grid-column:3;grid-row:1;width:44px;min-width:44px;height:44px;min-height:44px!important;'));

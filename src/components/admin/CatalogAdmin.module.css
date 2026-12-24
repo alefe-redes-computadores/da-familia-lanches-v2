@@ -1170,3 +1170,7 @@
 .saving s{font-size:14px;color:#9aa0a7}
 .editor .saving strong{font-size:22px;color:#ffcc24;white-space:nowrap}
 .saving em{margin-left:auto;font-style:normal;font-weight:var(--fw-strong);color:#ffcc24}
+
+/* Ordem das categorias: setas com alvo de 44 px. */
+.categoryCard .categoryActions{grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr)}
+.categoryCard .categoryActions button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}

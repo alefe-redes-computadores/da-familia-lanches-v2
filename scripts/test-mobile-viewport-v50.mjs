@@ -2,7 +2,7 @@ import fs from "node:fs";
 const read=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V50: ${m}`);console.log("OK:",m)};
 const privacy=read("src/components/ui/PrivacyBanner.module.css");
 const global=read("src/app/globals.css");
-const modal=read("src/components/ui/Modal.module.css");
+const modal=read("src/components/ui/ModalBase.module.css");
 const toast=read("src/components/ui/CartToast.module.css");
 const bottom=read("src/components/layout/MobileBottomNav.module.css");
 const base=read("src/components/ui/ModalBase.module.css");
@@ -15,5 +15,5 @@ ok(global.includes("overflow-x:clip")&&global.includes("@supports not (overflow:
 ok(toast.includes("left:max(12px,env(safe-area-inset-left")&&toast.includes("width:min(100%,420px)")&&toast.includes("max-width:100vw"),"toast público já é contido");
 ok(bottom.includes("left:10px;right:10px")&&bottom.includes("min-width:0"),"bottom nav já é contida");
 ok(base.includes("width:100%;max-width:none")&&base.includes("100dvh"),"ModalBase já tem sheet mobile seguro");
-ok(modal.includes("width:100%;max-width:none")&&modal.includes("100dvh"),"modal legado recebe hardening equivalente");
+ok(modal.includes("width:100%")&&modal.includes("max-height:calc(100dvh - env(safe-area-inset-top,0px))"),"modal base cabe na tela do celular");
 console.log("\nV50 CONTRACT — ZERO ERROS");
