@@ -86,7 +86,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .pickRow{grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px}.pickRow .pickImage{width:56px;height:56px;grid-row:auto}.pickRow .pickCopy b{font-size:16px}.pickRow .pickBtn{justify-self:end;padding:6px 12px}
 @media(max-width:360px){.pickRow{grid-template-columns:48px minmax(0,1fr) auto;gap:4px 10px}.pickRow .pickImage{width:48px;height:48px}.pickRow .pickBtn{padding:6px 10px}}
 /* Desenho B04: a ação do produto é verde, na largura do cartão. */
-.pick:not(.pickRow) .pickBtn{grid-column:1/-1;justify-self:stretch;justify-content:center;min-height:48px;border-radius:14px;background:#264a38;color:#fff}
+.pick:not(.pickRow) .pickBtn{grid-column:1/-1;justify-self:stretch;justify-content:center;min-height:48px;border-radius:14px}
 .pickCopy b{color:#264a38}
 
 /* Avaliação discreta da última orientação. */

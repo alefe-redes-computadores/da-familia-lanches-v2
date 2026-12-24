@@ -15,7 +15,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
-import { Check, Copy, Info, MessageCircle } from "lucide-react";
+import { Banknote, Bike, Check, Copy, CreditCard, Info, MessageCircle, QrCode, ShoppingBag } from "lucide-react";
 
 type SuccessData = {
   orderId?: string;
@@ -24,6 +24,7 @@ type SuccessData = {
   total?: number;
   whatsappUrl?: string;
   paymentMethod?: "pix" | "cartao" | "dinheiro";
+  changeFor?: number;
   pixKey?: string;
   cartPreserved?: boolean;
   localReceiptUnavailable?: boolean;
@@ -163,13 +164,21 @@ export function OrderSuccessModal() {
         </p>
 
         {data.orderId&&<CommunicationNotice context="success"/>}
-        <dl className={styles.receipt} aria-label="Resumo do pedido" data-compact={isPix}>
-          <div><dt>Pedido <b>{ref}</b></dt><dd>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}</dd></div>
-          {total!==null&&!isPix&&<div><dt>Total</dt><dd>{money(total)}</dd></div>}
+        {/* Pranchas CX50/CX51: resumo em linhas; registrado não significa pago. */}
+        <dl className={styles.receipt} aria-label="Resumo do pedido">
+          <div>{data.deliveryMode==="pickup"?<ShoppingBag size={20} aria-hidden="true"/>:<Bike size={20} aria-hidden="true"/>}<dt>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}<small>Pedido <b>{ref}</b></small></dt><dd/></div>
+          {!isPix&&(data.paymentMethod==="cartao"||data.paymentMethod==="dinheiro")&&<div>
+            {data.paymentMethod==="cartao"?<CreditCard size={20} aria-hidden="true"/>:<Banknote size={20} aria-hidden="true"/>}
+            <dt>{data.paymentMethod==="cartao"?"Cartão":"Dinheiro"} {data.deliveryMode==="pickup"?"na retirada":"na entrega"}<small>Pagamento no recebimento</small></dt>
+            <dd>{total!==null?money(total):""}</dd>
+          </div>}
+          {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Troco para {money(data.changeFor)}</dt><dd>{money(data.changeFor-total)}</dd></div>}
+          {!isPix&&!data.paymentMethod&&total!==null&&<div><span/><dt>Total</dt><dd>{money(total)}</dd></div>}
         </dl>
 
         {isPix && (
           <section className={styles.pixFlow} aria-label="Pagamento via Pix">
+            <header><strong><QrCode size={18} aria-hidden="true"/> Pagamento via Pix</strong><span>Pendente</span></header>
             <div className={styles.pixAmount}><span>Valor a pagar</span><strong>{total!==null ? money(total) : "Valor do pedido"}</strong></div>
             <div className={styles.pixKey}>
               <label><span>Chave Pix</span><input readOnly value={data.pixKey} aria-label="Chave PIX"/></label>
@@ -196,7 +205,7 @@ export function OrderSuccessModal() {
         {data.whatsappUrl && !isPix && (
           <button
             className={styles.support}
-            data-brand="whatsapp" data-brand-chip="light"
+            data-brand="whatsapp"
             type="button"
             onClick={openWhatsAppSupport}
           >

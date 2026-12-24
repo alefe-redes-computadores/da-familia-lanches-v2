@@ -672,7 +672,7 @@
 .payTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .payTiles button{display:grid;justify-items:center;gap:6px;min-height:72px;padding:12px 6px;border:1px solid #e4dccb;border-radius:16px;background:#fff;color:#4a4334;font:inherit;cursor:pointer}
 .payTiles button svg{width:22px;height:22px}.payTiles button b{font-size:14px;font-weight:var(--fw-strong)}
-.payTiles button[data-active="true"]{background:#151410;border-color:#151410;color:#fff}.payTiles button[data-active="true"] svg{color:#ffcc24}
+.payTiles button[data-active="true"]{background:#f8edc6;border-color:#c99a2e;color:#191916}.payTiles button[data-active="true"] svg{color:#7a5a12}
 .payTiles button:focus-visible{outline:3px solid #c89510;outline-offset:2px}
 .payNote{margin:0;font-size:13px;line-height:1.5;color:#6a6253}
 .noticeSummary{font-size:12px;color:#7b715f}.noticeSummary b{color:#2b2519;font-weight:var(--fw-strong)}

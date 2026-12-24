@@ -20,6 +20,7 @@ import {
   saveUserProfile,
   type SavedAddress,
 } from "@/lib/userProfile";
+import { ClipboardList, Gift, LogOut } from "lucide-react";
 import styles from "./AccountModal.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { BrandMark } from "@/components/ui/BrandMark";
@@ -208,7 +209,7 @@ export function AccountModal() {
           </div>
         </section>
 
-        <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><span>Pedidos</span><small>Acompanhar seus pedidos</small><b>›</b></button><button type="button" onClick={() => openModal("rewards")}><span>Recompensas</span><small>Cupons e fidelidade</small><b>›</b></button></nav>
+        <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><ClipboardList size={20} aria-hidden="true"/><span>Meus pedidos</span><small>Acompanhe seus pedidos e histórico</small><b>›</b></button><button type="button" onClick={() => openModal("rewards")}><Gift size={20} aria-hidden="true"/><span>Minhas recompensas</span><small>Cupons e fidelidade</small><b>›</b></button></nav>
 
         {error && <DflNotice tone="error">{error}</DflNotice>}
         {message && <DflNotice tone="success">{message}</DflNotice>}
@@ -225,7 +226,7 @@ export function AccountModal() {
             <div className={styles.profileSummary}>
               <div><span>Nome</span><strong>{name || displayName}</strong></div>
               <div><span>WhatsApp</span><strong>{phone || "Não informado"}</strong></div>
-              <div className={styles.emailSummary}><span>E-mail</span><strong>{currentUser.email}</strong></div>
+              <div ><span>E-mail</span><strong>{currentUser.email}</strong></div>
               <small className={profile?.phoneVerified ? styles.verified : styles.unverified}>
                 {!profile?.phone ? "Sem WhatsApp cadastrado" : profile.phoneVerified ? "WhatsApp verificado" : "WhatsApp ainda não verificado"}
               </small>
@@ -252,7 +253,7 @@ export function AccountModal() {
         </section>
 
         <section className={styles.section}>
-          <div className={styles.sectionHead}><div><span>ENTREGA</span><strong>Meus endereços</strong></div>{profileConfirmed && <small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small>}</div>
+          <div className={styles.sectionHead}><div><span>Entrega</span><strong>Meus endereços</strong></div>{profileConfirmed && <small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small>}</div>
           {!profileConfirmed && <p className={styles.privacy} role="status">{profileLoading ? "Lendo seus endereços…" : "Não consegui ler seus endereços agora. Nada foi alterado; feche e abra a Conta para tentar de novo."}</p>}
           {profileConfirmed && duplicateAddresses(profile?.addresses || []).length > 1 && <BaoNote tone="light" headline="Possível endereço repetido" action={{ label: "Unificar endereços", onClick: () => { if (currentUser) void saveUserAddresses(currentUser, unifyAddresses(profile?.addresses || [])).then(() => setMessage("Endereços unificados. CEP e referência foram preservados.")).catch(() => setError("Não foi possível unificar agora.")); } }}><p>{duplicateAddresses(profile?.addresses || []).map((a) => `${a.street}, ${a.number}`).join(" · ")}</p></BaoNote>}
           <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon}>⌂</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Padrão</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar padrão</button>}</article>)}{profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><span><b>+</b><strong>Adicionar endereço</strong></span><small>Até 3</small></button>}</div>
@@ -260,7 +261,7 @@ export function AccountModal() {
         </section>
 
         <CustomerEmailPreference user={currentUser}/>
-        <DflButton variant="secondary" surface="light" className={styles.logout} type="button" onClick={() => void logout()} disabled={saving}>Sair da conta</DflButton>
+        <button className={styles.logout} type="button" onClick={() => void logout()} disabled={saving}><LogOut size={18} aria-hidden="true"/>Sair da conta</button>
         <p className={styles.privacy}>Seus dados salvos agilizam seus próximos pedidos.</p>
       </div>
     </ModalBase>

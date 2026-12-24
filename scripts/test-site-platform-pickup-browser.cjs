@@ -26,7 +26,7 @@ const {chromium}=require(path.join(deps,'playwright')),esbuild=require(path.join
    await check(sheet,'Pedir no 99Food: Da Família Lanches Premium','https://oia.99app.com/dlp9/dR7KYG');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'seletor sem vazar '+width);
    // Painel escuro: o texto claro das lojas precisa de fundo escuro (contraste real, não só presença).
-   assert.equal(await sheet.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 27, 34)');
+   assert.equal(await sheet.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)'); // prancha CX32: folha comercial clara
    await page.waitForTimeout(400);
    await page.screenshot({path:'platform-browser-evidence/'+kind+'-lojas-'+width+'.png'});
    await page.keyboard.press('Escape');await sheet.waitFor({state:'detached'});

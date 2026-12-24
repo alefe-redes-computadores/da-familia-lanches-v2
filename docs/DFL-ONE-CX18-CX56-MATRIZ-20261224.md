@@ -9,24 +9,24 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 20, 23, 24, 42, 43 | Personalização, cabeçalho do modal, adicionais, retiradas, combos | B |
 | 21 | Etiquetas comerciais | P |
 | 22 | Revisão do carrinho | B |
-| 25, 26 | Meus pedidos (andamento e histórico) | P |
-| 27, 28, 29, 30 | Conta, formulários, endereços | P |
+| 25, 26 | Meus pedidos (andamento e histórico) | B |
+| 27, 28, 29, 30 | Conta, formulários, endereços | B |
 | 31 | Rodapé | P |
-| 32 | Canais oficiais | P |
+| 32 | Canais oficiais | B |
 | 33 | Busca sem resultado | B |
-| 34 | Conversa do Bão | P |
+| 34 | Conversa do Bão | B |
 | 35 | Entrega não concluída / nova tentativa | P |
 | 36 | Bão Gestor | P |
 | 37 | Retiradas no Admin | P |
 | 38 | Agendamentos (Admin) | P |
 | 39 | Relatórios | P |
 | 41 | Navegação inferior | B |
-| 44, 45 | Checkout | P |
+| 44, 45 | Checkout | B |
 | 46 | Pedido em verificação (duplicidade) | P |
-| 47 | Fidelidade | P |
+| 47 | Fidelidade | B |
 | 48 | Notificações | P |
 | 49 | Carregamento | P |
-| 50, 51, 54 | Pedido registrado (Pix, cartão, dinheiro, agendado) | P |
+| 50, 51, 54 | Pedido registrado (Pix, cartão, dinheiro, agendado) | B |
 | 52, 53, 55, 56 | Acompanhamento (entrega, retirada, desatualizado, concluído) | P |
 
 "P" aqui significa: existe no produto, mas ainda não foi confrontado prancha a prancha ou difere dela.
@@ -35,3 +35,7 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 - Menu lateral claro em linhas (CX19); categorias com sublinhado dourado (CX18/40); busca sem resultado com uma ação do Bão e o cardápio completo (CX33); retiradas em lista e grupos de adicionais sem caixas (CX24/42/43).
 - Testes atualizados por evolução visual autorizada: menu (rótulo "Converse com o Bão", largura/rolagem em vez de medidas antigas) e busca vazia (sem botões repetidos; sugestões e saída preservadas).
 - Conferido em laboratório a 360 px; falta homologação em aparelho.
+
+## Lote 2 (24/12/2026)
+- Pedido registrado: resumo em linhas (entrega/retirada, pagamento, troco), Pix em bloco próprio marcado "Pendente" (CX50/51). Meus pedidos: nomes das etapas já não se sobrepõem a 360 px.
+- Conta, fidelidade, escolha de loja e botão do Bão: claros, em linhas, uma ação amarela (CX27, CX32, CX34, CX47).

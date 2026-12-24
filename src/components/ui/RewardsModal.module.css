@@ -1,12 +1,17 @@
 /* Fidelidade — superfícies claras e planas; uma ação amarela por benefício; sem destaque preto/dourado. */
 .body{display:flex;flex-direction:column;gap:12px;padding:12px 14px 18px;color:#1f1b14}
-.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e4dccb}.hero>span{font-size:14px;font-weight:var(--fw-strong);color:#1f1b14}.hero>strong{grid-row:1/span 2;grid-column:2;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:#1f1b14}.hero>p{margin:0;font-size:12px;line-height:1.45;color:#6a6253}
-.empty,.pending,.info,.campaign{padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e4dccb;min-width:0;overflow-wrap:anywhere}
-.empty strong,.pending strong,.info strong,.campaign strong{display:block;font-size:15px;line-height:1.35;color:#1f1b14}
-.empty p,.pending p,.info p,.campaign p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#514b41}
+.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:6px 0 14px;border-bottom:1px solid #e6e1d6}.hero>span{font-size:14px;font-weight:var(--fw-strong);color:#1f1b14}.hero>strong{grid-row:1/span 2;grid-column:2;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:#1f1b14}.hero>p{margin:0;font-size:12px;line-height:1.45;color:#6a6253}
+.empty,.pending,.info{padding:12px 0;border-bottom:1px solid #e6e1d6;min-width:0;overflow-wrap:anywhere}
+/* Prancha CX47: a campanha ativa é o único cartão de destaque (clube escuro). */
+.campaign{padding:18px 16px;border-radius:18px;background:#1f1e1a;color:#f7f4ec;min-width:0;overflow-wrap:anywhere}
+.empty strong,.pending strong,.info strong{display:block;font-size:15px;line-height:1.35;color:#1f1b14}
+.campaign strong{display:block;font-size:18px;line-height:1.35}
+.empty p,.pending p,.info p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#514b41}
+.campaign p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#d8d3c6}
 .campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:12px;font-weight:var(--fw-strong);color:#75540f}
-.campaign small{display:block;margin-top:8px;font-size:12px;color:#6a6253}
-.progress{height:8px;margin-top:12px;border-radius:999px;background:#efe9d9;overflow:hidden}
+.campaign>div:first-child>span{color:#f6c638}
+.campaign small{display:block;margin-top:8px;font-size:12px;color:#d8d3c6}
+.progress{height:8px;margin-top:12px;border-radius:999px;background:#46443b;overflow:hidden}
 .progress i{display:block;height:100%;border-radius:inherit;background:#ffcc24}
 .pending button{margin-top:10px}
 .selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:#fff3c4;color:#61440d;font-size:13px;line-height:1.5}
@@ -28,7 +33,7 @@
 .useBenefit:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
 .info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:var(--fw-strong)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stats>div{min-width:0;padding:12px 6px;border-radius:14px;background:#fff;border:1px solid #e4dccb;text-align:center}
+.stats>div{min-width:0;padding:8px 4px;text-align:center}
 .stats strong{display:block;font-size:20px;color:#1f1b14;font-variant-numeric:tabular-nums}
 .stats span{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:#51584f;overflow-wrap:anywhere}
 @media(max-width:340px){.body{padding:10px}.stats{gap:5px}}

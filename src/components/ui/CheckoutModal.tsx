@@ -1055,7 +1055,7 @@ function CheckoutScoped() {
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
         noteBaoOrder();
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }
 
@@ -1186,6 +1186,7 @@ function CheckoutScoped() {
         total,
         whatsappUrl,
         paymentMethod: method,
+        changeFor: method === "dinheiro" ? cashValue ?? undefined : undefined,
         pixKey: method === "pix" ? created.pixKey : undefined,
         cartPreserved: !cartCleared,
         rescueMessage: whatsappMessage,

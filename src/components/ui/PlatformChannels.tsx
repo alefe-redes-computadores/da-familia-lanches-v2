@@ -30,7 +30,7 @@ export function PlatformChannels({ groups, tone = "dark" }: { groups: PlatformGr
           : <button type="button" className={styles.tile} aria-haspopup="dialog" onClick={() => setChosen(group.key)}>{face(`${active.length} lojas`, true)}</button>}
       </li>;
     })}</ul>
-    {selected && <ModalBase title={`Peça pelo ${selected.name}`} tone="dark" surface="dark" onClose={() => setChosen(null)}>
+    {selected && <ModalBase title={`Peça pelo ${selected.name}`} tone="light" onClose={() => setChosen(null)}>
       <div className={styles.sheet}>
         <div className={styles.head}><Mark group={selected} /><p>Escolha a loja que deseja acessar</p></div>
         <ul>{selected.stores.map((store) => <li key={store.channel.id}>

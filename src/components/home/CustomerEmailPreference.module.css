@@ -1,9 +1,9 @@
-/* ONE DFL — preferência de e-mail: cartão com ícone do canal (azul), texto e interruptor de verdade. */
-.card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px 12px;align-items:start;padding:14px;border:1px solid #d9e4f7;border-radius:16px;background:#f4f8ff;color:#17233b}
+/* ONE DFL — preferência de e-mail: seção em linha (prancha CX27), ícone do canal (azul), texto e interruptor de verdade. */
+.card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px 12px;align-items:start;padding:14px 0;border-bottom:1px solid #e6e1d6;color:#17233b}
 .icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#dce8ff;color:#2a5fc4}
 .copy{min-width:0}.copy strong{display:block;font-size:15px;line-height:1.25}
 .copy p{margin:3px 0 0;color:#4a5a78;font-size:13px;line-height:1.4}
-.control{grid-column:1/-1;display:flex;border-top:1px solid #d9e4f7;padding-top:6px}
+.control{grid-column:1/-1;display:flex;padding-top:2px}
 .switch{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:#17233b;font:inherit;cursor:pointer}
 .switch b{font-size:13px}
 .switch:disabled{opacity:.55;cursor:not-allowed}
