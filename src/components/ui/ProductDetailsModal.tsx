@@ -89,6 +89,7 @@ export function ProductDetailsModal() {
   const [observation, setObservation] = useState(() => (intent?.observation ?? draft?.observation ?? "").slice(0, 180));
   const [addonNotice, setAddonNotice] = useState("");
   const [showAllAddons, setShowAllAddons] = useState(false);
+  const [showAllRemovals, setShowAllRemovals] = useState(false);
   const [showIngredients, setShowIngredients] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
   const productId=(modalData as Product|null)?.id;
@@ -248,7 +249,10 @@ export function ProductDetailsModal() {
 
         {removable.length > 0 && <section className={styles.section}>
           <div className={styles.sectionTitle}><div><strong>Tirar algum ingrediente?</strong><span>Sem mudar o preço</span></div></div>
-          <div className={styles.removals}>{removable.map((item) => <button type="button" key={item.id} aria-pressed={removed.includes(item.id)} onClick={() => setRemoved((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])}>{item.label}</button>)}</div>
+          {/* Prancha CX24: lista curta; o que foi escolhido continua visível com a lista recolhida. */}
+          <div className={styles.removals}>{removable.filter((item, index) => showAllRemovals || removable.length <= 4 || index < 3 || removed.includes(item.id)).map((item) => <button type="button" key={item.id} aria-pressed={removed.includes(item.id)} onClick={() => setRemoved((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])}><i aria-hidden="true">{removed.includes(item.id) && <Check size={14} strokeWidth={3} />}</i>{item.label}</button>)}
+            {removable.length > 4 && <button type="button" className={styles.removalsMore} aria-expanded={showAllRemovals} onClick={() => setShowAllRemovals((current) => !current)}>{showAllRemovals ? "Mostrar menos" : "Ver todos os ingredientes"}<ChevronDown size={15} aria-hidden="true" /></button>}
+          </div>
         </section>}
 
         {hasDetails && showIngredients && <section id="cx17-ingredients" className={hasBundle ? styles.composition : styles.ingredients}>

@@ -106,6 +106,25 @@ Antes de qualquer homologação (Muse ou dono):
 ## Gate visual anti-regressão (determinação permanente do dono — "Immediate Design DNA Enforcement", 24/12/2026)
 Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas desproporcionais; o carrossel aprovado não é reconstruído arbitrariamente; confirmação de sacola só quando algo muda de fato, dizendo o quê. Antes de concluir uma superfície, captura no celular comparada com a referência: regras em `docs/DFL-ONE-GATE-VISUAL-R11-20261224.md`.
 
+## Autoridade de design e acabamento comercial (determinação permanente do dono — Guardian R11, "Commercial Finish", "Design Authority & Terminal Refinement" e "Design DNA Generalization", 24/12/2026)
+- Todas as pranchas enviadas (CX01–CX56 e cadernos) estão **aprovadas sem ressalvas**: são piso de qualidade e autorização de implementação; não pedir nova aprovação estética. Matriz de estado: `docs/DFL-ONE-CX18-CX56-MATRIZ-20261224.md`.
+- O desenho mostra estrutura, hierarquia e maturidade, não a lista de funções: quando a tela real tem mais campos ou estados, preservar tudo e incorporar à estrutura aprovada. Nunca simplificar função para copiar a imagem.
+- Autonomia para trocar fontes, bibliotecas, componentes, ícones, animações e estrutura visual, com ganho comprovado de qualidade, acessibilidade ou desempenho; identidade própria da Da Família, nunca a da biblioteca.
+- Falta de desenho não autoriza interface inferior: generalizar o DNA para toda superfície, inclusive estados excepcionais e pós-compra.
+- DNA: marca #191916, ação #F6C638, superfície #FAF9F5, dourado #947026, sucesso #56815C, erro #A65B50, informação #65809D, divisor #E6E1D6 (reconciliar com os tokens existentes, sem segunda biblioteca de estilos). Pesos 500/600/700. Cliente claro e quente; Admin dark premium. Uma ação amarela por tela; separação por espaço e linha fina, sem caixa aninhada.
+- Estados nunca se confundem: registrado ≠ pago; chave copiada ≠ Pix feito; comprovante enviado ≠ baixa; mensagem na fila ≠ entregue; última posição ≠ localização atual; sem atualização ≠ concluído.
+- Teste estético obsoleto acompanha a evolução (com justificativa); teste funcional, de segurança ou de dinheiro não se enfraquece.
+
+## Continuidade de autoridade e gramática visual (determinação permanente do dono — "Absolute Authority Continuity & Design DNA", 24/12/2026)
+- Nenhum adendo revoga autonomia já concedida: não pedir de novo autorização para fontes, bibliotecas, componentes, ícones, reorganização, modularização ou atualização de teste estético.
+- Gramática adaptável (consolidar em tokens e componentes compartilhados, sem estilos locais concorrentes): espaçamento 4/8/12/16/24/32; pesos 500/600/700; auxiliar 12–14, conteúdo 14–16, títulos 18–24; ícones 18–24; toque 44–48; cantos proporcionais à função; bordas discretas e sombras suaves; transições curtas sem deformação; ação principal inequívoca; divulgação progressiva.
+- Aplicar a Site, Admin, Gestor, Bão e Bão Gestor. Pode superar as referências; nunca entregar abaixo.
+
+## Eficiência de publicação (determinação permanente do dono — "Absolute Deploy Efficiency & Terminal Delivery", 24/12/2026)
+- Commits incrementais são bem-vindos; publicação é separada: nada de `[hml]`/deploy para ajuste pequeno ou intermediário. Publicar uma candidata substancial, de preferência com o refinamento terminal concluído; publicação extra precisa de razão técnica concreta.
+- Antes de gastar um deploy: laboratório local (telas em celular, sobreposições, comparação com as pranchas, gates). Não usar a Vercel como ambiente de desenvolvimento. Não contornar limites.
+- Enquanto build/CI roda, seguir em frente independente e não confundir o SHA em certificação.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

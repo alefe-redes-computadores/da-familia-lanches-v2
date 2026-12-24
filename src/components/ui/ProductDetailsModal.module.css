@@ -16,7 +16,7 @@
 .cx17IngredientsToggle{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0;border:0;background:transparent;color:#7a5800;font-size:13px;font-weight:var(--fw-strong);white-space:nowrap;cursor:pointer}
 .cx17IngredientsToggle svg{transition:transform .18s ease}
 .cx17IngredientsToggle svg[data-open=true]{transform:rotate(180deg)}
-.fullPageLink{display:flex;align-items:center;gap:10px;min-height:46px;margin-bottom:12px;padding:0 12px;border-radius:12px;background:#f6f4ef;color:#3f3a31;font-size:14px;font-weight:600;text-decoration:none}
+.fullPageLink{display:flex;align-items:center;gap:10px;min-height:46px;margin-bottom:6px;border-bottom:1px solid #eee9de;color:#3f3a31;font-size:14px;font-weight:600;text-decoration:none}
 .fullPageLink span{flex:1;min-width:0}
 .campaignBadge{display:inline-flex;align-items:center;max-width:100%;border-radius:999px;overflow:hidden;font-size:12px;line-height:1.35}
 .campaignBadge>i{font-style:normal;padding:3px 9px;background:var(--dfl-campaign-badge,#18181b);color:var(--dfl-campaign-badgeText,#facc15);font-weight:var(--fw-title)}
@@ -101,8 +101,8 @@
 .cx02Breakdown>div[data-total="true"]{font-size:15px;font-weight:var(--fw-strong);color:#171717}
 .pcReplicate{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#f6f3ea;color:#4a4f4b;font-size:13px;line-height:1.4}
 
-.pcObs{border:1px solid #ece7da;border-radius:14px;overflow:hidden}
-.pcObs>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 14px;cursor:pointer;list-style:none}
+.pcObs{border-top:1px solid #eee9de}
+.pcObs>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;cursor:pointer;list-style:none}
 .pcObs>summary::-webkit-details-marker{display:none}
 .pcObs>summary strong{font-size:15px}
 .pcObs>summary span{font-size:13px;color:#5f6b63}
@@ -132,8 +132,10 @@
 .unitHint{display:block;width:100%;color:#5d574c;font-size:12px;font-weight:var(--fw-strong)}
 .resumed{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;color:#4f4a42;font-size:13px}
 .resumed button{min-height:44px;padding:0 6px;border:0;background:none;color:#171717;font-size:13px;font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
-.removals{display:flex;flex-wrap:wrap;gap:8px}
-.removals button{min-height:44px;padding:0 14px;border:1px solid #ddd8cc;border-radius:999px;background:#fff;color:#171717;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
-.removals button[aria-pressed="true"]{border-color:#171717;background:#171717;color:#fff;text-decoration:line-through}
+.removals{display:grid;margin-top:4px}
+.removals button{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 0;border:0;background:transparent;color:#191916;font:inherit;font-size:14px;font-weight:var(--fw-strong);text-align:left;cursor:pointer}
+.removals button i{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border:1.5px solid #b9b2a2;border-radius:50%;color:#fff}
+.removals button[aria-pressed="true"] i{border-color:#191916;background:#191916}
+.removals .removalsMore{justify-content:flex-start;color:#7a5a12}
 .advice{grid-column:1/-1;flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:6px 6px 6px 12px;border-radius:12px;background:#eef6ee;color:#1d4a27;font-size:13px;line-height:1.4}
 .advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:10px;background:#fff;color:#1d4a27;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}

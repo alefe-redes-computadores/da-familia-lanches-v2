@@ -270,6 +270,7 @@ export default function Home() {
   }, [catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch, search,relationQuery]);
 
   const intentRecovery = useMemo(() => intentSearch && !catalogLoading && !filtered.length ? recoverIntentSearch(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch) : null, [intentSearch, catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch]);
+  const baoOffersSearch = Boolean(search.trim()) && !intentRecovery && !relationQuery;
 
   useEffect(() => {
     const onSearch = (event: Event) => {
@@ -429,7 +430,7 @@ export default function Home() {
             <input ref={searchInputRef} role="combobox" aria-keyshortcuts="Control+K Meta+K" value={search} onFocus={() => setCatalogSearchFocused(true)} onBlur={() => setCatalogSearchFocused(false)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submitCatalogSearch(); } else if (event.key === "Escape") setSearchSuggestionsOpen(false); }} onChange={(event) => { setSearch(event.target.value); if (event.target.value.trim()) setActiveCategory("todos"); }} aria-autocomplete="list" aria-controls="dfl-search-preview" aria-expanded={searchSuggestionsOpen && search.trim().length >= 2} placeholder={SEARCH_PLACEHOLDER} aria-label="Buscar no cardápio" /><kbd className={styles.searchShortcut} aria-hidden="true">Ctrl K</kbd>
             {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca"><X size={17} aria-hidden="true"/></button>}
           </label>
-          {searchSuggestionsOpen && search.trim().length >= 2 && (
+          {searchSuggestionsOpen && search.trim().length >= 2 && (catalogLoading || liveSearchMatches.length > 0) && (
             <section className={styles.searchPreview} id="dfl-search-preview" aria-label="Sugestões do cardápio">
               <div className={styles.searchPreviewTitle} role="status" aria-live="polite">
                 <strong>{liveSearchMatches.length} {liveSearchMatches.length === 1 ? "produto encontrado" : "produtos encontrados"}</strong>
@@ -440,7 +441,6 @@ export default function Home() {
                   <span>{product.name}{liveRelationHits.has(product.id)&&<small className={styles.relationPreview}>{catalogRelationLabel(liveRelationHits.get(product.id)!).title}</small>}</span><b>{money(product.price)}</b>
                 </button>
               ))}
-              {!catalogLoading && liveSearchMatches.length === 0 && <p className={styles.searchPreviewEmpty}>{liveRelationQuery?"Não consegui confirmar essa composição. Confira as opções com a equipe.":"Não encontrei esse nome. Veja outras opções na busca."}</p>}
               <button className={styles.searchPreviewAll} type="button" onClick={() => submitCatalogSearch()}>
                 Ver resultados da pesquisa <span aria-hidden="true">↓</span>
               </button>
@@ -616,20 +616,18 @@ export default function Home() {
         {!catalogLoading && catalogProducts.length > 0 && filtered.length === 0 && (
           <div className={styles.empty}>
             {/* Item em falta: o aviso do Bão já diz tudo; nada de "não achei" por cima. */}
-            {!paused && <>
+            {!paused && !baoOffersSearch && <>
             <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
-            <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? searchNotAProduct(search) ?? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? searchNotAProduct(search) ?? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome ou confira a escrita.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
             </>}
+            {/* Prancha CX33: uma fala do Bão com uma ação, e o cardápio completo como saída. */}
+            {!paused && baoOffersSearch && <BaoNote tone="light" headline="Uai, cadê esse trem?" action={{ label: "Encontrar alternativas", onClick: () => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } })) }}><p>{searchNotAProduct(search) ?? "Posso procurar algo parecido no nosso cardápio."}</p></BaoNote>}
             {paused && <BaoNote tone="light" headline={`${paused.name} está indisponível agora`} action={available.some(p => p.category === paused.category) ? { label: "Ver alternativas", onClick: () => { setSearch(""); setActiveCategory(paused.category); } } : undefined}><p>Posso ajudar a encontrar outro parecido.</p></BaoNote>}
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Produtos parecidos no cardápio. Toque para procurar:</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>
             </div>}
             {intentRecovery && <button type="button" className={styles.recoveryMain} onClick={() => { setSearch(intentRecovery.query); setActiveCategory("todos"); }}>{intentRecovery.label}</button>}
-            {Boolean(search.trim()) && !relationQuery && !intentRecovery && <div className={styles.emptyRecovery}>
-              <button type="button" onClick={() => { setSearch("combo"); setActiveCategory("todos"); }}>Buscar combos</button>
-              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Buscar com o Bão</button>
-            </div>}
             <button type="button" className={intentRecovery ? styles.recoveryQuiet : undefined} onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
           </div>
         )}

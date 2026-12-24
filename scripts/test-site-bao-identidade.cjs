@@ -8,11 +8,11 @@ assert.deepEqual(hits,[],'"DFL Assist" não pode aparecer em texto de cliente: '
 const read=f=>fs.readFileSync(f,'utf8');
 const header=read('src/components/layout/Header.tsx'),menu=read('src/components/layout/MobileDrawerMenu.tsx'),nudge=read('src/components/layout/DFLAssistFloatingNudge.tsx');
 assert(/aria-label="Abrir o Bão"/.test(header)&&/<small>Bão<\/small>/.test(header),'cabeçalho: botão do Bão');
-assert(/<span>Bão<\/span>/.test(menu)&&!/<Bot /.test(menu+header+nudge),'menu e atalhos usam o ícone do Bão, não o robô legado');
+assert(/<Sparkles [^>]*\/><\/i><span><b>Converse com o Bão<\/b>/.test(menu)&&!/<Bot /.test(menu+header+nudge),'menu e atalhos usam o ícone do Bão, não o robô legado');
 assert(/Abrir o Bão para escolher/.test(nudge));
 // Menu: um único padrão de linhas compactas (sem cartões grandes) e cabeçalho do item leve.
 const css=read('src/components/layout/MobileDrawerMenu.module.css');
-assert(/\.drawer \.actionGrid\{grid-template-columns:1fr/.test(css)&&/\.drawer \.utility\{grid-template-columns:1fr/.test(css),'menu em linhas compactas');
+assert(/\.drawer \.actionGrid\{display:grid;grid-template-columns:1fr/.test(css)&&/\.drawer \.utility\{display:grid;grid-template-columns:1fr/.test(css),'menu em linhas compactas');
 const modal=read('src/components/ui/ProductDetailsModal.tsx'),mcss=read('src/components/ui/ProductDetailsModal.module.css'),base=read('src/components/ui/ModalBase.module.css');
 assert(/tone="light"/.test(modal)&&/\.header\[data-tone=light\]\{background:/.test(base),'cabeçalho claro no personalizar');
 assert(/<SquareArrowOutUpRight[^>]*aria-hidden="true" \/><span>Ver página do produto<\/span>/.test(modal),'ícone de abrir página só acompanhado do nome da ação (referência aprovada da personalização)');
