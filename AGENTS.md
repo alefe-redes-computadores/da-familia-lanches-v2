@@ -79,6 +79,16 @@ Vale para todos os projetos ONE, executores, auditores, sucessores e fases futur
 - Resolução guiada: levar ao produto, campo ou cadastro (`src/lib/adminFocus.ts`) e permitir voltar. Aprendizado assistido: sugerir interpretação com confiança; confirmar, corrigir, rejeitar, desligar; automático só para equivalência de baixo risco validada. Maturidade por contagens separadas, nunca percentual arbitrário.
 - Design system e arquitetura (mandato "Absolute Design System, Modular Architecture & Infrastructure Maturity"): autorizado redesenhar e substituir componentes abaixo do GOLD; ao substituir, migrar consumidores, preservar contratos e remover código, estilos e imports órfãos; separar apresentação, domínio (`src/lib`), hooks, serviços e persistência sem fragmentar por fragmentar; autoridade única de dados; sem refatoração indiscriminada.
 
+## Componentes premium e canais oficiais (determinação permanente do dono — "Premium Component Foundation & Official Channel Experience", 24/12/2026)
+- Controles nativos visualmente inadequados (seletores, datas, horários, valores, confirmações, menus) dão lugar a componentes compartilhados, preservando semântica, teclado e acessibilidade; sem versões locais por tela.
+- Cada plataforma aparece uma única vez ao cliente (`groupPlatforms` + `components/ui/PlatformChannels`): uma loja ativa abre direto, várias abrem o seletor de lojas, nenhuma não vira link. Cadastros e links continuam individuais na Central de canais; nunca fundir lojas. Conceitos aprovados: SITE-CH01 (canais por plataforma) e SITE-CH02 (seletor de lojas).
+
+## Execução consolidada e eficiência de laboratório (determinação permanente do dono — "Absolute Consolidated Execution & Laboratory Efficiency", 24/12/2026)
+- Complementos recentes são adendos cumulativos, não novas fases. Agrupar mudanças compatíveis em lotes substanciais, com commits incrementais e reversíveis.
+- Durante o desenvolvimento, verificações rápidas e direcionadas (tipos, testes da área); laboratório integrado, telas renderizadas e suítes completas uma vez por lote. Com laboratório rodando, avançar em frentes independentes sem mexer no objeto em certificação.
+- Falhas em laboratório: investigar as causas, corrigir em conjunto e recertificar. Falha crítica de segurança ou de dados é tratada na hora.
+- Não fragmentar envios nem deploys (cancela CI válida e gasta cota); não contornar limites. Acelerar nunca reduz escopo, teste ou critério.
+
 ## Gate de evolução perceptível (determinação permanente do dono — "Absolute Perceptible Evolution Gate", 24/12/2026)
 Antes de qualquer homologação (Muse ou dono):
 1. Identidade inequívoca: comprovar que HEAD certificado, artefato construído, deploy de homologação e versão mostrada ao dono são o mesmo.

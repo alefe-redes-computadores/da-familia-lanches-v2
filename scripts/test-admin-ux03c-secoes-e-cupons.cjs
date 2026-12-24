@@ -54,7 +54,7 @@ console.log("test-admin-ux03l: "+cssFiles.length+" arquivos de CSS válidos + ca
 const so2=fs.readFileSync("src/components/admin/StoreOperationAdmin.tsx","utf8");
 a(/<AdminSection title="Agenda semanal"/.test(so2)&&/\[\.\.\.DAYS\.slice\(1\),DAYS\[0\]\]\.map/.test(so2),"loja: agenda com 7 dias começando na segunda, direto na tela");
 a(/Próxima abertura/.test(so2)&&/nextOpenLabel/.test(so2)&&/nextCloseLabel/.test(so2),"loja: próxima abertura / fechamento no cartão de estado");
-a((so2.match(/type="time" value=\{d\.(open|close)\}/g)||[]).length===2&&!/dfl-agenda-details|week-glance/.test(so2),"loja: uma só agenda, editável no lugar");
+a((so2.match(/type="time" label="(Abre|Fecha)" value=\{d\.(open|close)\}/g)||[]).length===2&&!/dfl-agenda-details|week-glance/.test(so2),"loja: uma só agenda, editável no lugar");
 console.log("test-admin-ux03m: 3 contratos OK");
 const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
 a(/\.filters button\[aria-pressed=true\]\{background:#ffcc24/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from "@/components/ui/confirmAction";
 import { useCallback, useEffect, useState } from "react";
 import { HISTORY_EVENT, historyRequest } from "@/lib/changeHistoryClient";
 import type { ChangeDetail, HistoryTarget } from "@/lib/changeHistory";
@@ -24,7 +25,7 @@ export function ChangeHistory({ target, onReverted }: { target: HistoryTarget; o
     return () => window.removeEventListener(HISTORY_EVENT, refresh);
   }, [open, load, target]);
   const undo = async (entry: Entry) => {
-    if (busy || !window.confirm(`Voltar ao que era antes desta mudança (${entry.fields.join(", ")})? Vale para o Site na hora.`)) return;
+    if (busy || !(await confirmAction({ title: "Desfazer mudança?", text: `Volta ao que era antes (${entry.fields.join(", ")}). Vale para o Site na hora.`, confirm: "Desfazer" }))) return;
     setBusy(true);
     try {
       await historyRequest("/api/admin/history", { action: "revert", target, id: entry.id });

@@ -1,0 +1,26 @@
+.grid{--ink:#f5f3ee;--muted:#b9b4aa;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.grid[data-tone="light"]{--ink:#1f1b14;--muted:#6b655a}
+.grid li{display:grid;min-width:0}
+.tile{display:grid;justify-items:center;align-content:start;gap:8px;min-height:44px;padding:6px 2px;border:0;border-radius:16px;background:transparent;color:var(--ink);font:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:transform .15s ease}
+.tile:active{transform:scale(.97)}
+.tile:focus-visible,.store:focus-visible{outline:2px solid #ffcc24;outline-offset:2px}
+.tile strong{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.tile small{font-size:12px;line-height:1.3;color:var(--muted)}
+.tile[aria-disabled="true"]{cursor:default;opacity:.55}
+.mark{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:18px;font-size:16px;font-weight:700;letter-spacing:-.02em;background:#2a2f36;color:#fff}
+.mark[data-platform="ifood"]{background:var(--dfl-brand-ifood,#ea1d2c)}
+.mark[data-platform="food99"]{background:var(--dfl-brand-food99,#ffdd00);color:#17140c;font-size:22px}
+.mark[data-platform="keeta"]{background:var(--dfl-brand-keeta,#ffd100);color:#17140c}
+.sheet{display:grid;gap:14px;padding:4px 16px calc(18px + env(safe-area-inset-bottom))}
+.head{display:flex;align-items:center;gap:14px}
+.head .mark{width:56px;height:56px;border-radius:16px}
+.sheet .head p{margin:0;font-size:14px;color:#b9c2cc}
+.sheet ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.store{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:72px;padding:12px;border:1px solid rgba(148,163,184,.22);border-radius:16px;color:#f4f5f7;text-decoration:none}
+.store i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#222b35;color:#ffcc24}
+.store>span{display:grid;gap:3px;min-width:0}
+.store b{font-size:15px;font-weight:600;color:#f4f5f7;overflow-wrap:anywhere}
+.store small{font-size:13px;color:#aab4bf}
+.store>svg{color:#aab4bf}
+.store[aria-disabled="true"]{opacity:.55}
+.sheet .official{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;font-size:13px;color:#aab4bf}

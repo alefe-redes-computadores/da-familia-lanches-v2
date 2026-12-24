@@ -32,3 +32,6 @@
 .links a[data-brand] svg{color:var(--brand-c)}
 /* ONE DFL — sem sobra preta: a folga da barra de baixo fica no fim da página (AppShell), não dentro do rodapé. */
 @media(max-width:760px){.footer.footer{padding-bottom:22px!important}}
+
+/* Plataformas: uma por marca, com o seletor de lojas compartilhado. */
+.apps{margin:14px 0 24px}

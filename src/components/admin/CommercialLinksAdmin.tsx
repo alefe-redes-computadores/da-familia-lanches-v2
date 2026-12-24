@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -130,11 +131,8 @@ export function CommercialLinksAdmin() {
           {open && <div className={styles.body}>
             <label>Nome da oferta (aparece na faixa)<input value={l.label} maxLength={80} onChange={(e) => patch(l.code, { label: e.target.value })} /></label>
             <label>Endereço do link<span className={styles.prefix}>/p/<input value={l.code} maxLength={32} onChange={(e) => rename(l.code, e.target.value)} aria-label="Endereço do link" /></span></label>
-            <label>Produto do cardápio
-              <select value={l.productId} onChange={(e) => patch(l.code, { productId: e.target.value })}>
-                {!product && <option value={l.productId}>Produto não encontrado</option>}
-                {sortedProducts.map((p) => <option key={p.id} value={p.id}>{p.name} — {money(p.price)}</option>)}
-              </select></label>
+            <AdminChoiceSelect label="Produto do cardápio" searchable value={l.productId} onChange={(productId) => patch(l.code, { productId })}
+              options={[...(!product ? [{ value: l.productId, label: "Produto não encontrado" }] : []), ...sortedProducts.map((p) => ({ value: p.id, label: `${p.name} — ${money(p.price)}` }))]} />
             <div className={styles.results} aria-label="Resultados deste link">
               <strong>Resultados deste link</strong>
               {resultsFailed ? <small>Não consegui carregar os resultados agora.</small> : results[l.code] ? <dl>

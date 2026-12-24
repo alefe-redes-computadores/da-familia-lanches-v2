@@ -55,9 +55,9 @@
 .deliveryPayment{margin-top:6px;font-size:13px;color:#4a4334}
 .scheduled{display:grid;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #eee7d8;font-size:13px;color:#6a6253}.scheduled strong{color:#1f1b14}
 .scheduleActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
-.scheduleActions button,.reschedule button,.reschedule select{min-height:46px;padding:0 10px;border:1px solid #e4dccb;border-radius:12px;background:#fff;color:#2b2519;font:inherit;font-size:13px;font-weight:var(--fw-strong);touch-action:manipulation}
+.scheduleActions button,.reschedule button{min-height:46px;padding:0 10px;border:1px solid #e4dccb;border-radius:12px;background:#fff;color:#2b2519;font:inherit;font-size:13px;font-weight:var(--fw-strong);touch-action:manipulation}
 .scheduleActions button:last-child{color:#a3271d}
-.reschedule{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.reschedule select{min-width:0;width:100%}
+.reschedule{display:grid;gap:8px;margin-top:8px}.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.slots button:disabled{opacity:.45}
 .repeat{width:100%;margin-top:12px}
 .repeatConfirm{display:grid;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #eee7d8;font-size:13px;line-height:1.5;color:#6a6253}.repeatConfirm strong{color:#1f1b14}
 .repeatConfirm div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.repeatConfirm button{min-height:46px}
@@ -74,7 +74,7 @@
 .cancelActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.cancelActions button{min-height:48px}.cancelActions button:disabled{opacity:.55;cursor:wait}
 /* Em telas muito estreitas as 5 etapas só cabem como pontos; o título do status já diz a etapa atual e os rótulos seguem acessíveis. */
 @media(max-width:340px){.step span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.timeline{margin:18px 0 10px}}
-@media(max-width:360px){.body{padding:12px}.card{padding:12px}.total{font-size:17px}.cancelActions,.scheduleActions,.reschedule,.repeatConfirm div{grid-template-columns:1fr}}
+@media(max-width:360px){.body{padding:12px}.card{padding:12px}.total{font-size:17px}.cancelActions,.scheduleActions,.repeatConfirm div{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.details[open] .detailsLink svg{transition:none}}
 
 .deliveryHelp{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;padding:0 14px;border-radius:12px;border:1px solid currentColor;color:inherit;font-size:13px;font-weight:var(--fw-strong);text-decoration:none}

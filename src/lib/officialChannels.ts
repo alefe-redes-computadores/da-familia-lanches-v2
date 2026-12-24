@@ -135,3 +135,25 @@ export function channelSentence(channel: OfficialChannel): string {
   if (state === "unavailable") return `${channel.label}: indisponível por enquanto${channel.note ? ` (${channel.note})` : ""}.`;
   return `${channel.label}: ${channel.purpose}`;
 }
+
+/** Uma plataforma e as lojas dela. Só agrupa a apresentação: cada loja continua com o próprio cadastro e link. */
+export type PlatformStore = { channel: OfficialChannel; name: string; paused: boolean };
+export type PlatformGroup = { key: string; name: string; stores: PlatformStore[] };
+export const platformName = (label: string) => label.split(" · ")[0].trim();
+const platformKey = (label: string) => platformName(label).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** Nome da loja como o cliente lê: o complemento do cadastro distingue as lojas. */
+export const platformStoreName = (label: string) => {
+  const suffix = label.split(" · ").slice(1).join(" · ").trim();
+  return !suffix || /^normal$/i.test(suffix) ? "Da Família Lanches" : `Da Família Lanches ${suffix}`;
+};
+
+export function groupPlatforms(channels: readonly OfficialChannel[]): PlatformGroup[] {
+  const groups = new Map<string, PlatformGroup>();
+  for (const channel of visibleChannels([...channels], "platform")) {
+    if (!channel.url) continue;
+    const key = platformKey(channel.label) || channel.id, group = groups.get(key) ?? { key, name: platformName(channel.label), stores: [] };
+    group.stores.push({ channel, name: platformStoreName(channel.label), paused: channelState(channel) === "unavailable" });
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}

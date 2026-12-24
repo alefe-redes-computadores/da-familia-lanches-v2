@@ -24,8 +24,6 @@
 .field{display:grid;gap:5px}.field span{font-size:12px;font-weight:var(--fw-title);color:#b5bbc3}
 .field input,.field select{width:100%;box-sizing:border-box;min-height:44px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#e8eaec;padding:9px 11px;font:inherit;font-size:16px}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:var(--fw-strong)}
-.check input{width:18px;height:18px}
 .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:12px;background:#ffcc24;color:#111;font:inherit;font-weight:var(--fw-title);touch-action:manipulation}
 .save:disabled{opacity:.6}
 .feedback{padding:10px;border-radius:10px;background:#1c1f23;font-size:13px}
@@ -46,8 +44,6 @@
 .reply p{white-space:pre-line;overflow-wrap:anywhere}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .top b{display:block;font-size:14px}.top small{display:block;margin-top:2px;font-size:12px;color:#8b9198;line-height:1.4}
-.choices{display:grid;gap:2px;margin:0;padding:0;border:0}
-.choices legend{margin-bottom:4px;font-size:12px;font-weight:var(--fw-title);color:#b5bbc3}
-.check input[type="radio"]{accent-color:#ffcc24}
 .card .add{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:transparent;color:#ffcc24;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .sheet .add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;background:transparent;color:#f5a3a3;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.group h3 small{margin-left:8px;font-size:12px;font-weight:400;color:#8b929b}

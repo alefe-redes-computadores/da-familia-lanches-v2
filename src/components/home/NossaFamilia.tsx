@@ -7,9 +7,10 @@ import { Camera, ChevronRight, Clock, ExternalLink, MapPin, MessageCircle, Shopp
 import { PageTopbar } from "@/components/layout/PageTopbar";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
+import { PlatformChannels } from "@/components/ui/PlatformChannels";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { storeAddressLine, storeMapsUrl } from "@/lib/storeProfile";
-import { channelById, channelState, visibleChannels, type OfficialChannel } from "@/lib/officialChannels";
+import { channelById, channelState, groupPlatforms, type OfficialChannel } from "@/lib/officialChannels";
 import { weeklyHoursSentence } from "@/lib/channelReplies";
 import { sendCampaignEvent } from "@/lib/commercialLinks";
 import { channelCode } from "@/lib/channelRoutes";
@@ -24,7 +25,7 @@ export function NossaFamilia() {
   const reachable = (id: "whatsapp" | "instagram") => { const channel = channelById(channels, id); return channel && channel.url && channelState(channel) === "enabled" ? channel : null; };
   const whatsapp = reachable("whatsapp");
   const instagram = reachable("instagram");
-  const platforms = visibleChannels(channels, "platform").filter((channel) => channel.url);
+  const platforms = groupPlatforms(channels);
   const external = (channel: OfficialChannel) => ({ href: channel.url as string, target: "_blank", rel: "noopener noreferrer", onClick: () => sendCampaignEvent(channelCode(channel.id), "view") });
 
   return (
@@ -51,10 +52,8 @@ export function NossaFamilia() {
         </section>
 
         {platforms.length > 0 && <section className={styles.list}>
-          <h2>Outras plataformas</h2>
-          {platforms.map((channel) => channelState(channel) === "unavailable"
-            ? <div className={styles.row} key={channel.id} aria-disabled="true"><ShoppingBag size={20} aria-hidden="true" /><span><b>{channel.label}</b><small>{channel.note || "Indisponível por enquanto"}</small></span></div>
-            : <a className={styles.row} key={channel.id} {...external(channel)}><ShoppingBag size={20} aria-hidden="true" /><span><b>{channel.label}</b></span><ExternalLink size={16} aria-hidden="true" /></a>)}
+          <h2>Peça também por aqui</h2>
+          <PlatformChannels groups={platforms} />
         </section>}
       </div>
     </div>

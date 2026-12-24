@@ -58,7 +58,8 @@ createRoot(document.getElementById("root")).render(<Fixture/>);
   await inspector.getByRole("button",{name:"Fechar ficha"}).click();
   await page.evaluate(()=>setPickup(true));
   await queue.getByRole("button",{name:"Concluir retirada"}).waitFor();
-  const footer=page.locator("footer");assert.equal(await footer.getByRole("link").count(),9);
+  const footer=page.locator("footer");// Uma entrada por plataforma: iFood e Keeta abrem direto; 99Food (duas lojas) abre o seletor.
+  assert.equal(await footer.getByRole("link").count(),7);assert.equal(await footer.getByRole("button",{name:/99Food\s*2 lojas/}).count(),1);
   const links=await footer.getByRole("link").evaluateAll(els=>els.map(a=>a.getAttribute("href")));
   assert.equal(new Set(links).size,links.length);assert.ok(links.every(h=>h.startsWith("https://")||h==="/termos"||h==="/privacidade"));
   assert.deepEqual(errors,[]);

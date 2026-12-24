@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from "@/components/ui/confirmAction";
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -38,7 +39,7 @@ export function HmlCenter() {
   const refresh = useCallback(async () => { const d = await call({ action: 'status' }); if (d?.ok) setStatus(d); }, [call]);
   useEffect(() => { if (user) void refresh(); }, [user, refresh]);
   const run = async (body: Record<string, unknown>, ok: string, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await confirmAction({ title: "Confirmar na homologação", text: confirmText, confirm: "Continuar" }))) return;
     const d = await call(body);
     if (d?.ok) {
       const counts = d.synthetic ? Object.entries(d.synthetic as Record<string, number>).map(([k, v]) => `${k} ${v}`).join(' · ') : '';

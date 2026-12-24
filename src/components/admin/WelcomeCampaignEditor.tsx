@@ -1,4 +1,5 @@
 "use client";
+import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { Save, Ticket } from "lucide-react";
@@ -27,7 +28,7 @@ export function WelcomeCampaignEditor({ initial, saving, onClose, onSave }: { in
       <div className={styles.sheet}>
         <div className={styles.share}><span><small>Cupom {WELCOME_COUPON_CODE} · regras em Cupons</small><b>{conditions === null ? "Carregando…" : conditions || "Não está valendo agora. Nada aparece para o cliente."}</b></span><Ticket size={20} aria-hidden="true" /></div>
         <AdminSwitch label="Mostrar no cardápio" checked={form.enabled} onChange={(enabled) => set({ enabled })} />
-        <label className={styles.field}><span>Para quem</span><select value={form.audience} onChange={(e) => set({ audience: e.target.value as WelcomeAudience })}>{WELCOME_AUDIENCES.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}</select></label>
+        <AdminChoiceSelect label="Para quem" value={form.audience} onChange={(audience) => set({ audience })} options={WELCOME_AUDIENCES.map((a) => ({ value: a, label: AUDIENCE_LABEL[a] }))} />
         <label className={styles.field}><span>Título</span><input maxLength={60} value={form.title} onChange={(e) => set({ title: e.target.value })} /></label>
         <label className={styles.field}><span>Frase de apoio (opcional)</span><input maxLength={140} value={form.description} onChange={(e) => set({ description: e.target.value })} /></label>
         <div className={styles.pair}>

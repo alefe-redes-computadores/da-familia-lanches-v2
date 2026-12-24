@@ -4,7 +4,8 @@ import { BookOpen, Camera, ClipboardList, Copy, CreditCard, ExternalLink, MapPin
 import { channelLinks, handoffText } from "@/lib/baoExperience";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getDFLHelpAnswer, type DFLHelpAnswer } from "@/lib/dflAssistGuidance";
-import { channelById, channelSentence, channelState, visibleChannels } from "@/lib/officialChannels";
+import { channelById, channelSentence, channelState, groupPlatforms, visibleChannels } from "@/lib/officialChannels";
+import { PlatformChannels } from "@/components/ui/PlatformChannels";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
@@ -65,11 +66,13 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
       {channelLines.length > 0 ? <>
         <strong>{voice ? `${voice}: canais oficiais` : "Canais oficiais"}</strong>
         {channelLines.map(line => <p key={line}>{line}</p>)}
-        <div className={styles.links}>{channelLinks(channels).map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
+        <div className={styles.links}>{channelLinks(channels.filter((c) => c.kind !== "platform")).map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
+        <PlatformChannels groups={groupPlatforms(channels)} />
       </> : answer && <>
         {!answer.quietTitle && <strong>{answer.title}</strong>}
         {answer.sections?.length ? answer.sections.map(part => <div className={styles.section} key={part.title}><strong>{part.title}</strong><p>{part.text}</p></div>) : <p className={styles.guidance}>{answer.guidance}</p>}
-        {answer.cards?.map(card => <a className={styles.card} data-kind={card.kind} key={card.href} href={card.href} target="_blank" rel="noopener noreferrer">
+        {answer.cards && <PlatformChannels groups={groupPlatforms(channels.filter((c) => answer.cards!.some((card) => card.kind === "platform" && card.href === c.url)))} />}
+        {answer.cards?.filter(card => card.kind !== "platform").map(card => <a className={styles.card} data-kind={card.kind} key={card.href} href={card.href} target="_blank" rel="noopener noreferrer">
           {card.kind === "instagram" || card.kind === "social" ? <Camera size={20} aria-hidden="true" /> : card.kind === "support" ? <MessageCircle size={20} aria-hidden="true" /> : card.kind === "communication" ? <Megaphone size={20} aria-hidden="true" /> : <ShoppingBag size={20} aria-hidden="true" />}
           <span><b>{card.label}</b><small>{card.hint}</small></span><ExternalLink size={16} aria-hidden="true" />
         </a>)}

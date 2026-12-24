@@ -1,4 +1,5 @@
 "use client";
+import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { useRef,useState } from "react";
 import { PencilLine, Minus, Plus } from "lucide-react";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -126,7 +127,7 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
     {line.quantity===0?<small>Item será removido.</small>:<label className={styles.note}>Observação<textarea disabled={busy||recoverable} maxLength={500} value={line.observation} onChange={e=>edit(i,{observation:e.target.value})} rows={2}/></label>}
    </div>)}
    <div className={styles.line}>
-    <label className={styles.note}>Acrescentar produto<select disabled={busy||recoverable} value={candidate} onChange={e=>{setCandidate(e.target.value);setCandidateAddons([]);}}><option value="">Selecione do catálogo</option>{products.filter(p=>p.disponivel!==false).map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}</select></label>
+    <AdminChoiceSelect label="Acrescentar produto" searchable disabled={busy||recoverable} value={candidate} onChange={value=>{setCandidate(value);setCandidateAddons([]);}} options={[{value:"",label:"Selecione do catálogo"},...products.filter(p=>p.disponivel!==false).map(p=>({value:p.id,label:`${p.name} · ${money(p.price)}`}))]}/>
     {selectedProduct&&eligible.length>0&&<details><summary>Adicionais do produto</summary>{eligible.map(a=><label key={a.id} className={styles.note}><span><input type="checkbox" disabled={busy||recoverable} checked={candidateAddons.includes(a.id)} onChange={e=>setCandidateAddons(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/> {a.name} · {money(a.price)}</span></label>)}</details>}
     <button type="button" className={styles.open} disabled={busy||recoverable||!selectedProduct||additions.length>=20} onClick={()=>{setAdditions(old=>[...old,{id:candidate,quantity:1,observation:"",addonIds:candidateAddons}]);setCandidate("");setCandidateAddons([]);invalidate();}}><Plus size={15}/> Adicionar ao pedido</button>
    </div>

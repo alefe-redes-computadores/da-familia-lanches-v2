@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction } from "@/components/ui/confirmAction";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
 import { useMemo, useRef, useState } from "react";
@@ -42,9 +43,9 @@ export function CatalogOrganizerAdmin() {
   const byId = new Map(published.map(item => [item.id, item]));
   const rows = validOrder ? effective.flatMap(id => { const item = byId.get(id); return item ? [item] : []; }) : published;
 
-  const changeCategory = (next: string) => {
+  const changeCategory = async (next: string) => {
     if (next === active || busyRef.current) return;
-    if (dirty && !window.confirm("Descartar a ordenação ainda não salva e trocar de categoria?")) return;
+    if (dirty && !(await confirmAction({ title: "Trocar de categoria?", text: "A ordenação ainda não salva será descartada.", confirm: "Descartar e trocar" }))) return;
     setCategory(next);
     setDraft(null);
     setMessage("");

@@ -37,7 +37,17 @@ for(const c of d)assert(!/aberto agora|aberta agora/i.test(c.purpose),'sem afirm
 // ligações
 const r=f=>fs.readFileSync(f,'utf8');
 assert(/useOfficialChannels/.test(footer)&&/channelState/.test(footer),'rodapé usa a central');
-const pn=r('src/components/ui/PlatformPickupNotice.tsx');assert(/useOfficialChannels/.test(pn)&&/paused/.test(pn),'aviso de retirada usa a central');
+const pn=r('src/components/ui/PlatformPickupNotice.tsx'),tiles=r('src/components/ui/PlatformChannels.tsx');assert(/useOfficialChannels/.test(pn)&&/groupPlatforms/.test(pn)&&/PlatformChannels/.test(pn)&&/paused/.test(tiles),'aviso de retirada usa a central');
+for(const f of ['src/components/layout/Footer.tsx','src/components/home/NossaFamilia.tsx','src/components/layout/DFLAssistHelpDesk.tsx'])assert(/PlatformChannels/.test(r(f)),'mesmo seletor de lojas em '+f);
+// uma plataforma por marca, lojas individuais preservadas, sem cadastro fundido
+{const {groupPlatforms,platformStoreName}=require('./lib/ts-module-loader.cjs').loadTs('src/lib/officialChannels.ts');
+ const lib=require('./lib/ts-module-loader.cjs').loadTs('src/lib/officialChannels.ts'),all=lib.defaultChannels();
+ const found=groupPlatforms(all);assert.deepEqual(found.map(g=>[g.name,g.stores.length]),[['iFood',1],['99Food',2],['Keeta',1]]);
+ assert.equal(new Set(found.flatMap(g=>g.stores.map(s=>s.channel.url))).size,4,'cada loja com o próprio link');
+ assert.equal(platformStoreName('99Food · Premium'),'Da Família Lanches Premium');
+ const two=lib.normalizeOfficialChannels({channels:{'ifood-premium':{url:'https://www.ifood.com.br/delivery/segunda'},'food99-premium':{temporarilyUnavailable:true},keeta:{enabled:false}}});
+ const after=groupPlatforms(two);assert.equal(after.some(g=>g.name==='Keeta'),false,'desativada não aparece');
+ assert.equal(after.find(g=>g.name==='99Food').stores.filter(s=>!s.paused).length,1,'pausada não conta como acesso válido');}
 assert(/OfficialChannelsAdmin/.test(r('src/app/admin/page.tsx')),'Admin monta a central');
 assert(/settings", "officialChannels"/.test(r('src/hooks/useOfficialChannels.ts'))&&/settings", "officialChannels"/.test(r('src/components/admin/OfficialChannelsAdmin.tsx')),'mesmo documento de configuração');
 assert(/channelSentence/.test(r('src/components/layout/DFLAssistHelpDesk.tsx')),'Bão responde com os canais configurados');
