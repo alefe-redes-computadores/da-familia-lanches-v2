@@ -537,6 +537,8 @@
 /* A arte comercial aparece inteira: nada de preço ou marca cortados. */
 .r104OfferCardPreview .r104OfferImage{background:#17140f}
 .r104OfferCardPreview .r104OfferImage img{object-fit:contain;object-position:center center}
+/* Computador: três ofertas lado a lado, sem pôster esticado na largura toda. */
+@media(min-width:900px){.r104OfferCardPreview{flex:0 0 calc((100% - 20px)/3)}}
 
 .perLitre{display:block;font-size:12px;line-height:1.35;color:var(--dfl-muted-on-light,#5f5a52)}
 .recentInfo small{display:block;font-size:12px;font-weight:var(--fw-strong);color:var(--dfl-gold-on-light,#7a5800)}
