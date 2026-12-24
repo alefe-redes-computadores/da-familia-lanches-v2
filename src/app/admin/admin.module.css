@@ -2000,3 +2000,6 @@
 
 /* Retorno à oportunidade do Bão depois de resolver no cadastro. */
 .baoReturn{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 12px;padding:0 16px;border:0;border-radius:999px;background:#221f17;color:#ffcc24;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+
+/* Celular estreito: o horário já está no aparelho; aqui a data encostava na busca. */
+@media(max-width:359px){.mobileTopbar .mobileBrand{min-width:0;overflow:hidden}.mobileTopbar .mobileBrand small{display:none}}

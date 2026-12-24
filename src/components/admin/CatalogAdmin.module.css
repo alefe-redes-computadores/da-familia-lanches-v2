@@ -1085,9 +1085,9 @@
 .editor.editor .idBox strong{font-size:14px;color:#f4f5f7;overflow-wrap:anywhere}
 
 /* UX03af — Categorias e Adicionais redesenhados (cartões escuros, ações em uma linha, texto legível) */
-.root.root .categoryPanel,.root.root .addonsPanel{padding:16px;border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14);color:#f4f5f7}
+.root.root .categoryPanel,.root.root .addonsPanel{padding:4px 0;border-radius:0;background:transparent;border:0;color:#f4f5f7}
 .root.root .categoryGrid,.root.root .addonGrid{display:grid;grid-template-columns:1fr;gap:10px}
-.root.root .categoryCard{display:grid;gap:12px;padding:14px;border-radius:16px;background:#0b1117;border:1px solid rgba(148,163,184,.14);color:#f4f5f7}
+.root.root .categoryCard{display:grid;gap:12px;padding:14px 0;border-radius:0;background:transparent;border:0;border-top:1px solid rgba(148,163,184,.14);color:#f4f5f7}
 .root.root .categoryCard[data-off="true"]{opacity:.78}
 .root.root .categoryMain{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .root.root .categoryMain strong{display:block;font-size:16px;color:#f4f5f7}
@@ -1107,7 +1107,7 @@
 .root.root .addonEdit b{flex:none;font-size:15px;color:#ffcc24}
 .root.root .addonToggle{min-height:44px;min-width:84px;padding:0 14px;border-radius:16px;background:transparent;border:1px solid rgba(148,163,184,.3);color:#f4f5f7;font-size:14px;font-weight:var(--fw-strong)}
 .root.root .addonCard[data-off="true"] .addonToggle{background:#ffcc24;border-color:#ffcc24;color:#17120a}
-.root.root .categoryPanel .sectionBar>button,.root.root .addonsPanel .sectionBar>button{min-height:44px;padding:0 14px;border-radius:16px;background:#ffcc24;border:0;color:#17120a;font-weight:var(--fw-strong);font-size:14px;white-space:nowrap}
+.root.root .categoryPanel .sectionBar>button,.root.root .addonsPanel .sectionBar>button{min-height:44px;padding:0 14px;border-radius:16px;background:transparent;border:1px solid rgba(148,163,184,.3);color:#f4f5f7;font-weight:var(--fw-strong);font-size:14px;white-space:nowrap}
 .root.root .r91AddonSearch input{min-height:48px;border-radius:16px;background:#0b1117;color:#f4f5f7;border:1px solid rgba(148,163,184,.2)}
 
 /* UX03ah — nenhum texto abaixo de 12px nas ferramentas do cardápio */
