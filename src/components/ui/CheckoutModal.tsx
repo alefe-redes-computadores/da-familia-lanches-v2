@@ -1,4 +1,5 @@
 "use client";
+import { addressKey } from "@/lib/savedAddresses";
 import { noteBaoOrder } from "@/lib/baoSignalClient";
 import { CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
@@ -548,9 +549,6 @@ function CheckoutScoped() {
   // R54: somente apresentacao. Identificadores e tabela comercial nao mudam.
   const displayDistrict = (value: string) => value.trim().toLocaleLowerCase("pt-BR")
     .replace(/(^|[\s-])([a-zà-ÿ])/g, (_whole, separator: string, letter: string) => separator + letter.toLocaleUpperCase("pt-BR"));
-  const addressKey = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("pt-BR").replace(/\b(?:rua|r\.|avenida|av\.)\s+/g, "")
-    .replace(/[^a-z0-9]/g, "");
   const savedAddresses = profile?.addresses || [];
   const selectedSavedAddress = savedAddresses.find((address) => address.id === selectedAddressId);
   const addressLimitReached = savedAddresses.length >= 3;

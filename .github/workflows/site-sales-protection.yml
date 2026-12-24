@@ -348,6 +348,8 @@ jobs:
         run: node scripts/test-site-sacola-alterar.cjs
       - name: Bao Gestor
         run: node scripts/test-site-bao-gestor.cjs
+      - name: Endereços salvos
+        run: node scripts/test-site-enderecos-salvos.cjs
       - name: Nova tentativa de entrega
         run: node scripts/test-site-redelivery.cjs
       - name: Cadastro dinâmico de pagamentos

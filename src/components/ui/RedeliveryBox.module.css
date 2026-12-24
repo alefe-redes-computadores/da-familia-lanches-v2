@@ -10,3 +10,13 @@
 a.secondary{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .primary:disabled,.secondary:disabled{opacity:.6;cursor:default}
 .box .error{color:#a3231a}
+.box .sent{color:#1f1b14}
+.values{display:grid;gap:6px;margin:0;font-size:13px;color:#6a6253}
+.values div{display:flex;justify-content:space-between;gap:12px}
+.values dd{margin:0;color:#1f1b14;white-space:nowrap}
+.values [data-total]{padding-top:6px;border-top:1px solid #eee7d8;font-size:15px;font-weight:var(--fw-strong);color:#1f1b14}
+.box .address{display:grid;color:#1f1b14}
+.address span{font-size:12px;color:#6a6253}
+.box .keep{display:flex;align-items:center;gap:10px;min-height:44px}
+.box .keep input{width:20px;min-height:20px;flex:none;accent-color:#e2a500}
+.link{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;color:#7a5800}
