@@ -37,4 +37,6 @@ assert(ui.includes('conceptSearch(products, value)')&&ui.includes('parseBaoCompo
 assert(ui.includes('resolveBaoPaused(text, listed)'),'aviso de indisponível recebe também os itens pausados (confirmedProducts só tem os disponíveis)');
 assert.equal(bao.parseBaoListQuestion('tem promoção?'),'promo');assert.equal(bao.parseBaoListQuestion('tem lanche?'),'lanche');assert.equal(bao.parseBaoListQuestion('quero um lanche com bacon'),null);
 assert.deepEqual(bao.baoListAnswer('promo',[{id:'a',name:'A',price:2,category:'promocoes'},{id:'b',name:'B',price:1,category:'combos'}]).rows.map(r=>r.id),['a']);
+// Oferta por preço anterior também responde; pausado nunca é oferecido.
+assert.deepEqual(bao.baoListAnswer('promo',[{id:'c',name:'C',price:8,oldPrice:10,category:'lanches'},{id:'d',name:'D',price:1,category:'promocoes',disponivel:false}]).rows.map(r=>r.id),['c']);
 console.log('ok bao perguntas basicas');

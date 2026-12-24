@@ -4,6 +4,7 @@
 import { extractDFLIntent } from "@/lib/dflAssistRecommendations";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import type { DeliveryBenefit } from "@/lib/one/deliveryBenefit";
+import { isPromotionalProduct } from "@/lib/couponPolicy";
 
 export type BaoContext = {
   people: number | null; budget: number | null; comboOnly: boolean; withDrink: boolean;
@@ -427,8 +428,9 @@ export function parseBaoListQuestion(text: string): "promo" | "lanche" | null {
   return match ? /^(promo|oferta)/.test(match[1]) ? "promo" : "lanche" : null;
 }
 /** Lista lida do cardápio confirmado, sem escolher pelo cliente. */
-export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id: string; name: string; price: number; category?: string }[]): BaoIngredientAnswer {
-  const found = products.filter((item) => kind === "promo" ? item.category === "promocoes" : !["promocoes", "combos", "bebidas"].includes(item.category ?? ""))
+export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id: string; name: string; price: number; oldPrice?: number | null; category?: string; disponivel?: boolean }[]): BaoIngredientAnswer {
+  // Mesma definição de promoção do cupom e da vitrine: preço anterior maior também é oferta; item pausado não entra.
+  const found = products.filter((item) => item.disponivel !== false).filter((item) => kind === "promo" ? isPromotionalProduct(item) : !["promocoes", "combos", "bebidas"].includes(item.category ?? ""))
     .sort((a, b) => a.price - b.price).slice(0, 8);
   return { text: !found.length ? (kind === "promo" ? "Não há promoção no cardápio agora." : "Não há lanche disponível agora.") : kind === "promo" ? "Estas são as promoções de agora:" : "Estes são lanches disponíveis agora:",
     rows: found.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })) };
