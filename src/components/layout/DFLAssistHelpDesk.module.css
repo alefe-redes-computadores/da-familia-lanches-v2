@@ -16,8 +16,8 @@
 .reply a.card span{display:grid;gap:1px;min-width:0}.reply a.card b{font-size:15px}.card small{font-size:12px;color:var(--bao-muted)}
 .card[data-kind=platform] svg:first-child{color:#c8303b}.card[data-kind=instagram] svg:first-child,.card[data-kind=social] svg:first-child{color:#a4457c}
 .links{display:flex;flex-wrap:wrap;gap:8px}
-.reply .links :is(a,button){border-radius:14px;color:#264a38}.reply .links svg{color:#264a38}
+.reply .links :is(a,button){border-radius:16px;color:#264a38}.reply .links svg{color:#264a38}
 .box{display:grid;gap:8px;padding:14px;border:1px solid var(--bao-line);border-radius:16px;background:var(--bao-surface)}
 .box span{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:var(--fw-strong)}.box svg{color:#264a38}
-.reply a.primary{justify-self:stretch;min-height:52px;border:0;border-radius:14px;background:#264a38;color:#fff}.reply a.primary svg{color:#fff}
+.reply a.primary{justify-self:stretch;min-height:52px;border:0;border-radius:16px;background:#264a38;color:#fff}.reply a.primary svg{color:#fff}
 .reply button.quiet{justify-self:center;border-color:transparent;color:#264a38}.reply button.quiet svg{color:#264a38}

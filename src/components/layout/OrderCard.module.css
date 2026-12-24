@@ -116,7 +116,7 @@
 .notePreview svg { flex: none; margin-top: 2px; }
 .notePreview span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .card .moreItems { min-height: 32px; color: var(--muted); font-size: 12px; font-weight: var(--fw-strong); }
-.card .generalNote { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; min-height: 44px; padding: 8px 10px; border-radius: 10px; background: rgba(233, 185, 73, .1); color: #f4d28a; font-size: 13px; line-height: 1.35; }
+.card .generalNote { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start; min-height: 44px; padding: 8px 10px; border-radius: 12px; background: rgba(233, 185, 73, .1); color: #f4d28a; font-size: 13px; line-height: 1.35; }
 .generalNote svg { margin-top: 2px; }
 .generalNote span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .generalNote small { grid-column: 2; color: var(--muted); font-size: 12px; }
@@ -178,12 +178,12 @@
 .person, .delivery, .money { display: flex; gap: 12px; }
 .person { flex-direction: column; }
 .personIdentity, .money > div { display: flex; gap: 12px; }
-.detailIcon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(148, 163, 184, .1); color: #c3ccd4; }
+.detailIcon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: rgba(148, 163, 184, .1); color: #c3ccd4; }
 .personIdentity > div, .deliveryCopy, .money > div { min-width: 0; }
 .personIdentity small { display: block; color: var(--muted); font-size: 12px; }
 .phone { color: #c3ccd4; font-size: 13px; }
 .metaActions { display: flex; flex-wrap: wrap; gap: 8px; }
-.card .iconBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: var(--fw-strong); }
+.card .iconBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: var(--fw-strong); }
 .deliveryCopy { flex: 1; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
 .deliveryCopy > b { font-size: 13px; }
 .addressFields { display: grid; }
@@ -191,7 +191,7 @@
 .addressFields dt { color: var(--muted); }
 .deliveryNote { color: #f4c86a; font-size: 13px; }
 .deliveryActions { display: flex; flex-wrap: wrap; gap: 8px; }
-.card .deliveryActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: var(--fw-strong); }
+.card .deliveryActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(148, 163, 184, .07); color: #dbe2e8; font-size: 13px; font-weight: var(--fw-strong); }
 
 .items { display: grid; }
 .item { padding-block: 10px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
@@ -215,7 +215,7 @@
 .pixConfirmationCopy { display: flex; gap: 7px; color: var(--muted); font-size: 12px; }
 .pixConfirmationCopy svg { flex: none; }
 .pixConfirmation small { color: var(--muted); font-size: 12px; }
-.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255,204,36, .4); border-radius: 10px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
+.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255,204,36, .4); border-radius: 12px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
 
 /* revisar produtos após cancelar por indisponibilidade */
 .cancelConfirmPanel { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
@@ -223,7 +223,7 @@
 .cancelConfirmPanel small { color: var(--muted); font-size: 12px; }
 .cancelConfirmPanel label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .cancelConfirmActions { display: flex; gap: 8px; }
-.card .cancelConfirmActions button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: rgba(148, 163, 184, .07); color: var(--ink); font-weight: var(--fw-strong); }
+.card .cancelConfirmActions button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: rgba(148, 163, 184, .07); color: var(--ink); font-weight: var(--fw-strong); }
 
 /* folha de cancelamento */
 .cancelIntelligence { box-sizing: border-box; position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 16px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: rgba(4, 7, 12, .76); }

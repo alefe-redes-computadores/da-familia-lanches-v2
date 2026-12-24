@@ -2,7 +2,7 @@
 .screen{display:grid;gap:22px;min-width:0;padding:4px 2px;color:#f4f5f7}
 .screen button{font:inherit;cursor:pointer}
 .screen button:disabled{opacity:.5;cursor:default}
-.status{padding:4px 16px;border-radius:18px;background:#131b23}
+.status{padding:4px 16px;border-radius:16px;background:#131b23}
 .hours{display:flex;align-items:center;gap:12px;min-height:56px;font-size:13px;color:#aab4be}
 .hours svg{flex:none;color:#ffcc24}
 .hours strong{margin-left:auto;font-size:15px;color:#f4f5f7;white-space:nowrap}
@@ -28,7 +28,7 @@
 .perSlot>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .perSlot label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
 .perSlot input{min-height:44px;text-align:center}
-.feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
+.feedback{padding:12px 14px;border-radius:16px;background:#131b23;font-size:13px}
 .screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .screen .save:disabled{background:#131b23;color:#9aa4b0;opacity:1}
 @media(max-width:340px){.fields{grid-template-columns:1fr}}

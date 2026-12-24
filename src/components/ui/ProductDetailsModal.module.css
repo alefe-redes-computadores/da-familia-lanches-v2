@@ -5,7 +5,7 @@
 
 /* Produto: foto comercial inteira ao lado de nome, preço e composição. */
 .product{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;padding:12px 0}
-.productMedia{width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:#f5f3ef}
+.productMedia{width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#f5f3ef}
 .productMedia>img{display:block;width:100%;height:100%;object-fit:contain}
 .productIdentity{min-width:0;display:grid;gap:2px;justify-items:start}
 .productIdentity h3{margin:0;font-size:20px;line-height:1.2;font-weight:var(--fw-strong);overflow-wrap:anywhere}
@@ -23,7 +23,7 @@
 .campaignBadge>b{padding:3px 8px;background:#c62828;color:#fff;font-variant-numeric:tabular-nums}
 
 /* Composição e ingredientes, abertos sob demanda. */
-.composition,.ingredients{margin:0 0 12px;padding:12px;border:1px solid #ece7de;border-radius:14px;background:#faf9f6}
+.composition,.ingredients{margin:0 0 12px;padding:12px;border:1px solid #ece7de;border-radius:16px;background:#faf9f6}
 .compositionHead span{display:block;font-size:12px;color:var(--dfl-muted-on-light,#5f5a52)}
 .compositionHead strong{display:block;font-size:14px}
 .detailChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -32,7 +32,7 @@
 .bundleItem{border:1px solid #e8e2d6;border-radius:12px;background:#fff;overflow:hidden}
 .bundleItem summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 12px;cursor:pointer}
 .bundleItem summary::-webkit-details-marker{display:none}
-.bundleQty{display:grid;place-items:center;min-width:34px;height:28px;padding:0 7px;border-radius:9px;background:#fff1c6;color:#6d4900;font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
+.bundleQty{display:grid;place-items:center;min-width:34px;height:28px;padding:0 7px;border-radius:8px;background:#fff1c6;color:#6d4900;font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
 .bundleName{flex:1 1 auto;min-width:0;font-weight:var(--fw-strong);line-height:1.35;overflow-wrap:anywhere}
 .bundleNote{max-width:100%;padding:4px 7px;border-radius:999px;background:#f5efe4;color:#69512d;font-size:12px;font-weight:var(--fw-strong);overflow-wrap:anywhere}
 .bundleItem summary>b{font-size:20px;line-height:1;transition:transform .2s}
@@ -49,7 +49,7 @@
 .cx17ScopeMore summary{display:flex;align-items:center;min-height:32px;padding-left:24px;color:#7a5800;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
 .cx17ScopeMore span{display:block;margin:0 0 8px;font-size:13px;line-height:1.45}
 
-.comboUpsell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:12px 0;padding:13px;border:1px solid #e9e2d4;border-radius:14px;background:#fffaf0;color:#222831}
+.comboUpsell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:12px 0;padding:13px;border:1px solid #e9e2d4;border-radius:16px;background:#fffaf0;color:#222831}
 .comboUpsellCopy{min-width:0}
 .comboUpsellCopy>span{display:block;font-size:12px;font-weight:var(--fw-strong);color:#7d590c}
 .comboUpsellCopy>strong{display:block;font-size:15px;line-height:1.25}
@@ -79,7 +79,7 @@
 .cx02Stepper{grid-column:3;grid-row:1;display:inline-flex;align-items:center;gap:2px}
 .cx02Stepper b{min-width:20px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
 /* Área de toque de 44px; o desenho do botão é menor. */
-.cx02Stepper button{width:44px;height:44px;padding:3px;border:0;border-radius:15px;background-color:#fdf0c2;background-clip:content-box;color:#6d4f00;font-size:20px;font-weight:var(--fw-strong);cursor:pointer}
+.cx02Stepper button{width:44px;height:44px;padding:3px;border:0;border-radius:16px;background-color:#fdf0c2;background-clip:content-box;color:#6d4f00;font-size:20px;font-weight:var(--fw-strong);cursor:pointer}
 .cx02Stepper button[data-on="true"]{background-color:#ffcc24;color:#171717}
 .cx02Stepper button[aria-label^="Remover"]{background-color:#f0eee9;color:#171717}
 .cx02Stepper button:disabled{opacity:.45;cursor:default}
@@ -110,7 +110,7 @@
 .pcObs[open]>summary::after{transform:rotate(-135deg)}
 .observation{display:grid;gap:6px;padding:0 14px 14px}
 .observation>span{font-size:13px;color:var(--dfl-muted-on-light,#5f5a52)}
-.observation textarea{width:100%;box-sizing:border-box;min-height:92px;padding:10px;border:1px solid #e2ddd0;border-radius:10px;font:inherit;font-size:16px;line-height:1.5;resize:vertical}
+.observation textarea{width:100%;box-sizing:border-box;min-height:92px;padding:10px;border:1px solid #e2ddd0;border-radius:12px;font:inherit;font-size:16px;line-height:1.5;resize:vertical}
 .observation textarea::placeholder{color:var(--dfl-muted-on-light,#5f5a52);opacity:1}
 .observation small{justify-self:end;font-size:12px;color:var(--dfl-muted-on-light,#5f5a52)}
 .addonHintV86{margin:10px 0;padding:10px 12px;border:1px solid #f0d386;border-radius:12px;background:#fff9e8;color:#5b3d07;font-size:12px;font-weight:var(--fw-strong);line-height:1.4}
@@ -121,7 +121,7 @@
 .r235PriceContext{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .r235PriceContext span{min-width:0;font-size:13px;color:#5f5a52}
 .r235PriceContext strong{font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.quantity{display:inline-grid;grid-template-columns:44px minmax(24px,auto) 44px;align-items:center;border:1px solid #e2ddd0;border-radius:14px;text-align:center;font-weight:var(--fw-strong)}
+.quantity{display:inline-grid;grid-template-columns:44px minmax(24px,auto) 44px;align-items:center;border:1px solid #e2ddd0;border-radius:16px;text-align:center;font-weight:var(--fw-strong)}
 .quantity button{min-width:44px;min-height:50px;border:0;background:transparent;font-size:20px;cursor:pointer}
 .quantity button:disabled{opacity:.35;cursor:default}
 .confirm{min-width:0;min-height:52px;width:100%;white-space:nowrap;font-weight:var(--fw-strong)}
@@ -138,4 +138,4 @@
 .removals button[aria-pressed="true"] i{border-color:#191916;background:#191916}
 .removals .removalsMore{justify-content:flex-start;color:#7a5a12}
 .advice{grid-column:1/-1;flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:6px 6px 6px 12px;border-radius:12px;background:#eef6ee;color:#1d4a27;font-size:13px;line-height:1.4}
-.advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:10px;background:#fff;color:#1d4a27;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
+.advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:12px;background:#fff;color:#1d4a27;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}

@@ -3,7 +3,7 @@
 .hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:6px 0 14px;border-bottom:1px solid #e6e1d6}.hero>span{font-size:14px;font-weight:var(--fw-strong);color:#1f1b14}.hero>strong{grid-row:1/span 2;grid-column:2;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:#1f1b14}.hero>p{margin:0;font-size:12px;line-height:1.45;color:#6a6253}
 .empty,.pending,.info{padding:12px 0;border-bottom:1px solid #e6e1d6;min-width:0;overflow-wrap:anywhere}
 /* Prancha CX47: a campanha ativa é o único cartão de destaque (clube escuro). */
-.campaign{padding:18px 16px;border-radius:18px;background:#1f1e1a;color:#f7f4ec;min-width:0;overflow-wrap:anywhere}
+.campaign{padding:18px 16px;border-radius:16px;background:#1f1e1a;color:#f7f4ec;min-width:0;overflow-wrap:anywhere}
 .empty strong,.pending strong,.info strong{display:block;font-size:15px;line-height:1.35;color:#1f1b14}
 .campaign strong{display:block;font-size:18px;line-height:1.35}
 .empty p,.pending p,.info p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#514b41}

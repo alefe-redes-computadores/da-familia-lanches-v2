@@ -41,7 +41,7 @@
 
 /* VIS-CX13 (caderno 07): densidade menor e comportamento contextual. Alvos continuam >= 44px. */
 @media(max-width:760px){
-  .nav{min-height:0;padding:5px 6px max(5px,env(safe-area-inset-bottom))!important;border-radius:20px;bottom:max(8px,env(safe-area-inset-bottom));transition:transform .22s ease,visibility 0s}
+  .nav{min-height:0;padding:5px 6px max(5px,env(safe-area-inset-bottom))!important;border-radius:22px;bottom:max(8px,env(safe-area-inset-bottom));transition:transform .22s ease,visibility 0s}
   .item,.button,.nav button,.nav a{min-height:44px!important}
   .nav button{gap:2px}
   .nav[data-hidden=true]{transform:translateY(calc(100% + 24px));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}

@@ -1,5 +1,5 @@
 .card{display:grid;gap:12px;margin-bottom:8px;min-width:0}
-.summary{display:grid;gap:6px;padding:18px;border-radius:18px;background:#141c24}
+.summary{display:grid;gap:6px;padding:18px;border-radius:16px;background:#141c24}
 .summary h3{margin:0;font-size:14px;font-weight:600;color:#aab4bf}
 .summary strong{font-size:26px;line-height:1.15;letter-spacing:-.02em;color:#f4f5f7}
 .summary[data-state="open"] strong{color:#ffcc24}

@@ -5,7 +5,7 @@
 .root input:not([type="checkbox"]){box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 16px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px;color-scheme:dark}
 .root input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#ffcc24}
 .state{padding:24px 4px;text-align:center;font-size:13px;color:#9aa4b0}
-.current{display:grid;gap:4px;padding:16px;border-radius:18px;background:#131b23}
+.current{display:grid;gap:4px;padding:16px;border-radius:16px;background:#131b23}
 .current>strong{display:flex;align-items:center;gap:8px;font-size:22px}
 .current>strong::before{content:"";width:10px;height:10px;flex:none;border-radius:50%;background:#ff6670}
 .current[data-open="true"]>strong::before{background:#36d887}
@@ -65,7 +65,7 @@
 .noticeEditor label,.exform label{display:grid;gap:6px;min-width:0;font-size:13px;color:#aab4be}
 .noticeEditor small{font-size:12px;line-height:1.45;color:#9aa4b0}
 .noticeEditor .noticeApproval,.exform .closed{display:flex;align-items:center;gap:10px;min-height:44px}
-.noticePreview{display:grid;gap:5px;min-width:0;padding:14px;border-radius:14px;background:#131b23;overflow-wrap:anywhere}
+.noticePreview{display:grid;gap:5px;min-width:0;padding:14px;border-radius:16px;background:#131b23;overflow-wrap:anywhere}
 .noticeActions{display:flex;flex-wrap:wrap;gap:8px}
 .exceptions{display:grid;padding-bottom:10px}
 .exceptions>div{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid rgba(148,163,184,.14)}

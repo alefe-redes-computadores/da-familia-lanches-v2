@@ -23,7 +23,7 @@
 .label{font-size:13px;color:var(--muted)}
 
 /* Cobertura */
-.coverage,.card{display:grid;gap:10px;padding:18px 16px;border-radius:18px;background:var(--surface)}
+.coverage,.card{display:grid;gap:10px;padding:18px 16px;border-radius:16px;background:var(--surface)}
 .coverage>span:first-child{font-size:13px;color:var(--muted)}
 .coverage>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .manager .coverage strong{font-size:34px;line-height:1;font-weight:700;color:var(--brain);font-variant-numeric:tabular-nums}
@@ -61,21 +61,21 @@
 .manager .card .count{font-size:14px;color:var(--brain)}
 .card hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--line)}
 .manager .card .variants{font-size:14px;color:var(--ink)}
-.insight{display:grid;gap:8px;padding:18px 16px;border-radius:18px;background:#221f17}
+.insight{display:grid;gap:8px;padding:18px 16px;border-radius:16px;background:#221f17}
 .manager .insight h4{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:600;color:var(--brain)}
 .manager .insight p{margin:0;font-size:15px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
 .manager .insight small{font-size:13px;line-height:1.4;color:var(--muted)}
 .field{display:grid;gap:8px}
-.manager .save{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--brain);color:#1f1b14;font-size:15px;font-weight:600}
+.manager .save{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:52px;padding:0 18px;border:0;border-radius:16px;background:var(--brain);color:#1f1b14;font-size:15px;font-weight:600}
 .manager .textButton{min-height:44px;border:0;background:transparent;color:var(--muted);font-size:14px}
 .form{display:grid;gap:8px}
 .form label{display:grid;gap:6px;font-size:13px;color:#cbd5df}
 .manager .form input,.manager .form textarea{width:100%;font-size:16px}
-.search{display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:14px;background:var(--surface);color:#94a3b8}
+.search{display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:16px;background:var(--surface);color:#94a3b8}
 .manager .search input{flex:1;min-width:0;min-height:48px;border:0;background:transparent;box-shadow:none;color:var(--ink);font-size:16px}
 
 /* Evolução do aprendizado */
-.verdict{display:grid;gap:8px;padding:18px 16px;border-radius:18px;background:#16221d}
+.verdict{display:grid;gap:8px;padding:18px 16px;border-radius:16px;background:#16221d}
 .manager .verdict h4{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:600;color:var(--solved)}
 .manager .verdict p{margin:0;font-size:15px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
 .verdict[data-state="review"]{background:#251d17}.manager .verdict[data-state="review"] h4{color:var(--care)}

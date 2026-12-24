@@ -1,5 +1,5 @@
 /* ONE DFL — aviso inline padrão (erro, sucesso, atenção, informação). Mesma geometria em todo o produto. */
-.notice{--n-bg:#eef4ff;--n-bd:#c4d6f7;--n-tx:#1c3f87;--n-ic:#2a5fc4;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px 10px;align-items:start;box-sizing:border-box;width:100%;min-width:0;margin:8px 0;padding:12px 14px;border:1px solid var(--n-bd);border-radius:14px;background:var(--n-bg);color:var(--n-tx);font-size:13px;line-height:1.45;text-align:left}
+.notice{--n-bg:#eef4ff;--n-bd:#c4d6f7;--n-tx:#1c3f87;--n-ic:#2a5fc4;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px 10px;align-items:start;box-sizing:border-box;width:100%;min-width:0;margin:8px 0;padding:12px 14px;border:1px solid var(--n-bd);border-radius:16px;background:var(--n-bg);color:var(--n-tx);font-size:13px;line-height:1.45;text-align:left}
 .notice[data-dfl-notice=error]{--n-bg:#fff1f1;--n-bd:#f3b6b6;--n-tx:#7a1f1f;--n-ic:#c62828}
 .notice[data-dfl-notice=success]{--n-bg:#ecfaf1;--n-bd:#a9e0bd;--n-tx:#155b32;--n-ic:#1f9d57}
 .notice[data-dfl-notice=warning]{--n-bg:#fff7e0;--n-bd:#f0d58a;--n-tx:#6b4a00;--n-ic:#b87800}

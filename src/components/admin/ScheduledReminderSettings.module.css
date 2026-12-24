@@ -1,5 +1,5 @@
 /* Lembretes de agendamento: discretos sem agendamento, destacados com pedido marcado. */
-.panel{margin:7px 0 9px;border:1px solid rgba(161,177,191,.14);border-radius:14px;background:rgba(255,255,255,.012);color:inherit;overflow:hidden}
+.panel{margin:7px 0 9px;border:1px solid rgba(161,177,191,.14);border-radius:16px;background:rgba(255,255,255,.012);color:inherit;overflow:hidden}
 .panel[data-pending="true"]{border-color:rgba(242,195,77,.43);background:rgba(255,204,36,.055)}
 .panel[open]{border-color:rgba(242,195,77,.29);background:#141b22}
 .panel summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;cursor:pointer;list-style:none}

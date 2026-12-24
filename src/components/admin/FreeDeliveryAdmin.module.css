@@ -3,7 +3,7 @@
 .screen button{font:inherit;cursor:pointer}
 .screen button:disabled{opacity:.5;cursor:default}
 .screen input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 18px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px}
-.status{padding:4px 16px;border-radius:18px;background:#131b23}
+.status{padding:4px 16px;border-radius:16px;background:#131b23}
 .status button{border-bottom:0}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .fields label{display:grid;gap:8px;align-content:start;font-size:13px;color:#aab4be}
@@ -14,7 +14,7 @@
 .more summary{display:flex;align-items:center;min-height:44px;font-size:13px;font-weight:var(--fw-strong);color:#aab4be;cursor:pointer}
 .addOther{display:flex;gap:8px}
 .addOther button{min-height:48px;padding:0 18px;border:1px solid rgba(148,163,184,.34);border-radius:999px;background:transparent;color:#e8eaec;font-weight:var(--fw-strong)}
-.feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
+.feedback{padding:12px 14px;border-radius:16px;background:#131b23;font-size:13px}
 .screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .screen .save:disabled{background:#131b23;color:#9aa4b0;opacity:1}
 @media(max-width:340px){.fields{grid-template-columns:1fr}}

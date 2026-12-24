@@ -7,7 +7,7 @@
 .drawer :is(button,a):focus-visible{outline:3px solid #947026;outline-offset:2px}
 .drawer svg{display:block;flex:0 0 auto}
 .drawerHeader{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:46px minmax(0,1fr) 44px;align-items:center;gap:12px;margin:0 -18px;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;background:#faf9f5;border-bottom:1px solid #e6e1d6}
-.brandMark{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#191916;color:#f6c638;font-size:12px;font-weight:var(--fw-title)}
+.brandMark{width:46px;height:46px;display:grid;place-items:center;border-radius:16px;background:#191916;color:#f6c638;font-size:12px;font-weight:var(--fw-title)}
 .brandMark svg{width:70%;height:auto;margin:auto}
 .brandCopy{min-width:0;display:flex;flex-direction:column;gap:2px}
 .brandCopy strong{font-size:16px;font-weight:var(--fw-title);line-height:1.25}

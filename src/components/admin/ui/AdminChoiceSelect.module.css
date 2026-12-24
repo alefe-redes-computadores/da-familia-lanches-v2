@@ -22,5 +22,5 @@
 .option[aria-selected=true] svg{flex:none}
 .option:disabled{opacity:.4;cursor:not-allowed}
 .empty{margin:12px;color:#9eabb7;font-size:13px}
-@media(min-width:650px){.overlay{align-items:center}.sheet{max-height:min(80dvh,740px);border-radius:23px}}
+@media(min-width:650px){.overlay{align-items:center}.sheet{max-height:min(80dvh,740px);border-radius:22px}}
 @media(prefers-reduced-motion:reduce){.overlay{backdrop-filter:none}.trigger,.option{transition:none!important}}

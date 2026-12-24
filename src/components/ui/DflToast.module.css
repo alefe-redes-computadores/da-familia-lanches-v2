@@ -25,7 +25,7 @@
 
 /* Painel (equipe): escuro, igual ao restante do painel */
 .toast[data-toast-surface=admin]{background:#191816;color:#f8f5ed;border:1px solid #514b3d;box-shadow:0 8px 24px #0004;border-radius:16px;padding:10px}
-.toast[data-toast-surface=admin] [data-toast-slot=icon]{background:#33342e;color:#f4e7bd;border-radius:9px}
+.toast[data-toast-surface=admin] [data-toast-slot=icon]{background:#33342e;color:#f4e7bd;border-radius:8px}
 .toast[data-toast-surface=admin][data-tone=add] [data-toast-slot=icon],.toast[data-toast-surface=admin][data-tone=restore] [data-toast-slot=icon],.toast[data-toast-surface=admin][data-tone=success] [data-toast-slot=icon]{background:#21432d;color:#a7f3d0}
 .toast[data-toast-surface=admin][data-tone=warning] [data-toast-slot=icon]{background:#483717;color:#ffda82}
 .toast[data-toast-surface=admin][data-tone=error] [data-toast-slot=icon]{background:#4b282d;color:#ffc1c6}

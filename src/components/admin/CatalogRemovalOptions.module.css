@@ -4,7 +4,7 @@
 .root p,.root small{margin:0;font-size:12px;line-height:1.55;opacity:.78}
 .heading span{font-size:12px;opacity:.8}
 .list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:8px;max-height:250px;overflow:auto;overscroll-behavior:contain}
-.choice{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:11px;min-height:44px;font-size:13px;min-width:0;cursor:pointer}
+.choice{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:12px;min-height:44px;font-size:13px;min-width:0;cursor:pointer}
 .choice[data-selected=true]{border-color:#e5af45;background:color-mix(in srgb,#e5af45 10%,transparent)}
 .choice input{accent-color:#d49d37;width:17px;height:17px;flex-shrink:0}
 .choice span{overflow-wrap:anywhere}

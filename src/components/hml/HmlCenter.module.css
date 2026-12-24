@@ -1,4 +1,4 @@
-.page{max-width:720px;margin:0 auto;padding:20px 16px 64px;font-family:system-ui,sans-serif;color:#1c1b1a;background:#faf7f2;min-height:100vh;border-radius:0 0 20px 20px}
+.page{max-width:720px;margin:0 auto;padding:20px 16px 64px;font-family:system-ui,sans-serif;color:#1c1b1a;background:#faf7f2;min-height:100vh;border-radius:0 0 22px 22px}
 @media (prefers-color-scheme:dark){.page{background:#faf7f2;color:#1c1b1a}}
 .page h1{font-size:24px;margin:0 0 6px;color:#1c1b1a}
 .note{font-size:14px;color:#5c5750;margin:0 0 16px;line-height:1.45}

@@ -13,7 +13,7 @@
 .label{font-size:13px;font-weight:var(--fw-strong);color:#6a6253}
 
 /* Situação atual (pranchas CX52–CX56): cartão escuro enquanto anda; claro quando entregue ou sem atualização. */
-.hero{background:#23221d;color:#f7f4ec;border-radius:20px;padding:18px;display:grid;gap:12px}
+.hero{background:#23221d;color:#f7f4ec;border-radius:22px;padding:18px;display:grid;gap:12px}
 .hero p{margin:0;font-size:14px;line-height:1.55;color:#d8d3c6}
 .orderIdentity{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .hero .label{color:#d8d3c6}
@@ -39,7 +39,7 @@
 .hero[data-mood="done"] .circle{width:72px;height:72px;background:#e4f1e6;color:#56815c}
 .hero[data-mood="stale"] .circle{color:#947026}
 .hero[data-mood="stale"] p.courier{color:#1f1b14}
-.lastKnown{display:grid;gap:6px;background:#f1ecdd;border-radius:14px;padding:14px}
+.lastKnown{display:grid;gap:6px;background:#f1ecdd;border-radius:16px;padding:14px}
 .lastKnown span,.lastKnown small{font-size:12px;color:#6a6253}
 .lastKnown strong{display:flex;align-items:center;gap:8px;font-size:17px;color:#1f1b14}
 
@@ -62,7 +62,7 @@
 .journeyGrid li[data-step-state="current"] small{color:#8a6a00;font-weight:var(--fw-strong)}
 
 /* Paradas antes da sua */
-.progress{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e4dccb;border-radius:18px;padding:14px 16px}
+.progress{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e4dccb;border-radius:16px;padding:14px 16px}
 .progress strong{display:block;font-size:26px;line-height:1.1;color:#1f1b14}
 .progress small{display:block;font-size:12px;line-height:1.4;color:#6a6253}
 .progress>span{flex:none;color:#8a6a00}
@@ -90,7 +90,7 @@
 .actions button{min-height:48px;border-radius:12px;border:0;background:#ffcc24;color:#1f1b14;font:inherit;font-weight:var(--fw-strong);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .actions button:disabled{opacity:.6}
 .actions .secondary{background:none;color:#75540f}
-.empty{background:#fff;border:1px solid #e4dccb;border-radius:18px;padding:22px 18px;display:grid;gap:10px;justify-items:start}
+.empty{background:#fff;border:1px solid #e4dccb;border-radius:16px;padding:22px 18px;display:grid;gap:10px;justify-items:start}
 .empty h2{margin:0;font-size:20px;color:#1f1b14}
 .empty p{margin:0;font-size:14px;line-height:1.55;color:#4a4437}
 .footer{font-size:12px;line-height:1.5;color:#6a6253;text-align:left;padding:4px 0}
