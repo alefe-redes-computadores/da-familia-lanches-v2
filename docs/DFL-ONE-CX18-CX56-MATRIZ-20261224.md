@@ -11,7 +11,7 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 22 | Revisão do carrinho | B |
 | 25, 26 | Meus pedidos (andamento e histórico) | P |
 | 27, 28 | Conta e formulários | B |
-| 29, 30 | Endereços (lista e cadastro) | P |
+| 29, 30 | Endereços (lista e cadastro) | B |
 | 31 | Rodapé | B |
 | 32 | Canais oficiais | B |
 | 33 | Busca sem resultado | B |
