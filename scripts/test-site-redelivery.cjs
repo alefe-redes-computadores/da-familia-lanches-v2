@@ -100,3 +100,17 @@ console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem
   assert.equal(charge(undefined), null);
   assert.equal(r.resumedRedeliveryCharge({ deliveryResumedAttemptId: "outra", redelivery: { attemptId: "att-9", status: "confirmed", feeState: "none" } }), null);
 }
+
+{ // O segredo de automação da homologação nunca sai fora dela nem para endereço que não seja da Vercel.
+  const ts = require("typescript");
+  const source = fs.readFileSync("src/lib/integration/server/relay.ts", "utf8");
+  const start = source.indexOf("export function hmlAccessHeaders"), end = source.indexOf("async function sendEvent(");
+  const mod = { exports: {} };
+  new Function("module", "exports", ts.transpileModule(source.slice(start, end), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(mod, mod.exports);
+  const env = { NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION: "1", DFL_ENTREGAS_HML_BYPASS_SECRET: "x" };
+  const sent = (url, over = {}) => Object.keys(mod.exports.hmlAccessHeaders(url, { ...env, ...over })).length;
+  assert.equal(sent("https://entregas-hml.vercel.app/api"), 1);
+  assert.equal(sent("https://entregas-hml.vercel.app/api", { NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION: "" }), 0);
+  assert.equal(sent("https://exemplo.com.br/api"), 0);
+  assert.equal(sent("https://entregas-hml.vercel.app/api", { DFL_ENTREGAS_HML_BYPASS_SECRET: "" }), 0);
+}

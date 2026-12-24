@@ -70,6 +70,13 @@ async function responseFailure(response: Response) {
   return `Destino DFL Entregas respondeu HTTP ${response.status}${safe ? `: ${safe}` : "."}`;
 }
 
+/** A homologação do Entregas tem proteção de acesso: o segredo de automação só sai na HML e só para um endereço da Vercel. */
+export function hmlAccessHeaders(url: string, env: Record<string, string | undefined> = process.env): Record<string, string> {
+  const secret = env.DFL_ENTREGAS_HML_BYPASS_SECRET?.trim();
+  return env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" && secret && new URL(url).hostname.endsWith(".vercel.app")
+    ? { "x-vercel-protection-bypass": secret } : {};
+}
+
 async function sendEvent(targetUrl: string, signingSecret: string, event: IntegrationEventEnvelope, timeoutMs: number) {
   const body = JSON.stringify(event);
   const timestamp = new Date().toISOString();
@@ -77,9 +84,14 @@ async function sendEvent(targetUrl: string, signingSecret: string, event: Integr
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(canonicalEntregasEventsUrl(targetUrl), {
+    const url = canonicalEntregasEventsUrl(targetUrl);
+    const access = hmlAccessHeaders(url);
+    const response = await fetch(url, {
       method: "POST",
+      // Com o segredo de automação, redirecionamento é recusado.
+      ...(access["x-vercel-protection-bypass"] ? { redirect: "error" as const } : {}),
       headers: {
+        ...access,
         "content-type": "application/json",
         "x-dfl-event-id": event.event_id,
         "x-dfl-timestamp": timestamp,

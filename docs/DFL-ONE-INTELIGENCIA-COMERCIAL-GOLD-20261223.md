@@ -13,7 +13,7 @@ Link válido durante todo o ciclo do pedido (inclui ocorrências e retentativas)
 | P1-3 | Criativo de combo com contato real na HML | implementado, aguarda Muse (artes com contato trocadas no catálogo fictício) |
 | P1-4 | Preço do Bão R$ 11 × R$ 12 informado pelo dono | implementado no catálogo fictício (R$ 12); preço real é o cadastrado no Admin |
 | P2-5 | Busca sem frases naturais (refrigerante, x salda, hambúrguer sem cebola) | implementado, aguarda Muse |
-| P2-6 | Cupom: Bão indica a sacola, campo fica no checkout | parcial: a busca e o Bão dizem onde digitar; campo de cupom continua no fim do pedido |
+| P2-6 | Cupom: Bão indica a sacola, campo fica no checkout | implementado: a busca, o Bão e a sacola dizem onde digitar; o campo fica na confirmação do pedido |
 | P2-7 | Contagens/rótulos confusos | implementado, aguarda Muse |
 | P2-8 | Sobreposições no checkout | conferido no laboratório a 320/360 px; sem sobreposição; selo HML já na borda |
-| P3 | Bão Gestor pouco localizável; conversa some ao recarregar; editar item da sacola; retiradas incompletas | conversa guardada e Alterar item feitos; Bão Gestor e retiradas: parcial |
+| P3 | Bão Gestor pouco localizável; conversa some ao recarregar; editar item da sacola; retiradas incompletas | atendidos (ver adendos de 23/12 e o Bão Gestor novo) |
