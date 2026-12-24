@@ -9,7 +9,7 @@ import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { STORE_PROFILE_DOC, normalizeStoreProfile, storeProfileGaps } from "@/lib/storeProfile";
 import { activeFacts } from "@/lib/paymentFacts";
 import { summarizeCatalogCompleteness } from "@/lib/catalogCompleteness";
-import { baoGaps, combosWithPausedItem } from "@/lib/baoGestor";
+import { baoGaps, combosWithPausedItem, comboOfferProblems } from "@/lib/baoGestor";
 import { EMPTY_BAO_KNOWLEDGE, type BaoKnowledge, baoCoverage, baoCoverageChecks, baoLearningItems } from "@/lib/baoKnowledge";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 
@@ -62,7 +62,7 @@ export function useBaoInsights() {
   const catalog = catalogReady ? summarizeCatalogCompleteness(products) : null;
   const hoursPublished = shop.confirmed === true ? shop.publicFactsConfirmed === true : null;
   const gaps = baoGaps({
-    profile, hoursPublished, catalog, pausedInCombos: catalogReady ? combosWithPausedItem(products) : null,
+    profile, hoursPublished, catalog, pausedInCombos: catalogReady ? combosWithPausedItem(products) : null, offers: catalogReady ? comboOfferProblems(products) : null,
     payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length, cardOff: payments.disabledMethods.includes("cartao"), acceptedCards: [...activeFacts(payments, "brand"), ...activeFacts(payments, "voucher")].filter((fact) => fact.status === "accepted").length } : null,
   });
   const items = baoLearningItems({ gaps, signals, products: catalogReady ? products : null, payments, hoursPublished, knowledge: knowledge ?? EMPTY_BAO_KNOWLEDGE, ignored: signals?.ignored ?? [] });

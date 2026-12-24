@@ -2,12 +2,33 @@
  * já leu; sem consulta nova, sem gravação. Só conta o que está nos pedidos carregados e nunca apresenta isso como total. */
 import type { BaoFinding } from "@/lib/baoDomains";
 import type { BaoSignalSummary, BaoTopic } from "@/lib/baoSignals";
+import type { Product } from "@/data/products";
+import { checkOffer } from "@/lib/offerCheck";
 
-export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "combos" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" };
+export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "combos" | "vinculo" | "anterior" | "iguais" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" };
 export type BaoDemandOrder = Record<string, unknown>;
 export type BaoAsk = { text: string; orders: number };
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const first = (list: readonly string[]) => `${list[0]}${list.length > 1 ? ` e mais ${list.length - 1}` : ""}`;
+export type BaoOffers = { unlinked: string[]; inflated: string[]; mismatched: string[] };
+
+/** Contradições dos combos à venda, comprovadas pelo próprio cadastro. Não altera preço nem pausa nada. */
+export function comboOfferProblems(products: readonly Product[]): BaoOffers {
+  const found: BaoOffers = { unlinked: [], inflated: [], mismatched: [] };
+  const paired = new Set<string>();
+  for (const combo of products) {
+    if (combo.disponivel === false || !combo.bundleItems?.length) continue;
+    const check = checkOffer({ id: combo.id, name: combo.name, detailsItems: combo.detailsItems, price: combo.price, oldPrice: combo.oldPrice ?? null, disponivel: true, bundleItems: combo.bundleItems }, products);
+    if (check.unlinkedItems.length) found.unlinked.push(combo.name);
+    if (check.previousAboveSum) found.inflated.push(combo.name);
+    for (const other of check.equivalents) {
+      const pair = [combo.id, other.id].sort().join("|");
+      if (other.difference && !paired.has(pair)) { paired.add(pair); found.mismatched.push(`${combo.name} e ${other.name}`); }
+    }
+  }
+  return found;
+}
 
 export function baoGaps(input: {
   /** null: o funcionamento ainda não foi lido; não vira lacuna nem "tudo certo". */
@@ -19,6 +40,8 @@ export function baoGaps(input: {
   profile?: readonly string[] | null;
   /** Combos à venda que levam item pausado; null: cardápio ainda não lido. */
   pausedInCombos?: readonly string[] | null;
+  /** Conferência dos combos à venda (mesma regra usada ao salvar a oferta); null: cardápio ainda não lido. */
+  offers?: BaoOffers | null;
 }): BaoGap[] {
   const gaps: BaoGap[] = [], catalog = input.catalog;
   if (input.hoursPublished === false) gaps.push({ key: "horarios", label: "Horários não publicados", detail: "Sem isso, não dá para dizer quando abre ou fecha.", tab: "operacao" });
@@ -30,6 +53,10 @@ export function baoGaps(input: {
   if (input.payments?.cardOff && input.payments.acceptedCards) gaps.push({ key: "contradicao", label: "Cartão desligado, mas há bandeira ou vale aceito", detail: "O Bão diz que aceita e o fechamento não oferece cartão. Ajuste um dos dois.", tab: "operacao" });
   const combos = input.pausedInCombos ?? [];
   if (combos.length) gaps.push({ key: "combos", label: combos.length === 1 ? "Combo à venda com item pausado" : `${combos.length} combos à venda com item pausado`, detail: `${combos[0]}${combos.length > 1 ? ` e mais ${combos.length - 1}` : ""}: o cliente consegue pedir o que a cozinha pausou.`, tab: "catalogo" });
+  const { unlinked = [], inflated = [], mismatched = [] } = input.offers ?? {};
+  if (unlinked.length) gaps.push({ key: "vinculo", label: unlinked.length === 1 ? "Combo anuncia item que não está vinculado" : `${unlinked.length} combos anunciam item não vinculado`, detail: `${first(unlinked)}: sem o vínculo, a soma e a disponibilidade do combo saem erradas.`, tab: "catalogo" });
+  if (inflated.length) gaps.push({ key: "anterior", label: inflated.length === 1 ? "Preço anterior acima dos itens avulsos" : `${inflated.length} combos com preço anterior acima dos avulsos`, detail: `${first(inflated)}: o “de” é maior que comprar tudo separado. Confira se é isso mesmo.`, tab: "catalogo" });
+  if (mismatched.length) gaps.push({ key: "iguais", label: "Combos iguais com preços diferentes", detail: `${mismatched[0]}: o cliente vê os mesmos itens por dois valores.`, tab: "catalogo" });
   if (input.payments?.brands === 0) gaps.push({ key: "bandeiras", label: "Bandeiras de cartão não informadas", detail: "Quem pergunta pela bandeira não recebe resposta.", tab: "operacao" });
   if (input.payments?.vouchers === 0) gaps.push({ key: "vales", label: "Vale-refeição não informado", detail: "Cadastre se aceita ou não; sem isso, o cliente precisa perguntar à equipe.", tab: "operacao" });
   return gaps;

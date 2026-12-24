@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { loadTs } = require("./lib/ts-module-loader.cjs");
-const { baoGaps, baoDemand, baoManagerFinding, combosWithPausedItem } = loadTs("src/lib/baoGestor.ts");
+const { baoGaps, baoDemand, baoManagerFinding, combosWithPausedItem, comboOfferProblems } = loadTs("src/lib/baoGestor.ts");
 
 const full = { eligible: 4, missingIngredients: 0, toConfirm: 0, missingRemovals: 0 };
 assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full }), []);
@@ -12,6 +12,16 @@ assert.equal(baoGaps({ hoursPublished: true, catalog: full, pausedInCombos: ["Co
 assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full, pausedInCombos: null }), []);
 // Sem leitura não há lacuna inventada; lido e incompleto, aponta.
 assert.deepEqual(baoGaps({ hoursPublished: null, catalog: null }), []);
+{
+  const item = (id, price, extra = {}) => ({ id, name: id, price, category: "lanches", disponivel: true, ...extra });
+  const bundle = [{ productId: "X-Bacon", quantity: 2 }];
+  const found = comboOfferProblems([item("X-Bacon", 20), item("Combo Um", 35, { category: "combos", bundleItems: bundle, oldPrice: 50 }), item("Combo Dois", 38, { category: "combos", bundleItems: bundle })]);
+  assert.deepEqual(found.inflated, ["Combo Um"]);
+  assert.deepEqual(found.mismatched, ["Combo Um e Combo Dois"], "par contado uma vez");
+  assert.deepEqual(found.unlinked, []);
+  assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full, offers: found }).map((g) => g.key), ["anterior", "iguais"]);
+  assert.deepEqual(comboOfferProblems([item("X-Bacon", 20), item("Combo Um", 35, { category: "combos", bundleItems: bundle, oldPrice: 40 })]), { unlinked: [], inflated: [], mismatched: [] });
+}
 assert.deepEqual(baoGaps({ hoursPublished: false, catalog: { ...full, missingIngredients: 2 } }).map((g) => g.key), ["horarios", "ingredientes"]);
 
 const orders = [
