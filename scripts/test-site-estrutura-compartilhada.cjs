@@ -34,3 +34,12 @@ for(const f of ["src/components/ui/form/DflForm.module.css","src/components/ui/O
   for(const m of rd(f).matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g))assert(Number(m[1])>=12,`${f}: fonte mínima 12px (${m[1]})`);
 assert(!/!important/.test(rd("src/components/admin/CatalogAdmin.module.css")),"CatalogAdmin sem !important");
 console.log("Estrutura compartilhada (formulário, checkout, Meus pedidos): contratos verificados. Mortas:",deadCheckout.length,deadOrders.length);
+
+// Endereços salvos nunca são substituídos sem a lista lida no servidor (perfil ainda carregando ou leitura que falhou).
+{ const read = (file) => require("node:fs").readFileSync(file, "utf8");
+  const assertStrict = require("node:assert/strict");
+  assertStrict(read("src/hooks/useUserProfile.ts").includes("confirmed:!snapshot.metadata.fromCache"));
+  assertStrict(read("src/components/ui/CheckoutModal.tsx").includes("!isPickup && profileConfirmed"));
+  const account = read("src/components/ui/AccountModal.tsx");
+  assertStrict(account.includes("if (!profileConfirmed) return setError(") && account.includes("profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES"));
+}

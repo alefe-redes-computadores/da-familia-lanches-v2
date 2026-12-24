@@ -107,7 +107,7 @@ function CheckoutScoped() {
   const { items, getCartTotal, clearCart } = useCartStore();
   const currentUser = useAuthStore((s) => s.currentUser);
   const scopeMatches=()=>!useAuthStore.getState().loading&&(useAuthStore.getState().currentUser?.uid??null)===(currentUser?.uid??null);
-  const { profile, loading: profileLoading } = useUserProfile(currentUser);
+  const { profile, loading: profileLoading, confirmed: profileConfirmed } = useUserProfile(currentUser);
   const hydratedProfileRef = useRef<string>("");
   const customerEditingRef = useRef(false);
   const submittingRef = useRef(false);
@@ -1126,7 +1126,8 @@ function CheckoutScoped() {
       const persistProfileAfterSuccess = async () => {
       try {
         await saveUserProfile(currentUser, { name: customerName, phone: userPhone, cep, street: rua, number: numero, district: bairro, complement: complemento, reference: referencia });
-        if (!isPickup) {
+        // Sem a lista lida no servidor, gravar substituiria os endereços salvos por um só.
+        if (!isPickup && profileConfirmed) {
           const list=profile?.addresses||[]; const i=list.findIndex(a=>a.id===selectedAddressId); const old=i>=0?list[i]:null;
           const next:SavedAddress={id:selectedAddressId||`address-${Date.now()}`,label:old?.label||(list.length?"Outro":"Casa"),cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),isDefault:old?.isDefault??list.length===0};
           const existing = list.find(a => a.id !== selectedAddressId
