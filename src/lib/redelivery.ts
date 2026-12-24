@@ -7,7 +7,10 @@ export type Redelivery = {
   feeCents: number | null; feeState: "none" | "proposed" | "accepted";
   requestedAt: string; decidedAt?: string | null; acceptedAt?: string | null;
   note?: string; reference?: string; location?: { lat: number; lng: number };
+  /** Campos que o cliente apagou nesta tentativa e não voltou a preencher. */
+  cleared?: RedeliveryField[];
 };
+export type RedeliveryField = "note" | "reference" | "location";
 export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "declined" | "refused";
 /** `sent`: o que o cliente já informou e ainda pode ajustar (só enquanto pode completar o recado). */
 export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null; sent?: { note: string; reference: string; located: boolean } };
@@ -47,16 +50,21 @@ export function requestRedelivery(order: Order, input: RedeliveryInput, now: str
   const located = typeof place?.lat === "number" && typeof place?.lng === "number" && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
   if ((view.state === "waiting" || view.state === "declined") && previous && note === (previous.note ?? "") && reference === (previous.reference ?? "")
     && (located ? previous.location?.lat === place!.lat && previous.location?.lng === place!.lng : !previous.location)) return null;
+  // A remoção acompanha os envios seguintes: um envio perdido no caminho não ressuscita o que foi apagado.
+  const has = { note: Boolean(note), reference: Boolean(reference), location: located };
+  const cleared = (["note", "reference", "location"] as const).filter((field) => !has[field] && Boolean(previous?.[field] || previous?.cleared?.includes(field)));
   return {
     attemptId: attempt(order), version: (previous?.version ?? 0) + 1, status: "requested", feeCents: null, feeState: "none", requestedAt: now,
     ...(note ? { note } : {}), ...(reference ? { reference } : {}), ...(located ? { location: { lat: place!.lat as number, lng: place!.lng as number } } : {}),
+    ...(cleared.length ? { cleared } : {}),
   };
 }
 
-/** Contrato com o Entregas: campo ausente lá significa "mantenha"; por isso o Site sempre manda o estado completo,
- * com texto vazio e localização nula para o que o cliente removeu. */
+/** Contrato com o Entregas: o Site manda o estado completo. Apagar é explícito, em `clear` (Entregas atual); o texto
+ * vazio e a localização nula continuam indo para a versão anterior do Entregas, que apagava por eles. */
 export const redeliveryRequestPayload = (next: Redelivery) =>
-  ({ attemptId: next.attemptId, version: next.version, note: next.note ?? "", reference: next.reference ?? "", location: next.location ?? null });
+  ({ attemptId: next.attemptId, version: next.version, note: next.note ?? "", reference: next.reference ?? "", location: next.location ?? null,
+    ...(next.cleared?.length ? { clear: next.cleared } : {}) });
 
 /** Aceite do valor exato que o cliente viu; qualquer divergência recusa. */
 export function acceptRedeliveryFee(order: Order, input: { version?: unknown; feeCents?: unknown }, now: string): Redelivery | null {

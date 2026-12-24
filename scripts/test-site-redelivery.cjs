@@ -29,6 +29,14 @@ assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12
   assert.deepEqual([sent.note, sent.reference, sent.location], ["", "ao lado da padaria", null], "remoção chega explícita ao Entregas");
   assert.equal(r.requestRedelivery({ ...failed, redelivery: { ...second, status: "declined" } }, body({}), "2026-12-23T13:08:00Z"), null, "repetir o que a loja já recusou não reabre");
   assert.equal("location" in r.requestRedelivery({ ...failed, redelivery: second }, body({ location: null }), "2026-12-23T13:06:00Z"), false, "remoção explícita da localização");
+  // Contrato bilateral: remoção em `clear`; omissão e complemento não apagam; a remoção persiste até ser preenchido de novo.
+  assert.deepEqual(sent.clear, ["note", "location"]);
+  assert.equal("clear" in body(r.redeliveryRequestPayload(first)), false);
+  assert.equal("clear" in body(r.redeliveryRequestPayload(second)), false);
+  const more = r.requestRedelivery({ ...failed, redelivery: cleared }, body({ reference: "portaria" }), "2026-12-23T13:09:00Z");
+  assert.deepEqual(more.cleared, ["note", "location"], "envio perdido não ressuscita o apagado");
+  const back = r.requestRedelivery({ ...failed, redelivery: more }, body({ note: "voltei a escrever" }), "2026-12-23T13:10:00Z");
+  assert.deepEqual(back.cleared, ["location"]);
 }
 assert.equal(r.requestRedelivery(order, {}, "2026-12-23T12:01:00Z"), null, "repetição idêntica não cria versão");
 assert.equal(r.requestRedelivery(order, { note: asked.note }, "2026-12-23T12:01:00Z"), null);
