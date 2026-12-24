@@ -7,10 +7,19 @@ import { AdminAuthGate } from '@/components/admin/AdminAuthGate';
 import { DflToast, type DflToastTone } from '@/components/ui/DflToast';
 import { BUILD_SHA } from '@/lib/buildInfo';
 import { HmlTestAdmins } from './HmlTestAdmins';
+import { CheckCircle2, Circle } from 'lucide-react';
 import styles from './HmlCenter.module.css';
 
 type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
 
+// O motivo técnico continua visível nos detalhes; a pessoa lê o que aconteceu.
+const BLOCKED: Record<string, string> = {
+  FLAG_OFF: 'a preparação de dados está desligada neste ambiente',
+  BUILD_NOT_HML: 'esta versão não foi publicada como homologação',
+  CLIENT_PROJECT_NOT_HML: 'o navegador não está ligado à base de testes',
+  ADMIN_PROJECT_NOT_HML: 'o servidor não está ligado à base de testes',
+  PRODUCTIVE_INTEGRATION_CONFIGURED: 'há uma integração de produção configurada',
+};
 const maskEmailLocal = (v: string) => { const [u = '', d = ''] = v.split('@'); return u ? `${u.slice(0, 2)}***@${d}` : ''; };
 
 export function HmlCenter() {
@@ -74,21 +83,29 @@ export function HmlCenter() {
       <section className={styles.card}>
         <h2>Estado</h2>
         {!status ? <p>Consultando…</p> : (
-          <ul>
-            <li>Preparação: <b>{ready ? 'pronta' : `bloqueada (${status.reason})`}</b></li>
-            <li>Ambiente: <b>{ready ? 'Homologação isolada (HML)' : 'não liberado'}</b> · versão <b>{status.version?.sha}</b></li>
-            <li>Firebase do servidor: <b>{status.version?.adminProject}</b> · do navegador: <b>{status.version?.clientProject}</b></li>
-            {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca.' : ''}</li>}
-            {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
-            {status.catalog && <li>Cardápio publicado: {status.catalog.CatalogoProdutos} produtos · {status.catalog.CatalogoAdicionais} adicionais · {status.catalog.CatalogoCategorias} categorias</li>}
-            {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')} <small>(o total de pedidos inclui os que não são da conta de teste; na conta aparecem só os dela)</small></li>}
-            {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
-          </ul>
+          <>
+            <p className={styles.state} data-ready={ready}>{ready ? <CheckCircle2 size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}<b>{ready ? 'Preparação pronta' : `Preparação bloqueada: ${BLOCKED[status.reason || ''] ?? 'confira os detalhes técnicos'}`}</b></p>
+            <ul>
+              <li>Ambiente: <b>{ready ? 'Homologação isolada (HML)' : 'não liberado'}</b> · versão <b>{status.version?.sha}</b></li>
+              {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca' : ''}</li>}
+              {status.catalog && <li>Cardápio publicado: {status.catalog.CatalogoProdutos} produtos · {status.catalog.CatalogoAdicionais} adicionais · {status.catalog.CatalogoCategorias} categorias</li>}
+              {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')} <small>(o total de pedidos inclui os que não são da conta de teste; na conta aparecem só os dela)</small></li>}
+              {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
+            </ul>
+            <details className={styles.details}>
+              <summary>Detalhes técnicos</summary>
+              <ul>
+                <li>Base do servidor: {status.version?.adminProject} · do navegador: {status.version?.clientProject}</li>
+                {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
+                {!ready && <li>Motivo informado: {status.reason}</li>}
+              </ul>
+            </details>
+          </>
         )}
       </section>
       {ready && <section className={styles.card}>
         <h2>Cenários</h2>
-        <ul>{(status?.scenarios || []).map(s => <li key={s.id}>{s.ready ? '✅' : '⬜'} {s.label}</li>)}</ul>
+        <ul className={styles.scenarios}>{(status?.scenarios || []).map(s => <li key={s.id} data-ready={s.ready}>{s.ready ? <CheckCircle2 size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}<span>{s.label}</span><small>{s.ready ? 'pronto' : 'a preparar'}</small></li>)}</ul>
       </section>}
       {readOnly && <p className={styles.note}>Conta de teste: leitura dos cenários e evidências. Preparar, restaurar, apagar e liberar acessos ficam com o proprietário.</p>}
       {ready && !readOnly && <section className={styles.card}>
@@ -102,7 +119,7 @@ export function HmlCenter() {
       {ready && !readOnly && <section className={styles.card}>
         <h2>Dados de teste</h2>
         <div className={styles.actions}>
-          <button disabled={busy} onClick={() => run({ action: 'seed', ...(reg ? { customerUid: uid.trim() } : {}) }, 'Dados de teste preparados.')}>Preparar dados</button>
+          <button className={styles.primary} disabled={busy} onClick={() => run({ action: 'seed', ...(reg ? { customerUid: uid.trim() } : {}) }, 'Dados de teste preparados.')}>Preparar dados</button>
           <button disabled={busy} onClick={() => run({ action: 'seed-catalog' }, 'Cardápio fictício publicado.')}>Carregar cardápio fictício</button>
           <button disabled={busy} onClick={() => run({ action: 'reset', reseed: true, ...(reg ? { customerUid: uid.trim(), includeJourneyOrders: true } : {}) }, 'Cenários restaurados.', 'Restaurar cenários? Apaga só dados sintéticos e os pedidos da conta cadastrada.')}>Restaurar cenários</button>
           <button disabled={busy} className={styles.danger} onClick={() => run({ action: 'reset', ...(reg ? { customerUid: uid.trim(), includeJourneyOrders: true } : {}) }, 'Reset concluído.', 'Apagar os dados sintéticos de homologação? A conta cadastrada mantém o login.')}>Reset seguro</button>
