@@ -39,3 +39,4 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 ## Lote 2 (24/12/2026)
 - Pedido registrado: resumo em linhas (entrega/retirada, pagamento, troco), Pix em bloco próprio marcado "Pendente" (CX50/51). Meus pedidos: nomes das etapas já não se sobrepõem a 360 px.
 - Conta, fidelidade, escolha de loja e botão do Bão: claros, em linhas, uma ação amarela (CX27, CX32, CX34, CX47).
+- Acompanhamento (CX52, CX53, CX55, CX56): cartão de situação escuro com barra de etapas; retirada "Prontinho para buscar!" com "Como chegar"; sem atualização recente mostra só o último estado confirmado; entregue em destaque claro. CX54: o contrato público não informa o horário escolhido, então a tela não o inventa.
