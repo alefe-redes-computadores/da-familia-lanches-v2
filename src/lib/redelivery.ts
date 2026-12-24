@@ -5,7 +5,9 @@ export const REDELIVERY_CONTRACT = "redelivery_request_v1";
 export type Redelivery = {
   attemptId: string; version: number; status: "requested" | "confirmed" | "declined" | "refused";
   feeCents: number | null; feeState: "none" | "proposed" | "accepted" | "paid";
-  requestedAt: string; decidedAt?: string | null; acceptedAt?: string | null; paidAt?: string | null;
+  requestedAt: string; decidedAt?: string | null;
+  /** A loja confirmou que o ponto enviado nesta versão é o destino em uso. Ausente = não confirmado. */
+  locationConfirmedAt?: string | null; acceptedAt?: string | null; paidAt?: string | null;
   note?: string; reference?: string; location?: { lat: number; lng: number };
   /** Campos que o cliente apagou nesta tentativa e não voltou a preencher. */
   cleared?: RedeliveryField[];
@@ -13,7 +15,7 @@ export type Redelivery = {
 export type RedeliveryField = "note" | "reference" | "location";
 export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "fee_paid" | "declined" | "refused";
 /** `sent`: o que o cliente já informou e ainda pode ajustar (só enquanto pode completar o recado). */
-export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null; sent?: { note: string; reference: string; located: boolean } };
+export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null; sent?: { note: string; reference: string; located: boolean }; locationConfirmed?: true };
 
 type Order = Record<string, unknown>;
 const text = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -33,7 +35,8 @@ export function redeliveryView(order: Order): RedeliveryView | null {
   const state: RedeliveryState = current.status === "requested" ? "waiting" : current.status === "declined" ? "declined" : current.status === "refused" ? "refused"
     : current.feeState === "proposed" ? "fee_pending" : current.feeState === "accepted" ? "fee_accepted" : current.feeState === "paid" ? "fee_paid" : "confirmed";
   const editable = (state === "waiting" || state === "declined") && (current.note || current.reference || current.location);
-  return { state, version: current.version, feeCents: current.feeCents, ...(editable ? { sent: { note: current.note ?? "", reference: current.reference ?? "", located: Boolean(current.location) } } : {}) };
+  const located = current.status === "confirmed" && Boolean(current.locationConfirmedAt);
+  return { state, version: current.version, feeCents: current.feeCents, ...(located ? { locationConfirmed: true as const } : {}), ...(editable ? { sent: { note: current.note ?? "", reference: current.reference ?? "", located: Boolean(current.location) } } : {}) };
 }
 
 export type RedeliveryInput = { note?: unknown; reference?: unknown; location?: unknown };
@@ -88,12 +91,17 @@ export function applyRedeliveryDecision(order: Order, payload: Record<string, un
   if (decision !== "confirmed" && decision !== "adjusted" && decision !== "declined") throw Error("REDELIVERY_DECISION_INVALID");
   const fee = decision === "adjusted" ? payload.feeCents : null;
   if (decision === "adjusted" && (!Number.isInteger(fee) || (fee as number) < 1)) throw Error("REDELIVERY_DECISION_INVALID");
+  // Só vale para quem mandou um ponto nesta versão; texto que não é data é ignorado.
+  const sentAt = payload.locationConfirmedAt;
+  const locationConfirmedAt = decision !== "declined" && current.location && typeof sentAt === "string" && Number.isFinite(Date.parse(sentAt)) ? sentAt : null;
+  const onlyLocation = Boolean(locationConfirmedAt && !current.locationConfirmedAt && current.status === "confirmed" && (fee ?? null) === current.feeCents && current.decidedAt && Date.parse(at) >= Date.parse(current.decidedAt));
+  if (onlyLocation) return { ...current, locationConfirmedAt };
   if (current.decidedAt && Date.parse(at) <= Date.parse(current.decidedAt)) return null;
   // Valor já aceito pelo cliente não é reaberto pelo reenvio da mesma proposta.
   if (current.feeState === "accepted" && fee === current.feeCents) return null;
   // Taxa já recebida não volta a ser cobrada; só a recusa da loja ainda muda a situação.
   if (current.feeState === "paid" && decision !== "declined") return null;
-  return { ...current, status: decision === "declined" ? "declined" : "confirmed", feeCents: (fee as number | null) ?? null, feeState: fee ? "proposed" : "none", decidedAt: at, acceptedAt: null };
+  return { ...current, status: decision === "declined" ? "declined" : "confirmed", feeCents: (fee as number | null) ?? null, feeState: fee ? "proposed" : "none", decidedAt: at, acceptedAt: null, locationConfirmedAt };
 }
 
 /** O Entregas confirma que recebeu a taxa aceita. Vale depois que o pedido volta para a rua ou é entregue;

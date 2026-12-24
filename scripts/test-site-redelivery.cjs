@@ -76,6 +76,20 @@ const refused = r.refuseRedelivery(pending, { attemptId: "att-1", version: 1 });
 assert.equal(r.redeliveryView({ ...failed, redelivery: refused }).state, "refused");
 assert.match(r.redeliveryCopy({ state: "refused", version: 1, feeCents: null }).text, /Fale com a loja.*Nada foi cobrado/);
 
+// Localização confirmada: só quando o Entregas manda, para quem enviou o ponto, e some num pedido novo.
+{
+  const withPoint = { ...failed, redelivery: { ...asked, location: { lat: -18.5, lng: -46.5 } } };
+  const decide = (extra, at = "2026-12-24T22:00:00.000Z", order = withPoint) => r.applyRedeliveryDecision(order, { attemptId: "att-1", version: 1, decision: "confirmed", ...extra }, at);
+  assert.equal(r.redeliveryView({ ...failed, redelivery: decide({}) }).locationConfirmed, undefined);
+  const confirmed = decide({ locationConfirmedAt: "2026-12-24T22:00:00.000Z" });
+  assert.equal(r.redeliveryView({ ...failed, redelivery: confirmed }).locationConfirmed, true);
+  assert.equal(decide({ locationConfirmedAt: "ontem" }).locationConfirmedAt, null);
+  assert.equal(decide({ locationConfirmedAt: "2026-12-24T22:00:00.000Z" }, undefined, pending).locationConfirmedAt, null, "sem ponto enviado não há o que confirmar");
+  const later = decide({ locationConfirmedAt: "2026-12-24T22:05:00.000Z" }, "2026-12-24T22:05:00.000Z", { ...failed, redelivery: decide({}) });
+  assert.equal(later.locationConfirmedAt, "2026-12-24T22:05:00.000Z");
+  assert.equal(r.requestRedelivery({ ...failed, redelivery: { ...confirmed, status: "declined" } }, { note: "novo" }, "2026-12-24T23:00:00.000Z").locationConfirmedAt, undefined);
+}
+
 const read = (p) => fs.readFileSync(p, "utf8");
 assert.match(read("src/lib/integration/server/relay.ts"), /isRedeliveryRefusal\(message\)[\s\S]{0,200}recordRedeliveryRefusal/);
 assert.match(read("src/app/api/integration/events/route.ts"), /delivery\.redelivery_decided[\s\S]{0,120}consumeRedeliveryDecision/);

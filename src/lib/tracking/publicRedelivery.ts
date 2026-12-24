@@ -19,5 +19,5 @@ export function orderPhoneLast4(order: Record<string, unknown>): string | null {
 /** Quem só tem o link não vê o que já foi informado (recado, referência). */
 export function publicRedeliveryView(view: RedeliveryView | null): Omit<RedeliveryView, "sent"> | null {
   if (!view) return null;
-  return { state: view.state, version: view.version, feeCents: view.feeCents };
+  return { state: view.state, version: view.version, feeCents: view.feeCents, ...(view.locationConfirmed ? { locationConfirmed: true as const } : {}) };
 }

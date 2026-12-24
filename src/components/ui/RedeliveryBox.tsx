@@ -64,6 +64,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
   return <section className={styles.box} aria-live="polite">
     <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Truck size={22} strokeWidth={1.8}/></span><span><strong>{copy.title}</strong><p>{copy.text}</p></span></div>
     {address && !open && (current.state === "offer" || current.state === "fee_pending") && <div className={styles.addressRow}><MapPin size={18} strokeWidth={1.8} aria-hidden="true"/><span><small>Endereço de entrega</small>{address}</span></div>}
+    {current.locationConfirmed && <p className={styles.sent}>A loja confirmou a localização que você enviou.</p>}
     {current.state === "waiting" && current.sent && <p className={styles.sent}>Informações enviadas: {[current.sent.note, current.sent.reference, current.sent.located ? "localização" : ""].filter(Boolean).join(" · ")}</p>}
     {(current.state === "fee_pending" || current.state === "fee_accepted") && typeof total === "number" && current.feeCents ? <>
       <dl className={styles.values}>
