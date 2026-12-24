@@ -103,6 +103,9 @@ Antes de qualquer homologação (Muse ou dono):
 4. Não reduzir escopo para acelerar; preservar o que já foi reconhecido como bom.
 5. Não apresentar como pronta uma candidata com divergência conhecida e solucionável, nem deixar o homologador redescobrir problema já registrado.
 
+## Gate visual anti-regressão (determinação permanente do dono — "Immediate Design DNA Enforcement", 24/12/2026)
+Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas desproporcionais; o carrossel aprovado não é reconstruído arbitrariamente; confirmação de sacola só quando algo muda de fato, dizendo o quê. Antes de concluir uma superfície, captura no celular comparada com a referência: regras em `docs/DFL-ONE-GATE-VISUAL-R11-20261224.md`.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

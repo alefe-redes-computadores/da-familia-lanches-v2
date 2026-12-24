@@ -28,7 +28,7 @@
 .chip[aria-pressed="true"]{background:var(--bao-gold);color:var(--bao-gold-ink);border-color:transparent}
 .refine{display:grid;gap:8px}.refine>span{font-size:14px;font-weight:var(--fw-strong)}
 .why{margin:0;font-size:14px;line-height:1.5;color:var(--bao-muted)}
-.safety{margin:0;padding:9px 11px;border-left:3px solid var(--bao-gold);border-radius:4px 10px 10px 4px;background:var(--bao-surface-2);font-size:12px;line-height:1.5;color:var(--bao-muted)}
+.safety{margin:0;font-size:12px;line-height:1.45;color:var(--bao-muted)}
 /* produto recomendado */
 .pick{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:6px 12px;padding:12px;border:1px solid var(--bao-line);border-radius:18px;background:var(--bao-surface)}
 .pick[data-photo="false"]{grid-template-columns:minmax(0,1fr)}

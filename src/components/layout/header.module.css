@@ -1,6 +1,6 @@
 .header{position:fixed;inset:0 0 auto 0;height:84px;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:rgba(255,255,255,.96);border-bottom:1px solid rgba(0,0,0,.08);backdrop-filter:blur(16px);box-shadow:0 3px 18px rgba(0,0,0,.05)}
 .brandBlock{min-width:0;display:flex;flex-direction:column;gap:5px}.logo{font-size:14px;line-height:1;font-weight:var(--fw-title);letter-spacing:-.035em;white-space:nowrap}.logo span{color:var(--dfl-gold-on-light,#7a5800)}.status{display:flex;align-items:center;gap:6px;color:#4a4437;font-size:12px;font-weight:var(--fw-strong)}.status i{width:7px;height:7px;border-radius:50%;display:block}.open{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.12)}.closed{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
-.actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}.login{height:38px;border:0;border-radius:12px;padding:0 14px;background:#111;color:#fff;font-size:12px;font-weight:var(--fw-title);cursor:pointer}.iconButton{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid #e8e4dc;border-radius:12px;background:#fff;font-size:18px;cursor:pointer}.badge{position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid #fff;border-radius:999px;background:#ef4444;color:#fff;font-size:12px;font-weight:var(--fw-title)}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}.login{height:38px;border:0;border-radius:12px;padding:0 14px;background:#111;color:#fff;font-size:12px;font-weight:var(--fw-title);cursor:pointer}.iconButton{position:relative;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:12px;background:#f4f1ea;font-size:18px;cursor:pointer}.badge{position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid #fff;border-radius:999px;background:#ef4444;color:#fff;font-size:12px;font-weight:var(--fw-title)}
 .accountWrap{position:relative;min-width:0}.account{height:42px;display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:0;cursor:pointer}.accountText{display:none;text-align:right}.accountText b{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.accountText small{font-size:12px;color:#956d00;font-weight:var(--fw-strong)}.account img,.avatar{width:34px;height:34px;border-radius:12px;object-fit:cover;border:1px solid #e8e4dc}.avatar{display:grid;place-items:center;background:#111;color:#ffcc24;font-size:12px;font-weight:var(--fw-title)}.accountMenu{position:absolute;right:0;top:48px;width:175px;overflow:hidden;border:1px solid #e9e5dd;border-radius:15px;background:#fff;box-shadow:0 18px 42px rgba(0,0,0,.16);padding:5px}.accountMenu button{width:100%;border:0;background:transparent;padding:11px 10px;text-align:left;border-radius:10px;font-size:12px;font-weight:var(--fw-strong);cursor:pointer}.accountMenu button:hover{background:#f6f3ed}.accountMenu .logout{color:#b42318}
 @media(min-width:420px){.header{padding:0 18px}.logo{font-size:15px}.accountText{display:flex;flex-direction:column}.actions{gap:8px}}
 .brandBlock{border:0;background:transparent;padding:0;text-align:left;cursor:pointer}.desktopCart{display:grid}@media(max-width:760px){.desktopCart{display:none}.header{height:76px}.accountText{display:none}}
@@ -64,7 +64,7 @@
 @media(prefers-reduced-motion:reduce){.header .iconButton{transition:none}}
 
 /* R250 — Assist: realce discreto apenas na interacao, sem giro permanente. */
-.assistLauncher{border-color:#dec79e;background:linear-gradient(145deg,#fffdf8,#fff4de);color:#8d5b18}
+.assistLauncher{color:#8d5b18}
 .assistLauncher svg{transition:transform .2s ease}
 @media(hover:hover) and (pointer:fine){.assistLauncher:hover svg{transform:rotate(-10deg) scale(1.08)}}
 .assistLauncher:active svg{transform:scale(.93)}
@@ -92,7 +92,7 @@
 
 /* Restore certified brand; one contextual help entry point. */
 .header .assistLauncher{display:grid;align-content:center;justify-items:center;gap:1px;min-width:38px;min-height:44px;padding:3px}.assistLauncher small{font-size:12px;font-weight:var(--fw-strong);line-height:1}
-@media(max-width:760px){.header[data-compact=true] .assistLauncher{display:grid;min-width:38px;min-height:44px}.header[data-assist-floating=true] .assistLauncher{display:none}.header[data-compact=true] .brandBlock{flex:0 0 42px;max-width:42px}.header[data-compact=true] .compactSearch{min-width:0}.header[data-compact=true] .compactSearch input{font-size:14px}}
+@media(max-width:760px){.header[data-compact=true] .assistLauncher{display:grid;min-width:38px;min-height:44px}.header[data-compact=true] .brandBlock{flex:0 0 42px;max-width:42px}.header[data-compact=true] .compactSearch{min-width:0}.header[data-compact=true] .compactSearch input{font-size:14px}}
 
 /* Estado informativo neutro até a confirmação remota. */
 .status .pending{background:#a3a3a3;box-shadow:none}
@@ -129,3 +129,7 @@
   .header[data-compact="false"] .actions{grid-column:3;justify-self:end}
   .header[data-compact="false"] .login,.header[data-compact="false"] .accountText{display:none}
 }
+/* R11: no topo compacto a conta é um ícone leve, do tamanho dos outros; a busca fica com o espaço. */
+@media(max-width:760px){.header[data-compact=true] .login{width:44px;min-width:44px;padding:0;display:grid;place-items:center;background:#f4f1ea;color:#1f1b14}.header[data-compact=true] .login span{display:none}}
+@media(max-width:380px){.header[data-compact=true],.header[data-compact=true] .actions{gap:4px}}
+@media(max-width:380px){.header[data-compact=true] .compactSearch>svg{display:none}}

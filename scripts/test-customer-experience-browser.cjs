@@ -104,17 +104,21 @@ const fixtures={
  // Identidade R06: o monograma é a marca vetorial oficial (grafite + marfim + barra amarela); o teste protege cores e largura do selo.
  const sticky=page.locator('header[data-compact=true]');const art=sticky.locator('svg[aria-label="DFL"]');await art.waitFor();const mark=art.locator('xpath=..');
  const geometry=await mark.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));assert.equal(geometry.background,'rgb(18, 21, 26)');assert.equal(geometry.color,'rgb(245, 243, 237)');assert.equal(geometry.width,40);
+ // R11: o Bão fica no cabeçalho em qualquer rolagem; nada flutua por cima dos produtos.
  const assist=sticky.getByRole('button',{name:'Abrir o Bão'});const floating=page.getByRole('button',{name:'Abrir o Bão para escolher ou finalizar o pedido'});
- await floating.waitFor();assert.equal(await assist.isVisible(),false);
- await page.evaluate(()=>{window.__assistOpened=0;window.addEventListener('dfl:assist-open',()=>window.__assistOpened++);});await floating.click();assert.equal(await page.evaluate(()=>window.__assistOpened),1);
- const floatBox=await floating.boundingBox();assert.ok(floatBox.x+floatBox.width<width*.5);assert.ok(floatBox.y+floatBox.height<=750);
- await page.screenshot({path:'platform-browser-evidence/customer-floating-'+width+'.png'});
- await page.evaluate(()=>window.scrollTo(0,0));const topAssist=page.locator('header[data-compact=false]').getByRole('button',{name:'Abrir o Bão'});await topAssist.waitFor();assert.equal(await floating.count(),0);await topAssist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),2);
- await page.evaluate(()=>window.scrollTo(0,600));await floating.waitFor();
+ await assist.waitFor();assert.equal(await floating.count(),0);
+ await page.evaluate(()=>{window.__assistOpened=0;window.addEventListener('dfl:assist-open',()=>window.__assistOpened++);});await assist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),1);
+ await page.evaluate(()=>window.scrollTo(0,0));const topAssist=page.locator('header[data-compact=false]').getByRole('button',{name:'Abrir o Bão'});await topAssist.waitFor();await topAssist.click();assert.equal(await page.evaluate(()=>window.__assistOpened),2);
+ await page.evaluate(()=>window.scrollTo(0,600));await assist.waitFor();
  assert.ok(await sticky.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sticky overflows '+width);
- const input=sticky.getByRole('searchbox');assert.ok((await input.boundingBox()).width>=100);
+ const input=sticky.getByRole('searchbox');const inputBox=await input.boundingBox();
+ // R11, gate visual: um cartão de oferta por vez ocupando a faixa; nada flutua sobre os produtos; texto mínimo de 12px.
+ await page.evaluate(()=>window.scrollTo(0,0));
+ const fill=await page.locator('#dfl-offers-products').evaluate(rail=>rail.firstElementChild.getBoundingClientRect().width/rail.getBoundingClientRect().width);assert.ok(fill>0.95,'card '+fill+' @'+width);
+ const tiny=await page.evaluate(()=>[...document.querySelectorAll('header *, main *, section *')].filter(e=>e.children.length===0&&e.textContent.trim()&&e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<12).map(e=>e.textContent.trim()).slice(0,3));assert.deepEqual(tiny,[]);
+ await page.evaluate(()=>window.scrollTo(0,600));assert.ok(inputBox.width>=100,'search '+inputBox.width+' @'+width);
  await page.screenshot({path:'platform-browser-evidence/customer-sticky-'+width+'.png'});
- await input.focus();await assist.waitFor();assert.equal(await floating.count(),0);await input.fill('Trem');assert.equal(await input.inputValue(),'Trem');await page.waitForFunction(()=>document.querySelectorAll('#dfl-offers-products').length===0);
+ await input.focus();await assist.waitFor();await input.fill('Trem');assert.equal(await input.inputValue(),'Trem');await page.waitForFunction(()=>document.querySelectorAll('#dfl-offers-products').length===0);
  assert.equal(await notice.count(),0);await page.getByText('Trem especial',{exact:true}).first().waitFor();
  await input.fill('');await page.getByRole('button',{name:'Tradicionais',exact:true}).click();assert.equal(await notice.count(),0);
  await page.getByRole('button',{name:'Todos',exact:true}).click();

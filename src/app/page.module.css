@@ -486,7 +486,7 @@
 @media(min-width:700px){.r104OffersExpanded{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:699px){.r104OffersExpanded{grid-template-columns:minmax(0,1fr)}}
 .r104OfferCard{display:grid;grid-template-columns:minmax(96px,38%) minmax(0,1fr);column-gap:12px;row-gap:2px;align-content:start;text-align:left;padding:12px;border:1px solid #e4dccb;border-radius:18px;background:#fff;color:#1f1b14;font:inherit;cursor:pointer;touch-action:manipulation}
-.r104OfferCardPreview{flex:0 0 min(86%,340px);scroll-snap-align:start}
+.r104OfferCardPreview{scroll-snap-align:start}
 .r104OffersPreview .r104OfferCardPreview:last-child{scroll-snap-align:end}
 .r104OfferImage{grid-column:1;grid-row:1/span 6;align-self:center;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#f1eee6}
 .r104OfferImage>*{width:100%;height:100%}
@@ -504,7 +504,7 @@
 .offerSavings{font-size:13px;font-weight:var(--fw-strong);color:#1b6a45}
 .r104OfferContent>.offerCta{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-height:46px;border-radius:12px;background:#ffcc24;color:#1f1b14;font-size:14px;font-weight:var(--fw-strong)}
 .offerPagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:0}
-.offerPagination button{display:grid;place-items:center;width:44px;height:44px;background:none;border:0;cursor:pointer}
+.offerPagination button{display:grid;place-items:center;width:24px;height:36px;padding:0;background:none;border:0;cursor:pointer}
 .offerPagination i{width:7px;height:7px;background:#cfc6b0;border-radius:10px;transition:width .15s ease}
 .offerPagination button[aria-current=true] i{width:18px;background:#c89510}
 .offerPagination button:focus-visible{outline:2px solid #1f1b14;border-radius:8px}
@@ -524,13 +524,13 @@
 .page .heroInner{padding:12px 16px 4px}
 .page .searchBox{height:54px;min-height:54px;margin-top:0;background:#f2efe8;border-radius:16px;box-shadow:none}
 .page .searchBox:focus-within{outline:2px solid #c89510;outline-offset:2px;box-shadow:none}
-.r104OfferCardPreview{flex-basis:min(90%,420px);grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:4px;padding:8px 8px 12px}
+.r104OfferCardPreview{flex:0 0 100%;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:4px;padding:8px 8px 12px}
 .r104OfferCardPreview .r104OfferImage{grid-column:1/-1;grid-row:auto;aspect-ratio:5/4;border-radius:14px;margin-bottom:6px}
 .r104OfferCardPreview .r104OfferContent>*{grid-column:1;padding-left:4px}
 .r104OfferCardPreview .r104OfferName{font-size:18px}
 .r104OfferCardPreview .r104OfferPrices{flex-direction:column;gap:0}
 .r104OfferCardPreview .r104OfferPrices b{font-size:24px;white-space:nowrap}
-.r104OfferCardPreview .offerSavings{display:none}
+.r104OfferCardPreview .offerSavings{padding-top:2px}
 .r104OfferCardPreview .r104OfferContent>.offerCta{grid-column:2;grid-row:2/span 3;align-self:end;margin:0;min-width:104px;min-height:48px;padding:0 16px}
 
 /* Loja fechada: o cabeçalho já diz o horário; o aviso ocupa uma linha, sem repetir título. */
@@ -545,3 +545,13 @@
 .recentInfo small{display:block;font-size:12px;font-weight:var(--fw-strong);color:var(--dfl-gold-on-light,#7a5800)}
 .empty button.recoveryMain{background:var(--dfl-yellow,#ffcc24);color:#191611;border:0}
 .empty button.recoveryQuiet{background:transparent;color:inherit;border:1px solid rgba(25,22,17,.18)}
+
+/* R11: menos caixas e menos amarelo na vitrine. Uma ação cheia por destaque; o resto é linha e tom suave. */
+.page .count{background:none;padding:0;font-weight:var(--fw-regular,400)}
+.page .closedNotice,.page .closedNotice:not([data-maintenance=true]){background:none;border:0;border-radius:0;padding:0 2px;margin:0 0 6px}
+.page .closedNotice[data-maintenance=true]{background:#fff1d0;border:1px solid #e4b64b;border-radius:13px;padding:12px 14px;margin-block:8px 12px}
+.page .cardFooter{border-top:0;margin-top:6px}
+.page .card .addButton:not([data-unavailable=true]){background:#fff0b8;color:#3a2c00}
+.suggestionLine{display:block;font-size:12px;font-weight:var(--fw-strong);color:#8a5d00;line-height:1.3}
+/* R11: aviso de horário é uma linha, não um quadro (com arte continua em cartão). */
+.page .operationalNotice[data-kind="return"]:not(:has(img)){background:none;border:0;border-radius:0;box-shadow:none;padding:0 2px;margin:2px 0 10px}

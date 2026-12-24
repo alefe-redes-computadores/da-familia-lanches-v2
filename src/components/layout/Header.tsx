@@ -5,7 +5,6 @@ import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Menu, Search, ShoppingCart, UserRound, X, Sparkles } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,7 +17,6 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import styles from "./header.module.css";
 import { BrandMark } from "@/components/ui/BrandMark";
-import assistStyles from "./DFLAssistFloatingNudge.module.css";
 import { isCustomerNative } from "@/lib/customerPwaRuntime";
 import { AndroidUpdateNotice } from "@/components/updates/AndroidUpdateNotice";
 import { clearGuestContinuity, readGuestIdentity, readGuestOrders, type GuestIdentity } from "@/lib/guestContinuity";
@@ -34,22 +32,13 @@ export function Header() {
   const { profile } = useUserProfile(currentUser);
   const [showMenu, setShowMenu] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [mobile,setMobile]=useState(false);
-  const [deepScroll,setDeepScroll]=useState(false);
-  const [editing,setEditing]=useState(false);
-  const [footerNear,setFooterNear]=useState(false);
-  const [favoritesNear,setFavoritesNear]=useState(false);
   const activeModal=useUIStore(state=>state.activeModal);
   const assistOpen=useUIStore(state=>state.assistOpen);
   const toast=useUIStore(state=>state.cartToasts[0]??null);
-  useEffect(()=>{const media=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(media.matches);sync();media.addEventListener("change",sync);return()=>media.removeEventListener("change",sync);},[]);
-  useEffect(()=>{setFooterNear(false);if(pathname!=="/"||typeof IntersectionObserver==="undefined")return;const footer=document.querySelector("footer[data-dfl-campaign-footer=true]");if(!footer)return;const observer=new IntersectionObserver(([entry])=>setFooterNear(Boolean(entry?.isIntersecting)),{rootMargin:"0px 0px 130px 0px"});observer.observe(footer);return()=>observer.disconnect();},[pathname]);
-  // Single owner for the mobile handoff: header OR floating shortcut, never both.
 
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
-  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!assistOpen&&!toast&&!footerNear&&!favoritesNear;
   const [hintIndex,setHintIndex]=useState(0);
   const [hintLength,setHintLength]=useState(6);
   const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
@@ -82,10 +71,6 @@ export function Header() {
     const update = () => {
       frame = 0;
       const next = window.scrollY > 120 || compactSearchEditingRef.current;
-      setDeepScroll(window.scrollY >= 240);
-      const favorites = document.querySelector<HTMLElement>("[data-dfl-favorites=true]");
-      const bounds = favorites?.getBoundingClientRect();
-      setFavoritesNear(Boolean(bounds && bounds.top < window.innerHeight && bounds.bottom > 0));
       if (next !== lastCompact) {
         lastCompact = next;
         setCompact(next);
@@ -145,7 +130,7 @@ export function Header() {
 
   return (
     <>
-    <header className={styles.header} data-compact={compact} data-assist-floating={floatingAssist} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
+    <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
       {/* CX: no celular, menu à esquerda e marca no centro (desenho aprovado). */}
       <button className={`${styles.iconButton} ${styles.menuLead}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu"><Menu size={22} aria-hidden="true" /></button>
@@ -160,7 +145,7 @@ export function Header() {
       {compact && pathname === "/" && (
         <label className={styles.compactSearch}>
           <Search size={17} aria-hidden="true" />
-          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setEditing(true); setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setEditing(false); setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
+          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
           {catalogSearch && <button type="button" onClick={() => updateCatalogSearch("")} aria-label="Limpar busca"><X size={15}/></button>}
         </label>
       )}
@@ -208,7 +193,6 @@ export function Header() {
         </button>
       </div>
     </header>
-    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir o Bão para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Sparkles size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Bão</span></button></aside>,document.body)}
     </>
   );
 }

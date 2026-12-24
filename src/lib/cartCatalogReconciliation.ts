@@ -13,11 +13,34 @@ export const cartCatalogSignature = (entries:readonly CartItem[]) => JSON.string
       addons: (item.selectedAddons ?? []).map((addon) => [addon.id, addon.name, addon.price]),
     })));
 
+const brl=(value:number)=>`R$ ${value.toFixed(2).replace(".",",")}`;
+const sorted=(list:readonly unknown[]|undefined)=>(list??[]).map(x=>typeof x==="string"?x.trim():JSON.stringify(x)).sort();
+
+/** O que muda de verdade para quem compra. Texto, categoria, ordem de lista ou campo que o carrinho
+ * antigo não guardava não pedem confirmação: são atualizados sozinhos. */
+function customerChanges(item:CartItem,next:CartItem){
+ const notes:string[]=[];
+ const kept=new Set(next.selectedAddons.map(a=>a.id));
+ const gone=(item.selectedAddons??[]).filter(a=>!kept.has(a.id)).map(a=>a.name);
+ if(gone.length)notes.push(`${item.name}: ${gone.join(", ")} não está mais disponível.`);
+ if(Math.round(item.price*100)!==Math.round(next.price*100))notes.push(`${item.name}: de ${brl(item.price)} para ${brl(next.price)}.`);
+ const before=sorted(item.detailsItems),after=sorted(next.detailsItems);
+ const bundleBefore=sorted(item.bundleItems),bundleAfter=sorted(next.bundleItems);
+ if(before.length&&after.length&&before.join("|")!==after.join("|")){
+  const left=before.filter(x=>!after.includes(x)),came=after.filter(x=>!before.includes(x));
+  notes.push(`${item.name}: ${[left.length?`saiu ${left.join(", ")}`:"",came.length?`entrou ${came.join(", ")}`:""].filter(Boolean).join("; ")||"a composição mudou"}.`);
+ } else if((bundleBefore.length&&bundleAfter.length&&bundleBefore.join("|")!==bundleAfter.join("|"))
+   ||(item.includedExtras?.trim()&&next.includedExtras?.trim()&&item.includedExtras.trim()!==next.includedExtras.trim()))
+  notes.push(`${item.name}: a composição mudou. Confira os detalhes do item.`);
+ return notes;
+}
+
 /** Shared, pure review of the local cart against published catalog facts.
  * Never alters storage or promotes draft prices to contracted prices. */
 export function reconcileCartCatalog(items:CartItem[],catalogIndex:ReadonlyMap<string,Product>,allAddons:Addon[]){
  if(!items.length)return null;
     const byId = catalogIndex;
+    const changes: string[] = [];
     const next = items.flatMap((item) => {
       const product = byId.get(item.id);
       if (!product || product.disponivel === false) return [];
@@ -33,10 +56,12 @@ export function reconcileCartCatalog(items:CartItem[],catalogIndex:ReadonlyMap<s
         source.upsellUnitPrice != null && source.upsellUnitPrice >= 0 && source.upsellUnitPrice < product.price);
       const basePrice = validUpsell ? Number(source!.upsellUnitPrice) : Number(product.price);
       const commercialKey = validUpsell ? `upsell:${source!.id}` : "regular";
-      return [{ ...product, cartId: `${product.id}|${addonsId}|${observation}|${commercialKey}`,
+      const updated = { ...product, cartId: `${product.id}|${addonsId}|${observation}|${commercialKey}`,
         quantity: item.quantity, selectedAddons, observation,
         price: basePrice + selectedAddons.reduce((sum, addon) => sum + Number(addon.price), 0),
-        ...(validUpsell ? { upsellSourceId: source!.id } : {}) }];
+        ...(validUpsell ? { upsellSourceId: source!.id } : {}) };
+      changes.push(...customerChanges(item, updated));
+      return [updated];
     });
     const compactedRaw = Array.from(next.reduce((map, item) => {
       const previous = map.get(item.cartId);
@@ -52,14 +77,19 @@ export function reconcileCartCatalog(items:CartItem[],catalogIndex:ReadonlyMap<s
         .reduce((sum, updated) => sum + updated.quantity, 0);
       return newQuantity < oldQuantity;
     }).map((item) => item.name))];
-    return { next: compacted, removedNames, originalSignature: cartCatalogSignature(items) };
+    const total = (list: readonly CartItem[]) => list.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
+    const units = (list: readonly CartItem[]) => list.reduce((sum, item) => sum + item.quantity, 0);
+    if (removedNames.length) changes.unshift(`Saiu do pedido ou teve a quantidade ajustada: ${removedNames.join(", ")}.`);
+    if (!changes.length && total(items) !== total(compacted)) changes.push("O valor de um item promocional mudou.");
+    return { next: compacted, removedNames, originalSignature: cartCatalogSignature(items),
+      changes: [...new Set(changes)], material: changes.length > 0 || units(items) !== units(compacted) };
 
 }
 export function confirmedCartSubtotal(items:CartItem[],products:readonly Product[],allAddons:Addon[],confirmed:boolean,allowRepeat:boolean):number|null{
  if(!confirmed||!inspectLegacyCartForUnitDraft(items).safe)return null;
  const index=new Map(products.map(p=>[p.id,p]));
  if(items.some(item=>{const product=index.get(item.id);return !product||product.disponivel!==true||!Number.isSafeInteger(item.quantity)||item.quantity<1||!Number.isFinite(item.price)||item.price<0||!inspectProductSelections(product,(item.selectedAddons??[]).map(a=>a.id),{allowRepeat}).valid;}))return null;
- if(reconcileCartCatalog(items,index,allAddons))return null;
+ if(reconcileCartCatalog(items,index,allAddons)?.material)return null;
  const cents=items.reduce((sum,item)=>sum+Math.round(item.price*100)*item.quantity,0);
  return Number.isSafeInteger(cents)?cents/100:null;
 }

@@ -74,14 +74,8 @@
 /* V56.2 FINAL cart hierarchy */.summary>div strong{font-size:24px!important}.remove:after{font-size:15px}.itemInfo i:empty{display:none}
 
 /* V85 R4 — mudancas comerciais exigem revisao explicita, nunca exclusao silenciosa. */
-.cartReview{display:grid;gap:11px;padding:14px;border:1px solid #e8c76b;border-radius:16px;background:linear-gradient(145deg,#fff9e9,#fffef9);color:#392b0b}
-.cartReview strong{display:block;font-size:15px;line-height:1.3}
-.cartReview p{margin:5px 0 0;font-size:12px;line-height:1.45;color:#64542f}
-.cartReview small{display:block;margin-top:8px;font-size:12px;font-weight:var(--fw-strong);line-height:1.4;color:#735118;overflow-wrap:anywhere}
-.cartReview button{width:100%;min-height:46px;padding:10px 12px;border:0;border-radius:12px;background:#161616;color:#fff;font-size:12px;font-weight:var(--fw-title);touch-action:manipulation}
 .catalogWait{padding:11px 12px;border:1px solid #e4dfd4;border-radius:13px;background:#f5f2ed;color:#655b4b;line-height:1.5}
 .checkout:disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
-@media(max-width:430px){.cartReview{padding:12px}.cartReview button{font-size:12px}}
 
 /* DFL R29 CART PREMIUM */
 /* Layout com imagem real do item, sem alterar valores nem linha do carrinho. */
@@ -121,7 +115,6 @@
 
 /* DFL R30 CART CONVERSION */
 /* Informacao comercial legivel, sem poluicao visual. */
-.cartReview button,.checkout{font-variant-numeric:tabular-nums}
 .stepper button:disabled{opacity:.33;cursor:not-allowed}
 .clear[data-armed="true"]{margin-top:8px;padding:12px 14px;border:1px solid #e9a4a0;border-radius:12px;background:#fff2f0;color:#962f27;font-size:12px;line-height:1.4}
 .cancelClear{min-height:44px;font-size:12px;font-weight:var(--fw-title)}
@@ -232,3 +225,15 @@
 .reward{margin:0;color:#1d6b35;font-size:13px;font-weight:var(--fw-strong);line-height:1.4}
 /* Alterar a linha: ação discreta, com área de toque de 32px. */
 .editItem{align-self:flex-start;min-height:32px;margin:0;padding:4px 0;border:0;background:transparent;color:#6f5500;font-size:12px;font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
+.cartReview{display:grid;gap:8px;padding:2px 0 14px;border-bottom:1px solid #ece6da;font-variant-numeric:tabular-nums}
+.cartReview>strong{font-size:15px;line-height:1.3}
+.cartReview ul{margin:0;padding-left:18px;font-size:13px;line-height:1.45;color:#4a4437;overflow-wrap:anywhere}
+.cartReview p{margin:0;font-size:13px}
+.cartReview p s{color:#6a6253}
+.cartReview button{justify-self:start;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#161616;color:#fff;font:inherit;font-size:13px;font-weight:var(--fw-strong);touch-action:manipulation}
+/* R11: a sacola é uma lista separada por linhas; sem caixa em volta de cada bloco. */
+.body .items{gap:0}
+.body .item{border:0;border-bottom:1px solid #ece6da;border-radius:0;box-shadow:none;background:transparent;padding:14px 0!important}
+.body .summary{background:transparent;border:0;border-radius:0;box-shadow:none;padding:2px 0 0}
+.body .catalogNotice{background:none;border:0;padding:0;margin:0;color:#6b4e00}
+.body .stepper button{background:#fff;color:#171717}

@@ -51,3 +51,14 @@ test('cart confirmed subtotal shares the review signature, including composition
  assert.equal(confirmedCartSubtotal([item],products.map(p=>p.id==='uai'?{...p,detailsItems:['Carne']}:p),[],true,false),null);
  assert.equal(confirmedCartSubtotal([item],products,[],false,false),null);
 });
+
+test('review asks only for what matters to the buyer and names the change', () => {
+ const index = list => new Map(list.map(p => [p.id, p]));
+ const technical = reconcileCartCatalog([item], index(products.map(p => p.id === 'uai' ? { ...p, description: 'outro texto', name: p.name } : p)), []);
+ assert.ok(technical === null || technical.material === false);
+ const older = { ...item }; delete older.detailsItems; delete older.includedExtras; delete older.bundleItems;
+ assert.equal(reconcileCartCatalog([older], index(products), [])?.material ?? false, false);
+ const price = reconcileCartCatalog([item], index(products.map(p => p.id === 'uai' ? { ...p, price: 61 } : p)), []);
+ assert.equal(price.material, true);
+ assert.match(price.changes.join(' '), /de R\$ 59,99 para R\$ 61,00/);
+});

@@ -577,12 +577,12 @@ export default function Home() {
                       <div className={styles.media}>
                         <CatalogThumb product={product} override={variant?.image} alt={product.name} sizes="(max-width: 560px) 37vw, (max-width: 640px) 50vw, (max-width: 1100px) 33vw, 280px" quality={72} />
                         <div className={styles.badges}>
-                          {product.isSuggestion && available && !hasDiscount && <span className={styles.featured}>Sugestão da casa</span>}
                           {hasDiscount && available && <span className={styles.discount} data-dfl-campaign-badge="true">{`-${discount}%`}</span>}
                         </div>
                         {!available && <span className={styles.soldOut}>Indisponível</span>}
                       </div>
                       <div className={styles.cardBody}>
+                        {product.isSuggestion && available && !hasDiscount && <span className={styles.suggestionLine}>Sugestão da casa</span>}
                         <h3 data-dfl-theme-text="true">{product.name}</h3>
                         {relationHits.has(product.id)&&<div className={styles.relationEvidence}><strong>{catalogRelationLabel(relationHits.get(product.id)!).title}</strong><span>{catalogRelationLabel(relationHits.get(product.id)!).detail}</span></div>}
                         {intentNotes.has(product.id)&&<div className={styles.relationEvidence}><strong>{intentNotes.get(product.id)}</strong></div>}

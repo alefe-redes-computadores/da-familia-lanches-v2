@@ -83,6 +83,12 @@ export function CartModal() {
     if (catalogLoading || !items.length || catalogError || catalogSource !== "hybrid") return null;
     return reconcileCartCatalog(items,catalogIndex,allAddons);
   }, [allAddons, catalogLoading, catalogError, catalogSource, items, products, catalogIndex]);
+  const nextSubtotal = reconciliation ? reconciliation.next.reduce((sum,item)=>sum+item.price*item.quantity,0) : 0;
+  // Diferença só de cadastro (texto, ordem, campo novo): atualiza sozinho, sem pedir confirmação.
+  useEffect(() => {
+    if (!reconciliation || reconciliation.material) return;
+    if (cartCatalogSignature(useCartStore.getState().items) === reconciliation.originalSignature) replaceItems(reconciliation.next);
+  }, [reconciliation, replaceItems]);
   const invalidSelections = useMemo(()=>items.flatMap(item=>{
     const product=catalogIndex.get(item.id);
     if(!product)return [];
@@ -216,10 +222,11 @@ export function CartModal() {
         {!comboDraftSafety.safe && <DflNotice tone="warning">Personalização individual de combo ainda não habilitada para compras. Seus outros itens foram preservados; remova apenas o item experimental para continuar.</DflNotice>}
         {catalogNotice && <div className={styles.catalogNotice} role="status"><span>{catalogNotice}</span><DflButton variant="icon" surface="light" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}><X size={18} aria-hidden="true"/></DflButton></div>}
         {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status"><span>{catalogRefreshing?"Atualizando cardápio…":"Não conseguimos conferir o cardápio atualizado agora."} Seu carrinho foi mantido intacto; confirme os preços e a disponibilidade antes de finalizar.</span><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={()=>void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
-        {reconciliation && <section className={styles.cartReview} role="status" aria-label="Revisar mudanças do carrinho">
-          <div><strong>Seu cardápio mudou</strong><p>Encontramos diferenças de preço, adicionais ou disponibilidade. Nada foi removido do seu carrinho: confira antes de atualizar.</p>
-            {reconciliation.removedNames.length > 0 && <small>Itens indisponíveis ou quantidade ajustada: {reconciliation.removedNames.slice(0, 4).join(", ")}{reconciliation.removedNames.length > 4 ? " e outros" : ""}.</small>}</div>
-          <div className={styles.reviewTotals}><div><span>Subtotal atual</span><strong>{money(total)}</strong></div><div><span>Subtotal após revisão</span><strong>{money(reconciliation.next.reduce((sum,item)=>sum+item.price*item.quantity,0))}</strong></div></div><details className={styles.reviewDetails}><summary>Conferir itens após atualização</summary>{reconciliation.next.length?<ul>{reconciliation.next.map(item=><li key={item.cartId}><span>{item.quantity} × {item.name}{item.selectedAddons.length>0&&<small>+ {item.selectedAddons.map(a=>a.name).join(", ")}</small>}</span><b>{money(item.price*item.quantity)}</b></li>)}</ul>:<p>Nenhum item continua disponível nesta revisão.</p>}</details><DflButton variant="primary" surface="light" onClick={applyCatalogReview}>Conferi, atualizar meu pedido</DflButton>
+        {reconciliation?.material && <section className={styles.cartReview} role="status" aria-label="Revisar mudanças do carrinho">
+          <strong>O cardápio mudou desde que você escolheu</strong>
+          <ul>{reconciliation.changes.map(change=><li key={change}>{change}</li>)}</ul>
+          {nextSubtotal!==total&&<p>Subtotal: <s>{money(total)}</s> <b>{money(nextSubtotal)}</b></p>}
+          <button type="button" onClick={applyCatalogReview}>Atualizar pedido</button>
         </section>}
         {items.length === 0 ? (
           <div className={styles.empty}><ShoppingCart size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Seu carrinho está vazio</strong><p>Escolha seus favoritos e volte aqui para finalizar. Se tiver cupom, ele entra na confirmação do pedido.</p>{seen.length > 0 && <div className={styles.seen}><span>Você viu há pouco</span>{seen.map((product) => <button type="button" key={product.id} onClick={() => openModal("product-details", product)}><b>{product.name}</b><i>{money(product.price)}</i></button>)}</div>}<DflButton variant="primary" surface="light" onClick={closeModal}>Explorar cardápio</DflButton></div>

@@ -89,7 +89,7 @@ const postHome=read("src/app/HomeView.tsx"),postProduct=read("src/components/ui/
 for(const file of ["src/app/HomeView.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
 assert.match(postHome,/savedProducts.length===1\?"favorito":"favoritos"/);assert.doesNotMatch(postHome,/salvos? neste aparelho/);assert.match(postHome,/aria-label="Limpar todos os favoritos"/);
 assert(postHome.indexOf('data-maintenance=')<postHome.indexOf('<VisualCampaignBanner show='));
-assert.match(postHome,/data-dfl-favorites="true"/);assert.match(postHeader,/!footerNear&&!favoritesNear/);
+assert.match(postHome,/data-dfl-favorites="true"/);assert.doesNotMatch(postHeader,/floatingAssist|createPortal/);
 assert.match(postProduct,/styles.productMedia.*CatalogThumb product=\{product\}/);assert.match(postProduct,/quantity === 1 \? "Total do pedido"/);assert.match(postProduct,/hasBundle \? "combos" : "unidades"/);
 assert.match(read("src/components/product/ProductPublicPage.tsx"),/height: "auto", objectFit: "contain"/);
 console.log("post-PR35 CX structural contracts PASS — browser fidelity pending");
