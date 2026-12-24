@@ -11,8 +11,6 @@
 .campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:13px;font-weight:var(--fw-strong);color:#75540f}
 .campaign>div:first-child>span{color:#f6c638}
 .campaign small{display:block;margin-top:8px;font-size:13px;color:#d8d3c6}
-.progress{height:8px;margin-top:12px;border-radius:999px;background:#46443b;overflow:hidden}
-.progress i{display:block;height:100%;border-radius:inherit;background:#ffcc24}
 .pending button{margin-top:10px}
 .selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:#fff3c4;color:#61440d;font-size:13px;line-height:1.5}
 .rewardSection{display:flex;flex-direction:column;gap:8px}
@@ -32,8 +30,13 @@
 .useBenefit:disabled{opacity:.55;cursor:not-allowed}
 .useBenefit:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
 .info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:var(--fw-strong)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stats>div{min-width:0;padding:8px 4px;text-align:center}
-.stats strong{display:block;font-size:20px;color:#1f1b14;font-variant-numeric:tabular-nums}
-.stats span{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:#51584f;overflow-wrap:anywhere}
 @media(max-width:340px){.body{padding:10px}.stats{gap:5px}}
+/* Prancha CX47: progresso em segmentos e histórico em linhas. */
+.progress{display:flex;gap:6px;height:6px;margin-top:14px}
+.progress i,.progress b{display:block;flex:1;height:100%;border-radius:999px;background:#46443b}
+.progress b{flex:none;background:#f6c638}
+.progress i[data-done=true]{background:#f6c638}
+.count{display:block;margin-top:10px;font-style:normal;font-size:22px;font-weight:var(--fw-title);color:#f6c638}
+.stats{margin:4px 0 0}
+.stats>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;color:#514b41}
+.stats dd{margin:0;font-weight:var(--fw-strong);color:#191916;font-variant-numeric:tabular-nums}

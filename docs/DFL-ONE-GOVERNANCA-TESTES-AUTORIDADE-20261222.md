@@ -199,3 +199,4 @@ As garantias da tabela passaram a ser conferidas por `scripts/test-site-garantia
 
 - 24/12/2026 — test-admin-visual-rebuild-v33 e test-site-pesos-tipograficos passaram a exigir Figtree no lugar de Manrope. Motivo: "Absolute Foundation Evolution Prime" (dono) autorizou trocar a família tipográfica; escolha feita comparando cinco fontes renderizadas. A proteção continua a mesma: uma única fonte carregada, como autoridade, no cliente e no Admin.
 - 24/12/2026 — test-site-pc-customization: o fim da página deve ter a mesma cor do rodapé (antes, preto fixo).
+- 24/12/2026 — test-site-avisos-pilha: o aviso da vitrine passa a ter o fundo inteiro na cor do tipo (prancha CX48), no lugar do cartão creme com faixa lateral. As cores semânticas e a pilha continuam protegidas.

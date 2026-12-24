@@ -9,6 +9,6 @@ for(const [n,v] of [
  ["animacao de saida",toast.includes("data-leaving")&&css.includes("toastOut")],
  ["pausa ao tocar ou focar",toast.includes("setInteracting")],
  ["respeita movimento reduzido",css.includes("prefers-reduced-motion:reduce")],
- ["cartao claro com faixa colorida",dfl.includes("#fffdf7")],
+ ["fundo inteiro na cor do tipo (CX48), em vez de faixa lateral",dfl.includes("background:var(--tone-soft)")&&!dfl.includes("inset 5px")],
 ]) assert(v,"Avisos: "+n);
 console.log("Avisos em pilha OK");

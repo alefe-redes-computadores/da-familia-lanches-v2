@@ -24,8 +24,8 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 41 | Navegação inferior | B |
 | 44, 45 | Checkout | B |
 | 46 | Pedido em verificação (duplicidade) | B |
-| 47 | Fidelidade | B |
-| 48 | Notificações | P |
+| 47 | Fidelidade (segmentos e histórico em linhas) | B |
+| 48 | Notificações | B |
 | 49 | Carregamento | P |
 | 50, 51, 54 | Pedido registrado (Pix, cartão, dinheiro, agendado) | B |
 | 52, 53, 55, 56 | Acompanhamento (entrega, retirada, desatualizado, concluído) | B |

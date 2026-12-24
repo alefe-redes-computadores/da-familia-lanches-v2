@@ -11,9 +11,11 @@
 .toast[data-dfl-toast][data-tone=progress] [data-toast-slot=copy]{grid-column:2/4}
 
 /* Vitrine (clientes): claro, com faixa lateral na cor do aviso */
-.toast[data-toast-surface=commerce]{background:#fffdf7;color:#201b0f;border:1px solid rgba(60,48,12,.12);box-shadow:inset 5px 0 0 var(--tone),0 14px 34px rgba(24,18,4,.20),0 2px 6px rgba(24,18,4,.10)}
-.toast[data-toast-surface=commerce] [data-toast-slot=icon]{background:var(--tone-soft);color:var(--tone)}
-.toast[data-toast-surface=commerce] [data-toast-slot=copy] small{color:#5d5440}
+/* Prancha CX48: o fundo inteiro diz o tipo do aviso (verde, âmbar, vermelho). */
+.toast[data-toast-surface=commerce]{background:var(--tone-soft);color:#191916;border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);box-shadow:0 10px 26px rgba(24,18,4,.16)}
+.toast[data-toast-surface=commerce] [data-toast-slot=icon]{background:transparent;color:var(--tone)}
+.toast[data-toast-surface=commerce] [data-toast-slot=copy] strong{color:color-mix(in srgb,var(--tone) 75%,#000)}
+.toast[data-toast-surface=commerce] [data-toast-slot=copy] small{color:#4c473a}
 .toast[data-toast-surface=commerce][data-tone=remove]{--tone:#6e6240;--tone-soft:#f1ece0}
 .toast[data-toast-surface=commerce][data-tone=restore]{--tone:#2d6aa3;--tone-soft:#e3eefa}
 .toast[data-toast-surface=commerce][data-tone=warning]{--tone:#a86a00;--tone-soft:#fff0cf}
