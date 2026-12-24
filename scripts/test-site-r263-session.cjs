@@ -11,14 +11,14 @@ assert.ok(code.includes("window.history.replaceState"),'opaque URL fragment stri
 assert.ok(!/localStorage|sessionStorage|console\./.test(code),'no raw token persistence or logging');
 const exStart=src.indexOf('const exchange=useCallback('),exEnd=src.indexOf(',[]);',exStart);
 assert.ok(exStart>=0&&exEnd>exStart,'exchange anchor');
-const exchangeCode=src.slice(exStart+'const exchange=useCallback('.length,exEnd).replace('(token:string)','(token)');
+const exchangeCode=src.slice(exStart+'const exchange=useCallback('.length,exEnd).replace('(token:string)','(token)').replace(' as {reason?:string}|null','');
 assert.ok(!/localStorage|sessionStorage|console\./.test(exchangeCode),'exchange keeps no token');
 const create=new Function('window','fetch','setState','setPhase','initializing','check','cancelled','linkToken',`const exchange=${exchangeCode};\n${code}\nreturn launch;`);
 const token='A'.repeat(43);
 async function scenario(name,variant,expectedCalls,expectedPhase,cancelled=false){
  const calls=[],phases=[];
  const win={location:{hash:'#t='+token,pathname:'/acompanhar',search:''},history:{replaceState(){calls.push('clean');win.location.hash='';}}};
- const fetch=async(url)=>{calls.push(url);if(variant==='offline')throw Error('offline');return {ok:variant==='success',status:variant==='expired'?410:variant==='success'?200:404};};
+ const fetch=async(url)=>{calls.push(url);if(variant==='offline')throw Error('offline');return {ok:variant==='success',status:variant==='expired'?410:variant==='success'?200:404,json:async()=>({})};};
  const initializing={current:true},linkToken={current:''};let checked=0;
  await create(win,fetch,()=>{},v=>phases.push(v),initializing,async()=>{checked++},cancelled,linkToken)();
  assert.equal(calls.filter(x=>x==='/acompanhar/api/session').length,expectedCalls,`${name} exchange`);

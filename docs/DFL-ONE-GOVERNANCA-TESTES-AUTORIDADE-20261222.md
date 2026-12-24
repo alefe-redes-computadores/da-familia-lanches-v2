@@ -192,3 +192,7 @@ As verificações que protegem contrato foram conferidas no código atual:
 As demais mensagens dizem respeito a posição, classe, texto ou versão de telas redesenhadas. Essa parte foi lida pela mensagem, não reexecutada uma a uma contra um substituto.
 
 As garantias da tabela passaram a ser conferidas por `scripts/test-site-garantias-historicas.cjs` no CI. É conferência de código, não de comportamento em tela; a leitura das demais mensagens não equivale a certificação.
+
+## 24/12: dois testes fora do CI modernizados
+- `test-site-r263-session`: o laboratório passou a oferecer `json()` e a ignorar a anotação de tipo (o produto distingue link vencido de revogado pelo corpo da resposta).
+- `test-site-r51-no-token-manual-next-stop`: a política passou a usar guardas negativas (`!==`), mais restritivas; a expectativa acompanha, sem afrouxar.
