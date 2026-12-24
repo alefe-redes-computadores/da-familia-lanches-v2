@@ -38,3 +38,15 @@ oi · algo para 4 pessoas · até 80 reais · sem cebola · na verdade somos 5 �
 ## Antes × depois (laboratório, contra a HML 693341e)
 
 A HML mostrava 693341e quando o dono relatou "tela igual". Na comparação: a Home muda pouco (topo); "Nossa família" era página inexistente; a conversa errava "tirar o tomate" e "muito caro".
+
+## Lote cumulativo sobre 8e59160 (24/12/2026)
+| Requisito | Estado | Evidência |
+|---|---|---|
+| MASTER-BA01–BA08 (cobertura × maturidade, oportunidades, aprendizado, medição) | implementado, aguardando certificação | test-site-bao-aprendizado; laboratório das telas do Gestor |
+| BG01–BG10 (DNA do Gestor, resolução guiada com retorno) | implementado, aguardando certificação | idem |
+| SITE-CH01/CH02 (canais por plataforma e seletor de lojas) | implementado, aguardando certificação | test-site-canais-oficiais, platform-pickup-browser |
+| Controles do navegador substituídos (confirmação, seleção, horário) | implementado; campos numéricos seguem nativos | tsc e testes do Admin |
+| Busca e Bão com a mesma compreensão ("Você quis dizer", pergunta levada ao Bão) | implementado, aguardando certificação | test-site-bao-atendimento; laboratório 390 px |
+| Presenças BA-P01–P04 | compacta, prioritária (item pausado), orientação no login e conversa: implementadas; item pausado e login sem captura | BaoNote / BaoHint |
+| Legado DFLAssist | sem texto ao cliente; nomes internos mantidos por contrato | busca no código |
+| Nova tentativa Site × Entregas (remoção em `clear`) | implementado; certificado contra a regra do Entregas em a41f7c72 e 8fa54886 | test-site-redelivery e roteiro conjunto fora do CI |

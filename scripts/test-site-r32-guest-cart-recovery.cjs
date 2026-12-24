@@ -31,7 +31,7 @@ for (const [name,yes] of [
  ['toast pausa em foco',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onFocusCapture') && sharedToast.includes('onBlurCapture')],
  ['toast pausa ao tocar/hover',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onMouseEnter') && sharedToast.includes('onMouseLeave')],
  ['busca sem resultado mostra alternativas',home.includes('styles.emptyRecovery') && home.includes('Buscar combos')],
- ['DFL Assist recupera busca sem resultado',home.includes('new Event("dfl:assist-open")')],
+ ['DFL Assist recupera busca sem resultado',home.includes('new CustomEvent("dfl:assist-open", { detail: { query:')],
  ['estilo guest responsivo',menuCss.includes('DFL-R32-GUEST-DRAWER')],
  ['estilo cart responsivo',cartCss.includes('DFL-R32-CART-RECOVERY')],
  ['estilo toast responsivo',toastCss.includes('prefers-reduced-motion:reduce') && toastCss.includes('pointer-events:auto')],
