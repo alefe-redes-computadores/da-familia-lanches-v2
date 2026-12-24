@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -105,17 +106,17 @@ export function AdminNotificationCenter({
     };
   }, [open, refreshStatus]);
 
+  const sheetRef = useRef<HTMLElement>(null);
+  useDialogKeys(sheetRef, onClose, open);
+
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const environment = useMemo(() => {
     if (typeof document === "undefined") return "Web";
@@ -242,7 +243,7 @@ export function AdminNotificationCenter({
 
   return (
     <div className={styles.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Central de notificações">
+      <section ref={sheetRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Central de notificações">
         <header className={styles.header}>
           <div><span>Avisos</span><h2>Notificações</h2><p>Escolha os alertas deste aparelho e confira se o canal está saudável.</p></div>
           <button type="button" onClick={() => { haptic("step"); onClose(); }} aria-label="Fechar central"><X size={18} /></button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { useEffect, useRef, useState } from "react";
 import { doc, serverTimestamp, runTransaction } from "firebase/firestore";
 import { Bot, DoorOpen, DoorClosed, FlaskConical, X, Store, CheckCircle2, ShoppingBag } from "lucide-react";
@@ -24,15 +25,15 @@ export function AdminQuickStoreControl({ open, settings, confirmed, stateLabel, 
   const [busy,setBusy]=useState<StoreMode|null>(null);
   const [message,setMessage]=useState("");
   const lock=useRef(false);
+  const sheetRef=useRef<HTMLElement>(null);
+  useDialogKeys(sheetRef,()=>{if(!busy)onClose()},open);
 
   useEffect(()=>{
     if(!open)return;
     const previous=document.body.style.overflow;
     document.body.style.overflow="hidden";
-    const key=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!busy)onClose()};
-    window.addEventListener("keydown",key);
-    return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",key)};
-  },[open,busy,onClose]);
+    return()=>{document.body.style.overflow=previous};
+  },[open]);
 
   if(!open)return null;
 
@@ -67,7 +68,7 @@ export function AdminQuickStoreControl({ open, settings, confirmed, stateLabel, 
   };
 
   return <div className={styles.backdrop} onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}>
-    <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Controle rápido da loja">
+    <section ref={sheetRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Controle rápido da loja">
       <header>
         <div className={styles.storeIcon}><Store size={19}/></div>
         <div className={styles.headCopy}><span>Controle rápido</span><strong>Loja {stateLabel}</strong><small>{stateDetail}</small></div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Keyboard, Search, X } from "lucide-react";
 import styles from "./AdminQuickSwitcher.module.css";
@@ -67,6 +68,8 @@ export function AdminQuickSwitcher({
   const [selected, setSelected] = useState(0);
   // DFL-R80-ADMIN-FOCUS: resultado selecionado nao muda apenas por toque incidental.
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  useDialogKeys(panelRef, onClose, open);
   const previousFocus = useRef<HTMLElement | null>(null);
   // DFL-R85-ADMIN-UX: seleção sempre limitada aos resultados reais.
   const [showOnlyCurrent, setShowOnlyCurrent] = useState(false);
@@ -118,7 +121,6 @@ export function AdminQuickSwitcher({
   };
 
   const handleKeyboard = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
     if (event.key === "ArrowDown") { event.preventDefault(); setSelected((value) => (value + 1) % Math.max(1, matches.length)); }
     if (event.key === "ArrowUp") { event.preventDefault(); setSelected((value) => (value + matches.length - 1) % Math.max(1, matches.length)); }
     if (event.key === "Enter" && matches.length) { event.preventDefault(); choose(matches[Math.min(selected, matches.length - 1)]); }
@@ -135,7 +137,7 @@ export function AdminQuickSwitcher({
 
   return (
     <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
+      <section ref={panelRef} className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
         <div className={styles.head}>
           <div><small>Central de acesso rápido</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar acesso rápido"><X size={20} /></button>

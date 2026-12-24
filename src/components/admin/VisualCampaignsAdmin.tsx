@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { confirmAction } from "@/components/ui/confirmAction";
 import { DflNotice } from "@/components/ui/DflNotice";
@@ -31,12 +32,13 @@ const COLOR_FIELDS:{key:ColorKey;title:string}[]=[
 const COLORS=["#0B0B0D","#18181B","#FACC15","#EAB308","#FAFAFA","#A1A1AA","#103B2D","#C62828","#E9C46A","#FFF8ED","#09090B","#FFFFFF","#C0C0C0","#27272A","#2563EB","#1D4ED8","#166534","#000000"];
 function DateDialog({value,onPick,onClose,label}:{value:string;onPick:(value:string)=>void;onClose:()=>void;label:string}){
  const [month,setMonth]=useState(()=>value.slice(0,7));
+ const box=useRef<HTMLDivElement>(null);useDialogKeys(box,onClose);
  const first=new Date(`${month}-01T12:00:00Z`);
  const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
  const offset=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),1)).getUTCDay();
  const move=(delta:number)=>{const d=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+delta,1));setMonth(d.toISOString().slice(0,7))};
  return <div className={styles.modalBackdrop} onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
-  <div className={styles.calendarDialog} role="dialog" aria-modal="true" aria-label={`Escolher ${label}`}>
+  <div ref={box} className={styles.calendarDialog} role="dialog" aria-modal="true" aria-label={`Escolher ${label}`}>
     <header><strong>{label}</strong><button type="button" aria-label="Fechar calendário" onClick={onClose}><X size={18}/></button></header>
     <div className={styles.monthNav}><button type="button" onClick={()=>move(-1)} aria-label="Mês anterior"><ChevronLeft size={18}/></button><strong>{first.toLocaleDateString("pt-BR",{timeZone:"UTC",month:"long",year:"numeric"})}</strong><button type="button" onClick={()=>move(1)} aria-label="Próximo mês"><ChevronRight size={18}/></button></div>
     <div className={styles.calendarGrid}>{["D","S","T","Q","Q","S","S"].map((v,i)=><small key={`${i}-${v}`}>{v}</small>)}
@@ -51,9 +53,10 @@ function DateDialog({value,onPick,onClose,label}:{value:string;onPick:(value:str
 }
 function ColorDialog({name,value,onPick,onClose}:{name:string;value:string;onPick:(value:string)=>void;onClose:()=>void}){
  const [candidate,setCandidate]=useState(value);
+ const box=useRef<HTMLDivElement>(null);useDialogKeys(box,onClose);
  const valid=/^#[0-9a-f]{6}$/i.test(candidate);
  return <div className={styles.modalBackdrop} onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
-  <div className={styles.colorDialog} role="dialog" aria-modal="true" aria-label={`Cor: ${name}`}>
+  <div ref={box} className={styles.colorDialog} role="dialog" aria-modal="true" aria-label={`Cor: ${name}`}>
     <header><strong>{name}</strong><button type="button" onClick={onClose} aria-label="Fechar seleção de cor"><X size={18}/></button></header>
     <p>Escolha uma cor da paleta ou digite um código hexadecimal.</p>
     <div className={styles.swatches}>{COLORS.map(c=><button key={c} type="button" style={{background:c}} aria-label={`Usar cor ${c}`} data-selected={candidate.toUpperCase()===c} onClick={()=>setCandidate(c)}/>)}</div>

@@ -1,4 +1,5 @@
 "use client";
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { takeAdminFocus } from "@/lib/adminFocus";
 import { DflButton } from "@/components/ui/DflButton";
 import dynamic from "next/dynamic";
@@ -592,15 +593,12 @@ function AdminPageContent() {
     if (!selectedOrder) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !updatingOrderId) setSelectedOrderId(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [selectedOrder, updatingOrderId]);
+  }, [selectedOrder]);
+  const inspectorRef = useRef<HTMLElement>(null);
+  useDialogKeys(inspectorRef, () => { if (!updatingOrderId) setSelectedOrderId(null); }, Boolean(selectedOrder));
 
   // O inspetor recebe foco ao abrir e devolve ao comando original ao fechar.
   // Hook antes dos retornos de auth/loading: ordem estavel em todas as renderizacoes.
@@ -1133,7 +1131,7 @@ function AdminPageContent() {
               {selectedOrder && (
                 <>
                   <button type="button" disabled={Boolean(updatingOrderId)} className={styles.sheetBackdrop} aria-label="Fechar detalhes" onClick={() => setSelectedOrderId(null)} />
-                  <aside className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
+                  <aside ref={inspectorRef} className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
                     <div className={styles.inspectorHead}>
                       <div><strong>Detalhes do pedido</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
                       <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>

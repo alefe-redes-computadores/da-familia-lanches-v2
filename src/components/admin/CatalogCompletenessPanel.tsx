@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useDialogKeys } from "@/hooks/useDialogKeys";
+import {useRef, useMemo, useState } from "react";
 import { CheckCircle2, ListChecks, Search, X } from "lucide-react";
 import type { Product } from "@/data/products";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
@@ -32,6 +33,9 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const batch = useMemo(() => buildRemovalBatch(products, picked), [products, picked]);
+  const retireRef = useRef<HTMLElement>(null), decideRef = useRef<HTMLElement>(null);
+  useDialogKeys(retireRef, () => { if (!busy) close(); }, open);
+  useDialogKeys(decideRef, () => { if (!busy) { setSheet(null); setDecisions(new Map()); } }, sheet === "decide");
   if (!summary.eligible) return null;
   const done = summary.missingIngredients === 0 && summary.missingRemovals === 0 && summary.toConfirm === 0;
   const rows = products.map((product) => ({ product, a: assessProductCompleteness(product) })).filter((row) => row.a.ingredients === "listed" || row.a.ingredients === "complete");
@@ -83,7 +87,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
     </details>
     {finding && <BaoNote headline={finding.title} action={summary.missingIngredients > 0 && finding.action ? { label: finding.action, onClick: () => onFilter("ingredients") } : undefined}><p>{finding.text}</p></BaoNote>}
     {open && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Definir retiradas por ingrediente">
+      <section ref={retireRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Definir retiradas por ingrediente">
         <header><div><span>Retiradas</span><h3>{review ? "Revisar antes de salvar" : "O que a cozinha consegue tirar?"}</h3></div><button type="button" onClick={close} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
         {!review ? <>
           <p>Marque os ingredientes que podem sair em qualquer lanche que os tenha. Você decide por ingrediente, não lanche por lanche. Depois ainda dá para ajustar um produto específico.</p>
@@ -105,7 +109,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
       </section>
     </div>}
     {sheet === "decide" && <div className={styles.overlay} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setSheet(null); setDecisions(new Map()); setQuery(""); } }}>
-      <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Confirmar ingredientes e retiradas por lanche">
+      <section ref={decideRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Confirmar ingredientes e retiradas por lanche">
         <header><div><span>Confirmação</span><h3>Confirmar por lanche</h3></div><button type="button" onClick={() => { setSheet(null); setDecisions(new Map()); }} aria-label="Fechar" disabled={busy}><X size={20} aria-hidden="true" /></button></header>
         <p>Nada vem marcado: a decisão é sua. Com a lista completa, o Bão pode dizer que um ingrediente não faz parte do lanche.</p>
         {rows.length > 6 && <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar lanche" aria-label="Buscar lanche" /></label>}
