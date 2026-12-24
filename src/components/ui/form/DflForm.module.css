@@ -33,7 +33,7 @@ div.row{cursor:default}
 .stepper i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e8e2d3;color:#6a6253;font-style:normal;font-weight:var(--fw-strong);font-size:12px}
 .stepper li[data-state="current"]{color:#1f1b14;font-weight:var(--fw-strong)}.stepper li[data-state="current"] i{background:#ffcc24;color:#1f1b14}
 .stepper li[data-state="done"] i{background:#1f1b14;color:#ffcc24}
-.footer{position:sticky;bottom:0;z-index:5;display:grid;gap:6px;margin:8px -18px -18px;padding:12px 18px max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(247,245,241,0),#f7f5f1 22%);border-top:1px solid #ece4d3}
+.footer{position:sticky;bottom:0;z-index:5;display:grid;gap:6px;margin:8px -18px -18px;padding:12px 18px max(12px,env(safe-area-inset-bottom,0px));background:#f7f5f1;border-top:1px solid #ece4d3}
 .footerNote{margin:0;font-size:12px;line-height:1.4;color:#7a5800;font-weight:600}
 .footerRow{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .footerSummary{display:grid;gap:1px;min-width:0;font-size:12px;color:#7b715f}.footerSummary b{font-size:20px;color:#1f1b14;font-variant-numeric:tabular-nums}

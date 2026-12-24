@@ -38,4 +38,4 @@
 /* ONE DFL — folga única para a barra de navegação fixa (56px + margem), depois do rodapé e do aviso de privacidade. */
 @media(max-width:760px){.shell[data-dfl-site-shell=true]::after{content:"";display:block;flex:none;height:calc(72px + env(safe-area-inset-bottom,0px))}}
 /* ONE DFL — o fim da página (aviso de privacidade e folga da barra) fica no mesmo preto do rodapé em todas as rotas do site. */
-.shell[data-dfl-site-shell=true]{background:#0e0e0e}
+.shell[data-dfl-site-shell=true]{background:#161611}
