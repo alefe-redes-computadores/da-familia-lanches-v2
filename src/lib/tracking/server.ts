@@ -50,6 +50,12 @@ export function isSafeTrackingRequest(request: NextRequest, write: boolean) {
   return true;
 }
 const sha = (raw: string) => createHash('sha256').update(raw, 'utf8').digest('hex');
+/** O Entregas de homologação fica atrás do acesso da Vercel. O segredo só sai na homologação e para endereço da Vercel. */
+function upstreamAccess(origin: string): Record<string, string> {
+  const secret = process.env.DFL_ENTREGAS_HML_BYPASS_SECRET;
+  return secret && process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === '1' && new URL(origin).hostname.endsWith('.vercel.app')
+    ? { 'x-vercel-protection-bypass': secret } : {};
+}
 export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH | typeof AUTO_ACCEPT_PATH | typeof AUTO_ISSUE_PATH | typeof AUTO_RECEIPT_PATH | typeof REDELIVERY_SCOPE_PATH, body: Record<string, unknown>) {
   const conf = configuration();
   if (!conf) return { ok: false as const, status: 503, data: null };
@@ -67,6 +73,7 @@ export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH
         'x-dfl-tracking-nonce': nonce,
         'x-dfl-tracking-kid': conf.kid,
         'x-dfl-tracking-signature': signature,
+        ...upstreamAccess(conf.origin),
       },
       body: raw,
     });
