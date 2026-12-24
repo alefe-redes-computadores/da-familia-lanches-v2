@@ -50,7 +50,7 @@
 .hero h3{font-weight:var(--fw-title);letter-spacing:-.035em;margin:11px 0 5px;font-size:clamp(22px,3vw,30px)}
 .hero p.heroLead{font-size:12px;max-width:540px;color:#a9b5bd}
 .heroActions{justify-content:flex-start;gap:11px;margin-top:16px}
-.heroActions button{background:linear-gradient(145deg,#f2ca69,#ddb04f);color:#15151a;border-color:#f7da80;padding:9px 16px;box-shadow:0 5px 15px #b3892c30}
+.heroActions button{background:#f6c638;color:#191916;border-color:#f6c638;padding:9px 16px}
 .heroActions button:hover:not(:disabled){filter:brightness(1.06)}
 .heroActions .safety{background:#15221b66;border:1px solid #365342;color:#a8cbb5}
 .metrics>div{background:linear-gradient(160deg,#191d22,#11161b);border:1px solid #2c353e;border-radius:16px;padding:13px;gap:5px 9px}

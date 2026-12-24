@@ -33,7 +33,7 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
   return (
     <div className={styles.root}>
       <section className={styles.block} aria-labelledby="pref-density">
-        <div className={styles.blockHead}><span>Aparência</span><h2 id="pref-density">Densidade das listas</h2><p>Escolha quanto cabe em cada tela do painel.</p></div>
+        <div className={styles.blockHead}><h2 id="pref-density">Densidade das listas</h2><p>Escolha quanto cabe em cada tela do painel.</p></div>
         <div className={styles.options} role="radiogroup" aria-label="Densidade do painel">
           {OPTIONS.map((option) => (
             <button key={option.value} type="button" role="radio" aria-checked={density === option.value} data-active={density === option.value} data-density={option.value} onClick={() => { haptic("step"); onDensity(option.value); }}>
@@ -47,7 +47,7 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
       </section>
 
       <section className={styles.block} aria-labelledby="pref-device">
-        <div className={styles.blockHead}><span>Este aparelho</span><h2 id="pref-device">Avisos e atualização</h2></div>
+        <div className={styles.blockHead}><h2 id="pref-device">Avisos neste aparelho</h2></div>
         <ul className={styles.rows}>
           <li>
             <button type="button" onClick={() => { haptic("step"); onOpenNotifications?.(); }} disabled={!onOpenNotifications}>

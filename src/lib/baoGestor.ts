@@ -3,7 +3,7 @@
 import type { BaoFinding } from "@/lib/baoDomains";
 import type { BaoSignalSummary, BaoTopic } from "@/lib/baoSignals";
 
-export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" };
+export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "combos" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" };
 export type BaoDemandOrder = Record<string, unknown>;
 export type BaoAsk = { text: string; orders: number };
 
@@ -17,6 +17,8 @@ export function baoGaps(input: {
   payments?: { brands: number; vouchers: number; cardOff?: boolean; acceptedCards?: number } | null;
   /** Faltas do cadastro institucional (storeProfileGaps); null: ainda não lido. */
   profile?: readonly string[] | null;
+  /** Combos à venda que levam item pausado; null: cardápio ainda não lido. */
+  pausedInCombos?: readonly string[] | null;
 }): BaoGap[] {
   const gaps: BaoGap[] = [], catalog = input.catalog;
   if (input.hoursPublished === false) gaps.push({ key: "horarios", label: "Horários não publicados", detail: "Sem isso, não dá para dizer quando abre ou fecha.", tab: "operacao" });
@@ -26,6 +28,8 @@ export function baoGaps(input: {
   if (catalog?.missingRemovals) gaps.push({ key: "retiradas", label: n(catalog.missingRemovals, "lanche sem retiradas definidas", "lanches sem retiradas definidas"), detail: "O cliente só consegue pedir pela observação.", tab: "catalogo" });
   // Contradição entre áreas: o cliente leria que aceita uma bandeira que o fechamento não oferece.
   if (input.payments?.cardOff && input.payments.acceptedCards) gaps.push({ key: "contradicao", label: "Cartão desligado, mas há bandeira ou vale aceito", detail: "O Bão diz que aceita e o fechamento não oferece cartão. Ajuste um dos dois.", tab: "operacao" });
+  const combos = input.pausedInCombos ?? [];
+  if (combos.length) gaps.push({ key: "combos", label: combos.length === 1 ? "Combo à venda com item pausado" : `${combos.length} combos à venda com item pausado`, detail: `${combos[0]}${combos.length > 1 ? ` e mais ${combos.length - 1}` : ""}: o cliente consegue pedir o que a cozinha pausou.`, tab: "catalogo" });
   if (input.payments?.brands === 0) gaps.push({ key: "bandeiras", label: "Bandeiras de cartão não informadas", detail: "Quem pergunta pela bandeira não recebe resposta.", tab: "operacao" });
   if (input.payments?.vouchers === 0) gaps.push({ key: "vales", label: "Vale-refeição não informado", detail: "Cadastre se aceita ou não; sem isso, o cliente precisa perguntar à equipe.", tab: "operacao" });
   return gaps;
@@ -102,4 +106,10 @@ export function baoEvidence(signals: BaoSignalSummary | null | undefined, comboS
       suggestion: barrier.topic === "payment" ? "Revisar as formas aceitas e deixá-las claras." : barrier.topic === "delivery" ? "Conferir taxas, bairros e retirada." : "Completar ingredientes e o que pode ser retirado.", tab: TOPIC_TAB[barrier.topic] });
   }
   return cards.slice(0, 3);
+}
+
+/** Contradição do cardápio: combo disponível cujo componente está pausado. */
+export function combosWithPausedItem(products: readonly { id: string; name: string; disponivel?: boolean; bundleItems?: readonly { productId: string }[] }[]): string[] {
+  const paused = new Set(products.filter((product) => product.disponivel === false).map((product) => product.id));
+  return products.filter((product) => product.disponivel !== false && product.bundleItems?.some((item) => paused.has(item.productId))).map((product) => product.name);
 }

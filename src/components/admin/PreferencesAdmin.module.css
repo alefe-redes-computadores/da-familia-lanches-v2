@@ -1,7 +1,7 @@
 .root{display:flex;flex-direction:column;gap:14px;color:#f4f5f7}
-.block{display:flex;flex-direction:column;gap:14px;padding:18px 16px;border-radius:22px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
+.block{display:flex;flex-direction:column;gap:14px;padding:4px 0 18px}
+.block+.block{border-top:1px solid rgba(148,163,184,.16);padding-top:18px}
 .blockHead{display:grid;gap:4px}
-.blockHead span{color:#9aa4b0;font-size:12px;font-weight:var(--fw-strong);letter-spacing:.12em}
 .blockHead h2{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.02em;color:#f4f5f7}
 .blockHead p{margin:0;color:#9aa4b0;font-size:14px;line-height:1.5}
 .options{display:grid;grid-template-columns:1fr 1fr;gap:10px}

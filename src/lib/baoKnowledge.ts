@@ -112,7 +112,7 @@ export type BaoItem = {
   count: number;
 };
 
-const GAP_CATEGORY: Record<BaoGap["key"], BaoCategory> = { ingredientes: "cardapio", listas: "cardapio", retiradas: "cardapio", bandeiras: "pagamentos", vales: "pagamentos", contradicao: "pagamentos", horarios: "loja", cadastro: "loja" };
+const GAP_CATEGORY: Record<BaoGap["key"], BaoCategory> = { ingredientes: "cardapio", listas: "cardapio", retiradas: "cardapio", bandeiras: "pagamentos", vales: "pagamentos", contradicao: "pagamentos", combos: "cardapio", horarios: "loja", cadastro: "loja" };
 const names = (list: readonly { name: string }[]) => list.slice(0, 3).map((item) => item.name).join(", ");
 const times = (count: number) => `${count} ${count === 1 ? "vez" : "vezes"} nos últimos 14 dias`;
 

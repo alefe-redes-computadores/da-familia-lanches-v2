@@ -1,10 +1,15 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { loadTs } = require("./lib/ts-module-loader.cjs");
-const { baoGaps, baoDemand, baoManagerFinding } = loadTs("src/lib/baoGestor.ts");
+const { baoGaps, baoDemand, baoManagerFinding, combosWithPausedItem } = loadTs("src/lib/baoGestor.ts");
 
 const full = { eligible: 4, missingIngredients: 0, toConfirm: 0, missingRemovals: 0 };
 assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full }), []);
+// Contradição do cardápio: só combo À VENDA com item pausado; combo pausado ou item ativo não gera aviso.
+const comboShelf = [{ id: "uai", name: "Uai", disponivel: false }, { id: "c1", name: "Combo A", disponivel: true, bundleItems: [{ productId: "uai" }] }, { id: "c2", name: "Combo B", disponivel: false, bundleItems: [{ productId: "uai" }] }];
+assert.deepEqual(combosWithPausedItem(comboShelf), ["Combo A"]);
+assert.equal(baoGaps({ hoursPublished: true, catalog: full, pausedInCombos: ["Combo A"] })[0].key, "combos");
+assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full, pausedInCombos: null }), []);
 // Sem leitura não há lacuna inventada; lido e incompleto, aponta.
 assert.deepEqual(baoGaps({ hoursPublished: null, catalog: null }), []);
 assert.deepEqual(baoGaps({ hoursPublished: false, catalog: { ...full, missingIngredients: 2 } }).map((g) => g.key), ["horarios", "ingredientes"]);

@@ -58,3 +58,8 @@ Precedência (G05): o desenho mais recente vale só para a composição que ele 
 | G08 | Ativos oficiais, fotos reais, logotipos e identidade R06 | B | nenhum ativo substituído nesta rodada |
 
 Correção de registro: as linhas 25/26 e 29/30 estavam marcadas como prontas sem conferência; voltaram para P.
+
+## Lote residual (24/12, noite)
+Conferido no laboratório: 13 telas do Admin a 360 px sem transbordamento. Corrigido: aviso do Bão repetido no Cardápio; "1 pedidos" em Relatórios; Preferências em seções sem caixa; botão de Mensageria plano; indicador de abrir em "Resultados dos seus links". Desempenho da Home em laboratório (processador 4× mais lento, mediana de 5): maior elemento 1,20 s, abrir o Bão 577 ms, JavaScript 1330 KB; máquina de laboratório, sem comparação direta com medições anteriores e sem aparelho nem internet reais.
+
+Dependem de fora: ensaio Site × Entregas nas duas HML (publicação na Vercel); "localização já confirmada" (contrato do Entregas); aviso no aparelho (chave desligada, só no domínio oficial); aparelho físico, homologação Muse e do dono; regras de operadora no fechamento (decisão do dono); BOT (etapa posterior).

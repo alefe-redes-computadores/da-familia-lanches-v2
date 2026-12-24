@@ -73,7 +73,7 @@ A confirmar com o executor do Entregas: se em produção os dois usam o mesmo pr
 | Uma autoridade por campo, sem sincronização nos dois sentidos | P |
 | Bão lê as autoridades | F para endereço, horário, canais (inclusive WhatsApp em todo o site), frete e cupom; aguarda certificação |
 | Ligeiro compreende o contexto institucional | do Entregas |
-| Bão Gestor aponta configuração incompleta ou contraditória e leva até ela | P: aponta faltas do cadastro da loja; contradições entre áreas ainda não |
+| Bão Gestor aponta configuração incompleta ou contraditória e leva até ela | P: aponta faltas do cadastro e duas contradições (cartão desligado com bandeira ou vale aceito; combo à venda com item pausado); outras contradições não têm regra |
 | Laboratório integrado (12 cenários do adendo) | A |
 
 Proposta de ordem: cadastro da loja no Admin (nome, descrição, endereço, CEP, referência, localização, telefone, WhatsApp, Instagram),
