@@ -1,5 +1,6 @@
 "use client";
 
+import { flagField } from "@/lib/fieldFeedback";
 import { duplicateAddresses, unifyAddresses } from "@/lib/savedAddresses";
 import { BaoNote } from "@/components/ui/BaoNote";
 import { cleanAfterSignOut } from "@/store/signOutCleanup";
@@ -127,14 +128,20 @@ export function AccountModal() {
     }
   };
 
+  // G07: mostra o erro e leva ao campo, sem apagar o que foi digitado.
+  const fail = (text: string, field: string) => {
+    setError(text);
+    flagField(document.querySelector<HTMLInputElement>(field));
+  };
+
   const save = async () => {
     setError("");
     setMessage("");
     if (!currentUser) return;
-    if (!nameReady) return setError("Informe seu nome.");
-    if (!phoneReady) return setError("Informe um WhatsApp válido com DDD.");
-    if (!cepReady) return setError("Confira o CEP informado.");
-    if (!addressReady) return setError("Para salvar um endereço, preencha rua, número e bairro.");
+    if (!nameReady) return fail("Informe seu nome.", 'input[autocomplete="name"]');
+    if (!phoneReady) return fail("Informe um WhatsApp válido com DDD.", 'input[autocomplete="tel"]');
+    if (!cepReady) return fail("Confira o CEP informado.", 'input[data-field="cep"]');
+    if (!addressReady) return fail("Para salvar um endereço, preencha rua, número e bairro.", `input[data-field="${!street.trim() ? "street" : !number.trim() ? "number" : "district"}"]`);
 
     setSaving(true);
     try {
@@ -161,7 +168,7 @@ export function AccountModal() {
   const startNewAddress = () => { if ((profile?.addresses?.length || 0) >= MAX_SAVED_ADDRESSES) return; setEditingAddressId(""); setAddressLabel((profile?.addresses?.length || 0) ? "Outro" : "Casa"); setCep(""); setStreet(""); setNumber(""); setDistrict(""); setComplement(""); setReference(""); setManualAddress(false); setAddressOpen(true); };
   const persistAddress = async () => {
     if (!profileConfirmed) return setError("Ainda não li seus endereços. Feche e abra a Conta para tentar de novo.");
-    if (!currentUser || !street.trim() || !number.trim() || !district.trim()) return setError("Preencha rua, número e bairro.");
+    if (!currentUser || !street.trim() || !number.trim() || !district.trim()) return fail("Preencha rua, número e bairro.", `input[data-field="${!district.trim() ? "district" : !street.trim() ? "street" : "number"}"]`);
     const list=profile?.addresses || []; const old=list.find(a=>a.id===editingAddressId);
     if (!old && list.length>=MAX_SAVED_ADDRESSES) return setError("Limite de 3 endereços atingido.");
     const next: SavedAddress={id:editingAddressId||`address-${Date.now()}`,label:addressLabel.trim()||"Endereço",cep,street:street.trim(),number:number.trim(),district:district.trim(),complement:complement.trim(),reference:reference.trim(),isDefault:old?.isDefault ?? list.length===0};
@@ -216,7 +223,7 @@ export function AccountModal() {
 
         <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><ClipboardList size={20} aria-hidden="true"/><span>Meus pedidos</span><small>Acompanhe seus pedidos e histórico</small><b>›</b></button><button type="button" onClick={() => openModal("rewards")}><Gift size={20} aria-hidden="true"/><span>Minhas recompensas</span><small>Cupons e fidelidade</small><b>›</b></button></nav>
 
-        {error && <DflNotice tone="error">{error}</DflNotice>}
+        {error && <div className={styles.stickyNotice}><DflNotice tone="error">{error}</DflNotice></div>}
         {message && <DflNotice tone="success">{message}</DflNotice>}
 
         <section className={styles.section}>
@@ -262,7 +269,7 @@ export function AccountModal() {
           {!profileConfirmed && <p className={styles.privacy} role="status">{profileLoading ? "Lendo seus endereços…" : "Não consegui ler seus endereços agora. Nada foi alterado; feche e abra a Conta para tentar de novo."}</p>}
           {profileConfirmed && duplicateAddresses(profile?.addresses || []).length > 1 && <BaoNote tone="light" headline="Possível endereço repetido" action={{ label: "Unificar endereços", onClick: () => { if (currentUser) void saveUserAddresses(currentUser, unifyAddresses(profile?.addresses || [])).then(() => setMessage("Endereços unificados. CEP e referência foram preservados.")).catch(() => setError("Não foi possível unificar agora.")); } }}><p>{duplicateAddresses(profile?.addresses || []).map((a) => `${a.street}, ${a.number}`).join(" · ")}</p></BaoNote>}
           <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon} data-kind={addressKind(a.label)} aria-hidden="true">{addressKind(a.label)==="home"?<Home size={20}/>:addressKind(a.label)==="work"?<Briefcase size={20}/>:<MapPin size={20}/>}</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Principal</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar principal</button>}</article>)}{profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><PlusCircle size={20} aria-hidden="true"/><strong>Adicionar endereço</strong></button>}</div>
-          {addressOpen&&<div className={styles.addressEditor}><div className={styles.editorTitle}><div><span>Endereço</span><strong>{editingAddressId?"Editar endereço":"Novo endereço"}</strong></div></div><label className={styles.label}>Nome<input value={addressLabel} onChange={e=>setAddressLabel(e.target.value)} placeholder="Casa, Trabalho, Mãe…"/></label><label className={styles.label}>CEP<div className={styles.cepRow}><input value={cep} onChange={e=>setCep(formatCEPBR(e.target.value))} placeholder="00000-000" inputMode="numeric"/><button type="button" onClick={()=>void searchCep()} disabled={searchingCep}>{searchingCep?"Buscando…":"Buscar CEP"}</button></div></label><label className={styles.label}>Bairro<input value={district} onChange={e=>setDistrict(e.target.value)} readOnly={!manualAddress&&Boolean(district)} className={!manualAddress&&district?styles.readonly:""}/></label><label className={styles.label}>Rua ou avenida<input value={street} onChange={e=>setStreet(e.target.value)} readOnly={!manualAddress&&Boolean(street)} className={!manualAddress&&street?styles.readonly:""}/></label><div className={styles.twoColumns}><label className={styles.label}>Número<input value={number} onChange={e=>setNumber(e.target.value)} inputMode="numeric"/></label><label className={styles.label}>Complemento <span>(opcional)</span><input value={complement} onChange={e=>setComplement(e.target.value)}/></label></div><label className={styles.label}>Referência <span>(opcional)</span><input value={reference} onChange={e=>setReference(e.target.value)}/></label><div className={styles.addressEditorActions}><button className={styles.manualButton} type="button" onClick={()=>setManualAddress(v=>!v)}>{manualAddress?"Usar CEP":"Editar manualmente"}</button><DflButton variant="primary" surface="light" className={styles.save} type="button" onClick={()=>void persistAddress()} disabled={saving}>{saving?"Salvando…":"Salvar endereço"}</DflButton></div>{editingAddressId&&<DflButton variant="danger" surface="light" className={styles.deleteAddress} type="button" onClick={()=>void removeAddress(editingAddressId)}>Excluir este endereço</DflButton>}</div>}
+          {addressOpen&&<div className={styles.addressEditor}><div className={styles.editorTitle}><div><span>Endereço</span><strong>{editingAddressId?"Editar endereço":"Novo endereço"}</strong></div></div><label className={styles.label}>Nome<input value={addressLabel} onChange={e=>setAddressLabel(e.target.value)} placeholder="Casa, Trabalho, Mãe…"/></label><label className={styles.label}>CEP<div className={styles.cepRow}><input data-field="cep" value={cep} onChange={e=>setCep(formatCEPBR(e.target.value))} placeholder="00000-000" inputMode="numeric"/><button type="button" onClick={()=>void searchCep()} disabled={searchingCep}>{searchingCep?"Buscando…":"Buscar CEP"}</button></div></label><label className={styles.label}>Bairro<input data-field="district" value={district} onChange={e=>setDistrict(e.target.value)} readOnly={!manualAddress&&Boolean(district)} className={!manualAddress&&district?styles.readonly:""}/></label><label className={styles.label}>Rua ou avenida<input data-field="street" value={street} onChange={e=>setStreet(e.target.value)} readOnly={!manualAddress&&Boolean(street)} className={!manualAddress&&street?styles.readonly:""}/></label><div className={styles.twoColumns}><label className={styles.label}>Número<input data-field="number" value={number} onChange={e=>setNumber(e.target.value)} inputMode="numeric"/></label><label className={styles.label}>Complemento <span>(opcional)</span><input value={complement} onChange={e=>setComplement(e.target.value)}/></label></div><label className={styles.label}>Referência <span>(opcional)</span><input value={reference} onChange={e=>setReference(e.target.value)}/></label><div className={styles.addressEditorActions}><button className={styles.manualButton} type="button" onClick={()=>setManualAddress(v=>!v)}>{manualAddress?"Usar CEP":"Editar manualmente"}</button><DflButton variant="primary" surface="light" className={styles.save} type="button" onClick={()=>void persistAddress()} disabled={saving}>{saving?"Salvando…":"Salvar endereço"}</DflButton></div>{editingAddressId&&<DflButton variant="danger" surface="light" className={styles.deleteAddress} type="button" onClick={()=>void removeAddress(editingAddressId)}>Excluir este endereço</DflButton>}</div>}
         </section>
 
         <CustomerEmailPreference user={currentUser}/>

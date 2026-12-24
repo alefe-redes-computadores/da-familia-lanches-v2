@@ -37,4 +37,6 @@
 .cepRow input:focus{outline:2px solid #e4b321;outline-offset:1px}
 .cepRow button{min-height:44px;border:0;background:none;padding:0 4px;color:#7a5800;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
 .addressEditorActions{display:grid;gap:8px}
-.body .addressEditor .twoColumns{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.body .addressEditor .twoColumns{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end;gap:10px}
+/* G07: o motivo fica à vista enquanto a tela leva ao campo. */
+.stickyNotice{position:sticky;top:0;z-index:5}

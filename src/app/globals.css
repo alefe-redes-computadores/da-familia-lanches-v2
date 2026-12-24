@@ -69,3 +69,6 @@ html body :is(a,button,div,span)[data-brand][data-brand-chip]:is(a,button):focus
 html body :is(a,button,div,span)[data-brand][data-brand-chip=light]{background:color-mix(in srgb,var(--brand-c) 12%,#fff);color:#14301f;border-color:color-mix(in srgb,var(--brand-c) 60%,#fff)}
 html body :is(a,button,div,span)[data-brand][data-brand-chip=light] :is(svg,b){color:color-mix(in srgb,var(--brand-c) 70%,#000)}
 html body :is(a,button)[data-brand]:not([data-brand-chip]) svg{color:var(--brand-c)}
+
+/* G07: campo apontado como pendente. */
+body input[aria-invalid="true"][aria-invalid],body textarea[aria-invalid="true"][aria-invalid]{border-color:#a65b50;box-shadow:0 0 0 2px #a65b50;outline:2px solid transparent}

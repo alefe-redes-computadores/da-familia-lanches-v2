@@ -130,6 +130,6 @@
   .header[data-compact="false"] .login,.header[data-compact="false"] .accountText{display:none}
 }
 /* R11: no topo compacto a conta é um ícone leve, do tamanho dos outros; a busca fica com o espaço. */
-@media(max-width:760px){.header[data-compact=true] .login{width:44px;min-width:44px;padding:0;display:grid;place-items:center;background:#f4f1ea;color:#1f1b14}.header[data-compact=true] .login span{display:none}}
+@media(max-width:760px){.header[data-compact=true] .login{width:44px;min-width:44px;padding:0;display:grid;place-items:center;background:#f0efeb;color:#1f1b14}.header[data-compact=true] .login span{display:none}}
 @media(max-width:380px){.header[data-compact=true],.header[data-compact=true] .actions{gap:4px}}
 @media(max-width:380px){.header[data-compact=true] .compactSearch>svg{display:none}}

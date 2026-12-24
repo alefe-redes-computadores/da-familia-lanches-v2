@@ -156,7 +156,8 @@
 .connectionNotice{background:#fff6dc;border:1px solid #ead59a}.catalogNotice{background:#faf9f5;border:1px solid #e4ddd1}
 .connectionNotice div,.catalogNotice div{display:flex;flex-direction:column;gap:3px}.connectionNotice strong,.catalogNotice strong{font-size:12px}.connectionNotice span,.catalogNotice span{font-size:12px;line-height:1.4;opacity:.72}
 .catalogNotice button{flex:none;border:0;border-radius:999px;padding:9px 11px;background:#17130f;color:#fff;font-size:12px;font-weight:var(--fw-strong)}
-.catalogSkeleton{padding:6px 0 18px}.skeletonTitle{width:42%;height:18px;border-radius:8px;background:#eee9e1;margin-bottom:10px}.skeletonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skeletonCard{min-height:190px;border-radius:16px;background:#f4f0ea;overflow:hidden;padding:10px;animation:v43pulse 1.35s ease-in-out infinite}.skeletonCard i{display:block;height:110px;border-radius:12px;background:#e9e3da}.skeletonCard span,.skeletonCard b{display:block;height:10px;border-radius:6px;background:#e6e0d7;margin-top:10px}.skeletonCard b{width:55%}
+/* CX49: o esboço tem a mesma geometria do cartão real (uma coluna, foto à esquerda), sem salto de tela. */
+.catalogSkeleton{padding:6px 0 18px}.skeletonTitle{width:42%;height:18px;border-radius:8px;background:#eeede9;margin-bottom:10px}.skeletonGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}.skeletonCard{display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;height:146px;border:1px solid #eeede9;border-radius:16px;background:#fff;overflow:hidden;animation:v43pulse 1.35s ease-in-out infinite}.skeletonCard i{display:block;grid-row:1/-1;background:#f0efeb}.skeletonCard span,.skeletonCard b{display:block;width:80%;height:12px;border-radius:8px;background:#eeede9;margin-top:18px}.skeletonCard b{width:40%;margin-top:10px}
 @keyframes v43pulse{50%{opacity:.58}}
 @media(prefers-reduced-motion:reduce){.skeletonCard{animation:none}}
 
@@ -248,7 +249,7 @@
 .recentHeading{display:flex;justify-content:space-between;align-items:end;gap:9px;margin-bottom:11px}.recentHeading span{font-size:12px;font-weight:var(--fw-title);letter-spacing:.10em;color:#a77b14}.recentHeading h2{font-size:19px;margin:3px 0 0;color:#222}.recentHeading small{color:#888078;font-size:12px}
 .recentRail{display:flex;gap:9px;overflow-x:auto;overscroll-behavior-inline:contain;padding:0 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .recentRail button{flex:0 0 225px;display:flex;align-items:center;gap:10px;min-width:0;min-height:76px;padding:7px;border-radius:16px;border:1px solid #e8e2d7;background:#faf8f4;text-align:left;cursor:pointer;scroll-snap-align:start;color:#211e19}
-.recentImage{flex:0 0 64px;height:62px;overflow:hidden;border-radius:12px;background:#f1ece3}.recentImage img{display:block;width:100%;height:100%;object-fit:cover}
+.recentImage{flex:0 0 64px;height:62px;overflow:hidden;border-radius:12px;background:#f0efeb}.recentImage img{display:block;width:100%;height:100%;object-fit:cover}
 .recentInfo{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}.recentInfo strong{font-size:12px;font-weight:var(--fw-title);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.recentInfo b{font-size:12px;color:#956c12;white-space:nowrap}.recentArrow{font-size:21px;color:#958776}
 .recentRail button:focus-visible{outline:3px solid #b9870b;outline-offset:2px}
 @media(max-width:560px){.recentSection{padding:11px 11px 8px;margin-bottom:14px}.recentRail button{flex-basis:203px}.recentHeading h2{font-size:17px}}
@@ -469,7 +470,7 @@
 /* ===== Ofertas da família (carrossel) — composição única e consolidada =====
    Foto protagonista, um título, selo em texto, preço claro e uma ação amarela por oferta.
    R106-MOBILE-REFINEMENT: hierarquia, cards leves, rolagem limpa e reserva de espaço (sem salto de layout). */
-.promoShowcase{margin:6px 0 16px;padding:14px 12px 10px;border-radius:22px;background:#f4f1ea;color:#1f1b14;scroll-margin-top:calc(92px + env(safe-area-inset-top,0px))}
+.promoShowcase{margin:6px 0 16px;padding:14px 0 6px;color:#1f1b14;scroll-margin-top:calc(92px + env(safe-area-inset-top,0px))}
 .promoShowcase[data-highlight="true"]{outline:2px solid #ffcc24;outline-offset:3px}
 @media(min-width:700px){.promoShowcase[data-expanded="false"]{min-height:360px}}
 .promoShowcaseHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
@@ -484,7 +485,7 @@
 .r104OfferCard{display:grid;grid-template-columns:minmax(96px,38%) minmax(0,1fr);column-gap:12px;row-gap:2px;align-content:start;text-align:left;padding:12px;border:1px solid #e4dccb;border-radius:16px;background:#fff;color:#1f1b14;font:inherit;cursor:pointer;touch-action:manipulation}
 .r104OfferCardPreview{scroll-snap-align:start}
 .r104OffersPreview .r104OfferCardPreview:last-child{scroll-snap-align:end}
-.r104OfferImage{grid-column:1;grid-row:1/span 6;align-self:center;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#f1eee6}
+.r104OfferImage{grid-column:1;grid-row:1/span 6;align-self:center;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#f0efeb}
 .r104OfferImage>*{width:100%;height:100%}
 .r104OfferCardExpanded{width:100%}
 .r104OfferImage img{object-fit:cover;object-position:center center}
@@ -509,7 +510,7 @@
 .offerControls button:disabled{opacity:.4;cursor:default}
 .offerControls span{font-size:12px;color:#4a4437}
 @media(pointer:coarse){.offerControls{display:none}}
-.offersReserve{margin:6px 0 16px;border-radius:22px;background:#f1eee6;min-height:360px;animation:v43pulse 1.35s ease-in-out infinite}
+.offersReserve{margin:6px 0 16px;border-radius:22px;background:#eeede9;min-height:360px;animation:v43pulse 1.35s ease-in-out infinite}
 @media(min-width:480px) and (max-width:699px){.offersReserve{min-height:400px}}
 @media(max-width:479px){.offersReserve{min-height:450px}}
 @media(prefers-reduced-motion:reduce){.offersReserve{animation:none}.offerPagination i{transition:none}.r104OffersPreview{scroll-behavior:auto}}
@@ -518,7 +519,7 @@
 .srOnly{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .page .hero{background:transparent;color:#1f1b14;min-height:0;padding:0}
 .page .heroInner{padding:12px 16px 4px}
-.page .searchBox{height:54px;min-height:54px;margin-top:0;background:#f2efe8;border-radius:16px;box-shadow:none}
+.page .searchBox{height:54px;min-height:54px;margin-top:0;background:#fff;border:1px solid #e6e1d6;border-radius:16px;box-shadow:none}
 .page .searchBox:focus-within{outline:2px solid #c89510;outline-offset:2px;box-shadow:none}
 .r104OfferCardPreview{flex:0 0 100%;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:4px;padding:8px 8px 12px}
 .r104OfferCardPreview .r104OfferImage{grid-column:1/-1;grid-row:auto;aspect-ratio:5/4;border-radius:16px;margin-bottom:6px}

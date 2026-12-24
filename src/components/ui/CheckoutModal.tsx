@@ -53,6 +53,7 @@ import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { buildOrderWhatsAppMessage } from "@/lib/orderWhatsApp";
 import { haptic } from "@/lib/haptics";
+import { flagField } from "@/lib/fieldFeedback";
 import {
   clearCheckoutDraft,
   migrateGuestCheckoutDraft,
@@ -854,7 +855,10 @@ function CheckoutScoped() {
   }, [troco]);
 
   // R35: acesso ao proximo campo; nao envia pedido nem ignora validacao original.
+  const flagPendingRef = useRef(false);
   const focusNextCheckoutField = () => {
+    const flag = flagPendingRef.current;
+    flagPendingRef.current = false;
     const id = readiness.next?.id;
     if (!id) return;
     if (id === "cart") { openModal("cart"); return; }
@@ -865,8 +869,9 @@ function CheckoutScoped() {
       const ref = id === "name" ? r35NameRef : id === "phone" ? r35PhoneRef
         : id === "district" ? districtInputRef : id === "street" ? r35StreetRef
         : id === "number" ? numberInputRef : null;
-      if (ref?.current) ref.current.focus();
-      else if (id === "cep") document.querySelector<HTMLInputElement>('input[autocomplete="postal-code"]')?.focus();
+      const field = ref?.current ?? (id === "cep" ? document.querySelector<HTMLInputElement>('input[autocomplete="postal-code"]') : null);
+      if (flag) flagField(field);
+      else field?.focus();
     });
   };
 
@@ -1500,7 +1505,7 @@ function CheckoutScoped() {
             <DflFooterBar
               note={!readiness.ready&&readiness.next&&Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor)?<>{readiness.next.hint} <DflLinkButton onClick={focusNextCheckoutField}>Ir ao campo</DflLinkButton></>:undefined}
               summary={<><span>{!freightConfirmed?"Subtotal · entrega a calcular":isPickup?"Total":`Total com entrega ${finalFee===0?"grátis":money(finalFee)}`}</span><b>{money(freightConfirmed?total:subtotal-safeDiscount)}</b></>}>
-              <DflButton variant="primary" surface="light" className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!nameReady || !phoneReady) { const field = !nameReady ? r35NameRef.current : r35PhoneRef.current; field?.scrollIntoView({ behavior: "smooth", block: "center" }); field?.focus({ preventScroll: true }); } else if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } }}>Continuar</DflButton>
+              <DflButton variant="primary" surface="light" className={styles.primary} data-dfl-theme-primary="true" type="button" onClick={() => { setErrorMessage(""); if (canAdvance && (!(shopClosed || wantsSchedule) || Boolean(scheduledFor))) {setStep(2);if(!freightConfirmed)void retryFreight();} else { flagPendingRef.current = true; focusNextCheckoutField(); setErrorMessage(!nameReady ? "Informe seu nome para o pedido." : !phoneReady ? "Informe um WhatsApp válido com DDD." : !addressReady ? (!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro e confira o endereço." : "Complete o endereço para continuar.") : "Escolha um horário disponível para o agendamento."); if (!nameReady || !phoneReady) { const field = !nameReady ? r35NameRef.current : r35PhoneRef.current; field?.scrollIntoView({ behavior: "smooth", block: "center" }); field?.focus({ preventScroll: true }); } else if (!isPickup && !addressReady && !districtInspection.valid) { setManualMode(true); setAddressEditorOpen(true); focusCheckoutIssue("district"); } ; }}}>Continuar</DflButton>
             </DflFooterBar>
           </div>
         ) : (
