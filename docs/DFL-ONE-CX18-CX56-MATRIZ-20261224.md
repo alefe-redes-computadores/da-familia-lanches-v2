@@ -18,7 +18,7 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 34 | Conversa do Bão | B |
 | 35 | Entrega não concluída / nova tentativa | B | ícone, endereço do pedido, valores e "Falar com a loja"; conferido no laboratório com pedido sintético |
 | 36 | Bão Gestor | B | conferido no laboratório: cobertura, prioridade, atendimento e aprendizado |
-| 37 | Retiradas no Admin | P |
+| 37 | Retiradas no Admin | B | linhas com marcação à direita e contagem; conferido no laboratório a 320 e 412 px |
 | 38 | Agendamentos (Admin) | B | conferido no laboratório |
 | 39 | Relatórios | B | indicadores sem quadros; aviso de visão parcial; conferido no laboratório |
 | 41 | Navegação inferior | B |
@@ -54,7 +54,7 @@ Precedência (G05): o desenho mais recente vale só para a composição que ele 
 | G04 | Horário agendado no acompanhamento público | P | Site pronto e exibindo no horário da loja (`test-site-horario-agendado`); Entregas implementou (f121a0df); falta publicar Site e depois Entregas na HML |
 | G05 | Regra de precedência | B | esta seção |
 | G06 | Áreas sem desenho (acesso, visitante, campanhas, cupons, mensagens, privacidade, Admin, atualizações) | P | cobertura segue pelas matrizes anteriores |
-| G07 | Validação no campo, contorno vermelho, tremor discreto, toque, formulário preservado | B | checkout, conta, endereços, catálogo e bairros (`src/lib/fieldFeedback.ts`); demais formulários do Admin mantêm a mensagem |
+| G07 | Validação no campo, contorno vermelho, tremor discreto, toque, formulário preservado | B | checkout, conta, endereços, catálogo, bairros, cupons, canais oficiais e funcionamento (`src/lib/fieldFeedback.ts`); ferramentas de conferência por identificador mantêm a mensagem |
 | G08 | Ativos oficiais, fotos reais, logotipos e identidade R06 | B | nenhum ativo substituído nesta rodada |
 
 Correção de registro: as linhas 25/26 e 29/30 estavam marcadas como prontas sem conferência; voltaram para P.

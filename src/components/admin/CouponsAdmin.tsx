@@ -17,6 +17,7 @@ import { couponMark, couponRestorePatch, type CouponUndo } from "@/lib/couponUnd
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import { PublicPromotionsAdmin } from "@/components/admin/PublicPromotionsAdmin";
+import { flagFieldSoon } from "@/lib/fieldFeedback";
 import styles from "./CouponsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
@@ -190,18 +191,22 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
     const perCustomerLimit = Math.max(0, Math.floor(Number(editor.perCustomerLimit) || 0)) || null;
 
     if (!code) {
+      flagFieldSoon('[data-field="coupon-code"]');
       show({ tone: "error", title: "Código obrigatório", message: "Informe um código para o cupom.", key: "coupon-editor" });
       return;
     }
     if (value <= 0) {
+      flagFieldSoon('[data-field="coupon-value"]');
       show({ tone: "error", title: "Desconto inválido", message: "Informe um desconto maior que zero.", key: "coupon-editor" });
       return;
     }
     if (editor.type === "percent" && value > 100) {
+      flagFieldSoon('[data-field="coupon-value"]');
       show({ tone: "error", title: "Porcentagem inválida", message: "Cupom percentual não pode passar de 100%.", key: "coupon-editor" });
       return;
     }
     if (startsAt && expiresAt && expiresAt.toMillis() <= startsAt.toMillis()) {
+      flagFieldSoon('input[aria-label="Término"]');
       show({ tone: "error", title: "Validade inválida", message: "O término precisa ficar depois do início.", key: "coupon-editor" });
       return;
     }
@@ -420,6 +425,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
             <label className={styles.wide}>
               <span>Código</span>
               <input
+                data-field="coupon-code"
                 value={editor.code}
                 disabled={Boolean(editor.originalCode)}
                 placeholder="Ex.: FAMILIA10"
@@ -441,6 +447,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
               <input
                 placeholder={editor.type === "percent" ? "0" : "0,00"}
                 inputMode="decimal"
+                data-field="coupon-value"
                 value={editor.value}
                 onChange={(event) =>
                   setEditor((state) => ({

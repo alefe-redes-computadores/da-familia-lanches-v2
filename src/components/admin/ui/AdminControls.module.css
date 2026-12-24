@@ -28,3 +28,4 @@
 .number[data-money]{grid-template-columns:auto minmax(0,1fr)}
 .number[data-money] i{grid-column:1;grid-row:1;align-self:center;padding-left:14px;font-style:normal;font-size:14px;color:var(--admin-muted)}
 .number[data-money] input[type=number]:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){text-align:left;padding:0 12px 0 8px}
+.date:has(input[aria-invalid="true"]){border-color:#a65b50;box-shadow:0 0 0 2px #a65b50}

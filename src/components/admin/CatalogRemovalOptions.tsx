@@ -21,18 +21,18 @@ export function CatalogRemovalOptions({detailsItems,category,hasBundle,value,com
  if(!isEligible)return <section className={styles.root} aria-label="Ingredientes removíveis"><strong>Retirada de ingredientes</strong><small>Indisponível para bebidas e produtos que são combos. Configure nos lanches que compõem o combo.</small>{value.length>0&&<p role="alert" className={styles.warning}>Remova as permissões anteriores antes de salvar. <button type="button" onClick={()=>onChange([])}>Limpar seleção</button></p>}</section>;
  const selected=new Set(value.map(v=>v.id));
  return <section className={styles.root} aria-label="Ingredientes removíveis do produto">
-  <div className={styles.heading}><strong>Ingredientes que o cliente poderá retirar</strong><span>{value.length} selecionado(s)</span></div>
-  <p>Marque apenas o que a cozinha realmente consegue remover. Descrição do lanche não autoriza a retirada automaticamente.</p>
-  {choices.length?<div className={styles.list}>{choices.map(item=><label key={item.id} className={styles.choice} data-selected={selected.has(item.id)}>
+  <div className={styles.heading}><strong>Retiradas permitidas</strong><span>{value.length===1?"1 ativa":`${value.length} ativas`}</span></div>
+  <p>Escolha o que o cliente poderá retirar. Marque só o que a cozinha realmente consegue tirar; o ingrediente estar na composição não libera a retirada.</p>
+  {choices.length?<div className={styles.list} role="group" aria-label="Ingredientes que o cliente poderá retirar">{choices.map(item=><label key={item.id} className={styles.choice} data-selected={selected.has(item.id)}>
    <input type="checkbox" checked={selected.has(item.id)} onChange={(e:ChangeEvent<HTMLInputElement>)=>onChange(e.target.checked?[...value,item]:value.filter(v=>v.id!==item.id))}/>
    <span>{item.label}</span>
   </label>)}</div>:<small>Cadastre primeiro a composição, com um ingrediente por linha.</small>}
-  {choices.length>0&&<div className={styles.list}>
+  {choices.length>0&&<div className={styles.rules}>
    <label className={styles.choice} data-selected={complete}><input type="checkbox" checked={complete} onChange={e=>onCompleteChange(e.target.checked)}/><span>A lista de ingredientes está completa</span></label>
    <label className={styles.choice} data-selected={noRemovals&&!value.length}><input type="checkbox" checked={noRemovals&&!value.length} disabled={value.length>0} onChange={e=>onChange([],e.target.checked)}/><span>Este lanche não permite retirada</span></label>
   </div>}
   {choices.length>0&&<small>{complete?"Com a lista completa, o Bão pode dizer que um ingrediente não faz parte do lanche. ":"Marque só se nenhum ingrediente está faltando na lista. "}{!value.length&&!noRemovals?"Sem decidir a retirada, o cliente combina na observação do item.":""}</small>}
   {issue&&<DflNotice tone="warning" surface="dark">{issue}</DflNotice>}
-  <small>As remoções não geram desconto. Personalização individual de combos ainda está desativada.</small>
+  <small>Só os ingredientes marcados aparecem para o cliente. As remoções não geram desconto. Personalização individual de combos ainda está desativada.</small>
  </section>;
 }
