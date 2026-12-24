@@ -96,10 +96,10 @@
 }
 
 .railNav button[data-active=true] {
-  border-color: rgba(255, 201, 40, .24) !important;
-  background: linear-gradient(90deg, rgba(255, 201, 40, .18), rgba(255, 201, 40, .05)) !important;
+  border-color: rgba(255,204,36, .24) !important;
+  background: linear-gradient(90deg, rgba(255,204,36, .18), rgba(255,204,36, .05)) !important;
   color: #f8d967 !important;
-  box-shadow: inset 3px 0 #ffc928;
+  box-shadow: inset 3px 0 #ffcc24;
 }
 
 .railNav button[data-stage-active=true]:not([data-active=true]) {
@@ -120,7 +120,7 @@
 }
 
 .railNav button[data-active=true] .railIcon {
-  color: #ffc928;
+  color: #ffcc24;
 }
 
 .railNav button b {
@@ -180,12 +180,12 @@
   box-shadow: 0 0 18px rgba(255,95,104,.48);
 }
 .railStatus[data-tone=maintenance] {
-  border-color: rgba(255,201,40,.22);
-  background: rgba(255,201,40,.05);
+  border-color: rgba(255,204,36,.22);
+  background: rgba(255,204,36,.05);
 }
 .railStatus[data-tone=maintenance] > i {
-  background: #ffc928;
-  box-shadow: 0 0 18px rgba(255,201,40,.44);
+  background: #ffcc24;
+  box-shadow: 0 0 18px rgba(255,204,36,.44);
 }
 
 /* Top toolbar */
@@ -242,13 +242,13 @@
   color: #ff6b73;
 }
 .storeControl[data-tone=maintenance] {
-  border-color: rgba(255,201,40,.30);
-  background: rgba(255,201,40,.07);
+  border-color: rgba(255,204,36,.30);
+  background: rgba(255,204,36,.07);
   color: #f6dda0;
 }
 .storeControl[data-tone=maintenance] .storeIcon {
-  background: rgba(255,201,40,.10);
-  color: #ffc928;
+  background: rgba(255,204,36,.10);
+  color: #ffcc24;
 }
 
 .clock {
@@ -399,7 +399,7 @@
 }
 
 .primaryNav button[data-active=true] {
-  border-color: rgba(255,201,40,.32) !important;
+  border-color: rgba(255,204,36,.32) !important;
   background: linear-gradient(135deg,#ffda4b,#f4b800) !important;
   color: #171203 !important;
   box-shadow: 0 7px 20px rgba(244,183,0,.15), inset 0 1px rgba(255,255,255,.45);
@@ -530,8 +530,8 @@
 }
 
 .filters button[data-active=true] {
-  border-color: rgba(255,201,40,.30) !important;
-  background: rgba(255,201,40,.10) !important;
+  border-color: rgba(255,204,36,.30) !important;
+  background: rgba(255,204,36,.10) !important;
   color: #f8d762 !important;
 }
 
@@ -805,8 +805,8 @@
   }
 
   .mobileStore[data-tone=open] > i { background: #36d887; box-shadow: 0 0 0 4px rgba(54,216,135,.08); }
-  .mobileStore[data-tone=maintenance] { border-color: rgba(255,201,40,.28); background: rgba(255,201,40,.06); }
-  .mobileStore[data-tone=maintenance] > i { background: #ffc928; box-shadow: 0 0 0 4px rgba(255,201,40,.08); }
+  .mobileStore[data-tone=maintenance] { border-color: rgba(255,204,36,.28); background: rgba(255,204,36,.06); }
+  .mobileStore[data-tone=maintenance] > i { background: #ffcc24; box-shadow: 0 0 0 4px rgba(255,204,36,.08); }
 
   .metricCard:not(.metricLead) .metricIcon {
     display: none;
@@ -1065,7 +1065,7 @@
 :global(.firestoreBudgetEmpty){margin-top:9px;padding:11px;border:1px dashed rgba(148,163,184,.10);border-radius:10px;color:#6d7882;font-size:12px}
 :global(.firestoreBudgetActions){display:flex;gap:7px;margin-top:10px}
 :global(.firestoreBudgetActions button){min-height:34px;padding:0 11px;border:1px solid rgba(148,163,184,.12);border-radius:9px;background:#151b20;color:#aeb7bf;font-size:12px;font-weight:var(--fw-title)}
-:global(.firestoreBudget[data-pressure="medium"] .firestoreBudgetTotal){border-color:rgba(255,201,40,.24);background:rgba(255,201,40,.05)}
+:global(.firestoreBudget[data-pressure="medium"] .firestoreBudgetTotal){border-color:rgba(255,204,36,.24);background:rgba(255,204,36,.05)}
 :global(.firestoreBudget[data-pressure="high"] .firestoreBudgetTotal){border-color:rgba(255,95,104,.28);background:rgba(255,95,104,.06)}
 @media(max-width:820px){:global(.firestoreBudget){padding:11px;margin:9px 0}:global(.firestoreBudgetHead strong){font-size:13px}:global(.firestoreBudgetHead p){font-size:12px}:global(.firestoreBudgetTotal){min-width:68px}:global(.firestoreBudgetList){grid-template-columns:repeat(2,minmax(0,1fr))}:global(.firestoreBudgetActions button){flex:1}}
 
@@ -1697,7 +1697,7 @@
 .filterSummary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin:6px 0 10px;padding:9px 12px;border:1px solid rgba(245,190,60,.16);border-radius:13px;background:rgba(245,190,60,.045)}
 .filterSummary>span{font-size:12px;color:#c4cbd1;line-height:1.4;overflow-wrap:anywhere}
 .filterSummary>button{flex:0 0 auto;min-height:42px;padding:8px 12px;border-radius:10px;background:#242119;color:#f3ce69;border:1px solid rgba(245,190,60,.28);font-size:12px;font-weight:var(--fw-title);cursor:pointer}
-.filterSummary>button:focus-visible,.inspectorHead button:focus-visible{outline:3px solid rgba(255,201,40,.8);outline-offset:3px}
+.filterSummary>button:focus-visible,.inspectorHead button:focus-visible{outline:3px solid rgba(255,204,36,.8);outline-offset:3px}
 @media(max-width:560px){.filterSummary{padding:8px 10px;margin:3px 0 8px;gap:8px}.filterSummary>span{font-size:12px}.filterSummary>button{font-size:12px;padding:7px 9px}}
 
 /* DFL V85.1 R10 - ADMIN FINISH: alcance de toque e legibilidade */
@@ -1996,4 +1996,4 @@
 
 /* Topo das ferramentas no padrão aprovado: voltar, título e ícone da área. */
 .workspace[data-r37-stage] .directoryBack{justify-content:center;min-width:44px;margin-left:-10px;padding:0;border-right:0}
-.moduleIcon{display:grid;place-items:center;flex:none;margin-left:auto;color:#f5c542}
+.moduleIcon{display:grid;place-items:center;flex:none;margin-left:auto;color:#ffcc24}

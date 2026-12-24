@@ -1,5 +1,5 @@
 .opportunity{display:grid;gap:8px;padding:18px 16px 8px;border-radius:18px;background:#221e14}
-.opportunity .tag{display:flex;align-items:center;gap:8px;font-size:13px;color:#f5c542}
+.opportunity .tag{display:flex;align-items:center;gap:8px;font-size:13px;color:#ffcc24}
 .opportunity h4{margin:2px 0 0;font-size:17px;line-height:1.3;color:#f6f4ee}
 .opportunity p{margin:0;font-size:14px;line-height:1.5;color:#c3bfb4}
-.opportunity button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:transparent;color:#f5c542;font-size:14px;font-weight:var(--fw-strong);text-align:left;cursor:pointer}
+.opportunity button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:transparent;color:#ffcc24;font-size:14px;font-weight:var(--fw-strong);text-align:left;cursor:pointer}

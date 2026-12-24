@@ -29,11 +29,11 @@
 .rateView b{font-size:15px;white-space:nowrap}
 .editCue{display:grid;place-items:center;width:28px;color:#9aa4b0}
 .empty{margin:0;padding:16px 0;text-align:center;font-size:13px;color:#9aa4b0}
-.add summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:var(--fw-strong);color:#f5c542;cursor:pointer;list-style:none}
+.add summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:var(--fw-strong);color:#ffcc24;cursor:pointer;list-style:none}
 .add summary::-webkit-details-marker{display:none}
 .addFields{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;margin-top:8px}
 .addFields button{grid-column:1/-1;justify-self:start}
 .feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
-.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
+.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .screen .save:disabled{background:#131b23;color:#9aa4b0}
 @media(max-width:340px){.fallback,.addFields{grid-template-columns:1fr}}

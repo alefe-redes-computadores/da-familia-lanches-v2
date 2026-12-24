@@ -7,7 +7,7 @@
 .campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:12px;font-weight:var(--fw-strong);color:#75540f}
 .campaign small{display:block;margin-top:8px;font-size:12px;color:#6a6253}
 .progress{height:8px;margin-top:12px;border-radius:999px;background:#efe9d9;overflow:hidden}
-.progress i{display:block;height:100%;border-radius:inherit;background:#ffc928}
+.progress i{display:block;height:100%;border-radius:inherit;background:#ffcc24}
 .pending button{margin-top:10px}
 .selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:#fff3c4;color:#61440d;font-size:13px;line-height:1.5}
 .rewardSection{display:flex;flex-direction:column;gap:8px}
@@ -23,7 +23,7 @@
 .code{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px dashed #a7c9ab}
 .code small{display:block;font-size:12px;color:#51584f}
 .code b{display:block;margin-top:2px;font-size:15px;overflow-wrap:anywhere}
-.useBenefit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:#ffc928;color:#1f1b14;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.useBenefit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:#ffcc24;color:#1f1b14;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .useBenefit:disabled{opacity:.55;cursor:not-allowed}
 .useBenefit:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
 .info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:var(--fw-strong)}

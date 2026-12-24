@@ -14,7 +14,7 @@
 .uploadGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.uploadCard{display:grid;gap:8px;min-width:0;padding:11px;border:1px dashed #606251;border-radius:13px;background:#1c252a}.uploadCard>span{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:var(--fw-title)}.uploadCard label{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;border:1px solid #977d36;background:#3d331d;color:#ffe2a5;font-size:12px;cursor:pointer;font-weight:var(--fw-title)}.uploadCard input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.uploadCard small{display:block;max-width:100%;overflow-wrap:anywhere;font-size:12px;line-height:1.45;color:#c3cbd4}
 .scopes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.scopes label{display:flex;align-items:center;gap:9px;min-width:0;min-height:46px;padding:9px;border:1px solid #39434a;border-radius:11px;background:#1c242a;font-size:12px;cursor:pointer}.scopes input{accent-color:#facc15;width:19px;height:19px;flex:0 0 auto}.scopes span{flex:1;min-width:0}.scopes svg{flex:0 0 auto;color:#facc15}
 .colors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.colors button{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;min-height:54px;padding:8px;border:1px solid #43505b;border-radius:10px;background:#1a252c;color:#e5edf2;cursor:pointer}.colors i{display:block;flex:0 0 23px;width:23px;height:28px;border:1px solid #a4a4a4;border-radius:7px}.colors span{display:grid;gap:3px;min-width:0;font-size:12px;font-weight:var(--fw-title);overflow-wrap:anywhere}.colors small{font-size:12px;color:#c3cbd4}.goodContrast,.badContrast{font-size:12px;line-height:1.4;margin:0}.goodContrast{color:#87e7ae}.badContrast{color:#ffb1a3;font-weight:var(--fw-title)}
-.previewHead>div:first-child{display:flex;align-items:center;gap:8px}.previewHead strong{font-size:14px}.previewSwitch{display:flex;gap:5px}.previewSwitch button{display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 11px;border:1px solid #3e4b55;border-radius:10px;background:#202a31;color:#afbec8;font-size:12px;cursor:pointer}.previewSwitch button[data-active=true]{border-color:#ffca28;color:#ffe3a5}
+.previewHead>div:first-child{display:flex;align-items:center;gap:8px}.previewHead strong{font-size:14px}.previewSwitch{display:flex;gap:5px}.previewSwitch button{display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 11px;border:1px solid #3e4b55;border-radius:10px;background:#202a31;color:#afbec8;font-size:12px;cursor:pointer}.previewSwitch button[data-active=true]{border-color:#ffcc24;color:#ffe3a5}
 .previewOuter{display:flex;align-items:start;justify-content:center;padding:15px;background:repeating-linear-gradient(45deg,#1d2429,#1d2429 10px,#202931 10px,#202931 20px);border-radius:15px}.previewDevice{width:100%;max-width:730px;min-width:0;overflow:hidden;border:1px solid #4a515a;border-radius:14px;box-shadow:0 12px 36px #0006;transition:max-width .2s}.previewDevice[data-mobile=true]{max-width:345px}.previewHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px}.previewHeader strong{font-size:12px;letter-spacing:.04em}.previewHeader small{font-size:12px}.previewBanner{display:block;width:100%;height:auto;object-fit:contain;max-height:300px}.previewPlaceholder{padding:40px 12px;text-align:center;border-top:1px solid #ffffff22;font-size:12px}.previewCopy{display:grid;gap:8px;padding:14px}.previewCopy small{font-size:12px;font-weight:var(--fw-title)}.previewCopy strong{font-size:20px;line-height:1.12}.previewCopy span{font-size:12px;line-height:1.45}.previewCopy button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:8px 12px;border:0;border-radius:11px;font-weight:var(--fw-title);font-size:12px}.previewCopy em{justify-self:start;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:var(--fw-title);font-style:normal}
 .advancedToggle{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 13px;border:1px solid #424c53;border-radius:12px;background:#1b242a;color:#f1d58c;text-align:left;font-size:12px;font-weight:var(--fw-title);cursor:pointer}.restore{grid-column:1/-1;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border:1px solid #58514a;border-radius:11px;background:#27231e;color:#eecf96;cursor:pointer}
 .notice{margin:0;padding:12px;border:1px solid #6e6036;border-radius:11px;background:#3a2e1b;color:#f4da99;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -50,7 +50,7 @@
 .r276OfferOrderItem>span small{color:#a4b2bd;font-size:12px}
 .r276OfferOrderItem button{width:42px;min-height:42px;display:grid;place-items:center;border:1px solid #53616d;border-radius:10px;background:#27333e;color:#ffdf86;font-size:20px;font-weight:var(--fw-title)}
 .r276OfferOrderItem button:disabled{opacity:.32;cursor:not-allowed}
-.r276OfferOrderItem button:focus-visible{outline:2px solid #ffca28;outline-offset:2px}
+.r276OfferOrderItem button:focus-visible{outline:2px solid #ffcc24;outline-offset:2px}
 @media(max-width:390px){.r276OfferOrder{padding:8px}.r276OfferOrderItem{gap:5px;grid-template-columns:23px minmax(0,1fr) 40px 40px}.r276OfferOrderItem button{width:40px;min-height:40px}}
 
 /* DFL SITE R277 - ADMIN PREMIUM GLOBAL: campanha legivel e sem campos esmagados */
@@ -68,7 +68,7 @@
 .root .publishBar button{min-height:50px}
 @media(max-width:760px){.root .section{padding:12px}.root .formGrid,.root .campaignList,.root .offerSelections{grid-template-columns:minmax(0,1fr)}}
 
-.variantEditor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;margin:12px 0;border:1px solid #45403a;border-radius:14px}.variantEditor label{display:grid;gap:5px;min-width:0;font-size:12px}.variantEditor input:not([type=checkbox]),.variantEditor select,.variantEditor textarea{width:100%;min-width:0;border:1px solid #4a433b;background:#171717;color:#fff;border-radius:8px;padding:10px;min-height:44px;font:inherit}.variantEditor button{min-height:44px}.variantWide,.variantPreview{grid-column:1/-1}.variantDays{display:flex;flex-wrap:wrap;gap:5px}.variantDays button[aria-pressed=true]{background:#ffca28;color:#151515}.variantPreview{display:grid;gap:5px;max-width:300px;padding:12px;border:1px solid #4a433b;border-radius:12px}.variantPreview img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}@media(max-width:520px){.variantEditor{grid-template-columns:1fr}}
+.variantEditor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;margin:12px 0;border:1px solid #45403a;border-radius:14px}.variantEditor label{display:grid;gap:5px;min-width:0;font-size:12px}.variantEditor input:not([type=checkbox]),.variantEditor select,.variantEditor textarea{width:100%;min-width:0;border:1px solid #4a433b;background:#171717;color:#fff;border-radius:8px;padding:10px;min-height:44px;font:inherit}.variantEditor button{min-height:44px}.variantWide,.variantPreview{grid-column:1/-1}.variantDays{display:flex;flex-wrap:wrap;gap:5px}.variantDays button[aria-pressed=true]{background:#ffcc24;color:#151515}.variantPreview{display:grid;gap:5px;max-width:300px;padding:12px;border:1px solid #4a433b;border-radius:12px}.variantPreview img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}@media(max-width:520px){.variantEditor{grid-template-columns:1fr}}
 
 /* Keep recovery and conflict actions inside the existing editor. */
 .section .advancedToggle{min-height:44px;white-space:normal;text-align:left}.variantEditor textarea{min-width:0;overflow-wrap:anywhere}
@@ -85,7 +85,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 /* DV05 — editor por etapas */
 .stepTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid #29333d;border-radius:14px;background:#141c24}
 .stepTabs button{min-height:44px;border:0;border-radius:10px;background:transparent;color:#c7d0d8;font-weight:var(--fw-strong);cursor:pointer}
-.stepTabs button[data-active="true"]{background:#f5c542;color:#1a1403}
+.stepTabs button[data-active="true"]{background:#ffcc24;color:#1a1403}
 .root[data-step="geral"] [data-step-group]:not([data-step-group="geral"]),
 .root[data-step="visual"] [data-step-group]:not([data-step-group="visual"]),
 .root[data-step="ofertas"] [data-step-group]:not([data-step-group="ofertas"]),
@@ -118,7 +118,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root .campaignList{display:grid;gap:0;border-radius:18px;background:#101820;padding:4px 14px}
 .root .campaignList .campaignCard{border:0;border-bottom:1px solid rgba(148,163,184,.12);border-radius:0;background:transparent;box-shadow:none;padding:12px 0;min-height:60px}
 .root .campaignList .campaignCard:last-child{border-bottom:0}
-.root .campaignList .campaignCard[data-active="true"]{background:transparent;box-shadow:inset 3px 0 0 #f5c542;padding-left:10px}
+.root .campaignList .campaignCard[data-active="true"]{background:transparent;box-shadow:inset 3px 0 0 #ffcc24;padding-left:10px}
 .root .formGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .root .formGrid>label,.root .formGrid>div:not(.dateField){grid-column:1/-1}
 .root .formGrid>.dateField{grid-column:auto}
@@ -128,7 +128,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 /* UX03z — Campanhas redesenhada: mesmos cartões escuros das outras telas, botão principal amarelo, campos limpos. */
 .root.root{gap:14px;color:#f4f5f7}
 .root.root .hero{padding:16px;border:1px solid rgba(148,163,184,.14);border-radius:22px;background:#0f161d}
-.root.root .heroIcon{background:rgba(245,197,66,.12);color:#f5c542;border-radius:16px}
+.root.root .heroIcon{background:rgba(255,204,36,.12);color:#ffcc24;border-radius:16px}
 .root.root .hero span{color:#9aa4b0;letter-spacing:.12em}
 .root.root .hero h3{font-size:22px;letter-spacing:-.02em;margin:3px 0 4px}
 .root.root .hero p{font-size:13px;color:#9aa4b0}
@@ -138,13 +138,13 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root.root .advancedToggle{min-height:48px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:var(--fw-strong)}
 .root.root .listHead{margin-top:4px}
 .root.root .listHead>strong{font-size:18px;color:#f4f5f7}
-.root.root .listHead button{min-height:44px;padding:0 16px;border:1px solid rgba(245,197,66,.55);border-radius:12px;background:transparent;color:#f5c542;font-weight:var(--fw-strong)}
+.root.root .listHead button{min-height:44px;padding:0 16px;border:1px solid rgba(255,204,36,.55);border-radius:12px;background:transparent;color:#ffcc24;font-weight:var(--fw-strong)}
 .root.root .editHead{margin-top:6px;padding:16px 0 4px;border-top:1px solid rgba(148,163,184,.14)}
 .root.root .editHead h4{font-size:21px;letter-spacing:-.02em}
 .root.root .editHead button{border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);color:#e5e9ed;font-weight:var(--fw-strong)}
 .root.root .statusChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;border-radius:18px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
 .root.root .statusChoices button{min-height:46px;border:0;border-radius:13px;background:transparent;color:#c3cbd4;font-size:14px;font-weight:var(--fw-strong)}
-.root.root .statusChoices button[data-active=true]{background:#f5c542;color:#17120a}
+.root.root .statusChoices button[data-active=true]{background:#ffcc24;color:#17120a}
 .root.root .stepTabs{padding:5px;border-radius:18px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
 .root.root .stepTabs button{min-height:46px;border-radius:13px;font-size:14px}
 .root.root .formGrid label,.root.root .dateField{color:#9aa4b0;font-size:13px;font-weight:var(--fw-strong)}
@@ -152,11 +152,11 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root.root .formGrid textarea{padding:12px 14px}
 .root.root .dateField>button{min-height:50px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.18);color:#f4f5f7;display:flex;align-items:center;gap:8px;padding:0 14px}
 .root.root .section{border-radius:0;background:transparent;border:0;border-top:1px solid rgba(148,163,184,.14);padding:16px 0 4px}
-.root.root .notice{border-radius:14px;border:1px solid rgba(245,197,66,.3);background:rgba(245,197,66,.08);color:#f0d58a}
+.root.root .notice{border-radius:14px;border:1px solid rgba(255,204,36,.3);background:rgba(255,204,36,.08);color:#f0d58a}
 .root.root .publishBar{padding:12px 0;border-radius:0;background:#090f14;border:0;border-top:1px solid rgba(148,163,184,.16);box-shadow:0 -10px 24px rgba(0,0,0,.35)}
 .root.root .publishBar>div strong{font-size:15px;color:#f4f5f7}
 .root.root .publishBar>div small{color:#9aa4b0;font-size:12px}
-.root.root .publishBar>button{min-height:50px;padding:0 20px;border:0;border-radius:14px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
+.root.root .publishBar>button{min-height:50px;padding:0 20px;border:0;border-radius:14px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .root.root .campaignList{border-radius:0;background:transparent;border:0;border-top:1px solid rgba(148,163,184,.14);padding:0}
 
 /* Cabecalho compacto: o titulo da tela ja diz onde voce esta. */

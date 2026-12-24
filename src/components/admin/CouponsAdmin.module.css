@@ -18,7 +18,7 @@
 .full textarea{padding:10px 12px;resize:vertical}
 .grid input:disabled{opacity:.6}
 
-.primary,.createCoupon{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:#f5c542;color:#15120a;font-size:15px;font-weight:var(--fw-strong);cursor:pointer}
+.primary,.createCoupon{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:#ffcc24;color:#15120a;font-size:15px;font-weight:var(--fw-strong);cursor:pointer}
 .createCoupon{flex:none;min-height:44px}
 .primary:disabled{opacity:.6;cursor:default}
 
@@ -27,27 +27,27 @@
 .toolsRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .searchBox{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:0 12px;border:1px solid #2a2e33;border-radius:12px;background:#0b1015;color:#aab4be}
 .wrap .listCard .searchBox.searchBox input[type="search"]{width:100%;min-width:0;border:0;outline:0;background:transparent;box-shadow:none;padding:0;color:#f6f8fa;font:inherit;font-size:16px}
-.searchBox:focus-within{border-color:#f5c542}
+.searchBox:focus-within{border-color:#ffcc24}
 .headerActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .menuButton[aria-expanded="true"] svg{transform:rotate(180deg)}
 .reload{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border:1px solid #2a2e33;border-radius:12px;background:transparent;color:inherit;cursor:pointer}
 .statusFilters{display:flex;flex-wrap:wrap;gap:8px}
 .statusFilters button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #2a2e33;border-radius:999px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
 .statusFilters button b{font-size:12px;color:#aab4be}
-.statusFilters button[aria-pressed="true"]{border-color:#f5c542;color:#f5c542}
-.statusFilters button[aria-pressed="true"] b{color:#f5c542}
+.statusFilters button[aria-pressed="true"]{border-color:#ffcc24;color:#ffcc24}
+.statusFilters button[aria-pressed="true"] b{color:#ffcc24}
 .filterInfo{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#aab4be}
-.filterInfo button{min-height:44px;border:0;background:transparent;color:#f5c542;font-weight:var(--fw-strong);cursor:pointer}
+.filterInfo button{min-height:44px;border:0;background:transparent;color:#ffcc24;font-weight:var(--fw-strong);cursor:pointer}
 
 .undoBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:8px 8px 8px 14px;border-radius:12px;background:#17222b;font-size:13px}
-.undoBar button{min-height:44px;padding:0 12px;border:0;background:transparent;color:#f5c542;font-weight:var(--fw-strong);cursor:pointer}
+.undoBar button{min-height:44px;padding:0 12px;border:0;background:transparent;color:#ffcc24;font-weight:var(--fw-strong);cursor:pointer}
 
 /* Lista separada por linhas, sem um cartão dentro do outro. */
 .list{display:flex;flex-direction:column;min-width:0}
 .coupon{display:grid;gap:8px;padding:12px 0;border-top:1px solid #2a2e33;min-width:0}
 .couponTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
 .couponRow{display:grid;grid-template-columns:40px minmax(0,1fr) auto 44px;align-items:center}
-.couponIcon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(148,163,184,.1);color:#f5c542}
+.couponIcon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(148,163,184,.1);color:#ffcc24}
 .coupon[data-status="paused"] .couponIcon,.coupon[data-status="expired"] .couponIcon{color:#8b95a0}
 .couponInfo{display:grid;gap:4px;min-width:0}
 .couponInfo strong{font-size:15px;overflow-wrap:anywhere}

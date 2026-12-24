@@ -80,7 +80,7 @@
 .cx02Stepper b{min-width:20px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
 /* Área de toque de 44px; o desenho do botão é menor. */
 .cx02Stepper button{width:44px;height:44px;padding:3px;border:0;border-radius:15px;background-color:#fdf0c2;background-clip:content-box;color:#6d4f00;font-size:20px;font-weight:var(--fw-strong);cursor:pointer}
-.cx02Stepper button[data-on="true"]{background-color:#ffca28;color:#171717}
+.cx02Stepper button[data-on="true"]{background-color:#ffcc24;color:#171717}
 .cx02Stepper button[aria-label^="Remover"]{background-color:#f0eee9;color:#171717}
 .cx02Stepper button:disabled{opacity:.45;cursor:default}
 /* Altura fixa na linha: selecionar não desloca os controles nem as linhas seguintes. */
@@ -91,7 +91,7 @@
 .pcApplyLink::after{content:"";position:absolute;inset:-13px -10px}
 @media(max-width:340px){.addonCoverage i{display:none}.pcApplyAll{padding:0 10px}}
 .cx17Toggle{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fdf0c2;color:#6d4f00}
-.addonSelected .cx17Toggle{background:#ffca28;color:#171717}
+.addonSelected .cx17Toggle{background:#ffcc24;color:#171717}
 .r63MoreAddons{display:block;width:100%;min-height:44px;border:0;background:transparent;color:#7a5800;font-size:13px;font-weight:var(--fw-strong);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .r63MoreAddons:focus-visible{outline:3px solid #b18209;outline-offset:2px}
 .cx02Breakdown{display:grid;gap:4px;margin:10px 0 0;padding-top:10px;border-top:1px solid #eee}

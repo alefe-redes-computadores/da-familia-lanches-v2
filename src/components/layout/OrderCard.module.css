@@ -38,7 +38,7 @@
 .card[data-attention="medium"] { border-color: rgba(255, 193, 47, .38); }
 .card[data-attention="high"] { border-color: rgba(255, 95, 104, .55); }
 .card[data-density="rush"] { gap: 8px; }
-.card[data-selected="true"] { border-color: rgba(255, 201, 40, .55); }
+.card[data-selected="true"] { border-color: rgba(255,204,36, .55); }
 .card[data-inspector="true"] { padding: 4px 0 0; border: 0; background: transparent; }
 .card[data-inspector="true"]::before { display: none; }
 .card[data-updating="true"]::after {
@@ -55,7 +55,7 @@
 .card ul, .card ol { list-style: none; }
 .card button { cursor: pointer; }
 .card button:disabled { cursor: default; }
-.card :is(button, input, textarea):focus-visible { outline: 2px solid #ffc928; outline-offset: 2px; }
+.card :is(button, input, textarea):focus-visible { outline: 2px solid #ffcc24; outline-offset: 2px; }
 
 /* cabeçalho: etapa e tempo */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -155,7 +155,7 @@
 
 .inspectorTabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
 .card .inspectorTabs button { flex: 1 1 auto; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; padding-inline: 0; letter-spacing: -.01em; white-space: nowrap; }
-.card .inspectorTabs button[data-active="true"] { border-bottom-color: #ffc928; color: var(--ink); font-weight: var(--fw-strong); }
+.card .inspectorTabs button[data-active="true"] { border-bottom-color: #ffcc24; color: var(--ink); font-weight: var(--fw-strong); }
 
 .priorityNote { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: rgba(233, 185, 73, .1); color: #f4d28a; font-size: 14px; line-height: 1.45; }
 .priorityNote strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -215,7 +215,7 @@
 .pixConfirmationCopy { display: flex; gap: 7px; color: var(--muted); font-size: 12px; }
 .pixConfirmationCopy svg { flex: none; }
 .pixConfirmation small { color: var(--muted); font-size: 12px; }
-.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255, 201, 40, .4); border-radius: 10px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
+.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255,204,36, .4); border-radius: 10px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
 
 /* revisar produtos após cancelar por indisponibilidade */
 .cancelConfirmPanel { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }

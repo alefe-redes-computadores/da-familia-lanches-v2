@@ -6,7 +6,7 @@
 .notice[data-surface=dark]{--n-bg:#14202f;--n-bd:#2f4a6d;--n-tx:#cfe3ff;--n-ic:#7fb0ff}
 .notice[data-surface=dark][data-dfl-notice=error]{--n-bg:#2b1618;--n-bd:#70454a;--n-tx:#ffd0d3;--n-ic:#ff8a8a}
 .notice[data-surface=dark][data-dfl-notice=success]{--n-bg:#12281c;--n-bd:#2f6b47;--n-tx:#bff3d3;--n-ic:#36d887}
-.notice[data-surface=dark][data-dfl-notice=warning]{--n-bg:#2b2412;--n-bd:#6b5a22;--n-tx:#ffe29a;--n-ic:#ffca28}
+.notice[data-surface=dark][data-dfl-notice=warning]{--n-bg:#2b2412;--n-bd:#6b5a22;--n-tx:#ffe29a;--n-ic:#ffcc24}
 .icon{display:grid;place-items:center;height:24px;color:var(--n-ic)}
 .copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 .copy strong{font-size:13px;font-weight:var(--fw-strong);color:inherit}

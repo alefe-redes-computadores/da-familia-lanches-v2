@@ -57,7 +57,7 @@ a(/Próxima abertura/.test(so2)&&/nextOpenLabel/.test(so2)&&/nextCloseLabel/.tes
 a((so2.match(/type="time" value=\{d\.(open|close)\}/g)||[]).length===2&&!/dfl-agenda-details|week-glance/.test(so2),"loja: uma só agenda, editável no lugar");
 console.log("test-admin-ux03m: 3 contratos OK");
 const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
-a(/\.filters button\[aria-pressed=true\]\{background:#f5c542/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");
+a(/\.filters button\[aria-pressed=true\]\{background:#ffcc24/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");
 a(/\.save\{[^}]*min-height:48px/.test(pp)&&/"cupom selecionado" : "cupons selecionados"/.test(ppt),"promoções: botão de salvar com 48 px e contagem no singular/plural");
 console.log("test-admin-ux03n: 2 contratos OK");
 const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
@@ -73,10 +73,10 @@ const gi=pg.indexOf('tab === "gestao" ? ('),ri=pg.indexOf('tab === "relatorios" 
 a(gi>0&&ri>gi&&!pg.slice(gi,ri).includes("<RelatoriosAdmin")&&pg.slice(ri,ri+900).includes("<RelatoriosAdmin"),"Saúde não mostra Relatórios e Relatórios não mostra Saúde");
 console.log("test-admin-ux03q: 2 contratos OK");
 const rcss=fs.readFileSync("src/components/layout/RelatoriosAdmin.module.css","utf8");
-a(/UX03q[\s\S]*repeat\(5,minmax\(0,1fr\)\)/.test(rcss)&&/UX03q[\s\S]*background:#f5c542/.test(rcss),"relatórios: filtros cabem na tela com o ativo em amarelo");
+a(/UX03q[\s\S]*repeat\(5,minmax\(0,1fr\)\)/.test(rcss)&&/UX03q[\s\S]*background:#ffcc24/.test(rcss),"relatórios: filtros cabem na tela com o ativo em amarelo");
 console.log("test-admin-ux03q2: 1 contrato OK");
 const rw=fs.readFileSync("src/components/admin/RewardsAdmin.module.css","utf8"),rwt=fs.readFileSync("src/components/admin/RewardsAdmin.tsx","utf8");
-a(/\.save\{[^}]*background:#f5c542/.test(rw)&&/<AdminSwitch label=\{active \? "Fidelidade ativa"/.test(rwt)&&!rw.includes("!important"),"fidelidade: só Salvar em amarelo; ligar e desligar pela chave padrão");
+a(/\.save\{[^}]*background:#ffcc24/.test(rw)&&/<AdminSwitch label=\{active \? "Fidelidade ativa"/.test(rwt)&&!rw.includes("!important"),"fidelidade: só Salvar em amarelo; ligar e desligar pela chave padrão");
 a(/<details data-dfl-fold="" className=\{styles\.rule\}>/.test(rwt),"fidelidade: regra operacional como linha com seta");
 console.log("test-admin-ux03r: 2 contratos OK");
 const oh=fs.readFileSync("src/components/admin/OperationHealthAdmin.tsx","utf8");
@@ -85,7 +85,7 @@ a(/className=\{styles\.verifyBtn\}[\s\S]{0,120}checkIntegration/.test(oh)&&oh.in
 a(/Não verificado/.test(oh)&&!/level:"ok"[^}]*Não verificado/.test(oh),"saúde: sem verde falso antes da consulta");
 console.log("test-admin-ux03s: 5 contratos OK");
 const sc=fs.readFileSync("src/components/admin/SchedulingAdmin.module.css","utf8");
-a(/\.slots\{display:grid;grid-template-columns:repeat\(3/.test(sc)&&/\.slots button\[aria-pressed="true"\]\{[^}]*#f5c542/.test(sc),"agendamentos: três colunas de horários, disponível em amarelo");
+a(/\.slots\{display:grid;grid-template-columns:repeat\(3/.test(sc)&&/\.slots button\[aria-pressed="true"\]\{[^}]*#ffcc24/.test(sc),"agendamentos: três colunas de horários, disponível em amarelo");
 console.log("test-admin-ux03t: 1 contrato OK");
 const am=fs.readFileSync("src/app/admin/admin.module.css","utf8");
 a(/UX03u[\s\S]*\.workspace \.queueTools \.filters button\{width:auto!important;flex:1 1 auto!important/.test(am),"filas de pedidos: filtros Todos/Entrega/Retirada/Atenção cabem na tela");
@@ -95,34 +95,34 @@ a(pf.includes("Confortável")&&pf.includes("Compacto")&&pf.includes('role="radio
 a(/<PreferencesAdmin density=\{density\}/.test(pgp)&&pgp.includes('"dfl-admin-density-v1"'),"preferências: tela usa o componente novo e mantém a chave salva");
 console.log("test-admin-ux03v: 2 contratos OK");
 const md=fs.readFileSync("src/components/admin/ManagementDirectory.tsx","utf8"),mdc=fs.readFileSync("src/components/admin/ManagementDirectory.module.css","utf8");
-a(md.includes("styles.icon")&&/\.icon\{[^}]*background:rgba\(245,197,66,\.12\)/.test(mdc)&&/\.group button\{[^}]*min-height:112px/.test(mdc),"gestão: botões em cartões com ícone amarelo e subtítulo");
+a(md.includes("styles.icon")&&/\.icon\{[^}]*background:rgba\(255,204,36,\.12\)/.test(mdc)&&/\.group button\{[^}]*min-height:112px/.test(mdc),"gestão: botões em cartões com ícone amarelo e subtítulo");
 a(/<ManagementDirectory/.test(fs.readFileSync("src/app/admin/page.tsx","utf8")),"gestão: página usa o componente novo");
 console.log("test-admin-ux03w: 2 contratos OK");
 const cx=fs.readFileSync("src/components/admin/CouponsAdmin.module.css","utf8"),cxt=fs.readFileSync("src/components/admin/CouponsAdmin.tsx","utf8");
 a(cxt.includes("styles.toolsRow")&&cxt.includes("styles.listTitle")&&!cxt.includes("Recarregar</")&&cxt.includes('aria-label="Recarregar cupons"'),"cupons: cabeçalho com Criar, busca única e recarregar como ícone");
-a(/\.createCoupon\{[^}]*background:#f5c542/.test(cx)&&/\.statusFilters\{[^}]*flex-wrap:wrap/.test(cx),"cupons: Criar amarelo e filtros que não ficam cortados");
+a(/\.createCoupon\{[^}]*background:#ffcc24/.test(cx)&&/\.statusFilters\{[^}]*flex-wrap:wrap/.test(cx),"cupons: Criar amarelo e filtros que não ficam cortados");
 console.log("test-admin-ux03x: 2 contratos OK");
 const cg=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
-a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{background:#f5c542/.test(cg),"cardápio: quatro abas cabem e a ativa fica amarela");
+a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{background:#ffcc24/.test(cg),"cardápio: quatro abas cabem e a ativa fica amarela");
 // Padrão aprovado (seções sem caixa): categoria separada por linha, sem cartão. Substitui a expectativa antiga de cartão arredondado.
 a(/UX03y[\s\S]*\.productGroup\{[^}]*border:0;border-bottom:1px solid/.test(cg),"cardápio: categorias separadas por linha, sem caixa");
 console.log("test-admin-ux03y: 2 contratos OK");
 const vcz=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.module.css","utf8");
-a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#f5c542/.test(vcz)&&/UX03z[\s\S]*\.publishBar>button\{[^}]*background:#f5c542/.test(vcz)&&!vcz.includes("!important"),"campanhas: situação e Salvar e publicar em amarelo, sem !important");
+a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#ffcc24/.test(vcz)&&/UX03z[\s\S]*\.publishBar>button\{[^}]*background:#ffcc24/.test(vcz)&&!vcz.includes("!important"),"campanhas: situação e Salvar e publicar em amarelo, sem !important");
 console.log("test-admin-ux03z: 1 contrato OK");
 
 // UX03ab — Central de promoções redesenhada
 a(/<AdminSwitch /.test(ppt)&&/Salvar vitrine/.test(ppt)&&!/<textarea/.test(ppt),"promoções: vitrine por seleção dos cupons cadastrados, sem digitar código");
 // UX03ac/ad — Entregas e taxas com botões amarelos; Mensageria com ferramentas de suporte no padrão
-a(/\.screen \.save\{[^}]*#f5c542/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: um botão principal amarelo");
-a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#f5c542/.test(fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8")),"mensageria: ações secundárias com contorno e principal amarela");
+a(/\.screen \.save\{[^}]*#ffcc24/.test(fs.readFileSync("src/components/admin/DeliveryRatesAdmin.module.css","utf8")),"entregas: um botão principal amarelo");
+a(/UX03ad[\s\S]*advancedBody button\[type="submit"\]\{background:#ffcc24/.test(fs.readFileSync("src/components/admin/MessagingCenterAdmin.module.css","utf8")),"mensageria: ações secundárias com contorno e principal amarela");
 // UX03ae — editor de produto: cada etapa mostra só o que é dela
 const cat3=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
 a(/UX03ae[\s\S]*data-product-step=venda\] \[data-editor-step=essencial\]/.test(cat3)&&/\.editor\.editor \.priceFields\{display:grid;grid-template-columns:1fr 1fr/.test(cat3)&&!cat3.includes("!important"),"editor de produto: etapas isoladas, preços alinhados, sem !important");
 // UX03af — Categorias e Adicionais
 const cat4=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
-a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 1fr 1fr/.test(cat4)&&/\.addonCard\[data-off="true"\] \.addonToggle\{background:#f5c542/.test(cat4)&&!cat4.includes("!important"),"cardápio: categorias e adicionais redesenhados");
-a(/UX03ag[\s\S]*\.refresh\{background:#f5c542/.test(fs.readFileSync("src/components/admin/CustomerExperienceAdmin.module.css","utf8")),"experiência dos clientes: botão principal amarelo");
+a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 1fr 1fr/.test(cat4)&&/\.addonCard\[data-off="true"\] \.addonToggle\{background:#ffcc24/.test(cat4)&&!cat4.includes("!important"),"cardápio: categorias e adicionais redesenhados");
+a(/UX03ag[\s\S]*\.refresh\{background:#ffcc24/.test(fs.readFileSync("src/components/admin/CustomerExperienceAdmin.module.css","utf8")),"experiência dos clientes: botão principal amarelo");
 a(/UX03ah[\s\S]*r294AdvancedBadge[\s\S]*font-size:12px/.test(fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8")),"cardápio: texto mínimo 12px nas ferramentas");
 a(/UX03ai[\s\S]*\.setup \.actions \.close\{position:absolute/.test(fs.readFileSync("src/components/admin/AdminPwa.module.css","utf8")),"pixel: aviso de configuração com fechar no canto");
 a(/const showSetup=signedIn&&!dismissed/.test(fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8"))&&/onAuthStateChanged/.test(fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8")),"painel: aviso de alertas só aparece depois do login");

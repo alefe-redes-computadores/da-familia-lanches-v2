@@ -43,7 +43,7 @@
 .journeyGrid li[data-step-state="done"]::after{background:#9fd8b7}
 .journeyGrid li[data-step-state="done"] small{color:#1b6a45}
 .journeyGrid li[data-step-state="current"]{color:#1f1b14}
-.journeyGrid li[data-step-state="current"] .stageSymbol{background:#ffc928;color:#1f1b14}
+.journeyGrid li[data-step-state="current"] .stageSymbol{background:#ffcc24;color:#1f1b14}
 .journeyGrid li[data-step-state="current"] small{color:#8a6a00;font-weight:var(--fw-strong)}
 
 /* Paradas antes da sua */
@@ -72,7 +72,7 @@
 
 .footline{display:flex;align-items:center;gap:6px;font-size:12px;color:#6a6253}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.actions button{min-height:48px;border-radius:12px;border:0;background:#ffc928;color:#1f1b14;font:inherit;font-weight:var(--fw-strong);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.actions button{min-height:48px;border-radius:12px;border:0;background:#ffcc24;color:#1f1b14;font:inherit;font-weight:var(--fw-strong);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .actions button:disabled{opacity:.6}
 .actions .secondary{background:#fff;border:1px solid #d6ccb4;font-weight:var(--fw-strong)}
 .empty{background:#fff;border:1px solid #e4dccb;border-radius:18px;padding:22px 18px;display:grid;gap:10px;justify-items:start}

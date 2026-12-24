@@ -121,8 +121,8 @@
 .statusChips{display:flex;flex-wrap:wrap;gap:8px}
 .statusChips button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 13px;border:1px solid #29333d;border-radius:999px;background:#141c24;color:#d7dee4;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
 .statusChips button span{min-width:22px;padding:1px 7px;border-radius:999px;background:#202a33;color:#aab6bf;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
-.statusChips button[aria-pressed=true]{border-color:#f5c542;background:#2a2412;color:#ffe3a5}
-.statusChips button:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
+.statusChips button[aria-pressed=true]{border-color:#ffcc24;background:#2a2412;color:#ffe3a5}
+.statusChips button:focus-visible{outline:2px solid #ffcc24;outline-offset:2px}
 .emptyState strong{font-size:15px;color:#f1f4f5}
 .emptyState span{font-size:13px;line-height:1.5;max-width:34ch}
 
@@ -133,8 +133,8 @@
 /* UX03ad — Mensageria: ferramentas de suporte no padrão do painel (cartões escuros, ações secundárias com contorno) */
 .root .advancedBody section,.root .advancedBody article{background:#0b1117;border:1px solid rgba(148,163,184,.14);border-radius:18px;box-shadow:none}
 .root .advancedBody section section,.root .advancedBody section article{background:#0f161d}
-.root .advancedBody button{min-height:46px;border-radius:14px;background:transparent;border:1px solid rgba(245,197,66,.5);color:#f5c542;font-weight:var(--fw-strong);box-shadow:none}
-.root .advancedBody button[type="submit"]{background:#f5c542;border-color:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
+.root .advancedBody button{min-height:46px;border-radius:14px;background:transparent;border:1px solid rgba(255,204,36,.5);color:#ffcc24;font-weight:var(--fw-strong);box-shadow:none}
+.root .advancedBody button[type="submit"]{background:#ffcc24;border-color:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .root .advancedBody label,.root .advancedBody select,.root .advancedBody input{min-width:0;color:#f4f5f7}
 .root .advancedBody select,.root .advancedBody input{min-height:46px;border-radius:14px;background:#0b1117;border:1px solid rgba(148,163,184,.2);padding:0 12px}
 .root .advancedBody label>span{color:#9aa4b0;font-size:12px}

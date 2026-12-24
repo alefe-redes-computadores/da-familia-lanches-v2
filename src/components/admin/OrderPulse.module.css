@@ -1,6 +1,6 @@
 .pulse { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .pulse button { font: inherit; color: inherit; cursor: pointer; }
-.pulse button:focus-visible { outline: 2px solid #ffc928; outline-offset: 2px; }
+.pulse button:focus-visible { outline: 2px solid #ffcc24; outline-offset: 2px; }
 .alert { display: flex; align-items: center; gap: 10px; min-height: 52px; width: 100%; padding: 6px 12px; border: 1px solid rgba(255, 107, 115, .4); border-radius: 14px; background: rgba(255, 107, 115, .1); text-align: left; }
 .alert > svg { flex: none; color: #ff8b92; }
 .alert span { flex: 1; min-width: 0; display: flex; flex-direction: column; }

@@ -4,7 +4,7 @@
 .screen button:disabled{opacity:.5;cursor:default}
 .status{padding:4px 16px;border-radius:18px;background:#131b23}
 .hours{display:flex;align-items:center;gap:12px;min-height:56px;font-size:13px;color:#aab4be}
-.hours svg{flex:none;color:#f5c542}
+.hours svg{flex:none;color:#ffcc24}
 .hours strong{margin-left:auto;font-size:15px;color:#f4f5f7;white-space:nowrap}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .fields label{display:grid;gap:8px;align-content:start;font-size:13px;color:#aab4be}
@@ -14,10 +14,10 @@
 .bulk .selectAll{border:1px solid rgba(148,163,184,.34)}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .slots button{min-height:56px;border:1px solid rgba(148,163,184,.18);border-radius:16px;background:#131b23;color:#aab4be;font-size:15px}
-.slots button[aria-pressed="true"]{border-color:#f5c542;background:rgba(245,197,66,.14);color:#f4f5f7;font-weight:var(--fw-strong)}
+.slots button[aria-pressed="true"]{border-color:#ffcc24;background:rgba(255,204,36,.14);color:#f4f5f7;font-weight:var(--fw-strong)}
 .legend{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:#aab4be}
 .legend i{width:10px;height:10px;border-radius:50%;background:#46515d}
-.legend i[data-on="true"]{background:#f5c542}
+.legend i[data-on="true"]{background:#ffcc24}
 .legend i:not([data-on]){margin-left:8px}
 .empty{margin:0;padding:14px 0;text-align:center;font-size:13px;color:#9aa4b0}
 .more summary{display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:var(--fw-strong);color:#aab4be;cursor:pointer;list-style:none}
@@ -29,6 +29,6 @@
 .perSlot label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
 .perSlot input{min-height:44px;text-align:center}
 .feedback{padding:12px 14px;border-radius:14px;background:#131b23;font-size:13px}
-.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
+.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .screen .save:disabled{background:#131b23;color:#9aa4b0;opacity:1}
 @media(max-width:340px){.fields{grid-template-columns:1fr}}

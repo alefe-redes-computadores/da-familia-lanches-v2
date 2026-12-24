@@ -20,5 +20,5 @@
 .r36CopyRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #273c43;border-radius:12px;background:#132329}
 .r36CopyRow small{font-size:12px;line-height:1.5;color:#adbec5}
 .r36CopyRow button{flex:0 0 auto;min-height:44px;border:1px solid #b69352;border-radius:10px;background:#3a2e18;color:#ffe0a2;padding:8px 11px;font-size:12px;font-weight:var(--fw-title);cursor:pointer}
-.r36CopyRow button:focus-visible{outline:3px solid #ffca28;outline-offset:3px}.r36CopyResult{font-size:12px;line-height:1.4;color:#fbd789}
+.r36CopyRow button:focus-visible{outline:3px solid #ffcc24;outline-offset:3px}.r36CopyResult{font-size:12px;line-height:1.4;color:#fbd789}
 @media(max-width:430px){.r36CopyRow{flex-direction:column;align-items:stretch}.r36CopyRow button{width:100%}}

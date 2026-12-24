@@ -38,7 +38,7 @@
 .visuals span{
   display:grid;
   place-items:center;
-  color:#ffca28;
+  color:#ffcc24;
   font-size:12px;
   font-weight:var(--fw-title);
   letter-spacing:.08em;
@@ -94,7 +94,7 @@
 
 .primary{
   border:0;
-  background:#ffca28;
+  background:#ffcc24;
   color:#171717;
 }
 
@@ -202,7 +202,7 @@
 .repeatActions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .repeatActions button{min-height:47px;border-radius:12px;padding:10px;font-size:12px;font-weight:var(--fw-strong);cursor:pointer}
 .repeatCancel{background:#303038;border:1px solid #65656f;color:white}
-.repeatApprove{background:#ffca28;border:0;color:#161616}
+.repeatApprove{background:#ffcc24;border:0;color:#161616}
 .repeatActions button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:350px){.repeatActions{grid-template-columns:1fr}}
 

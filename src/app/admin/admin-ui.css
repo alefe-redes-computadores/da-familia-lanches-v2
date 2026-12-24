@@ -13,9 +13,9 @@
   --admin-text-secondary:#c7d0d9;
   --admin-muted:#909ca8;
   --admin-faint:#697581;
-  --admin-accent:#ffc928;
+  --admin-accent:#ffcc24;
   --admin-accent-strong:#e8ad00;
-  --admin-accent-soft:rgba(255,201,40,.12);
+  --admin-accent-soft:rgba(255,204,36,.12);
   --admin-success:#39d98a;
   --admin-warning:#f6be4f;
   --admin-danger:#ff6674;
@@ -27,7 +27,7 @@
   --admin-control-h:48px;
   --admin-touch:44px;
   min-height:100dvh;
-  background:radial-gradient(900px 360px at 50% -150px,rgba(255,201,40,.055),transparent 60%),var(--admin-bg);
+  background:radial-gradient(900px 360px at 50% -150px,rgba(255,204,36,.055),transparent 60%),var(--admin-bg);
   color:var(--admin-text);
   font-family:"Manrope Variable","Segoe UI",Roboto,Arial,sans-serif;
   font-weight:var(--fw-medium);
@@ -36,7 +36,7 @@
   -webkit-tap-highlight-color:transparent;
 }
 [data-admin-ui] *,[data-admin-ui] *::before,[data-admin-ui] *::after{box-sizing:border-box}
-[data-admin-ui] ::selection{background:rgba(255,201,40,.34);color:#fff}
+[data-admin-ui] ::selection{background:rgba(255,204,36,.34);color:#fff}
 [data-admin-ui] button,[data-admin-ui] input,[data-admin-ui] select,[data-admin-ui] textarea{font:inherit}
 [data-admin-ui] button,[data-admin-ui] a,[data-admin-ui] [role="button"]{-webkit-tap-highlight-color:transparent}
 [data-admin-ui] button:not(:disabled),[data-admin-ui] a[href],[data-admin-ui] [role="button"]:not([aria-disabled="true"]){touch-action:manipulation}
@@ -51,7 +51,7 @@
 [data-admin-ui] textarea{padding-block:12px;line-height:1.5;resize:vertical}
 [data-admin-ui] select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,#84909c 50%),linear-gradient(135deg,#84909c 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 [data-admin-ui] input::placeholder,[data-admin-ui] textarea::placeholder{color:#5f6a75;opacity:1}
-[data-admin-ui] input:focus,[data-admin-ui] select:focus,[data-admin-ui] textarea:focus{border-color:rgba(255,201,40,.66);background-color:#10171e;box-shadow:0 0 0 4px rgba(255,201,40,.09)}
+[data-admin-ui] input:focus,[data-admin-ui] select:focus,[data-admin-ui] textarea:focus{border-color:rgba(255,204,36,.66);background-color:#10171e;box-shadow:0 0 0 4px rgba(255,204,36,.09)}
 /* Busca com ícone é um campo só: o contorno é do conjunto, não do texto dentro dele. */
 [data-admin-ui] [class*="search" i]>svg~input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),[data-admin-ui] [class*="search" i]>svg~input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):focus{border:0;border-radius:0;background:transparent;box-shadow:none}
 [data-admin-ui] input[type=checkbox],[data-admin-ui] input[type=radio]{accent-color:var(--admin-accent)}

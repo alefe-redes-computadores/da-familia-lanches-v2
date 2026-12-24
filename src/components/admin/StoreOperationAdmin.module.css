@@ -3,7 +3,7 @@
 .root button{font:inherit;cursor:pointer}
 .root button:disabled{opacity:.5;cursor:default}
 .root input:not([type="checkbox"]){box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 16px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px;color-scheme:dark}
-.root input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#f5c542}
+.root input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#ffcc24}
 .state{padding:24px 4px;text-align:center;font-size:13px;color:#9aa4b0}
 .current{display:grid;gap:4px;padding:16px;border-radius:18px;background:#131b23}
 .current>strong{display:flex;align-items:center;gap:8px;font-size:22px}
@@ -12,7 +12,7 @@
 .current small{font-size:13px;line-height:1.45;color:#9aa4b0}
 .current .eyebrow{font-size:12px;font-weight:var(--fw-strong);color:#9aa4b0}
 .nextEvent{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:8px 0 0;padding-top:10px;border-top:1px solid rgba(148,163,184,.16);font-size:13px;color:#aab4be}
-.nextEvent strong{color:#f5c542}
+.nextEvent strong{color:#ffcc24}
 .current .publishedLine{color:#76e6aa}
 .current .publishedLine[data-dirty="true"]{color:#ffc266}
 .current .publishedLine[data-error="true"]{color:#ff8e95}
@@ -25,7 +25,7 @@
 .modes button>span{display:grid;gap:2px;flex:1;min-width:0}
 .modes strong{font-size:14px;color:#f4f5f7}
 .modes small{font-size:12px;color:#9aa4b0}
-.modes button[aria-pressed="true"]{color:#f5c542;opacity:1}
+.modes button[aria-pressed="true"]{color:#ffcc24;opacity:1}
 .testAccess{display:grid;gap:10px;min-width:0;padding:14px;border-radius:16px;background:#131b23;font-size:13px}
 .testAccess p{margin:0;font-size:12px;line-height:1.5;color:#9aa4b0}
 .testAccess small{font-size:12px;color:#9aa4b0}
@@ -42,7 +42,7 @@
 .platformBotHead button{position:relative;flex:none;width:52px;height:44px;border:0;background:transparent}
 .platformBotHead button i{position:absolute;left:3px;top:9px;width:46px;height:26px;border-radius:99px;background:#343d47}
 .platformBotHead button i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#aeb7c2;transition:transform .16s}
-.platformBotHead button[data-on="true"] i{background:#f5c542}
+.platformBotHead button[data-on="true"] i{background:#ffcc24}
 .platformBotHead button[data-on="true"] i::after{transform:translateX(20px);background:#17150f}
 .platformBotSafety{display:flex;align-items:center;gap:6px}
 .week{display:grid}
@@ -75,5 +75,5 @@
 .exceptions b{font-size:13px;white-space:nowrap}
 .exceptions button{display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent;color:#ff8e95}
 .note input{width:100%}
-.root .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
+.root .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .root .save:disabled{background:#131b23;color:#9aa4b0;opacity:1}

@@ -7,5 +7,5 @@ ok('ações reunidas num único controle da linha (editar, pausar, excluir)',s.i
 ok('exclusão continua com confirmação',s.includes('confirmLabel: "Excluir cupom"'));
 ok('Escape fecha o menu',s.includes('event.key === "Escape"'));
 ok('alvo de toque 44px',/\.menuButton\{[^}]*min-height:44px/.test(c)&&/\.createCoupon\{[^}]*min-height:44px/.test(c));
-ok('dourado só no botão principal',(c.match(/#f5c542/g)||[]).length>=1);
+ok('dourado só no botão principal',(c.match(/#ffcc24/g)||[]).length>=1);
 console.log(`DV02 — ${n} contratos OK`);

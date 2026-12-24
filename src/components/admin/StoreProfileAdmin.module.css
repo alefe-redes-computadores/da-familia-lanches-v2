@@ -5,10 +5,10 @@
 .wide{grid-column:1/-1}
 .screen input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 18px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px}
 .preview{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;color:#aab4be}
-.preview svg{flex:none;color:#f5c542}
+.preview svg{flex:none;color:#ffcc24}
 .screen .edit{justify-self:start;min-height:44px;padding:0 20px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font:inherit;font-weight:var(--fw-strong);cursor:pointer}
 .message{margin:0;font-size:13px;color:#f4f5f7}
-.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#f5c542;color:#17120a;font-weight:var(--fw-strong)}
+.screen .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
 .screen .save:disabled{background:#131b23;color:#9aa4b0}
 @media(max-width:340px){.fields{grid-template-columns:1fr}}
 .fact{display:grid;gap:10px;padding:14px 0;border-top:1px solid rgba(148,163,184,.16)}

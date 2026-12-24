@@ -137,7 +137,7 @@ body[data-ticket="courier"] .receipt .non-courier,body[data-ticket="courier"] .r
 .small {font-size:9px;color:#111}
 .block {padding:7px 0;border-bottom:1px dashed #333}
 .field {display:block;margin:3px 0;line-height:1.35}
-.field b {font-weight:800}.controls{border-color:#e5d7b8}.controls h1{color:#211a10}.print-btn{background:#ffca28;color:#171713;border-color:#d6a518}
+.field b {font-weight:800}.controls{border-color:#e5d7b8}.controls h1{color:#211a10}.print-btn{background:#ffcc24;color:#171713;border-color:#d6a518}
 .label {font-weight:900;font-size:10px;letter-spacing:.045em;margin:0 0 5px}
 .item {padding:5px 0;border-top:1px dotted #777;break-inside:avoid-page;page-break-inside:avoid}
 .item:first-of-type {border-top:0}

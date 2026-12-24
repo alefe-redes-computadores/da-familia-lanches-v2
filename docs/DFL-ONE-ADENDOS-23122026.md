@@ -277,3 +277,14 @@ Rechecagem dos blocos B e C (parte do Site) na versão atual, em laboratório: s
 controle coberto nem estouro em 320/390/430 (`tools/lab-continuidade/fechamento.cjs`); buscas "refrigerante" e "x salda"
 com resultado; "hamburguer sem cebola" sem resultado no laboratório (cardápio fictício), a conferir na HML; Bão aponta o
 cupom no segundo passo. O ajuste do criativo com telefone roda sozinho quando a HML lê o cardápio, só depois de publicada.
+
+## 24/12: avanços cumulativos na PR #188 depois da candidata publicada na HML (693341e, preservada)
+| Frente | Estado | Evidência |
+|---|---|---|
+| HS101 painéis: valores padrão antes da leitura (frete grátis, canais, pagamentos, cadastro) | implementado aguardando certificação | laboratório: carregam e não ficam presos |
+| Cliente: endereços salvos nunca substituídos sem leitura confirmada (Conta e fechamento) | implementado aguardando certificação | test-site-estrutura-compartilhada; Conta conferida em laboratório |
+| Bão: composição de item, listas de promoção e lanches, troca de ingrediente, agradecimento, "x salda" | implementado aguardando certificação | test-site-bao-perguntas-basicas; bateria na tela com o cardápio e o horário da HML |
+| Bão: aviso de item ou tipo pausado nunca aparecia (recebia só os disponíveis) | corrigido | mesma bateria ("tem hot dog?", "tem simprão?") |
+| DNA R06: amarelo da Da Família unificado em #FFCC24 | implementado aguardando certificação | testes de apresentação atualizados; vitrine e Bão em 390 px |
+
+Fora destes testes: pedido e acompanhamento com conta de cliente na HML, e aparelho físico.
