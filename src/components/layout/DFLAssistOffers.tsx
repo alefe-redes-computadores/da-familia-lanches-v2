@@ -51,6 +51,9 @@ import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
 
 type Props = {
+  /** Pergunta trazida de outra superfície (busca). */
+  ask?: string;
+  onAsked?: () => void;
   onFindProduct: (name: string) => void;
   onOpenProduct: (product: Product, intent?: ProductIntent) => void;
   onOpenCart?: () => void;
@@ -82,7 +85,7 @@ function BaoProgress({ econ }: { econ: BaoEconomy }) {
 /** Conversa do Bão: o cliente diz o que quer e o Bão separa opções do cardápio confirmado. O que já foi dito (pessoas, orçamento,
  * bebida, restrições) continua valendo enquanto o assunto é o mesmo; intenção nova começa limpa. Nunca cria pedido, nunca altera
  * o carrinho e nunca promete preço ou economia que o cardápio e as regras publicadas não sustentem. */
-export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose }: Props) {
+export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose, ask, onAsked }: Props) {
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
   const { confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
@@ -383,6 +386,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     }
     commit(turn);
   };
+  const asked = useRef("");
+  useEffect(() => {
+    if (!ask || !catalogReady || asked.current === ask) return;
+    asked.current = ask; addTurn(ask); onAsked?.();
+  }, [ask, catalogReady]);
   const [keepHistory, setKeepHistory] = useState(() => typeof window === "undefined" || baoKeepsHistory());
   // "Nova conversa" não perde nada por engano: dá para desfazer até começar outra.
   const [discarded, setDiscarded] = useState<Record<string, unknown> | null>(null);

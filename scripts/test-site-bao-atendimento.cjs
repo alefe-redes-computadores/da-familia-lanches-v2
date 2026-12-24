@@ -168,3 +168,9 @@ assert.match(cs.searchNotAProduct("cupom"),/finalizar/);assert.equal(cs.searchNo
   assert2.match(open.title, /não confirmado/); assert2.match(open.guidance, /aceitando pedidos agora/);
   assert2.doesNotMatch(help.resolveBusinessHelp("Está aberto agora?", { confirmed: false, isOpen: true }, Date.now()).guidance, /aceitando/);
 }
+
+// Busca e Bão compartilham a escrita: sugestão só quando há erro, sem trocar sozinho nem "corrigir" jeito de falar.
+assert.deepEqual(cs.didYouMean(prods,"x salda"),{query:"x salada",label:"X-Salada"});
+assert.equal(cs.didYouMean(prods,"bacno").query,"bacon");
+for(const q of ["x tudo","xtudo","xsalada","x salada","refri","pizza","cupom"])assert.equal(cs.didYouMean(prods,q),null,q);
+assert.equal(cs.rankCatalogProducts(prods,"xsalada").length,cs.rankCatalogProducts(prods,"x salada").length,"palavra grudada");

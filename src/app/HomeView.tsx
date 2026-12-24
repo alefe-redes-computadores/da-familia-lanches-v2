@@ -1,5 +1,6 @@
 "use client";
 
+import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
 import { ChevronLeft,ChevronRight,Search,X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { productHref } from "@/lib/productRoutes";
@@ -35,7 +36,7 @@ import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
-import { CATALOG_SEARCH_EVENT, rankCatalogProducts, searchNotAProduct } from "@/lib/catalogSearch";
+import { CATALOG_SEARCH_EVENT, didYouMean, rankCatalogProducts, searchNotAProduct } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -232,8 +233,12 @@ export default function Home() {
     const eligible = products.filter(product => product.disponivel !== false && visibleCategoryIds.has(product.category));
     if(liveRelationQuery){const byId=new Map(eligible.map(p=>[p.id,p]));return Array.from(liveRelationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     const understood = searchByIntent(eligible, search);
-    return understood ? understood.results.map(r => r.product) : rankCatalogProducts(eligible, search);
-  }, [products, visibleCategoryIds, search,liveRelationQuery,liveRelationHits]);
+    return understood ? understood.results.map(r => r.product) : rankCatalogProducts(eligible, applyAliases(search, knowledge));
+  }, [products, visibleCategoryIds, search,liveRelationQuery,liveRelationHits,knowledge]);
+  // Mesma compreensão do Bão na busca: sugere a grafia e avisa quando o item pedido está pausado.
+  const available = useMemo(() => products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), [products, visibleCategoryIds]);
+  const suggestion = useMemo(() => !catalogLoading && !relationQuery && !intentSearch && deferredSearch.trim() ? didYouMean(available, applyAliases(deferredSearch, knowledge)) : null, [catalogLoading, relationQuery, intentSearch, available, deferredSearch, knowledge]);
+  const paused = useMemo(() => !catalogLoading && !filtered.length && deferredSearch.trim().length >= 3 ? rankCatalogProducts(products.filter(p => p.disponivel === false), applyAliases(deferredSearch, knowledge))[0] ?? null : null, [catalogLoading, filtered.length, products, deferredSearch, knowledge]);
   const submitCatalogSearch = (selected?: string) => {
     const term = (selected ?? search).trim();
     if (!term) return;
@@ -507,6 +512,7 @@ export default function Home() {
         {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite hold={Boolean(currentUser ? baoActiveOrders.some(isPixPaymentPending) : guestLastOrder && isGuestPixPending(guestLastOrder))}/>}
         {(Boolean(search.trim()) || activeCategory !== "todos") && catalogRevealed && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
+          {suggestion && <BaoHint tone="light" onClick={() => setSearch(suggestion.query)}>Você quis dizer <b>{suggestion.label}</b>?</BaoHint>}
           <div className={styles.searchSummary} role="status" aria-live="polite">
             <div>
               <strong>{filtered.length} {filtered.length === 1 ? "resultado" : "resultados"}</strong>
@@ -611,6 +617,7 @@ export default function Home() {
           <div className={styles.empty}>
             <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
             <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? searchNotAProduct(search) ?? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome, confira a escrita ou procure uma sugestão.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            {paused && <BaoNote tone="light" headline={`${paused.name} está indisponível agora`} action={available.some(p => p.category === paused.category) ? { label: "Ver alternativas", onClick: () => { setSearch(""); setActiveCategory(paused.category); } } : undefined}><p>Posso ajudar a encontrar outro parecido.</p></BaoNote>}
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Produtos parecidos no cardápio. Toque para procurar:</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>
@@ -618,7 +625,7 @@ export default function Home() {
             {intentRecovery && <button type="button" className={styles.recoveryMain} onClick={() => { setSearch(intentRecovery.query); setActiveCategory("todos"); }}>{intentRecovery.label}</button>}
             {Boolean(search.trim()) && !relationQuery && !intentRecovery && <div className={styles.emptyRecovery}>
               <button type="button" onClick={() => { setSearch("combo"); setActiveCategory("todos"); }}>Buscar combos</button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))}>Buscar com o Bão</button>
+              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Buscar com o Bão</button>
             </div>}
             <button type="button" className={intentRecovery ? styles.recoveryQuiet : undefined} onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
           </div>

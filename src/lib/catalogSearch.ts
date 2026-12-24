@@ -1,7 +1,10 @@
 import type { Product } from "@/data/products";
 import { correctQuery, SEARCH_ALIASES as SEARCH_SYNONYMS, singularWord as singular } from "@/lib/catalogLexicon";
+import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 export const CATALOG_SEARCH_EVENT = "dfl:catalog-search";
-export function normalizeCatalogTerm(value: unknown) { return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim(); }
+export function normalizeCatalogTerm(value: unknown) { return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim()
+  // Palavras grudadas do jeito que se fala: "xtudo", "xsalada".
+  .replace(/\bx(?=(salada|salda|tudo|bacon|egg|frango|calabresa|burguer|burger)\b)/g, "x "); }
 function distance(a:string,b:string){if(Math.abs(a.length-b.length)>3)return 99;const r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const o=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=o}}return r[b.length]}
 /** "sem cebola": o cliente não quer o ingrediente, então o termo não pode ser tratado como busca por ele (isso é personalização, não filtro). */
 export function searchIntent(raw:string){const words=normalizeCatalogTerm(raw).split(" ").filter(Boolean);const kept:string[]=[],without:string[]=[];for(let i=0;i<words.length;i++){if((words[i]==="sem"||words[i]==="nao")&&i+1<words.length){without.push(words[i+1]);i++;continue}kept.push(words[i])}return{positive:kept.join(" "),without}}
@@ -51,3 +54,18 @@ export function searchNotAProduct(raw:string):string|null{
 }
 export function rankCatalogProducts(products:Product[],raw:string):Product[]{const direct=rankExact(products,raw);if(direct.length)return direct;const concept=conceptSearch(products,raw);if(concept?.length)return concept;if(direct.length)return direct;const fixed=correctQuery(raw,products);return fixed.changed?rankExact(products,fixed.query):direct}
 function rankExact(products:Product[],raw:string){return products.map((product,index)=>({product,index,score:catalogSearchScore(product,raw)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.product)}
+
+/** "Você quis dizer…?": só quando a escrita não bate direto e há um nome parecido com resultado. Nunca troca sozinho. */
+export function didYouMean(products:Product[],raw:string):{query:string;label:string}|null{
+  const q=searchIntent(raw).positive;
+  if(q.length<3||searchNotAProduct(q)||rankExact(products,q).length)return null;
+  const typed=q.replace(/\bsalda\b/g,"salada");
+  // Jeito de falar que o cardápio já atende ("x tudo") não é erro.
+  if(typed===q&&conceptSearch(products,q)?.length)return null;
+  const fixed=correctQuery(typed,products);
+  const near=fixed.changed?fixed.query:typed!==q?typed:suggestCatalogQueries(products,q,1)[0];
+  const query=near?normalizeCatalogTerm(near):"";
+  if(!query||query===q||!rankCatalogProducts(products,query).length)return null;
+  const label=query.replace(/^x (\w)/,(_,c:string)=>`X-${c.toUpperCase()}`).replace(/^./,c=>c.toUpperCase());
+  return{query,label};
+}

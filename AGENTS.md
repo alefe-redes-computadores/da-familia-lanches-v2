@@ -89,6 +89,12 @@ Vale para todos os projetos ONE, executores, auditores, sucessores e fases futur
 - Falhas em laboratório: investigar as causas, corrigir em conjunto e recertificar. Falha crítica de segurança ou de dados é tratada na hora.
 - Não fragmentar envios nem deploys (cancela CI válida e gasta cota); não contornar limites. Acelerar nunca reduz escopo, teste ou critério.
 
+## Inteligência distribuída e presença do Bão (determinação permanente do dono, 24/12/2026 — "Distributed Contextual Intelligence & Search" e "Contextual Presence & Legacy Reconciliation")
+- Busca e Bão compartilham a compreensão de escrita (`catalogSearch`, `catalogLexicon`, apelidos aprendidos); a busca continua objetiva, o Bão conversa. Correção relevante vira "Você quis dizer…?" (`didYouMean`), nunca troca silenciosa de intenção ambígua.
+- Ao passar da busca ou de outra tela para o Bão, levar a intenção; o cliente não repete o que já digitou e volta para onde estava.
+- Quatro presenças com a mesma fundação (`components/ui/BaoNote`): compacta (`BaoHint`), contextual, prioritária (título e ação) e conversa completa. Uma por necessidade; silêncio quando a tela já diz.
+- Legado `DFLAssist*` é nome interno (eventos, armazenamento e testes dependem dele): não aparece ao cliente; remover só o comprovadamente obsoleto.
+
 ## Gate de evolução perceptível (determinação permanente do dono — "Absolute Perceptible Evolution Gate", 24/12/2026)
 Antes de qualquer homologação (Muse ou dono):
 1. Identidade inequívoca: comprovar que HEAD certificado, artefato construído, deploy de homologação e versão mostrada ao dono são o mesmo.

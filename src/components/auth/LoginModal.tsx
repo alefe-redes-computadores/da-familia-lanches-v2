@@ -1,4 +1,5 @@
 "use client";
+import { BaoNote } from "@/components/ui/BaoNote";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useState } from "react";
@@ -63,7 +64,7 @@ export function LoginModal() {
           {loading ? "Conectando..." : "Continuar com Google"}
         </button>
 
-        <small>O cardápio continua livre para navegar sem login.</small>
+        <BaoNote tone="light" headline="Não precisa criar uma conta agora." action={{ label: "Continuar sem conta", onClick: closeModal }}><p>Você pode continuar escolhendo seu lanche e entrar depois, se preferir.</p></BaoNote>
       </div>
     </ModalBase>
   );

@@ -10,3 +10,10 @@
 .text{font-size:13px;line-height:1.5;color:var(--bao-ink);overflow-wrap:anywhere}
 .text p{margin:0}
 .text p+p{margin-top:6px}
+
+/* Presença curta do Bão: uma linha, sem cartão. */
+.hint{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 8px;padding:0 2px;border:0;border-bottom:1px solid rgba(148,163,184,.25);background:transparent;color:#e8ecef;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.hint[data-tone="light"]{color:#2b2722;border-bottom-color:#e6dec9}
+.hint>svg:first-child{color:#e2a500}
+.hint>svg:last-child{opacity:.6}
+.hint:focus-visible{outline:2px solid #ffcc24;outline-offset:2px}
