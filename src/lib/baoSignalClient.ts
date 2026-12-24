@@ -1,4 +1,4 @@
-import { signalTerm, type BaoOutcome } from "@/lib/baoSignals";
+import { signalTerm, type BaoOutcome, type BaoTopic } from "@/lib/baoSignals";
 
 const sent = new Set<string>();
 /** Uma vez por termo em cada visita; falhar não muda nada para o cliente. */
@@ -15,4 +15,27 @@ export function sendBaoOutcome(outcome: BaoOutcome): void {
   if (typeof window === "undefined" || outcomes >= 40) return;
   outcomes++;
   void fetch("/api/customer/bao-signal", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "outcome", term: outcome }) }).catch(() => {});
+}
+
+const post = (kind: "topic" | "party", term: string) => {
+  if (sent.has(`${kind}:${term}`)) return;
+  sent.add(`${kind}:${term}`);
+  void fetch("/api/customer/bao-signal", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, term }) }).catch(() => {});
+};
+const TOPICS_KEY = "dfl-bao-topics";
+const visitTopics = (): string[] => { try { return JSON.parse(window.sessionStorage.getItem(TOPICS_KEY) || "[]"); } catch { return []; } };
+/** Uma vez por assunto em cada visita; só o nome do assunto, nunca a pergunta. */
+export function sendBaoTopic(topic: BaoTopic | null, unanswered: boolean): void {
+  if (!topic || typeof window === "undefined") return;
+  post("topic", `${topic}_asked`);
+  if (unanswered) post("topic", `${topic}_unknown`);
+  try { window.sessionStorage.setItem(TOPICS_KEY, JSON.stringify([...new Set([...visitTopics(), topic])])); } catch {}
+}
+export function sendBaoParty(people: number | null | undefined): void {
+  if (typeof window !== "undefined" && Number.isInteger(people) && people! >= 2 && people! <= 30) post("party", `p${people}`);
+}
+/** Pedido registrado nesta visita: marca quais assuntos perguntados terminaram em pedido. */
+export function noteBaoOrder(): void {
+  if (typeof window === "undefined") return;
+  for (const topic of visitTopics()) post("topic", `${topic}_ordered`);
 }

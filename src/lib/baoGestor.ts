@@ -1,6 +1,7 @@
 /** Bão Gestor: o que falta para o Bão responder e o que os clientes têm pedido. Regras puras sobre dados que o Admin
  * já leu; sem consulta nova, sem gravação. Só conta o que está nos pedidos carregados e nunca apresenta isso como total. */
 import type { BaoFinding } from "@/lib/baoDomains";
+import type { BaoSignalSummary, BaoTopic } from "@/lib/baoSignals";
 
 export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" };
 export type BaoDemandOrder = Record<string, unknown>;
@@ -75,4 +76,30 @@ export function baoManagerFinding(gaps: readonly BaoGap[], demand: { unavailable
   if (search && search.count > 2) return { title: "Procuraram e não acharam", text: `“${search.term}” foi buscado ${search.count} vezes sem resultado. Se vocês têm, vale ajustar o nome ou a descrição.` };
   if (gaps.length) return { title: "Tem pergunta que eu ainda não sei responder", text: `${gaps[0].label}. ${gaps[0].detail}` };
   return null;
+}
+
+export type BaoEvidence = { id: string; tag: string; title: string; figure: string; figureLabel: string; text: string; suggestion?: string; tab?: BaoGap["tab"]; good?: boolean };
+const TOPIC_NAME: Record<BaoTopic, string> = { payment: "pagamento", delivery: "entrega e retirada", ingredients: "ingredientes", personalization: "personalização" };
+const TOPIC_TAB: Record<BaoTopic, BaoGap["tab"]> = { payment: "operacao", delivery: "operacao", ingredients: "catalogo", personalization: "catalogo" };
+
+/** O que os clientes mostram, com evidência e ação. Conta visitas, não pessoas; sem pedido identificado não é venda perdida.
+ * `comboSizes`: quantas pessoas cada combo disponível serve (só composição completa); null = cardápio não conferido. */
+export function baoEvidence(signals: BaoSignalSummary | null | undefined, comboSizes: readonly number[] | null): BaoEvidence[] {
+  if (!signals) return [];
+  const cards: BaoEvidence[] = [];
+  const wanted = comboSizes && signals.party?.find((item) => item.count >= 3 && !comboSizes.includes(item.people));
+  if (wanted) cards.push({ id: `party:${wanted.people}`, tag: "Oportunidade comercial", title: `Procuram opção para ${wanted.people} pessoas`, figure: String(wanted.count), figureLabel: "visitas",
+    text: `Nos últimos 14 dias. Não encontrei combo disponível com composição completa para ${wanted.people} pessoas.`, suggestion: `Avaliar um combo para ${wanted.people} pessoas.`, tab: "catalogo" });
+  for (const item of signals.topics ?? []) {
+    if (item.unknownPrior >= 3 && item.unknownRecent < item.unknownPrior) cards.push({ id: `better:${item.topic}`, tag: "Evolução do atendimento", title: `Menos perguntas sem resposta sobre ${TOPIC_NAME[item.topic]}`, good: true,
+      figure: `−${Math.round((1 - item.unknownRecent / item.unknownPrior) * 100)}%`, figureLabel: "sem resposta", text: `Semana anterior: ${item.unknownPrior}. Últimos 7 dias: ${item.unknownRecent}. É o que foi observado, não prova a causa.` });
+  }
+  const barriers = (signals.topics ?? []).filter((item) => item.asked >= 3 && (item.unknown > 0 || item.asked - item.ordered >= 3)).sort((a, b) => b.unknown - a.unknown || (b.asked - b.ordered) - (a.asked - a.ordered)).slice(0, 2);
+  for (const barrier of barriers) {
+    const without = Math.max(0, barrier.asked - barrier.ordered);
+    cards.push({ id: `barrier:${barrier.topic}`, tag: "Possível barreira", title: `Dúvidas sobre ${TOPIC_NAME[barrier.topic]}`, figure: String(barrier.asked), figureLabel: "visitas perguntaram",
+      text: `${barrier.unknown ? `${barrier.unknown} ${barrier.unknown === 1 ? "ficou" : "ficaram"} sem resposta. ` : ""}Em ${without} não identifiquei pedido depois, o que não quer dizer venda perdida.`,
+      suggestion: barrier.topic === "payment" ? "Revisar as formas aceitas e deixá-las claras." : barrier.topic === "delivery" ? "Conferir taxas, bairros e retirada." : "Completar ingredientes e o que pode ser retirado.", tab: TOPIC_TAB[barrier.topic] });
+  }
+  return cards.slice(0, 3);
 }

@@ -1,4 +1,5 @@
 "use client";
+import { noteBaoOrder } from "@/lib/baoSignalClient";
 import { CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { enabledMethods } from "@/lib/paymentFacts";
@@ -1055,6 +1056,7 @@ function CheckoutScoped() {
         const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
+        noteBaoOrder();
         openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }

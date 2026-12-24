@@ -32,12 +32,12 @@ export async function GET(request: NextRequest) {
   try {
     await pruneBaoSignals();
     const refs = Array.from({ length: DAYS }, (_, index) => adminDb.collection(BAO_SIGNALS_COLLECTION).doc(signalDay(Date.now() - index * 86_400_000)));
-    const docs = (await adminDb.getAll(...refs)).flatMap((snap) => snap.exists ? [snap.data()!] : []);
+    const docs = (await adminDb.getAll(...refs)).flatMap((snap) => snap.exists ? [{ ...snap.data()!, day: snap.id }] : []);
     const ignored = Object.keys(alive((await adminDb.doc(IGNORED).get()).data()));
     const days = ((await adminDb.doc(COVERAGE).get()).data()?.days ?? {}) as Record<string, number>;
     // Comparação com a primeira leitura do mês corrente; sem leitura anterior a hoje, não há evolução a mostrar.
     const today = signalDay(), first = Object.keys(days).filter((day) => day.startsWith(today.slice(0, 7)) && day < today).sort()[0];
-    return NextResponse.json({ ok: true, ...summarizeSignals(docs), ignored, coverageMonthStart: first ? days[first] : null, quality: summarizeQuality(((await adminDb.doc(BAO_QUALITY).get()).data()?.days ?? {}) as Record<string, Record<string, unknown>>, signalDay(Date.now() - DAYS * 86_400_000)) }, { headers });
+    return NextResponse.json({ ok: true, ...summarizeSignals(docs, signalDay(Date.now() - 7 * 86_400_000)), ignored, coverageMonthStart: first ? days[first] : null, quality: summarizeQuality(((await adminDb.doc(BAO_QUALITY).get()).data()?.days ?? {}) as Record<string, Record<string, unknown>>, signalDay(Date.now() - DAYS * 86_400_000)) }, { headers });
   } catch { return NextResponse.json({ ok: false, error: "SIGNALS_UNAVAILABLE" }, { status: 503, headers }); }
 }
 

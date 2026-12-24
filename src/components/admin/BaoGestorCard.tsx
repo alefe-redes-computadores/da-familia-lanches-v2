@@ -1,12 +1,14 @@
 "use client";
 
+import { baoEvidence } from "@/lib/baoGestor";
+import { servings } from "@/lib/dflAssistRecommendations";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, BrainCircuit, Check, ChevronRight, CreditCard, Ellipsis, ListFilter, Pencil, Search, ShieldCheck, ShoppingBag, Store, UtensilsCrossed, WholeWord } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import { recordChange } from "@/lib/changeHistoryClient";
 import { baoDemand, baoManagerFinding, baoPairs, type BaoDemandOrder, type BaoGap } from "@/lib/baoGestor";
-import { answerNeedsOfficialRecord, plainTerm, type BaoCategory, type BaoItem, type BaoItemStatus, type BaoKnowledge } from "@/lib/baoKnowledge";
+import { answerNeedsOfficialRecord, answerStatesOfficialFact, plainTerm, type BaoCategory, type BaoItem, type BaoItemStatus, type BaoKnowledge } from "@/lib/baoKnowledge";
 import { rankCatalogProducts } from "@/lib/catalogSearch";
 import { AdminPills, AdminSection } from "@/components/admin/ui/AdminSection";
 import { BaoOpportunity } from "./BaoOpportunity";
@@ -36,6 +38,9 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
+  const comboSizes = products ? (() => { const byId = new Map(products.map((product) => [product.id, product]));
+    return products.filter((product) => product.disponivel !== false && /combo/i.test(`${product.category} ${product.name}`)).flatMap((product) => { const size = servings(product, byId); return size ? [size] : []; }); })() : null;
+  const evidence = baoEvidence(signals, comboSizes);
   const demand = baoDemand(ready ? pedidos : []);
   const pairs = baoPairs(ready ? pedidos : []);
   const finding = baoManagerFinding(gaps, demand, signals);
@@ -75,7 +80,7 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
       if (!products || !rankCatalogProducts([...products], value).length) { setMessage("Não achei isso no cardápio. Escreva o nome de um item ou ingrediente que existe."); return; }
       void change((current) => ({ ...current, aliases: [{ term, target: value, active: true, origin: "demanda", at: today() }, ...current.aliases.filter((alias) => alias.term !== term)] }), "Pronto. A busca e o Bão já entendem esse nome.");
     } else {
-      if (answerNeedsOfficialRecord(value) && answerNeedsOfficialRecord(term)) { setMessage("Esse assunto tem cadastro próprio."); return; }
+      if (answerNeedsOfficialRecord(term) || answerStatesOfficialFact(value)) { setMessage("Preço, pagamento, horário, entrega e disponibilidade vêm do cadastro. Ajuste lá e eu já respondo certo."); return; }
       if (value) void change((current) => ({ ...current, answers: [{ term, answer: value, active: true, origin: "demanda", at: today() }, ...current.answers.filter((answer) => answer.term !== term)] }), "Pronto. O Bão já responde com isso.");
     }
   };
@@ -135,6 +140,16 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
         {priority ? <BaoOpportunity tag="Bão identificou" headline={`Clientes estão procurando “${priority.term}”`} text={priority.problem}
           action={priority.tab ? { label: priority.tab === "catalogo" ? "Revisar o cardápio" : "Revisar no cadastro", onClick: () => onGo(priority.tab!) } : { label: "Analisar e ensinar", onClick: () => open(priority.category) }} />
           : <BaoOpportunity tag="Bão identificou" headline={gap!.title} text={gap!.text} action={{ label: "Ver o que falta", onClick: () => open("cobertura") }} />}
+      </>}
+
+      {evidence.length > 0 && <>
+        <h4 className={styles.heading}>O que os clientes mostram</h4>
+        <ul className={styles.evidence}>{evidence.map((card) => <li key={card.id} data-good={card.good || undefined}>
+          <small>{card.tag}</small><strong>{card.title}</strong>
+          <p className={styles.figure}><b>{card.figure}</b><span>{card.figureLabel}</span></p>
+          <p>{card.text}</p>
+          {card.suggestion && card.tab && <button type="button" className={styles.link} onClick={() => onGo(card.tab!)}>{card.suggestion}<ChevronRight size={18} aria-hidden="true" /></button>}
+        </li>)}</ul>
       </>}
 
       <h4 className={styles.heading}>Oportunidades de aprendizado</h4>

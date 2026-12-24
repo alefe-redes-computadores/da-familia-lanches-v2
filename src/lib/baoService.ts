@@ -4,6 +4,7 @@
  * e nunca registra pedido, reclamação ou alteração por conta própria. */
 import { categorySentence, factSentence, mentionedFacts, paymentLine, type PaymentFacts } from "@/lib/paymentFacts";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
+import type { RewardsConfig } from "@/lib/rewards";
 
 const plain = (text: string) => String(text ?? "").slice(0, 240).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -52,6 +53,9 @@ function cardAndVoucher(text: string) {
 }
 
 const PAYMENT_LINE = "Aqui dá pra pagar com Pix, dinheiro ou cartão na entrega.";
+/** Sem leitura confirmada do cadastro, o Bão não afirma quais meios valem. */
+const UNCONFIRMED_PAYMENT = "Não consegui conferir agora as formas de pagamento ativas; elas aparecem na hora de finalizar.";
+const PICKUP_ONLY = "Hoje o pedido pelo Site é só para retirada no balcão, sem entrega.";
 const team = (title: string, guidance: string, whatsappText: string, caution?: string): DFLHelpAnswer =>
   ({ topic: "human", title, guidance, action: "human", actionLabel: "Falar com a equipe", whatsappText, ...(caution ? { caution } : {}) });
 const orders = (title: string, guidance: string, whatsappText?: string, caution?: string): DFLHelpAnswer =>
@@ -108,9 +112,17 @@ function fromFacts(text: string, kind: BaoServiceKind | null, facts: PaymentFact
 }
 
 /** `facts`: cadastro vigente; null = não foi possível conferir agora. */
-export function resolveBaoService(text: string, store?: { address: string; reference?: string }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
+export function resolveBaoService(text: string, store?: { address: string; reference?: string; pickupOnly?: boolean }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
   const answer = resolveService(text, store, facts);
-  if (!answer || !facts?.disabledMethods.length) return answer;
+  if (!answer) return answer;
+  const found = classifyBaoService(text);
+  if (store?.pickupOnly && (found === "delivery_fee" || found === "pay_on_delivery")) return { ...answer, title: "Só retirada por enquanto", guidance: PICKUP_ONLY };
+  if (!facts) {
+    if (found === "cash_change") return { ...answer, guidance: "Se pagar em dinheiro estiver disponível ao finalizar, informe para quanto precisa de troco." };
+    if (found === "no_card" || found === "pay_on_delivery") return { ...answer, guidance: `${UNCONFIRMED_PAYMENT} Em caso de dúvida, fale com a equipe.` };
+    return { ...answer, guidance: answer.guidance.split(PAYMENT_LINE).join(UNCONFIRMED_PAYMENT) };
+  }
+  if (!facts.disabledMethods.length) return answer;
   // Meio desligado pelo administrador não é repetido por nenhuma resposta escrita de antemão.
   const kind = classifyBaoService(text), off = (method: "pix" | "cartao" | "dinheiro") => facts.disabledMethods.includes(method);
   if (kind === "cash_change" && off("dinheiro")) return { ...answer, guidance: `Hoje o pedido pelo Site não aceita dinheiro. ${paymentLine(facts)}` };
@@ -131,6 +143,26 @@ function resolveService(text: string, store?: { address: string; reference?: str
   // O endereço é o cadastrado no Admin; sem ele, o Bão não repete um valor antigo.
   if (kind === "address" && store?.address) return { ...ANSWERS.address, guidance: `${store.address}.${store.reference ? ` Referência: ${store.reference}.` : ""} A retirada é no balcão.` };
   return kind ? ANSWERS[kind] : null;
+}
+
+/** Assuntos em que o cadastro oficial responde e um texto ensinado à mão não pode passar na frente. */
+export function baoOfficialFirst(text: string, has: { address: boolean; deliveryTime: boolean }): boolean {
+  const kind = classifyBaoService(text);
+  if (!kind) return false;
+  if (kind === "address") return has.address;
+  if (kind === "delivery_time") return has.deliveryTime;
+  return ["voucher", "card_brand", "no_card", "payment", "delivery_fee", "cash_change", "pay_on_delivery"].includes(kind);
+}
+
+/** Fidelidade lida do cadastro vigente (`RecompensasConfig/loyalty`). `rule`: null = não foi possível conferir. */
+export function resolveBaoLoyalty(text: string, rule: RewardsConfig | null): DFLHelpAnswer | null {
+  if (!/\b(fidelidade|pontos|pontuacao|recompensa|cartao fidelidade|programa de beneficios|ganho (um )?(brinde|desconto) (a cada|depois))\b/.test(plain(text))) return null;
+  const base = { topic: "payment", action: "none", actionLabel: "" } as const;
+  if (!rule) return { ...base, title: "Fidelidade", guidance: "Não consegui conferir o programa agora. Ele aparece na aba Fidelidade quando está disponível." };
+  if (!rule.active) return { ...base, title: "Fidelidade", guidance: "No momento não há programa de fidelidade ativo." };
+  const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const benefit = rule.discountType === "percent" ? `${rule.discountValue}% de desconto` : `${money(rule.discountValue)} de desconto`;
+  return { ...base, title: rule.title, guidance: `A cada ${rule.everyOrders} pedidos finalizados na sua conta, você ganha ${benefit}${rule.minOrder > 0 ? ` em pedidos a partir de ${money(rule.minOrder)}` : ""}, válido por ${rule.expiresDays} dias.` };
 }
 
 /** Última saída honesta: nada do que foi dito é do cardápio nem de um assunto conhecido. */

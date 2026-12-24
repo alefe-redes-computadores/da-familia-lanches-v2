@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isBaoOutcome, signalTerm } from "@/lib/baoSignals";
+import { isBaoOutcome, PARTY_KEY, signalTerm, TOPIC_KEY } from "@/lib/baoSignals";
 import { recordBaoOutcome, recordBaoSignal } from "@/lib/server/baoSignals";
 
 export const runtime = "nodejs";
@@ -13,6 +13,11 @@ export async function POST(request: NextRequest) {
   if (body.kind === "outcome") {
     if (!isBaoOutcome(body.term)) return new NextResponse(null, { status: 400 });
     await recordBaoOutcome(body.term);
+    return new NextResponse(null, { status: 204 });
+  }
+  if (body.kind === "topic" || body.kind === "party") {
+    if (typeof body.term !== "string" || !(body.kind === "topic" ? TOPIC_KEY : PARTY_KEY).test(body.term)) return new NextResponse(null, { status: 400 });
+    await recordBaoSignal(body.kind, body.term);
     return new NextResponse(null, { status: 204 });
   }
   const term = signalTerm(body.term);

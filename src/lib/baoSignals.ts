@@ -3,7 +3,21 @@
  * conta, telefone ou aparelho. O termo é texto digitado: os filtros reduzem, mas NÃO garantem que não seja pessoal
  * (um nome próprio passa). Por isso há descarte após SIGNAL_RETENTION_DAYS.
  */
-export type BaoSignalKind = "search" | "unanswered" | "refusal";
+export type BaoSignalKind = "search" | "unanswered" | "refusal" | "topic" | "party";
+/** Assunto da conversa (nunca o texto): quantas visitas perguntaram, ficaram sem resposta e pediram depois. */
+export const BAO_TOPICS = ["payment", "delivery", "ingredients", "personalization"] as const;
+export type BaoTopic = (typeof BAO_TOPICS)[number];
+export const TOPIC_KEY = /^(payment|delivery|ingredients|personalization)_(asked|unknown|ordered)$/;
+export const PARTY_KEY = /^p([1-9]|[12][0-9]|30)$/;
+export function baoTopicOf(text: string): BaoTopic | null {
+  const said = String(text ?? "").slice(0, 240).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/\b(pix|cartao|dinheiro|pagamento|pagar|vale|sodexo|alelo|ticket|bandeira|troco|credito|debito)\b/.test(said)) return "payment";
+  if (/\b(entrega\w*|frete|taxa|bairro|retirad\w*|retirar)\b/.test(said)) return "delivery";
+  if (/\b(personaliz\w*|tirar|adicional|adicionar|sem o|sem a)\b/.test(said)) return "personalization";
+  if (/\b(ingredientes?|vem (no|na|nele|nela)|leva|composicao|tem (bacon|queijo|cebola|tomate|ovo|presunto|milho))\b/.test(said)) return "ingredients";
+  return null;
+}
+export type BaoTopicCount = { topic: BaoTopic; asked: number; unknown: number; ordered: number; unknownRecent: number; unknownPrior: number };
 export const BAO_SIGNALS_COLLECTION = "bao_signals";
 export const SIGNAL_RETENTION_DAYS = 14;
 /** Palavras que indicam endereço, identificação ou contato: o termo inteiro é descartado. */
@@ -43,9 +57,16 @@ export function summarizeQuality(days: Record<string, Record<string, unknown>>, 
   return total;
 }
 
-export type BaoSignalSummary = { quality?: BaoQuality; ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
+export type BaoSignalSummary = { topics?: BaoTopicCount[]; party?: { people: number; count: number }[]; quality?: BaoQuality; ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
 
-export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoSignalSummary {
+/** `recentSince`: dias (campo `day`) depois dele são "a semana atual"; o resto, a anterior. */
+export function summarizeSignals(docs: readonly Record<string, unknown>[], recentSince = ""): BaoSignalSummary {
+  const counter = (list: readonly Record<string, unknown>[], field: string, key: string) =>
+    list.reduce((sum, doc) => sum + (Number((doc[field] as Record<string, unknown> | undefined)?.[key]) || 0), 0);
+  const recent = docs.filter((doc) => String(doc.day ?? "") > recentSince), prior = docs.filter((doc) => String(doc.day ?? "") <= recentSince);
+  const topics = BAO_TOPICS.map((topic) => ({ topic, asked: counter(docs, "topic", `${topic}_asked`), unknown: counter(docs, "topic", `${topic}_unknown`), ordered: counter(docs, "topic", `${topic}_ordered`),
+    unknownRecent: counter(recent, "topic", `${topic}_unknown`), unknownPrior: counter(prior, "topic", `${topic}_unknown`) })).filter((item) => item.asked > 0);
+  const party = Array.from({ length: 30 }, (_, index) => ({ people: index + 1, count: counter(docs, "party", `p${index + 1}`) })).filter((item) => item.count > 0).sort((a, b) => b.count - a.count);
   const total = (field: string) => {
     const sum = new Map<string, number>();
     for (const doc of docs) for (const [key, value] of Object.entries((doc[field] as Record<string, unknown>) ?? {})) if (typeof value === "number") sum.set(key, (sum.get(key) ?? 0) + value);
@@ -53,5 +74,5 @@ export function summarizeSignals(docs: readonly Record<string, unknown>[]): BaoS
   };
   // Termo visto uma única vez pode ser engano ou algo pessoal: só aparece o que se repetiu.
   const terms = (field: string) => total(field).filter(([, count]) => count > 1).slice(0, 60).map(([term, count]) => ({ term, count }));
-  return { days: docs.length, searches: terms("search"), unanswered: terms("unanswered"), refusals: total("refusal").filter(([code]) => REFUSAL_LABELS[code]).map(([code, count]) => ({ code, label: REFUSAL_LABELS[code], count })) };
+  return { topics, party, days: docs.length, searches: terms("search"), unanswered: terms("unanswered"), refusals: total("refusal").filter(([code]) => REFUSAL_LABELS[code]).map(([code, count]) => ({ code, label: REFUSAL_LABELS[code], count })) };
 }

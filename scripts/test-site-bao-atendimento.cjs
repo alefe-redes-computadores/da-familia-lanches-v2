@@ -92,6 +92,36 @@ assert(!/Maria|Flores|1b4e28ba/.test(private1),"dados pessoais fora do aparelho"
   assert.equal(follow.normalizeBaoSpeech("Dá pra tirar a cebola do Lanche Bacon?"),"Dá pra tirar a cebola do Lanche Bacon?");
   assert.equal(loadTs("src/lib/dflAssistGuidance.ts").resolveDFLAssistHelp("como faço pra personalizar").title,"Para personalizar");
 }
+// Autoridade dinâmica: mudar o cadastro muda a resposta, sem editar a Central; sem leitura, nada é presumido.
+{
+  const service=loadTs("src/lib/baoService.ts"),pf=loadTs("src/lib/paymentFacts.ts"),kn=loadTs("src/lib/baoKnowledge.ts");
+  const ok=pf.normalizePaymentFacts({}),noPix=pf.normalizePaymentFacts({disabledMethods:["pix"]});
+  assert.match(service.resolveBaoService("quais formas de pagamento?",undefined,ok).guidance,/Pix/);
+  assert.doesNotMatch(service.resolveBaoService("quais formas de pagamento?",undefined,noPix).guidance,/com Pix/);
+  for(const question of ["quais formas de pagamento?","posso pagar na entrega?","aceita visa?","tenho troco?"]) assert.doesNotMatch(service.resolveBaoService(question,undefined,null).guidance,/Pix, dinheiro ou cartão|em dinheiro ou cartão/,question);
+  assert.match(service.resolveBaoService("vocês entregam?",{address:"",pickupOnly:true},ok).guidance,/só para retirada/);
+  assert.equal(service.baoOfficialFirst("aceita pix?",{address:false,deliveryTime:false}),true);
+  assert.equal(service.baoOfficialFirst("fazem encomenda para festa?",{address:false,deliveryTime:false}),false);
+  const rule={active:true,title:"Fidelidade Da Família",everyOrders:5,discountType:"fixed",discountValue:10,minOrder:0,expiresDays:30};
+  assert.match(service.resolveBaoLoyalty("como funciona a fidelidade?",rule).guidance,/A cada 5 pedidos/);
+  assert.match(service.resolveBaoLoyalty("tem fidelidade?",{...rule,everyOrders:8}).guidance,/A cada 8 pedidos/);
+  assert.match(service.resolveBaoLoyalty("tem fidelidade?",{...rule,active:false}).guidance,/não há programa/);
+  assert.match(service.resolveBaoLoyalty("tem fidelidade?",null).guidance,/Não consegui conferir/);
+  assert.deepEqual(kn.normalizeBaoKnowledge({answers:[{term:"trem",answer:"O Trem sai por R$ 9,00"},{term:"bitela",answer:"A Bitela acabou"},{term:"estacionamento",answer:"Tem vaga na frente da loja."}]}).answers.map(a=>a.term),["estacionamento"]);
+}
+// Gestor: assunto, evidência e ação, sem chamar de venda perdida.
+{
+  const signals=loadTs("src/lib/baoSignals.ts"),gestor=loadTs("src/lib/baoGestor.ts");
+  const summary=signals.summarizeSignals([{day:"2026-12-10",topic:{ingredients_asked:11,ingredients_unknown:11},party:{p4:2}},{day:"2026-12-23",topic:{ingredients_asked:5,ingredients_unknown:4,payment_asked:12,payment_ordered:7,payment_unknown:2},party:{p4:16}}],"2026-12-17");
+  const cards=gestor.baoEvidence(summary,[2,5]);
+  assert.deepEqual(cards.map(c=>c.id),["party:4","better:ingredients","barrier:ingredients"],"no máximo três, pela maior necessidade");
+  assert.equal(cards[0].figure,"18");assert.equal(cards[1].figure,"−64%");
+  assert.match(cards[2].text,/não quer dizer venda perdida/);
+  assert.deepEqual(gestor.baoEvidence(summary,[4]).map(c=>c.id),["better:ingredients","barrier:ingredients","barrier:payment"]);
+  assert.deepEqual(gestor.baoEvidence(null,[4]),[]);
+  assert.equal(signals.baoTopicOf("aceita vale refeição?"),"payment");
+  assert.ok(signals.TOPIC_KEY.test("delivery_ordered"));assert.ok(!signals.PARTY_KEY.test("p99"));
+}
 // Continuidade: rascunho e posição de leitura voltam; rascunho com dado pessoal não é gravado.
 const kept=m.restoreBaoSession(m.serializeBaoSession({turns:[],draft:"quero sem cebola",scroll:{top:40,count:0}},"u1",1000),"u1",2000);
 assert.equal(kept.draft,"quero sem cebola","rascunho sem mensagens");

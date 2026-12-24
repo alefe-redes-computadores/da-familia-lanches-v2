@@ -13,10 +13,28 @@ Comparação em laboratório (emulador, cardápio público da HML). Não é homo
 | Bão: nome único nos pontos de entrada | implementado | atalho flutuante deixou de dizer "Ajuda" |
 | Privacidade da conversa no aparelho | implementado | e-mail, números, chave, endereço e nome digitados; heurística, não garantia |
 | CX26 Cardápio, CX24 Funcionamento, agendamentos, cupons na vitrine | implementado | conferidos no Admin |
-| CX25 central de cupons | parcial | lista compacta; sem totais de uso e desconto concedido |
-| CX29 fidelidade | parcial | regra e simulação; sem participantes e resgates |
-| CX23 desempenho comercial | parcial | relatórios de vendas; visitas e origem não reunidas nesta tela |
-| CX30 saúde das integrações | parcial | pendências do turno; sem mapa Site × Entregas × Finance |
-| CX19, CX20, CX27, CX28, CX31, B01–B03, B05 (Bão Gestor) | não reconferido nesta rodada | estado anterior nos documentos próprios |
+| CX25 central de cupons | implementado | usos e desconto por cupom, só dos pedidos carregados (rotulado) |
+| CX29 fidelidade | implementado | participantes, benefícios usados e valor concedido; o programa é por pedidos, não há pontos |
+| CX23 desempenho comercial | parcial | acessos, pedidos, vendas, ticket e origem nos Relatórios; a contagem dos links é desde o início (não há recorte de 7 dias) |
+| CX30 saúde das integrações | implementado | mapa Site × Entregas com estado real; Finance não tem ligação e é dito assim |
+| CX19, CX20, CX27, CX28, CX31, B01–B03, B05 | implementado em rodadas anteriores | CX19/20/27/28 e Gestor com tela ou código conferidos; CX31 não reconferido nesta rodada |
 | Trocar de conta e expiração da conversa | coberto por teste de regra | não exercitado em navegador nesta rodada |
 | Desempenho | não medido nesta rodada | |
+
+## Adendos de 24/12 (cumulativos)
+
+| Requisito | Estado | Evidência / o que falta |
+|---|---|---|
+| Bão: autoridade dos cadastros | implementado | pagamento sem leitura não afirma; fidelidade, retirada e cupom vêm do cadastro; ensinamento não passa na frente nem declara preço, horário, pagamento ou disponibilidade (filtro de texto: reduz, não garante) |
+| Bão: continuidade natural | implementado | 34 mensagens seguidas sem "Nova conversa"; "algo doce" responde que não achou |
+| Bão Gestor acionável | implementado, aguardando uso real | procura por pessoas, barreiras por assunto, pedido identificado na visita e comparação semanal; conta visitas, retenção de 14 dias; efeito de uma correção específica não é datado |
+| Nova tentativa: remoção e omissão | implementado | contrato conferido contra o consumidor do Entregas f21b185b; sem ensaio hospedado |
+| Cancelamento × encerramento | implementado | aviso no Admin do Site |
+
+## Roteiro contínuo para o Muse (sem tocar em "Nova conversa")
+
+oi · algo para 4 pessoas · até 80 reais · sem cebola · na verdade somos 5 · esse tem bacon? · quanto é · o mais caro · tira o limite · quero o Uai · muda pra 2 · tem refri? · coca · outra coisa · algo doce · n sei oq pedir · lanxe de franco · sim · não · e com bebida? · o que vem nele · muito caro · quero tirar o tomate · como faço pra personalizar · cadê meu pedido? · já paguei no pix · vocês entregam? · que horas fecha · tem cupom? · tem fidelidade? · aceita vale refeição? · quero falar com alguém · obrigado
+
+## Antes × depois (laboratório, contra a HML 693341e)
+
+A HML mostrava 693341e quando o dono relatou "tela igual". Na comparação: a Home muda pouco (topo); "Nossa família" era página inexistente; a conversa errava "tirar o tomate" e "muito caro".

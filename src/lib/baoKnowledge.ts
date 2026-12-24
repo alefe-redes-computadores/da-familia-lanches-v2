@@ -30,6 +30,9 @@ const STORE_WORDS = /\b(horario|horas|abre|abrem|aberto|fecha|fechado|domingo|fe
 const OFFICIAL_ONLY = /\b(pix|cartao|dinheiro|pagamento|pagar|vale|bandeira|preco|valor|custa|cupom|desconto|promocao|horario|abre|fecha|aberto|endereco|taxa|entrega|frete)\b/;
 
 export const answerNeedsOfficialRecord = (term: string) => OFFICIAL_ONLY.test(plainTerm(term));
+/** O texto ensinado também não pode declarar preço, horário, pagamento, entrega, desconto ou disponibilidade. */
+const OFFICIAL_CLAIM = /r\$|\b\d+([.,]\d{2})? ?reais\b|\d ?%|\b\d{1,2} ?h(\d{2})?\b|\b\d{1,2}:\d{2}\b|\b(aceit\w+|pix|cartao|cartoes|frete|gratis|cupom|desconto|promocao|abrimos|fechamos|esgotad\w*|indisponive\w*|acabou|nao temos|entregamos|fazemos entrega)\b/;
+export const answerStatesOfficialFact = (answer: string) => OFFICIAL_CLAIM.test(String(answer ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
 
 export function normalizeBaoKnowledge(raw: unknown): BaoKnowledge {
   const source = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
@@ -48,7 +51,7 @@ export function normalizeBaoKnowledge(raw: unknown): BaoKnowledge {
     }),
     answers: list<BaoAnswer>(source.answers, (item) => {
       const term = plainTerm(clean(item.term, 32)), answer = clean(item.answer, 240);
-      return term.length >= 3 && answer && !answerNeedsOfficialRecord(term) ? [term, { term, answer, active: item.active !== false, ...traced(item) }] : null;
+      return term.length >= 3 && answer && !answerNeedsOfficialRecord(term) && !answerStatesOfficialFact(answer) ? [term, { term, answer, active: item.active !== false, ...traced(item) }] : null;
     }),
   };
 }

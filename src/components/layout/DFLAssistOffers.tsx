@@ -21,8 +21,10 @@ import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
-import { baoUnknownAnswer, resolveBaoService } from "@/lib/baoService";
-import { sendBaoOutcome, sendBaoSignal } from "@/lib/baoSignalClient";
+import { baoOfficialFirst, baoUnknownAnswer, resolveBaoLoyalty, resolveBaoService } from "@/lib/baoService";
+import { useLoyaltyRule } from "@/hooks/useLoyaltyRule";
+import { sendBaoOutcome, sendBaoParty, sendBaoSignal, sendBaoTopic } from "@/lib/baoSignalClient";
+import { baoTopicOf } from "@/lib/baoSignals";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
@@ -85,6 +87,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const { confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
   const paymentFacts = usePaymentFacts();
+  const loyaltyRule = useLoyaltyRule();
   const knowledge = useBaoKnowledge();
   // Resposta escrita pelo administrador: relida a cada desenho, então desligar vale também na conversa retomada.
   const taughtAnswer = (text: string): DFLHelpAnswer | null => {
@@ -212,10 +215,16 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   // Só quando há um único pedido aberto já lido: a resposta e a equipe recebem o contexto sem o cliente repetir.
   const openOrder = customerOrders.activeOrders.length === 1 ? customerOrders.activeOrders[0] : null;
   /** Uma pergunta: o que o administrador ensinou, depois cadastros vigentes, depois orientação permanente. */
-  const factualAnswer = (text: string): DFLHelpAnswer | null => taughtAnswer(text) ?? resolveBaoPrepay(text, paymentFacts, openOrder ? { code: String(openOrder.id ?? "").slice(-6).toUpperCase(), payment: baoOrderPaymentLine(openOrder) } : null)
+  /** Cadastro oficial antes do que foi ensinado à mão; o ensinamento cobre o que não tem cadastro. */
+  const serviceAnswer = (text: string) => {
+    const said = baoSpeech(text), address = storeAddressLine(storeProfile);
+    const official = () => resolveBaoService(said, { address, reference: storeProfile.reference, pickupOnly: shopStatus.confirmed === true && shopStatus.mode === "platforms_pickup_only" }, paymentFacts);
+    return baoOfficialFirst(said, { address: Boolean(address), deliveryTime: Boolean(paymentFacts?.deliveryTime) }) ? official() : taughtAnswer(text) ?? official();
+  };
+  const factualAnswer = (text: string): DFLHelpAnswer | null => resolveBaoLoyalty(baoSpeech(text), loyaltyRule) ?? resolveBaoPrepay(text, paymentFacts, openOrder ? { code: String(openOrder.id ?? "").slice(-6).toUpperCase(), payment: baoOrderPaymentLine(openOrder) } : null)
     ?? (catalogReady ? resolveBaoPaused(text, listed) : null)
     ?? resolveBaoInstitutional(text, storeProfile, officialChannels)
-    ?? resolveBaoService(baoSpeech(text), { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts);
+    ?? serviceAnswer(text);
   const guidedAnswer = (text: string) => factualAnswer(text) ?? resolveDFLAssistHelp(baoSpeech(text)) ?? resolveBusinessHelp(baoSpeech(text), shopStatus);
   const liveHelp = (turn: Turn) => (turn.help?.taught ? taughtAnswer(turn.text) ?? baoUnknownAnswer(null) : null)
     ?? composeBaoAnswers(turn.text, guidedAnswer) ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? turn.help;
@@ -253,7 +262,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
     let turn: Turn;
-    const commit = (next: Turn) => { setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
+    const commit = (next: Turn) => { sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
     const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
       ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
