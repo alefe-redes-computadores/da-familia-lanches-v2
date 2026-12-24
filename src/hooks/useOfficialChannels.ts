@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useShopStatus } from "@/hooks/useShopStatus";
 import { loadFirestore } from "@/lib/firestoreClient";
 import { setLiveContact } from "@/lib/businessContact";
-import { defaultChannels, normalizeOfficialChannels, type OfficialChannel } from "@/lib/officialChannels";
+import { channelsForStoreMode, defaultChannels, normalizeOfficialChannels, type OfficialChannel } from "@/lib/officialChannels";
 
 let cache: OfficialChannel[] | null = null;
 let stop: (() => void) | null = null;
@@ -25,7 +26,8 @@ function subscribe() {
 }
 
 /** Nunca bloqueia a tela: começa nos padrões publicados e troca quando a configuração do Admin chega. */
-export function useOfficialChannels(): OfficialChannel[] {
+/** `everything`: só o Admin, que precisa ver todos os canais cadastrados em qualquer modo. */
+export function useOfficialChannels(everything = false): OfficialChannel[] {
   const [channels, setChannels] = useState<OfficialChannel[]>(() => cache ?? defaultChannels());
   useEffect(() => {
     listeners.add(setChannels);
@@ -33,7 +35,9 @@ export function useOfficialChannels(): OfficialChannel[] {
     subscribe();
     return () => { listeners.delete(setChannels); };
   }, []);
-  return channels;
+  // Uma autoridade só: rodapé, Bão e avisos seguem o modo atual da loja.
+  const { mode } = useShopStatus();
+  return useMemo(() => everything ? channels : channelsForStoreMode(channels, mode), [everything, channels, mode]);
 }
 /** A escuta já traz a versão nova; mantido para quem salva no Admin. */
 export const invalidateOfficialChannelsCache = () => {};

@@ -195,10 +195,6 @@ export function AdminAuthGate({
           </>
         ) : (
           <>
-            <span className={styles.kicker}>
-              ACESSO RESTRITO
-            </span>
-
             <h1>
               Entre para abrir a operação
               da loja.
@@ -255,18 +251,6 @@ export function AdminAuthGate({
               )}
           </div>
         )}
-
-        <footer className={styles.host}>
-          <span>
-            Domínio
-          </span>
-
-          <strong>
-            {adminHost
-              ? "admin.dafamilialanches.com.br"
-              : "rota administrativa"}
-          </strong>
-        </footer>
       </section>
     </main>
   );

@@ -32,6 +32,7 @@ import { normalizeBaoSpeech, parseBaoFollowUp, parseBaoPick } from "@/lib/baoFol
 import { applyAliases, findAnswer, unknownPaymentTerm, plainTerm } from "@/lib/baoKnowledge";
 import { rankCatalogProducts, conceptSearch } from "@/lib/catalogSearch";
 import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay, isBaoPrepay, resolveBaoPaused } from "@/lib/baoExperience";
+import { channelState, platformName } from "@/lib/officialChannels";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
@@ -221,7 +222,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   /** Cadastro oficial antes do que foi ensinado à mão; o ensinamento cobre o que não tem cadastro. */
   const serviceAnswer = (text: string) => {
     const said = baoSpeech(text), address = storeAddressLine(storeProfile);
-    const official = () => resolveBaoService(said, { address, reference: storeProfile.reference, pickupOnly: shopStatus.confirmed === true && shopStatus.mode === "platforms_pickup_only" }, paymentFacts);
+    const official = () => resolveBaoService(said, { address, reference: storeProfile.reference, pickupOnly: shopStatus.confirmed === true && shopStatus.mode === "platforms_pickup_only",
+      platforms: officialChannels.flatMap((c) => c.kind === "platform" && c.url && channelState(c) === "enabled" ? [{ name: platformName(c.label), label: c.label, url: c.url }] : []) }, paymentFacts);
     return baoOfficialFirst(said, { address: Boolean(address), deliveryTime: Boolean(paymentFacts?.deliveryTime) }) ? official() : taughtAnswer(text) ?? official();
   };
   const factualAnswer = (text: string): DFLHelpAnswer | null => resolveBaoLoyalty(baoSpeech(text), loyaltyRule) ?? resolveBaoPrepay(text, paymentFacts, openOrder ? { code: String(openOrder.id ?? "").slice(-6).toUpperCase(), payment: baoOrderPaymentLine(openOrder) } : null)

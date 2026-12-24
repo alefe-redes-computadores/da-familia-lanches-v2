@@ -63,7 +63,8 @@ function CommerceShell({ children }: Props) {
 
   const routeIsAdmin =
     pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+    pathname.startsWith("/admin/") ||
+    pathname === "/hml"; // ferramenta interna: sem vitrine, rodapé nem aviso de cookies
 
   const isAdmin =
     routeIsAdmin ||

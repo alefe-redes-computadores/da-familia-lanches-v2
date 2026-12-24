@@ -172,7 +172,7 @@ function CheckoutScoped() {
 
   const [step, setStep] = useState<1 | 2>(1);
   const [loading, setLoading] = useState(false);
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("delivery");
+  const [chosenDeliveryMode, setDeliveryMode] = useState<DeliveryMode>("delivery");
   const [customerName, setCustomerName] = useState("");
   const [userPhone, setUserPhone] = useState("");
   const [cep, setCep] = useState("");
@@ -222,6 +222,8 @@ function CheckoutScoped() {
   const [operationMode,setOperationMode]=useState<string>("");
   const [testOrderAccess,setTestOrderAccess]=useState(false);
   const pickupOnly=operationMode==="platforms_pickup_only";
+  // O modo da loja vale para o pedido, sem apagar a escolha do cliente: quando a entrega volta, ela volta junto.
+  const deliveryMode: DeliveryMode = pickupOnly ? "pickup" : chosenDeliveryMode;
   const maintenance=operationMode==="test_open";
   const checkoutBlocked=maintenance&&!testOrderAccess;
   const [scheduleSlots, setScheduleSlots] = useState<OrderScheduleSlot[]>([]);
@@ -288,9 +290,9 @@ function CheckoutScoped() {
   useEffect(() => {
     if (currentUser || !nameReady || !phoneReady) return;
     const timer = window.setTimeout(() => {
-      const completeAddress = deliveryMode === "delivery" && addressReady;
+      const completeAddress = chosenDeliveryMode === "delivery" && addressReady;
       saveGuestIdentity({
-        name: customerName.trim(), phone: userPhone.trim(), lastDeliveryMode: deliveryMode, paymentPreference: method,
+        name: customerName.trim(), phone: userPhone.trim(), lastDeliveryMode: chosenDeliveryMode, paymentPreference: method,
         ...(completeAddress ? { cep: cep.trim(), street: rua.trim(), number: numero.trim(), district: bairro.trim(), complement: complemento.trim(), reference: referencia.trim() } : {}),
       });
     }, 250);
@@ -373,7 +375,7 @@ function CheckoutScoped() {
     const timer = window.setTimeout(() => {
       saveCheckoutDraft(currentUser?.uid || null, {
         step,
-        deliveryMode,
+        deliveryMode: chosenDeliveryMode,
         customerName,
         userPhone,
         cep,
@@ -398,7 +400,7 @@ function CheckoutScoped() {
     items.length,
     guestDraftOffer,
     step,
-    deliveryMode,
+    chosenDeliveryMode,
     customerName,
     userPhone,
     cep,
@@ -465,7 +467,7 @@ function CheckoutScoped() {
         if (!alive) return;
 
         setOperationMode(status.mode||"");setTestOrderAccess(testAccess);
-        if(status.mode==="platforms_pickup_only"){setDeliveryMode("pickup");setStep(1);}
+        if(status.mode==="platforms_pickup_only")setStep(1);
         const closedForUser =
           !status.isOpen &&
           !testAccess;
@@ -883,7 +885,7 @@ function CheckoutScoped() {
     uncertain:orderOutcomeUncertain,
   });
 
-  useEffect(()=>{if(pickupOnly&&deliveryMode!=="pickup"){setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,deliveryMode]);
+  useEffect(()=>{if(pickupOnly&&chosenDeliveryMode!=="pickup"){setStep(1);setFallbackWhatsAppUrl("");}},[pickupOnly,chosenDeliveryMode]);
   useEffect(()=>{if(maintenance){setWantsSchedule(false);setScheduledFor("");setScheduleSlots([]);setFallbackWhatsAppUrl("");}},[maintenance]);
   const [referenceOpen,setReferenceOpen]=useState(false);
   const [noteOpen,setNoteOpen]=useState(false);
@@ -994,7 +996,7 @@ function CheckoutScoped() {
       const { status: shopStatus, testAccess } = await getCheckoutStoreAccess(currentUser?.email, true);
       setOperationMode(shopStatus.mode||"");setTestOrderAccess(testAccess);
       if(shopStatus.mode==="test_open"&&(!testAccess||wantsSchedule)){setErrorMessage("Loja em manutenção. Pedidos e agendamentos públicos indisponíveis.");setStep(1);return;}
-      if(shopStatus.mode==="platforms_pickup_only"&&!isPickup){setDeliveryMode("pickup");setStep(1);setErrorMessage("Hoje o Site aceita somente retirada. Confira a modalidade e o novo total antes de confirmar.");return;}
+      if(shopStatus.mode==="platforms_pickup_only"&&!isPickup){setOperationMode("platforms_pickup_only");setStep(1);setErrorMessage("Hoje o Site aceita somente retirada. Confira a modalidade e o novo total antes de confirmar.");return;}
       const isClosed = !shopStatus.isOpen && !testAccess;
       setShopClosed(isClosed);
       const selectedSchedule = isClosed || wantsSchedule ? scheduledFor : "";
@@ -1055,7 +1057,7 @@ function CheckoutScoped() {
         confirmedOrderId = created.id; confirmedPixKey = created.pixKey;
         const guestMessage=buildOrderWhatsAppMessage({registered:true,orderId:created.id,customerName:customerName.trim()||"Cliente",phone:userPhone.trim(),items:items.map((item)=>({quantity:item.quantity,name:item.name,price:item.price,addons:item.selectedAddons?.map((addon)=>addon.name)??[],observation:item.observation})),deliveryMode,address:isPickup?"Retirada no balcão":finalAddress,district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),subtotal,deliveryFee:finalFee,discount:safeDiscount,couponCode:appliedCouponCode,total,paymentMethod:method,changeFor:troco,orderObservation,scheduledLabel:isClosed?scheduleHumanLabel(selectedSchedule):undefined});
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
-        saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:deliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
+        saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:chosenDeliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
@@ -1294,7 +1296,7 @@ function CheckoutScoped() {
       }
       haptic("error");
       if(code==="STORE_MAINTENANCE"){setOperationMode("test_open");setTestOrderAccess(false);setStep(1);setScheduledFor("");setFallbackWhatsAppUrl("");setErrorMessage("Estamos em manutenção. Pedidos e agendamentos indisponíveis. Seu carrinho foi preservado.");}
-      else if(code==="STORE_PICKUP_ONLY"){setOperationMode("platforms_pickup_only");setDeliveryMode("pickup");setStep(1);setFallbackWhatsAppUrl("");setErrorMessage("Hoje o Site aceita somente retirada. Confira o pedido antes de confirmar.");}
+      else if(code==="STORE_PICKUP_ONLY"){setOperationMode("platforms_pickup_only");setStep(1);setFallbackWhatsAppUrl("");setErrorMessage("Hoje o Site aceita somente retirada. Confira o pedido antes de confirmar.");}
       else if (code === "SCHEDULE_REQUIRED") {
         // O backend pode detectar o fechamento entre a revisao e o clique final.
         // Nunca perder carrinho/chave de idempotencia: voltar ao agendamento.
@@ -1362,15 +1364,15 @@ function CheckoutScoped() {
           {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se este carrinho for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
           <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
         </section>}
-        <DflStepper steps={["Entrega e contato","Revisão e pagamento"]} current={step}/>
+        <DflStepper steps={[isPickup?"Retirada e contato":"Entrega e contato","Revisão e pagamento"]} current={step}/>
         {errorMessage && <div className={styles.errorFallback}><DflNotice tone="error">{errorMessage}</DflNotice>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>Finalização alternativa</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><DflButton brand="whatsapp" surface="light" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</DflButton><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>
-            <DflSegmented label="Como você quer receber" value={pickupOnly?"pickup":deliveryMode} onChange={(v)=>setDeliveryMode(v)} options={[
+            <DflSegmented label="Como você quer receber" value={deliveryMode} onChange={(v)=>setDeliveryMode(v)} options={[
               {value:"delivery",title:"Entrega",subtitle:pickupOnly?"Pelas plataformas":"Receber no endereço",icon:<Bike aria-hidden="true"/>,disabled:pickupOnly},
               {value:"pickup",title:"Retirada",subtitle:"Buscar no balcão",icon:<ShoppingBag aria-hidden="true"/>}]}/>
-            {!maintenance&&!shopClosed&&<DflRow icon={<Clock aria-hidden="true"/>} title={scheduledFor?`Agendado: ${scheduleHumanLabel(scheduledFor)}`:"Receber assim que estiver pronto"} action={wantsSchedule?"Ver horários":"Agendar"} onClick={() => {
+            {!maintenance&&!shopClosed&&<DflRow icon={<Clock aria-hidden="true"/>} title={scheduledFor?`Agendado: ${scheduleHumanLabel(scheduledFor)}`:isPickup?"Retirar assim que estiver pronto":"Receber assim que estiver pronto"} action={wantsSchedule?"Ver horários":"Agendar"} onClick={() => {
               setWantsSchedule(true);
               setScheduleExpanded(true);
               window.setTimeout(() => scheduleSectionRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);

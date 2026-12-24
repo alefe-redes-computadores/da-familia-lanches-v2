@@ -1,7 +1,9 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const deps=path.join(process.env.RUNNER_TEMP,"dfl-platform-browser","node_modules"),{chromium}=require(path.join(deps,"playwright")),esbuild=require(path.join(deps,"esbuild"));
-const fixtures={"./SiteMessagingRecovery":"export const SiteMessagingRecovery=()=>null","./AdminPixConfirmation":"export const AdminPixConfirmation=()=>null"};
+const fixtures={"./SiteMessagingRecovery":"export const SiteMessagingRecovery=()=>null","./AdminPixConfirmation":"export const AdminPixConfirmation=()=>null",
+ // Sem rede: o rodapé não pode depender do modo que a loja real está usando no dia.
+ "@/lib/firestoreClient":"export const loadFirestore=()=>Promise.reject(new Error('offline'))"};
 const entry=`
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";

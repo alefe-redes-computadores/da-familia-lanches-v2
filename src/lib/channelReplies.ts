@@ -1,7 +1,7 @@
 // Respostas comerciais prontas para o gestor copiar no Instagram e no WhatsApp. Nada é enviado automaticamente.
 // Horários: agenda do Admin. Links: Central de canais. Cupom: cadastro do cupom. Sem texto fixo concorrente.
 import { DAYS, type StoreSettings } from "@/lib/storeSchedule";
-import { channelById, channelState, type OfficialChannel } from "@/lib/officialChannels";
+import { channelById, channelState, type OfficialChannel, channelsForStoreMode } from "@/lib/officialChannels";
 import { channelPath, entryPath } from "@/lib/channelRoutes";
 
 /** "Quinta a Domingo, das 18:00 às 23:00." Agrupa dias seguidos com o mesmo horário (semana começando na segunda). */
@@ -24,7 +24,7 @@ export function buildChannelReplies(input: { origin: string; channels: OfficialC
   const { origin, channels, hours, pickupOnly, coupon } = input;
   const site = (from: "instagram" | "whatsapp") => origin + entryPath(from);
   const welcome = (link: string) => `Oi! Bem-vindo à família ❤️🍔 Você pode ver o cardápio e fazer seu pedido por aqui: ${link}\nSe precisar de ajuda, é só chamar aqui mesmo.`;
-  const apps = channels.filter((c) => c.kind === "platform" && c.url && channelState(c) === "enabled").map((c) => `• ${c.label}: ${origin}${channelPath(c.id)}`);
+  const apps = channelsForStoreMode(channels, pickupOnly ? "platforms_pickup_only" : undefined).filter((c) => c.kind === "platform" && c.url && channelState(c) === "enabled").map((c) => `• ${c.label}: ${origin}${channelPath(c.id)}`);
   const hoursLine = hours ? `Nosso horário: ${hours}\nFeriados e mudanças aparecem no site.` : `Confira o horário de hoje no site: ${site("whatsapp")}`;
   const mode = pickupOnly ? "Pelo site o pedido é para retirar no balcão." : "Peça pelo site, com entrega ou retirada.";
   const replies: ChannelReply[] = [

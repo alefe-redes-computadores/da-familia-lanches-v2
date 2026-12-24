@@ -348,6 +348,8 @@ jobs:
         run: node scripts/test-site-bao-aprendizado.cjs
       - name: Sacola, alterar item
         run: node scripts/test-site-sacola-alterar.cjs
+      - name: Modo Plataforma
+        run: node scripts/test-site-modo-plataforma.cjs
       - name: Bao Gestor
         run: node scripts/test-site-bao-gestor.cjs
       - name: Endereços salvos

@@ -157,3 +157,7 @@ export function groupPlatforms(channels: readonly OfficialChannel[]): PlatformGr
   }
   return [...groups.values()];
 }
+
+/** Sem motoboy próprio (Modo Plataforma), o cliente só é levado a quem entrega com logística própria. */
+export const channelsForStoreMode = (channels: readonly OfficialChannel[], mode: string | undefined): OfficialChannel[] =>
+  mode === "platforms_pickup_only" ? channels.filter((c) => c.kind !== "platform" || c.id === "keeta" || c.id.startsWith("food99-")) : [...channels];

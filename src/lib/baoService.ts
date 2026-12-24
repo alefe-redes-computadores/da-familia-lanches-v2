@@ -56,6 +56,20 @@ const PAYMENT_LINE = "Aqui dá pra pagar com Pix, dinheiro ou cartão na entrega
 /** Sem leitura confirmada do cadastro, o Bão não afirma quais meios valem. */
 const UNCONFIRMED_PAYMENT = "Não consegui conferir agora as formas de pagamento ativas; elas aparecem na hora de finalizar.";
 const PICKUP_ONLY = "Hoje o pedido pelo Site é só para retirada no balcão, sem entrega.";
+/** Pedido para receber em casa. Problema com pedido já feito segue o atendimento normal. */
+function asksHomeDelivery(text: string) {
+  const found = classifyBaoService(text);
+  if (found === "delivery_issue" || found === "address") return false;
+  return found === "delivery_fee" || found === "delivery_time" || /\b(delivery|deliveri|entrega|entregam|entregar|motoboy|motoqueiro|em casa|levar ate)\b/.test(plain(text));
+}
+function homeDelivery(platforms: readonly { name: string; url: string; label?: string }[]): DFLHelpAnswer {
+  const names = [...new Set(platforms.map((p) => p.name))];
+  return {
+    topic: "address", title: "Para receber em casa", action: "cart", actionLabel: "Pedir para retirar",
+    guidance: names.length ? `${PICKUP_ONLY} Para receber em casa, peça pela ${names.join(" ou pela ")}.` : PICKUP_ONLY,
+    ...(platforms.length ? { links: platforms.map((p) => ({ label: `Pedir: ${p.label ?? p.name}`, href: p.url })) } : {}),
+  };
+}
 const team = (title: string, guidance: string, whatsappText: string, caution?: string): DFLHelpAnswer =>
   ({ topic: "human", title, guidance, action: "human", actionLabel: "Falar com a equipe", whatsappText, ...(caution ? { caution } : {}) });
 const orders = (title: string, guidance: string, whatsappText?: string, caution?: string): DFLHelpAnswer =>
@@ -112,11 +126,14 @@ function fromFacts(text: string, kind: BaoServiceKind | null, facts: PaymentFact
 }
 
 /** `facts`: cadastro vigente; null = não foi possível conferir agora. */
-export function resolveBaoService(text: string, store?: { address: string; reference?: string; pickupOnly?: boolean }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
-  const answer = resolveService(text, store, facts);
+export function resolveBaoService(text: string, store?: { address: string; reference?: string; pickupOnly?: boolean; platforms?: readonly { name: string; url: string; label?: string }[] }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
+  if (store?.pickupOnly && asksHomeDelivery(text)) return homeDelivery(store.platforms ?? []);
+  const raw = resolveService(text, store, facts);
+  // Sem motoboy próprio nada se paga "na entrega" pelo Site.
+  const answer = raw && store?.pickupOnly ? { ...raw, guidance: raw.guidance.split("na entrega").join("na retirada") } : raw;
   if (!answer) return answer;
   const found = classifyBaoService(text);
-  if (store?.pickupOnly && (found === "delivery_fee" || found === "pay_on_delivery")) return { ...answer, title: "Só retirada por enquanto", guidance: PICKUP_ONLY };
+  if (store?.pickupOnly && found === "pay_on_delivery") return { ...answer, title: "Só retirada por enquanto", guidance: PICKUP_ONLY };
   if (!facts) {
     if (found === "cash_change") return { ...answer, guidance: "Se pagar em dinheiro estiver disponível ao finalizar, informe para quanto precisa de troco." };
     if (found === "no_card" || found === "pay_on_delivery") return { ...answer, guidance: `${UNCONFIRMED_PAYMENT} Em caso de dúvida, fale com a equipe.` };
