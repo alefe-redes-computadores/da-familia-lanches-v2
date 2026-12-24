@@ -2,7 +2,7 @@
 
 import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
-import { ChevronLeft,ChevronRight,Search,X } from "lucide-react";
+import { ChevronLeft,ChevronRight,Search,Tag,X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { productHref } from "@/lib/productRoutes";
 import { normalizarStatus } from "@/lib/orderUtils";
@@ -352,7 +352,7 @@ export default function Home() {
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
       <div className={styles.r104OfferImage}><CatalogThumb product={expanded?product:{image:product.image}} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 88vw, 420px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
-        <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true">{pct>0?`${pct}% de desconto`:"Oferta"}</span>
+        <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true"><Tag size={13} strokeWidth={2} aria-hidden="true"/>{pct>0?`${pct}% de desconto`:"Oferta"}</span>
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b data-dfl-theme-text="true">{money(product.price)}</b></div>
         {(validDiscount||pricePerSandwich(product,productById))&&<span className={styles.offerSavings}>{[validDiscount?`Economize ${money(product.oldPrice!-product.price)}`:"",pricePerSandwich(product,productById)??""].filter(Boolean).join(" · ")}</span>}

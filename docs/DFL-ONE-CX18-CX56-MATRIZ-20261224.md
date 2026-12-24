@@ -7,7 +7,7 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 18, 40 | Cabeçalho normal e compacto, abas de categoria | B |
 | 19 | Menu hambúrguer | B |
 | 20, 23, 24, 42, 43 | Personalização, cabeçalho do modal, adicionais, retiradas, combos | B |
-| 21 | Etiquetas comerciais | P |
+| 21 | Etiquetas comerciais | B | desconto em etiqueta discreta com ícone; cores de campanha do Admin continuam valendo |
 | 22 | Revisão do carrinho | B |
 | 25, 26 | Meus pedidos (andamento e histórico) | B |
 | 27, 28 | Conta e formulários | B |

@@ -409,7 +409,7 @@
 .operationalNotice{display:flex;align-items:center;gap:12px;min-width:0}.operationalNotice>div{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.operationalNotice img{width:76px;height:76px;flex:none;object-fit:contain;border-radius:12px}.operationalNotice small{font-size:12px;color:#514836}@media(max-width:360px){.operationalNotice img{width:58px;height:58px}}
 
 /* CX06 — commercial hierarchy; actual prices stay authoritative. */.catalogSavings{font-size:12px;color:#24663c;line-height:1.35;font-weight:var(--fw-strong);overflow-wrap:anywhere}
-.page .discount,.page .featured,.page .soldOut{border-radius:8px;font-size:12px;line-height:1.2;letter-spacing:.015em;padding:5px 7px;box-shadow:none}.page .discount{background:#201d18;color:#ffdf82}.page .featured{background:#ffcc24;color:#211b11}
+.page .discount,.page .featured,.page .soldOut{border-radius:8px;font-size:12px;line-height:1.2;letter-spacing:.015em;padding:5px 7px;box-shadow:none}.page .discount{background:#f9ebe8;color:#a3212e}.page .featured{background:#ffcc24;color:#211b11}
 .page .card .oldPrice{font-size:12px;color:#6e685f}.page .card .priceBlock strong{font-size:17px;line-height:1.15}.page .cardFooter{align-items:center;gap:5px}.page .card .addButton{box-shadow:none}
 @media(max-width:360px){.page .card .priceBlock strong{font-size:15px}.catalogSavings{font-size:12px}}
 
@@ -491,7 +491,7 @@
 .r104OfferImage img{object-fit:cover;object-position:center center}
 .r104OfferContent{display:contents}
 .r104OfferContent>*{grid-column:2;min-width:0}
-.r104OfferBadge{font-size:12px;font-weight:var(--fw-strong);color:#a3212e;background:none;padding:0}
+.r104OfferBadge{display:inline-flex;align-items:center;gap:5px;justify-self:start;width:max-content;font-size:12px;font-weight:var(--fw-strong);color:#a3212e;background:#f9ebe8;border-radius:999px;padding:4px 10px}
 .r104OfferName{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.25;color:#1f1b14}
 .editorialTitle{display:block;font-size:12px;font-weight:var(--fw-strong);line-height:1.3;overflow-wrap:anywhere}
 .editorialText{display:block;font-size:12px;line-height:1.4;opacity:.85;overflow-wrap:anywhere}
