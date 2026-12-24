@@ -17,9 +17,9 @@ Comparação em laboratório (emulador, cardápio público da HML). Não é homo
 | CX29 fidelidade | implementado | participantes, benefícios usados e valor concedido; o programa é por pedidos, não há pontos |
 | CX23 desempenho comercial | parcial | acessos, pedidos, vendas, ticket e origem nos Relatórios; a contagem dos links é desde o início (não há recorte de 7 dias) |
 | CX30 saúde das integrações | implementado | mapa Site × Entregas com estado real; Finance não tem ligação e é dito assim |
-| CX19, CX20, CX27, CX28, CX31, B01–B03, B05 | implementado em rodadas anteriores | CX19/20/27/28 e Gestor com tela ou código conferidos; CX31 não reconferido nesta rodada |
+| CX19, CX20, CX27, CX28, CX31, B01–B03, B05 | implementado em rodadas anteriores | CX19/20/27/28 e Gestor com tela ou código conferidos; CX31 reconferido (editor em etapas com prévia, aberto em 390 px) |
 | Trocar de conta e expiração da conversa | coberto por teste de regra | não exercitado em navegador nesta rodada |
-| Desempenho | não medido nesta rodada | |
+| Desempenho | medido em laboratório | Home, processador 4× mais lento, mediana de 5: antes (693341e) e depois praticamente iguais (maior elemento 1,57 s → 1,58 s; abrir o Bão 680 → 675 ms; JavaScript 1322 → 1323 KB). Não é medição em aparelho nem na internet real |
 
 ## Adendos de 24/12 (cumulativos)
 
