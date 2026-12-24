@@ -1369,7 +1369,7 @@ function CheckoutScoped() {
 
         {!checkoutBlocked && (step === 1 ? (
           <div className={styles.stack}>
-            <DflSegmented label="Como você quer receber" value={deliveryMode} onChange={(v)=>setDeliveryMode(v)} options={[
+            <DflSegmented label="Como você quer receber" value={deliveryMode} onChange={(v)=>{if(!pickupOnly)setDeliveryMode(v)}} options={[
               {value:"delivery",title:"Entrega",subtitle:pickupOnly?"Pelas plataformas":"Receber no endereço",icon:<Bike aria-hidden="true"/>,disabled:pickupOnly},
               {value:"pickup",title:"Retirada",subtitle:"Buscar no balcão",icon:<ShoppingBag aria-hidden="true"/>}]}/>
             {!maintenance&&!shopClosed&&<DflRow icon={<Clock aria-hidden="true"/>} title={scheduledFor?`Agendado: ${scheduleHumanLabel(scheduledFor)}`:isPickup?"Retirar assim que estiver pronto":"Receber assim que estiver pronto"} action={wantsSchedule?"Ver horários":"Agendar"} onClick={() => {

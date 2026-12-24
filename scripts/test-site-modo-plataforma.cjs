@@ -22,5 +22,6 @@ assert(!texts.includes('ifood')&&texts.includes('keeta'),'resposta pronta não m
 const checkout=fs.readFileSync('src/components/ui/CheckoutModal.tsx','utf8');
 assert(checkout.includes('const deliveryMode: DeliveryMode = pickupOnly ? "pickup" : chosenDeliveryMode;')&&!checkout.includes('setDeliveryMode("pickup")'),'o modo da loja não grava retirada como escolha do cliente');
 assert(checkout.includes('lastDeliveryMode: chosenDeliveryMode'));
+assert(checkout.includes('onChange={(v)=>{if(!pickupOnly)setDeliveryMode(v)}}'),'tocar na única opção do modo não apaga a escolha de antes');
 assert(fs.readFileSync('src/app/api/orders/route.ts','utf8').includes('authoritativeStore.mode === "platforms_pickup_only" && incoming.tipoEntrega !== "pickup"'),'o servidor segue recusando entrega própria');
 console.log('Modo Plataforma: canais, Bão, respostas prontas e escolha do cliente OK');
