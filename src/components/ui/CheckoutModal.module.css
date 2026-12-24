@@ -669,12 +669,15 @@
 /* ONE: ações opcionais do endereço (mapa, CEP) como links discretos, não botões grandes. */
 
 /* ONE (etapa 2): pagamento em blocos com ícone, avisos recolhíveis, rodapé único (DflFooterBar). */
-.payTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.payTiles button{display:grid;justify-items:center;gap:6px;min-height:72px;padding:12px 6px;border:1px solid #e4dccb;border-radius:16px;background:#fff;color:#4a4334;font:inherit;cursor:pointer}
-.payTiles button svg{width:22px;height:22px}.payTiles button b{font-size:14px;font-weight:var(--fw-strong)}
-.payTiles button[data-active="true"]{background:#f8edc6;border-color:#c99a2e;color:#191916}.payTiles button[data-active="true"] svg{color:#7a5a12}
+/* Prancha CX45: pagamento em linhas com marcador, sem blocos. */
+.payTiles{display:grid}
+.payTiles button{display:grid;grid-template-columns:22px 22px minmax(0,1fr);align-items:center;gap:12px;min-height:50px;padding:6px 0;border:0;background:none;color:#1f1b14;font:inherit;text-align:left;cursor:pointer}
+.payTiles button::before{content:"";width:20px;height:20px;border-radius:50%;border:1.5px solid #cfc8b6;box-sizing:border-box}
+.payTiles button[data-active="true"]::before{border:6px solid #191916}
+.payTiles button svg{width:20px;height:20px;color:#56815c}
+.payTiles button b{font-size:15px;font-weight:var(--fw-strong)}
 .payTiles button:focus-visible{outline:3px solid #c89510;outline-offset:2px}
-.payNote{margin:0;font-size:13px;line-height:1.5;color:#6a6253}
+.payNote{margin:0;font-size:13px;line-height:1.5;color:#3f6b45}
 .noticeSummary{font-size:12px;color:#7b715f}.noticeSummary b{color:#2b2519;font-weight:var(--fw-strong)}
 .noticeBody{display:grid;gap:10px;padding:2px 0 6px}.noticeIntro{margin:0;font-size:12px;color:#7b715f}
 
@@ -689,3 +692,15 @@
 /* Aviso de endereço e entrega: uma linha discreta (a classe existia só no código). */
 .info{margin:4px 0;font-size:12px;line-height:1.45;color:#5c636b}
 .info button{min-height:44px;margin-left:4px;padding:0 6px;border:0;background:transparent;color:inherit;font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
+
+/* Prancha CX45: cupom em uma linha. Prancha CX46: resultado em verificação. */
+.r63CouponDisclosure>summary{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;min-height:48px;font-size:15px}
+.r63CouponDisclosure>summary svg{color:#947026}
+.r63CouponDisclosure[open]>summary svg:last-child{transform:rotate(90deg)}
+.r36ReviewCard[data-kind="uncertain"]{border:0;background:#fff8e6;color:#1f1b14}
+.r36ReviewCard[data-kind="uncertain"] strong{display:flex;align-items:center;gap:8px;font-size:16px}
+.r36ReviewCard[data-kind="uncertain"] strong svg{color:#947026}
+.r36ReviewCard[data-kind="uncertain"] p{font-size:13px;color:#4a4437}
+.r36ReviewCard[data-kind="uncertain"] p.doNotRepeat{color:#872d28;font-weight:var(--fw-strong)}
+.r36ReviewCard[data-kind="uncertain"] button{border:0;color:#75540f}
+.r36ReviewCard[data-kind="uncertain"] button.verifyOrder{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;background:#f6c638;color:#1f1b14;font-size:15px}

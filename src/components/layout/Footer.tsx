@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, MessageCircle, Bike, Utensils, ShoppingBag } from "lucide-react";
+import { Clock, MapPin, MessageCircle } from "lucide-react";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { channelById, channelState, groupPlatforms, type ChannelId } from "@/lib/officialChannels";
@@ -29,11 +29,15 @@ export function Footer() {
   return (
     <footer className={styles.footer} data-dfl-campaign-footer="true" data-dfl-theme-surface="true">
       <div className={styles.inner}>
-        <div className={styles.brand}><span>DA FAMÍLIA LANCHES</span><strong>Feito para matar a fome de verdade.</strong><p>{storeAddressLine(profile)}{profile.reference ? ` · ${profile.reference}` : ""}</p>{hours&&<p>Horário habitual: {hours}</p>}</div>
-        <nav className={styles.linkGroups} aria-label="Canais da Da Família Lanches"><section><h2>Atendimento</h2><div className={styles.links}>
+        <div className={styles.brand}><i aria-hidden="true">DFL</i><div><span>Da Família Lanches</span><p>Aqui o sabor é de casa ❤️</p></div></div>
+        <strong className={styles.headline}>Feito para matar a fome de verdade.</strong>
+        <ul className={styles.facts}>
+          <li><MapPin size={18} aria-hidden="true"/><span>{storeAddressLine(profile)}{profile.reference ? ` · ${profile.reference}` : ""}<a href="https://www.google.com/maps/search/?api=1&query=Da+Fam%C3%ADlia+Lanches+Patos+de+Minas" target="_blank" rel="noopener noreferrer" data-brand="maps" data-brand-chip="true">Como chegar ↗</a></span></li>
+          {hours&&<li><Clock size={18} aria-hidden="true"/><span>Horário habitual: {hours}</span></li>}
+        </ul>
+        <nav className={styles.linkGroups} aria-label="Canais da Da Família Lanches"><section><h2>Converse com a Família</h2><div className={styles.links}>
           {link("whatsapp", <><MessageCircle size={18}/> WhatsApp</>, "whatsapp")}
-          </div></section><section><h2>Redes sociais</h2><div className={styles.links}>{link("instagram", <><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> Instagram</>, "instagram")}</div></section><section><h2>Localização</h2><div className={styles.links}>
-          <a href="https://www.google.com/maps/search/?api=1&query=Da+Fam%C3%ADlia+Lanches+Patos+de+Minas" target="_blank" rel="noopener noreferrer" data-brand="maps" data-brand-chip="true"><MapPin size={18}/> Como chegar</a>
+          {link("instagram", <><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg> Instagram</>, "instagram")}
         </div></section><section><h2>Peça também pelos aplicativos</h2><div className={styles.apps}>
           <PlatformChannels groups={groupPlatforms(channels)} />
         </div></section></nav>

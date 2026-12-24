@@ -125,6 +125,12 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - Antes de gastar um deploy: laboratório local (telas em celular, sobreposições, comparação com as pranchas, gates). Não usar a Vercel como ambiente de desenvolvimento. Não contornar limites.
 - Enquanto build/CI roda, seguir em frente independente e não confundir o SHA em certificação.
 
+## Prime Experience (determinação permanente do dono — "Absolute Prime Experience Gold", 24/12/2026)
+- A meta é um produto que pareça concebido por inteiro, não peças modernizadas uma a uma. Corrigir a causa na fundação compartilhada (tipografia, escala, tokens, botões, campos, listas, divisores, janelas, cabeçalhos, estados vazios, carregamento, avisos), sem tornar as superfícies idênticas.
+- Gate anti-remendo antes de concluir uma superfície: mesmo produto, hierarquia clara, espaçamento coerente, sem caixas e divisões desnecessárias, tipografia de qualidade, ação evidente, identidade reconhecível, capacidades preservadas, fluidez.
+- Evidências citadas: conta, dados, preferências, endereços, fidelidade, meus pedidos, Bão e recomendações, busca, canais e seletor de lojas; tratá-las como sintomas sistêmicos.
+- Autocrítica visual própria (renderizar, comparar, refinar). Pranchas são piso, não teto. Sem reiniciar auditorias, sem pedir aprovação de fonte ou biblioteca.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.
