@@ -12,3 +12,8 @@ export function flagField(field: HTMLElement | null | undefined) {
   }
   haptic("error");
 }
+
+/** Para formulários que trocam de etapa antes de o campo existir na tela. */
+export function flagFieldSoon(selector: string) {
+  window.setTimeout(() => flagField(document.querySelector<HTMLElement>(selector)), 80);
+}

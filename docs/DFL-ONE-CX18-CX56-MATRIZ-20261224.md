@@ -50,11 +50,11 @@ Precedência (G05): o desenho mais recente vale só para a composição que ele 
 |---|---|---|---|
 | G01 | Nova entrega: quem já pagou não lê o total como nova cobrança | B | `RedeliveryBox`, `isOrderPaid`, `test-site-retentativa-valores` |
 | G02 | CX36 complementa BG01–BG03, sem reduzir o Bão Gestor | B | tela atual mantém cobertura, prioridade, atendimento e aprendizado |
-| G03 | Combos respeitam a personalização por unidade existente | P | conferir no laboratório antes de mexer na CX43 |
+| G03 | Combos respeitam a personalização por unidade existente | B | conferido no laboratório: porções avulsas e "Em todos" preservados |
 | G04 | Horário agendado no acompanhamento público | P | Site pronto e exibindo no horário da loja (`test-site-horario-agendado`); Entregas implementou (f121a0df); falta publicar Site e depois Entregas na HML |
 | G05 | Regra de precedência | B | esta seção |
 | G06 | Áreas sem desenho (acesso, visitante, campanhas, cupons, mensagens, privacidade, Admin, atualizações) | P | cobertura segue pelas matrizes anteriores |
-| G07 | Validação no campo, contorno vermelho, tremor discreto, toque, formulário preservado | P | pronto no checkout (dados) e na conta/endereços (`src/lib/fieldFeedback.ts`); falta Admin |
+| G07 | Validação no campo, contorno vermelho, tremor discreto, toque, formulário preservado | B | checkout, conta, endereços, catálogo e bairros (`src/lib/fieldFeedback.ts`); demais formulários do Admin mantêm a mensagem |
 | G08 | Ativos oficiais, fotos reais, logotipos e identidade R06 | B | nenhum ativo substituído nesta rodada |
 
 Correção de registro: as linhas 25/26 e 29/30 estavam marcadas como prontas sem conferência; voltaram para P.

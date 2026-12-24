@@ -1,5 +1,6 @@
 "use client";
 
+import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { BaoNote } from "@/components/ui/BaoNote";
 import { baoDelivery } from "@/lib/baoDomains";
 import { useEffect, useMemo, useState } from "react";
@@ -106,7 +107,7 @@ export function DeliveryRatesAdmin() {
   const addRate = () => {
     const name = newName.trim();
     const fee = parseMoney(newFee);
-    if (!name) return setMessage("Informe o nome do bairro.");
+    if (!name) { flagFieldSoon('[data-field="rate-name"]'); return setMessage("Informe o nome do bairro."); }
     if (rates.some((item) => normalize(String(item.nome ?? "")) === normalize(name))) return setMessage("Esse bairro já está cadastrado.");
     setRates((current) => [...current, { nome: name, taxa: fee, _key: `new-${Date.now()}` }]);
     setNewName("");
@@ -215,7 +216,7 @@ export function DeliveryRatesAdmin() {
       <details className={styles.add}>
         <summary><Plus size={16} aria-hidden="true"/>Adicionar bairro</summary>
         <div className={styles.addFields}>
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro" aria-label="Nome do bairro"/>
+          <input data-field="rate-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do bairro" aria-label="Nome do bairro"/>
           <div className={styles.moneyInput}><b>R$</b><input inputMode="decimal" value={newFee} onChange={(e) => setNewFee(moneyTyping(e.target.value))} onBlur={() => setNewFee(moneyDraft(newFee))} placeholder="0,00" aria-label="Taxa do novo bairro em reais"/></div>
           <button type="button" className={styles.quiet} onClick={addRate}>Adicionar</button>
         </div>

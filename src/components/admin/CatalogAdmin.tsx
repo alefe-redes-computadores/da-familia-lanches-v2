@@ -1,5 +1,6 @@
 "use client";
 
+import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { takeAdminFocus } from "@/lib/adminFocus";
 import { DflNotice } from "@/components/ui/DflNotice";
@@ -527,10 +528,10 @@ export function CatalogAdmin() {
       setProductStep("opcoes");return setMessage("O produto Turbine exige personalização e não pode ser adicionado automaticamente.");
     }
 
-    if (!productDraft.name.trim()) { setProductStep("essencial"); return setMessage("Informe o nome do produto."); }
-    if (!productDraft.description.trim()) { setProductStep("essencial"); return setMessage("Informe a descrição do produto."); }
-    if (!productDraft.image.trim()) { setProductStep("essencial"); return setMessage("Selecione a foto do produto."); }
-    if (price === null || price < 0) { setProductStep("venda"); return setMessage("Informe um preço válido."); }
+    if (!productDraft.name.trim()) { setProductStep("essencial"); flagFieldSoon('[data-field="product-name"]'); return setMessage("Informe o nome do produto."); }
+    if (!productDraft.description.trim()) { setProductStep("essencial"); flagFieldSoon('[data-field="product-description"]'); return setMessage("Informe a descrição do produto."); }
+    if (!productDraft.image.trim()) { setProductStep("essencial"); flagFieldSoon('[data-field="product-image"]'); return setMessage("Selecione a foto do produto."); }
+    if (price === null || price < 0) { setProductStep("venda"); flagFieldSoon('[data-field="product-price"]'); return setMessage("Informe um preço válido."); }
     if (oldPrice !== null && oldPrice < 0) { setProductStep("venda"); return setMessage("Preço anterior inválido."); }
     if (oldPrice !== null && oldPrice <= price) { setProductStep("venda"); return setMessage("Para criar promoção, o preço anterior precisa ser maior que o preço atual."); }
     if(productDraft.upsellProductId && (!products.some(p=>p.id===productDraft.upsellProductId)||productDraft.upsellProductId===productDraft.id)) return setMessage("Selecione um produto válido para o upsell.");
@@ -650,7 +651,7 @@ export function CatalogAdmin() {
   const saveCategory = async () => {
     if (!categoryDraft) return;
     const label = categoryDraft.label.trim();
-    if (!label) return setMessage("Informe o nome da categoria.");
+    if (!label) { flagFieldSoon('[data-field="category-label"]'); return setMessage("Informe o nome da categoria."); }
     const id = categoryDraft.mode === "edit" ? categoryDraft.id : slugify(label);
     if (!id) return setMessage("Nome de categoria inválido.");
     if (categoryDraft.mode === "create" && categories.some((category) => category.id === id)) return setMessage("Já existe uma categoria com esse nome.");
@@ -717,12 +718,12 @@ export function CatalogAdmin() {
     if (!addonDraft || !addonMode) return;
     const price = parseMoneyInput(addonDraft.price);
     const sortOrder = addonDraft.sortOrder.trim() ? Number(addonDraft.sortOrder) : null;
-    if (!addonDraft.name.trim()) return setMessage("Informe o nome do adicional.");
+    if (!addonDraft.name.trim()) { flagFieldSoon('[data-field="addon-name"]'); return setMessage("Informe o nome do adicional."); }
     // DFL-R98-MACRO-FINAL: impedir duplicatas acidentais de adicionais antes da gravacao.
     const addonNameKey = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim().replace(/\s+/g, " ");
     if (allAddons.some((item) => item.id !== addonDraft.id && addonNameKey(item.name) === addonNameKey(addonDraft.name)))
       return setMessage("Já existe um adicional com esse nome. Edite o existente para evitar duplicidade.");
-    if (price === null || price < 0) return setMessage("Informe um preço válido para o adicional.");
+    if (price === null || price < 0) { flagFieldSoon('[data-field="addon-price"]'); return setMessage("Informe um preço válido para o adicional."); }
 
     const usedIds = new Set(allAddons.map((addon) => addon.id));
     const id = addonMode === "edit" ? addonDraft.id : nextId(addonDraft.name, usedIds);
@@ -982,7 +983,7 @@ export function CatalogAdmin() {
     </details>
 
     {categoryDraft && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryDraft(null); }}>
-      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
+      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus data-field="category-label" value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
     </div>}
 
     {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de mudar os produtos, o sistema guarda uma cópia para você poder desfazer.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
@@ -1058,8 +1059,8 @@ export function CatalogAdmin() {
         <div className={styles.editorIntro} data-editor-step="essencial"><details className={styles.r292Guide}><summary>Ingredientes ou produtos no combo?</summary><p>Preencha o essencial primeiro. Ingredientes descrevem o lanche; componentes vinculados são os produtos entregues no combo.</p></details></div>
         {productMode === "edit" && advancedProduct && <div className={styles.idBox} data-editor-step="opcoes"><span>Código permanente do produto</span><strong>{productDraft.id}</strong></div>}
         <div className={styles.form}>
-          <label className={styles.full} data-editor-step="essencial">Nome<input value={productDraft.name} onChange={(e) => setProductDraft({ ...productDraft, name: e.target.value })} placeholder="Ex.: Burger Mineirin" /></label>
-          <label className={styles.full} data-editor-step="essencial">Descrição curta<textarea value={productDraft.description} onChange={(e) => setProductDraft({ ...productDraft, description: e.target.value })} placeholder="Texto curto para o card" /></label>
+          <label className={styles.full} data-editor-step="essencial">Nome<input data-field="product-name" value={productDraft.name} onChange={(e) => setProductDraft({ ...productDraft, name: e.target.value })} placeholder="Ex.: Burger Mineirin" /></label>
+          <label className={styles.full} data-editor-step="essencial">Descrição curta<textarea data-field="product-description" value={productDraft.description} onChange={(e) => setProductDraft({ ...productDraft, description: e.target.value })} placeholder="Texto curto para o card" /></label>
           <div className={styles.formChoice} data-editor-step="essencial"><ChoicePicker label="Categoria" value={productDraft.category} onChange={(category) => setProductDraft({ ...productDraft, category })} options={categoryOptions} /></div>
           <div className={styles.photoUpload} data-editor-step="essencial">
               <label className={styles.photoButton} data-busy={imageUploading}>
@@ -1100,13 +1101,13 @@ export function CatalogAdmin() {
           <section className={`${styles.full} ${styles.saleSection}`} data-editor-step="venda" aria-label="Preço">
             <h4>Preço de venda</h4>
             <div className={styles.priceFields}>
-              <label>Atual<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={productDraft.price} onChange={(e) => setProductDraft({ ...productDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setProductDraft({ ...productDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
+              <label>Atual<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" data-field="product-price" value={productDraft.price} onChange={(e) => setProductDraft({ ...productDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setProductDraft({ ...productDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
               <label>Anterior<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={productDraft.oldPrice} onChange={(e) => setProductDraft({ ...productDraft, oldPrice: moneyTyping(e.target.value) })} onBlur={(e) => setProductDraft({ ...productDraft, oldPrice: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
             </div>
             {(() => { const promo=promoMetrics(productDraft.price,productDraft.oldPrice); return promo ? <div className={styles.saving} role="group" aria-label="Como aparecerá no cardápio"><small>Como aparecerá no cardápio</small><s>{money(promo.oldPrice)}</s><strong>{money(promo.price)}</strong><em>-{promo.percent}%</em></div> : <p className={styles.promoHint}>Preço anterior é opcional: maior que o atual, mostra a oferta no cardápio.</p>; })()}
           </section>
 
-            {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
+            {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input data-field="product-image" value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
         <section className={styles.saleSection} data-editor-step="venda" aria-label="Disponibilidade">
@@ -1164,8 +1165,8 @@ export function CatalogAdmin() {
       <section className={styles.smallEditor}>
         <div className={styles.editorHead}><div><span>{addonMode === "create" ? "Novo adicional" : "Editar adicional"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}>×</button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
         {addonMode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{addonDraft.id}</strong></div>}
-        <label>Nome<input value={addonDraft.name} onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })} /></label>
-        <label>Preço<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" value={addonDraft.price} onChange={(e) => setAddonDraft({ ...addonDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setAddonDraft({ ...addonDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
+        <label>Nome<input data-field="addon-name" value={addonDraft.name} onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })} /></label>
+        <label>Preço<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" data-field="addon-price" value={addonDraft.price} onChange={(e) => setAddonDraft({ ...addonDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setAddonDraft({ ...addonDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
         {(() => { const near = addonPriceNeighbors({ id: addonDraft.id, name: addonDraft.name, price: parseMoneyInput(addonDraft.price) || null }, allAddons); return near.length ? <p role="note" style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: "#ffcc24" }}>Parecido no cardápio: {near.map((a) => `${a.name} por ${a.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`).join(" · ")}. Confira se a diferença é proposital.</p> : null; })()}
         <label>Ordem<input inputMode="numeric" value={addonDraft.sortOrder} onChange={(e) => setAddonDraft({ ...addonDraft, sortOrder: e.target.value })} placeholder="Opcional" /></label>
         <button className={styles.availability} data-on={addonDraft.disponivel} onClick={() => setAddonDraft({ ...addonDraft, disponivel: !addonDraft.disponivel })}><i />{addonDraft.disponivel ? "Disponível" : "Pausado"}</button>

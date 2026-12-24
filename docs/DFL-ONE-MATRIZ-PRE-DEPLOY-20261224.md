@@ -154,3 +154,9 @@ podem não rodar no GitHub.
 ## Condições antes de publicar na HML
 1. Fechar ou justificar os itens P das pranchas; 2. CI local e do GitHub verdes no SHA final; 3. telas em 320/390/430 e desktop;
 4. repetir a medição de desempenho; 5. um único envio `[hml]`.
+
+## Candidata de homologação — 24/12, tarde
+- Pranchas e itens G01–G08: estado em `DFL-ONE-CX18-CX56-MATRIZ-20261224.md`.
+- Conferência em laboratório (telas de celular simuladas); sem aparelho físico.
+- Pendências reais: homologação Muse e do dono; ensaio Site × Entregas nas duas HML (HS106); "taxa paga" e nova tentativa pelo link público dependem de dado/contrato do Entregas; aviso no aparelho desligado por chave e só verificável no domínio oficial; BOT fora deste escopo.
+
