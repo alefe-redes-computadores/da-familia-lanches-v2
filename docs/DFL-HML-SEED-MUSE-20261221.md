@@ -45,3 +45,10 @@ Parecer da candidata ac8bafa: HOLD. Esta candidata trata os achados AUD-01 a AUD
 Candidata consolidada enviada em 23/12/2026 para nova auditoria do Muse (PR #188). Sem merge nem produção.
 
 Publicada na HML: commit 8077f4a, deployment dpl_6nX9xCrGhJLk6rdoQEMyf4aBkB9v (READY), checks obrigatórios verdes. Enquanto a regra cumulativa não for publicada no dfl-finance, a conta de teste não abre o Admin (falha fechada).
+
+## Candidata cumulativa pós-ordem v2 (24/12/2026)
+
+Publicação autorizada pelo proprietário somente na homologação (sem merge nem produção). Parte da `ce24e94` da PR #188.
+`firestore.hml.rules` não mudou desde a 8077f4a: nada novo a publicar no `dfl-finance`. Não repetir seed/reset nem gerar outro
+segredo. A correção do cardápio fictício (cartaz sem contato real e preço do Bão) roda sozinha na primeira leitura.
+Estado de cada item: `docs/DFL-ONE-ADENDOS-23122026.md`.
