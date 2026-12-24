@@ -1,6 +1,6 @@
 /* DFL R65 — confirmação do pedido, consolidada (22/12/2026): superfície clara e plana, uma ação principal, Pix como seção simples.
    Referência: desenho aprovado "Revise seu pedido"/"Acompanhamento" (hierarquia, sem cartões amarelos, sem caixa alta). */
-.body{display:grid;gap:14px;padding:22px 18px calc(22px + env(safe-area-inset-bottom));background:#f7f5f1;color:#1f1b14;text-align:center}
+.body{display:grid;gap:14px;padding:22px 18px calc(22px + env(safe-area-inset-bottom));background:#faf9f5;color:#1f1b14;text-align:center}
 .icon{display:grid;place-items:center;width:60px;height:60px;margin:2px auto 0;border-radius:50%;background:#dcf2e3;color:#1c6b3a}
 .body h2{max-width:340px;margin:0 auto;font-size:22px;line-height:1.2;letter-spacing:-.02em}
 .lead{max-width:340px;margin:-6px auto 0;font-size:14px;line-height:1.55;color:#6a6253}

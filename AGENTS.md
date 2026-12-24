@@ -130,6 +130,7 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - Gate anti-remendo antes de concluir uma superfície: mesmo produto, hierarquia clara, espaçamento coerente, sem caixas e divisões desnecessárias, tipografia de qualidade, ação evidente, identidade reconhecível, capacidades preservadas, fluidez.
 - Evidências citadas: conta, dados, preferências, endereços, fidelidade, meus pedidos, Bão e recomendações, busca, canais e seletor de lojas; tratá-las como sintomas sistêmicos.
 - Autocrítica visual própria (renderizar, comparar, refinar). Pranchas são piso, não teto. Sem reiniciar auditorias, sem pedir aprovação de fonte ou biblioteca.
+- "Foundation Evolution Prime": a própria fundação (fonte, paleta, tokens, componentes) pode ser substituída. Fonte vigente: Figtree (única, via `--font-ui`); superfície clara #FAF9F5, sem beges acinzentados; `git diff` e captura atual antes de julgar uma tela.
 
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.

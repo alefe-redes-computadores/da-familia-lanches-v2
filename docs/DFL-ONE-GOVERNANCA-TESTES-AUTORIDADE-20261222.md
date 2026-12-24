@@ -196,3 +196,6 @@ As garantias da tabela passaram a ser conferidas por `scripts/test-site-garantia
 ## 24/12: dois testes fora do CI modernizados
 - `test-site-r263-session`: o laboratório passou a oferecer `json()` e a ignorar a anotação de tipo (o produto distingue link vencido de revogado pelo corpo da resposta).
 - `test-site-r51-no-token-manual-next-stop`: a política passou a usar guardas negativas (`!==`), mais restritivas; a expectativa acompanha, sem afrouxar.
+
+- 24/12/2026 — test-admin-visual-rebuild-v33 e test-site-pesos-tipograficos passaram a exigir Figtree no lugar de Manrope. Motivo: "Absolute Foundation Evolution Prime" (dono) autorizou trocar a família tipográfica; escolha feita comparando cinco fontes renderizadas. A proteção continua a mesma: uma única fonte carregada, como autoridade, no cliente e no Admin.
+- 24/12/2026 — test-site-pc-customization: o fim da página deve ter a mesma cor do rodapé (antes, preto fixo).

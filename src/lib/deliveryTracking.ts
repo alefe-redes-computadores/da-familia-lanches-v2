@@ -9,10 +9,14 @@ export type DeliveryTrackingPresentation = {
 };
 const n=(v:unknown)=>Number.isInteger(v)&&Number(v)>=0?Number(v):null;
 const s=(v:unknown)=>typeof v==="string"?v.trim():"";
+/** Só o que está registrado como pago conta: comprovante enviado ou chave copiada não bastam. */
+export function isOrderPaid(order:OrderLike){
+  const status=s(order.paymentStatus||order.statusPagamento).toLowerCase();
+  return order.isPaid===true||order.pago===true||order.pixConfirmed===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(status);
+}
 export function paymentGuidance(order:OrderLike){
   const raw=s(order.metodoPagamento).toLowerCase();
-  const paymentStatus=s(order.paymentStatus||order.statusPagamento).toLowerCase();
-  const paid=order.isPaid===true||order.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(paymentStatus);
+  const paid=isOrderPaid(order);
   if(paid||raw.includes("pix")) return null;
   if(raw.includes("dinheiro")){
     const troco=Number(String(order.trocoPara??"").replace(",","."));

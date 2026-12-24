@@ -216,7 +216,7 @@ export function AccountModal() {
 
         <section className={styles.section}>
           <div className={styles.sectionHead}>
-            <div><span>Seus dados</span><strong>Dados pessoais</strong></div>
+            <div><strong>Seus dados</strong></div>
             <button className={styles.textAction} type="button" onClick={() => setEditingProfile((value) => !value)}>
               {editingProfile ? "Fechar" : "Editar"}
             </button>
@@ -253,7 +253,7 @@ export function AccountModal() {
         </section>
 
         <section className={styles.section}>
-          <div className={styles.sectionHead}><div><span>Entrega</span><strong>Meus endereços</strong></div>{profileConfirmed && <small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small>}</div>
+          <div className={styles.sectionHead}><div><strong>Meus endereços</strong></div>{profileConfirmed && <small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small>}</div>
           {!profileConfirmed && <p className={styles.privacy} role="status">{profileLoading ? "Lendo seus endereços…" : "Não consegui ler seus endereços agora. Nada foi alterado; feche e abra a Conta para tentar de novo."}</p>}
           {profileConfirmed && duplicateAddresses(profile?.addresses || []).length > 1 && <BaoNote tone="light" headline="Possível endereço repetido" action={{ label: "Unificar endereços", onClick: () => { if (currentUser) void saveUserAddresses(currentUser, unifyAddresses(profile?.addresses || [])).then(() => setMessage("Endereços unificados. CEP e referência foram preservados.")).catch(() => setError("Não foi possível unificar agora.")); } }}><p>{duplicateAddresses(profile?.addresses || []).map((a) => `${a.street}, ${a.number}`).join(" · ")}</p></BaoNote>}
           <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon}>⌂</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Padrão</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar padrão</button>}</article>)}{profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><span><b>+</b><strong>Adicionar endereço</strong></span><small>Até 3</small></button>}</div>

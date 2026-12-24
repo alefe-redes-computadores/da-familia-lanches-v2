@@ -1,5 +1,5 @@
 /* Acompanhamento público — claro, plano e direto. Uma ação principal amarela; cores semânticas só nos estados. */
-.page{min-height:100dvh;background:#f6f4ef;color:#1f1b14;font-family:inherit;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color-scheme:light}
+.page{min-height:100dvh;background:#faf9f5;color:#1f1b14;font-family:inherit;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color-scheme:light}
 .wrap{width:100%;max-width:560px;margin:auto;display:grid;gap:14px}
 .header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 4px}
 .brand{color:#1f1b14;font-size:20px;font-weight:var(--fw-title);letter-spacing:.02em}

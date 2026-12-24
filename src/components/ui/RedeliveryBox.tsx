@@ -12,7 +12,7 @@ import styles from "./RedeliveryBox.module.css";
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Nova tentativa dentro do acompanhamento: pedir, esperar a loja e, se houver taxa, aceitar antes de sair. */
-export function RedeliveryBox({ orderId, trackingKey, view, address, total, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; onChange?: (next: RedeliveryView) => void }) {
+export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; onChange?: (next: RedeliveryView) => void }) {
   const user = useAuthStore((state) => state.currentUser);
   const { profile } = useUserProfile(user);
   // Guardar a referência no endereço salvo é opcional e só acontece com a marcação do cliente.
@@ -61,11 +61,17 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, onCh
     <strong>{copy.title}</strong>
     <p>{copy.text}</p>
     {current.state === "waiting" && current.sent && <p className={styles.sent}>Informações enviadas: {[current.sent.note, current.sent.reference, current.sent.located ? "localização" : ""].filter(Boolean).join(" · ")}</p>}
-    {(current.state === "fee_pending" || current.state === "fee_accepted") && typeof total === "number" && current.feeCents ? <dl className={styles.values}>
-      <div><dt>Pedido original</dt><dd>{money(total)}</dd></div>
-      <div><dt>Nova taxa de entrega</dt><dd>+ {money(current.feeCents / 100)}</dd></div>
-      <div data-total="true"><dt>{current.state === "fee_pending" ? "Total se aceitar" : "Total atualizado"}</dt><dd>{money(total + current.feeCents / 100)}</dd></div>
-    </dl> : null}
+    {(current.state === "fee_pending" || current.state === "fee_accepted") && typeof total === "number" && current.feeCents ? <>
+      <dl className={styles.values}>
+        <div><dt>Pedido original</dt><dd>{money(total)}</dd></div>
+        {paid && <div data-paid="true"><dt>Pagamento confirmado</dt><dd>✓</dd></div>}
+        <div><dt>Nova taxa de entrega</dt><dd>+ {money(current.feeCents / 100)}</dd></div>
+        {paid
+          ? <div data-total="true"><dt>{current.state === "fee_pending" ? "A pagar se aceitar" : "Valor adicional a pagar"}</dt><dd>{money(current.feeCents / 100)}</dd></div>
+          : <div data-total="true"><dt>{current.state === "fee_pending" ? "Total do pedido se aceitar" : "Total do pedido com a taxa"}</dt><dd>{money(total + current.feeCents / 100)}</dd></div>}
+      </dl>
+      <p className={styles.sent}>{paid ? "Você não precisa pagar o pedido de novo." : "Se você já pagou o pedido, falta só a nova taxa. Na dúvida, fale com a loja."}</p>
+    </> : null}
     {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {current.state === "fee_pending" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&

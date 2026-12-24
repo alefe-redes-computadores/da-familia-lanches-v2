@@ -2,7 +2,7 @@
 /* ONE · Bão — experiência única do assistente (clara, direta, conversa orientada por intenção).
    Tokens de cor/espaço vivem aqui; ajuda e guia herdam. Fonte mínima 12px. */
 .backdrop{position:fixed;inset:0;z-index:10020;background:rgba(31,27,20,.5);display:flex;align-items:flex-end;justify-content:center;padding:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-.panel{--bao-bg:#f8f6f1;--bao-surface:#ffffff;--bao-surface-2:#f1eee6;--bao-line:#e4dccb;--bao-text:#1f1b14;--bao-muted:#5f5a52;--bao-gold:#ffcc24;--bao-gold-ink:#1f1b14;--bao-accent:#75540f;
+.panel{--bao-bg:#faf9f5;--bao-surface:#ffffff;--bao-surface-2:#f1eee6;--bao-line:#e4dccb;--bao-text:#1f1b14;--bao-muted:#5f5a52;--bao-gold:#ffcc24;--bao-gold-ink:#1f1b14;--bao-accent:#75540f;
   width:min(100%,440px);height:min(92dvh,820px);max-height:100%;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:22px;border:1px solid var(--bao-line);background:var(--bao-bg);color:var(--bao-text);box-shadow:0 24px 70px #1f1b1440}
 .panel :is(button,a,input,summary):focus-visible{outline:3px solid var(--bao-gold);outline-offset:2px}
 .header{flex:none;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-bottom:1px solid var(--bao-line)}
