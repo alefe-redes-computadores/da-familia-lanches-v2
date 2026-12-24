@@ -43,4 +43,3 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 - Site → Entregas (assinado como o `status`): `POST /api/integration/tracking/v1/redelivery-scope`, corpo `{contract:"dfl.tracking.access",version:1,action:"redelivery-scope",scope_handle}`. Resposta: `{contract:"dfl.tracking.redelivery",version:1,externalOrderId}` somente para link válido, não revogado nem vencido, de pedido do Site em ocorrência de entrega.
 - O número do pedido nunca vai ao navegador; recado e referência já enviados não aparecem pelo link.
 - Decisão técnica do executor (revisável pelo dono): como quem lê o link não está autorizado a agir, o pedido e o aceite de taxa exigem os 4 últimos números do telefone do pedido, com no máximo 5 erros por tentativa de entrega.
-
