@@ -15,6 +15,7 @@ export const INTEGRATION_EVENT_TYPES = [
   "order.redelivery_requested",
   "order.redelivery_fee_accepted",
   "delivery.redelivery_decided",
+  "delivery.redelivery_fee_settled",
   "delivery.payment_confirmed",
   "delivery.contact_correction_requested",
   "delivery.created",

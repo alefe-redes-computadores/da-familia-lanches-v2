@@ -1,5 +1,5 @@
 import { normalizarStatus } from "@/lib/orderUtils";
-import { resumedRedeliveryCharge } from "@/lib/redelivery";
+import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
 
 type OrderLike = Record<string, unknown>;
 export type DeliveryTrackingPresentation = {
@@ -29,7 +29,8 @@ export function paymentGuidance(order:OrderLike){
 /** Pagamento e, quando o Site sabe, a taxa da nova tentativa: quem vai receber precisa saber o que separar. */
 function resumedDetail(order:OrderLike){
   const fee=typeof order.resumedFeeCents==="number"?order.resumedFeeCents:resumedRedeliveryCharge(order);
-  const note=fee===null?"":fee>0?`Taxa da nova tentativa: ${(fee/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, a pagar na entrega.`:"Nova tentativa sem cobrança adicional.";
+  const settled=order.resumedFeePaid===true||resumedRedeliveryPaid(order);
+  const note=fee===null?"":settled&&fee>0?"Taxa da nova tentativa já paga.":fee>0?`Taxa da nova tentativa: ${(fee/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, a pagar na entrega.`:"Nova tentativa sem cobrança adicional.";
   return [paymentGuidance(order),note].filter(Boolean).join(" ")||null;
 }
 export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPresentation{

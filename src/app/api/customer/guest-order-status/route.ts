@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { resumedRedeliveryCharge } from "@/lib/redelivery";
+import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
 import { NextRequest, NextResponse } from "next/server";
 import { redeliveryView } from "@/lib/redelivery";
 import {isPixOrder,pixPaid} from "@/lib/integration/pixCustomerPolicy";
@@ -39,7 +39,7 @@ export async function POST(request:NextRequest){
   return NextResponse.json({ok:true,status,pixConfirmed:isPixOrder(order)&&pixPaid(order),
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),
-   ...(typeof order.deliveryResumedAttemptId==="string"&&order.deliveryResumedAttemptId?{deliveryResumed:true,resumedFeeCents:resumedRedeliveryCharge(order)}:{}),
+   ...(typeof order.deliveryResumedAttemptId==="string"&&order.deliveryResumedAttemptId?{deliveryResumed:true,resumedFeeCents:resumedRedeliveryCharge(order),...(resumedRedeliveryPaid(order)?{resumedFeePaid:true}:{})}:{}),
    ...(redeliveryView(order)?{redelivery:redeliveryView(order)}:{}),
   },{status:200,headers});
  }catch(error){

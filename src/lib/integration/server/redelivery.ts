@@ -4,7 +4,7 @@ import { adminDb } from "./admin";
 import { buildIntegrationEvent, buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
 import { drainIntegrationOutboxEvent } from "./relay";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
-import { acceptRedeliveryFee, applyRedeliveryDecision, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
+import { acceptRedeliveryFee, applyRedeliveryDecision, applyRedeliveryFeeSettlement, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
@@ -53,12 +53,13 @@ export async function consumeRedeliveryDecision(event: IntegrationEventEnvelope)
     if (seen.exists) { assertIntegrationReceipt(event, seen.data(), "order", orderId, fingerprint); return { already_processed: true, applied: false }; }
     const order = snap.data() || {};
     if (!snap.exists || order.sourceSystem !== "dfl_site") throw Error("Pedido do Site não encontrado.");
-    const next = applyRedeliveryDecision(order, payload, event.occurred_at);
+    const settlement = event.event_type === "delivery.redelivery_fee_settled";
+    const next = (settlement ? applyRedeliveryFeeSettlement : applyRedeliveryDecision)(order, payload, event.occurred_at);
     const now = new Date().toISOString();
     if (next) {
       tx.update(orderRef, { redelivery: next });
       // A decisão da loja entra no mesmo histórico das solicitações, sem segunda autoridade.
-      tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-decision-${createHash("sha256").update(event.event_id).digest("hex").slice(0, 16)}`), { ...next, at: event.occurred_at, source: "dfl_entregas" });
+      tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-${settlement ? "settled" : "decision"}-${createHash("sha256").update(event.event_id).digest("hex").slice(0, 16)}`), { ...next, at: event.occurred_at, source: "dfl_entregas" });
     }
     tx.create(inbox, { event_id: event.event_id, event_type: event.event_type, source_system: event.source_system, entity_type: event.entity_type,
       entity_id: event.entity_id, schema_version: event.schema_version, event_fingerprint_v1: fingerprint, local_entity_type: "order", local_entity_id: orderId,

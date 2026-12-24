@@ -1,6 +1,6 @@
 "use client";
 export type GuestIdentity={name:string;phone:string;cep?:string;street?:string;number?:string;district?:string;complement?:string;reference?:string;lastDeliveryMode?:"delivery"|"pickup";paymentPreference?:"pix"|"cartao"|"dinheiro";updatedAt:number};
-export type GuestOrderMemory={id:string;status:string;total:number;deliveryMode:"delivery"|"pickup";scheduledFor?:string|null;scheduledLabel?:string|null;createdAt:number;customerName:string;items:Array<{name:string;quantity:number}>;trackingKey?:string;lastCheckedAt?:number;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;redelivery?:{state:string;version:number;feeCents:number|null}};
+export type GuestOrderMemory={id:string;status:string;total:number;deliveryMode:"delivery"|"pickup";scheduledFor?:string|null;scheduledLabel?:string|null;createdAt:number;customerName:string;items:Array<{name:string;quantity:number}>;trackingKey?:string;lastCheckedAt?:number;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;resumedFeePaid?:boolean;redelivery?:{state:string;version:number;feeCents:number|null}};
 const PROFILE="dfl:guest-profile:v1", ORDERS="dfl:guest-orders:v1", PROMPT="dfl:guest-google-prompt:v1", MAX=20;
 export type GuestPromptState={lastShownAt?:number;dismissals:number;stage:number;lastContext?:string};
 const RECOVERY=ORDERS+":recovery";
@@ -58,12 +58,12 @@ export function rememberGuestOrder(order:GuestOrderMemory){
  const merged=mergedOrders([...prior,order])[0];
  return write(key,[merged,...s.valid.filter(x=>x.id!==order.id)].slice(0,MAX),s.raw)
 }
-export function updateGuestOrderStatus(id:string,status:string,details:{cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;redelivery?:{state:string;version:number;feeCents:number|null}}={}){
+export function updateGuestOrderStatus(id:string,status:string,details:{cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;resumedFeePaid?:boolean;redelivery?:{state:string;version:number;feeCents:number|null}}={}){
  const a=collection(ORDERS),b=collection(RECOVERY),matches=[...a.valid,...b.valid].filter(x=>x.id===id);
  if(conflictingKeys(matches))return false;
  const item=mergedOrders(matches)[0];
  if(!item?.trackingKey||!string(status))return false;
- const next={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:string(details.cancelPublicMessage)?details.cancelPublicMessage.slice(0,300):undefined,deliveryTrackingEvent:string(details.deliveryTrackingEvent)?details.deliveryTrackingEvent.slice(0,80):undefined,deliveryResumed:details.deliveryResumed===true?true:undefined,resumedFeeCents:details.deliveryResumed===true&&typeof details.resumedFeeCents==="number"?details.resumedFeeCents:undefined,redelivery:details.redelivery,...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==="boolean"?{pixConfirmed:false}:{})};
+ const next={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:string(details.cancelPublicMessage)?details.cancelPublicMessage.slice(0,300):undefined,deliveryTrackingEvent:string(details.deliveryTrackingEvent)?details.deliveryTrackingEvent.slice(0,80):undefined,deliveryResumed:details.deliveryResumed===true?true:undefined,resumedFeeCents:details.deliveryResumed===true&&typeof details.resumedFeeCents==="number"?details.resumedFeeCents:undefined,resumedFeePaid:details.deliveryResumed===true&&details.resumedFeePaid===true?true:undefined,redelivery:details.redelivery,...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==="boolean"?{pixConfirmed:false}:{})};
  const key=a.complete&&b.raw===null?ORDERS:RECOVERY,s=key===ORDERS?a:b;if(!s.complete)return false;
  return write(key,s.valid.some(x=>x.id===id)?s.valid.map(x=>x.id===id?next:x):[next,...s.valid].slice(0,MAX),s.raw)
 }

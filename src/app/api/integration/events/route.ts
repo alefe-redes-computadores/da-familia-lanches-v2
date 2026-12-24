@@ -53,6 +53,11 @@ export async function POST(request: NextRequest) {
       finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
       return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
     }
+    if(event.event_type==="delivery.redelivery_fee_settled"){
+      const result=await consumeRedeliveryDecision(event);
+      finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
+    }
     const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload) ? event.payload as Record<string, unknown> : {};
     if (event.source_system === "dfl_entregas" && event.entity_type === "delivery" && payload.analyticsNativeDelivery === true) {
       const result = await projectEntregasNativeDeliveryEvent(event);

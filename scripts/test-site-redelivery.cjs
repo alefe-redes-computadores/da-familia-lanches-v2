@@ -101,6 +101,26 @@ console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem
   assert.equal(r.resumedRedeliveryCharge({ deliveryResumedAttemptId: "outra", redelivery: { attemptId: "att-9", status: "confirmed", feeState: "none" } }), null);
 }
 
+{ // Taxa recebida: só sobre valor aceito, idempotente, e nunca volta a ser cobrada.
+  const accepted = { attemptId: "att-1", version: 2, status: "confirmed", feeCents: 500, feeState: "accepted", requestedAt: "2026-12-23T13:00:00Z", decidedAt: "2026-12-23T13:05:00Z" };
+  const base = { ...failed, redelivery: accepted };
+  const event = { attemptId: "att-1", version: 2, feeCents: 500 };
+  const paid = r.applyRedeliveryFeeSettlement(base, event, "2026-12-23T14:00:00Z");
+  assert.equal(paid.feeState, "paid");
+  const settled = { ...failed, redelivery: paid };
+  assert.equal(r.redeliveryView(settled).state, "fee_paid");
+  assert.match(r.redeliveryCopy(r.redeliveryView(settled)).title, /paga/);
+  assert.equal(r.applyRedeliveryFeeSettlement(settled, event, "2026-12-23T14:01:00Z"), null, "repetição não muda");
+  assert.equal(r.applyRedeliveryFeeSettlement(base, { ...event, version: 1 }, "2026-12-23T14:00:00Z"), null, "versão antiga");
+  assert.throws(() => r.applyRedeliveryFeeSettlement(base, { ...event, feeCents: 400 }, "2026-12-23T14:00:00Z"), /SETTLEMENT_INVALID/);
+  assert.throws(() => r.applyRedeliveryFeeSettlement({ ...failed, redelivery: { ...accepted, feeState: "proposed" } }, event, "2026-12-23T14:00:00Z"), /SETTLEMENT_INVALID/, "sem aceite não há quitação");
+  assert.equal(r.applyRedeliveryDecision(settled, { attemptId: "att-1", version: 2, decision: "adjusted", feeCents: 900 }, "2026-12-23T15:00:00Z"), null, "paga não é reaberta");
+  assert.equal(r.acceptRedeliveryFee(settled, { version: 2, feeCents: 500 }, "2026-12-23T15:00:00Z"), null);
+  const resumed = { ...settled, deliveryResumedAttemptId: "att-1" };
+  assert.equal(r.resumedRedeliveryCharge(resumed), 500);
+  assert.equal(r.resumedRedeliveryPaid(resumed), true);
+}
+
 { // O segredo de automação da homologação nunca sai fora dela nem para endereço que não seja da Vercel.
   const ts = require("typescript");
   const source = fs.readFileSync("src/lib/integration/server/relay.ts", "utf8");

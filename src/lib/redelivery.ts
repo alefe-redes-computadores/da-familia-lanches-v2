@@ -4,14 +4,14 @@ export const REDELIVERY_CONTRACT = "redelivery_request_v1";
 
 export type Redelivery = {
   attemptId: string; version: number; status: "requested" | "confirmed" | "declined" | "refused";
-  feeCents: number | null; feeState: "none" | "proposed" | "accepted";
-  requestedAt: string; decidedAt?: string | null; acceptedAt?: string | null;
+  feeCents: number | null; feeState: "none" | "proposed" | "accepted" | "paid";
+  requestedAt: string; decidedAt?: string | null; acceptedAt?: string | null; paidAt?: string | null;
   note?: string; reference?: string; location?: { lat: number; lng: number };
   /** Campos que o cliente apagou nesta tentativa e não voltou a preencher. */
   cleared?: RedeliveryField[];
 };
 export type RedeliveryField = "note" | "reference" | "location";
-export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "declined" | "refused";
+export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "fee_paid" | "declined" | "refused";
 /** `sent`: o que o cliente já informou e ainda pode ajustar (só enquanto pode completar o recado). */
 export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null; sent?: { note: string; reference: string; located: boolean } };
 
@@ -31,7 +31,7 @@ export function redeliveryView(order: Order): RedeliveryView | null {
   const current = currentRedelivery(order);
   if (!current) return { state: "offer", version: 0, feeCents: null };
   const state: RedeliveryState = current.status === "requested" ? "waiting" : current.status === "declined" ? "declined" : current.status === "refused" ? "refused"
-    : current.feeState === "proposed" ? "fee_pending" : current.feeState === "accepted" ? "fee_accepted" : "confirmed";
+    : current.feeState === "proposed" ? "fee_pending" : current.feeState === "accepted" ? "fee_accepted" : current.feeState === "paid" ? "fee_paid" : "confirmed";
   const editable = (state === "waiting" || state === "declined") && (current.note || current.reference || current.location);
   return { state, version: current.version, feeCents: current.feeCents, ...(editable ? { sent: { note: current.note ?? "", reference: current.reference ?? "", located: Boolean(current.location) } } : {}) };
 }
@@ -75,7 +75,7 @@ export const redeliveryRequestPayload = (next: Redelivery) => {
 export function acceptRedeliveryFee(order: Order, input: { version?: unknown; feeCents?: unknown }, now: string): Redelivery | null {
   const current = currentRedelivery(order), view = redeliveryView(order);
   if (!current || !view || input.version !== current.version || input.feeCents !== current.feeCents) throw Error("REDELIVERY_CONFLICT");
-  if (view.state === "fee_accepted") return null;
+  if (view.state === "fee_accepted" || view.state === "fee_paid") return null;
   if (view.state !== "fee_pending") throw Error("REDELIVERY_CONFLICT");
   return { ...current, feeState: "accepted", acceptedAt: now };
 }
@@ -91,7 +91,25 @@ export function applyRedeliveryDecision(order: Order, payload: Record<string, un
   if (current.decidedAt && Date.parse(at) <= Date.parse(current.decidedAt)) return null;
   // Valor já aceito pelo cliente não é reaberto pelo reenvio da mesma proposta.
   if (current.feeState === "accepted" && fee === current.feeCents) return null;
+  // Taxa já recebida não volta a ser cobrada; só a recusa da loja ainda muda a situação.
+  if (current.feeState === "paid" && decision !== "declined") return null;
   return { ...current, status: decision === "declined" ? "declined" : "confirmed", feeCents: (fee as number | null) ?? null, feeState: fee ? "proposed" : "none", decidedAt: at, acceptedAt: null };
+}
+
+/** O Entregas confirma que recebeu a taxa aceita. Vale depois que o pedido volta para a rua ou é entregue;
+ * tentativa ou versão antiga e repetição não alteram nada; valor diferente do aceito é recusado. */
+export function applyRedeliveryFeeSettlement(order: Order, payload: Record<string, unknown>, at: string): Redelivery | null {
+  const current = order.redelivery as Redelivery | undefined;
+  if (!current || payload.attemptId !== current.attemptId || payload.version !== current.version) return null;
+  if (current.feeState === "paid" && payload.feeCents === current.feeCents) return null;
+  if (current.feeState !== "accepted" || payload.feeCents !== current.feeCents) throw Error("REDELIVERY_SETTLEMENT_INVALID");
+  return { ...current, feeState: "paid", paidAt: at };
+}
+
+/** A taxa da tentativa em curso já foi recebida. */
+export function resumedRedeliveryPaid(order: Order): boolean {
+  const value = order.redelivery as Redelivery | undefined, resumed = text(order.deliveryResumedAttemptId, 160);
+  return Boolean(value && resumed && value.attemptId === resumed && value.feeState === "paid" && value.feeCents);
 }
 
 // Recusas que repetir o envio não muda. Outros erros (rede, 5xx, demais 400) continuam na fila.
@@ -108,7 +126,7 @@ export function refuseRedelivery(order: Order, sent: { attemptId?: unknown; vers
 export function resumedRedeliveryCharge(order: Order): number | null {
   const value = order.redelivery as Redelivery | undefined, resumed = text(order.deliveryResumedAttemptId, 160);
   if (!value || !resumed || value.attemptId !== resumed || value.status !== "confirmed") return null;
-  return value.feeState === "accepted" && value.feeCents ? value.feeCents : value.feeState === "none" ? 0 : null;
+  return (value.feeState === "accepted" || value.feeState === "paid") && value.feeCents ? value.feeCents : value.feeState === "none" ? 0 : null;
 }
 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -120,6 +138,7 @@ export function redeliveryCopy(view: RedeliveryView): { title: string; text: str
     case "confirmed": return { title: "Nova tentativa confirmada", text: "Sem cobrança extra. Quando sair de novo, aparece aqui." };
     case "fee_pending": return { title: "A loja pode tentar de novo", text: `Essa nova tentativa tem taxa de ${money(view.feeCents ?? 0)}. Ela só sai se você aceitar.` };
     case "fee_accepted": return { title: "Nova tentativa confirmada", text: `Taxa de ${money(view.feeCents ?? 0)} aceita. O valor do pedido não muda.` };
+    case "fee_paid": return { title: "Taxa da nova tentativa paga", text: `Recebemos ${money(view.feeCents ?? 0)}. Nada mais a pagar por ela.` };
     case "declined": return { title: "A loja não conseguiu confirmar", text: "Fale com a loja para combinar outra forma." };
     case "refused": return { title: "Não deu para registrar pelo Site", text: "Fale com a loja para combinar a nova tentativa. Nada foi cobrado por aqui." };
   }

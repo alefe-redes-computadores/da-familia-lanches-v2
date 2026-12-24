@@ -9,7 +9,7 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 | OI22, 51–53 | Estados no acompanhamento (precisamos de ajuda, solicitação recebida, a caminho de novo) | implementado em "Meus pedidos" (conta e convidado) |
 | OI22 | Mesmo pedido de nova tentativa pelo **link público** | ausente: o link é só leitura; exige contrato de credencial do Entregas |
 | OI30, 59–60 | Taxa: original, nova taxa, total se aceitar/atualizado | implementado; aguarda certificação |
-| OI30, 61 | Estado "taxa paga" | ausente: o Entregas não devolve a quitação da taxa |
+| OI30, 61 | Estado "taxa paga" | lado do Site implementado (`delivery.redelivery_fee_settled`); aguarda o Entregas enviar e o ensaio nas duas HML |
 | 52–53 (retorno) | Voltando para a rua: taxa a pagar na entrega ou sem cobrança adicional | implementado; aguarda certificação |
 | 33, notificações ao cliente | Aviso no aparelho quando a loja decide a nova tentativa | implementado (pedido do próprio cliente, por pedido; mesma chave de ativação do aviso de entrega, hoje desligada; só funciona no domínio oficial, sem validação em aparelho) |
 | OI25/26, 55–56 | Mesmo endereço com escrita diferente não duplica | já existia no fechamento do pedido |
