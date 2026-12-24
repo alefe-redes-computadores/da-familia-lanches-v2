@@ -1,4 +1,5 @@
 import { normalizarStatus } from "@/lib/orderUtils";
+import { resumedRedeliveryCharge } from "@/lib/redelivery";
 
 type OrderLike = Record<string, unknown>;
 export type DeliveryTrackingPresentation = {
@@ -20,6 +21,12 @@ export function paymentGuidance(order:OrderLike){
   if(raw.includes("debito")||raw.includes("débito")) return "Pagamento no débito · deixe o cartão preparado.";
   if(raw.includes("credito")||raw.includes("crédito")||raw.includes("cartao")||raw.includes("cartão")) return "Pagamento no cartão · deixe o cartão preparado.";
   return null; // Unknown internal payment strings are not public guidance.
+}
+/** Pagamento e, quando o Site sabe, a taxa da nova tentativa: quem vai receber precisa saber o que separar. */
+function resumedDetail(order:OrderLike){
+  const fee=typeof order.resumedFeeCents==="number"?order.resumedFeeCents:resumedRedeliveryCharge(order);
+  const note=fee===null?"":fee>0?`Taxa da nova tentativa: ${(fee/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, a pagar na entrega.`:"Nova tentativa sem cobrança adicional.";
+  return [paymentGuidance(order),note].filter(Boolean).join(" ")||null;
 }
 export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPresentation{
   const status=normalizarStatus(typeof order.status === 'string' ? order.status : undefined);
@@ -44,7 +51,7 @@ export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPr
   if(isNext) return {visible:true,terminal:false,tone:"next",eyebrow:"VOCÊ É O PRÓXIMO",title:"Prepare-se para receber seu pedido",description:"Sua parada é a próxima pendente na rota de entrega.",detail:paymentGuidance(order),stopsAhead,totalStops,isNext:true};
   // Depois de uma ocorrência, só o despacho confirmado pelo Entregas diz que voltou para a rua.
   const resumed=Boolean(s(order.deliveryResumedAttemptId))||order.deliveryResumed===true;
-  if(resumed&&validStopsAhead===null) return {visible:true,terminal:false,tone:"route",eyebrow:"NOVA TENTATIVA",title:"A caminho de novo",description:"A loja confirmou uma nova tentativa de entrega.",detail:paymentGuidance(order),stopsAhead:null,totalStops:null,isNext:false};
+  if(resumed&&validStopsAhead===null) return {visible:true,terminal:false,tone:"route",eyebrow:"NOVA TENTATIVA",title:"A caminho de novo",description:"A loja confirmou uma nova tentativa de entrega.",detail:resumedDetail(order),stopsAhead:null,totalStops:null,isNext:false};
   if(validStopsAhead!==null) return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:validStopsAhead===1?"1 parada antes da sua":`${validStopsAhead} paradas antes da sua`,description:"A posição considera paradas físicas pendentes, não a quantidade de pedidos.",detail:paymentGuidance(order),stopsAhead:validStopsAhead,totalStops,isNext:false};
   return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:"Sua entrega já está na operação",description:"A equipe de entregas já recebeu seu pedido e o acompanhamento atualiza automaticamente.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
 }

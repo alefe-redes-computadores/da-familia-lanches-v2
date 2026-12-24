@@ -37,7 +37,8 @@ ok(progress({...base,deliveryStopPosition:7}).kind==='unavailable','position bey
 ok(progress({...base,deliveryOperationalCompleted:true}).kind==='completed','completed wins');
 ok(progress({...base,deliveryTrackingEvent:'delivery.completed'}).kind==='completed','terminal reverse event wins');
 const status={normalizarStatus:v=>v||'Pendente'};
-const tracking=load(read('src/lib/deliveryTracking.ts'),{'@/lib/orderUtils':status}).deliveryTrackingPresentation;
+const redelivery=load(read('src/lib/redelivery.ts'),{});
+const tracking=load(read('src/lib/deliveryTracking.ts'),{'@/lib/orderUtils':status,'@/lib/redelivery':redelivery}).deliveryTrackingPresentation;
 ok(tracking({status:'Pronto',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.assigned',deliveryStopsAhead:0,deliveryTotalStops:6}).isNext===false,'public no false next before departure');
 ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.position_changed',deliveryStopsAhead:3,deliveryTotalStops:6}).stopsAhead===3,'public 3 real stops');
 ok(tracking({status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryTrackingEvent:'delivery.position_changed',deliveryStopsAhead:null,deliveryTotalStops:6}).isNext===false,'public null not zero');

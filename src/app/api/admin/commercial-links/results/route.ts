@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
-import { COMMERCIAL_LINK_CODE, summarizeLinkOrders } from "@/lib/commercialLinks";
+import { COMMERCIAL_LINK_CODE, summarizeLinkOrders, lastSevenDays } from "@/lib/commercialLinks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const results = await Promise.all(codes.map(async (code) => {
       const snap = await adminDb.collection("Pedidos").where("campaignOrigin", "==", code).select("total", "status").limit(LIMIT).get();
       const stats = (await adminDb.doc(`CampaignLinkStats/${code}`).get()).data() || {};
-      return { ...summarizeLinkOrders(code, snap.docs.map((d) => d.data())), views: Number(stats.view) || 0, whatsapp: Number(stats.whatsapp) || 0, truncated: snap.size >= LIMIT };
+      return { ...summarizeLinkOrders(code, snap.docs.map((d) => d.data())), views: Number(stats.view) || 0, views7: lastSevenDays(stats.days, "view"), whatsapp: Number(stats.whatsapp) || 0, truncated: snap.size >= LIMIT };
     }));
     return NextResponse.json({ ok: true, results }, { headers: noStore });
   } catch (error) {

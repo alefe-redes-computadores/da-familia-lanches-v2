@@ -104,13 +104,20 @@ export function refuseRedelivery(order: Order, sent: { attemptId?: unknown; vers
   return { ...current, status: "refused" };
 }
 
+/** Depois que o pedido volta para a rua: taxa aceita (centavos), 0 = confirmada sem cobrança, null = o Site não sabe. */
+export function resumedRedeliveryCharge(order: Order): number | null {
+  const value = order.redelivery as Redelivery | undefined, resumed = text(order.deliveryResumedAttemptId, 160);
+  if (!value || !resumed || value.attemptId !== resumed || value.status !== "confirmed") return null;
+  return value.feeState === "accepted" && value.feeCents ? value.feeCents : value.feeState === "none" ? 0 : null;
+}
+
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 /** Linguagem do cliente; nenhuma promessa antes de a loja confirmar. */
 export function redeliveryCopy(view: RedeliveryView): { title: string; text: string } {
   switch (view.state) {
     case "offer": return { title: "Quer pedir uma nova tentativa?", text: "A loja confirma se é possível. Seu endereço e seu pagamento não mudam." };
     case "waiting": return { title: "Solicitação recebida", text: "Aguardando confirmação da loja." };
-    case "confirmed": return { title: "Nova tentativa confirmada", text: "Sem cobrança extra. Avisamos quando sair de novo." };
+    case "confirmed": return { title: "Nova tentativa confirmada", text: "Sem cobrança extra. Quando sair de novo, aparece aqui." };
     case "fee_pending": return { title: "A loja pode tentar de novo", text: `Essa nova tentativa tem taxa de ${money(view.feeCents ?? 0)}. Ela só sai se você aceitar.` };
     case "fee_accepted": return { title: "Nova tentativa confirmada", text: `Taxa de ${money(view.feeCents ?? 0)} aceita. O valor do pedido não muda.` };
     case "declined": return { title: "A loja não conseguiu confirmar", text: "Fale com a loja para combinar outra forma." };

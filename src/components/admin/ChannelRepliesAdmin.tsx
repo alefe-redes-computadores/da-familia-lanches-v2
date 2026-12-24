@@ -11,6 +11,7 @@ import { originInsight, type OriginResult } from "@/lib/welcomeCampaign";
 import { currentWelcomeCoupon, welcomeCouponSentence, WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import type { CommercialLinkResultFull } from "@/lib/commercialLinks";
+import { sevenDaysLabel } from "@/lib/commercialLinks";
 import styles from "./OfficialChannelsAdmin.module.css";
 import { BaoNote } from "@/components/ui/BaoNote";
 
@@ -39,6 +40,9 @@ export function ChannelPerformanceAdmin({ channels }: { channels: OfficialChanne
     return { origin, label: ORIGIN_LABEL[origin], views: r?.views ?? 0, orders: r?.orders ?? 0, completed: r?.completed ?? 0, revenue: r?.revenue ?? 0 };
   });
   const total = origins.reduce((sum, o) => ({ views: sum.views + o.views, completed: sum.completed + o.completed, revenue: sum.revenue + o.revenue }), { views: 0, completed: 0, revenue: 0 });
+  // Semana de todos os acessos de entrada; o rótulo diz desde quando há contagem diária.
+  const weeks = ENTRY_ORIGINS.map((origin) => byCode(entryCode(origin))?.views7).filter((w) => w !== null && w !== undefined);
+  const week = weeks.length ? { total: weeks.reduce((sum, w) => sum + w.total, 0), since: weeks.map((w) => w.since).every(Boolean) ? weeks.map((w) => w.since!).sort()[0] : null } : null;
   const most = Math.max(1, ...origins.map((o) => o.orders));
   const insight = originInsight(origins);
   const exits = platforms.map((c) => ({ label: c.label, clicks: byCode(channelCode(c.id))?.views ?? 0 })).filter((e) => e.clicks > 0);
@@ -49,6 +53,7 @@ export function ChannelPerformanceAdmin({ channels }: { channels: OfficialChanne
         : !results ? <p>Carregando…</p> : <>
           <dl className={styles.metrics}>
             <div><dt>Acessos</dt><dd>{total.views}</dd></div>
+            {week && <div><dt>{sevenDaysLabel(week)}</dt><dd>{week.total}</dd></div>}
             <div><dt>Pedidos concluídos</dt><dd>{total.completed}</dd></div>
             <div><dt>Vendas concluídas</dt><dd>{money(total.revenue)}</dd></div>
             <div><dt>Ticket médio</dt><dd>{total.completed ? money(total.revenue / total.completed) : "—"}</dd></div>

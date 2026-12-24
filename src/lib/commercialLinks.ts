@@ -147,4 +147,16 @@ export function sendCampaignEvent(code: string, type: CampaignEventType) {
 export const campaignWhatsAppMessage = (label: string, code: string) =>
   `Olá! Vim pelo link da oferta "${label}" e quero ajuda para pedir. (ref: ${code})`;
 
-export type CommercialLinkResultFull = CommercialLinkResult & { views: number; whatsapp: number };
+export type CommercialLinkResultFull = CommercialLinkResult & { views: number; whatsapp: number; views7?: { total: number; since: string | null } | null };
+export const sevenDaysLabel = (week: { since: string | null }) => week.since ? `Desde ${week.since.slice(8)}/${week.since.slice(5, 7)}` : "Últimos 7 dias";
+
+const dayKey = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+export { dayKey as linkStatDay };
+/** Soma os últimos 7 dias. `since` = primeiro dia com contagem diária dentro da janela (nunca apresenta parcial como semana cheia). */
+export function lastSevenDays(daily: unknown, type: "view" | "whatsapp", now = new Date()) {
+  const map = (daily && typeof daily === "object" ? daily : {}) as Record<string, Partial<Record<string, unknown>>>;
+  const window = Array.from({ length: 7 }, (_, index) => dayKey(new Date(now.getTime() - index * 86400000)));
+  const first = Object.keys(map).sort()[0];
+  if (!first) return null;
+  return { total: window.reduce((sum, day) => sum + (Number(map[day]?.[type]) || 0), 0), since: first > window[6] ? first : null };
+}

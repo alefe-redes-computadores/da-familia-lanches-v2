@@ -1,4 +1,5 @@
 "use client";
+import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { useEffect,useMemo,useRef,useState } from "react";
 import { CalendarCheck, ChevronDown, Clock3, Save } from "lucide-react";
 import { DEFAULT_SCHEDULING_CONFIG,getSchedulingConfig,saveSchedulingConfig,type SchedulingConfig } from "@/lib/schedulingConfig";
@@ -39,8 +40,8 @@ export function SchedulingAdmin(){
   <AdminSection title="Configuração da agenda">
    <AdminPills label="Intervalo entre horários" options={[[30,"30 minutos"],[60,"60 minutos"]]} value={c.intervalMinutes as 30|60} onChange={setInterval} />
    <div className={styles.fields}>
-    <label><span>Pedidos por horário</span><input type="number" inputMode="numeric" min={1} max={50} value={c.defaultCapacity} onChange={e=>setC(v=>({...v,defaultCapacity:Math.max(1,Number(e.target.value)||1)}))}/></label>
-    <label><span>Antecedência (min)</span><input type="number" inputMode="numeric" min={0} step={15} value={c.leadMinutes} onChange={e=>setC(v=>({...v,leadMinutes:Math.max(0,Number(e.target.value)||0)}))}/></label>
+    <label><span>Pedidos por horário</span><AdminNumberField label="Pedidos por horário" min={1} max={50} value={c.defaultCapacity} onChange={raw=>setC(v=>({...v,defaultCapacity:Math.max(1,Number(raw)||1)}))}/></label>
+    <label><span>Antecedência (min)</span><AdminNumberField label="Antecedência em minutos" min={0} step={15} value={c.leadMinutes} onChange={raw=>setC(v=>({...v,leadMinutes:Math.max(0,Number(raw)||0)}))}/></label>
    </div>
   </AdminSection>
   <AdminSection title="Horários disponíveis" aside={active===1?"1 ativo":`${active} ativos`} hint="Toque nos horários que deseja oferecer aos clientes.">
@@ -50,7 +51,7 @@ export function SchedulingAdmin(){
    <details className={styles.more}>
     <summary>Mais opções<ChevronDown size={16} aria-hidden="true"/></summary>
     <div className={styles.bulk}><button type="button" onClick={()=>period(660,840)}>Almoço 11–14h</button><button type="button" onClick={()=>period(1080,1410)}>Noite 18–23:30</button><button type="button" aria-pressed={showAll} onClick={()=>{pulse();setShowAll(v=>!v)}}>{showAll?"Ver só o funcionamento":"Ver o dia inteiro"}</button></div>
-    {chosen.length>0&&<div className={styles.perSlot}><span>Vagas por horário</span><div>{chosen.map(t=><label key={t}><span>{t}</span><input aria-label={`Capacidade ${t}`} type="number" inputMode="numeric" min={1} max={50} value={c.capacityByTime[t]??c.defaultCapacity} onChange={e=>setC(v=>({...v,capacityByTime:{...v.capacityByTime,[t]:Math.max(1,Number(e.target.value)||1)}}))}/></label>)}</div></div>}
+    {chosen.length>0&&<div className={styles.perSlot}><span>Vagas por horário</span><div>{chosen.map(t=><label key={t}><span>{t}</span><AdminNumberField label={`Capacidade ${t}`} min={1} max={50} value={c.capacityByTime[t]??c.defaultCapacity} onChange={raw=>setC(v=>({...v,capacityByTime:{...v.capacityByTime,[t]:Math.max(1,Number(raw)||1)}}))}/></label>)}</div></div>}
    </details>
   </AdminSection>
   <AdminSummary icon={<CalendarCheck size={26}/>} label="Capacidade nominal da agenda" value={capacity===1?"1 pedido":`${capacity} pedidos`} detail={active===1?"1 horário selecionado":`${active} horários selecionados`} />

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
 import { IS_HML } from "@/lib/buildInfo";
+import { linkStatDay } from "@/lib/commercialLinks";
 import { defaultChannels, normalizeOfficialChannels, type ChannelId } from "@/lib/officialChannels";
 import { channelCode, channelDestination, entryCode, entryRedirectPath, isPreviewBot, withQuery } from "@/lib/channelRoutes";
 
@@ -17,7 +18,7 @@ export async function readOfficialChannels() {
 /** Contador anônimo por rota (sem endereço de rede, aparelho ou dado pessoal). Falha em silêncio, sem segurar o cliente. */
 export async function countChannelHit(code: string, userAgent: string) {
   if (isPreviewBot(userAgent)) return;
-  const write = adminDb.doc(`CampaignLinkStats/${code}`).set({ view: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true }).then(() => undefined);
+  const write = adminDb.doc(`CampaignLinkStats/${code}`).set({ view: FieldValue.increment(1), days: { [linkStatDay(new Date())]: { view: FieldValue.increment(1) } }, updatedAt: FieldValue.serverTimestamp() }, { merge: true }).then(() => undefined);
   await Promise.race([write, new Promise<void>((done) => setTimeout(done, 1200))]).catch(() => undefined);
 }
 

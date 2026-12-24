@@ -90,3 +90,13 @@ console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem
   assert.ok(cancellationEffects(failed).some((line) => line.includes("encerra a venda")));
   assert.equal(cancellationEffects({ status: "Saiu para Entrega" }).some((line) => line.includes("venda")), false);
 }
+
+{ // Volta para a rua: a tela de acompanhamento diz o que ainda separar, só quando o Site sabe.
+  const charge = (redelivery) => r.resumedRedeliveryCharge({ deliveryResumedAttemptId: "att-9", redelivery: redelivery && { attemptId: "att-9", status: "confirmed", ...redelivery } });
+  assert.equal(charge({ feeState: "accepted", feeCents: 500 }), 500);
+  assert.equal(charge({ feeState: "none", feeCents: null }), 0);
+  assert.equal(charge({ feeState: "proposed", feeCents: 500 }), null, "taxa não aceita não é afirmada");
+  assert.equal(charge({ status: "requested", feeState: "none" }), null);
+  assert.equal(charge(undefined), null);
+  assert.equal(r.resumedRedeliveryCharge({ deliveryResumedAttemptId: "outra", redelivery: { attemptId: "att-9", status: "confirmed", feeState: "none" } }), null);
+}

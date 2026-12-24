@@ -45,3 +45,13 @@ ok(/role="note"/.test(ctx),'faixa acessivel');
 // 6. API publica sem cache e fallback
 ok(/DEFAULT_COMMERCIAL_LINKS/.test(src('src/lib/integration/server/commercialLinks.ts'))&&/degraded: true/.test(src('src/lib/integration/server/commercialLinks.ts')),'sem banco: usa os 3 links oficiais');
 console.log(`DC02 links curtos: ${n} contratos OK`);
+{ // CX23: semana dos links. Parcial nunca aparece como semana cheia.
+  const week = new Function('require','module','exports', out + ';return module.exports;');
+  const m = { exports: {} }; const L = week(require, m, m.exports);
+  const now = new Date('2026-12-24T12:00:00-03:00');
+  ok(L.lastSevenDays(undefined,'view',now)===null,'sem contagem diaria nao inventa semana');
+  const partial = L.lastSevenDays({'2026-12-23':{view:3},'2026-12-24':{view:2}},'view',now);
+  ok(partial.total===5&&partial.since==='2026-12-23'&&L.sevenDaysLabel(partial)==='Desde 23/12','comeco recente diz desde quando');
+  const full = L.lastSevenDays({'2026-12-01':{view:9},'2026-12-20':{view:4},'2026-12-24':{view:1}},'view',now);
+  ok(full.total===5&&full.since===null,'soma so os ultimos 7 dias');
+}

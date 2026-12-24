@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { confirmAction } from "@/components/ui/confirmAction";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
@@ -158,7 +159,7 @@ export function VisualCampaignsAdmin(){
      <label className={styles.wide}>Subtítulo<textarea rows={2} value={selected.subtitle} maxLength={240} onChange={e=>patch({subtitle:e.target.value})}/></label>
      <div className={styles.dateField}><span>Começa em</span><button type="button" onClick={()=>setDatePicker("startsOn")}><CalendarDays size={16}/>{selected.startsOn.split("-").reverse().join("/")}</button></div>
      <div className={styles.dateField}><span>Termina em (inclusive)</span><button type="button" onClick={()=>setDatePicker("endsOn")}><CalendarDays size={16}/>{selected.endsOn.split("-").reverse().join("/")}</button></div>
-     <label>Prioridade (0–999)<input type="number" min={0} max={999} value={selected.priority} onChange={e=>patch({priority:Number(e.target.value)})}/></label>
+     <label>Prioridade (0–999)<AdminNumberField max={999} value={selected.priority} onChange={raw=>patch({priority:Number(raw)})}/></label>
      <div><AdminChoiceSelect label="Destino do banner" value={selected.destination} onChange={(destination:VisualCampaign["destination"])=>patch({destination})} options={[
        {value:"offers",label:"Ofertas da Família"},{value:"combos",label:"Buscar combos"},
        {value:"menu",label:"Cardápio"},{value:"url",label:"Página do próprio site"},{value:"none",label:"Sem ação"}
@@ -208,12 +209,12 @@ export function VisualCampaignsAdmin(){
          <label>Texto de apoio<input value={variant.subtitle} maxLength={140} onChange={e=>update({subtitle:e.target.value})}/></label>
          <label>Início (inclusive)<AdminDateField label="Início" value={variant.startsOn} onChange={(v) => update({startsOn:v})} /></label>
          <label>Fim (exclusivo)<AdminDateField label="Fim" value={variant.endsBefore} onChange={(v) => update({endsBefore:v})} /></label>
-         <label>Prioridade<input type="number" min={0} max={999} value={variant.priority} onChange={e=>update({priority:Number(e.target.value)})}/></label>
+         <label>Prioridade<AdminNumberField max={999} value={variant.priority} onChange={raw=>update({priority:Number(raw)})}/></label>
          <div className={styles.variantWide}><strong>Dias da semana (vazio = todo o período, se não houver datas especiais)</strong><div className={styles.variantDays}>{["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((day,n)=><button key={day} type="button" aria-pressed={variant.weekdays.includes(n)} onClick={()=>update({weekdays:variant.weekdays.includes(n)?variant.weekdays.filter(d=>d!==n):[...variant.weekdays,n]})}>{day}</button>)}</div></div>
          <label className={styles.variantWide}>Datas especiais / feriados (AAAA-MM-DD, uma por linha)<textarea rows={2} value={variant.specialDates.join("\n")} onChange={e=>update({specialDates:e.target.value.split("\n")})}/></label>
          <label className={styles.variantWide}>Até 4 referências de mídia aprovadas (uma por linha; primeira = manual)<textarea rows={3} value={variant.images.join("\n")} onChange={e=>update({images:e.target.value.split("\n")})}/></label>
          <div><AdminChoiceSelect label="Seleção de imagem" value={variant.rotation==="daily"?"daily":"manual"} onChange={(v:"manual"|"daily")=>update({rotation:v})} options={[{value:"manual",label:"Primeira imagem"},{value:"daily",label:"Rotação diária"}]}/></div>
-         <label>Preço gravado na arte (opcional)<input type="number" min={0} step=".01" value={variant.expectedPrice??""} onChange={e=>update({expectedPrice:e.target.value===""?null:Number(e.target.value)})}/></label>
+         <label>Preço gravado na arte (opcional)<AdminNumberField prefix="R$" value={variant.expectedPrice??""} onChange={raw=>update({expectedPrice:raw===""?null:Number(raw)})}/></label>
          <div className={styles.variantPreview}><small>Prévia mobile · catálogo original preservado</small>{previewImage&&<img src={previewImage} alt={product?.name||"Produto"} onError={e=>{if(product?.image&&e.currentTarget.getAttribute("src")!==product.image)e.currentTarget.src=product.image;else e.currentTarget.hidden=true}}/>}<strong>{product?.name||"Produto não localizado"}</strong><span>{variant.title}</span><small>{variant.subtitle}</small><b>{product?"R$ "+product.price.toFixed(2).replace(".",","):"—"}</b><small>{projection?"Elegível na data inicial":"Verifique período, dias e preço para ativação"}</small></div>
          <button type="button" disabled={(selected.showcaseVariants?.length??0)>=12} onClick={()=>patch({showcaseVariants:[...(selected.showcaseVariants??[]),{...variant,id:"var-"+Date.now(),enabled:false,name:"Cópia de "+variant.name}]})}>Duplicar (desativada)</button>
          <button type="button" onClick={()=>update({enabled:false})}>Restaurar apresentação padrão</button>
@@ -233,7 +234,7 @@ export function VisualCampaignsAdmin(){
      <label className={styles.wide}>Título da Home (não muda páginas de produto)<input value={selected.seoTitle} onChange={e=>patch({seoTitle:e.target.value})} maxLength={130}/></label>
      <label className={styles.wide}>Descrição da Home<input value={selected.seoDescription} onChange={e=>patch({seoDescription:e.target.value})} maxLength={200}/></label>
      <label>Oferta exigida para mostrar o banner<input value={selected.requiredOfferName} onChange={e=>patch({requiredOfferName:e.target.value})} placeholder="Ex.: 5 UAI"/></label>
-     <label>Preço exigido (R$)<input type="number" min={0} step="0.01" value={selected.requiredOfferPrice??""} onChange={e=>patch({requiredOfferPrice:e.target.value===""?null:Number(e.target.value)})}/></label>
+     <label>Preço exigido (R$)<AdminNumberField prefix="R$" value={selected.requiredOfferPrice??""} onChange={raw=>patch({requiredOfferPrice:raw===""?null:Number(raw)})}/></label>
      <button type="button" className={styles.restore} onClick={()=>{const preset=DEFAULT_VISUAL_CAMPAIGNS.find(x=>x.id===selected.id);if(preset)patch({...preset,palette:{...preset.palette},scopes:[...preset.scopes]})}} disabled={!DEFAULT_VISUAL_CAMPAIGNS.some(x=>x.id===selected.id)}><RotateCcw size={16}/> Restaurar modelo original desta campanha</button>
    </div>}
    {previous&&<section className={styles.section}><div><strong>Versão anterior</strong><small>Recupere como rascunho, confira a prévia e salve somente se desejar republicar. As imagens continuam referenciadas.</small></div><button type="button" className={styles.advancedToggle} disabled={busy||!loaded||conflict||dirty} onClick={()=>{setItems(previous);setSelectedId(previous[0]?.id||"");setNotice("Versão anterior carregada como rascunho. Nada foi publicado ainda.")}}><RotateCcw size={16}/> Recuperar versão anterior</button>{dirty&&<small>Salve ou descarte as alterações atuais antes de recuperar uma versão.</small>}</section>}

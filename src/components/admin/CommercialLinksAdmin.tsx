@@ -9,7 +9,7 @@ import { auth } from "@/lib/firebase";
 import { useCatalog } from "@/hooks/useCatalog";
 import {
   COMMERCIAL_LINK_CODE, COMMERCIAL_LINK_STATE_LABEL, MAX_COMMERCIAL_LINKS, commercialLinkState, dayToEndISO, dayToStartISO,
-  endISOToDay, slugifyLinkCode, startISOToDay, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
+  endISOToDay, slugifyLinkCode, startISOToDay, sevenDaysLabel, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
 } from "@/lib/commercialLinks";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
@@ -137,6 +137,7 @@ export function CommercialLinksAdmin() {
               <strong>Resultados deste link</strong>
               {resultsFailed ? <small>Não consegui carregar os resultados agora.</small> : results[l.code] ? <dl>
                 <div><dt>Visitas ao link</dt><dd>{results[l.code].views}</dd></div>
+                {results[l.code].views7 && <div><dt>{sevenDaysLabel(results[l.code].views7!)}</dt><dd>{results[l.code].views7!.total}</dd></div>}
                 <div><dt>Conversas iniciadas no WhatsApp</dt><dd>{results[l.code].whatsapp}</dd></div>
                 <div><dt>Pedidos feitos</dt><dd>{results[l.code].orders}</dd></div>
                 <div><dt>Pedidos concluídos</dt><dd>{results[l.code].completed}</dd></div>

@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/integration/server/admin";
 import { isChannelStatCode } from "@/lib/channelRoutes";
 import { readCommercialLinks } from "@/lib/integration/server/commercialLinks";
-import { CAMPAIGN_EVENT_TYPES, commercialLinkState, findCommercialLink, sanitizeCampaignOrigin, type CampaignEventType } from "@/lib/commercialLinks";
+import { CAMPAIGN_EVENT_TYPES, commercialLinkState, findCommercialLink, sanitizeCampaignOrigin, linkStatDay, type CampaignEventType } from "@/lib/commercialLinks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
       // So conta link que existe e esta no ar: codigo inventado ou encerrado nao cria registro.
       if (!link || commercialLinkState(link) !== "active") return new NextResponse(null, { status: 204, headers: noStore });
     }
-    await adminDb.doc(`CampaignLinkStats/${code}`).set({ [type]: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await adminDb.doc(`CampaignLinkStats/${code}`).set({ [type]: FieldValue.increment(1), days: { [linkStatDay(new Date())]: { [type]: FieldValue.increment(1) } }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     return NextResponse.json({ ok: true }, { headers: noStore });
   } catch {
     return NextResponse.json({ ok: false }, { status: 400, headers: noStore });

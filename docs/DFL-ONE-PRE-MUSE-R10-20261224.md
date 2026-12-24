@@ -15,7 +15,7 @@ Comparação em laboratório (emulador, cardápio público da HML). Não é homo
 | CX26 Cardápio, CX24 Funcionamento, agendamentos, cupons na vitrine | implementado | conferidos no Admin |
 | CX25 central de cupons | implementado | usos e desconto por cupom, só dos pedidos carregados (rotulado) |
 | CX29 fidelidade | implementado | participantes, benefícios usados e valor concedido; o programa é por pedidos, não há pontos |
-| CX23 desempenho comercial | parcial | acessos, pedidos, vendas, ticket e origem nos Relatórios; a contagem dos links é desde o início (não há recorte de 7 dias) |
+| CX23 desempenho comercial | implementado, aguardando certificação | acessos, pedidos, vendas, ticket e origem; semana dos links com contagem diária (começa na publicação e o rótulo diz desde quando) |
 | CX30 saúde das integrações | implementado | mapa Site × Entregas com estado real; Finance não tem ligação e é dito assim |
 | CX19, CX20, CX27, CX28, CX31, B01–B03, B05 | implementado em rodadas anteriores | CX19/20/27/28 e Gestor com tela ou código conferidos; CX31 reconferido (editor em etapas com prévia, aberto em 390 px) |
 | Trocar de conta e expiração da conversa | coberto por teste de regra | não exercitado em navegador nesta rodada |
@@ -45,8 +45,11 @@ A HML mostrava 693341e quando o dono relatou "tela igual". Na comparação: a Ho
 | MASTER-BA01–BA08 (cobertura × maturidade, oportunidades, aprendizado, medição) | implementado, aguardando certificação | test-site-bao-aprendizado; laboratório das telas do Gestor |
 | BG01–BG10 (DNA do Gestor, resolução guiada com retorno) | implementado, aguardando certificação | idem |
 | SITE-CH01/CH02 (canais por plataforma e seletor de lojas) | implementado, aguardando certificação | test-site-canais-oficiais, platform-pickup-browser |
-| Controles do navegador substituídos (confirmação, seleção, horário) | implementado; campos numéricos seguem nativos | tsc e testes do Admin |
+| Controles do navegador substituídos (confirmação, seleção, horário) | implementado, inclusive campos numéricos (`AdminNumberField`) | tsc, testes do Admin e laboratório |
 | Busca e Bão com a mesma compreensão ("Você quis dizer", pergunta levada ao Bão) | implementado, aguardando certificação | test-site-bao-atendimento; laboratório 390 px |
-| Presenças BA-P01–P04 | compacta, prioritária (item pausado), orientação no login e conversa: implementadas; item pausado e login sem captura | BaoNote / BaoHint |
+| Presenças BA-P01–P04 | compacta, prioritária (item pausado), orientação no login e conversa: implementadas; conferidas em laboratório, inclusive item pausado e login | BaoNote / BaoHint |
 | Legado DFLAssist | sem texto ao cliente; nomes internos mantidos por contrato | busca no código |
 | Nova tentativa Site × Entregas (remoção em `clear`) | implementado; certificado contra a regra do Entregas em a41f7c72 e 8fa54886 | test-site-redelivery e roteiro conjunto fora do CI |
+
+| Item em falta na busca | um único aviso (Bão), sem "não achei" por cima | laboratório 390 px |
+| Volta para a rua após nova tentativa | o acompanhamento diz a taxa a pagar ou que não há cobrança, só quando o Site sabe | test-site-redelivery |

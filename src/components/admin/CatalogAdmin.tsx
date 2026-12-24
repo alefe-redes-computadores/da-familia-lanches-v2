@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { takeAdminFocus } from "@/lib/adminFocus";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -1125,8 +1126,8 @@ export function CatalogAdmin() {
           {showAddonChoices && <><button type="button" className={styles.addonDisclosure} disabled={productDraft.addonIds === undefined} onClick={() => setProductDraft({ ...productDraft, addonIds: undefined })}>Permitir todos</button>
            <div className={styles.addonLimitsV86}>
              <div className={styles.addonPolicyInfo}><strong>Regras de escolha</strong><span>{addonPolicyHint({minAddonSelections:Number(productDraft.minAddonSelections),maxAddonSelections:Number(productDraft.maxAddonSelections)})}</span></div>
-             <label>Mínimo de adicionais<input aria-label="Mínimo de adicionais" inputMode="numeric" type="number" min="0" max="20" value={productDraft.minAddonSelections} onChange={e=>setProductDraft({...productDraft,minAddonSelections:e.target.value})}/></label>
-             <label>Máximo de adicionais<input aria-label="Máximo de adicionais" inputMode="numeric" type="number" min="0" max="20" value={productDraft.maxAddonSelections} onChange={e=>setProductDraft({...productDraft,maxAddonSelections:e.target.value})}/></label>
+             <label>Mínimo de adicionais<AdminNumberField label="Mínimo de adicionais" max={20} value={productDraft.minAddonSelections} onChange={raw=>setProductDraft({...productDraft,minAddonSelections:raw})}/></label>
+             <label>Máximo de adicionais<AdminNumberField label="Máximo de adicionais" max={20} value={productDraft.maxAddonSelections} onChange={raw=>setProductDraft({...productDraft,maxAddonSelections:raw})}/></label>
              <small>Sem alterar os produtos antigos: 0–20. Para exigir uma escolha, use mínimo 1. Configuração conferida novamente ao salvar.</small>
            </div>
            <AddonGroupsEditor value={productDraft.addonGroups} addons={addons} onChange={addonGroups=>setProductDraft({...productDraft,addonGroups})}/>

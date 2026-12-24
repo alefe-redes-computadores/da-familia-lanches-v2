@@ -102,9 +102,9 @@ function OrdersScoped(){
              signal:controller.signal,cache:"no-store"
            });
            if(!response.ok)throw Error("STATUS_NOT_CONFIRMED");
-           const data=await response.json() as {ok?:boolean;status?:string;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;redelivery?:{state:string;version:number;feeCents:number|null}};
+           const data=await response.json() as {ok?:boolean;status?:string;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;redelivery?:{state:string;version:number;feeCents:number|null}};
            if(!data.ok||typeof data.status!=="string")throw Error("STATUS_NOT_CONFIRMED");
-           if(alive&&!updateGuestOrderStatus(order.id,data.status,{cancelPublicMessage:data.cancelPublicMessage,deliveryTrackingEvent:data.deliveryTrackingEvent,pixConfirmed:data.pixConfirmed,deliveryResumed:data.deliveryResumed,redelivery:data.redelivery}))throw Error("LOCAL_STATUS_NOT_CONFIRMED");
+           if(alive&&!updateGuestOrderStatus(order.id,data.status,{cancelPublicMessage:data.cancelPublicMessage,deliveryTrackingEvent:data.deliveryTrackingEvent,pixConfirmed:data.pixConfirmed,deliveryResumed:data.deliveryResumed,resumedFeeCents:data.resumedFeeCents,redelivery:data.redelivery}))throw Error("LOCAL_STATUS_NOT_CONFIRMED");
          } finally {window.clearTimeout(timer)}
        }));
        // Falhas de rede não substituem status conhecido nem marcam pedido como entregue.
