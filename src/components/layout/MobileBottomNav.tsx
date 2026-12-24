@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import { useUIStore } from "@/store/ui";
-import { House, ClipboardList, Gift, ShoppingCart } from "lucide-react";
+import { Gift, ShoppingCart, ReceiptText, UtensilsCrossed } from "lucide-react";
 import styles from "./MobileBottomNav.module.css";
 
 export function MobileBottomNav() {
@@ -58,10 +58,10 @@ export function MobileBottomNav() {
   return (
     <nav className={styles.nav} data-dfl-theme-surface="true" data-hidden={hidden ? "true" : undefined} aria-label="Ações principais" onFocusCapture={() => setHidden(false)}>
       <button type="button" onClick={goHome} aria-current={pathname === "/" ? "page" : undefined} aria-label="Ir ao cardápio">
-        <span aria-hidden="true"><House size={20} strokeWidth={1.9}/></span><b>Cardápio</b>
+        <span aria-hidden="true"><UtensilsCrossed size={20} strokeWidth={1.9}/></span><b>Cardápio</b>
       </button>
       <button type="button" onClick={() => openModal("orders")} aria-label="Acompanhar meus pedidos, inclusive sem conta">
-        <span aria-hidden="true"><ClipboardList size={20} strokeWidth={1.9}/></span><b>Pedidos</b>
+        <span aria-hidden="true"><ReceiptText size={20} strokeWidth={1.9}/></span><b>Pedidos</b>
       </button>
       <button type="button" onClick={openRewards} aria-label="Abrir fidelidade">
         <span aria-hidden="true"><Gift size={20} strokeWidth={1.9}/></span><b>Fidelidade</b>

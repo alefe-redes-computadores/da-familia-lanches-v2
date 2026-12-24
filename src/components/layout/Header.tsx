@@ -138,7 +138,7 @@ export function Header() {
         <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong><strong className={styles.monogram} data-dfl-theme-text="true" aria-hidden="true"><BrandMark /></strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={operationPending ? styles.pending : shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
-          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{operationPending?"HORÁRIO":shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
+          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{operationPending?"Horário":shopStatus.mode==="test_open"?"Pausa":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"Retirada":"Aberto"):"Fechado"}</small>
         </span>
       </button>
 

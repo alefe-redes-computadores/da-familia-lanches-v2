@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
     }
     if(event.event_type==="delivery.redelivery_decided"){
       const result=await consumeRedeliveryDecision(event);
+      after(()=>notifyCustomerPickupReady(String(event.payload.externalOrderId)).catch(()=>console.warn("[customer-push] redelivery deferred")));
       finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
       return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
     }

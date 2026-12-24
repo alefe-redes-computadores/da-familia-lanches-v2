@@ -40,3 +40,5 @@
 .body .addressEditor .twoColumns{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end;gap:10px}
 /* G07: o motivo fica à vista enquanto a tela leva ao campo. */
 .stickyNotice{position:sticky;top:0;z-index:5}
+.connected{display:inline-flex;align-items:center;gap:5px;margin-top:2px;color:#56815c;font-size:12px;font-style:normal;font-weight:var(--fw-strong)}
+.privacyLink{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;gap:10px;min-height:48px;border-block:1px solid #e6e1d6;color:#1f1b14;font-size:14px;font-weight:var(--fw-strong);text-decoration:none}.privacyLink svg{color:#947026}

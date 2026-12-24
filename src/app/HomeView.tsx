@@ -514,14 +514,14 @@ export default function Home() {
         {(Boolean(search.trim()) || activeCategory !== "todos") && catalogRevealed && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           {suggestion && <BaoHint tone="light" onClick={() => setSearch(suggestion.query)}>Você quis dizer <b>{suggestion.label}</b>?</BaoHint>}
-          <div className={styles.searchSummary} role="status" aria-live="polite">
+          <div className={styles.searchSummary} data-empty={filtered.length === 0 || undefined} role="status" aria-live="polite">
             <div>
-              <strong>{filtered.length} {filtered.length === 1 ? "resultado" : "resultados"}</strong>
+              <strong>{filtered.length === 0 ? "Nenhum resultado disponível" : `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`}</strong>
               <span>{search.trim()
                 ? intentSearch ? `O Bão entendeu: ${intentSearch.understood}` : `Busca por “${search.trim()}”`
                 : `Categoria: ${categories.find((category) => category.id === activeCategory)?.label ?? "Todos"}`}</span>
             </div>
-            <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Limpar</button>
+            {filtered.length > 0 && <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Limpar</button>}
           </div>
           </div>
         )}

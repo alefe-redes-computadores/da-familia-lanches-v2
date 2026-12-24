@@ -11,7 +11,7 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 | OI30, 59–60 | Taxa: original, nova taxa, total se aceitar/atualizado | implementado; aguarda certificação |
 | OI30, 61 | Estado "taxa paga" | ausente: o Entregas não devolve a quitação da taxa |
 | 52–53 (retorno) | Voltando para a rua: taxa a pagar na entrega ou sem cobrança adicional | implementado; aguarda certificação |
-| 33, notificações ao cliente | Aviso no aparelho quando a loja decide a nova tentativa | ausente: o aviso do Site cobre só saída e retirada; a mensagem ao cliente é enviada pela loja. O texto do Site não promete aviso |
+| 33, notificações ao cliente | Aviso no aparelho quando a loja decide a nova tentativa | implementado (pedido do próprio cliente, por pedido; mesma chave de ativação do aviso de entrega, hoje desligada; só funciona no domínio oficial, sem validação em aparelho) |
 | OI25/26, 55–56 | Mesmo endereço com escrita diferente não duplica | já existia no fechamento do pedido |
 | OI27, 57 | Unificar endereços repetidos já salvos | implementado (só com o toque do cliente) |
 | OI29, 58 | Escolher endereço salvo | já existia; "localização já confirmada" ausente (não vem do Entregas) |

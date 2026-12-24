@@ -21,7 +21,7 @@ import {
   saveUserProfile,
   type SavedAddress,
 } from "@/lib/userProfile";
-import { ClipboardList, Gift, LogOut, Briefcase, Home, MapPin, PlusCircle } from "lucide-react";
+import { ClipboardList, Gift, LogOut, Briefcase, Home, MapPin, PlusCircle, ShieldCheck, ChevronRight } from "lucide-react";
 import styles from "./AccountModal.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { BrandMark } from "@/components/ui/BrandMark";
@@ -218,6 +218,7 @@ export function AccountModal() {
             <span>Conta da família</span>
             <strong>{displayName}</strong>
             <small>{currentUser.email}</small>
+            <em className={styles.connected}><ShieldCheck size={13} aria-hidden="true"/>Conta conectada</em>
           </div>
         </section>
 
@@ -273,6 +274,7 @@ export function AccountModal() {
         </section>
 
         <CustomerEmailPreference user={currentUser}/>
+        <a className={styles.privacyLink} href="/privacidade"><ShieldCheck size={18} aria-hidden="true"/><span>Privacidade e segurança</span><ChevronRight size={18} aria-hidden="true"/></a>
         <button className={styles.logout} type="button" onClick={() => void logout()} disabled={saving}><LogOut size={18} aria-hidden="true"/>Sair da conta</button>
         <p className={styles.privacy}>Seus dados salvos agilizam seus próximos pedidos.</p>
       </div>

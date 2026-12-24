@@ -3,18 +3,19 @@ import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Home,
-  ClipboardList,
-  Star,
   ShoppingCart,
   UserRound,
   Share2,
   MessageCircle,
   Sparkles,
-  Heart, Smartphone,
+  Heart,
+  Smartphone,
   ChevronRight,
   Clock,
   X,
+  UtensilsCrossed,
+  ReceiptText,
+  Gift,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth.store";
@@ -31,9 +32,9 @@ type IconName = "home" | "orders" | "star" | "cart" | "user" | "share" | "chat" 
 
 function Icon({ name }: { name: IconName }) {
   const props = { size: 20, strokeWidth: 1.9, "aria-hidden": true as const };
-  if (name === "home") return <Home {...props} />;
-  if (name === "orders") return <ClipboardList {...props} />;
-  if (name === "star") return <Star {...props} />;
+  if (name === "home") return <UtensilsCrossed {...props} />;
+  if (name === "orders") return <ReceiptText {...props} />;
+  if (name === "star") return <Gift {...props} />;
   if (name === "cart") return <ShoppingCart {...props} />;
   if (name === "user") return <UserRound {...props} />;
   if (name === "share") return <Share2 {...props} />;

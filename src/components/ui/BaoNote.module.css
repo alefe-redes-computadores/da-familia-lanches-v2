@@ -1,7 +1,9 @@
-.note{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:10px;min-width:0;text-align:left;--bao-bg:linear-gradient(135deg,rgba(255,204,36,.13),rgba(255,204,36,.04));--bao-name:#ffcc24;--bao-ink:#e8ecef}
-.note[data-tone="light"]{--bao-bg:linear-gradient(135deg,#fff3cd,#fffaf0);--bao-name:#7a5800;--bao-ink:#2b2722}
-.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#ffd766,#f0a91f);color:#2a1d00}
-.bubble{display:grid;gap:2px;min-width:0;padding:10px 14px;border-radius:4px 16px 16px 16px;background:var(--bao-bg)}
+.note{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:start;gap:10px;min-width:0;text-align:left;--bao-name:#ffcc24;--bao-ink:#e8ecef}
+.note[data-tone="light"]{--bao-name:#7a5800;--bao-ink:#2b2722}
+/* CX33/CX36/CX39: o Bão fala direto na superfície, com selo próprio, sem cartão. */
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,204,36,.14);color:#ffcc24}
+.note[data-tone="light"] .mark{background:#f8efd9;color:#947026}
+.bubble{display:grid;gap:2px;min-width:0}
 .name{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:var(--fw-title);color:var(--bao-name)}
 .name em{font-style:normal;font-weight:var(--fw-medium)}
 .headline{font-size:14px;line-height:1.35;color:var(--bao-ink)}
