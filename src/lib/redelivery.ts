@@ -9,7 +9,8 @@ export type Redelivery = {
   note?: string; reference?: string; location?: { lat: number; lng: number };
 };
 export type RedeliveryState = "offer" | "waiting" | "confirmed" | "fee_pending" | "fee_accepted" | "declined" | "refused";
-export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null };
+/** `sent`: o que o cliente já informou e ainda pode ajustar (só enquanto pode completar o recado). */
+export type RedeliveryView = { state: RedeliveryState; version: number; feeCents: number | null; sent?: { note: string; reference: string; located: boolean } };
 
 type Order = Record<string, unknown>;
 const text = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -28,7 +29,8 @@ export function redeliveryView(order: Order): RedeliveryView | null {
   if (!current) return { state: "offer", version: 0, feeCents: null };
   const state: RedeliveryState = current.status === "requested" ? "waiting" : current.status === "declined" ? "declined" : current.status === "refused" ? "refused"
     : current.feeState === "proposed" ? "fee_pending" : current.feeState === "accepted" ? "fee_accepted" : "confirmed";
-  return { state, version: current.version, feeCents: current.feeCents };
+  const editable = (state === "waiting" || state === "declined") && (current.note || current.reference || current.location);
+  return { state, version: current.version, feeCents: current.feeCents, ...(editable ? { sent: { note: current.note ?? "", reference: current.reference ?? "", located: Boolean(current.location) } } : {}) };
 }
 
 export type RedeliveryInput = { note?: unknown; reference?: unknown; location?: unknown };
@@ -43,13 +45,18 @@ export function requestRedelivery(order: Order, input: RedeliveryInput, now: str
   const reference = input.reference === undefined ? previous?.reference ?? "" : text(input.reference, 160);
   const place = (input.location === undefined ? previous?.location : input.location) as { lat?: unknown; lng?: unknown } | null | undefined;
   const located = typeof place?.lat === "number" && typeof place?.lng === "number" && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
-  if (view.state === "waiting" && previous && note === (previous.note ?? "") && reference === (previous.reference ?? "")
+  if ((view.state === "waiting" || view.state === "declined") && previous && note === (previous.note ?? "") && reference === (previous.reference ?? "")
     && (located ? previous.location?.lat === place!.lat && previous.location?.lng === place!.lng : !previous.location)) return null;
   return {
     attemptId: attempt(order), version: (previous?.version ?? 0) + 1, status: "requested", feeCents: null, feeState: "none", requestedAt: now,
     ...(note ? { note } : {}), ...(reference ? { reference } : {}), ...(located ? { location: { lat: place!.lat as number, lng: place!.lng as number } } : {}),
   };
 }
+
+/** Contrato com o Entregas: campo ausente lá significa "mantenha"; por isso o Site sempre manda o estado completo,
+ * com texto vazio e localização nula para o que o cliente removeu. */
+export const redeliveryRequestPayload = (next: Redelivery) =>
+  ({ attemptId: next.attemptId, version: next.version, note: next.note ?? "", reference: next.reference ?? "", location: next.location ?? null });
 
 /** Aceite do valor exato que o cliente viu; qualquer divergência recusa. */
 export function acceptRedeliveryFee(order: Order, input: { version?: unknown; feeCents?: unknown }, now: string): Redelivery | null {

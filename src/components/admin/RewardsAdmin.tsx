@@ -19,6 +19,7 @@ import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import { AdminSection, AdminSummary } from "@/components/admin/ui/AdminSection";
 import styles from "./RewardsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
+import { loyaltyNumbers } from "@/lib/adminInsights";
 import { LoyaltySimulationPanel } from "./LoyaltySimulationPanel";
 import { ChangeHistory } from "./ChangeHistory";
 import { recordChange } from "@/lib/changeHistoryClient";
@@ -128,6 +129,13 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
       <div className={styles.statusCard} data-active={active}>
         <AdminSwitch label={active ? "Fidelidade ativa" : "Fidelidade pausada"} detail="Somente pedidos marcados como Finalizado contam. A mudança vale ao salvar." checked={active} disabled={loading||saving||loadedFingerprint===null} onChange={(on) => { haptic("step"); setActive(on); }} />
       </div>
+
+      {pedidos && (() => { const n = loyaltyNumbers(pedidos); return <dl className={styles.numbers} aria-label="Fidelidade nos pedidos carregados">
+        <div><dt>Participantes</dt><dd>{n.participants}</dd></div>
+        <div><dt>Benefícios usados</dt><dd>{n.redeemed}</dd></div>
+        <div><dt>Concedido</dt><dd>{n.granted.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
+        <p>Nos pedidos carregados neste painel.</p>
+      </dl>; })()}
 
       <section className={styles.card}>
         <AdminSection title="Campanha">

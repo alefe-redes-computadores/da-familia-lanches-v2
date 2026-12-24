@@ -80,6 +80,7 @@ export function resolveDFLAssistHelp(query:string):DFLHelpAnswer|null{
  if(!text)return null;
  // Purchase uncertainty always wins over generic troubleshooting or commercial terms.
  if(/\b(?:ja (?:paguei|confirmei|enviei|pedi)|pix (?:pago|feito|enviado)|pedido (?:nao confirmou|nao apareceu|nao foi confirmado)|confirmei (?:e|mas)|cobrou (?:duas vezes|duplicado))\b/.test(text))return answers.order;
+ if(/\bcomo\b.*\b(?:personaliz\w*|tir(?:o|ar) (?:um )?ingrediente|adicion(?:o|ar) (?:um )?(?:ingrediente|adicional))\b/.test(text))return{topic:"catalog",title:"Para personalizar",action:"none",actionLabel:"",guidance:"Toque no lanche, tire o que não quer, escolha os adicionais e, se precisar, deixe um recado. Depois é só colocar na sacola."};
  if(/\b(?:aceita(?:m)? (?:pix|cartao|dinheiro)|(?:como|posso|pode) pagar|cupom (?:nao funciona|invalido)|como usar (?:o |um )?cupom|formas? de pagamento|preciso de troco)\b/.test(text))return answers.payment;
  if(/\b(?:quanto (?:custa|fica) (?:a |o )?(?:entrega|frete)|entrega (?:no|na|em) bairro|(?:como|posso) retirar|qual (?:o|a) (?:endereco|cep))\b/.test(text))return answers.address;
  if(/(?:\b(?:meus pedidos|meu pedido|pedido (?:sumiu|atrasado|nao chegou|duplicado)|rastrear|acompanhar pedido|status do pedido|ja pedi|ja fiz o pedido|nao recebi|nao consigo|nao consegui|travou|erro ao|como (?:finalizar|pedir|comprar|pagar)|falar com|atendente|suporte|qual (?:o|a) (?:frete|taxa de entrega))\b)/.test(text)){

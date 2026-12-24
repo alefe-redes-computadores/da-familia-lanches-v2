@@ -75,6 +75,23 @@ assert(!/Maria|Flores|1b4e28ba/.test(private1),"dados pessoais fora do aparelho"
   assert.equal(f.parseBaoPick("quero o Uai"),"uai");assert.equal(f.parseBaoPick("quero 2 uai"),null);
   assert.match(f.normalizeBaoSpeech("lanxe de franco"),/^lanche/);
 }
+// CX25/CX29: usos, descontos e participantes saem só dos pedidos informados; cancelado não conta.
+{
+  const insights=loadTs("src/lib/adminInsights.ts"),now=Date.parse("2026-12-24T12:00:00Z");
+  const orders=[{id:"1",status:"Finalizado",cupom:"bemvindo10",desconto:4,userId:"a",createdAt:now},{id:"2",status:"Cancelado",cupom:"BEMVINDO10",desconto:4,userId:"b",createdAt:now},{id:"3",status:"Finalizado",rewardId:"r",cupom:"F5",desconto:10,userId:"a",createdAt:now}];
+  const usage=insights.couponUsageSummary(orders,now);
+  assert.deepEqual(usage.byCode.get("BEMVINDO10"),{uses:1,discount:4});assert.equal(usage.byCode.has("F5"),false);assert.equal(usage.monthUses,1);
+  assert.deepEqual(insights.loyaltyNumbers(orders),{participants:1,redeemed:1,granted:10});
+}
+// Fala curta: desistir de ingrediente, achar caro e perguntar como personalizar.
+{
+  const follow=loadTs("src/lib/baoFollowUp.ts");
+  assert.equal(follow.normalizeBaoSpeech("quero tirar o tomate"),"sem tomate");
+  assert.equal(follow.normalizeBaoSpeech("muito caro"),"mais barato");
+  assert.equal(follow.normalizeBaoSpeech("tira o limite"),"tira o limite");
+  assert.equal(follow.normalizeBaoSpeech("Dá pra tirar a cebola do Lanche Bacon?"),"Dá pra tirar a cebola do Lanche Bacon?");
+  assert.equal(loadTs("src/lib/dflAssistGuidance.ts").resolveDFLAssistHelp("como faço pra personalizar").title,"Para personalizar");
+}
 // Continuidade: rascunho e posição de leitura voltam; rascunho com dado pessoal não é gravado.
 const kept=m.restoreBaoSession(m.serializeBaoSession({turns:[],draft:"quero sem cebola",scroll:{top:40,count:0}},"u1",1000),"u1",2000);
 assert.equal(kept.draft,"quero sem cebola","rascunho sem mensagens");

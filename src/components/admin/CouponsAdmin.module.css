@@ -69,3 +69,7 @@
 @media(max-width:340px){.grid{grid-template-columns:minmax(0,1fr)}}
 /* No celular o formulário é a tarefa da vez; a lista volta ao fechar. */
 @media(max-width:959px){.wrap:has(>.editor)>.listCard{display:none}}
+
+/* Ações do cabeçalho ficam lado a lado mesmo com a contagem de usos. */
+.headerActions{flex-wrap:nowrap;flex:0 0 auto}
+.listTitle{min-width:0;flex:1}

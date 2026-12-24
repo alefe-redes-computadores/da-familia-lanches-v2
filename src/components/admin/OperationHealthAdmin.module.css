@@ -101,3 +101,11 @@
 .advancedBody>header{order:0}
 .advancedBody>.fold{border-radius:16px;background:#0b1117;padding:0 14px}
 .advancedBody>.fold>summary{min-height:52px}
+
+/* CX30: Site e Entregas ligados por uma linha que só fica verde com dado real. */
+.map{display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);align-items:center;gap:4px 8px}
+.map span{display:grid;gap:2px;padding:12px;border-radius:14px;border:1px solid rgba(148,163,184,.25)}
+.map strong{font-size:14px;font-weight:600}.map small{font-size:12px;opacity:.75}
+.map span[data-level="ok"]{border-color:rgba(52,211,153,.6)}.map span[data-level="warn"]{border-color:rgba(251,191,36,.6)}.map span[data-level="bad"]{border-color:rgba(248,113,113,.6)}
+.map i{height:2px;background:rgba(148,163,184,.35)}.map i[data-level="ok"]{background:#34d399}.map i[data-level="warn"]{background:#fbbf24}.map i[data-level="bad"]{background:#f87171}
+.map p{grid-column:1/-1;margin:2px 0 0;font-size:12px;opacity:.65}

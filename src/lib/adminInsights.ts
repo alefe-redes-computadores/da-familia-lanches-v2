@@ -1,3 +1,4 @@
+import { orderCreatedTimestamp } from "@/lib/adminOrders";
 /** Leituras sobre os pedidos já carregados no painel. Não grava, não consulta e não cria regra nova. */
 import { normalizarStatus } from "@/lib/orderUtils";
 import type { AdminOrder } from "@/lib/adminOrders";
@@ -78,4 +79,30 @@ export function customerRecord(current: AdminOrder, orders: AdminOrder[]): Custo
     favorites: [...items].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([name, quantity]) => ({ name, quantity })),
     whatsappConsent: latest.whatsappNotificationsConsent === true,
   };
+}
+
+/** CX25: usos e desconto concedido por cupom, só com o que está nos pedidos informados. */
+export function couponUsageSummary(orders: AdminOrder[], now = Date.now()) {
+  const month = (stamp: number) => { const d = new Date(stamp - 3 * 3_600_000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  const byCode = new Map<string, { uses: number; discount: number }>(); let monthUses = 0;
+  for (const order of orders) {
+    const code = typeof order.cupom === "string" ? order.cupom.trim().toUpperCase() : "";
+    if (!code || order.rewardId || /cancel/i.test(String(order.status))) continue;
+    const entry = byCode.get(code) ?? { uses: 0, discount: 0 };
+    byCode.set(code, { uses: entry.uses + 1, discount: entry.discount + Math.max(0, Number(order.desconto) || 0) });
+    const stamp = orderCreatedTimestamp(order);
+    if (stamp > 0 && month(stamp) === month(now)) monthUses++;
+  }
+  return { byCode, monthUses };
+}
+
+/** CX29: participantes (contas com pedido finalizado), benefícios usados e valor concedido, nos pedidos informados. */
+export function loyaltyNumbers(orders: AdminOrder[]) {
+  const customers = new Set<string>(); let redeemed = 0, granted = 0;
+  for (const order of orders) {
+    const status = String(order.status);
+    if (/finaliz/i.test(status) && typeof order.userId === "string" && order.userId && order.customerMode !== "guest") customers.add(order.userId);
+    if (order.rewardId && !/cancel/i.test(status)) { redeemed++; granted += Math.max(0, Number(order.desconto) || 0); }
+  }
+  return { participants: customers.size, redeemed, granted };
 }

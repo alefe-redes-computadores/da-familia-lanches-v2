@@ -131,6 +131,12 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   const troubled=services.filter(service=>service.level==="bad");
 
   return <section className={styles.root} data-attention={attention.length>0}>
+    <div className={styles.map} role="group" aria-label="Ligação entre os sistemas">
+      <span data-level={services[0].level}><strong>Site</strong><small>{services[0].level === "ok" ? "Conferido" : "Não verificado"}</small></span>
+      <i data-level={services[3].level} aria-hidden="true" />
+      <span data-level={services[3].level}><strong>Entregas</strong><small>{services[3].label}</small></span>
+      <p>O financeiro é um sistema à parte, sem ligação com o Site.</p>
+    </div>
     <section className={styles.servicesBlock} aria-label="Verificação operacional">
       <div className={styles.servicesHead}>
         <Activity size={22} aria-hidden="true"/>

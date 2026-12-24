@@ -56,6 +56,24 @@ Vale para todos os projetos ONE, executores, auditores, sucessores e fases futur
 4. Só se adia diante de bloqueio técnico comprovado, dependência externa incontornável, decisão exclusiva do dono ou risco concreto a dados ou produção; mesmo assim, concluir todo o resto. Conveniência, complexidade, estimativa de esforço ou vontade de encerrar não justificam.
 5. Nenhum executor reduz o escopo por conta própria; redução só com autorização expressa do dono. A autonomia existe para concluir mais, não para redefinir a conclusão.
 
+## Execução cumulativa e fiscalização preventiva (determinação permanente do dono, 24/12/2026)
+- Toda determinação complementar é cumulativa, salvo indicação expressa do dono: não muda a rota, não substitui o mandato principal, não autoriza abandonar nem reduzir o que já estava autorizado.
+- A fiscalização independente acontece durante a engenharia; achados são incorporados à trajetória vigente, sem reiniciar.
+- Consultar desenhos, imagens, pareceres e documentos GOLD só vale se a implementação ficar conforme; conferência documental não basta.
+
+## Rastreabilidade das decisões do dono (determinação permanente, 24/12/2026)
+- Nenhuma aprovação, recusa ou restrição é atribuída ao dono sem evidência da manifestação expressa dele.
+- Registros distinguem: decisão expressa do dono · interpretação do executor · recomendação do Guardian · parecer do Muse · decisão técnica autônoma.
+- Ao usar uma aprovação ou recusa para preservar, excluir ou limitar algo, indicar a evidência original e o alcance exato. Recusar uma proposta conceitual não cancela a evolução autorizada. Sem evidência conclusiva, preservar o escopo e seguir com a melhor solução possível.
+
+## Gate de evolução perceptível (determinação permanente do dono — "Absolute Perceptible Evolution Gate", 24/12/2026)
+Antes de qualquer homologação (Muse ou dono):
+1. Identidade inequívoca: comprovar que HEAD certificado, artefato construído, deploy de homologação e versão mostrada ao dono são o mesmo.
+2. Comparar, superfície por superfície, o que foi reprovado com a implementação atual (antes × depois), contra os desenhos aprovados e os pareceres.
+3. Mudança interna, mais código, troca de componente ou CI verde não comprovam evolução; ela precisa ser funcional, visual, contextual e de desempenho conforme o autorizado.
+4. Não reduzir escopo para acelerar; preservar o que já foi reconhecido como bom.
+5. Não apresentar como pronta uma candidata com divergência conhecida e solucionável, nem deixar o homologador redescobrir problema já registrado.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

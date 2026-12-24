@@ -4,7 +4,7 @@ import { adminDb } from "./admin";
 import { buildIntegrationEvent, buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
 import { drainIntegrationOutboxEvent } from "./relay";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
-import { acceptRedeliveryFee, applyRedeliveryDecision, redeliveryView, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
+import { acceptRedeliveryFee, applyRedeliveryDecision, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
@@ -25,7 +25,7 @@ export async function customerRedelivery(orderId: string, request: RedeliveryAct
     const type = request.action === "request" ? "order.redelivery_requested" : "order.redelivery_fee_accepted";
     const id = `${type}__${createHash("sha256").update(`${orderId}:${next.attemptId}:${next.version}`).digest("hex")}`;
     const payload = request.action === "request"
-      ? { attemptId: next.attemptId, version: next.version, ...(next.note ? { note: next.note } : {}), ...(next.reference ? { reference: next.reference } : {}), ...(next.location ? { location: next.location } : {}) }
+      ? redeliveryRequestPayload(next)
       : { attemptId: next.attemptId, version: next.version, feeCents: next.feeCents };
     const event = buildIntegrationEvent({ event_id: id, event_type: type, occurred_at: now, source_system: "dfl_site", entity_type: "order", entity_id: orderId, correlation_id: orderId, payload });
     // Histórico preservado: cada versão fica registrada, sem apagar a anterior.

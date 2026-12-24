@@ -16,6 +16,20 @@ assert.deepEqual([asked.version, asked.status, asked.feeState, asked.note, asked
 let order = { ...failed, redelivery: asked };
 assert.equal(r.redeliveryView(order).state, "waiting");
 assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12:01:00Z").version, 2);
+// Jornada: solicitar com localização → fechar → reabrir → completar a referência: nada anterior se perde.
+{
+  const body = (value) => JSON.parse(JSON.stringify(value)); // como o corpo chega pela rede: omitido não vira vazio
+  const first = r.requestRedelivery(failed, body({ note: "portão azul", location: { lat: -18.5, lng: -46.5 } }), "2026-12-23T13:00:00Z");
+  const reopened = r.redeliveryView({ ...failed, redelivery: first });
+  assert.deepEqual(reopened.sent, { note: "portão azul", reference: "", located: true });
+  const second = r.requestRedelivery({ ...failed, redelivery: first }, body({ reference: "ao lado da padaria" }), "2026-12-23T13:05:00Z");
+  assert.deepEqual([second.note, second.reference, second.location, second.version], ["portão azul", "ao lado da padaria", { lat: -18.5, lng: -46.5 }, 2]);
+  const cleared = r.requestRedelivery({ ...failed, redelivery: second }, body({ note: "", location: null }), "2026-12-23T13:07:00Z");
+  const sent = body(r.redeliveryRequestPayload(cleared));
+  assert.deepEqual([sent.note, sent.reference, sent.location], ["", "ao lado da padaria", null], "remoção chega explícita ao Entregas");
+  assert.equal(r.requestRedelivery({ ...failed, redelivery: { ...second, status: "declined" } }, body({}), "2026-12-23T13:08:00Z"), null, "repetir o que a loja já recusou não reabre");
+  assert.equal("location" in r.requestRedelivery({ ...failed, redelivery: second }, body({ location: null }), "2026-12-23T13:06:00Z"), false, "remoção explícita da localização");
+}
 assert.equal(r.requestRedelivery(order, {}, "2026-12-23T12:01:00Z"), null, "repetição idêntica não cria versão");
 assert.equal(r.requestRedelivery(order, { note: asked.note }, "2026-12-23T12:01:00Z"), null);
 assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12:01:00Z").note, asked.note, "complemento preserva o recado");
@@ -60,3 +74,10 @@ assert.match(read("src/app/api/customer/redelivery/route.ts"), /owns\(request[\s
 assert.match(read("src/app/acompanhar/api/session/route.ts"), /TRACKING_REVOKED/);
 assert.doesNotMatch(read("src/components/tracking/TrackingExperience.tsx"), /O pedido já foi encerrado e o prazo/);
 console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem mudar o pedido.");
+
+// Cancelamento comercial x encerramento operacional: o Admin avisa que cancelar encerra a venda.
+{
+  const { cancellationEffects } = loadTs("src/lib/cancellationEffects.ts");
+  assert.ok(cancellationEffects(failed).some((line) => line.includes("encerra a venda")));
+  assert.equal(cancellationEffects({ status: "Saiu para Entrega" }).some((line) => line.includes("venda")), false);
+}

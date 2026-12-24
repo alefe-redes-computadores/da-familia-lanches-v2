@@ -1,5 +1,7 @@
 "use client";
 
+import { couponUsageSummary } from "@/lib/adminInsights";
+import type { AdminOrder } from "@/lib/adminOrders";
 import { BaoNote } from "@/components/ui/BaoNote";
 import { baoCoupons } from "@/lib/baoDomains";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -82,7 +84,9 @@ function welcomeVisibility(campaign: WelcomeCampaign, today = todayInBrazil()): 
     : `Anunciado na faixa de boas-vindas · ${AUDIENCE_LABEL[campaign.audience].toLowerCase()}.`;
 }
 
-export function CouponsAdmin() {
+export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null }) {
+  // Medido nos pedidos carregados neste painel (cancelado não conta); nunca é apresentado como total histórico.
+  const usage = useMemo(() => couponUsageSummary(pedidos ?? []), [pedidos]);
   const [welcome, setWelcome] = useState<WelcomeCampaign | null>(null);
   useEffect(() => {
     let alive = true;
@@ -559,7 +563,7 @@ export function CouponsAdmin() {
         <div className={styles.listHeader}>
           <div className={styles.listTitle}>
             <strong>Seus cupons</strong>
-            <span>{loading ? "Carregando cupons…" : <>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}</>}</span>
+            <span>{loading ? "Carregando cupons…" : <>{coupons.length} {coupons.length === 1 ? "cadastrado" : "cadastrados"} · {summary.active} {summary.active === 1 ? "ativo" : "ativos"}{pedidos && usage.monthUses > 0 ? ` · ${usage.monthUses} ${usage.monthUses === 1 ? "uso" : "usos"} no mês` : ""}</>}</span>
           </div>
           <div className={styles.headerActions}>
           <button
@@ -624,6 +628,7 @@ export function CouponsAdmin() {
                               <span>{coupon.expiresAt ? `Até ${coupon.expiresAt.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" })}` : "Sem validade"}</span>
                             </p>
                             {coupon.description ? <small className={styles.couponDesc}>{coupon.description}</small> : null}
+                            {pedidos && usage.byCode.get(coupon.code) ? <small className={styles.couponDesc}>{usage.byCode.get(coupon.code)!.uses} {usage.byCode.get(coupon.code)!.uses === 1 ? "uso" : "usos"} · {adminMoneyBRL(usage.byCode.get(coupon.code)!.discount)} de desconto nos pedidos carregados</small> : null}
                             {coupon.code === WELCOME_COUPON_CODE && currentState === "active" && welcome ? <small className={styles.couponDesc} data-testid="coupon-visibility">{welcomeVisibility(welcome)}</small> : null}
                           </div>
                           <b className={styles.couponValue}>

@@ -14,6 +14,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, onChange }: { orderI
   const [note, setNote] = useState("");
   const [reference, setReference] = useState("");
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [dropLocation, setDropLocation] = useState(false);
   const [locating, setLocating] = useState<"" | "asking" | "failed">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,12 +51,17 @@ export function RedeliveryBox({ orderId, trackingKey, view, onChange }: { orderI
     {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {current.state === "fee_pending" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
-      <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => setOpen(true)}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
-    {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que foi preenchido agora: o que ficou em branco não apaga o recado anterior.
-      void send({ action: "request", ...(note.trim() ? { note } : {}), ...(reference.trim() ? { reference } : {}), ...(location ? { location } : {}) }); }}>
+      <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => { setNote(current.sent?.note ?? ""); setReference(current.sent?.reference ?? ""); setLocation(null); setDropLocation(false); setOpen(true); }}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
+    {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.
+      const before = current.sent;
+      void send({ action: "request",
+        ...(note !== (before?.note ?? "") ? { note } : {}), ...(reference !== (before?.reference ?? "") ? { reference } : {}),
+        ...(location ? { location } : dropLocation ? { location: null } : {}) });
+    }}>
       <label>Recado para a entrega (opcional)<textarea value={note} maxLength={240} rows={2} onChange={(event) => setNote(event.target.value)} /></label>
       <label>Ponto de referência (opcional)<input value={reference} maxLength={160} onChange={(event) => setReference(event.target.value)} /></label>
-      <button type="button" className={styles.secondary} disabled={locating === "asking"} onClick={location ? () => setLocation(null) : locate}>{location ? "Localização incluída · tirar" : locating === "asking" ? "Buscando localização…" : "Incluir minha localização"}</button>
+      {current.sent?.located && !location ? <button type="button" className={styles.secondary} aria-pressed={dropLocation} onClick={() => setDropLocation(!dropLocation)}>{dropLocation ? "Localização será removida · manter" : "Localização já enviada · remover"}</button> : null}
+      <button type="button" className={styles.secondary} disabled={locating === "asking"} onClick={location ? () => setLocation(null) : () => { setDropLocation(false); locate(); }}>{location ? "Localização incluída · tirar" : locating === "asking" ? "Buscando localização…" : current.sent?.located ? "Atualizar localização" : "Incluir minha localização"}</button>
       {locating === "failed" && <p>Não consegui pegar a localização. O pedido pode ser enviado sem ela.</p>}
       <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Enviando…" : "Enviar pedido"}</button>
     </form>}

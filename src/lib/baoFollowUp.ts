@@ -7,6 +7,9 @@ const SPEECH: [RegExp, string][] = [
   [/\boq\b/gi, "o que"], [/\b(qto|qnto)\b/gi, "quanto"], [/\bqnt\b/gi, "quantos"], [/\bvc\b/gi, "você"], [/\bpq\b/gi, "porque"],
   [/\b(tb|tbm)\b/gi, "também"], [/\bn sei\b/gi, "não sei"], [/\blan[xs]h?es?\b/gi, "lanche"], [/\bhamburge?r\b/gi, "hambúrguer"],
   [/^\s*pode ser\s+(?=com|sem)/i, ""],
+  // "muito caro" pede algo mais em conta (não o mais caro); "quero tirar o tomate" é o mesmo que "sem tomate".
+  [/^\s*(?:(?:t[aá]|est[aá]|achei)\s+)?(?:muito\s+)?caro(?:\s+demais)?\s*[!.]*$/i, "mais barato"],
+  [/^\s*(?:eu\s+)?(?:(?:quero|queria)\s+)?(?:tirar?|retirar?)\s+(?:o|a|os|as)\s+(?!limite|or[cç]amento)([a-zà-ú]{3,})\s*[!.]*$/i, "sem $1"],
   // "muda pra 2 pessoas", "troca para 4": é correção de quantidade, não um ingrediente.
   [/^\s*(muda|mudar|troca|trocar)\s+(pra|para)\s+/i, "para "],
 ];

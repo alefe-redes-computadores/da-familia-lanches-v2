@@ -15,7 +15,7 @@ const entry=`import React from "react";import {createRoot} from "react-dom/clien
 const js=b.outputFiles.find(f=>f.path.endsWith(".js")).text,css=b.outputFiles.find(f=>f.path.endsWith(".css")).text;fs.mkdirSync("platform-browser-evidence",{recursive:true});const browser=await chromium.launch();
 try{for(const width of [320,390,768]){const page=await browser.newPage({viewport:{width,height:850},reducedMotion:"reduce"});const errors=[];page.on("pageerror",e=>errors.push(String(e)));
 await page.route("**/*",r=>r.request().url()==="https://fixture.invalid/"?r.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+fs.readFileSync("src/app/globals.css","utf8")+css+'</style><div class="panelHost" style="max-width:520px;margin:auto;height:850px;display:flex;flex-direction:column;--bao-bg:#141210;--bao-surface:#1e1b17;--bao-surface-2:#27231d;--bao-line:#3b3327;--bao-text:#f6efe2;--bao-muted:#c2b49b;--bao-gold:#f9be43;--bao-gold-ink:#241b0b;background:#141210;color:#f6efe2"><div id="root" style="display:flex;flex-direction:column;flex:1;min-height:0"></div></div>'}):r.abort());
-await page.goto("https://fixture.invalid/");await page.addScriptTag({content:js});const input=page.getByRole("searchbox");
+await page.goto("https://fixture.invalid/");await page.addScriptTag({content:js});const input=page.getByRole("textbox"); // composição multilinha (Enter envia)
 const say=async text=>{await input.fill(text);await page.keyboard.press("Enter")};
 const help=()=>page.getByRole("status",{name:"Orientação do Bão"}).last();
 // início: poucos atalhos, todos tocáveis e sem estouro
