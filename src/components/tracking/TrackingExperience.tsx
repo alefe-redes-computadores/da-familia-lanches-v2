@@ -1,4 +1,5 @@
 'use client';
+import { scheduleHumanLabel } from '@/lib/orderScheduling';
 import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, Clock3, LockKeyhole, PackageCheck, RefreshCw, ShieldAlert, Truck, WifiOff, ChefHat, Bike, House, CalendarClock, ClipboardCheck, CircleAlert, XCircle, Route, ShoppingBag, Store, Navigation } from 'lucide-react';
@@ -8,7 +9,7 @@ import { BrandMark } from '@/components/ui/BrandMark';
 import styles from './TrackingExperience.module.css';
 import {publicOrderPresentation} from '@/lib/publicOrderProjection';
 
-type State = {contract:'dfl.tracking.public';version:1;order:{label:string;origin_label:string;fulfillment:'delivery'|'pickup'};status:string;as_of:string;freshness:string;timeline:{id:string;kind:string;title:string;at:string}[];progress:null|{status:'verified';current_stop_number:number|null;planned_customer_stop_number:number|null;total_physical_stops:number;stops_ahead:number|null;is_next_stop:boolean};courier:{first_name:string}|null;terminal:boolean};
+type State = {contract:'dfl.tracking.public';version:1;order:{label:string;origin_label:string;fulfillment:'delivery'|'pickup';scheduled_for?:string};status:string;as_of:string;freshness:string;timeline:{id:string;kind:string;title:string;at:string}[];progress:null|{status:'verified';current_stop_number:number|null;planned_customer_stop_number:number|null;total_physical_stops:number;stops_ahead:number|null;is_next_stop:boolean};courier:{first_name:string}|null;terminal:boolean};
 const humanTime=(v:string)=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
 // Never invent a commercial order number, leak a long technical ID, or truncate one.
 // Short verified labels pass through unchanged; otherwise show a neutral label.
@@ -186,6 +187,7 @@ export function TrackingExperience(){
         <div className={styles.orderIdentity}><span className={styles.label}>{friendlyOrderLabel(state.order.label)}</span><span className={styles.originBadge}>{OriginIcon&&<OriginIcon size={15} aria-hidden="true"/>}{origin?.label}</span></div>
         <div className={styles.heroTitle}><span className={styles.circle}>{(()=>{const Icon=outdated?WifiOff:eventIcons[state.status]||PackageCheck;return <Icon size={28}/>})()}</span><h2>{heroTitle}</h2></div>
         <p>{stale&&!r48RouteStatus(state.status)?'Aguardando uma nova atualização da loja. Confira as etapas confirmadas.':publicState.description}</p>
+        {state.order.scheduled_for&&!state.terminal&&<p>Agendado para <strong>{scheduleHumanLabel(state.order.scheduled_for)}</strong></p>}
         {outdated&&<div className={styles.lastKnown}><span>Último estado confirmado</span><strong>{(()=>{const Icon=eventIcons[state.status]||PackageCheck;return <Icon size={20} aria-hidden="true"/>})()}{confirmedTitle}</strong><small>Última atualização: {humanTime(state.as_of)}</small></div>}
         {state.courier&&!state.terminal&&!pickup&&!stale&&<p className={styles.courier}>Entregador: {state.courier.first_name}</p>}
         {!outdated&&!state.terminal&&r48Active>=0&&<span className={styles.bar} aria-hidden="true">{barSteps.map(i=><i key={i} data-on={i<=r48Active}/>)}</span>}

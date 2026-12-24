@@ -149,7 +149,10 @@ export function validPublicProjection(value: unknown): value is PublicTracking {
       !['fresh','stale','reconciling','unknown'].includes(String(v.freshness)) ||
       !validDate(v.as_of) || typeof v.terminal !== 'boolean' ||
       v.terminal !== (v.status === 'delivered' || v.status === 'cancelled')) return false;
-  if (!shape(v.order, ['label','origin_label','fulfillment'])) return false;
+  // `scheduled_for` é opcional: o horário agendado só aparece quando o Entregas o informa.
+  const withSchedule = Boolean(v.order && typeof v.order === 'object' && 'scheduled_for' in v.order);
+  if (!shape(v.order, withSchedule ? ['label','origin_label','fulfillment','scheduled_for'] : ['label','origin_label','fulfillment'])) return false;
+  if (withSchedule && !validDate((v.order as Record<string, unknown>).scheduled_for)) return false;
   const order = v.order as Record<string, unknown>;
   if (typeof order.label !== 'string' || !order.label || order.label.length > 32 ||
       typeof order.origin_label !== 'string' || !order.origin_label || order.origin_label.length > 40 ||
@@ -186,7 +189,7 @@ function validDate(v: unknown) {
 }
 export type PublicTracking = {
   contract: 'dfl.tracking.public'; version: 1;
-  order: { label: string; origin_label: string; fulfillment: 'delivery' | 'pickup' };
+  order: { label: string; origin_label: string; fulfillment: 'delivery' | 'pickup'; scheduled_for?: string };
   status: 'received'|'scheduled'|'confirmed'|'preparing'|'ready'|'assigned'|'out_for_delivery'|'next_stop'|'delivered'|'delivery_issue'|'cancelled';
   as_of: string; freshness: 'fresh'|'stale'|'reconciling'|'unknown';
   timeline: {id:string;kind:string;title:string;at:string}[];
