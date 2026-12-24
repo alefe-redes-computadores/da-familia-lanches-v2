@@ -51,7 +51,8 @@ export function RedeliveryBox({ orderId, trackingKey, view, onChange }: { orderI
     {current.state === "fee_pending" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => setOpen(true)}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
-    {open && <form onSubmit={(event) => { event.preventDefault(); void send({ action: "request", note, reference, location }); }}>
+    {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que foi preenchido agora: o que ficou em branco não apaga o recado anterior.
+      void send({ action: "request", ...(note.trim() ? { note } : {}), ...(reference.trim() ? { reference } : {}), ...(location ? { location } : {}) }); }}>
       <label>Recado para a entrega (opcional)<textarea value={note} maxLength={240} rows={2} onChange={(event) => setNote(event.target.value)} /></label>
       <label>Ponto de referência (opcional)<input value={reference} maxLength={160} onChange={(event) => setReference(event.target.value)} /></label>
       <button type="button" className={styles.secondary} disabled={locating === "asking"} onClick={location ? () => setLocation(null) : locate}>{location ? "Localização incluída · tirar" : locating === "asking" ? "Buscando localização…" : "Incluir minha localização"}</button>

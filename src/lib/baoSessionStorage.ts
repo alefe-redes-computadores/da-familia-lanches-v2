@@ -3,19 +3,27 @@ export const BAO_GUEST_MINUTES = 120;
 export const BAO_ACCOUNT_MINUTES = 24 * 60;
 const MAX_TURNS = 20;
 const MAX_CHARS = 60_000;
-const KEPT = ["turns", "ordersAsked"] as const;
+const KEPT = ["turns", "ordersAsked", "draft", "showAll", "scroll"] as const;
 
 export const baoTtlMinutes = (owner: string) => owner === "guest" ? BAO_GUEST_MINUTES : BAO_ACCOUNT_MINUTES;
-/** Telefone, CPF, cartão, CEP e e-mail digitados na conversa não precisam ficar no aparelho. */
+/** Telefone, CPF, cartão, CEP, e-mail, chave Pix aleatória, endereço e nome digitados na conversa não precisam ficar no aparelho. */
 export const redactPersonal = (text: string) => text
+  .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "[chave]")
   .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[e-mail]")
   .replace(/\d(?:[\s().-]?\d){7,}/g, "[número]");
 
+export const redactCustomerText = (text: string) => redactPersonal(text)
+  .replace(/\b(rua|r\.|avenida|av\.|travessa|alameda|pra[çc]a)\s+[^,.;!?\n]{2,60}(,?\s*(n[ºo°.]?\s*)?\d{1,5})/gi, "[endereço]")
+  .replace(/\b(meu nome [ée]|me chamo)\s+[\p{L}' ]{2,60}/giu, "$1 [nome]");
+
 export function serializeBaoSession(values: Record<string, unknown>, owner: string, now: number): string | null {
-  const turns = values.turns;
-  if (!Array.isArray(turns) || !turns.length) return null;
-  const clean = turns.slice(-MAX_TURNS).map((turn) => turn && typeof turn.text === "string" ? { ...turn, text: redactPersonal(turn.text) } : turn);
-  const kept = Object.fromEntries(KEPT.flatMap((key) => values[key] === undefined ? [] : [[key, key === "turns" ? clean : values[key]]]));
+  const turns = Array.isArray(values.turns) ? values.turns : [];
+  // Texto ainda não enviado volta como estava; se tiver dado pessoal, fica só na página (nunca é gravado nem truncado).
+  const typed = typeof values.draft === "string" ? values.draft : "";
+  const draft = typed && redactCustomerText(typed) === typed ? typed : undefined;
+  if (!turns.length && !draft) return null;
+  const clean = turns.slice(-MAX_TURNS).map((turn) => turn && typeof turn.text === "string" ? { ...turn, text: redactCustomerText(turn.text) } : turn);
+  const kept = Object.fromEntries(KEPT.flatMap((key) => (key === "turns" ? false : key === "draft" ? draft === undefined : values[key] === undefined) ? [] : [[key, key === "turns" ? clean : key === "draft" ? draft : values[key]]]));
   const raw = JSON.stringify({ v: 1, owner, savedAt: now, values: kept }, (_key, value) => typeof value === "string" ? redactPersonal(value) : value);
   return raw.length > MAX_CHARS ? null : raw;
 }

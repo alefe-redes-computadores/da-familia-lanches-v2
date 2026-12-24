@@ -32,14 +32,19 @@ export function redeliveryView(order: Order): RedeliveryView | null {
 }
 
 export type RedeliveryInput = { note?: unknown; reference?: unknown; location?: unknown };
-export function requestRedelivery(order: Order, input: RedeliveryInput, now: string): Redelivery {
+/** Campo omitido mantém o que já foi informado nesta tentativa; texto vazio (ou localização nula) remove.
+ * Repetir o mesmo conteúdo enquanto a loja não responde não cria versão nem novo envio (devolve null). */
+export function requestRedelivery(order: Order, input: RedeliveryInput, now: string): Redelivery | null {
   const view = redeliveryView(order);
   // Enquanto a loja não responde, o cliente pode completar o recado; cobrança proposta ou confirmação não são reabertas.
   if (!view || !["offer", "waiting", "declined"].includes(view.state)) throw Error("REDELIVERY_UNAVAILABLE");
   const previous = currentRedelivery(order);
-  const note = text(input.note, 240), reference = text(input.reference, 160);
-  const place = input.location as { lat?: unknown; lng?: unknown } | null | undefined;
+  const note = input.note === undefined ? previous?.note ?? "" : text(input.note, 240);
+  const reference = input.reference === undefined ? previous?.reference ?? "" : text(input.reference, 160);
+  const place = (input.location === undefined ? previous?.location : input.location) as { lat?: unknown; lng?: unknown } | null | undefined;
   const located = typeof place?.lat === "number" && typeof place?.lng === "number" && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
+  if (view.state === "waiting" && previous && note === (previous.note ?? "") && reference === (previous.reference ?? "")
+    && (located ? previous.location?.lat === place!.lat && previous.location?.lng === place!.lng : !previous.location)) return null;
   return {
     attemptId: attempt(order), version: (previous?.version ?? 0) + 1, status: "requested", feeCents: null, feeState: "none", requestedAt: now,
     ...(note ? { note } : {}), ...(reference ? { reference } : {}), ...(located ? { location: { lat: place!.lat as number, lng: place!.lng as number } } : {}),

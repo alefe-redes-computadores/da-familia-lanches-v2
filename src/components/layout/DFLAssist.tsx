@@ -44,7 +44,7 @@ export function DFLAssist() {
       if(!lock.isTop())return;
       if (event.key === "Escape") { event.preventDefault(); closeAssist(); return; }
       if (event.key !== "Tab") return;
-      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex]:not([tabindex="-1"])')??[]).filter(node=>node.getClientRects().length>0);
+      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])')??[]).filter(node=>node.getClientRects().length>0);
       if (!nodes?.length) return;
       const first = nodes[0], last = nodes[nodes.length - 1];
       if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
@@ -60,6 +60,24 @@ export function DFLAssist() {
       const released=lock.release();
       if (released&&prior?.isConnected && (document.activeElement === document.body || panelRef.current?.contains(document.activeElement))) prior.focus({ preventScroll: true });
     };
+  }, [visible]);
+  // Teclado do Android: a janela do Bão acompanha a área que sobrou, sem esconder o campo.
+  const backdropRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!visible || !view) return;
+    const fit = () => {
+      const node = backdropRef.current;
+      if (!node) return;
+      const keyboard = window.innerHeight - view.height > 120;
+      node.style.top = keyboard ? `${view.offsetTop}px` : "";
+      node.style.height = keyboard ? `${view.height}px` : "";
+      node.style.bottom = keyboard ? "auto" : "";
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => { view.removeEventListener("resize", fit); view.removeEventListener("scroll", fit); };
   }, [visible]);
   const finishTour = () => {
     try { window.localStorage.setItem(tourKey, "1"); } catch { /* storage opcional */ }
@@ -90,7 +108,7 @@ export function DFLAssist() {
   if (!visible) return null;
   const goCart = () => { hideAssist(); openModal("cart"); };
   const goOrders = () => { hideAssist(); openModal("orders"); };
-  return <div className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
+  return <div ref={backdropRef} className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
     <section ref={panelRef} tabIndex={-1} className={styles.panel} data-bao="true" data-tour={tour} role="dialog" aria-modal="true" aria-label="Bão, assistente da Da Família Lanches">
       <header className={styles.header}><span className={styles.avatar}><Sparkles size={22} aria-hidden="true"/></span><div className={styles.titleBlock}><strong>Bão</strong><small>{tour ? "Guia rápido de compra" : "Seu assistente de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar o Bão"><X size={22} aria-hidden="true"/></button></header>
       {tour ? <div className={styles.body}><DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /></div>

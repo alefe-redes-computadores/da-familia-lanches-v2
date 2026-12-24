@@ -146,6 +146,8 @@ export function Header() {
     <>
     <header className={styles.header} data-compact={compact} data-assist-floating={floatingAssist} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
+      {/* CX: no celular, menu à esquerda e marca no centro (desenho aprovado). */}
+      <button className={`${styles.iconButton} ${styles.menuLead}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu"><Menu size={22} aria-hidden="true" /></button>
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
         <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong><strong className={styles.monogram} data-dfl-theme-text="true" aria-hidden="true"><BrandMark /></strong>
         <span className={styles.status} aria-label={operationAccessible}>
@@ -200,12 +202,12 @@ export function Header() {
           <ShoppingCart size={19} aria-hidden="true" />
           {totalItems > 0 && <b key={totalItems} className={styles.badge} data-added={toast?.kind==="add"} aria-hidden="true">{totalItems > 99 ? "99+" : totalItems}</b>}
         </button>
-        <button className={styles.iconButton} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu">
+        <button className={`${styles.iconButton} ${styles.menuTrail}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu">
           <Menu size={20} aria-hidden="true" />
         </button>
       </div>
     </header>
-    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir o Bão para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Sparkles size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Ajuda</span></button></aside>,document.body)}
+    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir o Bão para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Sparkles size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Bão</span></button></aside>,document.body)}
     </>
   );
 }

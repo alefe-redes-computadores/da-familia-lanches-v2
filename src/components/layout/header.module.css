@@ -116,3 +116,16 @@
 /* Selo do topo compacto ("RETIRADA", "FECHADO"...) cabe inteiro, centralizado sob o DFL, sem encostar na borda nem na busca. Texto segue em 12px. */
 @media(max-width:760px){.header[data-compact=true] .brandBlock{flex:0 0 auto;max-width:none;min-width:42px}.header[data-compact=true] .status{max-width:none}}
 .monogram svg{display:block;width:28px;height:auto}
+
+/* CX (desenho aprovado): no topo da vitrine, menu | marca e situação no centro | Bão. Ao rolar, vale o compacto com busca. */
+.header .menuLead{display:none}
+@media (max-width:760px){
+  .header[data-compact="false"]{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr);align-items:center;column-gap:8px}
+  .header[data-compact="false"]>*{grid-row:1}
+  .header[data-compact="false"]>:not(.menuLead):not(.brandBlock):not(.actions){grid-column:1/-1;grid-row:auto}
+  .header[data-compact="false"] .menuLead{display:inline-flex;grid-column:1;justify-self:start}
+  .header[data-compact="false"] .menuTrail{display:none}
+  .header[data-compact="false"] .brandBlock{grid-column:2;align-items:center;text-align:center}
+  .header[data-compact="false"] .actions{grid-column:3;justify-self:end}
+  .header[data-compact="false"] .login,.header[data-compact="false"] .accountText{display:none}
+}

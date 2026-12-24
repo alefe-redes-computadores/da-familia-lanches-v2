@@ -16,6 +16,10 @@ assert.deepEqual([asked.version, asked.status, asked.feeState, asked.note, asked
 let order = { ...failed, redelivery: asked };
 assert.equal(r.redeliveryView(order).state, "waiting");
 assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12:01:00Z").version, 2);
+assert.equal(r.requestRedelivery(order, {}, "2026-12-23T12:01:00Z"), null, "repetição idêntica não cria versão");
+assert.equal(r.requestRedelivery(order, { note: asked.note }, "2026-12-23T12:01:00Z"), null);
+assert.equal(r.requestRedelivery(order, { reference: "padaria" }, "2026-12-23T12:01:00Z").note, asked.note, "complemento preserva o recado");
+assert.equal("note" in r.requestRedelivery(order, { note: "" }, "2026-12-23T12:01:00Z"), false, "remoção explícita");
 
 const decide = (o, payload, at = "2026-12-23T12:05:00Z") => r.applyRedeliveryDecision(o, { attemptId: "att-1", version: 1, ...payload }, at);
 assert.equal(decide(order, { attemptId: "outra", decision: "confirmed" }), null, "outra tentativa não altera");

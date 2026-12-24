@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, ChevronRight, CircleHelp, History, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useShopStatus } from "@/hooks/useShopStatus";
@@ -26,6 +26,7 @@ import { sendBaoOutcome, sendBaoSignal } from "@/lib/baoSignalClient";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
+import { normalizeBaoSpeech, parseBaoFollowUp, parseBaoPick } from "@/lib/baoFollowUp";
 import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
 import { rankCatalogProducts, conceptSearch } from "@/lib/catalogSearch";
 import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay, isBaoPrepay, resolveBaoPaused } from "@/lib/baoExperience";
@@ -57,6 +58,10 @@ type Props = {
 };
 type Turn = {
   id: number; text: string; ctx: BaoContext;
+  /** O que o Bão entendeu, quando difere do que foi digitado (abreviação ou "esse/ele"). */
+  query?: string;
+  /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
+  next?: string[];
   kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string];
 };
@@ -103,8 +108,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const [ordersAsked, setOrdersAsked] = useBaoMemory<boolean>("ordersAsked", false);
   const customerOrders = useCustomerOrders(ordersAsked ? user : null);
   const [turns, setTurns] = useBaoMemory<Turn[]>("turns", NO_TURNS);
-  const [draft, setDraft] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  // Texto digitado e posição de leitura fazem parte da conversa: voltam ao reabrir.
+  const [draft, setDraft] = useBaoMemory<string>("draft", "");
+  const [showAll, setShowAll] = useBaoMemory<boolean>("showAll", false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [expandedAnswers, setExpandedAnswers] = useBaoMemory<Set<number>>("expanded", NO_EXPANDED);
   useEffect(() => {
@@ -132,12 +138,31 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     }).catch(() => { if (alive) setWelcome(null); });
     return () => { alive = false; };
   }, [askedCoupon]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   useEffect(() => { let alive = true; void getCommercialSettings().then((value) => { if (alive) setCommercial(value); }).catch(() => {}); return () => { alive = false; }; }, []);
-  useEffect(() => { lastRef.current?.scrollIntoView({ block: "start" }); }, [turns.length]);
 
   const catalogReady = !loading && !error && source === "hybrid" && products.length > 0;
+  // Ao voltar, a leitura continua onde estava; só mensagem nova leva ao fim.
+  const [savedScroll] = useState(() => useBaoMemoryStore.getState().values.scroll as { top: number; count: number } | undefined);
+  const restoreTop = useRef(savedScroll && savedScroll.count === turns.length ? savedScroll.top : null);
+  const seenTurns = useRef(restoreTop.current === null ? -1 : turns.length);
+  useLayoutEffect(() => {
+    if (turns.length !== seenTurns.current) { seenTurns.current = turns.length; restoreTop.current = null; lastRef.current?.scrollIntoView({ block: "start" }); return; }
+    if (restoreTop.current !== null && bodyRef.current) bodyRef.current.scrollTop = restoreTop.current;
+  }, [turns.length, catalogReady]);
+  const scrollTimer = useRef(0);
+  const rememberScroll = () => {
+    window.clearTimeout(scrollTimer.current);
+    scrollTimer.current = window.setTimeout(() => { if (bodyRef.current) useBaoMemoryStore.getState().set("scroll", { top: bodyRef.current.scrollTop, count: seenTurns.current }); }, 150);
+  };
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    return () => { window.clearTimeout(scrollTimer.current); if (body && useBaoMemoryStore.getState().values.turns) useBaoMemoryStore.getState().set("scroll", { top: body.scrollTop, count: seenTurns.current }); };
+  }, []);
+  // Campo cresce com o texto, até quatro linhas.
+  useLayoutEffect(() => { const field = inputRef.current; if (!field) return; field.style.height = "auto"; field.style.height = `${Math.min(field.scrollHeight + 2, 112)}px`; }, [draft]);
   const recommendationCatalog = useMemo(() => prepareDFLRecommendationCatalog(products), [products]);
   const productLookup = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const benefit = useMemo(() => projectDeliveryBenefit(commercial, cartTotal, { mode: shopStatus.mode === "platforms_pickup_only" ? "pickup" : "delivery", district: "", quoteConfirmed: false, estimate: true }),
@@ -198,23 +223,76 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const rate = (id: string | number, outcome: "helped" | "not_helped") => { setRated(id); sendBaoOutcome(outcome); };
   const liveIngredient = (turn: Turn) => {
     if (!catalogReady) return turn.ingredient;
-    const listKind = parseBaoListQuestion(turn.text);
+    const said = turn.query ?? turn.text;
+    const listKind = parseBaoListQuestion(said);
     if (listKind) return baoListAnswer(listKind, products);
-    const composition = parseBaoCompositionQuestion(turn.text);
+    const composition = parseBaoCompositionQuestion(said);
     if (composition) { const found = baoSubjectProducts(products, composition); if (found.length) return baoCompositionAnswer(found); }
-    const priceSubject = parseBaoPriceQuestion(turn.text);
+    const priceSubject = parseBaoPriceQuestion(said);
     if (priceSubject) { const found = baoSubjectProducts(products, priceSubject); return found.length ? baoPriceAnswer(found) : turn.ingredient; }
-    const question = parseBaoQuantityRequest(turn.text) ? null : parseBaoIngredientQuestion(turn.text);
+    const question = parseBaoQuantityRequest(said) ? null : parseBaoIngredientQuestion(said);
     return question ? ingredientFor(question) : turn.ingredient;
+  };
+  /** Itens da resposta mais recente: é a eles que "esse", "ele" e "sim" se referem. */
+  const shownProducts = (): Product[] => {
+    for (let index = turns.length - 1; index >= 0; index--) {
+      const turn = turns[index];
+      if (turn.kind === "ask") return (results[index] ?? []).slice(0, 1).map((offer) => offer.product);
+      if (turn.kind === "compare" && turn.pair) return turn.pair.map((id) => productLookup.get(id)).filter((product): product is Product => Boolean(product));
+      if (turn.kind === "ingredient") { const answer = liveIngredient(turn); return (answer?.rows ?? []).map((row) => productLookup.get(row.id)).filter((product): product is Product => Boolean(product)); }
+      if (turn.kind !== "greeting") return [];
+    }
+    return [];
   };
   const addTurn = (text: string, forced?: BaoContext) => {
     const typed = text.trim().slice(0, 240);
     if (!typed) return;
-    const value = applyAliases(typed, knowledge);
+    let value = applyAliases(forced ? typed : normalizeBaoSpeech(typed), knowledge);
+    // Erro de digitação em nome de ingrediente ou item ("franco" → "frango"), só quando a palavra não existe no cardápio.
+    if (!forced && catalogReady) value = value.replace(/\b(com|sem|de)\s+(\p{L}{4,})/giu, (all: string, link: string, word: string) => `${link} ${correctQuery(word, products).query}`);
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
-    const base = { id, text: typed, ctx: lastCtx, voice: "" };
     let turn: Turn;
+    const commit = (next: Turn) => { setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
+    const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
+      ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
+    const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
+    // Continuação da conversa antes de qualquer busca: "esse", "quanto é", "sim", "não", "tira o limite", "não sei o que pedir".
+    const follow = forced ? null : parseBaoFollowUp(value);
+    if (follow) {
+      const shown = shownProducts();
+      if (follow.type === "referent") {
+        if (!shown.length) return guide("De qual item você quer saber? Me diga o nome ou escolha por onde começar.", ["Ver lanches", "Combos", "Promoções"]);
+        if (shown.length > 1) return guide("Qual deles?", shown.slice(0, 4).map((product) => follow.ask === "price" ? `Quanto custa ${product.name}` : follow.ask === "ingredient" ? `${product.name} tem ${follow.term}` : follow.ask === "composition" ? `O que vem no ${product.name}` : `Quero o ${product.name}`));
+        const item = shown[0];
+        if (follow.ask === "take") return view([item], `Boa escolha! Toque no ${item.name} para montar do seu jeito.`);
+        value = follow.ask === "price" ? `quanto custa ${item.name}` : follow.ask === "composition" ? `o que vem no ${item.name}` : `${item.name} tem ${follow.term}`;
+      } else if (follow.type === "dropBudget") {
+        const ctx = dropFromBaoContext(lastCtx, "budget");
+        return commit({ id, text: typed, ctx, voice: "", kind: "ask", note: lastCtx.budget !== null ? "Tirei o limite de valor." : undefined });
+      } else if (follow.type === "expensive") {
+        const pool = (shown.length > 1 ? [...shown] : computeResults(lastCtx).map((offer) => offer.product)).sort((a, b) => b.price - a.price).slice(0, 4);
+        if (pool.length) return view(pool, "Do mais caro para o mais barato, dentro do que você pediu:");
+        return guide("Mais caro dentro de quê? Me diga o que você procura.", ["Combos", "Ver lanches"]);
+      } else if (follow.type === "yes") {
+        if (shown.length === 1) return view(shown, `Fechado! Toque no ${shown[0].name} para colocar na sacola.`);
+        if (shown.length > 1) return guide("Qual deles você quer?", shown.slice(0, 4).map((product) => `Quero o ${product.name}`));
+        return guide("Show! Para eu separar certinho, quantas pessoas vão comer?", ["Para 1 pessoa", "Para 2 pessoas", "Para 4 pessoas"]);
+      } else if (follow.type === "no") {
+        return guide("Sem problema. O que quer ver agora?", [...(shown.length ? ["Mais baratas"] : ["Ver lanches"]), "Combos", "Falar com atendente"]);
+      } else if (follow.type === "lost") {
+        return guide("Deixa comigo. Quantas pessoas vão comer? Ou veja direto o que está saindo mais em conta.", ["Para 1 pessoa", "Para 2 pessoas", "Para 4 pessoas", "Promoções"]);
+      }
+    }
+    const base = { id, text: typed, ctx: lastCtx, voice: "", ...(value !== typed ? { query: value } : {}) };
+    // "quero o Uai" ou só o nome de um item ("coca"): mostra o item, sem transformar o nome em ingrediente.
+    if (!forced && catalogReady) {
+      const picked = parseBaoPick(value);
+      const exact = picked ? baoSubjectProducts(products, picked) : [];
+      if (exact.length === 1 && exact[0].name.toLowerCase().includes(picked!.toLowerCase())) return view(exact, `Boa escolha! ${exact[0].name} sai por ${currency(exact[0].price)}.`);
+      const drinks = value.split(/\s+/).length <= 3 ? baoSubjectProducts(products.filter((product) => product.disponivel !== false && isCatalogDrink(product)), value) : [];
+      if (drinks.length) return view(drinks.slice(0, 6), drinks.length === 1 ? "Tenho esta:" : "Tenho estas:");
+    }
     // Sem conta não há como consultar pedido nem pagamento: explica a limitação e leva ao lugar certo.
     const guestOrderNote = !forced && (!user || authLoading) && parseBaoOrderQuestion(value) ? "Para eu acompanhar seu pedido e seu pagamento por aqui, entre na sua conta. Sem entrar, só consigo te levar até Meus Pedidos." : undefined;
     const delivery = !forced && isBaoDeliveryQuestion(value);
@@ -282,7 +360,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       const note = dropped.length ? `Comecei uma busca nova e deixei de lado ${dropped.join(", ")}.${merged.ctx.people ? ` Mantive ${merged.ctx.people} ${merged.ctx.people === 1 ? "pessoa" : "pessoas"}.` : ""}` : undefined;
       turn = { ...base, ctx: merged.ctx, kind: "ask", voice: baoVoice("economy", "success", browserVoiceMemory(), Math.random, eventId), note };
       // Nada do que foi dito existe no cardápio nem forma um pedido: diz isso, em vez de "buscar" uma frase.
-      if (!forced && catalogReady) {
+      if (!forced && merged.kind === "restart") turn = { ...base, ctx: merged.ctx, kind: "greeting", note: "Bora procurar outra coisa. O que vai ser?", next: ["Ver lanches", "Combos", "Promoções"] };
+      else if (!forced && catalogReady) {
         const ctx = merged.ctx;
         const free = ctx.people === lastCtx.people && ctx.budget === null && !ctx.comboOnly && !ctx.withDrink && !ctx.drinksOnly && !ctx.excluded.length && ctx.sort !== "cheapest";
         const vocabulary = catalogVocabulary(products);
@@ -293,10 +372,13 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         else if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); sendBaoOutcome("unknown"); }
       }
     }
-    setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);
+    commit(turn);
   };
   const [keepHistory, setKeepHistory] = useState(() => typeof window === "undefined" || baoKeepsHistory());
-  const restart = () => { useBaoMemoryStore.getState().reset(); setDraft(""); setShowAll(false); setHelpOpen(false); inputRef.current?.focus(); };
+  // "Nova conversa" não perde nada por engano: dá para desfazer até começar outra.
+  const [discarded, setDiscarded] = useState<Record<string, unknown> | null>(null);
+  const restart = () => { setDiscarded(useBaoMemoryStore.getState().values); useBaoMemoryStore.getState().reset(); setHelpOpen(false); inputRef.current?.focus(); };
+  const undoRestart = () => { if (!discarded) return; useBaoMemoryStore.setState({ values: discarded }); setDiscarded(null); };
 
   const productCard = (product: Product, voice = "") => {
     const discount = typeof product.oldPrice === "number" && Number.isFinite(product.oldPrice) && product.oldPrice > product.price ? product.oldPrice - product.price : 0;
@@ -307,7 +389,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       {product.image ? <div className={styles.pickImage}><CatalogThumb product={product} alt={product.name} sizes="72px" /></div> : null}
       <div className={styles.pickCopy}>
         <strong>{product.name}</strong>
-        <small>{bundle.length ? "Combo" : "Lanche ou acompanhamento"}</small>
+        <small>{bundle.length ? "Combo" : product.category === "bebidas" ? "Bebida" : "Lanche ou acompanhamento"}</small>
         <b>{currency(product.price)}</b>
         {discount > 0 && <small className={styles.pickSaving}>{voice ? `${voice} · ` : ""}De {currency(product.oldPrice as number)} · economia de {currency(discount)}</small>}
       </div>
@@ -326,9 +408,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
 
   // O que o cliente pediu na conversa segue com ele para o item: "sem cebola" vira recado do item; "adicionar bacon" já vem escolhido (ele vê e ajusta).
   const intentOf = (turn: Turn, personalize: boolean): ProductIntent | undefined => {
-    const pick = parseBaoQuantityRequest(turn.text);
+    const pick = parseBaoQuantityRequest(turn.query ?? turn.text);
     if (pick) return { quantity: pick.quantity, ...(pick.remove ? { observation: `Sem ${pick.remove}` } : {}), ...(pick.add ? { addonTerm: pick.add } : {}) };
-    const question = parseBaoIngredientQuestion(turn.text);
+    const question = parseBaoIngredientQuestion(turn.query ?? turn.text);
     if (!question) return undefined;
     if (question.polarity === "sem") return { observation: `Sem ${question.term}` };
     return personalize ? { addonTerm: question.term } : undefined;
@@ -341,7 +423,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         <div className={styles.pickCopy}><strong>{product.name}</strong><b>{currency(product.price)}</b>{row.detail && <small>{row.detail}</small>}</div>
         {row.kind === "personalize"
           ? <button type="button" className={styles.pickBtn} onClick={() => openProduct(product, intentOf(turn, true))} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</button>
-          : <button type="button" className={styles.pickBtn} onClick={() => openProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
+          : <button type="button" className={styles.pickBtn} onClick={() => openProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : product.category === "bebidas" ? "Ver bebida" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
       </div>; })}
     {answer.rows.length > 3 && !expandedAnswers.has(turn.id) && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setExpandedAnswers((current) => new Set(current).add(turn.id))}>Ver mais {answer.rows.length - 3} {answer.rows.length - 3 === 1 ? "opção" : "opções"}</button>}
     {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) openProduct(product, answer.openLabel === "Deixar observação" ? intentOf(turn, false) : undefined); }}>{answer.openLabel ?? "Ver ingredientes"}</button></div>}
@@ -435,11 +517,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     return <>
       <div className={styles.say} role="status"><strong>{people && people > 1 ? "Separei uma opção pra vocês!" : "Separei uma opção pra você!"}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
       {isLast ? productCard(first.product, turn.voice) : <p className={styles.why}><strong>{first.product.name}</strong> · {currency(first.product.price)}</p>}
-      {isLast && ctx.excluded.length > 0 && <p className={styles.safety}>Evitar: {ctx.excluded.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
-      {isLast && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
+      {isLast && ctx.excluded.length > 0 && !ctx.drinksOnly && <p className={styles.safety}>Evitar: {ctx.excluded.join(", ")}. Produtos que mencionam esses ingredientes não são sugeridos, mas a ausência na descrição NÃO garante ausência no preparo ou contaminação cruzada. Confira com a equipe antes de pedir.</p>}
+      {isLast && !ctx.drinksOnly && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
       {isLast && rest.length > 0 && !showAll && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
       {isLast && showAll && <div className={styles.others}>{rest.map((offer) => productCard(offer.product))}</div>}
-      {isLast && (() => {
+      {isLast && !ctx.drinksOnly && (() => {
         const chips: { label: string; text: string }[] = [];
         if (!ctx.people) chips.push({ label: "Para 2 pessoas", text: "para 2 pessoas" });
         if (ctx.budget === null) chips.push({ label: `Até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}`, text: `até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}` });
@@ -452,6 +534,20 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     </>;
   };
 
+  // Próximo passo ligado ao que acabou de ser respondido; agradecimento e assunto resolvido não pedem mais nada.
+  const nextSteps = (turn: Turn): string[] => {
+    if (turn.next) return turn.next;
+    if (turn.kind === "ask" && turn.ctx.drinksOnly) return ["Ver lanches", "Combos"];
+    if (turn.kind === "ingredient") { const answer = liveIngredient(turn); const rows = answer?.rows.length ?? 0;
+      if (answer?.rows.some((row) => productLookup.get(row.id)?.category === "bebidas")) return ["Ver lanches", "Combos"];
+      return rows === 1 ? ["O que vem nele?", "Tem bebida?"] : rows > 1 ? ["Tem bebida?", "Combos"] : ["Ver lanches", "Falar com atendente"]; }
+    if (turn.kind === "help") { const answer = liveHelp(turn); if (answer && /não achei|não entendi/i.test(answer.title)) return ["Ver lanches", "Combos", "Promoções"];
+      return !answer || answer.action === "human" || answer.action === "orders" ? [] : ["Ver lanches", "Combos"]; }
+    if (turn.kind === "coupon" || turn.kind === "channels") return ["Ver lanches", "Combos"];
+    if (turn.kind === "greeting" && !isBaoThanks(turn.text)) return ["Para 2 pessoas", "Combos", "Promoções"];
+    return [];
+  };
+
   // Só a última pergunta sobre pedido mostra o estado ao vivo; as anteriores não repetem dados que podem ter mudado.
   // O aviso de alergia aparece uma única vez na conversa, na primeira resposta em que faz sentido.
   const firstNoteIndex = turns.findIndex((turn) => turn.kind === "ingredient" && turn.ingredient?.allergyNote);
@@ -459,7 +555,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const knownOrderCode = openOrder ? String(openOrder.id ?? "").slice(-6).toUpperCase() || null : null;
   const callbacks = { onTour: () => onTour?.(), onOpenCart: () => onOpenCart?.(), onOpenOrders: () => onOpenOrders?.() };
   return <>
-    <div className={styles.body} aria-label="Conversa com o Bão">
+    <div className={styles.body} aria-label="Conversa com o Bão" ref={bodyRef} onScroll={rememberScroll}>
+      {turns.length === 0 && discarded && <div className={styles.undo} role="status"><span>Conversa apagada.</span><button type="button" onClick={undoRestart}>Desfazer</button></div>}
       {cartUnits > 0 && <button type="button" className={styles.bag} onClick={onOpenCart}><ShoppingBag size={18} aria-hidden="true" /><span>Sua sacola · {cartUnits === 1 ? "1 item" : `${cartUnits} itens`}</span><b>{currency(cartTotal)}</b><ChevronRight size={18} aria-hidden="true" /></button>}
 
       {turns.length === 0 && <>
@@ -478,7 +575,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         const isLast = index === turns.length - 1;
         return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
           {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
-          {turn.note && turn.kind !== "bag" && <p className={styles.why}>{turn.note}</p>}
+          {turn.note && turn.kind !== "bag" && <p className={turn.kind === "greeting" ? styles.lead : styles.why}>{turn.note}</p>}
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
           {turn.kind === "help" && isLast && <div className={styles.helped} role="group" aria-label="Avaliar a resposta">{rated === turn.id ? <span>Obrigado por avisar!</span> : <><span>Isso ajudou?</span><button type="button" onClick={() => rate(turn.id, "helped")}>Sim</button><button type="button" onClick={() => rate(turn.id, "not_helped")}>Não</button></>}</div>}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
@@ -488,8 +585,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
           {turn.kind === "coupon" && renderCoupon()}
           {turn.kind === "delivery" && turn.econ && (economy ? renderDelivery(isLast ? economy : turn.econ) : <p className={styles.why}>A situação da entrega grátis está na sua sacola.</p>)}
-          {turn.kind === "greeting" && <div className={styles.say}>{isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
+          {turn.kind === "greeting" && <div className={styles.say} role="status">{turn.note ? null : isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
+          {isLast && nextSteps(turn).length > 0 && <div className={styles.chips} role="group" aria-label="Para continuar">{nextSteps(turn).map((step) => <button type="button" className={styles.chip} key={step} onClick={() => addTurn(step)}>{step}</button>)}</div>}
         </div>;
       })}
     </div>
@@ -505,7 +603,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         {turns.length > 0 && <button type="button" onClick={restart}><RotateCcw size={16} aria-hidden="true" />Nova conversa</button>}
       </div>
       <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); addTurn(draft); }}>
-        <div className={styles.askField}><input ref={inputRef} id="dfl-assist-ingredients" type="search" autoComplete="off" maxLength={240} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Pergunte ao Bão…" aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
+        <div className={styles.askField}><textarea ref={inputRef} id="dfl-assist-ingredients" rows={1} autoComplete="off" maxLength={240} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); addTurn(draft); } }} placeholder="Pergunte ao Bão…" aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
         <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Enviar ao Bão"><Send size={19} aria-hidden="true" /></button>
       </form>
     </div>

@@ -17,6 +17,7 @@ export type BaoDrop = "people" | "budget" | "comboOnly" | "withDrink" | "terms" 
 const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Palavras de conversa que a leitura de intenção devolve como "ingrediente": nunca podem virar filtro de produto.
 const CONVERSATION_WORDS = new Set([
+  "vdd", "verdade", "muda", "mudar", "troca", "trocar", "ser", "pode", "fome", "isso", "esse", "essa", "tira", "tirar", "limite", "sim", "nao", "quero", "queria",
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
   "pode", "ter", "tenha", "aceito", "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
@@ -50,7 +51,8 @@ export function classifyBaoTurn(previous: BaoContext, text: string): BaoTurnKind
  * restrições se acumulam; uma intenção nova começa limpa (só a quantidade de pessoas é mantida); "pode ter X" desfaz "sem X". */
 export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx: BaoContext; kind: BaoTurnKind } {
   const kind = classifyBaoTurn(previous, text);
-  if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT }, kind };
+  // "Outra coisa" troca o que se procura, mas quantas pessoas vão comer continua valendo.
+  if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT, people: /\b(comecar|esquece|limpar)/.test(plain(text)) ? null : previous.people }, kind };
   const raw = String(text ?? "").slice(0, 240);
   const said = plain(raw);
   const intent = extractDFLIntent(raw);
@@ -114,8 +116,8 @@ export function describeBaoContext(ctx: BaoContext): string {
     ctx.drinksOnly ? "bebidas" : "",
     ctx.withDrink ? "com bebida" : "",
     ctx.terms.length ? `com ${ctx.terms.join(", ")}` : "",
-    ctx.excluded.length ? `sem ${ctx.excluded.join(", ")}` : "",
-    ctx.sort === "cheapest" ? "do mais barato" : "",
+    ctx.excluded.length && !ctx.drinksOnly ? `sem ${ctx.excluded.join(", ")}` : "",
+    ctx.sort === "cheapest" && !ctx.drinksOnly ? "do mais barato" : "",
     ctx.budget !== null ? `até ${money(ctx.budget)}` : "",
   ].filter(Boolean).join(" · ");
 }

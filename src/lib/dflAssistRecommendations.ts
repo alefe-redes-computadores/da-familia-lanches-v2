@@ -26,7 +26,7 @@ const ignored = new Set([
   "eu", "gostaria", "preciso", "me", "mostre", "mostrar", "algum", "alguma", "sugestao", "sugestoes",
   "comer", "lanche", "lanches", "sanduiche", "sanduiches", "opcao", "opcoes", "reais", "pedido",
   "combo", "combos", "promocao", "promocoes", "pessoas", "pessoa", "r", "ate", "menos", "abaixo",
-  "somos", "pra", "tenho", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
+  "somos", "pra", "tenho", "algo", "coisa", "alguma coisa", "queria", "quer", "quero", "vou", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
 ]);
 const tokenize = (value: string) => normalize(value).split(" ").filter(word => word.length >= 3 && !ignored.has(word));
 /** R27: interpretação local, sem IA remota, sem consulta de preços e sem gravar dados. */

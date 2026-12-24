@@ -55,7 +55,11 @@ export async function consumeRedeliveryDecision(event: IntegrationEventEnvelope)
     if (!snap.exists || order.sourceSystem !== "dfl_site") throw Error("Pedido do Site não encontrado.");
     const next = applyRedeliveryDecision(order, payload, event.occurred_at);
     const now = new Date().toISOString();
-    if (next) tx.update(orderRef, { redelivery: next });
+    if (next) {
+      tx.update(orderRef, { redelivery: next });
+      // A decisão da loja entra no mesmo histórico das solicitações, sem segunda autoridade.
+      tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-decision-${createHash("sha256").update(event.event_id).digest("hex").slice(0, 16)}`), { ...next, at: event.occurred_at, source: "dfl_entregas" });
+    }
     tx.create(inbox, { event_id: event.event_id, event_type: event.event_type, source_system: event.source_system, entity_type: event.entity_type,
       entity_id: event.entity_id, schema_version: event.schema_version, event_fingerprint_v1: fingerprint, local_entity_type: "order", local_entity_id: orderId,
       status: "processed", processing_outcome: next ? "applied" : "ignored_stale", received_at: now, processed_at: now, updated_at: now });

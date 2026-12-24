@@ -141,7 +141,7 @@ export function DFLAssistFloatingNudge() {
         aria-label="Abrir o Bão para escolher ou finalizar o pedido">
         <span className={styles.avatar}><Sparkles size={19} aria-hidden="true" /></span>
         <span className={styles.copy} aria-hidden="true">
-          {phase === "compact" ? "Ajuda" : message.slice(0, length)}
+          {phase === "compact" ? "Bão" : message.slice(0, length)}
           {phase === "typing" && <span className={styles.caret} aria-hidden="true" />}
         </span>
       </button>

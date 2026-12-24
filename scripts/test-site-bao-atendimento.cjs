@@ -52,6 +52,35 @@ own.parkCart("u1",[item],1000,area);assert.deepEqual(own.takeParkedCart("u1",100
 assert(m.restoreBaoSession(m.serializeBaoSession({turns:[turn]},"guest",1000),"u1",2000),"visitante que entra continua");
 assert.equal(m.restoreBaoSession("{lixo","u1",2000),null);
 assert.equal(m.serializeBaoSession({turns:[]},"u1",1),null);
+// Minimização: endereço, nome e chave digitados não ficam no aparelho; o endereço da loja nas respostas fica.
+const private1=m.serializeBaoSession({turns:[{...turn,text:"meu nome é Maria Souza, moro na Rua das Flores, 120 e a chave é 1b4e28ba-2fa1-11d2-883f-0016d3cca427"}]},"u1",1000);
+assert(!/Maria|Flores|1b4e28ba/.test(private1),"dados pessoais fora do aparelho");
+// Continuidade natural: abreviação, correção e referência não apagam o que já foi dito nem viram ingrediente.
+{
+  const c=loadTs("src/lib/baoConversation.ts"),f=loadTs("src/lib/baoFollowUp.ts");
+  const said=(prev,text)=>c.mergeBaoTurnWithKind(prev,f.normalizeBaoSpeech(text));
+  let ctx={...c.EMPTY_BAO_CONTEXT,people:3,budget:60,excluded:["cebola"],withDrink:true};
+  const fixed=said(ctx,"na vdd somos 5").ctx;
+  assert.deepEqual([fixed.people,fixed.budget,fixed.excluded,fixed.withDrink,fixed.terms],[5,60,["cebola"],true,[]],"correção mantém o resto");
+  assert.deepEqual(said(ctx,"muda pra 2 pessoas").ctx.terms,[]);assert.equal(said(ctx,"muda pra 2 pessoas").ctx.people,2);
+  assert.deepEqual(said(ctx,"pode ser com bacon").ctx.terms,["bacon"]);assert.equal(said(ctx,"pode ser com bacon").ctx.budget,60);
+  assert.equal(said(ctx,"quero outra coisa pra comer").ctx.people,3);assert.equal(said(ctx,"começar de novo").ctx.people,null);
+  assert.equal(f.parseBaoFollowUp("quanto é").ask,"price");
+  assert.equal(f.parseBaoFollowUp("esse tem bacon?").term,"bacon");
+  assert.equal(f.parseBaoFollowUp("tira o limite").type,"dropBudget");
+  assert.equal(f.parseBaoFollowUp("o mais caro").type,"expensive");
+  assert.equal(f.parseBaoFollowUp("sim").type,"yes");assert.equal(f.parseBaoFollowUp("nao").type,"no");
+  assert.equal(f.parseBaoFollowUp("to com fome").type,"lost");assert.equal(f.parseBaoFollowUp(f.normalizeBaoSpeech("n sei oq pedir")).type,"lost");
+  assert.equal(f.parseBaoFollowUp("lanche com bacon"),null);
+  assert.equal(f.parseBaoPick("quero o Uai"),"uai");assert.equal(f.parseBaoPick("quero 2 uai"),null);
+  assert.match(f.normalizeBaoSpeech("lanxe de franco"),/^lanche/);
+}
+// Continuidade: rascunho e posição de leitura voltam; rascunho com dado pessoal não é gravado.
+const kept=m.restoreBaoSession(m.serializeBaoSession({turns:[],draft:"quero sem cebola",scroll:{top:40,count:0}},"u1",1000),"u1",2000);
+assert.equal(kept.draft,"quero sem cebola","rascunho sem mensagens");
+assert.equal(m.restoreBaoSession(m.serializeBaoSession({turns:[turn],draft:"quero sem cebola",scroll:{top:40,count:1}},"u1",1000),"u1",2000).scroll.top,40,"posição de leitura");
+assert.equal(m.serializeBaoSession({turns:[],draft:"meu número é 34999998888"},"u1",1),null,"rascunho com telefone fica só na página");
+assert.equal(m.restoreBaoSession(m.serializeBaoSession({turns:[turn],draft:"oi"},"u1",1000),"u2",2000),null,"outra conta não recebe o rascunho");
 // Comparação com nome que não é item: explica, mostra parecidos, guarda a restrição e não vaza palavra da pergunta.
 {
   const conv = loadTs("src/lib/baoConversation.ts");
