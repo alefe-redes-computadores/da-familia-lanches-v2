@@ -9,9 +9,10 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 20, 23, 24, 42, 43 | Personalização, cabeçalho do modal, adicionais, retiradas, combos | B |
 | 21 | Etiquetas comerciais | P |
 | 22 | Revisão do carrinho | B |
-| 25, 26 | Meus pedidos (andamento e histórico) | B |
-| 27, 28, 29, 30 | Conta, formulários, endereços | B |
-| 31 | Rodapé | P |
+| 25, 26 | Meus pedidos (andamento e histórico) | P |
+| 27, 28 | Conta e formulários | B |
+| 29, 30 | Endereços (lista e cadastro) | P |
+| 31 | Rodapé | B |
 | 32 | Canais oficiais | B |
 | 33 | Busca sem resultado | B |
 | 34 | Conversa do Bão | B |
@@ -22,12 +23,12 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 39 | Relatórios | P |
 | 41 | Navegação inferior | B |
 | 44, 45 | Checkout | B |
-| 46 | Pedido em verificação (duplicidade) | P |
+| 46 | Pedido em verificação (duplicidade) | B |
 | 47 | Fidelidade | B |
 | 48 | Notificações | P |
 | 49 | Carregamento | P |
 | 50, 51, 54 | Pedido registrado (Pix, cartão, dinheiro, agendado) | B |
-| 52, 53, 55, 56 | Acompanhamento (entrega, retirada, desatualizado, concluído) | P |
+| 52, 53, 55, 56 | Acompanhamento (entrega, retirada, desatualizado, concluído) | B |
 
 "P" aqui significa: existe no produto, mas ainda não foi confrontado prancha a prancha ou difere dela.
 
@@ -40,3 +41,20 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 - Pedido registrado: resumo em linhas (entrega/retirada, pagamento, troco), Pix em bloco próprio marcado "Pendente" (CX50/51). Meus pedidos: nomes das etapas já não se sobrepõem a 360 px.
 - Conta, fidelidade, escolha de loja e botão do Bão: claros, em linhas, uma ação amarela (CX27, CX32, CX34, CX47).
 - Acompanhamento (CX52, CX53, CX55, CX56): cartão de situação escuro com barra de etapas; retirada "Prontinho para buscar!" com "Como chegar"; sem atualização recente mostra só o último estado confirmado; entregue em destaque claro. CX54: o contrato público não informa o horário escolhido, então a tela não o inventa.
+
+## Parecer "Cumulative Visual Reconciliation" (G01–G08), 24/12/2026
+
+Precedência (G05): o desenho mais recente vale só para a composição que ele de fato revisou; não revoga funções, decisões nem contratos anteriores.
+
+| G | Assunto | Estado | Evidência ou pendência |
+|---|---|---|---|
+| G01 | Nova entrega: quem já pagou não lê o total como nova cobrança | B | `RedeliveryBox`, `isOrderPaid`, `test-site-retentativa-valores` |
+| G02 | CX36 complementa BG01–BG03, sem reduzir o Bão Gestor | P | comparar CX36 com as telas atuais |
+| G03 | Combos respeitam a personalização por unidade existente | P | conferir no laboratório antes de mexer na CX43 |
+| G04 | Horário agendado no acompanhamento público | P | Site pronto (campo opcional); falta o Entregas enviar |
+| G05 | Regra de precedência | B | esta seção |
+| G06 | Áreas sem desenho (acesso, visitante, campanhas, cupons, mensagens, privacidade, Admin, atualizações) | P | cobertura segue pelas matrizes anteriores |
+| G07 | Validação no campo, contorno vermelho, tremor discreto, toque, formulário preservado | P | a conferir formulário por formulário |
+| G08 | Ativos oficiais, fotos reais, logotipos e identidade R06 | B | nenhum ativo substituído nesta rodada |
+
+Correção de registro: as linhas 25/26 e 29/30 estavam marcadas como prontas sem conferência; voltaram para P.
