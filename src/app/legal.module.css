@@ -1,1 +1,9 @@
-.page{background:#111;color:#f9f4eb;padding:28px 18px;min-height:calc(100dvh - 84px)}.page>div{width:min(100%,720px);margin:auto}.page h1{font-size:30px;line-height:1.15;margin:20px 0}.page h2{font-size:18px;color:#f4cb72;margin:24px 0 8px}.page p{font-size:14px;line-height:1.65;color:#e3dfd7}.page a{color:#f4cb72;text-decoration:underline}.page a{display:inline-flex;align-items:center;min-height:44px}
+/* Termos, privacidade e preferências: superfície clara do cliente, texto corrido e uma ação amarela. */
+.page{background:#faf9f5;color:#191916;padding:28px 18px;min-height:calc(100dvh - 84px)}
+.page>div{width:min(100%,720px);margin:auto}
+.page h1{font-size:28px;line-height:1.15;font-weight:700;margin:20px 0}
+.page h2{font-size:18px;font-weight:600;color:#191916;margin:24px 0 8px;padding-top:16px;border-top:1px solid #e6e1d6}
+.page p{font-size:15px;line-height:1.65;color:#3d3b36}
+.page a{display:inline-flex;align-items:center;min-height:44px;color:#7a5800;text-decoration:underline}
+.page button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0;border:0;border-radius:14px;background:#f6c638;color:#191916;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.page button:disabled{background:#efebe0;color:#6b675e;cursor:default}
