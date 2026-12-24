@@ -121,6 +121,21 @@ console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem
   assert.equal(r.resumedRedeliveryPaid(resumed), true);
 }
 
+{ // Link público: só o pedido que o Entregas indicar, telefone confirmado e sem expor o que já foi informado.
+  const pub = loadTs("src/lib/tracking/publicRedelivery.ts");
+  const scope = { contract: "dfl.tracking.redelivery", version: 1, externalOrderId: "site_abc" };
+  assert.equal(pub.redeliveryScopeOrderId(scope), "site_abc");
+  for (const bad of [null, {}, { ...scope, contract: "x" }, { ...scope, version: 2 }, { ...scope, externalOrderId: "../x" }]) assert.equal(pub.redeliveryScopeOrderId(bad), null);
+  assert.equal(pub.orderPhoneLast4({ customerSnapshot: { phoneE164: "+5534999991234" } }), "1234");
+  assert.equal(pub.orderPhoneLast4({ userPhone: "(34) 99999-4321" }), "4321");
+  assert.equal(pub.orderPhoneLast4({ userPhone: "12" }), null, "sem telefone não há confirmação possível");
+  assert.deepEqual(Object.keys(pub.publicRedeliveryView({ state: "waiting", version: 1, feeCents: null, sent: { note: "n", reference: "r", located: true } })).sort(), ["feeCents", "state", "version"]);
+  const route = fs.readFileSync("src/app/acompanhar/api/redelivery/route.ts", "utf8");
+  assert.match(route, /DFL_SITE_TRACKING_REDELIVERY_ENABLED === "1"/, "desligado por padrão");
+  assert.match(route, /isSafeTrackingRequest\(request, true\)/);
+  assert.match(route, /PUBLIC_PHONE_TRIES/);
+}
+
 { // O segredo de automação da homologação nunca sai fora dela nem para endereço que não seja da Vercel.
   const ts = require("typescript");
   const source = fs.readFileSync("src/lib/integration/server/relay.ts", "utf8");

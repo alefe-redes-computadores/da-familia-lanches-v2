@@ -7,7 +7,7 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 |---|---|---|
 | OI16/OI21, imagens 13, 21 | Pedir nova tentativa com recado, referência, localização opcional e endereço visível | implementado; aguarda certificação |
 | OI22, 51–53 | Estados no acompanhamento (precisamos de ajuda, solicitação recebida, a caminho de novo) | implementado em "Meus pedidos" (conta e convidado) |
-| OI22 | Mesmo pedido de nova tentativa pelo **link público** | ausente: o link é só leitura; exige contrato de credencial do Entregas |
+| OI22 | Mesmo pedido de nova tentativa pelo **link público** | **parcial**: lado do Site implementado e desligado (`DFL_SITE_TRACKING_REDELIVERY_ENABLED`); falta o Entregas expor `redelivery-scope` e o ensaio hospedado |
 | OI30, 59–60 | Taxa: original, nova taxa, total se aceitar/atualizado | implementado; aguarda certificação |
 | OI30, 61 | Estado "taxa paga" | lado do Site implementado (`delivery.redelivery_fee_settled`); aguarda o Entregas enviar e o ensaio nas duas HML |
 | 52–53 (retorno) | Voltando para a rua: taxa a pagar na entrega ou sem cobrança adicional | implementado; aguarda certificação |
@@ -38,3 +38,9 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 | 81 | Divisão do BOT | respeitada: envio automático de rotas, entregas e acertos continua evolução futura |
 
 **Atualização do mesmo dia (informado pelo executor do Entregas, a57fe962; não conferido por mim em tela):** propagação do ponto e da referência, registro manual com localização/referência/contato e histórico já atendidos lá. Continuam abertos: copiar só o que mudou na rota, salvar destino no cadastro, vincular quando há dois pedidos e "Para resolver".
+
+## Link público: contrato e proteção (24/12)
+- Site → Entregas (assinado como o `status`): `POST /api/integration/tracking/v1/redelivery-scope`, corpo `{contract:"dfl.tracking.access",version:1,action:"redelivery-scope",scope_handle}`. Resposta: `{contract:"dfl.tracking.redelivery",version:1,externalOrderId}` somente para link válido, não revogado nem vencido, de pedido do Site em ocorrência de entrega.
+- O número do pedido nunca vai ao navegador; recado e referência já enviados não aparecem pelo link.
+- Decisão técnica do executor (revisável pelo dono): como quem lê o link não está autorizado a agir, o pedido e o aceite de taxa exigem os 4 últimos números do telefone do pedido, com no máximo 5 erros por tentativa de entrega.
+

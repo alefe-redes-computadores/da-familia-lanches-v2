@@ -13,12 +13,14 @@ import styles from "./RedeliveryBox.module.css";
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Nova tentativa dentro do acompanhamento: pedir, esperar a loja e, se houver taxa, aceitar antes de sair. */
-export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; onChange?: (next: RedeliveryView) => void }) {
+export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, publicLink = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; publicLink?: boolean; onChange?: (next: RedeliveryView) => void }) {
   const user = useAuthStore((state) => state.currentUser);
   const { profile } = useUserProfile(user);
   // Guardar a referência no endereço salvo é opcional e só acontece com a marcação do cliente.
   const saved = user && address ? addressOfOrder(profile?.addresses ?? [], address) : null;
   const [keep, setKeep] = useState(false);
+  // Pelo link público a ação só vale com os 4 últimos números do telefone do pedido.
+  const [digits, setDigits] = useState("");
   const [sent, setSent] = useState<RedeliveryView | null>(null);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -38,16 +40,17 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
-      const response = await fetch("/api/customer/redelivery", { method: "POST", headers, cache: "no-store", signal: AbortSignal.timeout(15000), body: JSON.stringify({ orderId, ...(user ? {} : { trackingKey }), ...body }) });
+      const response = await fetch(publicLink ? "/acompanhar/api/redelivery" : "/api/customer/redelivery", { method: "POST", headers, cache: "no-store", signal: AbortSignal.timeout(15000), body: JSON.stringify(publicLink ? { phoneLast4: digits, ...body } : { orderId, ...(user ? {} : { trackingKey }), ...body }) });
       const data = await response.json().catch(() => null) as { ok?: boolean; redelivery?: RedeliveryView | null } | null;
-      if (!response.ok || !data?.ok) throw Error(response.status === 409 ? "changed" : "failed");
+      if (!response.ok || !data?.ok) throw Error(response.status === 409 ? "changed" : response.status === 403 ? "phone" : response.status === 429 ? "blocked" : "failed");
       if (data.redelivery) { setSent(data.redelivery); onChange?.(data.redelivery); }
       setOpen(false);
       if (keep && saved && user && typeof body.reference === "string" && body.reference.trim()) {
         await saveUserAddresses(user, (profile?.addresses ?? []).map((a) => a.id === saved.id ? { ...a, reference: String(body.reference).trim() } : a)).catch(() => setError("Pedido enviado, mas não consegui guardar a referência no seu endereço."));
       }
     } catch (failure) {
-      setError(failure instanceof Error && failure.message === "changed" ? "A situação mudou. Atualize o pedido e confira de novo." : "Não consegui confirmar o envio. Tente de novo ou fale com a loja.");
+      const reason = failure instanceof Error ? failure.message : "";
+      setError(reason === "changed" ? "A situação mudou. Atualize o pedido e confira de novo." : reason === "phone" ? "Os números não conferem com o telefone do pedido." : reason === "blocked" ? "Muitas tentativas. Fale com a loja para combinar a nova entrega." : "Não consegui confirmar o envio. Tente de novo ou fale com a loja.");
     } finally { setBusy(false); }
   };
   const locate = () => {
@@ -73,9 +76,9 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
       </dl>
       <p className={styles.sent}>{paid ? "Você não precisa pagar o pedido de novo." : "Se você já pagou o pedido, falta só a nova taxa. Na dúvida, fale com a loja."}</p>
     </> : null}
-    {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
-    {current.state === "fee_pending" && <><button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>
-      <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Tenho uma dúvida sobre a nova taxa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a></>}
+    {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(publicLink ? "Oi! Quero combinar uma nova tentativa do meu pedido." : `Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
+    {current.state === "fee_pending" && <>{publicLink && <label>4 últimos números do telefone do pedido<input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" value={digits} onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>}<button type="button" className={styles.primary} disabled={busy || (publicLink && digits.length !== 4)} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>
+      <a className={styles.secondary} href={businessWhatsAppUrl(publicLink ? "Oi! Tenho uma dúvida sobre a nova taxa do meu pedido." : `Oi! Tenho uma dúvida sobre a nova taxa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a></>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => { setNote(current.sent?.note ?? ""); setReference(current.sent?.reference ?? ""); setLocation(null); setDropLocation(false); setOpen(true); }}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
     {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.
@@ -84,6 +87,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
         ...(note !== (before?.note ?? "") ? { note } : {}), ...(reference !== (before?.reference ?? "") ? { reference } : {}),
         ...(location ? { location } : dropLocation ? { location: null } : {}) });
     }}>
+      {publicLink && <label>4 últimos números do telefone do pedido<input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required autoComplete="off" value={digits} onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>}
       {address && <p className={styles.address}><span>Endereço informado</span>{address}</p>}
       <label>Recado para a entrega (opcional)<textarea value={note} maxLength={240} rows={2} onChange={(event) => setNote(event.target.value)} /></label>
       <label>Ponto de referência (opcional)<input value={reference} maxLength={160} onChange={(event) => setReference(event.target.value)} /></label>

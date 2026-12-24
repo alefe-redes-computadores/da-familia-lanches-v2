@@ -1,4 +1,5 @@
 'use client';
+import { PublicRedelivery } from './PublicRedelivery';
 import { scheduleHumanLabel } from '@/lib/orderScheduling';
 import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -69,6 +70,8 @@ export function TrackingExperience(){
   const [state,setState]=useState<State|null>(null);
   const [phase,setPhase]=useState<'loading'|'ready'|'denied'|'expired'|'revoked'|'no-link'|'offline'|'logout-error'>('loading');
   const [busy,setBusy]=useState(false);
+  // Com o pedido de nova tentativa na tela, ele é a ação principal; atualizar passa a ser secundária.
+  const [asking,setAsking]=useState(false);
   const initializing = useRef(true);
   // A URL publica, sem token, nao e um erro de pedido nem uma sessao revogada.
   const noTokenAtEntry = useRef(false);
@@ -193,6 +196,7 @@ export function TrackingExperience(){
         {!outdated&&!state.terminal&&r48Active>=0&&<span className={styles.bar} aria-hidden="true">{barSteps.map(i=><i key={i} data-on={i<=r48Active}/>)}</span>}
         {pickup&&state.status==='ready'&&!outdated&&<a className={styles.directions} href={STORE_MAPS} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true"/> Como chegar</a>}
       </section>
+      {state.status==='delivery_issue'&&<PublicRedelivery onVisible={setAsking}/>}
       {stale&&!outdated&&<div className={styles.warning}><Clock3 size={18}/>{r48RouteStatus(state.status)?'Informações da rota em atualização. A posição pode mudar.':'Última informação da loja ainda sem atualização recente.'}</div>}
       <section className={styles.journey} aria-label="Etapas do pedido">
         <div className={styles.journeyHeading}><h2>Etapas do pedido</h2></div>
@@ -214,7 +218,7 @@ export function TrackingExperience(){
       <CommunicationNotice context="tracking"/>
       <details className={styles.timeline}><summary><h2>Histórico confirmado</h2></summary><ol>{r48Timeline.map((item)=><li key={item.id} data-kind={item.kind} data-current={item.kind===state.status?'true':'false'}><span className={styles.dot}>{(()=>{const Icon=eventIcons[item.kind]||CheckCircle2;return <Icon size={16}/>})()}</span><div><strong>{pickup&&item.kind==='delivered'?'Pedido retirado':pickup&&item.kind==='ready'?'Pronto para retirada':item.title}</strong><time dateTime={item.at}>{humanTime(item.at)}</time></div></li>)}</ol>{!state.timeline.length&&<p>Aguardando o primeiro acontecimento confirmado.</p>}</details>
       <div className={styles.footline}><Clock3 size={15}/> Última atualização confirmada: {humanTime(state.as_of)}</div>
-      <div className={styles.actions}><button onClick={()=>void refresh()} disabled={busy}><RefreshCw size={17}/>{busy?'Atualizando…':'Atualizar acompanhamento'}</button><button onClick={()=>void close()} className={styles.secondary}>Encerrar acesso</button></div>
+      <div className={styles.actions}><button className={asking?styles.quiet:undefined} onClick={()=>void refresh()} disabled={busy}><RefreshCw size={17}/>{busy?'Atualizando…':'Atualizar acompanhamento'}</button><button onClick={()=>void close()} className={styles.secondary}>Encerrar acesso</button></div>
     </>:<section className={styles.empty} aria-live="polite">{phase==='loading'?<BrandOpening label="Conectando com segurança" size={112}/>:<span className={styles.circle}>{phase==='offline'?<WifiOff size={25}/>:phase==='denied'||phase==='expired'||phase==='revoked'?<ShieldAlert size={25}/>:phase==='no-link'?<LockKeyhole size={25}/>:<Clock3 size={25}/>}</span>}<h2>{phase==='loading'?'Conectando com segurança…':phase==='denied'?'Link inválido ou acesso encerrado':phase==='expired'?'Este link venceu':phase==='revoked'?'Este link foi desativado':phase==='no-link'?'Como acompanhar seu pedido':phase==='logout-error'?'Encerramento não confirmado':'Acompanhamento indisponível'}</h2><p>{phase==='loading'?'Conferindo sua sessão.':phase==='denied'?'Abra de novo o link que você recebeu. Se não funcionar, peça um novo à loja.':phase==='expired'||phase==='revoked'?'Peça um novo link à loja. Isso não muda nada no seu pedido.':phase==='no-link'?'Para acompanhar, abra o link completo recebido pelo WhatsApp. Se ainda não recebeu, consulte Meus pedidos pelo cardápio.':phase==='logout-error'?'Não foi possível confirmar o encerramento. Seus dados estão ocultos; tente novamente quando a conexão voltar.':'Não foi possível atualizar agora. Sua compra não foi alterada.'}</p>{phase==='no-link'&&<button onClick={()=>window.location.assign('/')}><ShoppingBag size={17}/>Ver cardápio e pedidos</button>}{phase!=='loading'&&phase!=='no-link'&&phase!=='expired'&&phase!=='revoked'&&<button onClick={()=>void (phase==='logout-error'?close():refresh())} disabled={busy||closingRequest.current}><RefreshCw size={17}/>{busy?'Tentando…':phase==='logout-error'?'Tentar encerrar novamente':'Tentar novamente'}</button>}</section>}
     <footer className={styles.footer}>Seu acompanhamento é privado. Não compartilhe o link de acesso. <Link href="/">Voltar ao cardápio</Link></footer>
   </main></div>;
