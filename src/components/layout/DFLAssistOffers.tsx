@@ -27,7 +27,7 @@ import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
 import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
-import { rankCatalogProducts } from "@/lib/catalogSearch";
+import { rankCatalogProducts, conceptSearch } from "@/lib/catalogSearch";
 import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay, isBaoPrepay, resolveBaoPaused } from "@/lib/baoExperience";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
@@ -42,6 +42,7 @@ import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
+  baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion,
 } from "@/lib/baoConversation";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
@@ -76,7 +77,7 @@ function BaoProgress({ econ }: { econ: BaoEconomy }) {
  * o carrinho e nunca promete preço ou economia que o cardápio e as regras publicadas não sustentem. */
 export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose }: Props) {
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
-  const { confirmedProducts: products, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
+  const { confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
   const paymentFacts = usePaymentFacts();
   const knowledge = useBaoKnowledge();
@@ -187,7 +188,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const openOrder = customerOrders.activeOrders.length === 1 ? customerOrders.activeOrders[0] : null;
   /** Uma pergunta: o que o administrador ensinou, depois cadastros vigentes, depois orientação permanente. */
   const factualAnswer = (text: string): DFLHelpAnswer | null => taughtAnswer(text) ?? resolveBaoPrepay(text, paymentFacts, openOrder ? { code: String(openOrder.id ?? "").slice(-6).toUpperCase(), payment: baoOrderPaymentLine(openOrder) } : null)
-    ?? (catalogReady ? resolveBaoPaused(text, products) : null)
+    ?? (catalogReady ? resolveBaoPaused(text, listed) : null)
     ?? resolveBaoInstitutional(text, storeProfile, officialChannels)
     ?? resolveBaoService(baoSpeech(text), { address: storeAddressLine(storeProfile), reference: storeProfile.reference }, paymentFacts);
   const guidedAnswer = (text: string) => factualAnswer(text) ?? resolveDFLAssistHelp(baoSpeech(text)) ?? resolveBusinessHelp(baoSpeech(text), shopStatus);
@@ -197,6 +198,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const rate = (id: string | number, outcome: "helped" | "not_helped") => { setRated(id); sendBaoOutcome(outcome); };
   const liveIngredient = (turn: Turn) => {
     if (!catalogReady) return turn.ingredient;
+    const listKind = parseBaoListQuestion(turn.text);
+    if (listKind) return baoListAnswer(listKind, products);
+    const composition = parseBaoCompositionQuestion(turn.text);
+    if (composition) { const found = baoSubjectProducts(products, composition); if (found.length) return baoCompositionAnswer(found); }
     const priceSubject = parseBaoPriceQuestion(turn.text);
     if (priceSubject) { const found = baoSubjectProducts(products, priceSubject); return found.length ? baoPriceAnswer(found) : turn.ingredient; }
     const question = parseBaoQuantityRequest(turn.text) ? null : parseBaoIngredientQuestion(turn.text);
@@ -226,15 +231,19 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Preço sai do cardápio confirmado; sem ele, segue a conversa (que avisa que não atualizou).
     const priceSubject = forced || delivery || service || quantityPick || !catalogReady ? null : parseBaoPriceQuestion(value);
     const priced = priceSubject ? baoSubjectProducts(products, priceSubject) : [];
+    // "O que vem no X?": só quando X é um item do cardápio; senão segue a conversa normal.
+    const compositionName = forced || delivery || service || quantityPick || priceSubject || !catalogReady ? null : parseBaoCompositionQuestion(value);
+    const composition = compositionName ? baoSubjectProducts(products, compositionName) : [];
+    const listKind = forced || delivery || service || !catalogReady ? null : parseBaoListQuestion(value);
     // Pergunta sobre ingrediente é consulta: responde com a composição publicada e não mexe no que já foi pedido.
-    const question = forced || delivery || service || quantityPick || priceSubject ? null : parseBaoIngredientQuestion(value);
+    const question = forced || delivery || service || quantityPick || priceSubject || composition.length ? null : parseBaoIngredientQuestion(value);
     const orderQuestion = question ? null : liveOrder;
     // Comparação só quando os dois nomes apontam, cada um, para um item do cardápio.
-    const compare = forced || delivery || service || quantityPick || priceSubject || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
+    const compare = forced || delivery || service || quantityPick || priceSubject || composition.length || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
     const compared = compare?.map((name) => baoSubjectProducts(products, name));
     const pair = compared?.every((found) => found.length === 1) && compared[0][0].id !== compared[1][0].id ? [compared[0][0].id, compared[1][0].id] as [string, string] : null;
     const unmatched = compare && !pair ? compare : null;
-    const help = forced || delivery || quantityPick || priceSubject || question || orderQuestion || pair || unmatched ? null : service ?? composeBaoAnswers(value, guidedAnswer);
+    const help = forced || delivery || listKind || quantityPick || priceSubject || composition.length || question || orderQuestion || pair || unmatched ? null : service ?? composeBaoAnswers(value, guidedAnswer);
     if (delivery) {
       if (cartUnits > 0 && economy) turn = { ...base, kind: "delivery", econ: economy };
       else turn = { ...base, kind: "help", help: baoDeliveryAnswer(value, benefit, cartUnits) ?? undefined };
@@ -244,6 +253,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       turn = priced.length ? { ...base, kind: "ingredient", ingredient: baoPriceAnswer(priced) } : { ...base, kind: "help", help: baoUnknownAnswer(priceSubject) };
       if (!priced.length) sendBaoSignal("unanswered", priceSubject);
       sendBaoOutcome(priced.length ? "answered" : "unknown");
+    } else if (listKind) {
+      turn = { ...base, kind: "ingredient", ingredient: baoListAnswer(listKind, products) };
+      sendBaoOutcome("answered");
+    } else if (composition.length) {
+      turn = { ...base, kind: "ingredient", ingredient: baoCompositionAnswer(composition) };
+      sendBaoOutcome("answered");
     } else if (orderQuestion) {
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };
@@ -260,7 +275,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     else if (!forced && isBaoCouponQuestion(value) && !help) turn = { ...base, kind: "coupon" };
     else if (help) { turn = { ...base, kind: "help", help, note: guestOrderNote }; sendBaoOutcome(unknownPayment ? "unknown" : help.action === "human" ? "handoff" : "answered"); }
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
-    else if (!forced && isBaoGreeting(value)) turn = { ...base, kind: "greeting" };
+    else if (!forced && (isBaoGreeting(value) || isBaoThanks(value))) turn = { ...base, kind: "greeting" };
     else {
       const merged = forced ? { ctx: forced, kind: "change" as const } : mergeBaoTurnWithKind(lastCtx, value);
       const dropped = merged.kind === "new" ? describeDroppedBaoContext(lastCtx, merged.ctx) : [];
@@ -272,7 +287,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         const free = ctx.people === lastCtx.people && ctx.budget === null && !ctx.comboOnly && !ctx.withDrink && !ctx.drinksOnly && !ctx.excluded.length && ctx.sort !== "cheapest";
         const vocabulary = catalogVocabulary(products);
         const known = correctQuery(ctx.terms.join(" "), products).query.split(/\s+/).some((word) => vocabulary.has(word) || vocabulary.has(word.replace(/s$/, "")));
-        if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); sendBaoOutcome("unknown"); }
+        // Jeito de falar que o cadastro não escreve ("x salda"): o mesmo entendimento da busca vale aqui.
+        const spoken = free && !known ? (conceptSearch(products, value) ?? []).filter((product) => product.disponivel !== false).sort((a, b) => a.price - b.price).slice(0, 4) : [];
+        if (spoken.length) turn = { ...base, kind: "ingredient", ingredient: { text: "Achei estes no cardápio de agora:", rows: spoken.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) } };
+        else if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); sendBaoOutcome("unknown"); }
       }
     }
     setTurns((current) => [...current, turn]); setDraft(""); setShowAll(false); setHelpOpen(false);
@@ -470,7 +488,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
           {turn.kind === "coupon" && renderCoupon()}
           {turn.kind === "delivery" && turn.econ && (economy ? renderDelivery(isLast ? economy : turn.econ) : <p className={styles.why}>A situação da entrega grátis está na sua sacola.</p>)}
-          {turn.kind === "greeting" && <div className={styles.say}><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></div>}
+          {turn.kind === "greeting" && <div className={styles.say}>{isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
         </div>;
       })}

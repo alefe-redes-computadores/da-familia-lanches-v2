@@ -2,6 +2,7 @@
  * Conhecimento permanente (como orientar) fica aqui; fatos vêm sempre dos cadastros recebidos por parâmetro. */
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import { channelState, visibleChannels, type OfficialChannel } from "@/lib/officialChannels";
+import { conceptSearch } from "@/lib/catalogSearch";
 import { activeFacts, factSentence, type PaymentFacts } from "@/lib/paymentFacts";
 import { storeAddressLine, storeMapsUrl, type StoreProfile } from "@/lib/storeProfile";
 import type { Product } from "@/data/products";
@@ -131,6 +132,13 @@ export function resolveBaoPaused(text: string, products: readonly Product[]): DF
   const said = ` ${baoSpeech(text)} `;
   const named = (item: Product) => said.includes(` ${baoSpeech(item.name)} `);
   const paused = products.find((item) => item.disponivel === false && named(item));
+  if (!paused && !products.some(named)) {
+    // Pedido pelo tipo ("tem hot dog?"): se tudo daquele tipo está pausado, diz isso em vez de "não entendi".
+    const group = conceptSearch([...products], text);
+    if (group?.length && group.every((item) => item.disponivel === false)) return { topic: "catalog", action: "catalog", actionLabel: "Explorar o cardápio",
+      title: group.every((item) => item.category === "hotdogs" || item.category === "promocoes") && group.some((item) => item.category === "hotdogs") ? "Cachorro-quente está indisponível agora" : "Isso está indisponível agora",
+      guidance: "Os outros lanches do cardápio seguem disponíveis." };
+  }
   if (!paused || products.some((item) => item.disponivel !== false && named(item) && item.name.length >= paused.name.length)) return null;
   const similar = products.filter((item) => item.disponivel !== false && item.category === paused.category)
     .sort((a, b) => Math.abs(a.price - paused.price) - Math.abs(b.price - paused.price)).slice(0, 3);

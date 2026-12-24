@@ -401,6 +401,39 @@ export function baoPriceAnswer(found: readonly { id: string; name: string; price
   };
 }
 
+/** "O que vem no Apruma?", "ingredientes do Trem", "o Uai leva o quê?": o cliente quer a composição de um item. */
+export function parseBaoCompositionQuestion(text: string): string | null {
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
+  const match = /^(?:e )?(?:(?:o que|oque|oq) (?:que )?(?:vem|tem|leva|vai)|(?:quais? (?:sao |e )?(?:os )?)?ingredientes?|do que e feito) (?:(?:no|na|em|do|da|de|o|a) )?(.+)$/.exec(said)
+    ?? /^(?:o |a )?(.+?) (?:vem com o que|vem o que|leva o que|tem o que)$/.exec(said);
+  const subject = match?.[1]?.replace(/^(?:o |a )?(?:lanche|hamburguer) /, "").trim();
+  return subject && subject.split(" ").length <= 5 ? subject : null;
+}
+/** Composição lida do cardápio confirmado; lista incompleta é declarada, ausência de lista não é inventada. */
+export function baoCompositionAnswer(found: readonly { id: string; name: string; detailsItems?: readonly string[]; description?: string; ingredientsComplete?: boolean }[]): BaoIngredientAnswer {
+  const rows = found.slice(0, 4).map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const }));
+  if (found.length > 1) return { text: "Achei mais de um com esse nome. Qual deles você quer ver?", rows };
+  const item = found[0], list = baoIngredientList(item);
+  if (!list.length) return { text: `A composição do ${item.name} não está publicada. Confirme com a equipe.`, rows };
+  return { text: `${item.name} leva: ${list.join(", ")}.${item.ingredientsComplete === true ? "" : " A lista pode não estar completa."}`, rows, allergyNote: true };
+}
+
+/** "Tem promoção?", "quais lanches vocês têm?": pede a lista daquela parte do cardápio, sem critério. */
+export function parseBaoListQuestion(text: string): "promo" | "lanche" | null {
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
+  const match = /^(?:(?:e )?(?:tem|voces tem|vcs tem|quais(?: sao)?(?: os| as)?|que|me ve|ver|quero ver) )?(?:alguma? |os |as |uma? )?(promocao|promocoes|ofertas?|lanches?|hamburgueres?)(?: (?:tem|voces tem|vcs tem))?$/.exec(said);
+  return match ? /^(promo|oferta)/.test(match[1]) ? "promo" : "lanche" : null;
+}
+/** Lista lida do cardápio confirmado, sem escolher pelo cliente. */
+export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id: string; name: string; price: number; category?: string }[]): BaoIngredientAnswer {
+  const found = products.filter((item) => kind === "promo" ? item.category === "promocoes" : !["promocoes", "combos", "bebidas"].includes(item.category ?? ""))
+    .sort((a, b) => a.price - b.price).slice(0, 8);
+  return { text: !found.length ? (kind === "promo" ? "Não há promoção no cardápio agora." : "Não há lanche disponível agora.") : kind === "promo" ? "Estas são as promoções de agora:" : "Estes são lanches disponíveis agora:",
+    rows: found.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })) };
+}
+
+export const isBaoThanks = (text: string) => /^(muito )?(obrigad[oa]|obg|brigad[oa]|valeu|vlw|agradecid[oa])( (viu|demais|mesmo|bao))?[\s!.]*$/.test(plain(text).trim());
+
 /** "tem cupom?", "tem algum desconto?": pergunta sobre benefício, não busca de ingrediente. */
 export const isBaoCouponQuestion = (text: string) => /\b(cupom|cupons|desconto)\b/.test(plain(text));
 
