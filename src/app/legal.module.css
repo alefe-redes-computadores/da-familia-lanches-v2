@@ -4,6 +4,7 @@
 .page h1{font-size:28px;line-height:1.15;font-weight:700;margin:20px 0}
 .page h2{font-size:18px;font-weight:600;color:#191916;margin:24px 0 8px;padding-top:16px;border-top:1px solid #e6e1d6}
 .page p{font-size:15px;line-height:1.65;color:#3d3b36}
-.page a{display:inline-flex;align-items:center;min-height:44px;color:#7a5800;text-decoration:underline}
+.page a{color:#7a5800;text-decoration:underline}
+.page a{display:inline-flex;align-items:center;min-height:44px}
 .page button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0;border:0;border-radius:14px;background:#f6c638;color:#191916;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .page button:disabled{background:#efebe0;color:#6b675e;cursor:default}
