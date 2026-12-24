@@ -10,6 +10,7 @@ import { AdminSection } from "@/components/admin/ui/AdminSection";
 import { ChangeHistory } from "./ChangeHistory";
 import { invalidateStoreProfileCache } from "@/hooks/useStoreProfile";
 import { DEFAULT_STORE_PROFILE, STORE_PROFILE_DOC, normalizeStoreProfile, storeAddressLine, storeMapsUrl, storeProfileGaps, type StoreProfile } from "@/lib/storeProfile";
+import { AdminErrorState, AdminLoadingState } from "@/components/admin/ui/AdminState";
 import styles from "./StoreProfileAdmin.module.css";
 
 const FIELDS: { key: keyof StoreProfile; label: string; wide?: boolean; inputMode?: "numeric" | "url"; max: number }[] = [
@@ -59,6 +60,8 @@ export function StoreProfileAdmin() {
     finally { setBusy(false); }
   };
 
+  // Sem leitura confirmada não há valor para mostrar: "desligado" ou zero aqui pareceria cadastro real.
+  if (saved === null) return <div className={styles.screen}>{message ? <AdminErrorState message={message} onRetry={() => { setMessage(""); setReload((value) => value + 1); }} /> : <AdminLoadingState compact label="Conferindo o cadastro" />}</div>;
   return <div className={styles.screen}>
     <AdminSection title="Cadastro da loja" aside={gaps.length ? `${gaps.length} a completar` : "Completo"} hint="Aparece no rodapé do site, nas respostas do Bão e nas buscas. Horários ficam acima; WhatsApp e plataformas, em Canais.">
       {saved !== null && gaps.length > 0 && <BaoNote headline="O cliente sente falta disto">{gaps.slice(0, 3).join(" ")}</BaoNote>}

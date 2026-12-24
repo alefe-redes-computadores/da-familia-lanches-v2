@@ -14,6 +14,7 @@ import { DEFAULT_WELCOME, normalizeWelcome, type WelcomeCampaign } from "@/lib/w
 import { invalidateOfficialChannelsCache } from "@/hooks/useOfficialChannels";
 import { ChannelPerformanceAdmin, ChannelRepliesAdmin } from "./ChannelRepliesAdmin";
 import { WelcomeCampaignEditor } from "./WelcomeCampaignEditor";
+import { AdminErrorState, AdminLoadingState } from "@/components/admin/ui/AdminState";
 import styles from "./OfficialChannelsAdmin.module.css";
 
 const ICONS: Partial<Record<ChannelId, typeof Globe>> = { site: Globe, whatsapp: MessageCircle, instagram: Camera, ifood: ShoppingBag, "ifood-premium": ShoppingBag, "food99-normal": Bike, "food99-premium": Bike, keeta: Bike, bao: Sparkles };
@@ -98,6 +99,9 @@ export function OfficialChannelsAdmin() {
     </div>
   );
   const link = draft ? sharePath(draft.id) : null;
+
+  // Sem leitura confirmada não há disponibilidade para mostrar: a lista padrão pareceria o cadastro real.
+  if (!loaded) return <section className={styles.card} aria-label="Canais oficiais">{message ? <AdminErrorState message={message} onRetry={() => { setMessage(""); setReloadKey((value) => value + 1); }} /> : <AdminLoadingState compact label="Conferindo o cadastro" />}</section>;
 
   return (
     <section className={styles.card} aria-label="Canais oficiais">

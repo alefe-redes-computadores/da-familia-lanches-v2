@@ -7,6 +7,7 @@ import { haptic } from "@/lib/haptics";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { DEFAULT_COMMERCIAL_SETTINGS, getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
+import { AdminErrorState, AdminLoadingState } from "@/components/admin/ui/AdminState";
 import styles from "./FreeDeliveryAdmin.module.css";
 
 const moneyTyping = (value: string) => {
@@ -32,12 +33,13 @@ export function FreeDeliveryAdmin() {
   const [savedState, setSavedState] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [reload, setReload] = useState(0);
   const [globalMinimumText,setGlobalMinimumText]=useState("");
   const [neighborhoodMinimumText,setNeighborhoodMinimumText]=useState("");
   useEffect(() => { void getCommercialSettings().then((value) => {
     setDraft(value); setDistricts(value.freeNeighborhoods); setGlobalMinimumText(moneyText(value.globalMinimum)); setNeighborhoodMinimumText(moneyText(value.neighborhoodMinimum));
     setSavedState(fingerprint(value.freeDeliveryEnabled, value.globalMinimum, value.neighborhoodMinimum, value.freeNeighborhoods));
-  }).catch(() => setMessage("Não foi possível carregar a promoção de entrega.")); }, []);
+  }).catch(() => setMessage("Não foi possível carregar a promoção de entrega.")); }, [reload]);
   useEffect(() => { void getDoc(doc(db,"TaxasDeEntrega","bairros","lista","tabela")).then((snap) => {
     const list = snap.data()?.data;
     setRegistered(Array.isArray(list) ? list.map((item: { nome?: string }) => String(item.nome ?? "").trim()).filter(Boolean) : []);
@@ -60,6 +62,8 @@ export function FreeDeliveryAdmin() {
   const minimum = moneyNumber(globalMinimumText), special = moneyNumber(neighborhoodMinimumText);
   const dirty = savedState !== "" && fingerprint(draft.freeDeliveryEnabled, minimum, special, districts) !== savedState;
   const brl = (value: number) => `R$ ${moneyText(value)}`;
+  // Sem leitura confirmada não há valor para mostrar: "desligado" ou zero aqui pareceria cadastro real.
+  if (savedState === "") return <section className={styles.screen}>{message ? <AdminErrorState message={message} onRetry={() => { setMessage(""); setReload((value) => value + 1); }} /> : <AdminLoadingState compact label="Conferindo o cadastro" />}</section>;
   return <section className={styles.screen}>
     <div className={styles.status}>
       <AdminSwitch label="Frete grátis" detail={draft.freeDeliveryEnabled ? `A partir de ${brl(minimum)}` : "Campanha pausada"} checked={draft.freeDeliveryEnabled} onChange={(on) => { haptic("step"); setDraft((v) => ({ ...v, freeDeliveryEnabled: on })); }} />

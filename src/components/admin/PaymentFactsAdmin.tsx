@@ -10,6 +10,7 @@ import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import { ChangeHistory } from "./ChangeHistory";
 import { CHECKOUT_PAYMENT_LABELS, CHECKOUT_PAYMENT_METHODS } from "@/lib/checkoutPaymentMethods";
 import { EMPTY_PAYMENT_FACTS, FACT_CATEGORIES, PAYMENT_FACTS_DOC, normalizePaymentFacts, plainFact, type FactCategory, type FactStatus, type PaymentFacts } from "@/lib/paymentFacts";
+import { AdminErrorState, AdminLoadingState } from "@/components/admin/ui/AdminState";
 import styles from "./StoreProfileAdmin.module.css";
 
 const STATUS: ReadonlyArray<readonly [FactStatus, string]> = [["accepted", "Aceitamos"], ["refused", "Não aceitamos"], ["disabled", "Desativado"]];
@@ -56,6 +57,8 @@ export function PaymentFactsAdmin() {
     finally { setBusy(false); }
   };
 
+  // Sem leitura confirmada não há valor para mostrar: "desligado" ou zero aqui pareceria cadastro real.
+  if (saved === null) return <div className={styles.screen}>{message ? <AdminErrorState message={message} onRetry={() => { setMessage(""); load(); }} /> : <AdminLoadingState compact label="Conferindo o cadastro" />}</div>;
   const lastMethod = CHECKOUT_PAYMENT_METHODS.length - draft.disabledMethods.length === 1;
   return <div className={styles.screen}>
     <AdminSection title="Formas de pagamento" aside={saved === null ? undefined : `${draft.facts.filter((fact) => fact.status !== "disabled").length} informadas`} hint="O Bão responde com o que estiver aqui. O que não for cadastrado continua como não informado, nunca como recusado.">
