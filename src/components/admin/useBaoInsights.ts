@@ -13,6 +13,8 @@ import { baoGaps } from "@/lib/baoGestor";
 import { EMPTY_BAO_KNOWLEDGE, type BaoKnowledge, baoCoverage, baoCoverageChecks, baoLearningItems } from "@/lib/baoKnowledge";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 
+const SIGNAL_REFRESH_MS = 120_000;
+
 /** Uma leitura só para a Central e para os avisos nas outras telas: mesmas fontes, mesma conclusão. */
 export function useBaoInsights() {
   const { products, loading, error } = useCatalog();
@@ -35,15 +37,26 @@ export function useBaoInsights() {
     }).catch(() => { if (active) setProfile(null); });
     void (async () => {
       const token = await auth.currentUser?.getIdToken();
-      const response = await fetch("/api/admin/bao-signals", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
-      if (active) setSignals(response.ok ? await response.json() as BaoSignalSummary : null);
-    })().catch(() => { if (active) setSignals(null); });
-    void (async () => {
-      const token = await auth.currentUser?.getIdToken();
       const response = await fetch("/api/admin/bao-knowledge", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
       if (active) setKnowledge(response.ok ? (await response.json() as { knowledge: BaoKnowledge }).knowledge : null);
     })().catch(() => { if (active) setKnowledge(null); });
     return () => { active = false; };
+  }, [round]);
+
+  // Os sinais se atualizam sozinhos com a tela à vista; uma falha mantém a última leitura, nunca vira zero.
+  useEffect(() => {
+    let active = true;
+    const read = () => void (async () => {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch("/api/admin/bao-signals", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
+      const next = response.ok ? await response.json() as BaoSignalSummary : null;
+      if (active) setSignals((current) => next ?? current ?? null);
+    })().catch(() => { if (active) setSignals((current) => current ?? null); });
+    const visible = () => { if (document.visibilityState === "visible") read(); };
+    read();
+    const timer = window.setInterval(visible, SIGNAL_REFRESH_MS);
+    document.addEventListener("visibilitychange", visible);
+    return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
   }, [round]);
 
   const catalog = catalogReady ? summarizeCatalogCompleteness(products) : null;

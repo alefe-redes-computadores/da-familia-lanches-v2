@@ -1997,3 +1997,6 @@
 /* Topo das ferramentas no padrão aprovado: voltar, título e ícone da área. */
 .workspace[data-r37-stage] .directoryBack{justify-content:center;min-width:44px;margin-left:-10px;padding:0;border-right:0}
 .moduleIcon{display:grid;place-items:center;flex:none;margin-left:auto;color:#ffcc24}
+
+/* Retorno à oportunidade do Bão depois de resolver no cadastro. */
+.baoReturn{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 12px;padding:0 16px;border:0;border-radius:999px;background:#221f17;color:#ffcc24;font:inherit;font-size:14px;font-weight:600;cursor:pointer}

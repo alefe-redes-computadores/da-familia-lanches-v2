@@ -4,6 +4,7 @@
  * nomes para o que já existe e respostas oficiais sobre o que não tem cadastro. Texto de cliente nunca vira fato. */
 import type { Product } from "@/data/products";
 import type { BaoGap } from "@/lib/baoGestor";
+import { relevantSingle } from "@/lib/baoLearning";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 import { canonicalSearchQuery, rankCatalogProducts } from "@/lib/catalogSearch";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -13,10 +14,10 @@ export const BAO_KNOWLEDGE_DOC = "baoKnowledge";
 /** Cadastro completo (origem, data, desligados): só o servidor lê e grava. */
 export const BAO_KNOWLEDGE_PRIVATE = "store_private/baoKnowledge";
 export const BAO_KNOWLEDGE_PUBLIC = `settings/${BAO_KNOWLEDGE_DOC}`;
-/** origin: "demanda" quando nasceu de uma procura de cliente; at: dia (aaaa-mm-dd) do ensinamento. */
-export type BaoAlias = { term: string; target: string; active: boolean; origin?: string; at?: string };
-export type BaoAnswer = { term: string; answer: string; active: boolean; origin?: string; at?: string };
-const traced = (item: Record<string, unknown>) => ({ ...(item.origin === "demanda" ? { origin: "demanda" } : {}), ...(typeof item.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.at) ? { at: item.at } : {}) });
+/** origin: "demanda" quando nasceu de uma procura de cliente; "automatico" quando o Bão aprendeu a abreviação sozinho; at: dia (aaaa-mm-dd) do ensinamento. */
+export type BaoAlias = { term: string; target: string; active: boolean; origin?: string; at?: string; before?: number };
+export type BaoAnswer = { term: string; answer: string; active: boolean; origin?: string; at?: string; before?: number };
+const traced = (item: Record<string, unknown>) => ({ ...(item.origin === "demanda" || item.origin === "automatico" ? { origin: item.origin as string } : {}), ...(typeof item.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.at) ? { at: item.at } : {}), ...(Number.isInteger(item.before) && (item.before as number) > 0 && (item.before as number) < 10_000 ? { before: item.before as number } : {}) });
 export type BaoKnowledge = { aliases: BaoAlias[]; answers: BaoAnswer[] };
 export const EMPTY_BAO_KNOWLEDGE: BaoKnowledge = { aliases: [], answers: [] };
 
@@ -101,6 +102,10 @@ export type BaoItem = {
   term?: string;
   /** De onde veio e que tipo de situação é (nomes do desenho B02). */
   source?: "busca" | "pergunta";
+  /** Só apareceu nos últimos 7 dias. */
+  fresh?: boolean;
+  /** Outras formas em que o mesmo pedido apareceu. */
+  variants?: string[];
   kind?: string;
   tab?: "operacao" | "catalogo";
   teach: ("alias" | "answer")[];
@@ -123,17 +128,19 @@ export function baoLearningItems(input: {
 }): BaoItem[] {
   const items: BaoItem[] = input.gaps.map((gap) => ({ id: `gap:${gap.key}`, category: GAP_CATEGORY[gap.key], status: "pendente", subject: "Cadastro", title: gap.label, occurrences: "Conferido agora no cadastro", problem: gap.detail, need: "Conhecimento necessário", tab: gap.tab, teach: [], count: 1 }));
   // Formas parecidas de pedir a mesma coisa (plural, sinônimo, apelido ensinado) viram um registro só.
-  const groups = new Map<string, { term: string; count: number; source: "busca" | "pergunta" }>();
+  const groups = new Map<string, { term: string; count: number; source: "busca" | "pergunta"; variants: string[] }>();
   const heard = [...(input.signals?.searches ?? []).map((item) => ({ ...item, source: "busca" as const })), ...(input.signals?.unanswered ?? []).map((item) => ({ ...item, source: "pergunta" as const }))];
+  heard.push(...(input.signals?.singles ?? []).filter((item) => relevantSingle(item.term, input.products)).map((item) => ({ ...item, count: 1 })));
   for (const found of heard) {
-    const key = canonicalSearchQuery(applyAliases(found.term, input.knowledge)) || found.term;
+    // Junto ou separado ("x tudo" / "xtudo") é o mesmo pedido.
+    const key = (canonicalSearchQuery(applyAliases(found.term, input.knowledge)) || found.term).replace(/\s+/g, "");
     const current = groups.get(key);
-    if (current) current.count += found.count; else groups.set(key, { term: found.term, count: found.count, source: found.source });
+    if (current) { current.count += found.count; if (found.term !== current.term && !current.variants.includes(found.term)) current.variants.push(found.term); } else groups.set(key, { term: found.term, count: found.count, source: found.source, variants: [] });
   }
   const available = input.products?.filter((product) => product.disponivel !== false) ?? null;
-  for (const { term, count, source } of groups.values()) {
+  for (const { term, count, source, variants } of groups.values()) {
     const said = applyAliases(term, input.knowledge);
-    const base = { id: `term:${term}`, term, count, source, occurrences: times(count), title: `Procuraram “${term}”`, teach: [] as BaoItem["teach"] };
+    const base = { id: `term:${term}`, term, count, source, fresh: input.signals?.fresh?.includes(term) === true, variants, occurrences: times(count), title: `Procuraram “${term}”`, teach: [] as BaoItem["teach"] };
     const put = (item: Omit<BaoItem, "id" | "term" | "count" | "occurrences" | "title" | "teach"> & { teach?: BaoItem["teach"] }) =>
       items.push({ kind: item.category === "cardapio" || item.subject === "Cardápio" ? "Cardápio" : item.status === "respondido" ? item.subject : "Informação desconhecida", ...base, ...item, status: input.ignored.includes(term) ? "ignorado" : item.status });
     const taught = findAnswer(said, input.knowledge);
@@ -170,6 +177,8 @@ type CoverageInput = {
   payments: PaymentFacts | null;
   catalog: { eligible: number; missingIngredients: number; toConfirm: number; missingRemovals: number } | null;
 };
+/** Pontos que o cadastro da loja pode ter em falta: cada um resolvido conta. */
+const PROFILE_POINTS = 8;
 export type BaoCheck = { label: string; share: number; tab: "operacao" | "catalogo" };
 
 /** Os critérios, um a um: o percentual é a média deles. null: alguma fonte ainda não foi lida. */
@@ -178,7 +187,7 @@ export function baoCoverageChecks({ hoursPublished, profileGaps, payments, catal
   const share = (missing: number) => catalog.eligible ? Math.max(0, 1 - missing / catalog.eligible) : 1;
   return [
     { label: "Horários publicados", share: hoursPublished ? 1 : 0, tab: "operacao" },
-    { label: "Cadastro da loja", share: profileGaps ? 0 : 1, tab: "operacao" },
+    { label: "Cadastro da loja", share: Math.max(0, 1 - profileGaps / PROFILE_POINTS), tab: "operacao" },
     { label: "Bandeiras de cartão", share: activeFacts(payments, "brand").length ? 1 : 0, tab: "operacao" },
     { label: "Vales e benefícios", share: activeFacts(payments, "voucher").length ? 1 : 0, tab: "operacao" },
     { label: "Prazo de entrega", share: payments.deliveryTime ? 1 : 0, tab: "operacao" },

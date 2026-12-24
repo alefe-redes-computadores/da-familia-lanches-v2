@@ -73,6 +73,12 @@ Vale para todos os projetos ONE, executores, auditores, sucessores e fases futur
 - Referências aprovadas são piso; decisões técnicas já delegadas não pedem nova autorização. Não refazer auditorias válidas nem implementações corretas.
 - Pedir intervenção só por bloqueio real, decisão reservada ao dono ou risco acima da autonomia concedida.
 
+## Design DNA do Bão e fundação compartilhada (determinação permanente do dono, 24/12/2026)
+- Conceitos GOLD aprovados expressamente pelo dono: BG01 Cobertura do conhecimento, BG02 Oportunidade de aprendizado, BG03 Evolução do aprendizado. São piso para toda a experiência do Bão Gestor, inclusive telas sem desenho.
+- DNA: amarelo = inteligência, verde = resolução, azul = informação, laranja = atenção; título leve, informação prioritária, explicação natural, evidência em tom menor; estrutura identificar → interpretar → orientar a resolver → validar o resultado; linhas separam, caixa só para evidência ou decisão; divulgação progressiva; sem controles nativos genéricos (usar `AdminChoiceSelect`).
+- Resolução guiada: levar ao produto, campo ou cadastro (`src/lib/adminFocus.ts`) e permitir voltar. Aprendizado assistido: sugerir interpretação com confiança; confirmar, corrigir, rejeitar, desligar; automático só para equivalência de baixo risco validada. Maturidade por contagens separadas, nunca percentual arbitrário.
+- Design system e arquitetura (mandato "Absolute Design System, Modular Architecture & Infrastructure Maturity"): autorizado redesenhar e substituir componentes abaixo do GOLD; ao substituir, migrar consumidores, preservar contratos e remover código, estilos e imports órfãos; separar apresentação, domínio (`src/lib`), hooks, serviços e persistência sem fragmentar por fragmentar; autoridade única de dados; sem refatoração indiscriminada.
+
 ## Gate de evolução perceptível (determinação permanente do dono — "Absolute Perceptible Evolution Gate", 24/12/2026)
 Antes de qualquer homologação (Muse ou dono):
 1. Identidade inequívoca: comprovar que HEAD certificado, artefato construído, deploy de homologação e versão mostrada ao dono são o mesmo.

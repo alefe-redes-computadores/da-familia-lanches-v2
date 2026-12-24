@@ -23,13 +23,13 @@ import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
 import { baoOfficialFirst, baoUnknownAnswer, resolveBaoLoyalty, resolveBaoService } from "@/lib/baoService";
 import { useLoyaltyRule } from "@/hooks/useLoyaltyRule";
-import { sendBaoOutcome, sendBaoParty, sendBaoSignal, sendBaoTopic } from "@/lib/baoSignalClient";
+import { sendBaoBad, sendBaoLearned, sendBaoOutcome, sendBaoParty, sendBaoSignal, sendBaoTopic } from "@/lib/baoSignalClient";
 import { baoTopicOf } from "@/lib/baoSignals";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
 import { normalizeBaoSpeech, parseBaoFollowUp, parseBaoPick } from "@/lib/baoFollowUp";
-import { applyAliases, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
+import { applyAliases, findAnswer, unknownPaymentTerm, plainTerm } from "@/lib/baoKnowledge";
 import { rankCatalogProducts, conceptSearch } from "@/lib/catalogSearch";
 import { baoSpeech, composeBaoAnswers, resolveBaoInstitutional, resolveBaoPrepay, isBaoPrepay, resolveBaoPaused } from "@/lib/baoExperience";
 import { useOfficialChannels } from "@/hooks/useOfficialChannels";
@@ -229,7 +229,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const liveHelp = (turn: Turn) => (turn.help?.taught ? taughtAnswer(turn.text) ?? baoUnknownAnswer(null) : null)
     ?? composeBaoAnswers(turn.text, guidedAnswer) ?? (isBaoDeliveryQuestion(turn.text) ? baoDeliveryAnswer(turn.text, benefit, cartUnits) : null) ?? turn.help;
   const [rated, setRated] = useState<string | number | null>(null);
-  const rate = (id: string | number, outcome: "helped" | "not_helped") => { setRated(id); sendBaoOutcome(outcome); };
+  const rate = (id: string | number, outcome: "helped" | "not_helped") => { setRated(id); sendBaoOutcome(outcome); if (outcome === "not_helped") sendBaoBad(baoTopicOf(turns.find((turn) => turn.id === id)?.text ?? "")); };
   const liveIngredient = (turn: Turn) => {
     if (!catalogReady) return turn.ingredient;
     const said = turn.query ?? turn.text;
@@ -262,7 +262,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
     let turn: Turn;
-    const commit = (next: Turn) => { sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
+    const commit = (next: Turn) => { const missed = next.kind === "help" && next.help?.action === "human" && !next.help.taught; const said = ` ${plainTerm(typed)} `; for (const lesson of [...(knowledge?.aliases ?? []).filter((item) => item.active && said.includes(` ${item.term} `)), ...(next.kind === "help" && next.help?.taught ? [findAnswer(next.text, knowledge)] : [])]) if (lesson) sendBaoLearned(lesson.term, !missed); sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
     const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
       ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });

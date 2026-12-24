@@ -17,7 +17,7 @@ export function sendBaoOutcome(outcome: BaoOutcome): void {
   void fetch("/api/customer/bao-signal", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "outcome", term: outcome }) }).catch(() => {});
 }
 
-const post = (kind: "topic" | "party", term: string) => {
+const post = (kind: "topic" | "party" | "learned", term: string) => {
   if (sent.has(`${kind}:${term}`)) return;
   sent.add(`${kind}:${term}`);
   void fetch("/api/customer/bao-signal", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, term }) }).catch(() => {});
@@ -38,4 +38,12 @@ export function sendBaoParty(people: number | null | undefined): void {
 export function noteBaoOrder(): void {
   if (typeof window === "undefined") return;
   for (const topic of visitTopics()) post("topic", `${topic}_ordered`);
+}
+/** "Não ajudou": marca o assunto, sem o texto. */
+export function sendBaoBad(topic: BaoTopic | null): void {
+  if (topic && typeof window !== "undefined") post("topic", `${topic}_bad`);
+}
+/** Um ensinamento foi usado nesta conversa: resolveu ou não. */
+export function sendBaoLearned(term: string, solved: boolean): void {
+  if (typeof window !== "undefined") post("learned", `${solved ? "ok" : "miss"}:${term}`);
 }

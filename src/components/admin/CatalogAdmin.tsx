@@ -1,5 +1,6 @@
 "use client";
 
+import { takeAdminFocus } from "@/lib/adminFocus";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { catalogProductMatchesSearch } from "@/lib/catalogAdminSearch";
@@ -405,6 +406,14 @@ export function CatalogAdmin() {
     setProductDraft(draft);
     setMessage("");
   };
+
+  // Chegada pelo Bão Gestor: abre o produto pedido já na etapa dos ingredientes.
+  useEffect(() => {
+    if (!products.length) return;
+    const wanted = takeAdminFocus("productId");
+    const product = wanted ? products.find((item) => item.id === wanted) : null;
+    if (product) { openEditProduct(product); setProductStep("conteudo"); }
+  }, [products]);
 
   const closeProductEditor = async () => {
     if (busy.startsWith("product-") || imageUploading) return;

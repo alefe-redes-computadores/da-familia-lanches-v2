@@ -37,7 +37,8 @@ export async function GET(request: NextRequest) {
     const days = ((await adminDb.doc(COVERAGE).get()).data()?.days ?? {}) as Record<string, number>;
     // Comparação com a primeira leitura do mês corrente; sem leitura anterior a hoje, não há evolução a mostrar.
     const today = signalDay(), first = Object.keys(days).filter((day) => day.startsWith(today.slice(0, 7)) && day < today).sort()[0];
-    return NextResponse.json({ ok: true, ...summarizeSignals(docs, signalDay(Date.now() - 7 * 86_400_000)), ignored, coverageMonthStart: first ? days[first] : null, quality: summarizeQuality(((await adminDb.doc(BAO_QUALITY).get()).data()?.days ?? {}) as Record<string, Record<string, unknown>>, signalDay(Date.now() - DAYS * 86_400_000)) }, { headers });
+    const quality = ((await adminDb.doc(BAO_QUALITY).get()).data()?.days ?? {}) as Record<string, Record<string, unknown>>;
+    return NextResponse.json({ ok: true, ...summarizeSignals(docs, signalDay(Date.now() - 7 * 86_400_000)), ignored, coverageMonthStart: first ? days[first] : null, quality: summarizeQuality(quality, signalDay(Date.now() - DAYS * 86_400_000)), qualityRecent: summarizeQuality(quality, signalDay(Date.now() - 7 * 86_400_000)) }, { headers });
   } catch { return NextResponse.json({ ok: false, error: "SIGNALS_UNAVAILABLE" }, { status: 503, headers }); }
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { peekAdminFocus } from "@/lib/adminFocus";
 import { useEffect, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { MapPin, Save } from "lucide-react";
@@ -33,6 +34,8 @@ export function StoreProfileAdmin() {
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
   const [open, setOpen] = useState(false);
+  // Chegada pelo Bão Gestor: o cadastro já abre nos campos.
+  useEffect(() => { if (peekAdminFocus("anchor") === "cadastro") setOpen(true); }, []);
   useEffect(() => {
     void getDoc(doc(db, "settings", STORE_PROFILE_DOC)).then((snap) => {
       const value = normalizeStoreProfile(snap.exists() ? snap.data() : null);

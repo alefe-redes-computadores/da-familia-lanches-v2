@@ -342,6 +342,8 @@ jobs:
         run: node scripts/test-site-bao-continuidade.cjs
       - name: Bão atendimento (compra e pós-venda)
         run: node scripts/test-site-bao-atendimento.cjs
+      - name: Bão aprendizado e maturidade
+        run: node scripts/test-site-bao-aprendizado.cjs
       - name: Sacola, alterar item
         run: node scripts/test-site-sacola-alterar.cjs
       - name: Bao Gestor
