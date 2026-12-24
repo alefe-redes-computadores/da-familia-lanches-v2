@@ -168,7 +168,7 @@ a.ok(s.includes('[data-dfl-site-shell=true]::after{content:"";display:block;flex
 console.log("ok sem sobra preta no rodapé");})();
 
 ;(function(){const s=require("fs").readFileSync("src/components/layout/AppShell.module.css","utf8");
-const bg=/\.footer\{[^}]*background:(#[0-9a-f]{6})/.exec(f)[1];require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:"+bg+"}"),"fim da página na mesma cor do rodapé em todas as rotas");
+const bg=/\.footer\{[^}]*background:(#[0-9a-f]{6})/.exec(require("fs").readFileSync("src/components/layout/Footer.module.css","utf8"))[1];require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:"+bg+"}"),"fim da página na mesma cor do rodapé em todas as rotas");
 console.log("ok fim da página no preto do rodapé");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
