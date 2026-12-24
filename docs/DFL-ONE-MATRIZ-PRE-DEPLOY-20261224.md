@@ -159,4 +159,3 @@ podem não rodar no GitHub.
 - Pranchas e itens G01–G08: estado em `DFL-ONE-CX18-CX56-MATRIZ-20261224.md`.
 - Conferência em laboratório (telas de celular simuladas); sem aparelho físico.
 - Pendências reais: homologação Muse e do dono; ensaio Site × Entregas nas duas HML (HS106); "taxa paga" e nova tentativa pelo link público dependem de dado/contrato do Entregas; aviso no aparelho desligado por chave e só verificável no domínio oficial; BOT fora deste escopo.
-
