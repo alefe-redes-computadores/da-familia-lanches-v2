@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
 import { ChevronLeft,ChevronRight,Search,X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -482,7 +483,7 @@ export default function Home() {
         <div className={styles.orderSlot}>
           {currentUser && <ActiveOrderBanner />}
           {currentUser && <LastOrderCard />}
-          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>Seu pedido neste aparelho</span><strong>{guestLastOrder.status === "Agendado" ? "Seu pedido está agendado" : `Seu pedido está ${guestLastOrder.status.toLowerCase()}`}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
+          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>Seu pedido neste aparelho</span><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status)),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
         {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
