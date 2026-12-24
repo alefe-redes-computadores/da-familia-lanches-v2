@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { loadTs } = require("./lib/ts-module-loader.cjs");
-const { baoGaps, baoDemand, baoManagerFinding, combosWithPausedItem, comboOfferProblems } = loadTs("src/lib/baoGestor.ts");
+const { baoGaps, baoDemand, baoManagerFinding, combosWithPausedItem, comboOfferProblems, linksWithoutOffer } = loadTs("src/lib/baoGestor.ts");
 
 const full = { eligible: 4, missingIngredients: 0, toConfirm: 0, missingRemovals: 0 };
 assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full }), []);
@@ -12,6 +12,9 @@ assert.equal(baoGaps({ hoursPublished: true, catalog: full, pausedInCombos: ["Co
 assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full, pausedInCombos: null }), []);
 // Sem leitura não há lacuna inventada; lido e incompleto, aponta.
 assert.deepEqual(baoGaps({ hoursPublished: null, catalog: null }), []);
+assert.deepEqual(linksWithoutOffer([{ label: "Some", productId: "x", status: "active" }, { label: "Ok", productId: "a", status: "active" }, { label: "Pausado", productId: "x", status: "paused" }, { label: "Vencido", productId: "x", status: "active", endsAt: "2020-01-01T00:00:00Z" }], [{ id: "a" }, { id: "x", disponivel: false }]), ["Some"]);
+assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full, channelsWithoutLink: ["iFood Premium"], brokenLinks: ["5 Uai"] }).map((g) => [g.key, g.tab]), [["links", "campanhas"], ["canais", "operacao"]]);
+assert.deepEqual(baoGaps({ hoursPublished: true, catalog: full, channelsWithoutLink: null, brokenLinks: null }), []);
 {
   const item = (id, price, extra = {}) => ({ id, name: id, price, category: "lanches", disponivel: true, ...extra });
   const bundle = [{ productId: "X-Bacon", quantity: 2 }];

@@ -5,7 +5,7 @@ import type { BaoSignalSummary, BaoTopic } from "@/lib/baoSignals";
 import type { Product } from "@/data/products";
 import { checkOffer } from "@/lib/offerCheck";
 
-export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "combos" | "vinculo" | "anterior" | "iguais" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" };
+export type BaoGap = { key: "horarios" | "ingredientes" | "listas" | "retiradas" | "bandeiras" | "vales" | "contradicao" | "combos" | "vinculo" | "anterior" | "iguais" | "canais" | "links" | "cadastro"; label: string; detail: string; tab: "operacao" | "catalogo" | "campanhas" };
 export type BaoDemandOrder = Record<string, unknown>;
 export type BaoAsk = { text: string; orders: number };
 
@@ -42,6 +42,10 @@ export function baoGaps(input: {
   pausedInCombos?: readonly string[] | null;
   /** Conferência dos combos à venda (mesma regra usada ao salvar a oferta); null: cardápio ainda não lido. */
   offers?: BaoOffers | null;
+  /** Canais ativos sem endereço; null: cadastro de canais ainda não lido. */
+  channelsWithoutLink?: readonly string[] | null;
+  /** Links de anúncio no ar que levam a produto inexistente ou pausado; null: ainda não lidos. */
+  brokenLinks?: readonly string[] | null;
 }): BaoGap[] {
   const gaps: BaoGap[] = [], catalog = input.catalog;
   if (input.hoursPublished === false) gaps.push({ key: "horarios", label: "Horários não publicados", detail: "Sem isso, não dá para dizer quando abre ou fecha.", tab: "operacao" });
@@ -57,6 +61,9 @@ export function baoGaps(input: {
   if (unlinked.length) gaps.push({ key: "vinculo", label: unlinked.length === 1 ? "Combo anuncia item que não está vinculado" : `${unlinked.length} combos anunciam item não vinculado`, detail: `${first(unlinked)}: sem o vínculo, a soma e a disponibilidade do combo saem erradas.`, tab: "catalogo" });
   if (inflated.length) gaps.push({ key: "anterior", label: inflated.length === 1 ? "Preço anterior acima dos itens avulsos" : `${inflated.length} combos com preço anterior acima dos avulsos`, detail: `${first(inflated)}: o “de” é maior que comprar tudo separado. Confira se é isso mesmo.`, tab: "catalogo" });
   if (mismatched.length) gaps.push({ key: "iguais", label: "Combos iguais com preços diferentes", detail: `${mismatched[0]}: o cliente vê os mesmos itens por dois valores.`, tab: "catalogo" });
+  const noLink = input.channelsWithoutLink ?? [], broken = input.brokenLinks ?? [];
+  if (broken.length) gaps.push({ key: "links", label: broken.length === 1 ? "Link de anúncio no ar sem oferta disponível" : `${broken.length} links de anúncio sem oferta disponível`, detail: `${first(broken)}: quem clicar no anúncio não encontra o produto.`, tab: "campanhas" });
+  if (noLink.length) gaps.push({ key: "canais", label: noLink.length === 1 ? "Canal ativo sem link" : `${noLink.length} canais ativos sem link`, detail: `${first(noLink)}: o cliente não consegue abrir. Cole o endereço ou oculte o canal.`, tab: "operacao" });
   if (input.payments?.brands === 0) gaps.push({ key: "bandeiras", label: "Bandeiras de cartão não informadas", detail: "Quem pergunta pela bandeira não recebe resposta.", tab: "operacao" });
   if (input.payments?.vouchers === 0) gaps.push({ key: "vales", label: "Vale-refeição não informado", detail: "Cadastre se aceita ou não; sem isso, o cliente precisa perguntar à equipe.", tab: "operacao" });
   return gaps;
@@ -139,4 +146,10 @@ export function baoEvidence(signals: BaoSignalSummary | null | undefined, comboS
 export function combosWithPausedItem(products: readonly { id: string; name: string; disponivel?: boolean; bundleItems?: readonly { productId: string }[] }[]): string[] {
   const paused = new Set(products.filter((product) => product.disponivel === false).map((product) => product.id));
   return products.filter((product) => product.disponivel !== false && product.bundleItems?.some((item) => paused.has(item.productId))).map((product) => product.name);
+}
+
+/** Links no ar que apontam para produto que saiu do cardápio ou está pausado. */
+export function linksWithoutOffer(links: readonly { label: string; productId: string; status: "active" | "paused"; startsAt?: string; endsAt?: string }[], products: readonly { id: string; disponivel?: boolean }[], now = Date.now()): string[] {
+  const sellable = new Set(products.filter((product) => product.disponivel !== false).map((product) => product.id));
+  return links.filter((link) => link.status === "active" && !(link.startsAt && now < Date.parse(link.startsAt)) && !(link.endsAt && now >= Date.parse(link.endsAt)) && !sellable.has(link.productId)).map((link) => link.label);
 }

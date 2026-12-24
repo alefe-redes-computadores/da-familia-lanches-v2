@@ -107,12 +107,12 @@ export type BaoItem = {
   /** Outras formas em que o mesmo pedido apareceu. */
   variants?: string[];
   kind?: string;
-  tab?: "operacao" | "catalogo";
+  tab?: "operacao" | "catalogo" | "campanhas";
   teach: ("alias" | "answer")[];
   count: number;
 };
 
-const GAP_CATEGORY: Record<BaoGap["key"], BaoCategory> = { ingredientes: "cardapio", listas: "cardapio", retiradas: "cardapio", bandeiras: "pagamentos", vales: "pagamentos", contradicao: "pagamentos", combos: "cardapio", vinculo: "cardapio", anterior: "cardapio", iguais: "cardapio", horarios: "loja", cadastro: "loja" };
+const GAP_CATEGORY: Record<BaoGap["key"], BaoCategory> = { ingredientes: "cardapio", listas: "cardapio", retiradas: "cardapio", bandeiras: "pagamentos", vales: "pagamentos", contradicao: "pagamentos", combos: "cardapio", vinculo: "cardapio", anterior: "cardapio", iguais: "cardapio", canais: "loja", links: "cardapio", horarios: "loja", cadastro: "loja" };
 const names = (list: readonly { name: string }[]) => list.slice(0, 3).map((item) => item.name).join(", ");
 const times = (count: number) => `${count} ${count === 1 ? "vez" : "vezes"} nos últimos 14 dias`;
 

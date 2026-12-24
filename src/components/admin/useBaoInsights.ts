@@ -8,8 +8,10 @@ import { useShopStatus } from "@/hooks/useShopStatus";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { STORE_PROFILE_DOC, normalizeStoreProfile, storeProfileGaps } from "@/lib/storeProfile";
 import { activeFacts } from "@/lib/paymentFacts";
+import { channelTakesUrl, normalizeOfficialChannels } from "@/lib/officialChannels";
+import { normalizeCommercialLinks, type CommercialLink } from "@/lib/commercialLinks";
 import { summarizeCatalogCompleteness } from "@/lib/catalogCompleteness";
-import { baoGaps, combosWithPausedItem, comboOfferProblems } from "@/lib/baoGestor";
+import { baoGaps, combosWithPausedItem, comboOfferProblems, linksWithoutOffer } from "@/lib/baoGestor";
 import { EMPTY_BAO_KNOWLEDGE, type BaoKnowledge, baoCoverage, baoCoverageChecks, baoLearningItems } from "@/lib/baoKnowledge";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 
@@ -27,6 +29,9 @@ export function useBaoInsights() {
   const [profile, setProfile] = useState<string[] | null>(null);
   // undefined: lendo; null: não deu para ler (nunca vira "nada aconteceu").
   const [signals, setSignals] = useState<BaoSignalSummary | null | undefined>(undefined);
+  // null: não lido; a falta de leitura nunca vira "está tudo certo".
+  const [noLink, setNoLink] = useState<string[] | null>(null);
+  const [links, setLinks] = useState<CommercialLink[] | null>(null);
   const [round, setRound] = useState(0);
   const refresh = useCallback(() => setRound((value) => value + 1), []);
   useEffect(() => {
@@ -35,6 +40,17 @@ export function useBaoInsights() {
       const snap = await getDocFromServer(doc(db, "settings", STORE_PROFILE_DOC));
       if (active) setProfile(storeProfileGaps(normalizeStoreProfile(snap.exists() ? snap.data() : null)));
     }).catch(() => { if (active) setProfile(null); });
+    void loadFirestore().then(async ({ fs: { doc, getDocFromServer }, db }) => {
+      const snap = await getDocFromServer(doc(db, "settings", "officialChannels"));
+      // Sem cadastro salvo, nada é cobrado: os padrões do código não são escolha da loja.
+      if (active) setNoLink(snap.exists() ? normalizeOfficialChannels(snap.data()).filter((channel) => channel.enabled && channelTakesUrl(channel.kind) && !channel.url).map((channel) => channel.label) : []);
+    }).catch(() => { if (active) setNoLink(null); });
+    void (async () => {
+      const token = await auth.currentUser?.getIdToken();
+      const response = await fetch("/api/admin/commercial-links", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
+      const body = response.ok ? await response.json() as { items?: unknown; configured?: boolean } : null;
+      if (active) setLinks(body ? (body.configured ? normalizeCommercialLinks(body.items) : []) : null);
+    })().catch(() => { if (active) setLinks(null); });
     void (async () => {
       const token = await auth.currentUser?.getIdToken();
       const response = await fetch("/api/admin/bao-knowledge", { cache: "no-store", headers: { authorization: `Bearer ${token}` } });
@@ -63,6 +79,7 @@ export function useBaoInsights() {
   const hoursPublished = shop.confirmed === true ? shop.publicFactsConfirmed === true : null;
   const gaps = baoGaps({
     profile, hoursPublished, catalog, pausedInCombos: catalogReady ? combosWithPausedItem(products) : null, offers: catalogReady ? comboOfferProblems(products) : null,
+    channelsWithoutLink: noLink, brokenLinks: catalogReady && links ? linksWithoutOffer(links, products) : null,
     payments: payments ? { brands: activeFacts(payments, "brand").length, vouchers: activeFacts(payments, "voucher").length, cardOff: payments.disabledMethods.includes("cartao"), acceptedCards: [...activeFacts(payments, "brand"), ...activeFacts(payments, "voucher")].filter((fact) => fact.status === "accepted").length } : null,
   });
   const items = baoLearningItems({ gaps, signals, products: catalogReady ? products : null, payments, hoursPublished, knowledge: knowledge ?? EMPTY_BAO_KNOWLEDGE, ignored: signals?.ignored ?? [] });
