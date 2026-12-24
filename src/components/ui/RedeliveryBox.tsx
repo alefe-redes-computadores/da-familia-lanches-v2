@@ -70,7 +70,6 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, onCh
     {current.state === "fee_pending" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => { setNote(current.sent?.note ?? ""); setReference(current.sent?.reference ?? ""); setLocation(null); setDropLocation(false); setOpen(true); }}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
-    {current.state === "offer" && !open && <a className={styles.link} href={businessWhatsAppUrl(`Oi! A entrega do pedido #${orderId.slice(-8).toUpperCase()} não foi concluída.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.
       const before = current.sent;
       void send({ action: "request",

@@ -10,4 +10,5 @@ assert.deepEqual([unified[0].reference, unified[0].cep, unified[0].isDefault], [
 assert.equal(s.duplicateAddresses([a("p", "Rua A"), a("q", "Rua A", { complement: "apto 2" })]).length, 0, "complemento diferente é outro destino");
 assert.equal(s.addressOfOrder(unified, "R. Lázaro Martins Maciel, 100 - Quebec").id, "y");
 assert.equal(s.addressOfOrder(unified, "Rua Desconhecida, 1"), null);
+assert.equal(s.addressOfOrder(list, "Rua Lázaro Martins Maciel, 100").id, "y", "repetidos: vale o padrão");
 console.log("Endereços salvos: duplicidade reconhecida e unificada só a pedido do cliente.");

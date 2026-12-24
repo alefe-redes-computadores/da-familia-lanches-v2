@@ -1,0 +1,36 @@
+# Patrimônio das retentativas (81 capturas de 21/12) × código atual — 24/12/2026
+
+Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leitura). Para o Entregas a coluna vem de **busca no código**, sem telas conferidas: "não achei" não prova ausência. Dados das capturas são fictícios.
+
+## Site
+| Ref. | Tema | Estado |
+|---|---|---|
+| OI16/OI21, imagens 13, 21 | Pedir nova tentativa com recado, referência, localização opcional e endereço visível | implementado; aguarda certificação |
+| OI22, 51–53 | Estados no acompanhamento (precisamos de ajuda, solicitação recebida, a caminho de novo) | implementado em "Meus pedidos" (conta e convidado) |
+| OI22 | Mesmo pedido de nova tentativa pelo **link público** | ausente: o link é só leitura; exige contrato de credencial do Entregas |
+| OI30, 59–60 | Taxa: original, nova taxa, total se aceitar/atualizado | implementado; aguarda certificação |
+| OI30, 61 | Estado "taxa paga" | ausente: o Entregas não devolve a quitação da taxa |
+| OI25/26, 55–56 | Mesmo endereço com escrita diferente não duplica | já existia no fechamento do pedido |
+| OI27, 57 | Unificar endereços repetidos já salvos | implementado (só com o toque do cliente) |
+| OI29, 58 | Escolher endereço salvo | já existia; "localização já confirmada" ausente (não vem do Entregas) |
+| Reaproveitamento autorizado | Guardar a referência informada no endereço salvo | implementado (marcação opcional) |
+| D02, contrato | Remoção só explícita (`clear`) | implementado e conferido contra a regra do Entregas |
+
+## Entregas (para o executor do Entregas)
+| Ref. | Tema | Achado por busca |
+|---|---|---|
+| OI02/04, 14, 16–19 | Pedido do cliente: confirmar, recusar, taxa | existe (`RedeliveryRequestPanel`) |
+| 16–19 | "Definir posteriormente"; remuneração do motoboy à vista no painel | não aparece no painel |
+| OI06/OI07, 24–25 | Localização enviada propagada ao cartão, navegação, rota e mensagem | achei só o link "Ver o ponto enviado" no painel; propagação não encontrada |
+| OI07 (histórico), 28 | Histórico unificado das tentativas na entrega | não confirmado |
+| OI06 (card), 29 | Cartão adaptado à nova tentativa | não confirmado |
+| OI08, 33 | Central "Para resolver" agrupando atualizações | não achei |
+| OI09–OI11, 34–36 | Copiar só o que mudou na rota; aviso de rota desatualizada | não achei |
+| OI12, 37 | Realocar entrega entre motoboys com aviso aos dois | não confirmado |
+| OI13, 38 | Conhecimento do endereço reaproveitado e medido | não confirmado |
+| OI16/17, 40–45 | Com GPS / referência / só contato na tela e nas mensagens | não achei |
+| OI18, 46–48 | Registrar à mão o que veio por ligação ou WhatsApp | não achei |
+| OI19/20, 49–50 | Vincular atualização ao pedido certo quando há dois | não achei (entrada automática é do BOT) |
+| 20 | Copiar, reenviar, gerar e revogar link | telas de acompanhamento/revogação existem; não conferidas |
+| OI25–OI43, 55–73 | Identidade de endereço, duplicados, estoque sem baixa repetida | existem peças (`customer-duplicates`, `address-quality`, `stock-beverage-auto`); não conferidas item a item |
+| 81 | Divisão do BOT | respeitada: envio automático de rotas, entregas e acertos continua evolução futura |

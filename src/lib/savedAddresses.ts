@@ -29,5 +29,6 @@ export function unifyAddresses(list: readonly SavedAddress[]): SavedAddress[] {
 export function addressOfOrder(list: readonly SavedAddress[], orderAddress: string): SavedAddress | null {
   const target = addressKey(orderAddress);
   const found = list.filter((a) => target.startsWith(addressKey(`${a.street}, ${a.number}`)));
-  return found.length === 1 ? found[0] : null;
+  // Cadastros repetidos do mesmo destino: vale o padrão; destinos diferentes não são adivinhados.
+  return found.length === 1 || (found.length > 1 && duplicateAddresses(found).length === found.length) ? (found.find((a) => a.isDefault) ?? found[0]) : null;
 }
