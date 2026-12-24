@@ -3,6 +3,7 @@
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { saveUserAddresses } from "@/lib/userProfile";
 import { addressOfOrder } from "@/lib/savedAddresses";
+import { MapPin, Truck } from "lucide-react";
 import { useState } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { redeliveryCopy, type RedeliveryView } from "@/lib/redelivery";
@@ -58,8 +59,8 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
   };
 
   return <section className={styles.box} aria-live="polite">
-    <strong>{copy.title}</strong>
-    <p>{copy.text}</p>
+    <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Truck size={22} strokeWidth={1.8}/></span><span><strong>{copy.title}</strong><p>{copy.text}</p></span></div>
+    {address && !open && (current.state === "offer" || current.state === "fee_pending") && <div className={styles.addressRow}><MapPin size={18} strokeWidth={1.8} aria-hidden="true"/><span><small>Endereço de entrega</small>{address}</span></div>}
     {current.state === "waiting" && current.sent && <p className={styles.sent}>Informações enviadas: {[current.sent.note, current.sent.reference, current.sent.located ? "localização" : ""].filter(Boolean).join(" · ")}</p>}
     {(current.state === "fee_pending" || current.state === "fee_accepted") && typeof total === "number" && current.feeCents ? <>
       <dl className={styles.values}>
@@ -73,7 +74,8 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
       <p className={styles.sent}>{paid ? "Você não precisa pagar o pedido de novo." : "Se você já pagou o pedido, falta só a nova taxa. Na dúvida, fale com a loja."}</p>
     </> : null}
     {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
-    {current.state === "fee_pending" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>}
+    {current.state === "fee_pending" && <><button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>
+      <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Tenho uma dúvida sobre a nova taxa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a></>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => { setNote(current.sent?.note ?? ""); setReference(current.sent?.reference ?? ""); setLocation(null); setDropLocation(false); setOpen(true); }}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
     {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.

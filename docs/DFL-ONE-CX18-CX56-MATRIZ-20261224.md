@@ -16,7 +16,7 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 32 | Canais oficiais | B |
 | 33 | Busca sem resultado | B |
 | 34 | Conversa do Bão | B |
-| 35 | Entrega não concluída / nova tentativa | P |
+| 35 | Entrega não concluída / nova tentativa | B | ícone, endereço do pedido, valores e "Falar com a loja"; conferido no laboratório com pedido sintético |
 | 36 | Bão Gestor | P |
 | 37 | Retiradas no Admin | P |
 | 38 | Agendamentos (Admin) | P |

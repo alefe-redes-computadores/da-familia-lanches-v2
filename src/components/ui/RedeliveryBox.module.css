@@ -1,5 +1,8 @@
 .box{display:grid;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid #eee7d8;min-width:0}
-.box strong{font-size:15px;color:#1f1b14}
+.box strong{font-size:16px;color:#1f1b14}
+.head{display:flex;gap:12px;align-items:flex-start}.head>span:last-child{display:grid;gap:3px;min-width:0}
+.icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#f8efd9;color:#947026}
+.addressRow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-block:1px solid #e6e1d6;font-size:13px;color:#1f1b14;overflow-wrap:anywhere}.addressRow>svg{flex:none;color:#947026;margin-top:2px}.addressRow span{display:grid;min-width:0}.addressRow small{font-size:12px;color:#6a6253}
 .box p{margin:0;font-size:13px;line-height:1.5;color:#6a6253}
 .box form{display:grid;gap:10px}
 .box label{display:grid;gap:4px;font-size:13px;color:#6a6253}
