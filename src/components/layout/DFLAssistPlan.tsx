@@ -5,6 +5,7 @@ import { Check, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-r
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import type { Product } from "@/data/products";
 import { removalNote } from "@/lib/baoAdvisor";
+import { baoIngredientList } from "@/lib/baoConversation";
 import type { BaoQuote, BaoQuoteRow } from "@/lib/baoPlan";
 import { useCartStore } from "@/store/cart.store";
 import { useBaoMemory } from "@/store/baoSession";
@@ -91,20 +92,9 @@ export function BaoCompareCards({ products, onOpen }: { products: readonly Produ
     <span className={styles.photo}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="180px" /> : <UtensilsCrossed size={28} aria-hidden="true" />}</span>
     <strong>{product.name}</strong>
     <b>{money(product.price)}</b>
-    <button type="button" onClick={() => onOpen(product)}>Escolher</button>
+    {baoIngredientList(product).length > 0 && <small>{baoIngredientList(product).join(", ")}</small>}
+    <button type="button" onClick={() => onOpen(product)} aria-label={`Personalizar ${product.name}`}>Personalizar</button>
   </div>)}</div>;
-}
-
-/** ER29: a comparação evolui sem sair da conversa; barras e diferença só com preços publicados. */
-export function BaoCompareDetail({ products }: { products: readonly Product[] }) {
-  const top = Math.max(...products.map((product) => product.price));
-  const sorted = [...products].sort((a, b) => a.price - b.price);
-  const saving = sorted[sorted.length - 1].price - sorted[0].price;
-  if (!(top > 0) || !(saving > 0)) return null;
-  return <details className={styles.detail}><summary>Comparar melhor</summary>
-    <div>{products.map((product) => <p key={product.id}><span>{product.name}</span><b>{money(product.price)}</b><i aria-hidden="true"><u style={{ width: `${Math.round((product.price / top) * 100)}%` }} /></i></p>)}
-      <p className={styles.saving}><span>Economia escolhendo {sorted[0].name}</span><b>{money(saving)} · {Math.round((saving / top) * 100)}%</b></p></div>
-  </details>;
 }
 
 /** ER30: muitas opções viram uma coleção que desliza, sem transformar a conversa numa lista sem fim. */

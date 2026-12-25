@@ -107,6 +107,10 @@ assert.deepEqual(conv.baoListAnswer('promo',cardapio,null).rows.map(r=>r.id),['a
 const seg=conv.baoDiscoveryFollowUps('bacon',[{name:'Apruma',price:25,ingredients:['bacon','cebola']},{name:'Armaria',price:18,ingredients:['bacon']}]);
 assert.match(seg.lead,/Armaria/);assert.deepEqual(seg.chips.map(c=>c.label),['Mais barato com bacon','Até R$ 20','Sem cebola','Comparar dois','Montar um combo']);
 assert(!seg.chips.some(c=>c.label==='Com bacon'));assert(!conv.baoDiscoveryFollowUps('bacon',[{name:'A',price:10,ingredients:['bacon']}]).chips.some(c=>/Sem|Até|Comparar/.test(c.label)));
+// Comparação: economia só com diferença real; "leva mais itens" só quando a lista publicada é maior.
+const comp=conv.baoCompareSummary({name:'Uai',price:13,detailsItems:['a']},{name:'Peleja',price:26,detailsItems:['a','b']});
+assert.match(comp.lead,/Uai é o mais em conta; o Peleja leva mais itens/);assert.match(comp.saving,/13,00/);
+assert.equal(conv.baoCompareSummary({name:'A',price:10},{name:'B',price:10}).saving,'');
 // pergunta de ingrediente não altera o que já foi pedido
 const ctx4=conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 4 até 60');assert.equal(ctx4.people,4);
 const know=load('src/lib/one/catalogKnowledge.ts'),adapter=load('src/lib/one/catalogKnowledgeAdapter.ts');

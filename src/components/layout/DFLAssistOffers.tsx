@@ -46,7 +46,7 @@ import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import { loadFirestore } from "@/lib/firestoreClient";
 import { currentWelcomeCoupon, welcomeCouponSentence, WELCOME_COUPON_CODE } from "@/lib/welcomeCoupon";
 import {
-  baoCompareProducts, baoCompareUnknown, baoRemovableFor, isBaoCouponQuestion, parseBaoCompareQuestion,
+  baoCompareProducts, baoCompareSummary, baoCompareUnknown, baoRemovableFor, isBaoCouponQuestion, parseBaoCompareQuestion,
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
@@ -55,7 +55,7 @@ import {
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
 import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
-import { BaoCollection, BaoCompareCards, BaoCompareDetail, BaoPlanCard } from "./DFLAssistPlan";
+import { BaoCollection, BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
 import { useBaoDistrictRates } from "@/hooks/useBaoDistrictRates";
 import { matchDeliveryRate, normalizeDistrict } from "@/lib/addressIntelligence";
 import { availableAddonsForProduct } from "@/lib/catalog";
@@ -591,16 +591,20 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const [a, b] = pair.map((id) => productLookup.get(id));
     if (!a || !b) return <p className={styles.why}>Um desses itens saiu do cardápio confirmado.</p>;
     const comparison = baoCompareProducts(a, b);
+    const summary = baoCompareSummary(a, b);
     return <div className={styles.say} role="status">
-      <strong>{a.name} ou {b.name}</strong>
-      {comparison.lines.map((line) => <p className={styles.why} key={line}>{line}</p>)}
+      <p className={styles.lead}>{summary.lead}</p>
       {excluded.length > 0 && <p className={styles.why}>{[a, b].map((product) => {
         const removable = excluded.filter((term) => baoRemovableFor([product], [term]).length);
         return removable.length === excluded.length ? `${product.name}: dá para tirar ${excluded.join(" e ")}.` : `${product.name}: confirme com a equipe se dá para tirar ${excluded.join(" e ")}.`;
       }).join(" ")}</p>}
-      {comparison.partial && <p className={styles.fineprint}>Comparei só o que está publicado; a lista pode não estar completa.</p>}
       <BaoCompareCards products={[a, b]} onOpen={openProduct} />
-      <BaoCompareDetail products={[a, b]} />
+      {summary.saving && <div className={styles.savingNote}><Wallet size={20} aria-hidden="true" /><span><strong>Quer economizar?</strong>{summary.saving}</span></div>}
+      <details className={styles.compareMore}><summary>Comparar ingredientes</summary>
+        {comparison.lines.map((line) => <p className={styles.why} key={line}>{line}</p>)}
+      </details>
+      {comparison.partial && <p className={styles.fineprint}>Comparei só o que está publicado; a lista pode não estar completa.</p>}
+      <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => addTurn("Combos")}>Montar um combo</button></div>
     </div>;
   };
 
@@ -680,18 +684,18 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       <div className={styles.say} role="status"><strong>{baoPhrase(people && people > 1 ? "foundGroup" : "found", knowledge?.voice, turn.id)}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
       {isLast ? productCard(first.product, turn.voice) : <p className={styles.why}><strong>{first.product.name}</strong> · {currency(first.product.price)}</p>}
       {isLast && ctx.excluded.length > 0 && !ctx.drinksOnly && <p className={styles.safety}>Deixei de fora o que tem {ctx.excluded.join(", ")}. Isso NÃO garante ausência no preparo nem contaminação cruzada. Confira com a equipe se for alergia.</p>}
-      {isLast && !ctx.drinksOnly && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
       {isLast && rest.length > 0 && !showAll && !listing && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
       {isLast && (showAll || listing) && <BaoCollection products={offers.slice(1, 12).map((offer) => offer.product)} onOpen={openProduct} onAsk={ctx.drinksOnly || ctx.terms.length || ctx.excluded.length || ctx.comboOnly || ctx.sort === "cheapest" ? undefined : (question) => addTurn(question)} />}
       {isLast && !ctx.drinksOnly && ctx.excluded.length > 0 && renderBuilds(ctx)}
       {isLast && !ctx.drinksOnly && (() => {
         const chips: { label: string; text: string }[] = [];
+        if ((ctx.excluded.length > 0 || ctx.terms.length > 0) && offers.some((offer) => offer.product.price < first.product.price)) chips.push({ label: "Opção mais econômica", text: "mais barato" });
         if (!ctx.people) chips.push({ label: "Para 2 pessoas", text: "para 2 pessoas" });
         if (ctx.budget === null) chips.push({ label: `Até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}`, text: `até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}` });
         if (!ctx.withDrink && offers.some((offer) => offer.product.bundleItems?.length)) chips.push({ label: "Com bebida", text: "e com bebida" });
         if (!ctx.excluded.includes("bacon") && !ctx.terms.includes("bacon")) chips.push({ label: "Sem bacon", text: "sem bacon" });
         if (!ctx.comboOnly && offers.some((offer) => !offer.product.bundleItems?.length)) chips.push({ label: "Só combos", text: "só combos" });
-        if (ctx.sort !== "cheapest" && offers.length > 1) chips.push({ label: "Mais baratas", text: "mais baratas" });
+        if (!ctx.terms.length && !ctx.excluded.length && ctx.sort !== "cheapest" && offers.length > 1) chips.push({ label: "Mais baratas", text: "mais baratas" });
         return chips.length > 0 ? <div className={styles.refine}><span>Quer refinar sua escolha?</span><div className={styles.chips}>{chips.slice(0, 3).map((chip) => <button type="button" className={styles.chip} key={chip.label} onClick={() => addTurn(chip.text)}>{chip.label}</button>)}</div></div> : null;
       })()}
     </>;

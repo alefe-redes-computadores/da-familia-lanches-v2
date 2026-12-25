@@ -104,3 +104,5 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .intent:active{background:var(--bao-surface-2)}
 .source{margin:0;font-size:12px;text-align:center;color:var(--ui-text-3)}
 .season{margin-top:8px;padding-left:12px;border-left:3px solid var(--ui-action)}
+.savingNote{display:flex;align-items:flex-start;gap:10px;margin-top:4px;padding:12px;border-radius:16px;background:var(--bao-surface-2);font-size:14px;line-height:1.5}.savingNote svg{flex:0 0 auto;color:var(--ui-success)}.savingNote span{display:grid}.savingNote strong{font-size:14px}
+.compareMore summary{display:inline-flex;align-items:center;min-height:44px;color:var(--bao-accent);font-size:14px;font-weight:var(--fw-strong);cursor:pointer;list-style:none}

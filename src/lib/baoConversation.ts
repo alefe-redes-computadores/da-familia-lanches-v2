@@ -527,6 +527,15 @@ export function baoCompareProducts(a: { name: string; price: number; detailsItem
   return { lines, partial };
 }
 
+/** Frase de abertura da comparação: só afirma o que preço e listas publicadas mostram. */
+export function baoCompareSummary(a: { name: string; price: number; detailsItems?: readonly string[]; description?: string }, b: typeof a) {
+  const [low, high] = a.price <= b.price ? [a, b] : [b, a];
+  const gap = Math.round((high.price - low.price) * 100) / 100;
+  const more = baoIngredientList(high).length > baoIngredientList(low).length;
+  const lead = gap === 0 ? "Os dois custam o mesmo." : `O ${low.name} é o mais em conta${more ? `; o ${high.name} leva mais itens` : ""}.`;
+  return { lead, saving: gap > 0 ? `Escolhendo o ${low.name}, você economiza ${moneyBR(Math.round(gap * 100))}.` : "" };
+}
+
 /** "Sem X" quando todos os lanches levam X: só os que o gestor marcou como "dá pra tirar" cada ingrediente pedido. */
 export function baoRemovableFor<T extends { disponivel?: boolean; price: number; removableIngredients?: readonly { label: string }[] }>(products: readonly T[], excluded: readonly string[], limit = 3): T[] {
   if (!excluded.length) return [];
