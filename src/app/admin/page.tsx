@@ -6,32 +6,7 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, Suspense } from "react";
-import {
-  Activity,
-  ArrowLeft,
-  Bell,
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  ChefHat,
-  ChevronRight,
-  ClipboardList,
-  Gift,
-  Settings,
-  Settings2,
-  History,
-  Images,
-  Megaphone,
-  MessageCircle,
-  Printer,
-  Search,
-  SlidersHorizontal,
-  Store,
-  Ticket,
-  TrendingUp,
-  Truck,
-  XCircle,
-} from "lucide-react";
+import { Activity, ArrowLeft, Bell, BookOpen, CalendarClock, CalendarDays, ChefHat, ChevronRight, ClipboardList, Gift, Settings, Settings2, History, Images, Megaphone, MessageCircle, Printer, Search, SlidersHorizontal, Store, Ticket, TrendingUp, Truck, XCircle, X } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
 import { useAdminOrders } from "@/hooks/useAdminOrders";
 import { OrderCard,type OrderInspectorTab } from "@/components/layout/OrderCard";
@@ -960,7 +935,7 @@ function AdminPageContent() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar pedido, cliente..."
               />
-              {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca">×</button>}
+              {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca"><X size={18} aria-hidden="true"/></button>}
             </label>
           )}
         </section>
@@ -1088,7 +1063,7 @@ function AdminPageContent() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Cliente, telefone, pedido ou endereço"
                 />
-                <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Fechar busca">×</button>
+                <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Fechar busca"><X size={18} aria-hidden="true"/></button>
               </label>
             )}
 
@@ -1134,7 +1109,7 @@ function AdminPageContent() {
                   <aside ref={inspectorRef} className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
                     <div className={styles.inspectorHead}>
                       <div><strong>Detalhes do pedido</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
-                      <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
+                      <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true"><X size={18} aria-hidden="true"/></button>
                     </div>
                     <OrderCard
                       key={String(selectedOrder.id)+":"+(inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.request:0)}

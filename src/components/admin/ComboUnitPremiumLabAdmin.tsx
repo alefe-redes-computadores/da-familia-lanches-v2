@@ -3,6 +3,7 @@
  * DFL SITE R247 — painel de HOMOLOGACAO VISUAL dentro do Admin.
  * Nunca montar na loja pública; nenhuma gravação, pedido, impressão ou cobrança.
  */
+import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Product } from "@/data/products";
 import type { Addon } from "@/data/addons";
@@ -47,7 +48,7 @@ export function ComboUnitPremiumLabAdmin({ comboId, products, addons, onClose }:
           <span className={styles.eyebrow}>DFL lab <i/> Prévia administrativa</span>
           <h2 id="dfl-r247-title">Personalização de combos</h2>
         </div>
-        <button ref={closeRef} className={styles.close} type="button" onClick={onClose} aria-label="Fechar laboratório de combos">×</button>
+        <button ref={closeRef} className={styles.close} type="button" onClick={onClose} aria-label="Fechar laboratório de combos"><X size={18} aria-hidden="true"/></button>
       </header>
       <div className={styles.scroll}>
         <div className={styles.banner} role="status">

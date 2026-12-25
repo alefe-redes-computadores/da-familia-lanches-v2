@@ -984,14 +984,14 @@ export function CatalogAdmin() {
     </details>
 
     {categoryDraft && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryDraft(null); }}>
-      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}>×</button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus data-field="category-label" value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
+      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}><X size={18} aria-hidden="true"/></button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus data-field="category-label" value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
     </div>}
 
     {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de mudar os produtos, o sistema guarda uma cópia para você poder desfazer.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
 
     {restoreConfirm && catalogBackupId && <div className={styles.overlay} onMouseDown={(event)=>{if(event.target===event.currentTarget&&busy!=="restore-backup")setRestoreConfirm(false);}}>
       <section className={styles.smallEditor}>
-        <div className={styles.editorHead}><div><span>Restauração de segurança</span><h3>Voltar o catálogo ao backup?</h3></div><button onClick={()=>setRestoreConfirm(false)} disabled={busy==="restore-backup"}>×</button></div>
+        <div className={styles.editorHead}><div><span>Restauração de segurança</span><h3>Voltar o catálogo ao backup?</h3></div><button onClick={()=>setRestoreConfirm(false)} disabled={busy==="restore-backup"}><X size={18} aria-hidden="true"/></button></div>
         <div className={styles.idBox}><span>Backup</span><strong>{catalogBackupId}</strong></div>
         <p className={styles.categoryHint}>Os produtos salvos nesse backup substituirão exatamente os documentos atuais. Campos criados depois também serão removidos.</p>
         <div className={styles.editorActions}><button onClick={()=>setRestoreConfirm(false)} disabled={busy==="restore-backup"}>Cancelar</button><button className={styles.save} onClick={restoreCatalogBackup} disabled={busy==="restore-backup"}>{busy==="restore-backup"?"Restaurando...":"Confirmar restauração"}</button></div>
@@ -1000,7 +1000,7 @@ export function CatalogAdmin() {
 
     {standardizePreview && <div className={styles.overlay} onMouseDown={(event)=>{if(event.target===event.currentTarget&&busy!=="standardize")setStandardizePreview(null);}}>
       <section className={`${styles.editor} ${styles.standardizeEditor}`}>
-        <div className={styles.editorHead}><div><span>Padronização do catálogo</span><h3>Revisar antes de aplicar</h3></div><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}>×</button></div>
+        <div className={styles.editorHead}><div><span>Padronização do catálogo</span><h3>Revisar antes de aplicar</h3></div><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}><X size={18} aria-hidden="true"/></button></div>
         <div className={styles.standardizeSummary}><strong>{standardizePreview.length} produto(s)</strong><span>Nenhum preço de Turbine será inventado. O combo pode vincular o lanche-base; o preço especial continua pendente até ser configurado.</span></div>
         <div className={styles.standardizeList}>{standardizePreview.map(item=><article key={item.id}><div><strong>{item.name}</strong><small>{item.id}</small></div><p>{item.changes.join(" · ")}</p></article>)}</div>
         <div className={styles.editorActions}><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}>Cancelar</button><button className={styles.save} onClick={applyStandardization} disabled={busy==="standardize"}>{busy==="standardize"?"Aplicando...":"Aplicar padronização"}</button></div>
@@ -1009,7 +1009,7 @@ export function CatalogAdmin() {
 
     {productDraft && productMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductEditor(); }}>
       <section className={styles.editor} data-product-step={productStep}>
-        <div className={styles.editorHead}><div><span>{productMode === "create" ? "Novo produto" : "Editar produto"}</span><h3>{productMode === "create" ? "Cadastrar item" : productDraft.name}</h3>{JSON.stringify(productDraft) !== productBaseline.current && <small className={styles.draftStatus} role="status">Alterações não salvas</small>}</div><button type="button" aria-label="Fechar editor" onClick={() => { haptic("step"); void closeProductEditor(); }}>×</button></div>
+        <div className={styles.editorHead}><div><span>{productMode === "create" ? "Novo produto" : "Editar produto"}</span><h3>{productMode === "create" ? "Cadastrar item" : productDraft.name}</h3>{JSON.stringify(productDraft) !== productBaseline.current && <small className={styles.draftStatus} role="status">Alterações não salvas</small>}</div><button type="button" aria-label="Fechar editor" onClick={() => { haptic("step"); void closeProductEditor(); }}><X size={18} aria-hidden="true"/></button></div>
         {/* DFL-R95-MACRO: orientacao de progresso sem ignorar validacoes. */}
         <div className={styles.r95EditorProgress} role="status" aria-live="polite">
           <span>{productStep === "essencial" ? "Nome, descrição, categoria e foto" : productStep === "conteudo" ? (productDraft.bundleItems.length ? "Ingredientes e componentes do combo" : "Ingredientes, retiradas e acompanhamento") : productStep === "venda" ? "Preço, ofertas e adicionais" : "Ajustes avançados e conferência"}</span>
@@ -1023,7 +1023,7 @@ export function CatalogAdmin() {
             aria-label={productDraft.image.trim() ? "Trocar foto do produto" : "Selecionar foto do produto"}
             title="Toque para escolher a foto" onClick={() => productPhotoInputRef.current?.click()}>
             {productDraft.image.trim() ? <CatalogImage src={productDraft.image} alt="" sizes="92px" quality={65}/> : <span>Sem foto</span>}
-            <span className={styles.r294PhotoHint} aria-hidden="true">✎</span>
+            <span className={styles.r294PhotoHint} aria-hidden="true"><Pencil size={14} aria-hidden="true"/></span>
           </button>
           <div className={styles.livePreviewCopy}>
             <span>Como o cliente verá</span>
@@ -1164,7 +1164,7 @@ export function CatalogAdmin() {
 
     {addonDraft && addonMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeAddonEditor(); }}>
       <section className={styles.smallEditor}>
-        <div className={styles.editorHead}><div><span>{addonMode === "create" ? "Novo adicional" : "Editar adicional"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}>×</button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
+        <div className={styles.editorHead}><div><span>{addonMode === "create" ? "Novo adicional" : "Editar adicional"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}><X size={18} aria-hidden="true"/></button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
         {addonMode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{addonDraft.id}</strong></div>}
         <label>Nome<input data-field="addon-name" value={addonDraft.name} onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })} /></label>
         <label>Preço<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" data-field="addon-price" value={addonDraft.price} onChange={(e) => setAddonDraft({ ...addonDraft, price: moneyTyping(e.target.value) })} onBlur={(e) => setAddonDraft({ ...addonDraft, price: moneyDraft(e.target.value) })} placeholder="0,00" /></div></label>
