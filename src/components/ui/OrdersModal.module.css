@@ -81,3 +81,12 @@
 .teamMessage{display:grid;gap:4px;margin-top:8px;padding:12px 14px;border-radius:14px;background:var(--ui-fill)}
 .teamMessage span{font-size:12px;font-weight:var(--fw-strong);color:var(--ui-text-2)}
 .teamMessage p{margin:0;font-size:14px;line-height:1.5;color:var(--ui-text)}
+/* Prancha ER15: produto com nome e unidades; situação em uma linha e a mensagem da equipe na largura toda. */
+.previewRow span strong{display:block;font-weight:var(--fw-strong)}
+.previewRow span small{display:block;color:var(--ui-text-2);font-size:13px}
+.statusRow:has([data-state="cancelled"]){grid-template-columns:44px minmax(0,1fr)}
+.statusRow:has([data-state="cancelled"]) .statusCopy{display:contents}
+.statusRow:has([data-state="cancelled"]) .statusCopy>:not(:first-child){grid-column:1/-1}
+.statusRow:has([data-state="cancelled"]) .statusTitle{align-self:center;color:var(--ui-danger)}
+.timeline .step span{white-space:nowrap;font-size:12px}
+.list article>div[data-tone="light"]{margin-top:14px}
