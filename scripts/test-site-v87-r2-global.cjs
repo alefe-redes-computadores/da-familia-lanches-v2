@@ -38,11 +38,11 @@ check(worker.includes('adminPush.failed===0'), 'worker reporta falhas sem mascar
 check(pwa.includes('dfl:admin-push-sync-failed') && pwa.includes('dfl:admin-push-sync-complete'), 'Admin sinaliza sucesso e falha real');
 check(center.includes('setMessage("Token sincronizado com sucesso') && !center.includes('setMessage("Diagnóstico atualizado.")'), 'central não anuncia falso sucesso');
 check(center.includes('window.removeEventListener("dfl:admin-push-sync-failed", onSyncFailed)'), 'não acumula listeners');
-check(detail.includes('quantity >= 30') && detail.includes('Math.min(30, q + 1)') && detail.includes('aria-label="Aumentar quantidade"'), 'limite UI alinhado ao servidor');
+check(detail.includes('quantity >= 30') && detail.includes('Math.min(30, q + 1)') && detail.includes('label: "Aumentar quantidade", disabled: quantity >= 30'), 'limite UI alinhado ao servidor');
 check(order.includes('quantity > 30'), 'API preserva limite autoritativo');
 check(cartStore.includes('clampCartQuantity(i.quantity + quantity)') && cartStore.includes('clampCartQuantity(i.quantity + 1)'), 'carrinho respeita limite no merge e stepper');
 check(cartStore.includes('replaceItems: (items) => set({ items: items.map('), 'reconciliação do carrinho normaliza quantidade');
-check(cartUi.includes('disabled={item.quantity >= 30}'),'botão + do carrinho respeita 30');
+check(cartUi.includes('disabled: item.quantity >= 30'),'botão + do carrinho respeita 30');
 check(home.includes('searchInputRef.current?.focus()') && home.includes('aria-keyshortcuts="Control+K Meta+K"'),'busca acessível Ctrl K');
 check(home.includes('window.removeEventListener("keydown", onShortcut)') && !home.includes('onSnapshot('), 'busca sem listener Firestore nem listener pendurado');
 check(homeCss.includes('DFL SITE V87 R2 — CATALOG KEYBOARD SEARCH'),'feedback visual da busca');

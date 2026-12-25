@@ -8,12 +8,17 @@ import { isPromotionalProduct } from "@/lib/couponPolicy";
 
 export type BaoContext = {
   people: number | null; budget: number | null; comboOnly: boolean; withDrink: boolean;
-  terms: string[]; excluded: string[]; sort: "relevance" | "cheapest";
+  terms: string[]; excluded: string[]; sort: "relevance" | "cheapest" | "expensive";
+  /** O assunto pedido ("lanches"): vale junto com preço e restrições, e nunca devolve bebida ou acompanhamento no lugar. */
+  sandwichOnly?: boolean;
+  /** Linha pedida pelo nome ("artesanais", "tradicionais"). */
+  line?: BaoLine;
   /** O cliente pediu só bebida ("tem refrigerante?"). */
   drinksOnly?: boolean;
 };
 export const EMPTY_BAO_CONTEXT: BaoContext = { people: null, budget: null, comboOnly: false, withDrink: false, terms: [], excluded: [], sort: "relevance" };
-export type BaoDrop = "people" | "budget" | "comboOnly" | "withDrink" | "terms" | "excluded" | "sort" | "drinksOnly";
+export type BaoLine = "artesanais" | "tradicionais";
+export type BaoDrop = "people" | "budget" | "comboOnly" | "withDrink" | "terms" | "excluded" | "sort" | "drinksOnly" | "line";
 
 const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Palavras de conversa que a leitura de intenção devolve como "ingrediente": nunca podem virar filtro de produto.
@@ -25,11 +30,22 @@ const CONVERSATION_WORDS = new Set([
   "diferenca", "entre", "compara", "comparar", "compare", "versus", "qual", "quais", "melhor", "quanto", "custa", "custam", "sai", "fica", "voces", "voce", "tem", "tempo", "demora", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
   // "quais são os mais baratos", "um combo para compartilhar": verbos e ligações, nunca ingrediente.
   "sao", "estao", "vcs", "compartilhar", "dividir", "galera", "familia", "lanche", "lanches",
+  "artesanal", "artesanais", "tradicional", "tradicionais", "sanduiche", "sanduiches",
 ]);
+const SANDWICH = /\b(lanches?|sanduiches?|artesana(?:l|is)|hamburgueres|burgers)\b|^(?:(?:quero|queria|tem|um|uma|o|qual|quais|me ve) )*(?:hamburguer|burger)\b/;
+const CHEAP = /\b(barat[oa]s?|baratinho|menor preco|mais em conta|economic[oa]s?)\b/;
+const PRICEY = /\bmais car[oa]s?\b|\bmaior preco\b/;
+/** A frase pede escolha (preço, valor ou pessoas), não só "o que tem ingrediente tal": todas as condições têm de valer juntas. */
+export function isBaoRanked(text: string): boolean {
+  const said = plain(String(text ?? "").slice(0, 240));
+  if (CHEAP.test(said) || PRICEY.test(said)) return true;
+  const intent = extractDFLIntent(String(text ?? "").slice(0, 240));
+  return intent.budget !== null || intent.people !== null;
+}
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
 export function isBaoRestart(text: string) { return /\b(comecar de novo|comecar do zero|esquece(?:r)? tudo|limpar tudo|outra coisa)\b/.test(plain(text)); }
-export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.drinksOnly || ctx.sort === "cheapest");
+export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.drinksOnly || ctx.sandwichOnly || ctx.line || ctx.sort !== "relevance");
 
 export type BaoTurnKind = "restart" | "new" | "refine" | "change";
 const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word));
@@ -65,9 +81,12 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx:
   if (intent.budget !== null) next.budget = intent.budget;
   const noCombo = /\b(nao quero combo|sem combo|so lanche|lanche solto)\b/.test(said);
   if (noCombo) next.comboOnly = false; else if (intent.comboOnly) next.comboOnly = true;
+  // "lanches até 15" depois de "combos": o assunto mudou para lanche.
+  else if (/\blanches?\b/.test(said) && !/\b(combos?|promoc)/.test(said)) next.comboOnly = false;
   if (/\bsem (?:a |uma |nenhuma )?(?:bebidas?|refrigerantes?|refri)\b/.test(said)) next.withDrink = false;
   else if (/\b(?:com|e|incluindo|inclui|incluida|mais uma|tambem)\s+(?:uma |a |um |o )?(?:bebidas?|refrigerantes?|refri|sucos?)\b|\bbebida (?:incluida|junto)\b/.test(said)) next.withDrink = true;
-  if (/\b(barat[oa]s?|baratinho|menor preco|mais em conta|economic[oa]s?)\b/.test(said)) next.sort = "cheapest";
+  if (CHEAP.test(said)) next.sort = "cheapest";
+  else if (PRICEY.test(said)) next.sort = "expensive";
   const excluded = intent.excludedTerms.filter((word) => !/^combos?$/.test(word) && !/^bebidas?$/.test(word) && !CONVERSATION_WORDS.has(word));
   next.excluded = [...new Set([...next.excluded, ...excluded])];
   let terms = stripConversation(intent.terms);
@@ -80,6 +99,13 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx:
   terms = terms.filter((word) => !/^(?:refrigerante|refri|bebida|suco)s?$/.test(word));
   if (drinkWord && !drinkAlong && !terms.length) { next.drinksOnly = true; next.comboOnly = false; next.withDrink = false; next.terms = []; }
   else if (terms.length || intent.comboOnly || next.withDrink) delete next.drinksOnly;
+  // O assunto e a linha valem até o cliente trocar de assunto (bebida) ou recomeçar.
+  if (next.drinksOnly) { delete next.sandwichOnly; delete next.line; }
+  else {
+    if (SANDWICH.test(said)) next.sandwichOnly = true;
+    const line: BaoLine | null = /\bartesana(l|is)\b/.test(said) ? "artesanais" : /\btradiciona(l|is)\b/.test(said) ? "tradicionais" : null;
+    if (line) next.line = line;
+  }
   if (terms.length) next.terms = CONTINUES.test(said) && kind !== "new" ? [...new Set([...next.terms, ...terms])] : terms;
   return { ctx: next, kind };
 }
@@ -92,7 +118,8 @@ export function describeDroppedBaoContext(previous: BaoContext, next: BaoContext
   if (previous.comboOnly && !next.comboOnly) dropped.push("“só combos”");
   if (previous.withDrink && !next.withDrink) dropped.push("“com bebida”");
   if (previous.excluded.length && !next.excluded.length) dropped.push(`“sem ${previous.excluded.join(", ")}”`);
-  if (previous.sort === "cheapest" && next.sort !== "cheapest") dropped.push("a ordem por preço");
+  if (previous.line && !next.line) dropped.push(`“só ${previous.line}”`);
+  if (previous.sort !== "relevance" && next.sort === "relevance") dropped.push("a ordem por preço");
   return dropped;
 }
 
@@ -101,7 +128,7 @@ export function dropFromBaoContext(ctx: BaoContext, key: BaoDrop): BaoContext {
   const next: BaoContext = { ...ctx, terms: [...ctx.terms], excluded: [...ctx.excluded] };
   if (key === "people") next.people = null; else if (key === "budget") next.budget = null;
   else if (key === "comboOnly") next.comboOnly = false; else if (key === "withDrink") next.withDrink = false;
-  else if (key === "terms") next.terms = []; else if (key === "drinksOnly") delete next.drinksOnly; else if (key === "excluded") next.excluded = []; else next.sort = "relevance";
+  else if (key === "line") delete next.line; else if (key === "terms") next.terms = []; else if (key === "drinksOnly") delete next.drinksOnly; else if (key === "excluded") next.excluded = []; else next.sort = "relevance";
   return next;
 }
 
@@ -117,10 +144,11 @@ export function describeBaoContext(ctx: BaoContext): string {
     ctx.people ? `Para ${ctx.people} ${ctx.people === 1 ? "pessoa" : "pessoas"}` : "",
     ctx.comboOnly ? "só combos" : "",
     ctx.drinksOnly ? "bebidas" : "",
+    ctx.sandwichOnly && !ctx.comboOnly ? (ctx.line ? `lanches ${ctx.line}` : "lanches") : ctx.line ? `linha ${ctx.line}` : "",
     ctx.withDrink ? "com bebida" : "",
     ctx.terms.length ? `com ${ctx.terms.join(", ")}` : "",
     ctx.excluded.length && !ctx.drinksOnly ? `sem ${ctx.excluded.join(", ")}` : "",
-    ctx.sort === "cheapest" && !ctx.drinksOnly ? "do mais barato" : "",
+    ctx.drinksOnly ? "" : ctx.sort === "cheapest" ? "do mais barato" : ctx.sort === "expensive" ? "do mais caro" : "",
     ctx.budget !== null ? `até ${money(ctx.budget)}` : "",
   ].filter(Boolean).join(" · ");
 }
@@ -152,6 +180,7 @@ export function diagnoseBaoEmpty(ctx: BaoContext, count: (candidate: BaoContext)
   if (ctx.budget !== null) present.push({ key: "budget", label: `o limite de ${money(ctx.budget)}` });
   if (ctx.withDrink) present.push({ key: "withDrink", label: "a bebida incluída" });
   if (ctx.comboOnly) present.push({ key: "comboOnly", label: "“só combos”" });
+  if (ctx.line) present.push({ key: "line", label: `“só ${ctx.line}”` });
   if (ctx.excluded.length) present.push({ key: "excluded", label: `“sem ${ctx.excluded.join(", ")}”` });
   if (ctx.terms.length) present.push({ key: "terms", label: `“${ctx.terms.join(", ")}”` });
   // Evidência: um critério "impede sozinho" quando, aplicado sozinho ao cardápio, já não sobra nada.
@@ -449,7 +478,7 @@ export function parseBaoCompareQuestion(text: string): [string, string] | null {
   const said = plain(String(text ?? "").slice(0, 240)).replace(/\bx-/g, "x\u0001").replace(/[^a-z0-9\u0001]+/g, " ")
     .replace(/\s+(?:mantendo|mas|so que|e)?\s*sem [a-z]+(?: e [a-z]+)*\s*$/, "").trim();
   const match = (said.match(/\b(?:diferenca (?:entre|do|da)|compar(?:a|ar|e)) (?:o |a )?(.+?) (?:e|com|para|pro|pra|do|da) (?:o |a )?(.+)$/)
-    ?? said.match(/^(?:qual (?:e )?(?:o )?melhor )?(?:o |a )?(.+?) (?:x|vs|versus|ou) (?:o |a )?(.+)$/))
+    ?? said.match(/^(?:qual (?:e )?(?:o )?(?:melhor|mais barato|mais em conta|mais caro) )?(?:o |a )?(.+?) (?:x|vs|versus|ou) (?:o |a )?(.+)$/))
     ?.map((part) => part?.replace(/\u0001/g, " "));
   if (!match) return null;
   const [first, second] = [match[1].trim(), match[2].trim()];

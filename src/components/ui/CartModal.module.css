@@ -156,10 +156,6 @@
 .itemInfo .r235ComboScope{margin-top:4px}
 .itemInfo i:empty{display:none}
 .itemActions{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.stepper{display:grid;grid-template-columns:40px 28px 40px;align-items:center;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface)}
-.stepper button{min-width:40px;height:40px;border:0;background:transparent;color:var(--ui-text);font-size:18px;cursor:pointer;touch-action:manipulation}
-.stepper button:disabled{opacity:.33;cursor:not-allowed}
-.stepper span{text-align:center;font-size:14px;font-weight:var(--fw-strong)}
 .remove{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ui-danger);cursor:pointer}
 .remove:hover{background:var(--ui-danger-fill)}
 .item button:focus-visible,.summary button:focus-visible{outline:3px solid #b98514;outline-offset:2px}

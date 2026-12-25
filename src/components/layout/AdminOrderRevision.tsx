@@ -1,7 +1,8 @@
 "use client";
+import { DflQuantity } from "@/components/ui/form/DflQuantity";
 import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { useRef,useState } from "react";
-import { PencilLine, Minus, Plus } from "lucide-react";
+import { PencilLine, Plus } from "lucide-react";
 import { useCatalog } from "@/hooks/useCatalog";
 import { availableAddonsForProduct } from "@/lib/catalog";
 import { auth } from "@/lib/firebase";
@@ -119,11 +120,7 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
   {!draft?<button type="button" className={styles.open} disabled={disabled||busy||unsupported||!initial} onClick={()=>void start()}><PencilLine size={16}/> Revisar itens</button>:<>
    <div className={styles.heading}><strong>Revisar itens</strong><small>Preserve os itens já conferidos. Altere somente o necessário.</small></div>
    {draft.map((line,i)=><div className={styles.line} key={i}>
-    <div className={styles.row}><strong>{String(items[i]?.name??"Item")}</strong><div className={styles.stepper}>
-      <button type="button" disabled={busy||recoverable||line.quantity===0} aria-label={"Remover uma unidade de "+String(items[i]?.name??"item")} onClick={()=>edit(i,{quantity:line.quantity-1})}><Minus size={15}/></button>
-      <span aria-label="Quantidade">{line.quantity}</span>
-      <button type="button" disabled={busy||recoverable||line.quantity>=99} aria-label={"Adicionar uma unidade de "+String(items[i]?.name??"item")} onClick={()=>edit(i,{quantity:line.quantity+1})}><Plus size={15}/></button>
-    </div></div>
+    <div className={styles.row}><strong>{String(items[i]?.name??"Item")}</strong><DflQuantity value={<span aria-label="Quantidade">{line.quantity}</span>} less={{ label: "Remover uma unidade de "+String(items[i]?.name??"item"), disabled: busy||recoverable||line.quantity===0, onClick: () => edit(i,{quantity:line.quantity-1}) }} more={{ label: "Adicionar uma unidade de "+String(items[i]?.name??"item"), disabled: busy||recoverable||line.quantity>=99, onClick: () => edit(i,{quantity:line.quantity+1}) }} /></div>
     {line.quantity===0?<small>Item será removido.</small>:<label className={styles.note}>Observação<textarea disabled={busy||recoverable} maxLength={500} value={line.observation} onChange={e=>edit(i,{observation:e.target.value})} rows={2}/></label>}
    </div>)}
    <div className={styles.line}>
@@ -131,7 +128,7 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
     {selectedProduct&&eligible.length>0&&<details><summary>Adicionais do produto</summary>{eligible.map(a=><label key={a.id} className={styles.note}><span><input type="checkbox" disabled={busy||recoverable} checked={candidateAddons.includes(a.id)} onChange={e=>setCandidateAddons(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/> {a.name} · {money(a.price)}</span></label>)}</details>}
     <button type="button" className={styles.open} disabled={busy||recoverable||!selectedProduct||additions.length>=20} onClick={()=>{setAdditions(old=>[...old,{id:candidate,quantity:1,observation:"",addonIds:candidateAddons}]);setCandidate("");setCandidateAddons([]);invalidate();}}><Plus size={15}/> Adicionar ao pedido</button>
    </div>
-   {additions.map((line,i)=><div className={styles.line} key={i}><div className={styles.row}><strong>{products.find(p=>p.id===line.id)?.name??"Produto"}</strong><div className={styles.stepper}><button type="button" disabled={busy||recoverable} aria-label="Diminuir quantidade" onClick={()=>{setAdditions(old=>old.flatMap((x,j)=>j!==i?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[]));invalidate();}}><Minus size={15}/></button><span>{line.quantity}</span><button type="button" disabled={busy||recoverable||line.quantity>=30} aria-label="Aumentar quantidade" onClick={()=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,quantity:x.quantity+1}:x));invalidate();}}><Plus size={15}/></button></div></div>
+   {additions.map((line,i)=><div className={styles.line} key={i}><div className={styles.row}><strong>{products.find(p=>p.id===line.id)?.name??"Produto"}</strong><DflQuantity value={<span>{line.quantity}</span>} less={{ label: "Diminuir quantidade", disabled: busy||recoverable, onClick: ()=>{setAdditions(old=>old.flatMap((x,j)=>j!==i?[x]:x.quantity>1?[{...x,quantity:x.quantity-1}]:[]));invalidate();} }} more={{ label: "Aumentar quantidade", disabled: busy||recoverable||line.quantity>=30, onClick: ()=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,quantity:x.quantity+1}:x));invalidate();} }} /></div>
     <label className={styles.note}>Observação<textarea disabled={busy||recoverable} maxLength={300} value={line.observation} onChange={e=>{setAdditions(old=>old.map((x,j)=>j===i?{...x,observation:e.target.value}:x));invalidate();}} rows={2}/></label></div>)}
    {problem&&!quote?<p role="status" className={styles.warning}>{problem}</p>:null}
    {quote?<><div className={styles.total}><span>Subtotal</span><strong>{money(quote.subtotal)}</strong></div><div className={styles.total}><span>Entrega · benefício</span><strong>{money(quote.fee)} · −{money(quote.discount)}</strong></div><div className={styles.total}><span>Total confirmado para revisão</span><strong>{money(quote.total)}</strong></div></>:preview&&<div className={styles.total}><span>Estimativa</span><strong>{money(preview.total)}</strong></div>}

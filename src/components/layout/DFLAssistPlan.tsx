@@ -1,6 +1,7 @@
 "use client";
+import { DflQuantity } from "@/components/ui/form/DflQuantity";
 import { useState } from "react";
-import { Check, Minus, Plus, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { Check, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import type { Product } from "@/data/products";
 import { removalNote } from "@/lib/baoAdvisor";
@@ -65,11 +66,7 @@ export function BaoPlanCard({ quote, onQuantity, onOpen }: {
         </div>
         <b className={styles.price}>{money(row.total)}</b>
         <div className={styles.controls}>
-          {onQuantity && <span className={styles.stepper} role="group" aria-label={`Quantidade de ${row.product.name}`}>
-            <button type="button" aria-label="Diminuir" disabled={row.quantity <= 1} onClick={() => onQuantity(index, row.quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
-            <output>{row.quantity}</output>
-            <button type="button" aria-label="Aumentar" disabled={row.quantity >= 30} onClick={() => onQuantity(index, row.quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
-          </span>}
+          {onQuantity && <DflQuantity label={`Quantidade de ${row.product.name}`} value={<output>{row.quantity}</output>} less={{ label: "Diminuir", disabled: row.quantity <= 1, onClick: () => onQuantity(index, row.quantity - 1) }} more={{ label: "Aumentar", disabled: row.quantity >= 30, onClick: () => onQuantity(index, row.quantity + 1) }} />}
           {!onQuantity && <span className={styles.units}>{row.quantity} un.</span>}
           <button type="button" className={styles.link} onClick={() => onOpen(row.product, { quantity: row.quantity, ...(row.removable.length ? { removed: row.removable } : {}), ...(row.unconfirmed.length ? { observation: removalNote(row.unconfirmed) } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) })}>
             <SlidersHorizontal size={15} aria-hidden="true" />{byHand(row) ? "Escolher" : "Personalizar"}</button>

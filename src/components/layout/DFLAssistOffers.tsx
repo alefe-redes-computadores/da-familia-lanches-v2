@@ -38,6 +38,7 @@ import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
+import { baoOffers } from "@/lib/baoOffers";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import { loadFirestore } from "@/lib/firestoreClient";
@@ -47,7 +48,7 @@ import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
-  baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion,
+  baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion, isBaoRanked,
 } from "@/lib/baoConversation";
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
@@ -198,14 +199,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const lastCtx = turns.length ? turns[turns.length - 1].ctx : EMPTY_BAO_CONTEXT;
   const computeResults = (ctx: BaoContext) => {
     if (!catalogReady || !hasBaoConstraint(ctx)) return [];
-    if (ctx.drinksOnly) return products.filter((product) => product.disponivel !== false && isCatalogDrink(product) && (ctx.budget === null || product.price <= ctx.budget))
-      .sort((a, b) => a.price - b.price).slice(0, 8).map((product) => ({ product, reason: "Bebida do cardápio", score: 0, estimatedServings: null, suggestedQuantity: 1, estimatedProductTotal: product.price }));
-    let list = recommendDFLProducts(products, baoRecommendationRequest(ctx), 60, recommendationCatalog);
-    // "Com bebida": só entra o que tem bebida confirmada na composição publicada — nunca por palavra no nome.
-    if (ctx.withDrink) list = list.filter((offer) => !isCatalogDrink(offer.product) && catalogDrinkPresence([offer.product], productLookup) === "confirmed");
-    // "Sem cebola" é sobre o lanche: bebida avulsa não responde a isso.
-    else if (ctx.excluded.length && !ctx.terms.length) list = list.filter((offer) => !isCatalogDrink(offer.product));
-    return list.slice(0, 8);
+    return baoOffers(ctx, products, productLookup, recommendationCatalog);
   };
   const results = useMemo(() => turns.map((turn) => (turn.kind === "ask" ? computeResults(turn.ctx) : [])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -372,9 +366,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // "O que vem no X?": só quando X é um item do cardápio; senão segue a conversa normal.
     const compositionName = forced || delivery || service || quantityPick || priceSubject || !catalogReady ? null : parseBaoCompositionQuestion(value);
     const composition = compositionName ? baoSubjectProducts(products, compositionName) : [];
-    const listKind = forced || delivery || service || !catalogReady ? null : parseBaoListQuestion(value);
+    // Pedido com preço, valor ou pessoas é escolha composta: passa pelo motor com todas as condições juntas.
+    const listKind = forced || delivery || service || !catalogReady || isBaoRanked(value) ? null : parseBaoListQuestion(value);
     // Pergunta sobre ingrediente é consulta: responde com a composição publicada e não mexe no que já foi pedido.
-    const question = forced || delivery || service || quantityPick || priceSubject || composition.length ? null : parseBaoIngredientQuestion(value);
+    const asksIngredient = forced || delivery || service || quantityPick || priceSubject || composition.length ? null : parseBaoIngredientQuestion(value);
+    const question = asksIngredient && asksIngredient.scope !== "produto" && isBaoRanked(value) ? null : asksIngredient;
     const orderQuestion = question ? null : liveOrder;
     // Comparação só quando os dois nomes apontam, cada um, para um item do cardápio.
     const compare = forced || delivery || service || quantityPick || priceSubject || composition.length || question || orderQuestion || !catalogReady ? null : parseBaoCompareQuestion(value);
@@ -392,7 +388,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       if (!priced.length) sendBaoSignal("unanswered", priceSubject);
       sendBaoOutcome(priced.length ? "answered" : "unknown");
     } else if (listKind) {
-      turn = { ...base, kind: "ingredient", ingredient: baoListAnswer(listKind, products) };
+      turn = { ...base, kind: "ingredient", ingredient: baoListAnswer(listKind, products), ctx: mergeBaoTurnWithKind(lastCtx, value).ctx };
       sendBaoOutcome("answered");
     } else if (composition.length) {
       turn = { ...base, kind: "ingredient", ingredient: baoCompositionAnswer(composition) };
@@ -401,7 +397,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       setOrdersAsked(true);
       turn = { ...base, kind: "order", order: orderQuestion };
     } else if (question) {
-      turn = { ...base, kind: "ingredient", ingredient: ingredientFor(question) };
+      turn = { ...base, kind: "ingredient", ingredient: ingredientFor(question), ...(question.scope === "produto" ? {} : { ctx: mergeBaoTurnWithKind(lastCtx, value).ctx }) };
     } else if (pair) {
       const merged = mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT, value).ctx;
       turn = { ...base, kind: "compare", pair, ctx: { ...lastCtx, excluded: [...new Set([...lastCtx.excluded, ...merged.excluded])] } };
@@ -423,7 +419,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       if (!forced && merged.kind === "restart") turn = { ...base, ctx: merged.ctx, kind: "greeting", note: "Bora procurar outra coisa. O que vai ser?", next: ["Ver lanches", "Combos", "Promoções"] };
       else if (!forced && catalogReady) {
         const ctx = merged.ctx;
-        const free = ctx.people === lastCtx.people && ctx.budget === null && !ctx.comboOnly && !ctx.withDrink && !ctx.drinksOnly && !ctx.excluded.length && ctx.sort !== "cheapest";
+        const free = ctx.people === lastCtx.people && ctx.budget === null && !ctx.comboOnly && !ctx.withDrink && !ctx.drinksOnly && !ctx.excluded.length && ctx.sort === "relevance" && !ctx.sandwichOnly && !ctx.line;
         const vocabulary = catalogVocabulary(products);
         const known = correctQuery(ctx.terms.join(" "), products).query.split(/\s+/).some((word) => vocabulary.has(word) || vocabulary.has(word.replace(/s$/, "")));
         // Jeito de falar que o cadastro não escreve ("x salda"): o mesmo entendimento da busca vale aqui.

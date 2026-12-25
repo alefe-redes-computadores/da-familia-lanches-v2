@@ -1,4 +1,5 @@
 "use client";
+import { DflQuantity } from "@/components/ui/form/DflQuantity";
 import { ingredientName, removalLabels, removedPortions, withRemovedPortions } from "@/lib/catalogRemovableIngredients";
 import { DflButton } from "@/components/ui/DflButton";
 import { DflSegmented } from "@/components/ui/form/DflForm";
@@ -330,10 +331,9 @@ export function ProductDetailsModal() {
                     <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>{each ? `+ ${money(addon.price * portions)} nos ${portions}` : `+ ${money(addon.price)}${hasBundle ? "" : " / un."}`}</small>
                       {loose > 0 && <span className={styles.addonCoverage}>{shown ? "Mais " : ""}{loose} de {portions} lanches</span>}
                     </span>
-                    <span className={styles.cx02Stepper}>
-                      <button type="button" aria-label={each ? `Tirar uma porção de ${addon.name} de cada lanche` : `Remover uma unidade de ${addon.name}`} disabled={count === 0} onClick={() => each ? removeAddonRound(addon, portions) : removeAddonUnit(addon)}>−</button><b aria-live="polite" aria-label={each ? `${shown} ${shown === 1 ? "porção" : "porções"} de ${addon.name} em cada lanche` : `${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{shown}</b>
-                      <button type="button" data-on={count > 0} aria-label={each ? `Colocar uma porção de ${addon.name} em todos os ${portions} lanches` : `Adicionar uma unidade de ${addon.name}`} disabled={selectedAddons.length >= limits.max} onClick={() => each ? applyAddonToAll(addon, portions) : addAddonUnit(addon)}>+</button>
-                    </span>
+                    <DflQuantity value={<b aria-live="polite" aria-label={each ? `${shown} ${shown === 1 ? "porção" : "porções"} de ${addon.name} em cada lanche` : `${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{shown}</b>}
+                      less={{ label: each ? `Tirar uma porção de ${addon.name} de cada lanche` : `Remover uma unidade de ${addon.name}`, disabled: count === 0, onClick: () => each ? removeAddonRound(addon, portions) : removeAddonUnit(addon) }}
+                      more={{ label: each ? `Colocar uma porção de ${addon.name} em todos os ${portions} lanches` : `Adicionar uma unidade de ${addon.name}`, disabled: selectedAddons.length >= limits.max, onClick: () => each ? applyAddonToAll(addon, portions) : addAddonUnit(addon) }} />
                   </div>;
                 }
                 return <button type="button" key={addon.id} className={selected ? styles.addonSelected : styles.addon} aria-pressed={selected} onClick={() => toggleAddon(addon)}><span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} / un.</small></span><span className={styles.cx17Toggle} aria-hidden="true">{selected ? <Check size={18} strokeWidth={2.6} /> : <Plus size={18} strokeWidth={2.4} />}</span></button>;
@@ -395,7 +395,7 @@ export function ProductDetailsModal() {
             <span>{quantity === 1 ? "Total do pedido" : `${quantity} ${hasBundle ? "combos" : "unidades"} · ${money(product.price + addonsTotal)} cada`}</span>
             <strong>{money(total)}</strong>
           </div>
-          <div className={styles.quantity} aria-label="Quantidade de unidades"><button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Aumentar quantidade" disabled={quantity >= 30} onClick={() => setQuantity((q) => Math.min(30, q + 1))}>+</button></div>
+          <DflQuantity label="Quantidade de unidades" value={<span aria-live="polite">{quantity}</span>} less={{ label: "Diminuir quantidade", disabled: quantity <= 1, onClick: () => setQuantity((q) => Math.max(1, q - 1)) }} more={{ label: "Aumentar quantidade", disabled: quantity >= 30, onClick: () => setQuantity((q) => Math.min(30, q + 1)) }} />
           <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}>{intent?.editCartId ? "Salvar alteração" : <><ShoppingBag size={18} aria-hidden="true" />Adicionar à sacola</>}</DflButton>
         </div>
       </div>

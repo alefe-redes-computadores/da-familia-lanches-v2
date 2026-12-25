@@ -16,7 +16,8 @@ assert(/\.drawer \.actionGrid\{display:grid;grid-template-columns:1fr/.test(css)
 const modal=read('src/components/ui/ProductDetailsModal.tsx'),mcss=read('src/components/ui/ProductDetailsModal.module.css'),base=read('src/components/ui/ModalBase.module.css');
 assert(/tone="light"/.test(modal)&&/\.header\[data-tone=light\]\{background:/.test(base),'cabeçalho claro no personalizar');
 assert(/<SquareArrowOutUpRight[^>]*aria-hidden="true" \/><span>Ver página do produto<\/span>/.test(modal),'ícone de abrir página só acompanhado do nome da ação (referência aprovada da personalização)');
-assert(/background-clip:content-box/.test(mcss),'controles de adicionais proporcionais (círculo visível menor, toque de 44px)');
+// Padronização (25/12, pedido do dono; prancha ER03): um só controle de quantidade, redondo, toque de 44px.
+assert(/<DflQuantity value=/.test(modal)&&/width:44px;height:44px[^}]*border-radius:50%/.test(read('src/components/ui/form/DflQuantity.module.css')),'controles de adicionais proporcionais (toque de 44px no componente único)');
 const mb=read('src/components/ui/ModalBase.tsx');
 assert(/data-tone=\{tone \?\? "light"\}/.test(mb),'cabeçalho claro é o padrão de todos os modais de cliente');
 // Atualizado (22/12): a confirmação do pedido deixou de ter barra amarela; todos os modais de cliente usam o cabeçalho claro padrão.

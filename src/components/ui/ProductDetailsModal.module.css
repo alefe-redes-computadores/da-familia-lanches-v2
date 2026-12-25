@@ -128,11 +128,6 @@
 .cx02UnitPrice{font-size:13px;font-weight:var(--fw-medium);color:var(--ui-text-3)}
 .addonCoverage{display:flex;flex-wrap:wrap;gap:0 8px;font-size:13px;font-weight:var(--fw-medium);color:var(--ui-success)}
 .addonCoverage i{font-style:normal}
-.cx02Stepper{display:inline-flex;align-items:center;gap:6px}
-.cx02Stepper b{min-width:22px;text-align:center;font-size:16px;font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
-.cx02Stepper button{width:44px;height:44px;padding:4px;border:0;border-radius:16px;background-color:var(--ui-fill);background-clip:content-box;color:var(--ui-text);font-size:22px;line-height:1;cursor:pointer}
-.cx02Stepper button[aria-label^="Adicionar"],.cx02Stepper button[aria-label^="Colocar"]{background-color:var(--ui-action)}
-.cx02Stepper button:disabled{opacity:.35;cursor:default}
 .addonSelected .cx17Toggle{background:var(--ui-action);color:var(--ui-text)}
 .unitDisclosure{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 16px;border:0;border-radius:18px;background:var(--ui-fill);color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
 .unitDisclosure span{display:grid;gap:3px}
@@ -143,12 +138,9 @@
 .r235PriceContext{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .r235PriceContext span{min-width:0;font-size:14px;color:var(--ui-text-2)}
 .r235PriceContext strong{font-size:24px;font-weight:var(--fw-title);white-space:nowrap;font-variant-numeric:tabular-nums}
-.quantity{display:inline-grid;grid-template-columns:42px minmax(22px,auto) 42px;align-items:center;border-radius:16px;background:var(--ui-fill);text-align:center;font-weight:var(--fw-strong)}
-.quantity button{min-width:42px;min-height:52px;border:0;background:transparent;color:var(--ui-text);font-size:20px;cursor:pointer}
-.quantity button:disabled{opacity:.35;cursor:default}
 .confirm{min-width:0;min-height:54px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-weight:var(--fw-title)}
 .confirm:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-@media(max-width:350px){.productTitle h3{font-size:19px}.quantity{grid-template-columns:36px minmax(18px,auto) 36px}.quantity button{min-width:36px}.bottom{gap:8px}.confirm{font-size:14px}}
+@media(max-width:350px){.productTitle h3{font-size:19px}.bottom{gap:8px}.confirm{font-size:14px}}
 /* Prancha ER04: combo com foto pequena ao lado do nome, escopo explicado uma vez e resumo recolhido. */
 .product[data-compact="true"]{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:start;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--ui-line)}
 .product[data-compact="true"] .productMedia{width:96px;height:96px;aspect-ratio:1;margin:0;border-radius:16px}
@@ -167,7 +159,4 @@
 .portionRow>span:first-child{display:grid;gap:2px;min-width:0}
 .portionRow strong{font-size:15px;font-weight:var(--fw-strong)}
 .portionRow small{font-size:13px;color:var(--ui-text-2)}
-.portionStepper{display:flex;align-items:center;gap:4px}
-.removals .portionStepper button{display:grid;place-items:center;justify-content:center;gap:0;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
-.removals .portionStepper button:disabled{opacity:.4;cursor:default}
-.portionStepper b{min-width:24px;text-align:center;font-size:15px}
+@media(max-width:350px){.confirm svg{display:none}}

@@ -14,9 +14,6 @@
 .copy .warn{color:var(--bao-accent)}.copy .done{color:var(--ui-success)}
 .price{font-size:15px;font-weight:var(--fw-title);white-space:nowrap}
 .controls{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.stepper{display:inline-flex;align-items:center;gap:6px}.stepper output{min-width:24px;text-align:center;font-size:15px;font-weight:var(--fw-strong)}
-.stepper button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--bao-line);border-radius:50%;background:transparent;color:var(--bao-text);cursor:pointer}
-.stepper button:disabled{opacity:.35;cursor:not-allowed}
 .units{font-size:13px;color:var(--bao-muted)}
 .link{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 4px;border:0;background:transparent;color:var(--bao-accent);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--bao-muted)}.total b{font-size:21px;color:var(--bao-text);letter-spacing:-.01em}
