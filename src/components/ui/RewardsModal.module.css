@@ -1,32 +1,32 @@
 /* Fidelidade — superfícies claras e planas; uma ação amarela por benefício; sem destaque preto/dourado. */
-.body{display:flex;flex-direction:column;gap:12px;padding:12px 14px 18px;color:#1f1b14}
-.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:6px 0 14px;border-bottom:1px solid #e6e1d6}.hero>span{font-size:14px;font-weight:var(--fw-strong);color:#1f1b14}.hero>strong{grid-row:1/span 2;grid-column:2;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:#1f1b14}.hero>p{margin:0;font-size:13px;line-height:1.45;color:#6a6253}
-.empty,.pending,.info{padding:12px 0;border-bottom:1px solid #e6e1d6;min-width:0;overflow-wrap:anywhere}
+.body{display:flex;flex-direction:column;gap:12px;padding:12px 14px 18px;color:var(--ui-text)}
+.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:6px 0 14px;border-bottom:1px solid var(--ui-line)}.hero>span{font-size:14px;font-weight:var(--fw-strong);color:var(--ui-text)}.hero>strong{grid-row:1/span 2;grid-column:2;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:var(--ui-text)}.hero>p{margin:0;font-size:13px;line-height:1.45;color:var(--ui-text-2)}
+.empty,.pending,.info{padding:12px 0;border-bottom:1px solid var(--ui-line);min-width:0;overflow-wrap:anywhere}
 /* Prancha CX47: a campanha ativa é o único cartão de destaque (clube escuro). */
 .campaign{padding:18px 16px;border-radius:16px;background:#1f1e1a;color:#f7f4ec;min-width:0;overflow-wrap:anywhere}
-.empty strong,.pending strong,.info strong{display:block;font-size:15px;line-height:1.35;color:#1f1b14}
+.empty strong,.pending strong,.info strong{display:block;font-size:15px;line-height:1.35;color:var(--ui-text)}
 .campaign strong{display:block;font-size:18px;line-height:1.35}
-.empty p,.pending p,.info p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#514b41}
+.empty p,.pending p,.info p{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ui-text-2)}
 .campaign p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#d8d3c6}
-.campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:13px;font-weight:var(--fw-strong);color:#75540f}
-.campaign>div:first-child>span{color:#f6c638}
+.campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:13px;font-weight:var(--fw-strong);color:var(--ui-accent)}
+.campaign>div:first-child>span{color:var(--ui-text-3)}
 .campaign small{display:block;margin-top:8px;font-size:13px;color:#d8d3c6}
 .pending button{margin-top:10px}
-.selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:#fff3c4;color:#61440d;font-size:13px;line-height:1.5}
+.selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:var(--ui-accent-fill);color:var(--ui-accent);font-size:13px;line-height:1.5}
 .rewardSection{display:flex;flex-direction:column;gap:8px}
 .sectionTitle{display:flex;align-items:center;justify-content:space-between}
 .sectionTitle strong{font-size:14px}
-.sectionTitle span{display:grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#f1eee6;color:#1f1b14;font-size:13px;font-weight:var(--fw-strong)}
+.sectionTitle span{display:grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:var(--ui-fill);color:var(--ui-text);font-size:13px;font-weight:var(--fw-strong)}
 .rewardList{display:flex;flex-direction:column;gap:8px}
-.rewardCard{min-width:0;overflow-wrap:anywhere;padding:14px 16px;border:1px solid #cfe6d3;border-radius:16px;background:#f4fbf5}
-.rewardCard>div:first-child>span{font-size:18px;font-weight:var(--fw-strong);color:#1b6a45}
+.rewardCard{min-width:0;overflow-wrap:anywhere;padding:14px 16px;border:1px solid #cfe6d3;border-radius:16px;background:var(--ui-page)}
+.rewardCard>div:first-child>span{font-size:18px;font-weight:var(--fw-strong);color:var(--ui-success)}
 .rewardCard strong{display:block;margin-top:3px;font-size:14px}
-.rewardCard p{margin:4px 0 0;color:#51584f;font-size:13px;line-height:1.45}
+.rewardCard p{margin:4px 0 0;color:var(--ui-text-2);font-size:13px;line-height:1.45}
 .rewardCard footer{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;color:#4a5c4b}
-.code{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px dashed #a7c9ab}
-.code small{display:block;font-size:13px;color:#51584f}
+.code{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ui-surface);border:1px dashed #a7c9ab}
+.code small{display:block;font-size:13px;color:var(--ui-text-2)}
 .code b{display:block;margin-top:2px;font-size:15px;overflow-wrap:anywhere}
-.useBenefit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:#ffcc24;color:#1f1b14;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.useBenefit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:var(--ui-action);color:var(--ui-text);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .useBenefit:disabled{opacity:.55;cursor:not-allowed}
 .useBenefit:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
 .info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:var(--fw-strong)}
@@ -34,9 +34,9 @@
 /* Prancha CX47: progresso em segmentos e histórico em linhas. */
 .progress{display:flex;gap:6px;height:6px;margin-top:14px}
 .progress i,.progress b{display:block;flex:1;height:100%;border-radius:999px;background:#46443b}
-.progress b{flex:none;background:#f6c638}
-.progress i[data-done=true]{background:#f6c638}
-.count{display:block;margin-top:10px;font-style:normal;font-size:22px;font-weight:var(--fw-title);color:#f6c638}
+.progress b{flex:none;background:var(--ui-action)}
+.progress i[data-done=true]{background:var(--ui-action)}
+.count{display:block;margin-top:10px;font-style:normal;font-size:22px;font-weight:var(--fw-title);color:var(--ui-text-3)}
 .stats{margin:4px 0 0}
-.stats>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;color:#514b41}
-.stats dd{margin:0;font-weight:var(--fw-strong);color:#191916;font-variant-numeric:tabular-nums}
+.stats>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;color:var(--ui-text-2)}
+.stats dd{margin:0;font-weight:var(--fw-strong);color:var(--ui-text);font-variant-numeric:tabular-nums}

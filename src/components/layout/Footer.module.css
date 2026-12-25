@@ -2,21 +2,21 @@
 .footer{margin-top:auto;background:#191916;color:#f5f2e9;padding:32px 18px calc(34px + env(safe-area-inset-bottom))}
 .inner{width:min(720px,100%);margin:0 auto}
 .brand{display:flex;align-items:center;gap:12px}
-.brand i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#24241f;color:#f6c638;font-style:normal;font-size:13px;font-weight:var(--fw-title)}
-.brand span{display:block;color:#f6c638;font-size:12px;font-weight:var(--fw-strong)}
+.brand i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#24241f;color:var(--ui-text-3);font-style:normal;font-size:13px;font-weight:var(--fw-title)}
+.brand span{display:block;color:var(--ui-text-3);font-size:12px;font-weight:var(--fw-strong)}
 .brand p{margin:2px 0 0;font-size:14px;color:#f5f2e9}
 .headline{display:block;margin:18px 0 14px;font-size:20px;line-height:1.3}
 .facts{display:grid;gap:12px;margin:0;padding:0 0 18px;list-style:none;border-bottom:1px solid #302f2a}
 .facts li{display:flex;gap:10px;font-size:13px;line-height:1.5;color:#d3cfc2}
-.facts svg{flex:none;color:#f6c638}
-.facts a{display:flex;align-items:center;min-height:44px;width:fit-content;color:#f6c638;font-weight:var(--fw-strong)}
+.facts svg{flex:none;color:var(--ui-text-3)}
+.facts a{display:flex;align-items:center;min-height:44px;width:fit-content;color:var(--ui-text-3);font-weight:var(--fw-strong)}
 .linkGroups{display:grid}
 .linkGroups section{min-width:0;padding:16px 0;border-bottom:1px solid #302f2a}
 .linkGroups h2{margin:0 0 10px;font-size:13px;font-weight:var(--fw-strong);color:#e1d0ad}
 .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .links a,.links span[data-brand]{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 14px;border:1px solid #302f2a;border-radius:12px;background:#23231e;color:#f5f2e9;font-size:13px;font-weight:var(--fw-strong)}
 .links span[data-unavailable]{opacity:.55}
-.links a svg{flex:none;color:var(--brand-c,#d7ba72)}
+.links a svg{flex:none;color:var(--brand-c,var(--ui-text-3))}
 .links a[data-brand=whatsapp]{background:rgba(37,211,102,.12);border-color:rgba(37,211,102,.5);color:#eafff1}
 .links a[data-brand=whatsapp] svg{color:#25d366}
 .apps{margin:2px 0}
@@ -25,13 +25,13 @@
 .legal nav{display:flex;flex-wrap:wrap;gap:4px 10px}
 .legal a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:#e1d0ad}
 .links a:focus-visible,.legal a:focus-visible,.facts a:focus-visible{outline:2px solid #ffcc24;outline-offset:3px}
-.developer{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.5;color:#b4b4b4}
+.developer{margin:12px 0 0;text-align:center;font-size:12px;line-height:1.5;color:var(--ui-text-3)}
 @media(max-width:760px){.footer{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}}
 :global(html[data-dfl-campaign-appearance=theme]) .footer .brand span,:global(html[data-dfl-campaign-appearance=theme]) .footer .brand p,:global(html[data-dfl-campaign-appearance=theme]) .footer .linkGroups h2,:global(html[data-dfl-campaign-appearance=theme]) .footer .legal,:global(html[data-dfl-campaign-appearance=theme]) .footer .legal a,:global(html[data-dfl-campaign-appearance=theme]) .footer .developer{color:var(--dfl-campaign-text)}
 /* A folga da barra de baixo fica no fim da página (AppShell), não dentro do rodapé. */
 @media(max-width:760px){.footer.footer{padding-bottom:22px!important}}
 /* "Como chegar" é um link em texto, não um selo de marca preenchido. */
-.footer .facts a[data-brand]{border:0;background:none;padding:0;color:#f6c638}
-.footer .facts a[data-brand] svg{color:#f6c638}
+.footer .facts a[data-brand]{border:0;background:none;padding:0;color:var(--ui-text-3)}
+.footer .facts a[data-brand] svg{color:var(--ui-text-3)}
 /* Prancha CX31: as três plataformas lado a lado em qualquer largura. */
 .apps ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

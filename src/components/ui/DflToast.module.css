@@ -12,16 +12,16 @@
 
 /* Vitrine (clientes): claro, com faixa lateral na cor do aviso */
 /* Prancha CX48: o fundo inteiro diz o tipo do aviso (verde, âmbar, vermelho). */
-.toast[data-toast-surface=commerce]{background:var(--tone-soft);color:#191916;border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);box-shadow:0 10px 26px rgba(24,18,4,.16)}
+.toast[data-toast-surface=commerce]{background:var(--tone-soft);color:var(--ui-text);border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);box-shadow:0 10px 26px rgba(24,18,4,.16)}
 .toast[data-toast-surface=commerce] [data-toast-slot=icon]{background:transparent;color:var(--tone)}
-.toast[data-toast-surface=commerce] [data-toast-slot=copy] strong{color:color-mix(in srgb,var(--tone) 75%,#000)}
-.toast[data-toast-surface=commerce] [data-toast-slot=copy] small{color:#4c473a}
+.toast[data-toast-surface=commerce] [data-toast-slot=copy] strong{color:color-mix(in srgb,var(--tone) 75%,var(--ui-text))}
+.toast[data-toast-surface=commerce] [data-toast-slot=copy] small{color:var(--ui-text-2)}
 .toast[data-toast-surface=commerce][data-tone=remove]{--tone:#6e6240;--tone-soft:#f1ece0}
 .toast[data-toast-surface=commerce][data-tone=restore]{--tone:#2d6aa3;--tone-soft:#e3eefa}
 .toast[data-toast-surface=commerce][data-tone=warning]{--tone:#a86a00;--tone-soft:#fff0cf}
 .toast[data-toast-surface=commerce][data-tone=error]{--tone:#b3261e;--tone-soft:#fde8e6}
 .toast[data-toast-surface=commerce][data-tone=info],.toast[data-toast-surface=commerce][data-tone=progress]{--tone:#44566a;--tone-soft:#e9eef3}
-.toast[data-toast-surface=commerce] [data-toast-slot=action]{background:#f7c948!important;color:#1d1705!important;border:0!important;box-shadow:none!important}
+.toast[data-toast-surface=commerce] [data-toast-slot=action]{background:var(--ui-action)!important;color:var(--ui-text)!important;border:0!important;box-shadow:none!important}
 :global(html[data-dfl-campaign-appearance=theme]) .toast[data-toast-surface=commerce]{background:var(--dfl-campaign-surface);color:var(--dfl-campaign-text);border-color:var(--dfl-campaign-button)}
 :global(html[data-dfl-campaign-appearance=theme]) .toast[data-toast-surface=commerce] [data-toast-slot=copy] small{color:var(--dfl-campaign-text)}
 

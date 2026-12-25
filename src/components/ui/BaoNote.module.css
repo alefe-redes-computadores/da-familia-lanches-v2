@@ -1,8 +1,8 @@
 .note{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:start;gap:10px;min-width:0;text-align:left;--bao-name:#ffcc24;--bao-ink:#e8ecef}
 .note[data-tone="light"]{--bao-name:#7a5800;--bao-ink:#2b2722}
 /* CX33/CX36/CX39: o Bão fala direto na superfície, com selo próprio, sem cartão. */
-.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,204,36,.14);color:#ffcc24}
-.note[data-tone="light"] .mark{background:#f8efd9;color:#947026}
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,204,36,.14);color:var(--ui-text-3)}
+.note[data-tone="light"] .mark{background:var(--ui-fill);color:var(--ui-text-2)}
 .bubble{display:grid;gap:2px;min-width:0}
 .name{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:var(--fw-title);color:var(--bao-name)}
 .name em{font-style:normal;font-weight:var(--fw-medium)}
@@ -15,7 +15,7 @@
 
 /* Presença curta do Bão: uma linha, sem cartão. */
 .hint{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 8px;padding:0 2px;border:0;border-bottom:1px solid rgba(148,163,184,.25);background:transparent;color:#e8ecef;font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.hint[data-tone="light"]{color:#2b2722;border-bottom-color:#e6dec9}
-.hint>svg:first-child{color:#e2a500}
+.hint[data-tone="light"]{color:var(--ui-text);border-bottom-color:var(--ui-line)}
+.hint>svg:first-child{color:var(--ui-accent)}
 .hint>svg:last-child{opacity:.6}
 .hint:focus-visible{outline:2px solid #ffcc24;outline-offset:2px}

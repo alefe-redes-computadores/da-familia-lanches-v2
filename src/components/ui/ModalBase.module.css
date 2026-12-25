@@ -21,7 +21,7 @@
   position: relative; /* Importante para ficar acima do backdrop */
   width: min(92vw, 420px);
   max-height: 85vh;
-  background: #ffffff;
+  background: var(--ui-surface);
   border-radius: 16px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
   display: flex;
@@ -36,14 +36,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  background: #ffcc24; /* Amarelo DFL */
+  background: var(--ui-action); /* Amarelo DFL */
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .title {
   font-weight: var(--fw-strong);
   font-size: 1.1rem;
-  color: #111;
+  color: var(--ui-text);
 }
 
 .close {
@@ -58,7 +58,7 @@
   align-items: center;
   justify-content: center;
   transition: 0.2s;
-  color: #000;
+  color: var(--ui-text);
 }
 
 .close:hover {
@@ -134,8 +134,8 @@
 .header .title[data-compact=true]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 
 /* ONE: cabeçalho claro para modais de conteúdo — título discreto, sem barra amarela pesada; o nome do item fica no corpo. */
-.header[data-tone=light]{background:var(--dfl-surface,#fff);border-bottom:1px solid #eee9de;min-height:52px}
-.header[data-tone=light] .title{font-size:15px;font-weight:var(--fw-strong);letter-spacing:.01em;color:#3b362d}
+.header[data-tone=light]{background:var(--dfl-surface,var(--ui-surface));border-bottom:1px solid var(--ui-line);min-height:52px}
+.header[data-tone=light] .title{font-size:15px;font-weight:var(--fw-strong);letter-spacing:.01em;color:var(--ui-text-2)}
 .header[data-tone=light] button.close[data-dfl-action=icon]:hover{background:rgba(17,17,17,.07)}
 .header[data-tone=dark]{background:#101010;border-bottom:1px solid #262626;min-height:52px}
 .header[data-tone=dark] .title{font-size:15px;font-weight:var(--fw-strong);letter-spacing:.01em;color:#f5f5f5}

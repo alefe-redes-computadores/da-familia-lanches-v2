@@ -5,6 +5,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
 import { getPublicPromotions,selectPromotionOpportunity,publicPromotionSnapshot,nextPromotionBoundary,type PublicPromotion,type EligibleBase } from "@/lib/publicPromotions";
 import styles from "./CartPromotionInsight.module.css";
+import { BaoNote } from "./BaoNote";
 import {isPromotionalProduct} from "@/lib/couponPolicy";
 import {confirmedFirstPurchase} from "@/lib/cartCommercialEvidence";
 const money=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -38,6 +39,15 @@ export function CartPromotionInsight(){
     };
     return selectPromotionOpportunity(eligiblePromotions,total,clock,eligibleBase);
   },[eligiblePromotions,total,clock,items]);
-  if(!opportunity)return null;
-  return <div className={styles.card}><span>Oportunidade no carrinho</span><strong>{opportunity.kind==="near"?`Faltam ${money(opportunity.missing)} para ${opportunity.coupon.code}`:`${opportunity.coupon.code} disponível`}</strong><p>{opportunity.kind==="near"?(opportunity.coupon.description||"Complete o pedido mínimo e valide o código no checkout."):`${opportunity.coupon.description||"Cupom promocional disponível."} Valide no checkout antes de finalizar.`}</p></div>;
+  const [explain,setExplain]=useState(false);
+  // Só explica quando há item em promoção na sacola e um cupom publicado que não soma com promoção.
+  const blocked=useMemo(()=>{
+    const promotionalItem=items.find((item)=>{const addons=(item.selectedAddons||[]).reduce((n,a)=>n+(Number(a.price)||0),0);
+      return isPromotionalProduct({price:item.price-addons,oldPrice:item.oldPrice,category:String(item.category??"")},Boolean(item.upsellSourceId));});
+    const coupon=eligiblePromotions.find((promotion)=>promotion.stackWithPromotions===false||promotion.code.toUpperCase()==="BEMVINDO10");
+    return promotionalItem&&coupon?{item:promotionalItem.name,code:coupon.code}:null;
+  },[items,eligiblePromotions]);
+  if(opportunity)return <div className={styles.card}><BaoNote tone="light" headline={opportunity.kind==="near"?`Faltam ${money(opportunity.missing)} para ${opportunity.coupon.code}`:`${opportunity.coupon.code} disponível`}>{opportunity.kind==="near"?(opportunity.coupon.description||"Complete o pedido mínimo e confira o código na próxima etapa."):`${opportunity.coupon.description||"Cupom promocional disponível."} Confira na próxima etapa antes de finalizar.`}</BaoNote></div>;
+  if(!blocked)return null;
+  return <div className={styles.card}><BaoNote tone="light" action={explain?undefined:{label:"Entender descontos",onClick:()=>setExplain(true)}}>{blocked.item} já está com desconto. O cupom {blocked.code} não soma com essa promoção.{explain&&" Se houver outros itens sem promoção na sacola, o cupom vale só sobre eles. O valor final é conferido na próxima etapa."}</BaoNote></div>;
 }

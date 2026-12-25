@@ -93,7 +93,7 @@ const offerCss=read('src/app/page.module.css');
 check('shell publico reserva barra + area de gestos',shellCss.includes('padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))'));
 check('shell admin preserva isolamento',shellCss.includes('.adminShell{padding-bottom:0!important}'));
 check('nav considera safe area Android',navCss.includes('env(safe-area-inset-bottom)'));
-check('nav nao depende de blur permanente em Android',navCss.includes('R106-MOBILE-COMPOSITOR')&&navCss.includes('backdrop-filter:none!important'));
+check('nav nao depende de blur permanente em Android',!/backdrop-filter:(?!none)/.test(navCss));
 check('modal permite scroll independente do fundo',modalCss.includes('overflow-y: auto')&&modalCss.includes('overscroll-behavior:contain'));
 check('modal respeita viewport dinamico e area de gestos',modalCss.includes('100dvh')&&modalCss.includes('safe-area-inset-bottom'));
 check('CTA do produto preserva preco fixo e safe area',productCss.includes('position:sticky')&&productCss.includes('r235PriceContext')&&productCss.includes('safe-area-inset-bottom'));

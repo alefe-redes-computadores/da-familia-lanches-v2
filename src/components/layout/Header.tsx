@@ -132,13 +132,15 @@ export function Header() {
     <>
     <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
-      {/* CX: no celular, menu à esquerda e marca no centro (desenho aprovado). */}
-      <button className={`${styles.iconButton} ${styles.menuLead}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu"><Menu size={22} aria-hidden="true" /></button>
+      {/* VF55: selo da marca, nome e horário à esquerda; Bão, conta e menu à direita. */}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
-        <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong><strong className={styles.monogram} data-dfl-theme-text="true" aria-hidden="true"><BrandMark /></strong>
+        <span className={styles.mark} aria-hidden="true"><BrandMark /></span>
+        <span className={styles.brandText}>
+        <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={operationPending ? styles.pending : shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
           <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{operationPending?"Horário":shopStatus.mode==="test_open"?"Pausa":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"Retirada":"Aberto"):"Fechado"}</small>
+        </span>
         </span>
       </button>
 
@@ -180,16 +182,16 @@ export function Header() {
             {showMenu&&<div className={`${styles.accountMenu} ${styles.guestAccountMenu}`}><div className={styles.guestAccountIntro}><span className={styles.guestAccountCheck}>✓</span><div><strong>Dados salvos neste aparelho</strong><small>{guestOrderCount} {guestOrderCount===1?"pedido salvo":"pedidos salvos"} · seu próximo pedido fica mais rápido</small></div></div><button type="button" onClick={()=>{openModal("orders");setShowMenu(false)}}>Ver meus pedidos</button><button className={styles.googleSyncButton} type="button" onClick={()=>{openModal("login");setShowMenu(false)}}><GoogleMark/><span><b>Sincronizar com Google</b><small>Leve pedidos e dados para outros aparelhos</small></span></button><small className={styles.localAccountNote}>Sem Google, estes dados continuam somente neste navegador.</small><button className={styles.logout} type="button" onClick={async()=>{if(await confirmAction({title:"Limpar dados?",text:"Limpar os dados salvos neste aparelho?",confirm:"Limpar"})){clearGuestContinuity();setShowMenu(false)}}}>Limpar dados deste aparelho</button></div>}
           </div>
         ) : (
-          <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={17}/><span>Entrar</span></button>
+          <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={22} aria-hidden="true"/><span>Entrar</span></button>
         )}
 
-        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir o Bão" title="Bão, seu assistente de compras"><Sparkles size={20} aria-hidden="true" /><small>Bão</small></button>
+        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir o Bão" title="Bão, seu assistente de compras"><Sparkles size={18} aria-hidden="true" /><small>Bão</small></button>
         <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} ${totalItems===1?"item":"itens"}`}>
           <ShoppingCart size={19} aria-hidden="true" />
           {totalItems > 0 && <b key={totalItems} className={styles.badge} data-added={toast?.kind==="add"} aria-hidden="true">{totalItems > 99 ? "99+" : totalItems}</b>}
         </button>
         <button className={`${styles.iconButton} ${styles.menuTrail}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu">
-          <Menu size={20} aria-hidden="true" />
+          <Menu size={22} aria-hidden="true" />
         </button>
       </div>
     </header>

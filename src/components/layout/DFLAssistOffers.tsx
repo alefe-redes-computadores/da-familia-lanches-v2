@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronRight, History, Lightbulb, MessageCircle, MoreHorizontal, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { BookOpen, ChevronRight, History, Lightbulb, MessageCircle, MoreHorizontal, RotateCcw, ShoppingBag, SlidersHorizontal, UtensilsCrossed, Users, Wallet, PackageCheck, ArrowUp } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
@@ -85,7 +85,13 @@ const PLAN_STEPS_ASIDE = new Set(["cancel", "complaint", "charge_issue", "delive
 const NO_TURNS: Turn[] = [];
 const NO_EXPANDED: Set<number> = new Set();
 const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const greetingChips = ["Para 2 pessoas", "Combos", "Cadê meu pedido?", "Formas de pagamento"] as const;
+// VF56: intenções de compra da tela inicial. Cada uma vira pergunta normal da conversa (mesmo motor, mesmas fontes).
+const BAO_INTENTS = [
+  { label: "Pedir em família", hint: "Combos para compartilhar", ask: "Combos", tone: "warm", Icon: Users },
+  { label: "Economizar", hint: "Ver as boas ofertas", ask: "Promoções", tone: "green", Icon: Wallet },
+  { label: "Do meu jeito", hint: "Escolher ingredientes", ask: "", tone: "violet", Icon: SlidersHorizontal },
+  { label: "Meu pedido", hint: "Acompanhar a entrega", ask: "Cadê meu pedido?", tone: "blue", Icon: PackageCheck },
+] as const;
 
 function BaoProgress({ econ }: { econ: BaoEconomy }) {
   return <div className={styles.progress}>
@@ -700,9 +706,11 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       {cartUnits > 0 && <button type="button" className={styles.bag} onClick={onOpenCart}><ShoppingBag size={18} aria-hidden="true" /><span>Sua sacola · {cartUnits === 1 ? "1 item" : `${cartUnits} itens`}</span><b>{currency(cartTotal)}</b><ChevronRight size={18} aria-hidden="true" /></button>}
 
       {turns.length === 0 && <>
-        <div className={styles.say}><strong>Que bão ter você por aqui!</strong><p>O que vai pedir hoje? Conte quantas pessoas, quanto quer gastar ou um ingrediente.</p></div>
-        <div className={styles.chips} role="group" aria-label="Atalhos">
-          {greetingChips.map((chip) => <button type="button" className={styles.chip} key={chip} onClick={() => addTurn(chip)}>{chip}</button>)}
+        <div className={styles.hello}><strong>O que tá dando vontade hoje?</strong><p>Me conta o que você gosta. Eu te ajudo a montar o pedido.</p></div>
+        <div className={styles.intents} role="group" aria-label="Atalhos">
+          {BAO_INTENTS.map(({ label, hint, ask: question, tone, Icon }) => <button type="button" className={styles.intent} data-tone={tone} key={label} onClick={() => { if (question) { addTurn(question); return; } setDraft("Quero com "); inputRef.current?.focus(); }}>
+            <span aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></span><strong>{label}</strong><small>{hint}</small>
+          </button>)}
         </div>
         {proactive?.id === "bao-complement" && complements[0] && <div className={styles.say}><strong>Quer completar seu pedido?</strong><p>{complements[0].title}</p>
           <div className={styles.pick} data-photo={complements[0].product.image ? "true" : "false"}>{complements[0].product.image ? <div className={styles.pickImage}><CatalogThumb product={complements[0].product} alt={complements[0].product.name} sizes="72px" /></div> : null}
@@ -745,8 +753,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); addTurn(draft); }}>
         <button type="button" className={styles.moreOptions} aria-label="Mais opções" aria-expanded={helpOpen} aria-controls="bao-help-menu" onClick={() => setHelpOpen((open) => !open)}><MoreHorizontal size={20} aria-hidden="true" /></button>
         <div className={styles.askField}><textarea ref={inputRef} id="dfl-assist-ingredients" rows={1} autoComplete="off" maxLength={240} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); addTurn(draft); } }} placeholder="Pergunte ao Bão…" aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
-        <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Enviar ao Bão"><Send size={19} aria-hidden="true" /></button>
+        <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Enviar ao Bão"><ArrowUp size={20} aria-hidden="true" /></button>
       </form>
+      <p className={styles.source}>Informações baseadas no cardápio da família.</p>
     </div>
   </>;
 }

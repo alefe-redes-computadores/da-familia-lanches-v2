@@ -7,7 +7,7 @@ import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { featuredCampaignProduct } from "@/lib/visualCampaignProduct";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Plus, SquareArrowOutUpRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Plus, SquareArrowOutUpRight, ShoppingBag } from "lucide-react";
 import type { Addon } from "@/data/addons";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -28,7 +28,7 @@ import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { drinkAdvice, modalAdvice, pricePerLitre, pricePerSandwich, removalNote } from "@/lib/baoAdvisor";
 import { COMBO_NOTE_MAX, comboUnits, describeUnitRemovals } from "@/lib/comboRemovals";
-import { ComboNote, ComboRemovals, RemovalList } from "@/components/ui/ComboRemovals";
+import { ComboRemovals, RemovalList } from "@/components/ui/ComboRemovals";
 import { clearProductDraft, readProductDraft, reconcileDraft, saveProductDraft } from "@/lib/productDraft";
 import { useAuthStore } from "@/store/auth.store";
 import { productHref } from "@/lib/productRoutes";
@@ -186,7 +186,7 @@ export function ProductDetailsModal() {
       setAddonNotice("O item Turbine exige personalização. Abra-o separadamente no cardápio.");return;
     }
     if (upsellRemaining <= 0) {
-      setAddonNotice("Para usar este preço especial, adicione primeiro o produto principal ao carrinho.");
+      setAddonNotice("Para usar este preço especial, adicione primeiro o produto principal à sacola.");
       haptic("step");
       return;
     }
@@ -194,7 +194,7 @@ export function ProductDetailsModal() {
     const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     addItem(upsellProduct, allowedQuantity, [], "", { upsellSourceId: product.id, unitPrice: product.upsellUnitPrice });
     const added=useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-before;
-    if(added<=0){showCartToast({title:"Limite do carrinho atingido",kind:"warning"});return;}
+    if(added<=0){showCartToast({title:"Limite da sacola atingido",kind:"warning"});return;}
     haptic("add");
     showCartToast({ title: `${upsellProduct.name} adicionado`, message: `${added} ${added===1?"unidade":"unidades"} com preço especial de ${money(product.upsellUnitPrice)}.`, kind: "add" });
   };
@@ -222,37 +222,38 @@ export function ProductDetailsModal() {
       openModal("cart");
       return;
     }
-    if(added<=0){showCartToast({ title: "Limite do carrinho atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
+    if(added<=0){showCartToast({ title: "Limite da sacola atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
     haptic("add");
     confirmed.current = true;
     clearProductDraft(owner, product.id);
-    showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades adicionadas ao carrinho.` : "1 unidade adicionada ao carrinho.", kind: "add", actionLabel: "Ver carrinho", onAction: () => openModal("cart") });
+    showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades adicionadas à sacola.` : "1 unidade adicionada à sacola.", kind: "add", actionLabel: "Ver sacola", onAction: () => openModal("cart") });
     // R55: adicionar um item nao interrompe a compra com login.
     // Google continua opcional no carrinho e em Meus Pedidos.
     closeModal();
   };
 
   return (
-    <ModalBase title="Personalizar pedido" onClose={closeModal} compactTitle tone="light">
+    <ModalBase title={product.bundleItems?.length ? "Personalize seu combo" : "Personalize seu pedido"} onClose={closeModal} compactTitle tone="light">
       <div className={styles.wrap}>
         {!verified&&<DflNotice tone="warning">Últimos dados disponíveis; valores e disponibilidade ainda não confirmados.</DflNotice>}
         {staleSelection&&<DflNotice tone="warning">Há adicional não confirmado. <button type="button" onClick={()=>setSelectedAddons(current=>current.filter(item=>addons.some(a=>a.id===item.id&&a.disponivel===true)))}>Retirar adicionais indisponíveis</button></DflNotice>}
         <div className={styles.product}>
-          <div className={styles.productMedia}><CatalogThumb product={product} alt={product.name} sizes="(max-width: 380px) 96px, 112px" priority quality={72} /></div>
+          <div className={styles.productMedia}><CatalogThumb product={product} alt={product.name} sizes="(max-width: 560px) 100vw, 520px" priority quality={72} /></div>
           <div className={styles.productIdentity}>
             {featured && <span className={styles.campaignBadge} aria-label={`Campanha ${featured.label}${featured.percent>0?` com ${featured.percent}% de desconto`:""}`}>
               <i>{featured.label}</i>{featured.percent>0&&<b>-{featured.percent}%</b>}
             </span>}
-            <h3>{product.name}</h3>
-            <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}{unitHint && <small className={styles.unitHint}>{unitHint}</small>}</div>
-            {hasDetails && <button type="button" className={styles.cx17IngredientsToggle} aria-expanded={showIngredients} aria-controls="cx17-ingredients" onClick={() => setShowIngredients((current) => !current)}>{hasBundle ? "Ver composição" : "Ver ingredientes"}<ChevronDown size={14} aria-hidden="true" data-open={showIngredients} /></button>}
-            <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><SquareArrowOutUpRight size={14} aria-hidden="true" /><span>Ver página do produto</span></Link>
+            <div className={styles.productTitle}><h3>{product.name}</h3>{hasDiscount && <s>{money(product.oldPrice!)}</s>}</div>
+            <div className={styles.productPrice}><strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)}</small>}</div>
+            {(bundlePieceCount > 0 || unitHint) && <p className={styles.unitHint}>{[bundleSandwiches > 1 ? `${bundleSandwiches} lanches` : "", unitHint].filter(Boolean).join(" · ")}</p>}
+            <div className={styles.productLinks}>
+              {hasDetails && <button type="button" className={styles.cx17IngredientsToggle} aria-expanded={showIngredients} aria-controls="cx17-ingredients" onClick={() => setShowIngredients((current) => !current)}>{hasBundle ? "Ver composição" : "Ver ingredientes"}<ChevronDown size={15} aria-hidden="true" data-open={showIngredients} /></button>}
+              <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><SquareArrowOutUpRight size={14} aria-hidden="true" /><span>Ver página do produto</span></Link>
+            </div>
           </div>
         </div>
 
         {resumed && <p className={styles.resumed} role="status">{restored?.dropped ? "Voltamos com suas escolhas. Algum item saiu do cardápio e ficou de fora." : "Voltamos com suas escolhas."}<button type="button" onClick={restart}>Começar do zero</button></p>}
-
-        {units.length > 1 && <ComboNote />}
 
         {removable.length > 0 && <section className={styles.section}>
           <div className={styles.sectionTitle}><div><strong>Do seu jeito</strong><span>Sem mudar o preço</span></div></div>
@@ -275,7 +276,7 @@ export function ProductDetailsModal() {
           <section className={styles.comboUpsell}>
             <div className={styles.comboUpsellCopy}>
               <span>Turbine seu pedido</span><strong>+ {upsellProduct.name} com preço especial</strong>
-              <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial no seu carrinho.` : `O preço especial vale para quem leva ${product.name}.`}</p>
+              <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial na sua sacola.` : `O preço especial vale para quem leva ${product.name}.`}</p>
               <div><s>{money(upsellProduct.price)}</s><b>{money(product.upsellUnitPrice)}</b><em>Economize {money(upsellSaving)}</em></div>
             </div>
             {upsellRemaining > 0 ? <DflButton variant="primary" surface="light" onClick={handleUpsell}>Adicionar oferta +</DflButton> : <span className={styles.comboUpsellLocked} role="status">Libera depois de adicionar este combo</span>}
@@ -284,7 +285,7 @@ export function ProductDetailsModal() {
 
         {allowAddons && (
           <section className={styles.section}>
-            <div className={styles.sectionTitle}><div><strong>{hasBundle ? "Adicionais do combo" : "Turbine seu lanche"}</strong><span>{addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
+            <div className={styles.sectionTitle}><div><strong>Deixe ainda mais gostoso</strong><span>{addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
             <div className={styles.addons}>
               {product.addonGroups?.length ? <AddonGroupsChoices groups={product.addonGroups} addons={productAddons} selected={selectedAddons.map(item=>item.id)} onToggle={toggleAddon}/> : productAddons.filter((addon, index) => limits.min > 0 || showAllAddons || index < 4 || selectedAddons.some(item => item.id === addon.id)).map((addon) => {
                 const selected = selectedAddons.some((item) => item.id === addon.id);
@@ -294,11 +295,11 @@ export function ProductDetailsModal() {
                   const canApplyAll = portions > 1;
                   return <div key={addon.id} className={selected ? styles.addonSelected : styles.addon} data-addon-quantity="true" data-count={count} data-bundle={canApplyAll}>
                     <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} {hasBundle ? "/ porção" : "/ un."}</small>
+                      {canApplyAll && count === 0 && <button type="button" className={styles.pcApplyLink} aria-label={`Colocar uma porção de ${addon.name} em todos os ${portions} lanches`} onClick={() => applyAddonToAll(addon, portions)}>Em todos os {portions}</button>}
                       {canApplyAll && count > 0 && <span className={styles.addonCoverage}><span aria-label={coverageLabel(count, portions)}>{count >= portions ? `${portions} de ${portions}` : `${count} de ${portions}`}<i> lanches</i>{count >= portions ? " ✓" : ""}</span>{count < portions && <button type="button" className={styles.pcApplyLink} aria-label={`Colocar uma porção de ${addon.name} em todos os ${portions} lanches`} onClick={() => applyAddonToAll(addon, portions)}>Em todos</button>}</span>}
                     </span>
-                    {canApplyAll && count === 0 && <button type="button" className={styles.pcApplyAll} aria-label={`Colocar uma porção de ${addon.name} em todos os ${portions} lanches`} onClick={() => applyAddonToAll(addon, portions)}>Em todos</button>}
                     <span className={styles.cx02Stepper}>
-                      {count > 0 && <><button type="button" aria-label={`Remover uma unidade de ${addon.name}`} onClick={() => removeAddonUnit(addon)}>−</button><b aria-live="polite" aria-label={`${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{count}</b></>}
+                      <button type="button" aria-label={`Remover uma unidade de ${addon.name}`} disabled={count === 0} onClick={() => removeAddonUnit(addon)}>−</button><b aria-live="polite" aria-label={`${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{count}</b>
                       <button type="button" data-on={count > 0} aria-label={`Adicionar uma unidade de ${addon.name}`} disabled={selectedAddons.length >= limits.max} onClick={() => addAddonUnit(addon)}>+</button>
                     </span>
                   </div>;
@@ -357,7 +358,7 @@ export function ProductDetailsModal() {
             <strong>{money(total)}</strong>
           </div>
           <div className={styles.quantity} aria-label="Quantidade de unidades"><button type="button" aria-label="Diminuir quantidade" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>−</button><span aria-live="polite">{quantity}</span><button type="button" aria-label="Aumentar quantidade" disabled={quantity >= 30} onClick={() => setQuantity((q) => Math.min(30, q + 1))}>+</button></div>
-          <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}>{intent?.editCartId ? "Salvar alteração" : "Adicionar ao carrinho"}</DflButton>
+          <DflButton variant="primary" surface="light" type="button" className={styles.confirm} data-dfl-theme-primary="true" onClick={handleAdd} disabled={!addOk}>{intent?.editCartId ? "Salvar alteração" : <><ShoppingBag size={18} aria-hidden="true" />Adicionar à sacola</>}</DflButton>
         </div>
       </div>
     </ModalBase>

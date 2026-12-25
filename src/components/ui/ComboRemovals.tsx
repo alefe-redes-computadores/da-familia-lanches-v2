@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import type { ComboUnit } from "@/lib/comboRemovals";
 import styles from "./ProductDetailsModal.module.css";
 
@@ -30,7 +30,7 @@ export function ComboRemovals({ units, removed, onChange, combos }: { units: Com
   const count = (unit: number) => removed.filter((key) => key.startsWith(`${unit}:`)).length;
   return <section className={styles.section}>
     <button type="button" className={styles.unitDisclosure} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <span><strong>Personalizar cada lanche</strong><small>{removed.length ? `${removed.length} ${removed.length === 1 ? "retirada" : "retiradas"}` : "Sem mudar o preço"}{combos > 1 ? `. Vale para os ${combos} combos` : ""}</small></span><ChevronDown size={18} aria-hidden="true" data-open={open} />
+      <SlidersHorizontal size={20} aria-hidden="true" /><span><strong>Cada lanche do seu jeito</strong><small>{removed.length ? `${removed.length} ${removed.length === 1 ? "retirada" : "retiradas"}` : "Retire ingredientes de um lanche por vez"}{combos > 1 ? `. Vale para os ${combos} combos` : ""}</small></span><ChevronDown size={18} aria-hidden="true" data-open={open} />
     </button>
     {open && <>
       <div className={styles.unitTabs} role="group" aria-label="Escolha o lanche">
@@ -45,8 +45,4 @@ export function ComboRemovals({ units, removed, onChange, combos }: { units: Com
       })} /> : <p className={styles.unitName}>Este lanche não tem ingrediente para retirar.</p>}
     </>}
   </section>;
-}
-
-export function ComboNote() {
-  return <p className={styles.comboNote}><Sparkles size={16} aria-hidden="true" /><span>Cada lanche pode ser diferente. Adicione em todos e, se quiser, tire ingredientes de um só.</span></p>;
 }

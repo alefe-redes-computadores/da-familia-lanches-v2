@@ -6,7 +6,7 @@
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--bao-line);font-size:16px}
 .head svg{color:var(--bao-accent)}
 .state{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
-.state svg{color:#56815c}.state[data-state="active"] svg{color:var(--bao-accent)}.state[data-state="cancelled"] svg{color:#a65b50}
+.state svg{color:var(--ui-success)}.state[data-state="active"] svg{color:var(--bao-accent)}.state[data-state="cancelled"] svg{color:var(--ui-danger)}
 .state div{display:grid;gap:4px}.state strong{font-size:16px}.state small{font-size:13px;line-height:1.45;color:var(--bao-muted)}
 .lines{display:grid;gap:8px;margin:0}
 .lines div{display:flex;justify-content:space-between;gap:12px;font-size:14px}

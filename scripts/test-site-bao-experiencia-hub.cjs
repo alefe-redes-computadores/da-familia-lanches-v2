@@ -4,14 +4,17 @@ const fs=require('fs'),assert=require('assert');
 const r=p=>fs.readFileSync(p,'utf8');
 const shell=r('src/components/layout/DFLAssist.tsx'),conv=r('src/components/layout/DFLAssistOffers.tsx'),css=r('src/components/layout/DFLAssist.module.css'),help=r('src/components/layout/DFLAssistHelpDesk.tsx');
 // identidade única: só "Bão" visível, sem repetir "DFL Assist" na casca
-assert(/<strong>Bão<\/strong>/.test(shell)&&/Seu assistente de compras/.test(shell)&&/Que bão ter você por aqui!/.test(conv)&&/Sparkles/.test(shell),'cabeçalho do Bão (Lucide)');
+assert(/<strong>Bão<\/strong>/.test(shell)&&/Seu assistente de compras/.test(shell)&&/O que tá dando vontade hoje\?/.test(conv)&&/Sparkles/.test(shell),'cabeçalho do Bão (Lucide)');
 assert(!/>DFL Assist</.test(shell)&&!/<Bot /.test(shell),'sem identidade duplicada nem ícone legado');
 assert(/data-bao="true" data-tour=\{tour\} role="dialog" aria-modal="true"/.test(shell),'mesma janela de diálogo');
 // cabeçalho fixo; só o corpo rola (nada se sobrepõe ao conteúdo)
 assert(/\.panel\{[^}]*display:flex;flex-direction:column[^}]*overflow:hidden/.test(css)&&/\.header\{flex:none/.test(css)&&/\.body\{flex:1;min-height:0;overflow-y:auto/.test(css)&&/\.composerWrap\{flex:none/.test(css),'cabeçalho e campo fixos, corpo rolável');
 assert(!/position:sticky/.test(css),'sem cabeçalho sobreposto na rolagem');
 // tema coerente por tokens e LEGÍVEL (contraste WCAG AA), sem congelar a paleta: o tema pode evoluir (claro ou escuro) desde que mantenha legibilidade.
-const tok=n=>{const m=css.match(new RegExp('--bao-'+n+':(#[0-9a-fA-F]{6})'));assert(m,'token --bao-'+n+' definido');return m[1]};
+// Os tokens do Bão podem apontar para os tokens do app; o contraste é medido no valor final.
+const globals=require('fs').readFileSync('src/app/globals.css','utf8');
+const full=h=>h.length===4?'#'+[...h.slice(1)].map(c=>c+c).join(''):h;
+const tok=n=>{const m=css.match(new RegExp('--bao-'+n+':(#[0-9a-fA-F]{6}|var\\((--ui-[a-z0-9-]+)\\))'));assert(m,'token --bao-'+n+' definido');if(!m[2])return m[1];const g=globals.match(new RegExp(m[2]+':(#[0-9a-fA-F]{3,6})'));assert(g,'token '+m[2]+' definido');return full(g[1])};
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
 for(const [fg,bg] of [['text','bg'],['text','surface'],['muted','bg'],['muted','surface'],['accent','surface'],['gold-ink','gold']])assert(ratio(tok(fg),tok(bg))>=4.5,'contraste AA '+fg+' sobre '+bg+': '+ratio(tok(fg),tok(bg)).toFixed(2));

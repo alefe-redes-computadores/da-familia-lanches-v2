@@ -1,8 +1,8 @@
-.root{min-width:0;margin:0 0 14px;border-bottom:1px solid #eee7d8;color:#1f1b14}
-.root>summary{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer}.root>summary svg{flex-shrink:0;color:#9a7400}
-.content{display:grid;gap:10px;padding-bottom:12px;font-size:13px;line-height:1.5}.content p{margin:0;color:#6a6253;overflow-wrap:anywhere}
-.content button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px 14px;border:0;border-radius:16px;background:#ffcc24;color:#211900;font:inherit;font-weight:var(--fw-strong);white-space:normal;cursor:pointer}.content button:disabled{opacity:.6}
+.root{min-width:0;margin:0 0 14px;border-bottom:1px solid var(--ui-line);color:var(--ui-text)}
+.root>summary{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer}.root>summary svg{flex-shrink:0;color:var(--ui-accent)}
+.content{display:grid;gap:10px;padding-bottom:12px;font-size:13px;line-height:1.5}.content p{margin:0;color:var(--ui-text-2);overflow-wrap:anywhere}
+.content button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px 14px;border:0;border-radius:16px;background:var(--ui-action);color:var(--ui-text);font:inherit;font-weight:var(--fw-strong);white-space:normal;cursor:pointer}.content button:disabled{opacity:.6}
 .content button:focus-visible,.root summary:focus-visible{outline:3px solid #c89510;outline-offset:2px}
-.content article,.candidate{display:grid;gap:6px;min-width:0;padding:12px 0;border-top:1px solid #eee7d8;overflow-wrap:anywhere}
-.content article header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.content article small,.candidate small{color:#7b715f}.content article details span{display:block;margin:4px 0}
-.content section{display:grid;gap:8px}.content [role=alert]{color:#a3271d}.content [role=status]{color:#1c6b3a}
+.content article,.candidate{display:grid;gap:6px;min-width:0;padding:12px 0;border-top:1px solid var(--ui-line);overflow-wrap:anywhere}
+.content article header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.content article small,.candidate small{color:var(--ui-text-3)}.content article details span{display:block;margin:4px 0}
+.content section{display:grid;gap:8px}.content [role=alert]{color:var(--ui-danger)}.content [role=status]{color:var(--ui-success)}

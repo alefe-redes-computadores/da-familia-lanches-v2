@@ -20,7 +20,7 @@ const tourSteps = [
   },
   {
     title: "Informe como vai receber",
-    body: "No carrinho, toque em Continuar para finalizar. Escolha entrega ou retirada e preencha nome e WhatsApp. Para entrega, confira bairro, rua e número.",
+    body: "No carrinho, toque em Continuar pedido. Escolha entrega ou retirada e preencha nome e WhatsApp. Para entrega, confira bairro, rua e número.",
     example: "O CEP pode ajudar, mas não é obrigatório.",
     icon: MapPin,
   },

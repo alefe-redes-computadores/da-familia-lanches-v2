@@ -19,7 +19,7 @@ const detail=rd('src/components/ui/ProductDetailsModal.tsx');
 const modal=rd('src/components/ui/ModalBase.tsx');
 const page=rd('src/app/HomeView.tsx');
 for(const t of ['DFL-R30-CART-SAFETY','remainingUpsellUnits(items, item.upsellSourceId, item.id)','remainingUpsellUnits(items, suggestion.upsellSourceId, suggestion.product.id)','setTimeout(() => setClearArmed(false), 8000)','sujeito à confirmação','reconciliation.originalSignature','openModal("checkout")'])assert(cart.includes(t),'Carrinho: '+t);
-for(const t of ['DFL-R30-UPSELL-GUARD','upsellRemaining <= 0','const allowedQuantity = Math.min(quantity, upsellRemaining)','addItem(upsellProduct, allowedQuantity','adicione primeiro o produto principal ao carrinho'])assert(detail.includes(t),'Detalhes: '+t);
+for(const t of ['DFL-R30-UPSELL-GUARD','upsellRemaining <= 0','const allowedQuantity = Math.min(quantity, upsellRemaining)','addItem(upsellProduct, allowedQuantity','adicione primeiro o produto principal à sacola'])assert(detail.includes(t),'Detalhes: '+t);
 for(const t of ['DFL-R30-MODAL-FOCUS','role="dialog"','aria-labelledby={titleId}','useEffect(() => {','event.key === "Escape"','event.key === "Tab"','acquireCommerceScrollLock(document)','removeEventListener("keydown"'])assert(modal.includes(t),'Modal: '+t);
 for(const t of ['DFL-R30-HOME-INDEX','visibleCategoryIds = useMemo','visibleCategoryIds.has(product.category)','rankCatalogProducts','productById.get(id)'])assert(page.includes(t),'Home: '+t);
 for(const p of ['src/components/ui/CartModal.tsx','src/components/ui/ProductDetailsModal.tsx','src/components/ui/ModalBase.tsx','src/app/HomeView.tsx']){
