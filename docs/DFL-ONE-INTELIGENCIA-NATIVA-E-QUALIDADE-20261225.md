@@ -33,7 +33,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |
 | Consulta ao Entregas pela conversa | implementado, aguardando certificação: o Bão responde paradas, próximo, ocorrência e nova tentativa com o acompanhamento que o Entregas grava no pedido; falta ensaio integrado |
 | Voltar do aparelho fecha sacola, item, checkout ou Bão | implementado, aguardando certificação |
-| Histórico/favoritos com foto, relatórios e mensageria divergentes, horário manual | a verificar |
+| Relatórios e mensageria zerados; horário manual | conferidos em laboratório: pedido aparece nos relatórios (visão declarada parcial), mensageria não conta antes de consultar, "Aberto excepcionalmente" com fonte única; foto em histórico/favoritos a verificar |
 | Número do endereço "123" virando "1" | não reproduzido no laboratório |
 
 Proteção: `scripts/test-site-bao-pedido-conversa.cjs`.
@@ -62,7 +62,7 @@ Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiênc
 | ER09 busca e Bão | implementado | próximo | implementado | conferência em computador |
 | ER13 sacola | implementado | próximo | implementado | — |
 | ER15 histórico | implementado | próximo | implementado | captura com conta real |
-| ER18 combo por unidade | implementado | parcial | implementado | resumo "Lanche 1 / Lanche 2" dentro da janela |
+| ER18 combo por unidade | implementado | implementado (resumo "Lanche 1 / Lanche 2" na janela, 320 e 360 px) | implementado | conferência em celular real |
 | ER29–36 respostas do Bão | implementado em comparação (barras sob pedido), coleção deslizante e atalhos de filtro | implementado, aguardando certificação | parcial | ER31/32/34 conferidas lado a lado em 25/12 (ressalva junto do subtotal; "tudo" só sem item pendente); falta homologação |
 
 Não revisado nesta rodada: Admin e tema escuro, campanhas CP01–CP08, voz e diagnóstico do Gestor, consulta ao Entregas pela conversa, checkout em computador.
@@ -94,8 +94,8 @@ Parecer do Guardian, não homologação. Estado em laboratório local:
 | Ponto | Estado | O que falta |
 | --- | --- | --- |
 | Cabeçalho inicial × rolagem | capturado em 360 px, sem sobreposição | conferência lado a lado com a referência e em celular real |
-| Contraste dos textos secundários | 0 textos abaixo do mínimo AA em 7 telas do cliente a 360 px (texto sobre imagem não é medido) | Admin e demais telas |
-| Controles de quantidade | não padronizados (sacola, rodapé do produto, adicionais e fatias têm estilos diferentes) | unificar num componente |
+| Contraste dos textos | medido no laboratório a 360 px: 7 telas do cliente e 16 do painel; corrigidos data do topo, contador do histórico e contadores vermelhos | telas internas (formulários e janelas) e texto sobre imagem |
+| Controles de quantidade | padronizados em um componente | conferência em celular real |
 | Preços e descontos no carrossel | contraste aprovado | avaliação visual no celular real |
 | Campanhas: proporção e prioridade comercial | conferida em 320, 360 e 430 px; título e enfeite corrigidos | decidir se o banner não empurra demais as ofertas |
 | Bão: inteligência efetiva | corrigidas perguntas de preço e de compartilhar que viravam ingrediente | homologação independente |
@@ -110,3 +110,6 @@ Parecer do Guardian, não homologação. Estado em laboratório local:
 ## Candidata consolidada de 25/12/2026 (segunda)
 Depois de 8a063ec: combinado com o cliente (ponta a ponta no laboratório do Site), ER32/34, "N lanches Fulano" sem pergunta extra, ícones Lucide no editor, contraste de textos e preços antigos, Bão leva ao combinado, contrato proposto das mensagens de retentativa.
 Abertos: rótulo "não confirmado" da janela no cartão do Entregas; ensaio com os dois apps publicados; modelos de mensagem no robô; homologação independente.
+
+
+Terminal Continuity (25/12): cabeçalho conforme ER08, rodapé conferido com a prancha CX31, editor de produto na ordem da CX31; ER31 (respostas em componentes próprios: coleção, comparação, cálculo, seleção, linhas) conferido; ER33 como coleção com selo "Contém". O leitor do Entregas (commit 6855bef2, ainda fora da HML dele) entende o envelope do Site e escreve a janela como "não confirmado". Falhas locais: três passam como a CI as executa; a do endereço público depende de liberar o domínio na rede do laboratório.
