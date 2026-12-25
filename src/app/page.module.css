@@ -22,7 +22,6 @@
 .sectionHeader h2{margin:0;font-size:23px;letter-spacing:-.035em}
 .count{font-size:12px;font-weight:var(--fw-strong);color:#777;background:#ebe8e2;padding:6px 9px;border-radius:999px}.featured{font-size:12px;font-weight:var(--fw-strong);border-radius:999px;padding:5px 7px}
 .featured{background:#ffcc24;color:#171717}
-.empty{display:flex;min-height:230px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;color:#777}.empty strong{font-size:18px;color:#222}.empty span{font-size:12px}.empty button{margin-top:8px;border:0;border-radius:12px;background:#191916;color:#fff;min-height:46px;padding:11px 18px;font-weight:var(--fw-strong)}
 @media(min-width:700px){.heroInner{padding:50px 28px 42px}.content{padding:30px 24px}}
 
 /* Cirurgia 08 — refinamento de descoberta */
@@ -228,12 +227,6 @@
 /* DFL-R32-CATALOG-RECOVERY */
 
 /* DFL-R33-CATALOG-SEARCH-RECOVERY */
-.catalogRecoverySuggestions{display:grid;gap:10px;width:min(100%,540px);margin:14px auto;padding:13px;border:1px solid #e5d4ac;border-radius:16px;background:#fffaf0;color:#493514;text-align:left}
-.catalogRecoverySuggestions small{font-size:12px;line-height:1.45;font-weight:var(--fw-strong)}
-.catalogRecoverySuggestions>div{display:flex;flex-wrap:wrap;gap:8px}
-.catalogRecoverySuggestions button{min-height:44px;max-width:100%;border:1px solid #dacba9;border-radius:999px;background:#fff;color:#493514;padding:8px 13px;font-size:12px;font-weight:var(--fw-title);overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
-.catalogRecoverySuggestions button:focus-visible{outline:3px solid #c89510;outline-offset:3px}
-@media(max-width:370px){.catalogRecoverySuggestions{padding:10px}.catalogRecoverySuggestions button{width:100%;border-radius:12px}}
 
 /* DFL-R71-ASSIST-SCROLL */
 .r71AssistShortcut{position:fixed;z-index:90;right:max(12px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid rgba(255,206,89,.55);border-radius:999px;background:#211d16;color:#ffe3a2;font-size:12px;font-weight:var(--fw-strong);line-height:1.25;box-shadow:0 9px 26px rgba(0,0,0,.32);cursor:pointer;touch-action:manipulation}
@@ -441,8 +434,6 @@
 /* Computador: três ofertas lado a lado, sem pôster esticado na largura toda. */
 @media(min-width:900px){.r104OfferCardPreview{flex:0 0 calc((100% - 20px)/3)}}
 .recentInfo small{display:block;font-size:12px;font-weight:var(--fw-strong);color:var(--dfl-gold-on-light,#7a5800)}
-.empty button.recoveryMain{background:var(--dfl-yellow,#ffcc24);color:#191611;border:0}
-.empty button.recoveryQuiet{background:transparent;color:inherit;border:1px solid rgba(25,22,17,.18)}
 
 /* R11: menos caixas e menos amarelo na vitrine. Uma ação cheia por destaque; o resto é linha e tom suave. */
 .page .count{background:none;padding:0;font-weight:var(--fw-regular,400)}
@@ -497,3 +488,22 @@
 .searchSummary strong{font-weight:var(--fw-strong);color:#191916}
 .searchSummary button{min-height:44px;padding:0 4px;border:0;background:transparent;color:#7a5b14;font:inherit;font-weight:var(--fw-title);cursor:pointer}
 .categoryRailWrap[hidden]{display:none}
+/* Busca sem resultado (prancha ER10) */
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 0 8px;color:#5f5a52;text-align:center}
+.empty>svg{color:#a08a55}
+.empty>strong{color:#191916;font-size:20px;font-weight:var(--fw-title)}
+.empty>span{font-size:14px;line-height:1.45}
+.emptyBao{display:flex;width:100%;max-width:540px;gap:12px;margin-top:12px;padding:16px 0;border-block:1px solid #e6e1d6;text-align:left}
+.emptyBao>i{display:grid;flex:0 0 44px;height:44px;place-items:center;border-radius:12px;background:#f8efd8;color:#947026}
+.emptyBao>div{display:grid;justify-items:start;gap:2px;min-width:0}
+.emptyBao small{color:#947026;font-size:12px;font-weight:var(--fw-strong)}
+.emptyBao p{margin:0 0 4px;color:#191916;font-size:14px;line-height:1.5}
+.emptyBao button,.empty>button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:transparent;color:#7a5b14;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.empty>button.recoveryMain{padding:0 18px;border-radius:12px;background:var(--dfl-yellow,#ffcc24);color:#191611}
+.catalogRecoverySuggestions{display:grid;gap:8px;width:min(100%,540px);padding:8px 0;text-align:left}
+.catalogRecoverySuggestions small{font-size:12px;font-weight:var(--fw-strong)}
+.catalogRecoverySuggestions>div{display:flex;flex-wrap:wrap;gap:8px}
+.catalogRecoverySuggestions button{min-height:44px;max-width:100%;padding:0 14px;border:1px solid #e6e1d6;border-radius:999px;background:#fff;color:#191916;font:inherit;font-size:13px;cursor:pointer}
+.emptyFoot{margin:8px 0 0;font-size:12px}
+/* Sem resultado, a própria tela explica: a contagem fica só para leitor de tela. */
+.searchSummary[data-empty]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

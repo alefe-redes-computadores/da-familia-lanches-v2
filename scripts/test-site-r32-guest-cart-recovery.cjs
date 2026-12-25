@@ -31,7 +31,7 @@ for (const [name,yes] of [
  ['toast pausa em foco',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onFocusCapture') && sharedToast.includes('onBlurCapture')],
  ['toast pausa ao tocar/hover',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onMouseEnter') && sharedToast.includes('onMouseLeave')],
  // Prancha CX33: uma ação do Bão no lugar de botões repetidos; o cardápio completo continua como saída.
- ['busca sem resultado mostra alternativas',home.includes('Encontrar alternativas') && home.includes('catalogRecovery.map(name') && home.includes('Ver cardápio completo')],
+ ['busca sem resultado mostra alternativas',home.includes('Me ajude a escolher outro lanche') && home.includes('catalogRecovery.map(name') && home.includes('Ver cardápio completo')],
  ['DFL Assist recupera busca sem resultado',home.includes('new CustomEvent("dfl:assist-open", { detail: { query:')],
  ['estilo guest responsivo',menuCss.includes('DFL-R32-GUEST-DRAWER')],
  ['estilo cart responsivo',cartCss.includes('DFL-R32-CART-RECOVERY')],

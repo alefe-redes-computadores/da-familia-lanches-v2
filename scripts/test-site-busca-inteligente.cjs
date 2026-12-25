@@ -17,5 +17,5 @@ assert.deepEqual(top('coca'),['Coca-Cola 2L'],'busca direta preservada');
 assert.deepEqual(top('xyzabc'),[],'sem resultado inventado');
 assert.equal(rankCatalogProducts(ps,'').length,4,'busca vazia lista tudo');
 const page=fs.readFileSync('src/app/HomeView.tsx','utf8');
-assert(page.includes('Uai, cadê esse trem?')&&page.includes('Nenhum item encontrado.'),'estado vazio com a voz da marca e fallback neutro');
+assert(page.includes('Não encontrei uma opção exata')&&page.includes('Uai, não achei')&&page.includes('Nenhum item encontrado.'),'estado vazio com a voz da marca e fallback neutro');
 console.log('ok busca inteligente');

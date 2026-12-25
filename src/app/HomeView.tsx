@@ -3,7 +3,7 @@
 import { searchPreferences } from "@/lib/searchPreferences";
 import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
-import { ChevronLeft,ChevronRight,Search,Tag,X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Tag, X, SearchX, Sparkles, ArrowRight } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { productHref } from "@/lib/productRoutes";
 import { normalizarStatus } from "@/lib/orderUtils";
@@ -279,6 +279,7 @@ export default function Home() {
 
   const intentRecovery = useMemo(() => intentSearch && !catalogLoading && !filtered.length ? recoverIntentSearch(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch) : null, [intentSearch, catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch]);
   const baoOffersSearch = Boolean(search.trim()) && !intentRecovery && !relationQuery;
+  const emptyCategory = /hamb|artesan/i.test(search) ? categories.find((category) => category.id === "artesanais") : categories.find((category) => category.id === (/lanche/i.test(search) ? "tradicionais" : "combos"));
 
   useEffect(() => {
     const onSearch = (event: Event) => {
@@ -626,19 +627,29 @@ export default function Home() {
         {!catalogLoading && catalogProducts.length > 0 && filtered.length === 0 && (
           <div className={styles.empty}>
             {/* Item em falta: o aviso do Bão já diz tudo; nada de "não achei" por cima. */}
-            {!paused && !baoOffersSearch && <>
-            <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Uai, cadê esse trem?" : "Nenhum item encontrado."}</strong>
-            <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? searchNotAProduct(search) ?? `Não achei “${search.trim().slice(0, 40)}” no cardápio. Tente outro nome ou confira a escrita.` : "Tente outra categoria ou volte ao cardápio completo."}</span>
+            {!paused && <>
+              {search.trim() && <SearchX size={40} strokeWidth={1.8} aria-hidden="true" />}
+              <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Não encontrei uma opção exata" : "Nenhum item encontrado."}</strong>
+              <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? "Nenhum produto corresponde diretamente à sua pesquisa." : "Tente outra categoria ou volte ao cardápio completo."}</span>
             </>}
-            {/* Prancha CX33: uma fala do Bão com uma ação, e o cardápio completo como saída. */}
-            {!paused && baoOffersSearch && <BaoNote tone="light" headline="Uai, cadê esse trem?" action={{ label: "Encontrar alternativas", onClick: () => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } })) }}><p>{searchNotAProduct(search) ?? "Posso procurar algo parecido no nosso cardápio."}</p></BaoNote>}
+            {/* Prancha ER10: o Bão diz o que não achou e oferece dois caminhos do próprio cardápio. */}
+            {!paused && baoOffersSearch && <div className={styles.emptyBao}>
+              <i aria-hidden="true"><Sparkles size={20} /></i>
+              <div>
+                <small>Bão</small>
+                <p>{searchNotAProduct(search) ?? `Uai, não achei “${search.trim().slice(0, 40)}” no cardápio. Mas posso ajudar você a encontrar outra opção.`}</p>
+                {emptyCategory && <button type="button" onClick={() => { setSearch(""); setActiveCategory(emptyCategory.id); }}>Ver {emptyCategory.id === "artesanais" ? "hambúrgueres artesanais" : emptyCategory.label.toLocaleLowerCase("pt-BR")}<ArrowRight size={16} aria-hidden="true" /></button>}
+                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Me ajude a escolher outro lanche</button>
+              </div>
+            </div>}
             {paused && <BaoNote tone="light" headline={`${paused.name} está indisponível agora`} action={available.some(p => p.category === paused.category) ? { label: "Ver alternativas", onClick: () => { setSearch(""); setActiveCategory(paused.category); } } : undefined}><p>Posso ajudar a encontrar outro parecido.</p></BaoNote>}
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
-              <small>Produtos parecidos no cardápio. Toque para procurar:</small>
+              <small>Parecidos no cardápio</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>
             </div>}
             {intentRecovery && <button type="button" className={styles.recoveryMain} onClick={() => { setSearch(intentRecovery.query); setActiveCategory("todos"); }}>{intentRecovery.label}</button>}
             <button type="button" className={intentRecovery ? styles.recoveryQuiet : undefined} onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
+            {search.trim() && <p className={styles.emptyFoot}>Alternativas baseadas exclusivamente no catálogo disponível.</p>}
           </div>
         )}
       </div>
