@@ -27,7 +27,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Cancelamento no histórico como "Mensagem da equipe" (ER16) | implementado, aguardando certificação |
 | Cupom recusado no rascunho; retirada exibida como "a caminho" | implementado, aguardando certificação |
 | Retirada de ingrediente por lanche no combo (ER04/18): escolha estruturada conferida pelo servidor; Entregas recebe o mesmo recado | implementado, aguardando certificação; falta ensaio com o Entregas |
-| Adicional por lanche no combo | não implementado (adicionais valem para o combo) |
+| Adicional por lanche no combo | implementado e conferido pelo servidor, aguardando certificação; falta ensaio com o Entregas |
 | Voz configurável do Bão no Admin (ER22) | implementado, aguardando certificação: tom, variação, prévia, salvar e desfazer; vale nas respostas de busca e de acompanhamento (demais frases seguem em redação única) |
 | Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | implementado, aguardando certificação: elogio, sugestão, reclamação e causa da lacuna; guarda só tipo e item, nunca a frase (divergência da prancha, por privacidade) |
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |

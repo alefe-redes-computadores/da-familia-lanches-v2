@@ -357,7 +357,7 @@ export function ProductDetailsModal() {
           </section>
         )}
 
-        {units.length > 0 && (units.some((unit) => unit.removable.length) || (quantityMode && allowAddons)) && <ComboRemovals units={units} removed={removed} onChange={setRemoved} combos={quantity} extras={quantityMode && !product.addonGroups?.length ? {
+        {units.length > 0 && (units.some((unit) => unit.removable.length) || (quantityMode && allowAddons)) && <ComboRemovals note={unitNote} units={units} removed={removed} onChange={setRemoved} combos={quantity} extras={quantityMode && !product.addonGroups?.length ? {
           full: selectedAddons.length >= limits.max,
           options: (unit) => productAddons.filter((addon) => unitAccepts(unit, addon.id)).map((addon) => ({ id: addon.id, name: addon.name, price: money(addon.price), loose: addonUnitCount(selectedAddons, addon.id) > placedCount(removed, addon.id) })),
           onPlace: (unit, id) => { const addon = productAddons.find((item) => item.id === id); if (!addon) return; if (addonUnitCount(selectedAddons, id) <= placedCount(removed, id)) addAddonUnit(addon); else haptic("step"); setRemoved((current) => [...current, `${unit}:+${id}`]); },

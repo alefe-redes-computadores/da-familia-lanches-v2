@@ -89,7 +89,7 @@
 .advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:12px;background:var(--ui-surface);color:var(--ui-success);font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
 
 /* Retiradas por lanche do combo */
-.unitTabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.unitTabs{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 4px;scrollbar-width:none}
 .unitTabs button{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--divider,var(--ui-line));border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .unitTabs button[aria-pressed="true"]{border-color:#191916;background:#191916;color:#fff}
 .unitTabs i{display:grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--ui-action);color:var(--ui-text);font-size:12px;font-style:normal}
@@ -160,3 +160,4 @@
 .portionRow strong{font-size:15px;font-weight:var(--fw-strong)}
 .portionRow small{font-size:13px;color:var(--ui-text-2)}
 @media(max-width:350px){.confirm svg{display:none}}
+.unitSummary{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.4;color:var(--ui-text-2)}

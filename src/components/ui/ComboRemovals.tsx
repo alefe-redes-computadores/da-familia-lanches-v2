@@ -28,7 +28,7 @@ export type UnitExtra = { id: string; name: string; price: string; loose: boolea
 type Extras = { options: (unit: ComboUnit) => UnitExtra[]; full: boolean; onPlace: (unit: number, addonId: string) => void; onTake: (unit: number, addonId: string) => void };
 
 /** Chave "lanche:+adicional" guarda o que entra; "lanche:ingrediente" o que sai. */
-export function ComboRemovals({ units, removed, onChange, combos, extras }: { units: ComboUnit[]; removed: string[]; onChange: (next: string[]) => void; combos: number; extras?: Extras }) {
+export function ComboRemovals({ units, removed, onChange, combos, extras, note }: { units: ComboUnit[]; removed: string[]; onChange: (next: string[]) => void; combos: number; extras?: Extras; /** O mesmo texto que vai no pedido. */ note?: string }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState(removed.length > 0);
   const current = units.find((unit) => unit.unit === tab);
@@ -43,6 +43,7 @@ export function ComboRemovals({ units, removed, onChange, combos, extras }: { un
     <button type="button" className={styles.unitDisclosure} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <SlidersHorizontal size={20} aria-hidden="true" /><span><strong>Personalizar cada lanche</strong><small>{summary || (extras ? "Retiradas e adicionais individuais" : "Retiradas de um lanche por vez")}{combos > 1 ? `. Vale para os ${combos} combos` : ""}</small></span><ChevronDown size={18} aria-hidden="true" data-open={open} />
     </button>
+    {note && <ul className={styles.unitSummary} aria-label="Resumo por lanche">{note.split(". ").map((line) => <li key={line}>{line}</li>)}</ul>}
     {open && <>
       <div className={styles.unitTabs} role="group" aria-label="Escolha o lanche">
         <button type="button" aria-pressed={!current} onClick={() => setTab(0)}>Em todos</button>
