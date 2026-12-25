@@ -15,7 +15,7 @@ podem não rodar no GitHub.
 | AUD-05 | /hml reconhece a conta e lista cenários | I | `test-hml-admin-teste` | 4e7cd5e | — | — |
 | AUD-06 | Admin isolado e rotulado | I | `test-hml-rules-certificacao` | 66b5999 | — | regras publicadas dependem do dono |
 | AUD-07 | Nenhum contato real na HML | I | `test-site-hml-isolamento-externo` | 4c4c560 | — | criativo só é ajustado quando a HML lê o cardápio |
-| AUD-08 | Contagens coerentes e explicadas | P | `test-admin-orders-authority-v1` | 1604405 | — | Promoções reconferidas em laboratório (25/12): vitrine 9 à venda (3 + 6 nas ofertas); Admin mostra "16 produtos · 9 à venda". Rótulos /hml × conta não reconferidos |
+| AUD-08 | Contagens coerentes e explicadas | P | `test-admin-orders-authority-v1` | 1604405 | — | Promoções reconferidas em laboratório (25/12): vitrine 9 à venda (3 + 6 nas ofertas); Admin mostra "16 produtos · 9 à venda". /hml explica no código que o total de pedidos inclui os que não são da conta de teste (conferido por leitura, sem ensaio hospedado) |
 | AUD-09 | Horário e status de uma só fonte | I | `test-admin-dv03-loja-estado-unico` | e5e0585 | — | — |
 | AUD-10 | Bão responde intenções sem metadados | I | `test-site-bao-atendimento` | 30adb38 | B04 | — |
 | AUD-11 | Sem sobreposição ou truncamento | P | `test-admin-painel-sem-estouro-e-ferramentas` | 657b1c9 | — | aparelho físico não testado |
