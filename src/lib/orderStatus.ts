@@ -11,7 +11,7 @@ export function statusTitle(status?: string, pickup = false) {
   if (s === "Pendente") return "Pedido recebido";
   if (s === "Em Produção") return "Em preparo";
   if (s === "Pronto") return pickup ? "Pronto para retirada" : "Pedido pronto";
-  if (s === "Saiu para Entrega") return "Saiu para entrega";
+  if (s === "Saiu para Entrega") return pickup ? "Aguardando atualização do pedido" : "Saiu para entrega";
   if (s === "Finalizado") return pickup ? "Pedido retirado" : "Pedido entregue";
   if (s === "Cancelado") return "Pedido cancelado";
   return s;
@@ -22,7 +22,7 @@ export function statusDescription(status?: string, pickup = false) {
   if (s === "Pendente") return "Recebemos seu pedido e ele aguarda confirmação da equipe.";
   if (s === "Em Produção") return "A cozinha já está preparando seu pedido.";
   if (s === "Pronto") return pickup ? "Seu pedido está pronto no balcão." : "Seu pedido está pronto e aguarda despacho.";
-  if (s === "Saiu para Entrega") return "O pedido está a caminho do endereço informado.";
+  if (s === "Saiu para Entrega") return pickup ? "É um pedido para retirada: confira na loja se já está no balcão." : "O pedido está a caminho do endereço informado.";
   if (s === "Finalizado") return pickup ? "Retirada concluída. Obrigado por pedir com a gente." : "Entrega concluída. Obrigado por pedir com a gente.";
   if (s === "Cancelado") return "Este pedido foi cancelado.";
   return "Acompanhe as atualizações do seu pedido por aqui.";
@@ -33,7 +33,7 @@ export function nextCustomerMessage(status?: string, pickup = false) {
   if(s==="Pendente") return "Próximo passo: a equipe confirma e começa o preparo.";
   if(s==="Em Produção") return "Próximo passo: o pedido fica pronto para retirada ou despacho.";
   if(s==="Pronto") return pickup ? "Pode se preparar para retirar no balcão." : "Próximo passo: despacho para entrega.";
-  if(s==="Saiu para Entrega") return "A caminho. O site ainda não calcula localização ou tempo de chegada do motoboy.";
+  if(s==="Saiu para Entrega") return pickup ? "" : "A caminho. O site ainda não calcula localização ou tempo de chegada do motoboy.";
   return "";
 }
 export function statusProgress(status?: string, pickup = false) {

@@ -58,7 +58,7 @@ export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
     const subtotal = itens.reduce((s, x) => s + x.quantity * x.price, 0);
     const taxa = tipoEntrega === 'delivery' ? 5 : 0;
     const at = nowMs - i * 11 * 60000;
-    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId: customerUid, userName: `Cliente Fictício ${String.fromCharCode(65 + (i % 6))}`, userPhone: `(00) 00000-00${String(10 + i)}`, userEmail: `cliente${i}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: STATUSES[i % STATUSES.length], at }) };
+    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId: customerUid, userName: `Cliente Fictício ${String.fromCharCode(65 + (i % 6))}`, userPhone: `(00) 00000-00${String(10 + i)}`, userEmail: `cliente${i}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], at }) };
   });
 }
 export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;

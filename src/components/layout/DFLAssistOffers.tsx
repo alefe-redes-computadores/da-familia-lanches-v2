@@ -48,8 +48,11 @@ import {
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
   baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion,
 } from "@/lib/baoConversation";
-import { EMPTY_BAO_PLAN, quoteBaoPlan, readBaoPlanTurn, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
+import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
 import { BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
+import { useBaoDistrictRates } from "@/hooks/useBaoDistrictRates";
+import { matchDeliveryRate, normalizeDistrict } from "@/lib/addressIntelligence";
+import { availableAddonsForProduct } from "@/lib/catalog";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
 
@@ -70,10 +73,11 @@ type Turn = {
   query?: string;
   /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
   next?: string[];
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan";
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string];
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */
-  plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: { said: string; quantity: number; options: string[] };
+  plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: { said: string; quantity: number; options: string[]; note?: string };
+  price?: { productId: string; extra: string[]; options?: string[] };
 };
 /** Problema com pedido já feito não vira conta de itens. */
 const PLAN_STEPS_ASIDE = new Set(["cancel", "complaint", "charge_issue", "delivery_issue", "change_order", "pix_done", "catering", "no_messages"]);
@@ -94,7 +98,7 @@ function BaoProgress({ econ }: { econ: BaoEconomy }) {
  * o carrinho e nunca promete preço ou economia que o cardápio e as regras publicadas não sustentem. */
 export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose, ask, onAsked }: Props) {
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
-  const { confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
+  const { addons, confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
   const paymentFacts = usePaymentFacts();
   const loyaltyRule = useLoyaltyRule();
@@ -223,6 +227,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   };
   /** Conversa guardada não congela fatos: preço, pagamento, horário e endereço são relidos das autoridades de agora. */
   // Só quando há um único pedido aberto já lido: a resposta e a equipe recebem o contexto sem o cliente repetir.
+  // Pedido pelo número ou cancelado mora no histórico: carrega só quando é perguntado.
+  const needsHistory = turns.some((turn) => Boolean(turn.order?.code || turn.order?.cancelled));
+  const { loadMore, historyReady } = customerOrders;
+  useEffect(() => { if (needsHistory && user && !historyReady) void loadMore(); }, [needsHistory, user, historyReady, loadMore]);
   const openOrder = customerOrders.activeOrders.length === 1 ? customerOrders.activeOrders[0] : null;
   /** Uma pergunta: o que o administrador ensinou, depois cadastros vigentes, depois orientação permanente. */
   /** Cadastro oficial antes do que foi ensinado à mão; o ensinamento cobre o que não tem cadastro. */
@@ -282,10 +290,14 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
     if (!forced && catalogReady && !PLAN_STEPS_ASIDE.has(classifyBaoService(value) ?? "") && !parseBaoOrderQuestion(value)) {
       const read = readBaoPlanTurn(lastPlan, value, products, shownProducts().map((product) => product.id));
+      if (read.intent === "price" && read.price) {
+        sendBaoOutcome("answered");
+        return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "price", price: read.price, plan: read.plan });
+      }
       if (read.intent === "compare" && read.compare) {
         const found = read.compare.map((productId) => productLookup.get(productId)).filter((product): product is Product => Boolean(product));
         if (found.length >= 2) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "compare", pair: [found[0].id, found[1].id], plan: read.plan }); }
-      } else if (read.intent && (read.plan.lines.length || read.ambiguous)) {
+      } else if (read.intent && read.intent !== "price" && (read.plan.lines.length || read.ambiguous)) {
         sendBaoOutcome("answered");
         return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous });
       }
@@ -313,11 +325,14 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         return guide("Show! Para eu separar certinho, quantas pessoas vão comer?", ["Para 1 pessoa", "Para 2 pessoas", "Para 4 pessoas"]);
       } else if (follow.type === "no") {
         return guide("Sem problema. O que quer ver agora?", [...(shown.length ? ["Mais baratas"] : ["Ver lanches"]), "Combos", "Falar com atendente"]);
-      } else if (follow.type === "lost") {
+      } else if (follow.type === "lost" && readBaoPeople(value) === null && readBaoBudget(value) === null) {
         return guide("Deixa comigo. Quantas pessoas vão comer? Ou veja direto o que está saindo mais em conta.", ["Para 1 pessoa", "Para 2 pessoas", "Para 4 pessoas", "Promoções"]);
       }
     }
     const base = { id, text: typed, ctx: lastCtx, voice: "", ...(value !== typed ? { query: value } : {}) };
+    if (!forced && classifyBaoService(value) === "delivery_time" && readBaoMode(value) === "pickup" && !parseBaoOrderQuestion(value)?.code)
+      return guide("Para retirada, não tenho um horário confirmado antes do pedido. Depois de pedir, o andamento mostra quando estiver pronto no balcão.", ["Ver lanches", "Onde fica a loja?"]);
+    if (!forced && classifyBaoService(value) === "delivery_fee" && !(shopStatus.confirmed === true && shopStatus.mode === "platforms_pickup_only")) { sendBaoOutcome("answered"); return commit({ ...base, kind: "fee" }); }
     // "quero o Uai" ou só o nome de um item ("coca"): mostra o item, sem transformar o nome em ingrediente.
     if (!forced && catalogReady) {
       const picked = parseBaoPick(value);
@@ -327,6 +342,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       if (drinks.length) return view(drinks.slice(0, 6), drinks.length === 1 ? "Tenho esta:" : "Tenho estas:");
     }
     // Sem conta não há como consultar pedido nem pagamento: explica a limitação e leva ao lugar certo.
+    const guestAsk = !forced && (!user || authLoading) ? parseBaoOrderQuestion(value) : null;
+    if (guestAsk?.code || guestAsk?.cancelled) return guide("Para ver esse pedido e o motivo, entre na sua conta. Os pedidos feitos sem conta ficam em Meus Pedidos neste aparelho.", ["Ver lanches", "Falar com atendente"]);
     const guestOrderNote = !forced && (!user || authLoading) && parseBaoOrderQuestion(value) ? "Para eu acompanhar seu pedido e seu pagamento por aqui, entre na sua conta. Sem entrar, só consigo te levar até Meus Pedidos." : undefined;
     const delivery = !forced && isBaoDeliveryQuestion(value);
     // Pedido de ajuda ou pós-venda vem antes de virar busca. Pergunta sobre o próprio pedido, com conta, continua ao vivo.
@@ -469,7 +486,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   </div>; };
 
   const renderOrder = (question: BaoOrderQuestion) => {
-    const answer = describeBaoOrders(question, { loading: customerOrders.loading, stale: customerOrders.activeStale, error: customerOrders.error, orders: customerOrders.activeOrders });
+    const past = Boolean(question.code || question.cancelled);
+    const answer = describeBaoOrders(question, { loading: customerOrders.loading || (past && !customerOrders.historyReady), stale: customerOrders.activeStale, error: customerOrders.error, orders: past ? customerOrders.orders : customerOrders.activeOrders });
     return <div className={styles.say} role="status">
       <strong>{answer.title}</strong>
       <p>{answer.text}</p>
@@ -485,11 +503,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     : { ...turn, plan: { ...turn.plan, lines: turn.plan.lines.map((line, at) => at === index ? { ...line, quantity } : line) } }));
   const renderPlan = (turn: Turn, isLast: boolean) => {
     const plan = turn.plan!;
-    if (turn.ambiguous) return <div className={styles.say} role="status">
+    const ask = turn.ambiguous && <div className={styles.say} role="status">
       <p className={styles.lead}>{turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?"}</p>
       {isLast && <div className={styles.chips}>{turn.ambiguous.options.map((optionId) => productLookup.get(optionId)).filter((product): product is Product => Boolean(product))
-        .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(`${turn.ambiguous!.quantity} ${product.name}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
+        .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(`${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
     </div>;
+    if (ask && !plan.lines.length) return ask;
     const quote = quoteBaoPlan(plan, products);
     if (!catalogReady) return <p className={styles.why}>Aguardando o cardápio para refazer a conta.</p>;
     if (!quote.rows.length) return <p className={styles.why}>Os itens dessa conta não estão disponíveis agora.</p>;
@@ -507,7 +526,43 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         <p className={styles.why}>{mode}{quote.missing ? " Um item saiu do cardápio e ficou fora da conta." : ""}</p>
       </div>
       <BaoPlanCard quote={quote} onOpen={openProduct} onQuantity={quote.missing ? undefined : (index, quantity) => setPlanQuantity(turn.id, index, quantity)} />
+      {ask}
     </>;
+  };
+
+  const renderPrice = (price: { productId: string; extra: string[]; options?: string[] }) => {
+    if (price.options) return <>{price.options.map((optionId) => productLookup.get(optionId)).filter((item): item is Product => Boolean(item)).map((item) => productCard(item))}</>;
+    const product = productLookup.get(price.productId);
+    if (!product) return <p className={styles.why}>Esse item não está disponível agora.</p>;
+    const inside = plainSpeech(`${product.name} ${product.description} ${(product.detailsItems ?? []).join(" ")}`);
+    const options = availableAddonsForProduct(product, addons).filter((addon) => addon.disponivel === true);
+    return <>
+      <div className={styles.say} role="status"><p className={styles.lead}>{product.name} sai por {currency(product.price)}.</p>
+        {price.extra.map((term) => {
+          const addon = options.find((item) => plainSpeech(item.name).includes(plainSpeech(term)));
+          return <p className={styles.why} key={term}>{inside.includes(plainSpeech(term)) ? `Já vem com ${term}.${addon ? ` Para reforçar: + ${currency(addon.price)}.` : ""}`
+            : addon ? `Com ${addon.name.toLocaleLowerCase("pt-BR")}: + ${currency(addon.price)}, total ${currency(product.price + addon.price)}.` : `Não achei ${term} como adicional deste item.`}</p>;
+        })}</div>
+      {productCard(product)}
+    </>;
+  };
+  const districtRates = useBaoDistrictRates(turns.some((turn) => turn.kind === "fee"));
+  const renderFee = (text: string) => {
+    if (districtRates.loading) return <p className={styles.why}>Conferindo a tabela de bairros…</p>;
+    const said = ` ${normalizeDistrict(text)} `;
+    const named = districtRates.rates.filter((rate) => said.includes(` ${normalizeDistrict(rate.nome)} `)).sort((a, b) => b.nome.length - a.nome.length)[0];
+    const rate = named ? matchDeliveryRate(named.nome, districtRates.rates) : undefined;
+    const fee = Number(rate?.taxa);
+    // Nome incompleto ("Centro"): mostra os bairros da tabela que contêm o que foi dito, sem escolher por conta própria.
+    const word = /\b(?:pro|pra|para o|para a|para|no|na|do|da|ao)\s+([a-z0-9]{4,}(?: [a-z0-9]+)?)\b/.exec(said)?.[1];
+    const close = !rate && word ? districtRates.rates.filter((item) => ` ${normalizeDistrict(item.nome)} `.includes(` ${word} `) && Number.isFinite(Number(item.taxa))).slice(0, 5) : [];
+    if (close.length) return <div className={styles.say} role="status"><p className={styles.lead}>Na tabela encontrei:</p>
+      {close.map((item) => <p className={styles.why} key={item.nome}>{item.nome}: {Number(item.taxa) === 0 ? "sem taxa" : currency(Number(item.taxa))}</p>)}
+      <p className={styles.why}>O checkout confere de novo com o seu endereço.</p></div>;
+    if (!rate || !Number.isFinite(fee) || fee < 0) return <div className={styles.say} role="status"><p className={styles.lead}>A taxa depende do bairro.</p>
+      <p className={styles.why}>{districtRates.failed ? "Não consegui ler a tabela agora." : "Não achei esse bairro na tabela."} O valor aparece ao informar o endereço, antes de confirmar.</p></div>;
+    return <div className={styles.say} role="status"><p className={styles.lead}>{fee === 0 ? `Entrega sem taxa para ${rate.nome}.` : `A taxa para ${rate.nome} é ${currency(fee)}.`}</p>
+      <p className={styles.why}>Vale a tabela de agora; o checkout confere de novo com o seu endereço.</p></div>;
   };
 
   const renderCompare = (pair: [string, string], excluded: readonly string[]) => {
@@ -549,6 +604,19 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     </div>
   </div>;
 
+  /** "Dá para montar assim": o item que atende se acrescentar ou retirar algo, com o preço já somado. */
+  const renderBuilds = (ctx: BaoContext) => {
+    const builds = baoBuildOptions(products, (product) => availableAddonsForProduct(product, addons), ctx.terms, ctx.excluded)
+      .filter((build) => ctx.budget === null || build.total <= ctx.budget);
+    if (!builds.length) return null;
+    return <div className={styles.others}><p className={styles.why}>Dá para montar assim:</p>
+      {builds.map(({ product, add, remove, total }) => <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={product.id}>
+        <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
+        <div className={styles.pickCopy}><strong>{product.name}</strong><small>{[...add.map((item) => `com ${item.name.toLocaleLowerCase("pt-BR")} (+ ${currency(item.price)})`), ...remove.map((label) => `sem ${label.toLocaleLowerCase("pt-BR")}`)].join(" · ")}</small><b>{currency(total)}</b></div>
+        <button type="button" className={styles.pickBtn} onClick={() => openProduct(product, { ...(remove.length ? { removed: remove } : {}), ...(add[0] ? { addonTerm: add[0].name } : {}) })} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Montar</button>
+      </div>)}
+    </div>;
+  };
   const renderAsk = (turn: Turn, offers: ReturnType<typeof computeResults>, isLast: boolean) => {
     const ctx = turn.ctx;
     const first = offers[0], rest = offers.slice(1, 6);
@@ -574,6 +642,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       // Diagnóstico com evidência: só aponta o que realmente impede, e oferece tirar exatamente isso.
       const diagnosis = diagnoseBaoEmpty(ctx, (candidate) => computeResults(candidate).length);
       const hints = ctx.terms.length === 1 && !ctx.excluded.length && ctx.budget === null && !ctx.comboOnly ? suggestCatalogQueries(products, ctx.terms[0], 3) : [];
+      const builds = renderBuilds(ctx);
+      if (builds) return <><div className={styles.say} role="status"><strong>Pronto assim não tem, mas dá para montar.</strong><p className={styles.why}>{why}.</p></div>{builds}</>;
       return <div className={styles.say} role="status"><strong>Uai, não achei opção com esse pedido.</strong><p>{describeBaoDiagnosis(diagnosis)}</p><p className={styles.why}>{why}.</p>
         <div className={styles.chips} role="group" aria-label="Ajustar o pedido">
           {diagnosis.blockers.map((blocker) => <button type="button" className={styles.chip} key={blocker.key} onClick={() => addTurn(`Tirar ${blocker.label}`, dropFromBaoContext(ctx, blocker.key))}>Tirar {blocker.label}</button>)}
@@ -588,6 +658,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       {isLast && !ctx.drinksOnly && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
       {isLast && rest.length > 0 && !showAll && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
       {isLast && showAll && <div className={styles.others}>{rest.map((offer) => productCard(offer.product))}</div>}
+      {isLast && !ctx.drinksOnly && ctx.excluded.length > 0 && renderBuilds(ctx)}
       {isLast && !ctx.drinksOnly && (() => {
         const chips: { label: string; text: string }[] = [];
         if (!ctx.people) chips.push({ label: "Para 2 pessoas", text: "para 2 pessoas" });
@@ -652,6 +723,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
           {turn.kind === "coupon" && renderCoupon()}
           {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast)}
+          {turn.kind === "price" && turn.price && renderPrice(turn.price)}
+          {turn.kind === "fee" && renderFee(turn.text)}
           {turn.kind === "delivery" && turn.econ && (economy ? renderDelivery(isLast ? economy : turn.econ) : <p className={styles.why}>A situação da entrega grátis está na sua sacola.</p>)}
           {turn.kind === "greeting" && <div className={styles.say} role="status">{turn.note ? null : isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}

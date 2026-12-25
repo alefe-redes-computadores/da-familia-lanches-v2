@@ -28,7 +28,7 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["no_card", /\b(nao tenho|sem|esqueci|perdi)\b.{0,15}\b(o )?(cartao( fisico)?)\b|\baproximacao\b|\b(apple|google|samsung) ?pay\b|\bcartao (virtual|no celular|pelo celular)\b|\bnfc\b/],
   ["card_brand", /\b(visa|master|mastercard|elo|hipercard|amex|american express)\b|\bbandeiras?\b/],
   ["payment", /\b(formas? de pagamento|como (posso |eu )?pag\w+|aceita\w* (pix|cartao|dinheiro|debito|credito)|parcela\w*|debito|credito)\b/],
-  ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\b(entregam|voces entregam|fazem entrega)\b/],
+  ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\btaxa (pra|para|no|na|do|da|ate)\b|\b(entregam|voces entregam|fazem entrega)\b/],
   ["delivery_time", /\b(quanto tempo|demora (quanto|muito)|quanto demora|prazo de entrega|tempo de entrega)\b/],
   ["cash_change", /\btroco\b/],
   ["pay_on_delivery", /\b(pag\w+) (na|no ato da) (entrega|porta)\b/],

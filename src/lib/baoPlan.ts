@@ -25,7 +25,9 @@ const SIZE_WORDS: Record<string, RegExp> = { lata: /\b(lata|350|310)/, litro: /\
 
 const NOT_AN_ADDON = /^(entrega|retirada|bebida|troco|desconto|cupom|pressa|calma|certeza)/;
 
-export type BaoMention = { start: number; end: number; quantity: number | null; candidates: Product[]; without: string[]; extra: string[] };
+export type BaoMention = { start: number; end: number; quantity: number | null; candidates: Product[]; without: string[]; extra: string[];
+  /** "um sem cebola" entre várias unidades do mesmo item. */
+  partial?: { count: number; term: string } };
 
 function nameTokens(product: Product) { return plainSpeech(product.name).split(" ").map(tokenOf); }
 const similar = (said: string, name: string) => said === name || (said.length >= 4 && name.length >= 4 && typoDistance(said, name, 1) <= 1);
@@ -35,6 +37,8 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
   const words = plainSpeech(text).split(" ").filter(Boolean), said = words.map(tokenOf);
   const catalog = products.filter((product) => product.disponivel !== false).map((product) => ({ product, tokens: nameTokens(product), flat: plainSpeech(product.name) }));
   const mentions: BaoMention[] = [];
+  // Palavra de categoria ("artesanal", "bebida") descreve um grupo; sozinha não é o nome de um item.
+  const categories = new Set(catalog.flatMap((item) => plainSpeech(item.product.category).split(" ").flatMap((word) => [tokenOf(word), word.replace(/ais$/, "al")])));
   let index = 0;
   while (index < said.length) {
     if (LOOSE.has(said[index]) || numberOf(words[index]) !== null) { index++; continue; }
@@ -47,7 +51,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
       while (index + length < said.length) {
         const next = said[index + length];
         const at = item.tokens.findIndex((token, position) => position >= cursor && similar(next, token));
-        if (at >= 0 && item.tokens.slice(cursor, at).every((token) => LOOSE.has(token))) { cursor = at + 1; length++; }
+        if (at >= 0 && (/^\d+(ml|l)$/.test(next) || item.tokens.slice(cursor, at).every((token) => LOOSE.has(token)))) { cursor = at + 1; length++; }
         else if (SIZE_WORDS[next]?.test(item.flat)) length++;
         else break;
       }
@@ -60,6 +64,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     const spoken = words.slice(index, index + best);
     const sized = found.filter((item) => spoken.every((word) => !SIZE_WORDS[word] || SIZE_WORDS[word].test(item.flat)));
     const pool = sized.length ? sized : found;
+    if (said.slice(index, index + best).every((token) => categories.has(token))) { index += best; continue; }
     const fewest = Math.min(...pool.map((item) => item.extra));
     const candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
     let before = index - 1;
@@ -73,7 +78,9 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     const tail = words.slice(mention.end, until).join(" ");
     const terms = (link: string) => [...tail.matchAll(new RegExp(`\\b${link} ([a-z]{3,})(?: e ([a-z]{3,}))?`, "g"))]
       .flatMap((match) => [match[1], match[2]]).filter((word): word is string => Boolean(word) && numberOf(word) === null && !LOOSE.has(word!) && !NOT_AN_ADDON.test(word!));
-    mention.without.push(...terms("sem"));
+    const some = /\b(um|uma|1|dois|duas|2) sem ([a-z]{3,})/.exec(tail);
+    if (some && (mention.quantity ?? 1) > numberOf(some[1])!) mention.partial = { count: numberOf(some[1])!, term: some[2] };
+    else mention.without.push(...terms("sem"));
     mention.extra.push(...terms("com"));
   });
   return mentions;
@@ -107,14 +114,17 @@ export function readBaoPeople(text: string): number | null {
   return value && value >= 1 && value <= MAX_UNITS ? value : null;
 }
 
-export type BaoPlanIntent = "quote" | "per_person" | "compare" | "correction" | "selection" | null;
+export type BaoPlanIntent = "price" | "quote" | "per_person" | "compare" | "correction" | "selection" | null;
 export type BaoPlanTurn = {
   plan: BaoPlan;
   intent: BaoPlanIntent;
   /** Itens para comparar, na ordem em que foram ditos. */
   compare?: string[];
-  /** Nome dito que serve a mais de um item: o Bão pergunta qual. */
-  ambiguous?: { said: string; quantity: number; options: string[] };
+  /** Pergunta de preço de um item, com o adicional citado ("com bacon"). Não mexe no pedido combinado.
+   * `options`: o nome dito serve a mais de um item, então mostram-se os preços de todos. */
+  price?: { productId: string; extra: string[]; options?: string[] };
+  /** Nome dito que serve a mais de um item: o Bão pergunta qual (e guarda o "sem X" dito junto). */
+  ambiguous?: { said: string; quantity: number; options: string[]; note?: string };
   /** O que mudou em relação ao que já estava combinado. */
   changed: ("items" | "mode" | "budget" | "people")[];
 };
@@ -127,6 +137,7 @@ const SELECTION = /\b(quanto (?:ficou|deu|ta|esta) tudo|tudo junto|o que (?:eu )
 // Somar só com pedido claro; o "e" no meio de uma lista não soma ao que já havia.
 const ADD_MORE = /\b(mais|tambem|junto|acrescenta\w*|adiciona\w*|inclui\w*)\b|^e\b/;
 const NEW_COUNT = /\bquanto\b/;
+const PRICE = /\b(quanto|qto|qnto|preco|valor|custa|tem)\b/;
 const isDrink = (product: Product | undefined) => /bebida/.test(plainSpeech(product?.category));
 const REMOVE = /\b(?:tira|tirar|remove|remover|sem) (?:o |a |os |as )?/;
 const ORDINAL: Record<string, number> = { primeiro: 0, primeira: 0, segundo: 1, segunda: 1, terceiro: 2, terceira: 2, ultimo: -1, ultima: -1 };
@@ -164,31 +175,46 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   }
 
   const referred = mentions.length ? null : readBaoReference(text, shownIds, previous);
-  const unclear = mentions.find((mention) => mention.candidates.length > 1 && mention.quantity !== null);
-  if (unclear) return { plan: next, intent: "quote", changed, ambiguous: { said: said.split(" ").slice(unclear.start, unclear.end).join(" "), quantity: clampUnits(unclear.quantity!), options: unclear.candidates.slice(0, 6).map((product) => product.id) } };
-
   const clear = mentions.filter((mention) => mention.candidates.length === 1);
+  // Preço perguntado de qualquer jeito ("o X tá quanto hein"): um item, sem quantidade nem verbo de pedido.
+  if (PRICE.test(said) && mentions.length === 1 && clear.length === 1 && clear[0].quantity === null && !/\b(quero|queria|me ve|manda|coloca|separa|vem|leva|ingrediente\w*)\b/.test(said)
+    && (!/\btem\b/.test(said) || clear[0].extra.length > 0))
+    return { plan: next, intent: "price", changed, price: { productId: clear[0].candidates[0].id, extra: clear[0].extra } };
+  if (PRICE.test(said) && mentions.length === 1 && mentions[0].candidates.length > 1 && mentions[0].quantity === null && !/\b(quero|queria|me ve|manda|vem|leva|tem)\b/.test(said))
+    return { plan: next, intent: "price", changed, price: { productId: "", extra: [], options: mentions[0].candidates.slice(0, 6).map((product) => product.id) } };
+  const unclear = mentions.find((mention) => mention.candidates.length > 1 && mention.quantity !== null);
+  const question = unclear ? { said: said.split(" ").slice(unclear.start, unclear.end).join(" "), quantity: clampUnits(unclear.quantity!), options: unclear.candidates.slice(0, 6).map((product) => product.id),
+    note: [unclear.partial ? `${unclear.partial.count} sem ${unclear.partial.term}` : "", ...unclear.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") } : undefined;
+  // Dúvida num item não apaga os outros que ficaram claros.
+  if (unclear && !clear.some((mention) => mention.quantity !== null)) return { plan: next, intent: "quote", changed, ambiguous: question };
   // Um pedido nasce quando há quantidade dita, ou verbo de pedido/conta junto de um item; só o nome do item é pergunta comum.
   const ordering = clear.some((mention) => mention.quantity !== null) || (clear.length > 0 && QUOTE.test(said) && !/\b(vem|tem|leva|ingrediente\w*)\b/.test(said) && (clear.length > 1 || /\b(quero|queria|vou querer|me ve|me manda|manda|coloca|separa|poe|preciso de)\b/.test(said)));
 
   if (ordering || (active && referred && /\b(quero|queria|manda|coloca|mais|tambem|esse|essa)\b/.test(said))) {
     const incoming: BaoPlanLine[] = referred ? [{ productId: referred, quantity: 1, without: [] }]
-      : clear.map((mention) => ({ productId: mention.candidates[0].id, quantity: clampUnits(mention.quantity ?? 1), without: mention.without, ...(mention.extra.length ? { extra: mention.extra } : {}) }));
+      : clear.flatMap((mention) => {
+        const line = { productId: mention.candidates[0].id, quantity: clampUnits(mention.quantity ?? 1), without: mention.without, ...(mention.extra.length ? { extra: mention.extra } : {}) };
+        const split = mention.partial;
+        return split ? [{ ...line, quantity: line.quantity - split.count }, { ...line, quantity: split.count, without: [split.term] }] : [line];
+      });
     // "Mais 2 cocas" soma; uma correção ou um item novo com verbo de troca substitui; o resto ajusta o item citado.
     const adding = active && !correcting && ADD_MORE.test(said);
     // "Quanto fica 3 X e 2 Y?" é uma conta nova. Uma bebida pedida depois acompanha o que já estava; outro lanche, sem "mais", troca.
     const known = incoming.some((line) => previous.lines.some((entry) => entry.productId === line.productId));
     const onlyDrinks = incoming.every((line) => isDrink(products.find((product) => product.id === line.productId)));
-    const replacing = active && !adding && !correcting && !referred && (NEW_COUNT.test(said) || (!known && !onlyDrinks));
+    const replacing = active && !adding && !correcting && !referred && (NEW_COUNT.test(said) || (!known && !onlyDrinks)
+      // Uma lista nova inteira ("quero 2 X e 1 Y") é um pedido novo, mesmo repetindo um item.
+      || (incoming.length > 1 && !mentions.some((mention) => mention.partial) && /\bquero\b/.test(said)));
     if (replacing || !active) next.lines = [];
+    const sameNote = (a: BaoPlanLine, b: BaoPlanLine) => a.productId === b.productId && [...a.without].sort().join() === [...b.without].sort().join();
     for (const line of incoming) {
-      const existing = next.lines.find((entry) => entry.productId === line.productId);
+      const existing = next.lines.find((entry) => sameNote(entry, line)) ?? (line.without.length || incoming.filter((entry) => entry.productId === line.productId).length > 1 ? undefined : next.lines.find((entry) => entry.productId === line.productId));
       if (!existing) next.lines.push(line);
       else { existing.quantity = clampUnits(adding ? existing.quantity + line.quantity : line.quantity); existing.without = [...new Set([...existing.without, ...line.without])]; if (line.extra) existing.extra = [...new Set([...(existing.extra ?? []), ...line.extra])]; }
     }
     next.lines = next.lines.slice(0, MAX_LINES);
     changed.push("items");
-    return { plan: next, intent: correcting && active ? "correction" : "quote", changed };
+    return { plan: next, intent: correcting && active ? "correction" : "quote", changed, ...(question ? { ambiguous: question } : {}) };
   }
 
   if (!active) return SELECTION.test(said) ? none : none;
@@ -257,4 +283,34 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[]): BaoQu
     perPerson: plan.people && rows.length ? Math.ceil(cents / plan.people) / 100 : null,
     overBudget: budget !== null && cents > Math.round(budget * 100) ? (cents - Math.round(budget * 100)) / 100 : null,
     underBudget: budget !== null && cents <= Math.round(budget * 100) ? (Math.round(budget * 100) - cents) / 100 : null };
+}
+
+export type BaoBuild = { product: Product; add: { name: string; price: number }[]; remove: string[]; total: number };
+/** Composição de restrições: o que já vem, o que pode ser adicionado (com preço) e o que o dono autorizou retirar.
+ * Só entra item que precisa de algum ajuste; o que atende como está já aparece na busca. */
+export function baoBuildOptions(products: readonly Product[], addonsFor: (product: Product) => readonly { name: string; price: number; disponivel?: boolean }[], terms: readonly string[], excluded: readonly string[], limit = 3): BaoBuild[] {
+  const wanted = terms.map(plainSpeech).filter(Boolean), unwanted = excluded.map(plainSpeech).filter(Boolean);
+  if (!wanted.length && !unwanted.length) return [];
+  const has = (text: string, term: string) => ` ${text} `.includes(` ${term} `) || ` ${text} `.includes(` ${term}s `);
+  const builds = products.flatMap((product): BaoBuild[] => {
+    if (product.disponivel === false || product.bundleItems?.length || /bebida|combo|promoc/.test(plainSpeech(product.category))) return [];
+    const inside = plainSpeech([product.name, product.description, ...(product.detailsItems ?? [])].join(" "));
+    const group = plainSpeech(product.category).replace(/ais$/, "al");
+    const add: BaoBuild["add"] = [], remove: string[] = [];
+    for (const term of wanted) {
+      if (has(inside, term) || group.includes(term)) continue;
+      const addon = addonsFor(product).find((item) => item.disponivel !== false && has(plainSpeech(item.name), term));
+      if (!addon) return [];
+      add.push({ name: addon.name, price: addon.price });
+    }
+    for (const term of unwanted) {
+      if (!has(inside, term)) continue;
+      const allowed = (product.removableIngredients ?? []).find((item) => has(plainSpeech(item.label), term));
+      if (!allowed) return [];
+      remove.push(allowed.label);
+    }
+    if (!add.length && !remove.length) return [];
+    return [{ product, add, remove, total: (Math.round(product.price * 100) + add.reduce((sum, item) => sum + Math.round(item.price * 100), 0)) / 100 }];
+  });
+  return builds.sort((a, b) => a.total - b.total).slice(0, limit);
 }

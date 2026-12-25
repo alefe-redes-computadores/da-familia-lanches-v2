@@ -2,13 +2,16 @@ import { statusTitle, statusDescription, nextCustomerMessage } from "@/lib/order
 import { normalizarStatus } from "@/lib/orderUtils";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { paymentLabel } from "@/lib/orderCompat";
+import { cancellationPublicMessage } from "@/lib/orderCancellation";
 
 /** Acompanhamento de pedido e pagamento dentro da conversa do Bão.
  * Usa SOMENTE os pedidos da própria conta logada, já confirmados pelo servidor. Nunca inventa estado de pagamento, confirmação
  * ou previsão de entrega: o que o pedido não informa é dito como limitação, em linguagem natural. */
 const plain = (value: string) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export type BaoOrderQuestion = { kind: "status" | "payment"; asksEta: boolean };
+export type BaoOrderQuestion = { kind: "status" | "payment"; asksEta: boolean;
+  /** Número dito pelo cliente ou pergunta sobre cancelamento: procura também no histórico. */
+  code?: string; cancelled?: boolean };
 export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
   const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   if (!said) return null;
@@ -19,6 +22,10 @@ export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
     || /\b(?:ja )?(?:caiu|compensou) (?:o |meu )?(?:pix|pagamento)\b/.test(said)
     || /\b(?:meu )?(?:pix|pagamento) (?:ja )?(?:caiu|compensou|foi)\b/.test(said);
   if (payment) return { kind: "payment", asksEta };
+  const code = /\bpedido (?:de )?(?:numero |n |num )?(?:hml )?(\d{3,12}[a-z0-9]*)\b/.exec(said)?.[1];
+  const cancelled = /\bcancel\w*/.test(said) && /\b(por ?que|motivo|foi cancelad\w*|cancelaram)\b/.test(said);
+  if (code) return { kind: "status", asksEta, code, ...(cancelled ? { cancelled } : {}) };
+  if (cancelled) return { kind: "status", asksEta, cancelled };
   const status = /\b(cade|onde (?:esta|ta|anda)|como (?:esta|ta|anda)|status|acompanhar|rastrear|andamento)\b.{0,30}\bpedido\b/.test(said)
     || /\bmeu pedido (?:ja )?(?:saiu|chegou|ficou pronto|esta pronto|ta pronto|foi aceito|foi confirmado|esta a caminho|esta sendo feito)\b/.test(said)
     || /\b(?:previsao|quanto tempo|quando chega|demora).{0,25}\b(?:meu )?pedido\b/.test(said)
@@ -46,6 +53,18 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
   if (source.loading) return { state: "waiting", title: "Conferindo seus pedidos…", text: "Só um instante.", lines: [], showOrders: false };
   if (source.error || source.stale) return { state: "limited", title: "Não consegui confirmar seus pedidos agora", showOrders: true, lines: [],
     text: "Sem essa confirmação eu prefiro não dizer em que etapa está, nem se o pagamento caiu. Abra Meus Pedidos para ver a situação atualizada ou fale com a equipe." };
+  if (question.code || question.cancelled) {
+    const key = (order: Record<string, any>) => plain(String(order.id ?? "")).replace(/[^a-z0-9]/g, "");
+    const found = question.code
+      ? source.orders.filter((order) => key(order).endsWith(question.code!))
+      : source.orders.filter((order) => normalizarStatus(order.status) === "Cancelado").slice(0, 1);
+    if (found.length !== 1) return { state: "empty", showOrders: true, lines: [], title: question.code ? `Não achei o pedido ${question.code.toUpperCase()}` : "Não encontrei pedido cancelado",
+      text: "Procurei nos pedidos carregados da sua conta. Confira o número em Meus Pedidos e se entrou com a mesma conta." };
+    const order = found[0], pickup = order.tipoEntrega === "pickup", status = normalizarStatus(order.status);
+    const reason = typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage.trim() : cancellationPublicMessage(order.cancelReasonCode);
+    return { state: "found", showOrders: true, title: `Pedido ${String(order.id).slice(-8).toUpperCase()}: ${statusTitle(order.status, pickup).toLowerCase()}`,
+      text: status === "Cancelado" ? reason : statusDescription(order.status, pickup), lines: [baoOrderPaymentLine(order)] };
+  }
   const active = source.orders.filter((order) => !["Finalizado", "Cancelado"].includes(normalizarStatus(order.status)));
   if (!active.length) return { state: "empty", title: "Não encontrei pedido em andamento", showOrders: true, lines: [],
     text: "Na sua conta não há pedido aberto agora. Pedidos anteriores ficam em Meus Pedidos. Se você acabou de pedir e ele não aparece, confira se entrou com a mesma conta." };

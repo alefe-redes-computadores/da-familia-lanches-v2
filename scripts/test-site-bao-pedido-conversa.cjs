@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),ts=require(
 const cache=new Map();
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);
   const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:1,target:9,esModuleInterop:true}}).outputText;
-  new Function('module','exports','require',out)(m,m.exports,id=>id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):{});return m.exports;}
+  new Function('module','exports','require',out)(m,m.exports,id=>id.startsWith('@/')?load('src/'+id.slice(2)+'.ts'):id.startsWith('.')?load(path.join(path.dirname(file),id)+'.ts'):{});return m.exports;}
 const bao=load('src/lib/baoPlan.ts');
 const P=(id,name,price,extra={})=>({id,name,price,category:'tradicionais',description:'',disponivel:true,image:'',...extra});
 const catalog=[
@@ -14,6 +14,8 @@ const catalog=[
   P('peroba','Peroba',21),
   P('guarana-lata','Guaraná Lata 350ml',7.5,{category:'bebidas'}),
   P('guarana-2l','Guaraná 2L',12,{category:'bebidas'}),
+  P('combo-duo','Combo Duo Especial',44,{category:'combos'}),
+  P('duo','Duo',9,{category:'especiais'}),
   P('combo-ipe','Combo Ipê',61,{category:'combos',bundleItems:[{productId:'ipe',quantity:2}]}),
   P('fora','Cedro',30,{disponivel:false}),
 ];
@@ -62,7 +64,37 @@ plan=bao.EMPTY_BAO_PLAN;
 r=say('2 guaraná');assert(r.ambiguous&&r.ambiguous.options.length===2,'guaraná: lata ou 2 L');assert.equal(plan.lines.length,0);
 // Item esgotado não entra; pergunta comum não vira pedido.
 r=say('2 cedro');assert.equal(plan.lines.length,0);
-for(const t of ['o que vem no ipê?','jatobá','tem promoção?','cadê meu pedido?','obrigado','quanto custa o ipê?']){r=say(t);assert.equal(r.intent,null,t+' segue a conversa normal');}
+for(const t of ['o que vem no ipê?','jatobá','tem promoção?','cadê meu pedido?','obrigado']){r=say(t);assert.equal(r.intent,null,t+' segue a conversa normal');}
+// Preço perguntado de qualquer jeito, com adicional, sem mexer no pedido.
+plan=bao.EMPTY_BAO_PLAN;
+for(const t of ['quanto custa o ipê?','o peroba ta quanto hein','qto ta o jatoba','qual o valor do ipê']){r=say(t);assert.equal(r.intent,'price',t);}
+r=say('quanto sai o ipê com bacon?');assert.deepEqual(r.price,{productId:'ipe',extra:['bacon']});assert.equal(plan.lines.length,0);
+// Categoria não é nome de item; dúvida num item não apaga os claros; "um sem" vale só para uma unidade.
+r=say('quero um tradicionais sem bacon');assert.equal(r.intent,null);
+r=say('quero um especial sem bacon com cheddar');assert.equal(r.intent,null,'"especial" é o grupo, não o nome');
+r=say('me ve 2 ipê e um guaraná');assert.equal(lines(),'2xipe');assert(r.ambiguous,'pergunta qual guaraná');
+plan=bao.EMPTY_BAO_PLAN;
+r=say('quero 2 jatobá e um sem cebola');assert.equal(lines(),'1xjatoba,1xjatoba-cebola');
+
+// Tamanho dito acompanha o nome; nome de vários itens mostra os preços.
+r=say('quanto sai o guaraná 2l?');assert.equal(r.price.productId,'guarana-2l');
+r=say('quanto custa o guaraná?');assert.equal(r.price.options.length,2);
+// Composição de restrições: o que já vem, o que dá para adicionar e o que pode retirar.
+const extra=[{name:'Cheddar cremoso',price:4}];
+const menu=[P('a','Açaí Burger',20,{category:'artesanais',description:'hambúrguer e bacon',removableIngredients:[{id:'bacon',label:'Bacon'}]}),P('b','Buriti Burger',22,{category:'artesanais',description:'hambúrguer e bacon'})];
+const builds=bao.baoBuildOptions(menu,()=>extra,['artesanal','cheddar'],['bacon']);
+assert.deepEqual(builds.map(x=>[x.product.id,x.total,x.add.length,x.remove]),[['a',24,1,['Bacon']]],'só quem permite retirar e adicionar');
+assert.deepEqual(bao.baoBuildOptions(menu,()=>[],['cheddar'],[]),[],'sem adicional autorizado, não inventa');
+
+// Pedido por número e cancelamento procuram no histórico e mostram só o recado público.
+const st=load('src/lib/baoOrderStatus.ts');
+let ask=st.parseBaoOrderQuestion('cadê o pedido 1013?');assert.equal(ask.code,'1013');
+assert.equal(st.parseBaoOrderQuestion('meu pedido foi cancelado por que?').cancelled,true);
+const src={loading:false,stale:false,error:'',orders:[{id:'HML-1013',status:'Cancelado',cancelReasonCode:'high_demand',internalNote:'segredo'},{id:'HML-1004',status:'Saiu para Entrega',tipoEntrega:'pickup'}]};
+let ans=st.describeBaoOrders(ask,src);assert(/cancelado/i.test(ans.title)&&/mais pedidos/.test(ans.text));assert(!JSON.stringify(ans).includes('segredo'));
+ans=st.describeBaoOrders(st.parseBaoOrderQuestion('cadê o pedido 1004?'),src);assert(!/caminho|saiu/i.test(ans.title+ans.text),'retirada nunca está a caminho: '+ans.title);
+assert.equal(st.describeBaoOrders(st.parseBaoOrderQuestion('cadê o pedido 9999?'),src).state,'empty');
+
 // Erro de digitação em nome.
 r=say('quero 2 jatoba e 1 perobo');assert.equal(lines(),'2xjatoba,1xperoba');
 console.log('OK bao pedido da conversa');
