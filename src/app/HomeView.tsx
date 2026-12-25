@@ -349,7 +349,8 @@ export default function Home() {
     window.addEventListener("resize",measure);
     return()=>{observer?.disconnect();window.removeEventListener("resize",measure);};
   },[offerKey,showAllOffers,offerSectionVisible]);
-  const moveOffer=(delta:number)=>{const rail=offerRail.current;if(!rail)return;const index=Math.max(0,Math.min(showcaseProducts.length-1,offerIndex+delta));const el=rail.children[index] as HTMLElement|undefined;const first=rail.children[0] as HTMLElement|undefined;if(el&&first)rail.scrollTo({left:el.offsetLeft-first.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
+  // As setas partem da posição real do trilho: com várias ofertas por tela, o índice do fim não serve para voltar.
+  const moveOffer=(delta:number)=>{const rail=offerRail.current;if(!rail)return;const children=Array.from(rail.children) as HTMLElement[];if(!children.length)return;const starts=children.map(el=>el.offsetLeft-children[0].offsetLeft);const max=rail.scrollWidth-rail.clientWidth;const at=rail.scrollLeft;const target=delta>0?starts.find(start=>start>at+2)??max:[...starts].reverse().find(start=>start<Math.min(at,max)-2)??0;rail.scrollTo({left:Math.min(target,max),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
 
   const editorial=(product:Product,scope:"offers"|"catalog")=>catalogSource==="hybrid"&&!catalogError&&campaign?.scopes.includes(scope)?resolveShowcaseVariant(campaign,product,campaignDate):null;
   const renderShowcaseOffer=(product:Product,promoIndex:number,expanded:boolean)=>{

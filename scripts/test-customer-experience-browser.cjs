@@ -30,7 +30,7 @@ const fixtures={
  fs.mkdirSync('platform-browser-evidence',{recursive:true});
  const browser=await chromium.launch({headless:true});
  try{for(const width of [360,390,412,430]){
- const page=await browser.newPage({viewport:{width,height:850},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const touch=width!==412;const page=await browser.newPage({viewport:{width,height:850},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.route('https://fixture.invalid/**',r=>r.request().url().endsWith('/img/bitela.webp')?r.fulfill({path:'public/img/bitela.webp',contentType:'image/webp'}):r.fulfill({body:'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+globals+css+'</style><body><div id="root"></div></body></html>',contentType:'text/html; charset=utf-8'}));
  await page.goto('https://fixture.invalid');await page.addScriptTag({content:js});
