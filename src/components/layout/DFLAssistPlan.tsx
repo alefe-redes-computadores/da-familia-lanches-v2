@@ -1,0 +1,94 @@
+"use client";
+import { useState } from "react";
+import { Check, Minus, Plus, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { CatalogThumb } from "@/components/ui/CatalogThumb";
+import type { Product } from "@/data/products";
+import { removalNote } from "@/lib/baoAdvisor";
+import type { BaoQuote, BaoQuoteRow } from "@/lib/baoPlan";
+import { useCartStore } from "@/store/cart.store";
+import { useBaoMemory } from "@/store/baoSession";
+import type { ProductIntent } from "@/store/ui";
+import styles from "./DFLAssistPlan.module.css";
+
+const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const NONE: Record<string, number> = {};
+const noteOf = (row: BaoQuoteRow) => removalNote([...row.removable, ...row.unconfirmed]);
+const keyOf = (row: BaoQuoteRow) => `${row.product.id}|${noteOf(row)}`;
+/** Precisa passar pela tela do produto: escolha obrigatória ou adicional com preço. */
+const byHand = (row: BaoQuoteRow) => row.needsChoice || row.extra.length > 0;
+
+function Thumb({ product }: { product: Product }) {
+  return <span className={styles.thumb}>{product.image ? <CatalogThumb product={product} alt="" sizes="56px" /> : <UtensilsCrossed size={22} aria-hidden="true" />}</span>;
+}
+
+/** Seleção da conversa: o cliente confere, ajusta quantidades, desmarca e leva para a sacola oficial de uma vez.
+ * Pedir de novo não duplica: o que esta conversa já colocou (e continua na sacola) não entra outra vez. */
+export function BaoPlanCard({ quote, onQuantity, onOpen }: {
+  quote: BaoQuote;
+  onQuantity?: (index: number, quantity: number) => void;
+  onOpen: (product: Product, intent?: ProductIntent) => void;
+}) {
+  const items = useCartStore((state) => state.items);
+  const addItem = useCartStore((state) => state.addItem);
+  const [added, setAdded] = useBaoMemory<Record<string, number>>("planAdded", NONE);
+  const [off, setOff] = useState<string[]>([]);
+  const inCart = (row: BaoQuoteRow) => items.filter((item) => item.id === row.product.id && item.observation === noteOf(row) && !item.selectedAddons.length).reduce((sum, item) => sum + item.quantity, 0);
+  const missingOf = (row: BaoQuoteRow) => Math.max(0, row.quantity - Math.min(added[keyOf(row)] ?? 0, inCart(row)));
+  const chosen = quote.rows.filter((row) => !off.includes(keyOf(row)));
+  const direct = chosen.filter((row) => !byHand(row));
+  const pending = direct.reduce((sum, row) => sum + missingOf(row), 0);
+  const total = chosen.reduce((sum, row) => sum + Math.round(row.total * 100), 0) / 100;
+  const addAll = () => {
+    const next = { ...added };
+    for (const row of direct) {
+      const missing = missingOf(row);
+      if (!missing) continue;
+      next[keyOf(row)] = Math.min(added[keyOf(row)] ?? 0, inCart(row)) + missing;
+      addItem(row.product, missing, [], noteOf(row));
+    }
+    setAdded(next);
+  };
+  return <div className={styles.card}>
+    <ul className={styles.rows}>{quote.rows.map((row, index) => {
+      const key = keyOf(row), on = !off.includes(key), already = row.quantity - missingOf(row);
+      return <li key={`${key}-${index}`} data-off={on ? undefined : "true"}>
+        {quote.rows.length > 1 && <button type="button" className={styles.check} aria-pressed={on} aria-label={`${on ? "Desmarcar" : "Marcar"} ${row.product.name}`}
+          onClick={() => setOff((current) => on ? [...current, key] : current.filter((item) => item !== key))}>{on && <Check size={15} strokeWidth={3} aria-hidden="true" />}</button>}
+        <Thumb product={row.product} />
+        <div className={styles.copy}>
+          <strong>{row.product.name}</strong>
+          <small>{money(row.unit)} cada</small>
+          {row.removable.length > 0 && <small>Sem {row.removable.join(", ")}</small>}
+          {row.unconfirmed.length > 0 && <small className={styles.warn}>Sem {row.unconfirmed.join(", ")}: vai como recado, a equipe confere</small>}
+          {row.extra.length > 0 && <small>Com {row.extra.join(", ")}: escolha o adicional no item</small>}
+          {already > 0 && !byHand(row) && <small className={styles.done}>{already} na sacola</small>}
+        </div>
+        <b className={styles.price}>{money(row.total)}</b>
+        <div className={styles.controls}>
+          {onQuantity && <span className={styles.stepper} role="group" aria-label={`Quantidade de ${row.product.name}`}>
+            <button type="button" aria-label="Diminuir" disabled={row.quantity <= 1} onClick={() => onQuantity(index, row.quantity - 1)}><Minus size={16} aria-hidden="true" /></button>
+            <output>{row.quantity}</output>
+            <button type="button" aria-label="Aumentar" disabled={row.quantity >= 30} onClick={() => onQuantity(index, row.quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
+          </span>}
+          {!onQuantity && <span className={styles.units}>{row.quantity} un.</span>}
+          <button type="button" className={styles.link} onClick={() => onOpen(row.product, { quantity: row.quantity, ...(noteOf(row) ? { removed: row.removable, observation: row.unconfirmed.length ? removalNote(row.unconfirmed) : "" } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) })}>
+            <SlidersHorizontal size={15} aria-hidden="true" />{byHand(row) ? "Escolher" : "Personalizar"}</button>
+        </div>
+      </li>;
+    })}</ul>
+    <div className={styles.total}><span>Subtotal</span><b>{money(total)}</b></div>
+    {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending} onClick={addAll}>
+      {pending ? <><ShoppingBag size={18} aria-hidden="true" />{off.length ? "Adicionar selecionados à sacola" : quote.rows.length > 1 || quote.units > 1 ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
+    </button>}
+  </div>;
+}
+
+/** Comparação lado a lado, com foto e preço do cardápio de agora. */
+export function BaoCompareCards({ products, onOpen }: { products: readonly Product[]; onOpen: (product: Product) => void }) {
+  return <div className={styles.compare} data-count={products.length}>{products.map((product) => <div key={product.id}>
+    <span className={styles.photo}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="180px" /> : <UtensilsCrossed size={28} aria-hidden="true" />}</span>
+    <strong>{product.name}</strong>
+    <b>{money(product.price)}</b>
+    <button type="button" onClick={() => onOpen(product)}>Escolher</button>
+  </div>)}</div>;
+}

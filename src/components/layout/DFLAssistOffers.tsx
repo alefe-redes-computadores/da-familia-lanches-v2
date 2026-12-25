@@ -21,7 +21,7 @@ import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
-import { baoOfficialFirst, baoUnknownAnswer, resolveBaoLoyalty, resolveBaoService } from "@/lib/baoService";
+import { baoOfficialFirst, baoUnknownAnswer, classifyBaoService, resolveBaoLoyalty, resolveBaoService } from "@/lib/baoService";
 import { useLoyaltyRule } from "@/hooks/useLoyaltyRule";
 import { sendBaoBad, sendBaoLearned, sendBaoOutcome, sendBaoParty, sendBaoSignal, sendBaoTopic } from "@/lib/baoSignalClient";
 import { baoTopicOf } from "@/lib/baoSignals";
@@ -48,6 +48,8 @@ import {
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
   baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion,
 } from "@/lib/baoConversation";
+import { EMPTY_BAO_PLAN, quoteBaoPlan, readBaoPlanTurn, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
+import { BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
 import { DFLAssistHelpDesk, asksOfficialChannels } from "./DFLAssistHelpDesk";
 import styles from "./DFLAssist.module.css";
 
@@ -68,9 +70,13 @@ type Turn = {
   query?: string;
   /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
   next?: string[];
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon";
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string];
+  /** Pedido combinado na conversa até esta fala (vale para as próximas). */
+  plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: { said: string; quantity: number; options: string[] };
 };
+/** Problema com pedido já feito não vira conta de itens. */
+const PLAN_STEPS_ASIDE = new Set(["cancel", "complaint", "charge_issue", "delivery_issue", "change_order", "pix_done", "catering", "no_messages"]);
 const NO_TURNS: Turn[] = [];
 const NO_EXPANDED: Set<number> = new Set();
 const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -254,6 +260,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       if (turn.kind === "ask") return (results[index] ?? []).slice(0, 1).map((offer) => offer.product);
       if (turn.kind === "compare" && turn.pair) return turn.pair.map((id) => productLookup.get(id)).filter((product): product is Product => Boolean(product));
       if (turn.kind === "ingredient") { const answer = liveIngredient(turn); return (answer?.rows ?? []).map((row) => productLookup.get(row.id)).filter((product): product is Product => Boolean(product)); }
+      if (turn.kind === "plan") return (turn.ambiguous?.options ?? turn.plan?.lines.map((line) => line.productId) ?? []).map((id) => productLookup.get(id)).filter((product): product is Product => Boolean(product));
       if (turn.kind !== "greeting") return [];
     }
     return [];
@@ -267,10 +274,22 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
     let turn: Turn;
-    const commit = (next: Turn) => { const missed = next.kind === "help" && next.help?.action === "human" && !next.help.taught; const said = ` ${plainTerm(typed)} `; for (const lesson of [...(knowledge?.aliases ?? []).filter((item) => item.active && said.includes(` ${item.term} `)), ...(next.kind === "help" && next.help?.taught ? [findAnswer(next.text, knowledge)] : [])]) if (lesson) sendBaoLearned(lesson.term, !missed); sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
+    const commit = (made: Turn) => { const next = made.plan || !made.id ? made : { ...made, plan: [...turns].reverse().find((item) => item.plan)?.plan }; const missed = next.kind === "help" && next.help?.action === "human" && !next.help.taught; const said = ` ${plainTerm(typed)} `; for (const lesson of [...(knowledge?.aliases ?? []).filter((item) => item.active && said.includes(` ${item.term} `)), ...(next.kind === "help" && next.help?.taught ? [findAnswer(next.text, knowledge)] : [])]) if (lesson) sendBaoLearned(lesson.term, !missed); sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
     const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
       ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
+    // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
+    const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
+    if (!forced && catalogReady && !PLAN_STEPS_ASIDE.has(classifyBaoService(value) ?? "") && !parseBaoOrderQuestion(value)) {
+      const read = readBaoPlanTurn(lastPlan, value, products, shownProducts().map((product) => product.id));
+      if (read.intent === "compare" && read.compare) {
+        const found = read.compare.map((productId) => productLookup.get(productId)).filter((product): product is Product => Boolean(product));
+        if (found.length >= 2) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "compare", pair: [found[0].id, found[1].id], plan: read.plan }); }
+      } else if (read.intent && (read.plan.lines.length || read.ambiguous)) {
+        sendBaoOutcome("answered");
+        return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous });
+      }
+    }
     // Continuação da conversa antes de qualquer busca: "esse", "quanto é", "sim", "não", "tira o limite", "não sei o que pedir".
     const follow = forced ? null : parseBaoFollowUp(value);
     if (follow) {
@@ -462,6 +481,35 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     </div>;
   };
 
+  const setPlanQuantity = (turnId: number, index: number, quantity: number) => setTurns((current) => current.map((turn) => turn.id !== turnId || !turn.plan ? turn
+    : { ...turn, plan: { ...turn.plan, lines: turn.plan.lines.map((line, at) => at === index ? { ...line, quantity } : line) } }));
+  const renderPlan = (turn: Turn, isLast: boolean) => {
+    const plan = turn.plan!;
+    if (turn.ambiguous) return <div className={styles.say} role="status">
+      <p className={styles.lead}>{turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?"}</p>
+      {isLast && <div className={styles.chips}>{turn.ambiguous.options.map((optionId) => productLookup.get(optionId)).filter((product): product is Product => Boolean(product))
+        .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(`${turn.ambiguous!.quantity} ${product.name}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
+    </div>;
+    const quote = quoteBaoPlan(plan, products);
+    if (!catalogReady) return <p className={styles.why}>Aguardando o cardápio para refazer a conta.</p>;
+    if (!quote.rows.length) return <p className={styles.why}>Os itens dessa conta não estão disponíveis agora.</p>;
+    // Falas antigas ficam como resumo: a conta que vale é sempre a mais recente.
+    if (!isLast) return <p className={styles.why}>{quote.rows.map((row) => `${row.quantity}× ${row.product.name}`).join(", ")} · {currency(quote.subtotal)}</p>;
+    const mode = plan.mode === "pickup" ? "Retirada, sem taxa de entrega." : plan.mode === "delivery" ? "A taxa de entrega depende do bairro e entra ao finalizar." : "Antes de taxa de entrega, adicionais e descontos.";
+    return <>
+      <div className={styles.say} role="status">
+        <p className={styles.lead}>{turn.planIntent === "per_person"
+          ? quote.perPerson !== null ? `Dá ${currency(quote.perPerson)} por pessoa, para ${plan.people}.` : "Para dividir, me diga quantas pessoas são."
+          : turn.planIntent === "correction" ? `Ajustei: ${currency(quote.subtotal)}.` : turn.planIntent === "selection" ? "Este é o que separamos:" : `Fica ${currency(quote.subtotal)}.`}</p>
+        {quote.overBudget !== null && <p className={styles.why}>Passa {currency(quote.overBudget)} do limite de {currency(plan.budget!)}.</p>}
+        {quote.underBudget !== null && <p className={styles.why}>Dentro do limite de {currency(plan.budget!)}{quote.underBudget > 0 ? `, sobram ${currency(quote.underBudget)}` : ""}.</p>}
+        {turn.planIntent !== "per_person" && quote.perPerson !== null && <p className={styles.why}>{currency(quote.perPerson)} por pessoa, para {plan.people}.</p>}
+        <p className={styles.why}>{mode}{quote.missing ? " Um item saiu do cardápio e ficou fora da conta." : ""}</p>
+      </div>
+      <BaoPlanCard quote={quote} onOpen={openProduct} onQuantity={quote.missing ? undefined : (index, quantity) => setPlanQuantity(turn.id, index, quantity)} />
+    </>;
+  };
+
   const renderCompare = (pair: [string, string], excluded: readonly string[]) => {
     const [a, b] = pair.map((id) => productLookup.get(id));
     if (!a || !b) return <p className={styles.why}>Um desses itens saiu do cardápio confirmado.</p>;
@@ -474,7 +522,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         return removable.length === excluded.length ? `${product.name}: dá para tirar ${excluded.join(" e ")}.` : `${product.name}: confirme com a equipe se dá para tirar ${excluded.join(" e ")}.`;
       }).join(" ")}</p>}
       {comparison.partial && <p className={styles.fineprint}>Comparei só o que está publicado; a lista pode não estar completa.</p>}
-      {[a, b].map((product) => productCard(product))}
+      <BaoCompareCards products={[a, b]} onOpen={openProduct} />
     </div>;
   };
 
@@ -603,6 +651,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p></div>}
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
           {turn.kind === "coupon" && renderCoupon()}
+          {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast)}
           {turn.kind === "delivery" && turn.econ && (economy ? renderDelivery(isLast ? economy : turn.econ) : <p className={styles.why}>A situação da entrega grátis está na sua sacola.</p>)}
           {turn.kind === "greeting" && <div className={styles.say} role="status">{turn.note ? null : isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
