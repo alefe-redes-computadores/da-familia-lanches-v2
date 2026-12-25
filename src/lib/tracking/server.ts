@@ -80,8 +80,9 @@ export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH
     const json = (response.headers.get('content-type') || '').includes('application/json');
     // 410 traz o motivo (link vencido ou desativado) para um token que confere; nada mais é lido em erro.
     if (response.status === 410 && json) return { ok: false as const, status: 410, data: await response.json().catch(() => null) as unknown };
+    // Falha do servidor do Entregas é passageira: nunca vira "link inválido" nem apaga o acesso já aberto.
     if (!response.ok || !json)
-      return { ok: false as const, status: response.status, data: null };
+      return { ok: false as const, status: response.status >= 500 || response.status === 429 ? 503 : response.status, data: null };
     const data: unknown = await response.json();
     return { ok: true as const, status: response.status, data };
   } catch {

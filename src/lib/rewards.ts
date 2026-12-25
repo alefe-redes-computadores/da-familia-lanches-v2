@@ -13,6 +13,7 @@ import {
 import { db } from "@/lib/firebase";
 import { rewardIsExpired } from "@/lib/rewardExpiry";
 
+import { discountOnBase } from "./money";
 export const REWARDS_CONFIG_COLLECTION = "RecompensasConfig";
 export const REWARDS_CONFIG_ID = "loyalty";
 
@@ -108,11 +109,7 @@ export function rewardDiscount(reward: CustomerReward, subtotal: number) {
   if (reward.used || rewardIsExpired(reward)) return 0;
   if (subtotal < reward.minOrder) return 0;
 
-  const raw = reward.discountType === "percent"
-    ? (subtotal * reward.discountValue) / 100
-    : reward.discountValue;
-
-  return Math.min(subtotal, Math.max(0, raw));
+  return discountOnBase(reward.discountType, reward.discountValue, subtotal);
 }
 
 export async function findCustomerRewardByCode(userId: string, code: string, requireServer = false) {

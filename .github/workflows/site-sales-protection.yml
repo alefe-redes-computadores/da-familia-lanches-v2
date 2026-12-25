@@ -348,6 +348,8 @@ jobs:
         run: node scripts/test-site-bao-aprendizado.cjs
       - name: Sacola, alterar item
         run: node scripts/test-site-sacola-alterar.cjs
+      - name: Dinheiro em centavos - uma so regra de arredondamento (protecao permanente)
+        run: node scripts/test-site-dinheiro-centavos.cjs
       - name: Modo Plataforma
         run: node scripts/test-site-modo-plataforma.cjs
       - name: Bao Gestor

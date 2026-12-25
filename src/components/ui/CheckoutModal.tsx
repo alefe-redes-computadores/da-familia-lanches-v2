@@ -1,4 +1,5 @@
 "use client";
+import { roundMoney } from "@/lib/money";
 import { addressKey } from "@/lib/savedAddresses";
 import { noteBaoOrder } from "@/lib/baoSignalClient";
 import { CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
@@ -260,7 +261,7 @@ function CheckoutScoped() {
   const discount = linked.reward ? linkedDiscount : manualOwnerValid ? manualDiscount : 0;
   const safeDiscount = Math.min(Math.max(0, discount), subtotal);
   const linkedMessage = linked.code ? linked.loading ? "Consultando seu benefício…" : linked.error ? "Não foi possível validar o benefício. Confira a conexão ou remova-o para continuar." : !currentUser ? "Entre com sua conta para aproveitar o benefício recebido." : !linked.reward ? "Benefício não disponível nesta conta. Confira se entrou com a conta correta." : linkedDiscount > 0 ? `${money(linkedDiscount)} de benefício aplicado automaticamente.` : `Este benefício exige pedido mínimo de ${money(linked.reward.minOrder)}.` : "";
-  const total = Math.max(0, subtotal + finalFee - safeDiscount);
+  const total = roundMoney(Math.max(0, subtotal + finalFee - safeDiscount));
 
   const phoneDigits = phoneDigitsBR(userPhone);
   // R27: a tabela de frete já está em cache; recompute sugestões apenas se o bairro ou a tabela mudar.

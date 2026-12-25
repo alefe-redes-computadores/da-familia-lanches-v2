@@ -1,3 +1,4 @@
+import { roundMoney } from "@/lib/money";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { Product } from "@/data/products";
@@ -125,9 +126,7 @@ export const useCartStore = create<CartState>()(
       replaceItems: (items) => set({ items: items.map((item) => ({ ...item, quantity: clampCartQuantity(item.quantity) })) }),
 
       getCartTotal: () => {
-        return get().items.reduce((total, item) => {
-          return total + (item.price * item.quantity);
-        }, 0);
+        return roundMoney(get().items.reduce((total, item) => total + item.price * item.quantity, 0));
       },
     }),
     {

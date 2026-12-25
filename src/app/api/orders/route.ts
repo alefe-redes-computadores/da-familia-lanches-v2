@@ -39,7 +39,7 @@ export const dynamic = "force-dynamic";
 type Raw = Record<string, unknown>;
 type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string };
 const MAX_BODY = 180_000;
-const cents = (value: number) => Math.round(value * 100);
+import { discountOnBase, roundMoney, toCents as cents } from "@/lib/money";
 const text = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const object = (value: unknown): Raw => value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
 const timestampMillis = (value: unknown) => {
@@ -85,9 +85,6 @@ function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
     const upsellSourceId=text(raw.upsellSourceId,120)||undefined;
     return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}) };
   });
-}
-function discountAmount(type: string, value: number, subtotal: number) {
-  return Math.min(subtotal, Math.max(0, type === "percent" ? subtotal * value / 100 : value));
 }
 
 export async function POST(request: NextRequest) {
@@ -279,7 +276,7 @@ export async function POST(request: NextRequest) {
         return {
           ...product,
           ...snapshotOrderBundleComponents(product,componentCatalog,line.quantity),
-          price: unitPrice,
+          price: roundMoney(unitPrice),
           quantity: line.quantity,
           selectedAddons,
           ...(addonUnitsHaveRepeats(selectedAddons) ? { addonSelections: groupAddonUnits(selectedAddons), addonContractVersion: ADDON_QUANTITY_CONTRACT_VERSION } : {}),
@@ -294,7 +291,7 @@ export async function POST(request: NextRequest) {
             `${line.observation}|${commercialKey}`,
         };
       });
-      const subtotal = canonicalItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const subtotal = roundMoney(canonicalItems.reduce((sum, item) => sum + item.price * item.quantity, 0));
       if (cents(subtotal) !== cents(Number(body.subtotal)) || cents(subtotal) !== cents(Number(incoming.subtotal))) throw new Error("PRICE_CHANGED");
 
       const deliveryMode: "pickup" | "delivery" = incoming.tipoEntrega === "pickup" ? "pickup" : "delivery";
@@ -319,6 +316,7 @@ export async function POST(request: NextRequest) {
         deliveryBaseFee=fee;deliveryThreshold=threshold;
         if (threshold !== null && subtotal >= threshold) fee = 0;
       }
+      fee = roundMoney(fee);
       if (cents(fee) !== cents(Number(incoming.taxaEntrega))) throw new Error("DELIVERY_CHANGED");
 
       const discountInput = object(body.discount);
@@ -338,16 +336,15 @@ export async function POST(request: NextRequest) {
         const expires = timestampMillis(reward.expiresAt); if (expires && expires < Date.now()) throw new Error("REWARD_EXPIRED");
         const minOrder = Math.max(0, Number(reward.minOrder) || 0); if (subtotal < minOrder) throw new Error("REWARD_CHANGED");
         discountTerms={type:reward.discountType === "percent" ? "percent" : "fixed",value:Math.max(0, Number(reward.discountValue)||0),minOrder};
-        discount = discountAmount(discountTerms.type,discountTerms.value,subtotal);
+        discount = discountOnBase(discountTerms.type,discountTerms.value,subtotal);
       } else if (code) {
         // Autoridade única (couponPolicy + couponTransaction): elegibilidade, primeira compra, limites e itens elegíveis decididos AQUI, na transação.
         const evaluation = await evaluateCouponInTransaction(tx, adminDb, { code, uid: decoded?.uid ?? null, items: canonicalItems as unknown as CouponCartItem[], subtotal, now: Date.now(), millis: v => timestampMillis(v) ?? null });
         discount = evaluation.discount; couponSnapshot = evaluation.snapshot; couponUsage = evaluation.usage; discountTerms = evaluation.terms;
       }
       if (cents(discount) !== cents(Number(discountInput.expectedDiscount ?? incoming.desconto ?? 0))) throw new Error(code ? "COUPON_CHANGED" : "PRICE_CHANGED");
-      // Dinheiro gravado em centavos exatos, sem sobra de ponto flutuante.
-      discount = cents(discount) / 100;
-      const total = cents(Math.max(0, subtotal + fee - discount)) / 100;
+      discount = roundMoney(discount);
+      const total = roundMoney(Math.max(0, subtotal + fee - discount));
       if (cents(total) !== cents(Number(incoming.total))) throw new Error("PRICE_CHANGED");
 
       const isScheduled = incoming.isAgendamento === true;

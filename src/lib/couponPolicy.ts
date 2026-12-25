@@ -2,6 +2,8 @@
  * Autoridade ÚNICA do cálculo de cupom (cliente, prévia e servidor usam este módulo; o servidor decide).
  * Módulo puro: sem Firebase, sem relógio implícito. Cupons antigos (sem regras novas) calculam exatamente como antes.
  */
+import { discountOnBase, roundMoney } from "./money";
+
 export type CouponRules = {
   code: string; active: boolean; type: "fixed" | "percent"; value: number; minOrder: number;
   startsAt: number | null; expiresAt: number | null;
@@ -61,7 +63,7 @@ export function eligibleSubtotal(rules: CouponRules, lines: CouponLine[]) {
     if (rules.eligibleProductIds && !rules.eligibleProductIds.includes(l.productId)) { excludedOther += amount; continue; }
     eligible += amount;
   }
-  return { eligible, excludedPromotional, excludedOther };
+  return { eligible: roundMoney(eligible), excludedPromotional: roundMoney(excludedPromotional), excludedOther: roundMoney(excludedOther) };
 }
 
 export type CouponQuote = { ok: true; discount: number; eligible: number; excludedPromotional: number; excludedOther: number } | { ok: false; reason: CouponDenial };
@@ -78,8 +80,7 @@ export function quoteCoupon(rules: CouponRules, lines: CouponLine[], subtotal: n
   if (rules.perCustomerLimit !== null && customer.couponUsesByCustomer >= rules.perCustomerLimit) return { ok: false, reason: rules.firstPurchaseOnly ? "not-first-purchase" : "customer-limit-reached" };
   const parts = eligibleSubtotal(rules, lines);
   if (parts.eligible <= 0) return { ok: false, reason: "no-eligible-items" };
-  const raw = rules.type === "percent" ? parts.eligible * rules.value / 100 : rules.value;
-  const discount = Math.min(parts.eligible, Math.max(0, raw));
+  const discount = discountOnBase(rules.type, rules.value, parts.eligible);
   if (discount <= 0) return { ok: false, reason: "invalid" };
   return { ok: true, discount, ...parts };
 }

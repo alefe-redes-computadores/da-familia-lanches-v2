@@ -1,5 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 
+import { discountOnBase } from "./money";
+
 export type CouponDiscountType = "fixed" | "percent";
 
 export type StoreCoupon = {
@@ -53,6 +55,5 @@ export function couponAvailability(coupon: StoreCoupon, subtotal: number, now = 
 }
 
 export function couponDiscount(coupon: StoreCoupon, subtotal: number) {
-  const raw = coupon.type === "percent" ? subtotal * coupon.value / 100 : coupon.value;
-  return Math.min(subtotal, Math.max(0, raw));
+  return discountOnBase(coupon.type, coupon.value, subtotal);
 }
