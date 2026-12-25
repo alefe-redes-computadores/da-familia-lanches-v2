@@ -126,7 +126,7 @@ podem não rodar no GitHub.
 | HS95 | Verificações puladas | P | — | — | — | aparelho físico, leitor de tela e rede real não verificados |
 | HS96 | Revalidar 13 achados | I | — | — | — | 13 achados abaixo |
 | HS97 | Compatibilidade entre versões | P | `test-site-redelivery` | 062a845 | — | HS106: ensaio hospedado Site × Entregas bloqueado (segredos) |
-| HS98 | Preservar performance recuperada | P | — | — | — | última medição (8e59160) é anterior a este lote; repetir antes da HML |
+| HS98 | Preservar performance recuperada | B | — | 3728d26 × a343c4b | — | medido em 25/12 no laboratório (celular simulado, 7 rodadas); ver abaixo; aparelho e rede reais não medidos |
 
 ## HS99–HS107, S01–S19 e CX
 
@@ -159,3 +159,22 @@ podem não rodar no GitHub.
 - Pranchas e itens G01–G08: estado em `DFL-ONE-CX18-CX56-MATRIZ-20261224.md`.
 - Conferência em laboratório (telas de celular simuladas); sem aparelho físico.
 - Pendências reais: homologação Muse e do dono; ensaio Site × Entregas nas duas HML (HS106); "taxa paga" e nova tentativa pelo link público dependem de dado/contrato do Entregas; aviso no aparelho desligado por chave e só verificável no domínio oficial; BOT fora deste escopo.
+
+## Laboratório de 25/12/2026 (dados fictícios; não é homologação)
+
+Desempenho (mediana de 7, 390 px, processador 4× mais lento, emulador local), 3728d26 (no ar na HML) → a343c4b:
+
+| Tela | Código transferido | Total | Maior conteúdo visível | Salto de layout | Bloqueio |
+|---|---|---|---|---|---|
+| Início | 452 → 452 KB | 721 → 722 KB | 1128 → 1160 ms | 0,087 → 0,087 | 193 → 203 ms |
+| Admin | 560 → 560 KB | 683 → 683 KB | 804 → 816 ms | 0 → 0 | 180 → 174 ms |
+
+Diferenças dentro da oscilação da medição.
+
+Certificado localmente:
+- BEMVINDO10: entra na primeira compra, só nos itens não promocionais (desconto de R$ 1,10 num carrinho de R$ 52,99); recusado na segunda.
+- Prêmio de fidelidade: aplicado, gravado no pedido, marcado como usado e recusado na segunda tentativa.
+- Acompanhamento público com Entregas **simulado**: preparando, retirada pronta, a caminho, desatualizado, entregue, link vencido, link desativado e serviço fora do ar; a chave do link sai do endereço.
+- Valores gravados em centavos por uma regra única (`src/lib/money.ts`).
+
+Não verificado: aparelho físico, login Google real, Entregas real, dinheiro real.

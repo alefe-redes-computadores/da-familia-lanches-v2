@@ -12,6 +12,13 @@ Acessos: os mesmos já autorizados e entregues pelo proprietário por canal priv
 
 Se o SHA mudar no meio do ensaio, recomeçar o caso.
 
+## Contas (todas só de homologação)
+| Papel | Conta | Como é liberada | Como revogar |
+|---|---|---|---|
+| Cliente no Site HML | conta de teste com login Google | qualquer login Google na HML | apagar pelo "Reset" do `/hml` (só o proprietário) |
+| Admin do Site HML | `musehomologacao@gmail.com` | proprietário, em `/hml` › "Contas de teste no Admin" › "Liberar no Admin" | "Retirar acesso", na mesma tela |
+| Entregas HML (inclui a tela de retornos) | a confirmar com o executor do Entregas | a tela de retornos exige papel de proprietário | a confirmar |
+
 ## Pré-condições
 - Loja do Site HML aberta e **fora** do Modo Plataforma (entrega própria disponível).
 - Conta de teste do Site e acesso de administrador/motoboy de teste do Entregas HML.
@@ -38,6 +45,18 @@ Se o SHA mudar no meio do ensaio, recomeçar o caso.
 | Sem cobrança | "Confirmar sem cobrança" (esperado: "Nova tentativa confirmada, sem cobrança") | "Nova tentativa confirmada · Sem cobrança extra." |
 | Loja não confirma | recusar o pedido do cliente | "A loja não conseguiu confirmar" + "Falar com a loja" (não enviar a mensagem) |
 | Remoção | após o envio, "Completar o recado" e apagar o recado | o recado some no Entregas; a referência permanece |
+
+## Critérios de aprovação (os dois lados ao mesmo tempo)
+Aprovado somente se **todos** forem verdadeiros em cada caso executado:
+1. O mesmo pedido fictício aparece nos dois sistemas com o mesmo código, itens e valores.
+2. Nenhuma etapa cria pedido, venda, baixa ou cobrança adicional.
+3. A taxa proposta só vale depois do toque do cliente; antes disso a reinserção fica bloqueada no Entregas.
+4. O valor do pedido nunca muda; a taxa aparece separada, igual nos dois lados.
+5. Repetir um toque (ou recarregar a página) não duplica solicitação, taxa nem parada.
+6. O que o cliente apaga do recado some também no Entregas.
+7. Nenhuma mensagem real é enviada.
+
+Qualquer item não observado fica como **não verificado**, nunca como aprovado.
 
 ## Relato
 Para cada etapa: versão dos dois lados, código do pedido fictício, esperado × obtido, captura. Sem captura, marcar como não verificado.
