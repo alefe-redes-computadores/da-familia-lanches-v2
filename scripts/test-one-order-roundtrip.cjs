@@ -14,7 +14,7 @@ const adminDb={collection:c=>({doc:id=>doc(c,id)}),runTransaction:async fn=>{
  for(const [k,v] of writes)rows.set(k,v);
  return out;
 }};
-const mocks={'server-only':{},'node:crypto':crypto,'firebase-admin/firestore':{Timestamp:{fromMillis:n=>({millis:n})}},
+const mocks={'@/lib/integration/server/campaignStamp':{campaignStamp:async()=>({})},'server-only':{},'node:crypto':crypto,'firebase-admin/firestore':{Timestamp:{fromMillis:n=>({millis:n})}},
  './admin':{adminDb},'@/lib/analytics/server/projector':{projectOrderById:async()=>{}},
  './messagingFastLane':{drainMessagingIntentFastLane:async()=>({attempted:false})},'./relay':{drainIntegrationOutboxEvent:async()=>({sent:1})}};
 Object.assign(mocks,{'next/server':{NextResponse:{json:(data,init)=>Response.json(data,init)},after:()=>{}},

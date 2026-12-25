@@ -1,4 +1,5 @@
 import "server-only";
+import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
@@ -641,6 +642,17 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
           (!(isKitchenStage || intentType === "pickup_ready") || (Date.now() - incoming.time <= 10*60_000 && incoming.time <= Date.now()+30_000))) {
         const intentId = encodeURIComponent(`intent-v1__${event.event_id}`);
         messagingIntentDocId=intentId;
+        // CP03: mensagem sazonal da etapa, fixada na criação do aviso.
+        const stage = intentType === "delivery_started" || (intentType === "delivery_next_stop" && event.event_type === "delivery.out_for_delivery") ? "delivery.started"
+          : intentType === "delivery_completed" ? "delivery.completed"
+          : intentType === "pickup_completed" ? "order.pickup_completed"
+          : intentType === "pickup_ready" ? "order.ready"
+          : intentType === "commercial_message" ? (event.event_type === "delivery.kitchen_preparing" ? "order.production" : "order.ready")
+          : "";
+        const season = await campaignStamp(stage, {
+          nome: String((order.customerSnapshot as Record<string,unknown>|undefined)?.name ?? order.userName ?? ""),
+          pedido: String(event.payload.externalOrderId ?? "").slice(-8).toUpperCase(),
+        });
         tx.set(adminDb.collection("integration_notification_intents").doc(intentId), {
           intent_id: `intent-v1__${event.event_id}`,
           intent_type: intentType,
@@ -654,6 +666,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
           source_event_type: event.event_type,
           source_event_occurred_at: event.occurred_at,
           customer_phone: String((order.customerSnapshot as Record<string,unknown>|undefined)?.phoneE164 || (order.customerSnapshot as Record<string,unknown>|undefined)?.phone || order.userPhone || '').trim() || null,
+          ...season,
           order_id: event.payload.externalOrderId,
           delivery_id: event.payload.deliveryId,
           stops_ahead: event.payload.stopsAhead ?? null,

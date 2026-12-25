@@ -1,4 +1,5 @@
 import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
+import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { PAYMENT_FACTS_DOC, normalizePaymentFacts } from "@/lib/paymentFacts";
 import type { CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
@@ -158,6 +159,11 @@ export async function POST(request: NextRequest) {
 
     const occurredAt = new Date().toISOString();
 
+    // Texto sazonal fixado junto do aviso (CP03); leitura fora da transação e nunca bloqueia o pedido.
+    const season = await campaignStamp("order.created", {
+      nome: String((incoming.customerSnapshot as { name?: unknown } | undefined)?.name ?? incoming.userName ?? ""),
+      pedido: orderRef.id.slice(-8).toUpperCase(),
+    });
     const result = await adminDb.runTransaction(async (tx) => {
       const existingOrder = await tx.get(orderRef);
 
@@ -461,6 +467,7 @@ export async function POST(request: NextRequest) {
         messaging_source: "site",
         messaging_consent_recorded: incoming.whatsappNotificationsConsent === true,
         messaging_eligible: true,
+        ...season,
         order_id: orderRef.id,
         customer_phone: `+55${phone.replace(/\D/g, "")}`,
         customer_name: text(customer.name, 120) || text(incoming.userName, 120) || "Cliente",

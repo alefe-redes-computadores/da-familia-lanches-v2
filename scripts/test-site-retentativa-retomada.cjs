@@ -5,7 +5,7 @@ const load=(file,req)=>{const m={exports:{}};new Function('require','module','ex
 let order,docs={};
 const ref=p=>({path:p,get:async()=>snap(p)}),snap=p=>{const d=p.startsWith('Pedidos/')?order:docs[p];return{exists:!!d,data:()=>d}};
 const adminDb={collection:c=>({doc:i=>ref(c+'/'+i)}),doc:p=>ref(p),runTransaction:async f=>f({get:async r=>snap(r.path),set:(r,d)=>{docs[r.path]=d},create:(r,d)=>{docs[r.path]=d},update:(r,d)=>Object.assign(order,d)})};
-const stub={adminDb,projectOrderById:async()=>{},TRACKING_POSITION_REVISION:/^.+$/,integrationEventFingerprint:e=>JSON.stringify(e),assertIntegrationReceipt:()=>{},buildOrderUpdatedEvent:()=>({event_id:'m'}),buildOutboxRecord:x=>x,drainIntegrationOutboxEvent:async()=>{},drainMessagingIntentFastLane:async()=>({}),Timestamp:{fromMillis:x=>x}};
+const stub={campaignStamp:async()=>({}),adminDb,projectOrderById:async()=>{},TRACKING_POSITION_REVISION:/^.+$/,integrationEventFingerprint:e=>JSON.stringify(e),assertIntegrationReceipt:()=>{},buildOrderUpdatedEvent:()=>({event_id:'m'}),buildOutboxRecord:x=>x,drainIntegrationOutboxEvent:async()=>{},drainMessagingIntentFastLane:async()=>({}),Timestamp:{fromMillis:x=>x}};
 const site=load('src/lib/integration/server/reversePersistence.ts',n=>n==='node:crypto'?require('crypto'):stub);
 const t=m=>new Date(Date.UTC(2026,0,10,12,m)).toISOString();
 const ev=(id,type,min,route,x={})=>({event_id:id,event_type:type,occurred_at:t(min),source_system:'dfl_entregas',entity_type:'delivery',entity_id:'d1',schema_version:1,payload:{externalOrderId:'o1',externalOrderSource:'dfl_site',deliveryId:'d1',routeId:route,stopsAhead:0,totalStops:2,nextStop:true,...x}});

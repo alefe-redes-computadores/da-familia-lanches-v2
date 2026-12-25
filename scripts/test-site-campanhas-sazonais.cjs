@@ -28,4 +28,5 @@ assert.equal(m.campaignMessage(null,'ready'),'');
 const stamp=fs.readFileSync('src/lib/integration/server/messagingProjection.ts','utf8');
 assert.match(stamp,/campaignStamp\(eventType/);assert.match(stamp,/data\.campaign_message\?/);
 assert.doesNotMatch(fs.readFileSync('src/lib/integration/server/campaignStamp.ts','utf8'),/\.(set|create|update|add)\(/,'a campanha não cria nem altera aviso por conta própria');
+for(const file of ['src/app/api/orders/route.ts','src/lib/integration/server/reversePersistence.ts'])assert.match(fs.readFileSync(file,'utf8'),/const season = await campaignStamp\([\s\S]*\.\.\.season,/,file);
 console.log('OK campanhas sazonais');

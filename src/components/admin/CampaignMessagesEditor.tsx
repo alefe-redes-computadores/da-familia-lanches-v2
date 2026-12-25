@@ -31,7 +31,7 @@ export function CampaignMessagesEditor({ campaign, onChange }: { campaign: Visua
       const item = messages[key] ?? { on: false, text: "" };
       const preview = fillCampaignText(item.text, SAMPLE);
       return <div className={styles.moment} key={key}>
-        <AdminSwitch label={label} detail={item.on ? "Ligada" : "Desligada"} checked={item.on} onChange={(on) => set(key, { ...item, on })} />
+        <AdminSwitch label={label} detail={key === "confirmed" ? "Sem aviso próprio hoje" : item.on ? "Ligada" : "Desligada"} checked={item.on} onChange={(on) => set(key, { ...item, on })} />
         {item.on && <>
           <textarea aria-label={`Mensagem: ${label}`} rows={3} maxLength={280} value={item.text} onChange={(event) => set(key, { ...item, text: event.target.value })} />
           {preview ? <p className={channel === "bot" ? styles.bubble : styles.line} aria-label={`Prévia: ${label}`}>{preview}</p> : <p className={styles.empty}>Sem texto, nada é mostrado.</p>}
@@ -43,6 +43,6 @@ export function CampaignMessagesEditor({ campaign, onChange }: { campaign: Visua
     <div className={styles.templates}><button type="button" onClick={() => template("christmas")}>Usar modelo de Natal</button><button type="button" onClick={() => template("newyear")}>Usar modelo de Ano Novo</button></div>
     <p className={styles.hint}>Use {"{nome}"} e {"{pedido}"}. A mensagem acompanha avisos que já seriam enviados; a campanha não dispara mensagem sozinha.</p>
     {group("site", "No Site", "Aparece só enquanto a campanha estiver no ar.")}
-    {group("bot", "No WhatsApp", "O texto segue junto do aviso. O envio depende do robô reconhecer esse campo, o que ainda não foi confirmado.")}
+    {group("bot", "No WhatsApp", "O texto fica gravado junto do aviso, mas o robô atual ainda não o escreve na mensagem. Até a atualização dele, o cliente não recebe este texto no WhatsApp.")}
   </div>;
 }
