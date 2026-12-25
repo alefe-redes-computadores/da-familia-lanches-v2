@@ -86,3 +86,17 @@ Guarda o que entendeu (itens, quantidades, retiradas), pergunta só o que falta 
 ### Contrato para o robô (levar ao Guardian; nada foi alterado fora do Site)
 
 O aviso ganha, só quando há campanha no ar com aquela mensagem ligada, o campo opcional `payload.campaign_message = { campaign_id, moment, text }`. O texto já vem preenchido, sem HTML, até 280 caracteres, fixado na criação (retentativa repete). O robô deve acrescentá-lo ao fim da mensagem operacional, sem substituir nenhum dado, e ignorar quando ausente. Não verificado: se o robô atual aceita o campo desconhecido.
+
+## Pontos residuais do parecer do Guardian (captura enviada pelo dono em 25/12/2026)
+
+Parecer do Guardian, não homologação. Estado em laboratório local:
+
+| Ponto | Estado | O que falta |
+| --- | --- | --- |
+| Cabeçalho inicial × rolagem | capturado em 360 px, sem sobreposição | conferência lado a lado com a referência e em celular real |
+| Contraste dos textos secundários | 0 textos abaixo do mínimo AA em 7 telas do cliente a 360 px (texto sobre imagem não é medido) | Admin e demais telas |
+| Controles de quantidade | não padronizados (sacola, rodapé do produto, adicionais e fatias têm estilos diferentes) | unificar num componente |
+| Preços e descontos no carrossel | contraste aprovado | avaliação visual no celular real |
+| Campanhas: proporção e prioridade comercial | conferida em 320, 360 e 430 px; título e enfeite corrigidos | decidir se o banner não empurra demais as ofertas |
+| Bão: inteligência efetiva | corrigidas perguntas de preço e de compartilhar que viravam ingrediente | homologação independente |
+| Rodapé compacto | composição não alterada | conferência terminal |
