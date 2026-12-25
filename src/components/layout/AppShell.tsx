@@ -26,6 +26,7 @@ import { PrivacyBanner } from "@/components/ui/PrivacyBanner";
 
 import { CartToast } from "@/components/ui/CartToast";
 import { useUIStore } from "@/store/ui";
+import { useOverlayBackButton } from "@/hooks/useOverlayBackButton";
 import { useAuthStore } from "@/store/auth.store";
 import { auth } from "@/lib/firebaseAuth";
 import { onAuthStateChanged } from "firebase/auth";
@@ -76,6 +77,8 @@ function CommerceShell({ children }: Props) {
     const timer = idle === undefined ? window.setTimeout(warm, 2500) : 0;
     return () => { if (idle !== undefined) window.cancelIdleCallback(idle); else window.clearTimeout(timer); };
   }, []);
+
+  useOverlayBackButton();
 
   const activeModal =
     useUIStore(
