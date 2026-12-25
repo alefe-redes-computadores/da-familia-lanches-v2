@@ -29,7 +29,8 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Voz configurável do Bão no Admin (ER22) | não implementado |
 | Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | não implementado |
 | Consulta ao Entregas pela conversa | não implementado |
-| Histórico/favoritos com foto, relatórios e mensageria divergentes, horário manual, voltar com sacola | a verificar |
+| Voltar do aparelho fecha sacola, item, checkout ou Bão | implementado, aguardando certificação |
+| Histórico/favoritos com foto, relatórios e mensageria divergentes, horário manual | a verificar |
 | Número do endereço "123" virando "1" | não reproduzido no laboratório |
 
 Proteção: `scripts/test-site-bao-pedido-conversa.cjs`.
