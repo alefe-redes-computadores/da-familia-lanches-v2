@@ -8,7 +8,7 @@ Acessos: os mesmos já autorizados e entregues pelo proprietário por canal priv
 | Sistema | Endereço | Como conferir | Esperado |
 |---|---|---|---|
 | Site | `https://dfl-site-tracking-hml.vercel.app` | SHA mostrado no `/hml` | `7f87379`, confirmado no ar em 25/12 11:06 UTC (ou posterior) |
-| Entregas | `https://dfl-entregas-tracking-hml.vercel.app` | `/api/system/release` | `4c1fc523` ou posterior. **Pré-condição ainda não atendida em 25/12 02:36 UTC:** a homologação do Entregas segue em `5776179`, sem o botão de envio (publicação recusada pela Vercel; informado pelo executor do Entregas). Não iniciar o ensaio antes de o endereço mostrar a versão nova |
+| Entregas | `https://dfl-entregas-tracking-hml.vercel.app` | `/api/system/release` | `4069aed7`, confirmado no ar em 25/12 12:12 UTC (ou posterior). Pré-condição atendida. O envio de retornos também é recusado se o administrador de homologação estiver inativo |
 
 Se o SHA mudar no meio do ensaio, recomeçar o caso.
 
