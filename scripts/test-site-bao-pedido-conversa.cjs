@@ -153,4 +153,7 @@ console.log('OK resposta fora dos botões');}
 let r=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,'quero 2 refrigerantes',drinks);r=bao.readBaoPlanTurn(r.plan,'a lata',drinks);
 assert.deepEqual(r.ambiguous.options,['guarana-lata','cola-lata']);assert.equal(r.ambiguous.quantity,2);
 r=bao.readBaoPlanTurn(r.plan,'o segundo',drinks);assert.equal(r.plan.lines[0].productId,'cola-lata');
+// Palavra genérica colada ao nome ("2 lanches Jatobá") não vira uma segunda pergunta.
+for(const fala of ['quero 2 lanches jatobá','quero 2 lanche jatobá']){const r=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,fala,catalog);
+  assert.equal(r.ambiguous,undefined,fala);assert.deepEqual(r.plan.lines.map(l=>[l.productId,l.quantity]),[['jatoba',2]],fala);}
 console.log('OK resposta que estreita');}

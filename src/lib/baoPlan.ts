@@ -73,7 +73,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     const fewest = Math.min(...pool.map((item) => item.extra));
     const candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
     let before = index - 1;
-    while (before >= 0 && ["x", "lanche", "de", "do", "da", "o", "a"].includes(words[before])) before--;
+    while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "de", "do", "da", "o", "a"].includes(words[before])) before--;
     mentions.push({ start: index, end: index + best, quantity: before >= 0 ? numberOf(words[before]) : null, candidates, without: [], extra: [] });
     index += best;
   }
@@ -175,6 +175,8 @@ function looseAsks(products: readonly Product[], words: string[], mentions: BaoM
     if (covered(at)) return;
     const counted = numberOf(words[at - 1] === "x" ? words[at - 2] : words[at - 1]);
     const drink = DRINK_WORD.test(word), food = FOOD_WORD.test(word);
+    // "2 Lanche Bacon", "2 lanches Uai": a palavra genérica colada a um item nomeado faz parte do nome dito.
+    if ((drink || food) && mentions.some((mention) => mention.start === at + 1)) return;
     // "um lanche para 3 pessoas" é pedido de sugestão; só vira item a escolher quando há outros itens junto.
     if (drink ? counted === null && !(composite && ["e", "mais"].includes(words[at - 1])) : food ? counted === null || !composite : counted === null) return;
     // "quero um …" sozinho continua sendo busca ou sugestão.

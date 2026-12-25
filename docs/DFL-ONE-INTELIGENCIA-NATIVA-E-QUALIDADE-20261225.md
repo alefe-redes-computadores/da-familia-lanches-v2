@@ -63,7 +63,7 @@ Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiênc
 | ER13 sacola | implementado | próximo | implementado | — |
 | ER15 histórico | implementado | próximo | implementado | captura com conta real |
 | ER18 combo por unidade | implementado | parcial | implementado | resumo "Lanche 1 / Lanche 2" dentro da janela |
-| ER29–36 respostas do Bão | implementado em comparação (barras sob pedido), coleção deslizante e atalhos de filtro | implementado, aguardando certificação | parcial | formatos ER31, ER32 e ER34 a conferir lado a lado; homologação |
+| ER29–36 respostas do Bão | implementado em comparação (barras sob pedido), coleção deslizante e atalhos de filtro | implementado, aguardando certificação | parcial | ER31/32/34 conferidas lado a lado em 25/12 (ressalva junto do subtotal; "tudo" só sem item pendente); falta homologação |
 
 Não revisado nesta rodada: Admin e tema escuro, campanhas CP01–CP08, voz e diagnóstico do Gestor, consulta ao Entregas pela conversa, checkout em computador.
 

@@ -40,3 +40,5 @@
 .collection>p{margin:4px 0 0;font-size:12px;color:var(--bao-muted)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .collection .filters button{min-height:44px;margin:0;padding:0 14px;border:1px solid var(--bao-line);border-radius:999px;background:var(--bao-surface);color:inherit;font-size:13px;font-weight:var(--fw-strong)}
+
+.caveat{margin:0;color:var(--bao-muted);font-size:12px;line-height:1.45}

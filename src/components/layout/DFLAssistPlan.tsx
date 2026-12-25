@@ -24,8 +24,12 @@ function Thumb({ product }: { product: Product }) {
 
 /** Seleção da conversa: o cliente confere, ajusta quantidades, desmarca e leva para a sacola oficial de uma vez.
  * Pedir de novo não duplica: o que esta conversa já colocou (e continua na sacola) não entra outra vez. */
-export function BaoPlanCard({ quote, onQuantity, onOpen }: {
+export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen }: {
   quote: BaoQuote;
+  /** Ressalva do valor, junto do subtotal (ER32). */
+  note?: string;
+  /** Ainda falta escolher um item: o botão não pode dizer "tudo". */
+  partial?: boolean;
   onQuantity?: (index: number, quantity: number) => void;
   onOpen: (product: Product, intent?: ProductIntent) => void;
 }) {
@@ -74,8 +78,9 @@ export function BaoPlanCard({ quote, onQuantity, onOpen }: {
       </li>;
     })}</ul>
     <div className={styles.total}><span>Subtotal</span><b>{money(total)}</b></div>
+    {note && <p className={styles.caveat}>{note}</p>}
     {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending} onClick={addAll}>
-      {pending ? <><ShoppingBag size={18} aria-hidden="true" />{off.length ? "Adicionar selecionados à sacola" : quote.rows.length > 1 || quote.units > 1 ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
+      {pending ? <><ShoppingBag size={18} aria-hidden="true" />{off.length ? "Adicionar selecionados à sacola" : !partial && (quote.rows.length > 1 || quote.units > 1) ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
     </button>}
   </div>;
 }
