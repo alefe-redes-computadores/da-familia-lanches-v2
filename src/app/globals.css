@@ -39,7 +39,7 @@ html[data-dfl-campaign-catalog="true"] [data-dfl-campaign-product="true"] [data-
   font-size:12px;font-weight:var(--fw-title);letter-spacing:.035em;line-height:1.3;
 }
 /* Não estilizar: .card, .cardBody, .card h3, .priceBlock, .addButton, .page, .hero, .main, .footer. */
-html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-heading="true"]{color:var(--dfl-campaign-accent,#facc15)}
+html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-heading="true"]{color:color-mix(in srgb,var(--dfl-campaign-accent,#facc15) 45%,#191916)}
 html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-expand="true"]{border-color:rgba(255,255,255,.2)}
 html[data-dfl-campaign-checkout="true"] [data-dfl-site-shell] [role="dialog"] :is(button,input,a):focus-visible{outline-color:var(--dfl-campaign-accent,#facc15)}
 @media(prefers-reduced-motion:reduce){html[data-dfl-campaign-home="true"] [data-dfl-campaign-banner="true"] *{animation:none;transition:none}}
