@@ -155,7 +155,8 @@ export function readBaoReference(text: string, shownIds: readonly string[], plan
 const clampUnits = (value: number) => Math.min(MAX_UNITS, Math.max(1, Math.trunc(value) || 1));
 
 /** Lê a fala sobre o que já estava combinado. `intent: null` = não é assunto deste módulo (segue a conversa normal). */
-export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = []): BaoPlanTurn {
+export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [],
+  /** A conversa está falando do pedido agora? Se já mudou de assunto, "até 70" volta a ser busca. */ focused = true): BaoPlanTurn {
   const said = plainSpeech(text);
   const none: BaoPlanTurn = { plan: previous, intent: null, changed: [] };
   if (!said) return none;
@@ -222,6 +223,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   // Daqui em diante, só ajustes sobre o que já está combinado.
   if (PER_PERSON.test(said)) return { plan: next, intent: "per_person", changed };
   if (SELECTION.test(said)) return { plan: next, intent: "selection", changed };
+  if (!focused && !correcting) return { plan: next, intent: null, changed };
   const onlyQuantity = /^(?:(?:corrig\w*|na verdade|alias|melhor|muda\w*|troca|agora)\s+)?(?:(?:para|pra)\s+)?(?:so\s+|apenas\s+)?(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)(?:\s+(?:so|unidades?|mesmo))?(?=\s*$|\s+e\b|\s+(?:para|pra)\s+(?:entreg|retir|busc))/.exec(said);
   if (onlyQuantity && people === null) {
     const quantity = clampUnits(numberOf(onlyQuantity[1])!);

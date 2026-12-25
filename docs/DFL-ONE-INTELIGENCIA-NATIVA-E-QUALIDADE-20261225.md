@@ -1,0 +1,35 @@
+# Inteligência nativa e autoridade de qualidade (25/12/2026)
+
+Registro das determinações expressas do dono. Cumulativas com o AGENTS.md.
+
+## Inteligência própria primeiro
+- Não integrar IA externa agora é decisão estratégica e arquitetural do dono, não apenas de custo.
+- A ausência de modelo externo não autoriza reduzir, adiar ou abandonar a evolução do Bão.
+- Sem serviço pago, despesa recorrente ou envio de dados de clientes a terceiros sem autorização expressa.
+- Um provedor futuro complementa uma fundação já madura, é substituível e não tem autoridade sobre dados, preços, pagamentos ou operações.
+- Não confundir com crescer FAQ, condicionais ou expressões regulares por caso: mecanismos generalizáveis, testados com cardápios e frases inéditas.
+- Aprendizado supervisionado não é treinamento automático de modelo; nenhuma política, permissão ou dado operacional muda sozinho.
+- Limitação real é declarada com evidência reproduzível, alternativas, o que se alcança sem o serviço, benefício esperado, custo e impactos.
+
+## Autoridade do caderno GOLD
+Caderno "DFL SITE — Régua mínima GOLD" (GOLD01–GOLD16, ER01–ER36, 46 pranchas), patrimônio CX/HV e caderno vivo do Muse: piso vinculante.
+Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, desempenho, arquitetura, funcionalidade, inteligência e integridade.
+
+## Estado (classificação por requisito)
+| Capacidade | Estado |
+| --- | --- |
+| Pedido da conversa: itens, quantidade, retirada/entrega, orçamento, pessoas, correção, "um sem X" (GOLD02/04) | implementado, aguardando certificação |
+| Conta, preço por pessoa, comparação com foto (GOLD13/16, ER17/27/32) | implementado, aguardando certificação |
+| Seleção com caixas, quantidades e "adicionar tudo" sem duplicar (GOLD13/14, ER34) | implementado, aguardando certificação |
+| Preço coloquial e com adicional; frete por bairro (IM01) | implementado, aguardando certificação |
+| Pedido por número e cancelado com recado público (GOLD08, ER16) | implementado; falta ensaio com conta real de homologação |
+| Composição "sem/com" na conversa e na busca (ER02) | parcial: faltam as fichas de filtro |
+| Cupom recusado no rascunho; retirada exibida como "a caminho" | implementado, aguardando certificação |
+| Personalização por unidade em combo (ER04/18) | não implementado |
+| Voz configurável do Bão no Admin (ER22) | não implementado |
+| Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | não implementado |
+| Consulta ao Entregas pela conversa | não implementado |
+| Histórico/favoritos com foto, relatórios e mensageria divergentes, horário manual, voltar com sacola | a verificar |
+| Número do endereço "123" virando "1" | não reproduzido no laboratório |
+
+Proteção: `scripts/test-site-bao-pedido-conversa.cjs`.

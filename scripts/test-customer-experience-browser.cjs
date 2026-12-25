@@ -71,7 +71,8 @@ const fixtures={
  await page.locator('article').filter({hasText:'Trem especial'}).getByText('Já faz parte',{exact:true}).waitFor();
  await page.screenshot({path:'platform-browser-evidence/one-c08-relation-'+width+'.png'});
  await mainSearch.click();await mainSearch.fill('lanche sem ovo');await mainSearch.press('Enter');
- await page.getByText('Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.',{exact:true}).waitFor();
+ // ER02: sem composição completa, mostra o que não traz o item na lista publicada (com aviso de alergia) ou diz que não confirmou.
+ await page.getByText(/na composição.*Alergia\? Confirme com a equipe\.|Não consegui confirmar essa composição no cardápio publicado/).first().waitFor();
  assert.equal(await page.locator('article').filter({hasText:'Trem especial'}).count(),0);
  assert.equal(await page.getByLabel('Buscas alternativas do cardápio').count(),0);
  await mainSearch.fill('');await mainSearch.blur();

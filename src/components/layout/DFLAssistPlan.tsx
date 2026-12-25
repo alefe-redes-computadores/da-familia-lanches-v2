@@ -71,7 +71,7 @@ export function BaoPlanCard({ quote, onQuantity, onOpen }: {
             <button type="button" aria-label="Aumentar" disabled={row.quantity >= 30} onClick={() => onQuantity(index, row.quantity + 1)}><Plus size={16} aria-hidden="true" /></button>
           </span>}
           {!onQuantity && <span className={styles.units}>{row.quantity} un.</span>}
-          <button type="button" className={styles.link} onClick={() => onOpen(row.product, { quantity: row.quantity, ...(noteOf(row) ? { removed: row.removable, observation: row.unconfirmed.length ? removalNote(row.unconfirmed) : "" } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) })}>
+          <button type="button" className={styles.link} onClick={() => onOpen(row.product, { quantity: row.quantity, ...(row.removable.length ? { removed: row.removable } : {}), ...(row.unconfirmed.length ? { observation: removalNote(row.unconfirmed) } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) })}>
             <SlidersHorizontal size={15} aria-hidden="true" />{byHand(row) ? "Escolher" : "Personalizar"}</button>
         </div>
       </li>;

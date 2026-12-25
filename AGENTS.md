@@ -132,6 +132,11 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - Autocrítica visual própria (renderizar, comparar, refinar). Pranchas são piso, não teto. Sem reiniciar auditorias, sem pedir aprovação de fonte ou biblioteca.
 - "Foundation Evolution Prime": a própria fundação (fonte, paleta, tokens, componentes) pode ser substituída. Fonte vigente: Figtree (única, via `--font-ui`); superfície clara #FAF9F5, sem beges acinzentados; `git diff` e captura atual antes de julgar uma tela.
 
+## Inteligência nativa e autoridade de qualidade (determinação permanente do dono, 25/12/2026)
+- Inteligência própria do DFL primeiro, por decisão estratégica; sem IA externa paga nem envio de dados de clientes sem autorização expressa. Um provedor futuro só complementa e não tem autoridade sobre dados, preços, pagamentos ou operações.
+- Design, experiência, função, segurança, desempenho, arquitetura, inteligência e integridade têm o mesmo peso; os exemplos dos desenhos são capacidades gerais, testadas com casos inéditos.
+- Detalhes e estado por requisito: `docs/DFL-ONE-INTELIGENCIA-NATIVA-E-QUALIDADE-20261225.md`.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

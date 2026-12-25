@@ -89,9 +89,15 @@ assert.deepEqual(bao.baoBuildOptions(menu,()=>[],['cheddar'],[]),[],'sem adicion
 
 // Busca "sem X": separa composição sem o item de quem deixa retirar; item sem composição fica fora.
 const cs=load('src/lib/catalogSearch.ts');
-const vit=[P('a','Aroeira',20,{description:'pão, hambúrguer e queijo'}),P('b','Braúna',22,{description:'pão, hambúrguer e cebola',removableIngredients:[{id:'cebola',label:'Cebola'}]}),P('c','Canela',23,{description:'pão, hambúrguer e cebola'}),P('d','Dandá',9,{description:''})];
+const comp=(...i)=>({description:i.join(', '),detailsItems:i});
+const vit=[P('a','Aroeira',20,comp('pão','hambúrguer','queijo')),P('b','Braúna',22,{...comp('pão','hambúrguer','cebola'),removableIngredients:[{id:'cebola',label:'Cebola'}]}),P('c','Canela',23,comp('pão','hambúrguer','cebola')),P('d','Dandá',9,{description:'pão e hambúrguer'})];
 const split=cs.restrictionSearch(vit,'hamburguer sem cebola');assert.deepEqual([split.free.map(x=>x.id),split.removable.map(x=>x.id)],[['a'],['b']]);
 assert.equal(cs.restrictionSearch(vit,'aroeira'),null);
+
+// Mudou de assunto: "até 70" volta a ser busca, sem mexer no pedido combinado.
+plan=bao.EMPTY_BAO_PLAN;say('2 jatobá');
+assert.equal(bao.readBaoPlanTurn(plan,'e até 70 reais',catalog,[],false).intent,null);
+assert.equal(bao.readBaoPlanTurn(plan,'e até 70 reais',catalog,[],true).intent,'correction');
 
 // Pedido por número e cancelamento procuram no histórico e mostram só o recado público.
 const st=load('src/lib/baoOrderStatus.ts');

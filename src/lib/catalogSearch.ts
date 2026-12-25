@@ -83,8 +83,9 @@ export function restrictionSearch(products:Product[],raw:string):{term:string;fr
   const has=(text:string)=>text.split(" ").some(word=>singular(word)===term);
   const free:Product[]=[],removable:Product[]=[];
   for(const product of base){
-    const composition=normalizeCatalogTerm([...(product.detailsItems??[]),product.description].join(" "));
-    if(!composition)continue;
+    // Só afirma "sem" sobre lista de ingredientes publicada; descrição solta não prova composição.
+    if(!product.detailsItems?.length)continue;
+    const composition=normalizeCatalogTerm([...product.detailsItems,product.description].join(" "));
     if(!has(composition))free.push(product);
     else if((product.removableIngredients??[]).some(item=>has(normalizeCatalogTerm(item.label))))removable.push(product);
   }
