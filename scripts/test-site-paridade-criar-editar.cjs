@@ -15,3 +15,5 @@ assert(rates.includes("finishEdit(item._key)") && /const finishEdit[\s\S]{0,600}
 console.log("Paridade criar × editar: endereço e bairro OK");
 // Digitar o endereço à mão não trava o campo na primeira letra (só o que veio do CEP fica protegido).
 assert(account.includes("setManualAddress(true);setDistrict(e.target.value)") && account.includes("setManualAddress(true);setStreet(e.target.value)"), "bairro e rua continuam digitáveis");
+// AUD-08: quando o painel conta mais que a vitrine, a seção diz quantos estão à venda.
+assert(read("src/components/admin/CatalogAdmin.tsx").includes("à venda`"), "contagem da categoria explica indisponíveis");
