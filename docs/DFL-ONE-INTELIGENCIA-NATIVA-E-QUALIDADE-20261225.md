@@ -31,7 +31,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Voz configurável do Bão no Admin (ER22) | implementado, aguardando certificação: tom, variação, prévia, salvar e desfazer; vale nas respostas de busca e de acompanhamento (demais frases seguem em redação única) |
 | Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | não implementado |
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |
-| Consulta ao Entregas pela conversa | não implementado |
+| Consulta ao Entregas pela conversa | implementado, aguardando certificação: o Bão responde paradas, próximo, ocorrência e nova tentativa com o acompanhamento que o Entregas grava no pedido; falta ensaio integrado |
 | Voltar do aparelho fecha sacola, item, checkout ou Bão | implementado, aguardando certificação |
 | Histórico/favoritos com foto, relatórios e mensageria divergentes, horário manual | a verificar |
 | Número do endereço "123" virando "1" | não reproduzido no laboratório |

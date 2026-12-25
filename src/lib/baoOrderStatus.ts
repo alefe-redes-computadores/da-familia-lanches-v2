@@ -1,3 +1,4 @@
+import { deliveryTrackingPresentation } from "@/lib/deliveryTracking";
 import { baoPhrase, baoStatusKey, type BaoVoiceStyle } from "@/lib/baoTone";
 import { statusTitle, statusDescription, nextCustomerMessage } from "@/lib/orderStatus";
 import { normalizarStatus } from "@/lib/orderUtils";
@@ -32,6 +33,11 @@ export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
     || /\bmeu pedido (?:ja )?(?:saiu|chegou|ficou pronto|esta pronto|ta pronto|foi aceito|foi confirmado|esta a caminho|esta sendo feito)\b/.test(said)
     || /\b(?:previsao|quanto tempo|quando chega|demora).{0,25}\b(?:meu )?pedido\b/.test(said)
     || /\b(?:meu )?pedido\b.{0,25}\b(?:previsao|demora|quando chega|quanto tempo)\b/.test(said);
+  // Perguntas sobre a entrega em si (motoboy, paradas, próxima parada) também são sobre o pedido da pessoa.
+  const delivery = /\b(cade|onde (?:esta|ta|anda)|ja saiu|esta chegando|ta chegando)\b.{0,20}\b(motoboy|entregador|minha entrega|meu lanche)\b/.test(said)
+    || /\b(motoboy|entregador|minha entrega|meu lanche)\b.{0,20}\b(ja saiu|saiu|esta chegando|ta chegando|a caminho|chegou)\b/.test(said)
+    || /\bquantas (?:paradas|entregas) (?:faltam|tem|antes)\b|\b(?:sou|eu sou) (?:o |a )?proxim[oa]\b/.test(said);
+  if (delivery) return { kind: "status", asksEta };
   return status ? { kind: "status", asksEta } : null;
 }
 
@@ -96,6 +102,9 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
       text: "Procurei nos pedidos carregados da sua conta. Confira o número em Meus Pedidos e se entrou com a mesma conta." };
     const order = found[0], pickup = order.tipoEntrega === "pickup", status = normalizarStatus(order.status);
     const reason = typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage.trim() : cancellationPublicMessage(order.cancelReasonCode);
+    const track = pickup || status === "Cancelado" ? null : deliveryTrackingPresentation(order);
+    if (track?.visible) return { state: "found", showOrders: true, title: `Pedido ${String(order.id).slice(-8).toUpperCase()}: ${track.title.replace(/ ✓$/, "").toLowerCase()}`,
+      text: [track.description, track.detail].filter(Boolean).join(" "), lines: [baoOrderPaymentLine(order)], card: baoOrderCard(order) };
     return { state: "found", showOrders: true, title: `Pedido ${String(order.id).slice(-8).toUpperCase()}: ${statusTitle(order.status, pickup).toLowerCase()}`,
       text: status === "Cancelado" ? reason : stage(order.status, pickup), lines: [baoOrderPaymentLine(order)], card: baoOrderCard(order) };
   }
@@ -115,9 +124,13 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
     const when = normalizarStatus(order.status) === "Agendado" ? scheduledLabel(order) : "";
     const title = statusTitle(order.status, pickup);
     const head = `${shown.length > 1 && code ? `Pedido ${code}: ` : ""}${title}${when ? ` para ${when}` : ""}${pickup && !/retirada/i.test(title) ? " · retirada" : ""}.`;
-    // A ocorrência aberta vale mais que a etapa comercial: o Bão não contradiz o acompanhamento.
-    if (!pickup && order.deliveryTrackingEvent === "delivery.failed" && normalizarStatus(order.status) === "Saiu para Entrega") {
-      lines.push(`${shown.length > 1 && code ? `Pedido ${code}: ` : ""}Não conseguimos concluir a entrega. Fale com a loja para combinar uma nova tentativa.`);
+    // O que o Entregas registrou vale mais que a etapa comercial, e é a mesma leitura da tela de pedidos.
+    const track = pickup || question.kind === "payment" ? null : deliveryTrackingPresentation(order);
+    if (track?.visible) {
+      const prefix = shown.length > 1 && code ? `Pedido ${code}: ` : "";
+      // Ocorrência aberta: sem repetir a etapa comercial, que diria o contrário.
+      const lead = track.tone === "issue" || track.tone === "done" ? prefix : `${head} `;
+      lines.push(`${lead}${track.tone === "issue" ? "" : `${track.title.replace(/ ✓$/, "")}. `}${[track.description, track.detail].filter(Boolean).join(" ")}`);
       continue;
     }
     const next = nextCustomerMessage(order.status, pickup);

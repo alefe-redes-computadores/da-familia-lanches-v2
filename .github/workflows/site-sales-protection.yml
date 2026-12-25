@@ -275,6 +275,8 @@ jobs:
         run: node scripts/test-site-bao-composicao.cjs
       - name: Bão — voz configurável sem alterar fatos
         run: node scripts/test-site-bao-voz.cjs
+      - name: Bão — entrega com o acompanhamento do Entregas
+        run: node scripts/test-site-bao-entrega.cjs
       - name: Bão — retorno do item para a mesma conversa e pedido levado ao item (proteção permanente)
         run: node scripts/test-site-bao-retorno.cjs
       - name: Bão — ajuda global, sacola e WhatsApp sem pedido (proteção permanente)
