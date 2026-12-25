@@ -1984,6 +1984,8 @@
 .supportOnly>summary{min-height:44px;display:flex;align-items:center;color:#9aa4b0;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
 /* Título da janela do pedido alinhado ao conteúdo (mesma margem de 12px do corpo). */
 @media(max-width:820px){.orderInspector .inspectorHead{margin:0 -12px 10px;padding:12px 12px !important}}
+/* Até 390 px: cada aba ocupa o que o rótulo pede; "Agendados" e "Expedição" não se encostam. */
+@media(max-width:390px){.workspace .operationBar .primaryNav{gap:0!important;grid-template-columns:repeat(5,minmax(max-content,1fr))!important}.workspace .operationBar .primaryNav button{padding-inline:2px!important}.workspace .operationBar .primaryNav button span{letter-spacing:-.02em}}
 /* 320 px: rótulos inteiros na navegação e na marca (a data e as ações ficam). */
 @media(max-width:340px){.workspace .operationBar .primaryNav{gap:0!important;grid-template-columns:repeat(5,minmax(max-content,1fr))!important;padding-inline:0!important}.workspace .operationBar .primaryNav button{padding-inline:0!important}.workspace .operationBar .primaryNav button span{letter-spacing:-.04em;overflow:visible!important}.mobileBrand strong{display:none}}
 
