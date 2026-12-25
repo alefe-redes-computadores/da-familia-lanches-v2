@@ -9,7 +9,7 @@ import { cancellationPublicMessage } from "@/lib/orderCancellation";
  * ou previsão de entrega: o que o pedido não informa é dito como limitação, em linguagem natural. */
 const plain = (value: string) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export type BaoOrderQuestion = { kind: "status" | "payment"; asksEta: boolean;
+export type BaoOrderQuestion = { kind: "status" | "payment" | "details"; asksEta: boolean;
   /** Número dito pelo cliente ou pergunta sobre cancelamento: procura também no histórico. */
   code?: string; cancelled?: boolean };
 export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
@@ -22,6 +22,7 @@ export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
     || /\b(?:ja )?(?:caiu|compensou) (?:o |meu )?(?:pix|pagamento)\b/.test(said)
     || /\b(?:meu )?(?:pix|pagamento) (?:ja )?(?:caiu|compensou|foi)\b/.test(said);
   if (payment) return { kind: "payment", asksEta };
+  if (/\bo que (?:foi que )?(?:eu |que eu )?(?:pedi|comprei)\b|\b(?:itens|resumo|detalhes) do (?:meu )?(?:ultimo )?pedido\b|\bquanto (?:deu|ficou|foi) (?:o )?meu pedido\b|\bmeu ultimo pedido\b/.test(said)) return { kind: "details", asksEta };
   const code = /\bpedido (?:de )?(?:numero |n |num )?(?:hml )?(\d{3,12}[a-z0-9]*)\b/.exec(said)?.[1];
   const cancelled = /\bcancel\w*/.test(said) && /\b(por ?que|motivo|foi cancelad\w*|cancelaram)\b/.test(said);
   if (code) return { kind: "status", asksEta, code, ...(cancelled ? { cancelled } : {}) };
@@ -34,7 +35,37 @@ export function parseBaoOrderQuestion(text: string): BaoOrderQuestion | null {
 }
 
 export type BaoOrderSource = { loading: boolean; stale: boolean; error: string; orders: readonly Record<string, any>[] };
-export type BaoOrderAnswer = { title: string; text: string; lines: string[]; state: "waiting" | "limited" | "empty" | "found"; showOrders: boolean };
+export type BaoOrderCard = { code: string; status: string; state: "active" | "done" | "cancelled"; updated: string;
+  items: { quantity: number; name: string; total: number | null }[]; fee: number | null; discount: number | null; total: number | null;
+  payment: { ok: boolean; title: string; detail: string } };
+export type BaoOrderAnswer = { title: string; text: string; lines: string[]; state: "waiting" | "limited" | "empty" | "found"; showOrders: boolean; card?: BaoOrderCard };
+
+const amount = (value: unknown) => { const number = typeof value === "number" ? value : Number.NaN; return Number.isFinite(number) && number >= 0 ? number : null; };
+const millis = (value: unknown) => {
+  const at = value && typeof (value as { toMillis?: unknown }).toMillis === "function" ? (value as { toMillis: () => number }).toMillis() : typeof value === "string" || typeof value === "number" ? new Date(value).getTime() : Number.NaN;
+  return Number.isFinite(at) && at > 0 ? at : null;
+};
+const hourLabel = (value: unknown) => { const at = millis(value); return at === null ? "" : new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(at)).replace(":", "h"); };
+
+/** Cartão do pedido (andamento, detalhes e pagamento): só o que está gravado no pedido. */
+export function baoOrderCard(order: Record<string, any>): BaoOrderCard {
+  const pickup = order.tipoEntrega === "pickup", status = normalizarStatus(order.status), updated = hourLabel(order.statusUpdatedAt ?? order.updatedAt);
+  const paid = isPixOrder(order) && pixPaid(order), paidAt = hourLabel(order.paidAt ?? order.pixConfirmedAt);
+  const label = paymentLabel(order.metodoPagamento);
+  return {
+    code: String(order.id ?? "").slice(-8).toUpperCase(), status: statusTitle(order.status, pickup),
+    state: status === "Cancelado" ? "cancelled" : status === "Finalizado" ? "done" : "active",
+    updated: updated ? `Atualização às ${updated}` : "",
+    items: (Array.isArray(order.itens) ? order.itens : []).slice(0, 30).map((item: any) => { const quantity = Math.max(1, Math.trunc(Number(item?.quantity) || 1)), price = amount(item?.price);
+      return { quantity, name: String(item?.name ?? "Item"), total: price === null ? null : price * quantity }; }),
+    fee: pickup ? null : amount(order.taxaEntrega), discount: amount(order.desconto) || null, total: amount(order.total),
+    // O cartão resume; a explicação completa fica na frase da resposta, sem repetir.
+    payment: status === "Cancelado" ? { ok: false, title: "Sem pagamento a acompanhar", detail: "Pedido cancelado" }
+      : paid ? { ok: true, title: "Pix confirmado", detail: paidAt ? `Pagamento registrado às ${paidAt}` : "Pagamento registrado no pedido" }
+      : isPixOrder(order) ? { ok: false, title: "Pix ainda não confirmado", detail: "Aguardando a confirmação no pedido" }
+      : { ok: false, title: label === "NÃO INFORMADO" ? "Forma não registrada" : `Escolhido: ${label.charAt(0) + label.slice(1).toLowerCase()}`, detail: "Não confirma recebimento" },
+  };
+}
 
 const scheduledLabel = (order: Record<string, any>) => {
   const at = typeof order.scheduledFor === "string" ? Date.parse(order.scheduledFor) : Number.NaN;
@@ -63,9 +94,14 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
     const order = found[0], pickup = order.tipoEntrega === "pickup", status = normalizarStatus(order.status);
     const reason = typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage.trim() : cancellationPublicMessage(order.cancelReasonCode);
     return { state: "found", showOrders: true, title: `Pedido ${String(order.id).slice(-8).toUpperCase()}: ${statusTitle(order.status, pickup).toLowerCase()}`,
-      text: status === "Cancelado" ? reason : statusDescription(order.status, pickup), lines: [baoOrderPaymentLine(order)] };
+      text: status === "Cancelado" ? reason : statusDescription(order.status, pickup), lines: [baoOrderPaymentLine(order)], card: baoOrderCard(order) };
   }
   const active = source.orders.filter((order) => !["Finalizado", "Cancelado"].includes(normalizarStatus(order.status)));
+  if (question.kind === "details") {
+    const order = active[0] ?? source.orders[0];
+    if (!order) return { state: "empty", title: "Não encontrei pedido na sua conta", showOrders: true, lines: [], text: "Confira se entrou com a mesma conta usada no pedido." };
+    return { state: "found", showOrders: true, lines: [], title: "Seu último pedido", text: "Estes são os itens que constam no pedido.", card: baoOrderCard(order) };
+  }
   if (!active.length) return { state: "empty", title: "Não encontrei pedido em andamento", showOrders: true, lines: [],
     text: "Na sua conta não há pedido aberto agora. Pedidos anteriores ficam em Meus Pedidos. Se você acabou de pedir e ele não aparece, confira se entrou com a mesma conta." };
   const shown = active.slice(0, 3);
@@ -86,5 +122,5 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
   }
   if (active.length > shown.length) lines.push(`Há mais ${active.length - shown.length} em andamento em Meus Pedidos.`);
   if (question.asksEta && !active.some((order) => normalizarStatus(order.status) === "Agendado")) lines.push("Previsão de chegada: o site ainda não tem um horário confirmado para informar. Quando houver, aparece no pedido.");
-  return { state: "found", showOrders: true, lines, title: question.kind === "payment" ? "Pagamento do seu pedido" : active.length > 1 ? "Seus pedidos em andamento" : "Seu pedido", text: "Conforme o que consta agora na sua conta." };
+  return { state: "found", showOrders: true, lines, card: baoOrderCard(active[0]), title: question.kind === "payment" ? "Pagamento do seu pedido" : active.length > 1 ? "Seus pedidos em andamento" : "Seu pedido", text: "Conforme o que consta agora na sua conta." };
 }

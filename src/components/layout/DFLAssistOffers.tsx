@@ -9,6 +9,7 @@ import { baoKeepsHistory, setBaoKeepsHistory, useBaoMemory, useBaoMemoryStore } 
 import type { ProductIntent } from "@/store/ui";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { parseBaoOrderQuestion, describeBaoOrders, type BaoOrderQuestion } from "@/lib/baoOrderStatus";
+import { BaoOrderCardView } from "@/components/layout/DFLAssistOrder";
 import { searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useCartStore } from "@/store/cart.store";
@@ -486,12 +487,13 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   </div>; };
 
   const renderOrder = (question: BaoOrderQuestion) => {
-    const past = Boolean(question.code || question.cancelled);
+    const past = Boolean(question.code || question.cancelled || question.kind === "details");
     const answer = describeBaoOrders(question, { loading: customerOrders.loading || (past && !customerOrders.historyReady), stale: customerOrders.activeStale, error: customerOrders.error, orders: past ? customerOrders.orders : customerOrders.activeOrders });
     return <div className={styles.say} role="status">
       <strong>{answer.title}</strong>
       <p>{answer.text}</p>
       {answer.lines.map((line) => <p className={styles.why} key={line}>{line}</p>)}
+      {answer.card && <BaoOrderCardView card={answer.card} first={question.kind} />}
       {answer.showOrders && <div className={styles.chips}>
         <button type="button" className={styles.chip} onClick={onOpenOrders}>Abrir Meus Pedidos</button>
         {answer.state === "limited" && <a className={styles.chip} href={businessWhatsAppUrl("Olá! Preciso de ajuda para acompanhar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">Falar com a equipe</a>}

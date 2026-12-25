@@ -99,6 +99,13 @@ plan=bao.EMPTY_BAO_PLAN;say('2 jatobá');
 assert.equal(bao.readBaoPlanTurn(plan,'e até 70 reais',catalog,[],false).intent,null);
 assert.equal(bao.readBaoPlanTurn(plan,'e até 70 reais',catalog,[],true).intent,'correction');
 
+// ER12: a mesma leitura do pedido monta andamento, itens e pagamento, sem inventar confirmação.
+{const mod=load('src/lib/baoOrderStatus.ts');
+ assert.equal(mod.parseBaoOrderQuestion('o que eu pedi mesmo?').kind,'details');
+ const card=mod.baoOrderCard({id:'x1001',status:'Saiu para Entrega',metodoPagamento:'pix',taxaEntrega:5,total:64.99,itens:[{name:'Combo',quantity:1,price:59.99}]});
+ assert.equal(card.items[0].total,59.99);assert.equal(card.fee,5);assert.equal(card.payment.ok,false);assert.notEqual(card.payment.title,"Pix confirmado","forma escolhida não vira pagamento");
+ assert.equal(mod.describeBaoOrders({kind:'details',asksEta:false},{loading:false,stale:false,error:'',orders:[]}).card,undefined);}
+
 // Pedido por número e cancelamento procuram no histórico e mostram só o recado público.
 const st=load('src/lib/baoOrderStatus.ts');
 let ask=st.parseBaoOrderQuestion('cadê o pedido 1013?');assert.equal(ask.code,'1013');
