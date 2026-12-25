@@ -24,7 +24,7 @@ import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { selectContextDecision, type ContextDecision } from "@/lib/one/contextDecision";
 import { baoOfficialFirst, baoUnknownAnswer, classifyBaoService, resolveBaoLoyalty, resolveBaoService } from "@/lib/baoService";
 import { useLoyaltyRule } from "@/hooks/useLoyaltyRule";
-import { sendBaoBad, sendBaoLearned, sendBaoOutcome, sendBaoParty, sendBaoSignal, sendBaoTopic } from "@/lib/baoSignalClient";
+import { sendBaoBad, sendBaoFeedback, sendBaoLearned, sendBaoOutcome, sendBaoParty, sendBaoSignal, sendBaoTopic } from "@/lib/baoSignalClient";
 import { baoTopicOf } from "@/lib/baoSignals";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { baoOrderPaymentLine } from "@/lib/baoOrderStatus";
@@ -38,6 +38,7 @@ import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
+import { BAO_FEEDBACK_REPLY, classifyBaoFeedback, feedbackKey, type BaoFeedbackKind } from "@/lib/baoFeedback";
 import { baoPhrase, DEFAULT_BAO_VOICE } from "@/lib/baoTone";
 import { baoOffers } from "@/lib/baoOffers";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
@@ -78,8 +79,8 @@ type Turn = {
   query?: string;
   /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
   next?: string[];
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee";
-  help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string];
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback";
+  help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string]; feedback?: BaoFeedbackKind;
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */
   plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: BaoAsk;
   price?: { productId: string; extra: string[]; options?: string[] };
@@ -306,6 +307,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         sendBaoOutcome("answered");
         return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous });
       }
+    }
+    // Elogio, sugestão ou reclamação: responde como gente e conta só o tipo (ER24/25).
+    const heard = forced ? null : classifyBaoFeedback(typed, products.map((product) => product.name));
+    if (heard) {
+      sendBaoFeedback(feedbackKey(heard)); sendBaoOutcome("answered");
+      return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "feedback", note: BAO_FEEDBACK_REPLY[heard.kind], feedback: heard.kind });
     }
     // Continuação da conversa antes de qualquer busca: "esse", "quanto é", "sim", "não", "tira o limite", "não sei o que pedir".
     const follow = forced ? null : parseBaoFollowUp(value);
@@ -727,7 +734,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         const isLast = index === turns.length - 1;
         return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
           {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
-          {turn.note && turn.kind !== "bag" && <p className={turn.kind === "greeting" ? styles.lead : styles.why}>{turn.note}</p>}
+          {turn.note && turn.kind !== "bag" && <p className={turn.kind === "greeting" || turn.kind === "feedback" ? styles.lead : styles.why}>{turn.note}</p>}
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
           {turn.kind === "help" && isLast && <div className={styles.helped} role="group" aria-label="Avaliar a resposta">{rated === turn.id ? <span>Obrigado por avisar!</span> : <><span>Isso ajudou?</span><button type="button" onClick={() => rate(turn.id, "helped")}>Sim</button><button type="button" onClick={() => rate(turn.id, "not_helped")}>Não</button></>}</div>}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
@@ -740,6 +747,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "price" && turn.price && renderPrice(turn.price)}
           {turn.kind === "fee" && renderFee(turn.text)}
           {turn.kind === "delivery" && turn.econ && (economy ? renderDelivery(isLast ? economy : turn.econ) : <p className={styles.why}>A situação da entrega grátis está na sua sacola.</p>)}
+          {turn.kind === "feedback" && <div className={styles.say} role="status">{turn.feedback === "reclamacao" && <div className={styles.chips}>
+            <button type="button" className={styles.chip} onClick={onOpenOrders}>Abrir Meus Pedidos</button>
+            <a className={styles.chip} href={businessWhatsAppUrl("Olá! Quero falar sobre um pedido da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">Falar com a equipe</a>
+          </div>}</div>}
           {turn.kind === "greeting" && <div className={styles.say} role="status">{turn.note ? null : isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
           {isLast && nextSteps(turn).length > 0 && <div className={styles.chips} role="group" aria-label="Para continuar">{nextSteps(turn).map((step) => <button type="button" className={styles.chip} key={step} onClick={() => addTurn(step)}>{step}</button>)}</div>}

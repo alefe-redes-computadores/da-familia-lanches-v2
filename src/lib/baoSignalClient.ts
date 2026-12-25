@@ -17,7 +17,7 @@ export function sendBaoOutcome(outcome: BaoOutcome): void {
   void fetch("/api/customer/bao-signal", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "outcome", term: outcome }) }).catch(() => {});
 }
 
-const post = (kind: "topic" | "party" | "learned", term: string) => {
+const post = (kind: "topic" | "party" | "learned" | "feedback", term: string) => {
   if (sent.has(`${kind}:${term}`)) return;
   sent.add(`${kind}:${term}`);
   void fetch("/api/customer/bao-signal", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, term }) }).catch(() => {});
@@ -46,4 +46,8 @@ export function sendBaoBad(topic: BaoTopic | null): void {
 /** Um ensinamento foi usado nesta conversa: resolveu ou não. */
 export function sendBaoLearned(term: string, solved: boolean): void {
   if (typeof window !== "undefined") post("learned", `${solved ? "ok" : "miss"}:${term}`);
+}
+/** Elogio, sugestão ou reclamação: só o tipo e o item citado. */
+export function sendBaoFeedback(key: string): void {
+  if (typeof window !== "undefined") post("feedback", key);
 }

@@ -29,7 +29,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Retirada de ingrediente por lanche no combo (ER04/18): escolha estruturada conferida pelo servidor; Entregas recebe o mesmo recado | implementado, aguardando certificação; falta ensaio com o Entregas |
 | Adicional por lanche no combo | não implementado (adicionais valem para o combo) |
 | Voz configurável do Bão no Admin (ER22) | implementado, aguardando certificação: tom, variação, prévia, salvar e desfazer; vale nas respostas de busca e de acompanhamento (demais frases seguem em redação única) |
-| Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | não implementado |
+| Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | implementado, aguardando certificação: elogio, sugestão, reclamação e causa da lacuna; guarda só tipo e item, nunca a frase (divergência da prancha, por privacidade) |
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |
 | Consulta ao Entregas pela conversa | implementado, aguardando certificação: o Bão responde paradas, próximo, ocorrência e nova tentativa com o acompanhamento que o Entregas grava no pedido; falta ensaio integrado |
 | Voltar do aparelho fecha sacola, item, checkout ou Bão | implementado, aguardando certificação |

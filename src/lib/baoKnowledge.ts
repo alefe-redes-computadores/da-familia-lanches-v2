@@ -111,6 +111,8 @@ export type BaoItem = {
   /** Outras formas em que o mesmo pedido apareceu. */
   variants?: string[];
   kind?: string;
+  /** Por que ficou sem resposta (ER23): falta de cadastro, informação não consultada ou frase não compreendida. */
+  cause?: "cadastro" | "consulta" | "compreensao";
   tab?: "operacao" | "catalogo" | "campanhas";
   teach: ("alias" | "answer")[];
   count: number;
@@ -146,7 +148,7 @@ export function baoLearningItems(input: {
     const said = applyAliases(term, input.knowledge);
     const base = { id: `term:${term}`, term, count, source, fresh: input.signals?.fresh?.includes(term) === true, variants, occurrences: times(count), title: `Procuraram “${term}”`, teach: [] as BaoItem["teach"] };
     const put = (item: Omit<BaoItem, "id" | "term" | "count" | "occurrences" | "title" | "teach"> & { teach?: BaoItem["teach"] }) =>
-      items.push({ kind: item.category === "cardapio" || item.subject === "Cardápio" ? "Cardápio" : item.status === "respondido" ? item.subject : "Informação desconhecida", ...base, ...item, status: input.ignored.includes(term) ? "ignorado" : item.status });
+      items.push({ cause: item.status === "respondido" ? (source === "pergunta" && !["Resposta oficial"].includes(item.subject) ? "consulta" : undefined) : item.category === "pagamentos" || item.category === "loja" ? "cadastro" : item.subject === "Não encontrado" ? "compreensao" : undefined, kind: item.category === "cardapio" || item.subject === "Cardápio" ? "Cardápio" : item.status === "respondido" ? item.subject : "Informação desconhecida", ...base, ...item, status: input.ignored.includes(term) ? "ignorado" : item.status });
     const taught = findAnswer(said, input.knowledge);
     if (PAYMENT_WORDS.test(said)) {
       const fact = input.payments ? mentionedFacts(input.payments, said)[0] : undefined;

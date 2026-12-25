@@ -3,7 +3,8 @@
  * conta, telefone ou aparelho. O termo é texto digitado: os filtros reduzem, mas NÃO garantem que não seja pessoal
  * (um nome próprio passa). Por isso há descarte após SIGNAL_RETENTION_DAYS.
  */
-export type BaoSignalKind = "search" | "unanswered" | "refusal" | "topic" | "party" | "learned";
+import { FEEDBACK_KEY, type BaoFeedbackKind } from "@/lib/baoFeedback";
+export type BaoSignalKind = "search" | "unanswered" | "refusal" | "topic" | "party" | "learned" | "feedback";
 /** Assunto da conversa (nunca o texto): quantas visitas perguntaram, ficaram sem resposta e pediram depois. */
 export const BAO_TOPICS = ["payment", "delivery", "ingredients", "personalization"] as const;
 export type BaoTopic = (typeof BAO_TOPICS)[number];
@@ -59,7 +60,7 @@ export function summarizeQuality(days: Record<string, Record<string, unknown>>, 
   return total;
 }
 
-export type BaoSignalSummary = { qualityRecent?: BaoQuality; singles?: { term: string; source: "busca" | "pergunta" }[]; fresh?: string[]; learned?: Record<string, { ok: number; miss: number }>; topics?: BaoTopicCount[]; party?: { people: number; count: number }[]; quality?: BaoQuality; ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
+export type BaoSignalSummary = { feedback?: { kind: BaoFeedbackKind; subject: string; count: number }[]; qualityRecent?: BaoQuality; singles?: { term: string; source: "busca" | "pergunta" }[]; fresh?: string[]; learned?: Record<string, { ok: number; miss: number }>; topics?: BaoTopicCount[]; party?: { people: number; count: number }[]; quality?: BaoQuality; ignored?: string[]; coverageMonthStart?: number | null; days: number; searches: { term: string; count: number }[]; unanswered: { term: string; count: number }[]; refusals: { code: string; label: string; count: number }[] };
 
 /** `recentSince`: dias (campo `day`) depois dele são "a semana atual"; o resto, a anterior. */
 export function summarizeSignals(docs: readonly Record<string, unknown>[], recentSince = ""): BaoSignalSummary {
@@ -81,5 +82,6 @@ export function summarizeSignals(docs: readonly Record<string, unknown>[], recen
   const before = keys(prior), fresh = before.size ? [...keys(recent)].filter((term) => !before.has(term)) : [];
   const learned: Record<string, { ok: number; miss: number }> = {};
   for (const [key, count] of total("learned")) if (LEARNED_KEY.test(key)) { const [how, term] = key.split(":"); (learned[term] ??= { ok: 0, miss: 0 })[how as "ok" | "miss"] += count; }
-  return { singles, fresh, learned, topics, party, days: docs.length, searches: terms("search"), unanswered: terms("unanswered"), refusals: total("refusal").filter(([code]) => REFUSAL_LABELS[code]).map(([code, count]) => ({ code, label: REFUSAL_LABELS[code], count })) };
+  const feedback = total("feedback").filter(([key]) => FEEDBACK_KEY.test(key)).slice(0, 40).map(([key, count]) => { const [kind, subject] = key.split(":"); return { kind: kind as BaoFeedbackKind, subject, count }; });
+  return { feedback, singles, fresh, learned, topics, party, days: docs.length, searches: terms("search"), unanswered: terms("unanswered"), refusals: total("refusal").filter(([code]) => REFUSAL_LABELS[code]).map(([code, count]) => ({ code, label: REFUSAL_LABELS[code], count })) };
 }

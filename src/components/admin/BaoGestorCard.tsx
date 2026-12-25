@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronDown, ChevronRight, CreditCard, Ellipsis, ListFilter, MapPin, Pencil, Search, ShieldCheck, ShoppingBag, Sparkles, Store, UtensilsCrossed, WholeWord } from "lucide-react";
+import { Heart, Lightbulb, MessageCircleWarning, AlertTriangle, ArrowLeft, ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronDown, ChevronRight, CreditCard, Ellipsis, ListFilter, MapPin, Pencil, Search, ShieldCheck, ShoppingBag, Sparkles, Store, UtensilsCrossed, WholeWord } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import { recordChange } from "@/lib/changeHistoryClient";
@@ -29,8 +29,14 @@ const CATEGORIES = [
   { key: "demanda", title: "Demandas não atendidas", detail: "O que os clientes procuram e não acham", Icon: Search },
   { key: "compra", title: "Dificuldades na compra", detail: "Pedidos que travaram no fechamento", Icon: ShoppingBag },
 ] as const;
+const LISTENING = [
+  { kind: "elogio", title: "Elogios", Icon: Heart, action: "Ver o cardápio", tab: "catalogo" },
+  { kind: "sugestao", title: "Sugestões", Icon: Lightbulb, action: "Avaliar no cardápio", tab: "catalogo" },
+  { kind: "reclamacao", title: "Reclamações", Icon: MessageCircleWarning, action: "Ver os pedidos", tab: "operacao" },
+] as const;
+const CAUSE = { cadastro: "Informação comercial incompleta", consulta: "Informação disponível, mas não consultada", compreensao: "Falha de compreensão" } as const;
 const STATUS: ReadonlyArray<readonly [BaoItemStatus, string]> = [["pendente", "Pendentes"], ["respondido", "Respondidas"], ["ignorado", "Ignoradas"]];
-type View = BaoCategory | "cobertura" | "produtos" | "ensinado" | "voz" | `item:${string}` | `licao:${string}` | null;
+type View = BaoCategory | "cobertura" | "produtos" | "ensinado" | "voz" | "escuta" | `item:${string}` | `licao:${string}` | null;
 type Lesson = { term: string; type: "alias" | "answer"; value: string; active: boolean; origin?: string; at?: string; before?: number };
 const PRODUCT_GAP = { ingredients: "Sem ingredientes", confirm: "Confirmar a lista", removals: "Definir o que pode sair" } as const;
 /** O campo ou cadastro que resolve cada falta. */
@@ -273,6 +279,23 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     }
   }
 
+  if (view === "escuta") {
+    const heard = signals?.feedback ?? [], missed = (signals?.searches ?? []).slice(0, 8);
+    return <div className={styles.manager}>
+      {top("Escuta do cliente", "Elogios, sugestões, reclamações e buscas sem resultado", null)}
+      {signals === null ? <p className={styles.note}>Não consegui ler agora. Isso não quer dizer que não houve.</p>
+        : !heard.length && !missed.length ? <p className={styles.note}>Nada registrado nos últimos 14 dias.</p> : <>
+          {LISTENING.map(({ kind, title, Icon, action, tab }) => { const list = heard.filter((item) => item.kind === kind); return list.length > 0 && <AdminSection key={kind} title={title}>
+            <ul className={styles.asks}>{list.map((item) => <li key={item.subject}><span><Icon size={16} aria-hidden="true" /> {item.subject === "geral" ? "Sem item citado" : item.subject.replace(/(^| )\w/g, (letter) => letter.toUpperCase())}</span><b>{item.count === 1 ? "1 vez" : `${item.count} vezes`}</b></li>)}</ul>
+            <button type="button" className={styles.link} onClick={() => go(tab)}>{action}<ChevronRight size={18} aria-hidden="true" /></button>
+          </AdminSection>; })}
+          {missed.length > 0 && <AdminSection title="Buscas não resolvidas"><ul className={styles.asks}>{missed.map((item) => <li key={item.term}><span><Search size={16} aria-hidden="true" /> {item.term}</span><b>{item.count} vezes</b></li>)}</ul>
+            <button type="button" className={styles.link} onClick={() => open("demanda")}>Melhorar a descoberta<ChevronRight size={18} aria-hidden="true" /></button></AdminSection>}
+        </>}
+      <p className={styles.protected}><ShieldCheck size={18} aria-hidden="true" />Guardo só o tipo e o item citado, nunca a frase. Nada muda em preço ou cardápio sem você.</p>
+    </div>;
+  }
+
   if (view === "voz") {
     return <div className={styles.manager}>
       {top("Personalidade do Bão", "Identidade e comunicação", null)}
@@ -312,7 +335,7 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
       {(filtering || status !== "pendente") && <AdminPills label="Situação" options={STATUS} value={status} onChange={setStatus} />}
       {inSection.length > 6 && <label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nesta lista" aria-label="Buscar nesta lista" /></label>}
       {!listed.length && <p className={styles.note}>{signals === null ? "Não consegui ler as procuras agora." : status === "pendente" ? "Nada pendente aqui." : "Nada nesta situação."}</p>}
-      <ul className={styles.categories}>{listed.map((item) => row(item.id, item.category, <section.Icon size={22} />, item.term ? `“${item.term}”` : item.title, item.term ? `${item.kind ?? item.subject}${item.fresh ? " · novo" : ""}` : item.problem,
+      <ul className={styles.categories}>{listed.map((item) => row(item.id, item.category, <section.Icon size={22} />, item.term ? `“${item.term}”` : item.title, item.cause ? CAUSE[item.cause] : item.term ? `${item.kind ?? item.subject}${item.fresh ? " · novo" : ""}` : item.problem,
         () => { if (item.term) open(`item:${item.id}`); else { const key = item.id.slice(4); if (item.id.startsWith("gap:") && item.tab === "catalogo") open("produtos"); else go(item.tab!, { anchor: GAP_ANCHOR[key] }); } }, item.term ? item.count : null))}</ul>
       {(demanding || view === "compra") && <p className={styles.note}>Contagens dos últimos 14 dias, sem expor conversas.</p>}
     </div>;
@@ -363,6 +386,7 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
         <span className={styles.copy}><strong>{showQuiet ? "Recolher os sem pendência" : "Sem pendências"}</strong>{!showQuiet && <small>{quiet.map((item) => item.title).join(" · ")}</small>}</span><ChevronRight size={18} aria-hidden="true" />
       </button></li>}
       {row("ensinado", toReview.length ? "atencao" : "ensinado", <WholeWord size={22} />, "Aprendizados", toReview.length ? `${toReview.length} para revisar` : "O que você ensinou e o que aprendi", () => open("ensinado"), lessons.length)}
+      {row("escuta", "ensinado", <Heart size={22} />, "Escuta do cliente", signals === null ? "Não consegui ler agora" : "Elogios, sugestões e reclamações", () => open("escuta"), signals?.feedback?.reduce((sum, item) => sum + item.count, 0) || "")}
       {row("voz", "ensinado", <Sparkles size={22} />, "Personalidade do Bão", knowledge ? `Tom ${BAO_TONES.find(([tone]) => tone === normalizeBaoVoiceStyle(knowledge.voice).tone)![1].toLowerCase()}` : "Tom das respostas", () => open("voz"))}
     </ul>
 
