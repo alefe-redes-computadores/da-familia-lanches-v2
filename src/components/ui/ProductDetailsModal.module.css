@@ -139,3 +139,11 @@
 .removals .removalsMore{justify-content:flex-start;color:#7a5a12}
 .advice{grid-column:1/-1;flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:6px 6px 6px 12px;border-radius:12px;background:#eef6ee;color:#1d4a27;font-size:13px;line-height:1.4}
 .advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:12px;background:#fff;color:#1d4a27;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
+
+/* Retiradas por lanche do combo */
+.unitTabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.unitTabs button{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--divider,#e6e1d6);border-radius:999px;background:#fff;color:#191916;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.unitTabs button[aria-pressed="true"]{border-color:#191916;background:#191916;color:#fff}
+.unitTabs i{display:grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:#f6c638;color:#191916;font-size:12px;font-style:normal}
+.unitName{margin:4px 0 0;font-size:13px;color:var(--dfl-muted-on-light,#5f5a52)}
+.removals button small{margin-left:auto;font-size:12px;font-weight:var(--fw-medium,500);color:var(--dfl-muted-on-light,#5f5a52)}

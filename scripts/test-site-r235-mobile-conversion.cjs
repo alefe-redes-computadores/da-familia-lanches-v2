@@ -27,13 +27,13 @@ for(const [filename,kind] of files){
  ok(parsed.parseDiagnostics.length===0,`TS/JSX syntax: ${filename}`);
 }
 ok(modal.includes('bundlePieceCount = hasBundle ? bundleItems.reduce'),'composicao do combo usa as quantidades reais do cadastro');
-ok(modal.includes('O sistema ainda não separa escolhas por lanche dentro do combo.'),'nao promete personalizacao individual inexistente');
+ok(modal.includes('O sistema ainda não separa adicionais por lanche dentro do combo.'),'nao promete personalizacao individual inexistente');
 ok(modal.includes('remoções não descontam automaticamente do preço.'),'remocoes nao alteram preco comercial');
 ok(modal.includes('Adicionais do combo'),'escopo comercial explicito no seletor');
 ok(modal.includes('por combo" : "por unidade"'),'adicionais discriminados por combo/unidade');
 ok(modal.includes('(product.price + addonsTotal) * quantity')&&modal.includes('cada'),'total e resumo acompanham a quantidade');
 ok(modal.includes('const total = (product.price + addonsTotal) * quantity;'),'formula original do preco preservada');
-ok(modal.includes('addItem(product, quantity, selectedAddons, orderNote)')&&modal.includes('[note, observation.trim()]'),'payload original do carrinho preservado');
+ok(modal.includes('addItem(product, quantity, selectedAddons, orderNote')&&modal.includes('[unitNote || note, observation.trim()'),'payload original do carrinho preservado');
 ok(modal.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode})'),'validacao de adicionais preservada');
 ok(modal.includes('aria-pressed={selected}'),'selecao de extra acessivel ao leitor de tela');
 ok(modal.includes('aria-live="polite"')&&modal.includes('r235PriceContext'),'total e quantidade visiveis no rodape do modal');

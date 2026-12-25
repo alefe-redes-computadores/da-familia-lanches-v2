@@ -69,6 +69,7 @@ export function draftedProductIds(owner: string, now = Date.now()): Set<string> 
 export function reconcileDraft(draft: ProductDraft, product: Product, availableAddonIds: ReadonlySet<string>, maxAddons: number): { draft: ProductDraft; dropped: boolean } {
   const addonIds = draft.addonIds.filter((id) => availableAddonIds.has(id)).slice(0, Math.max(0, maxAddons));
   const removable = new Set((product.bundleItems?.length ? [] : product.removableIngredients ?? []).map((item) => item.id));
-  const removed = draft.removed.filter((id) => removable.has(id));
+  // No combo as escolhas são "lanche:ingrediente"; a tela só aplica as que ainda existem.
+  const removed = draft.removed.filter((id) => product.bundleItems?.length ? /^\d+:./.test(id) : removable.has(id));
   return { draft: { ...draft, addonIds, removed }, dropped: addonIds.length !== draft.addonIds.length || removed.length !== draft.removed.length };
 }

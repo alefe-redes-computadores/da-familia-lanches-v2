@@ -108,6 +108,7 @@ const fakeModules={
   '@/lib/phoneBR':phoneModule.exports,
   '@/lib/couponPolicy':couponPolicyModule.exports,
   '@/lib/money':loadTsModule('src/lib/money.ts'),
+  '@/lib/comboRemovals':loadTsModule('src/lib/comboRemovals.ts'),
   '@/lib/commercialLinks':commercialLinksModule.exports,
   '@/lib/addonQuantity':addonQuantityModule.exports,
   'next/server':{

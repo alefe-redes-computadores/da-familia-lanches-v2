@@ -53,7 +53,8 @@ const MAX_TOASTS = 3;
 
 export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number; removed?: string[];
   /** Alterar uma linha que já está na sacola: ao confirmar, ela é substituída. */
-  editCartId?: string; addonIds?: string[] };
+  editCartId?: string; addonIds?: string[];
+  /** Combo na sacola: o que já saiu de cada lanche ("lanche:ingrediente"). */ unitKeys?: string[] };
 
 export const useUIStore = create<UIStore>((set,get) => ({
   cartToasts: [],

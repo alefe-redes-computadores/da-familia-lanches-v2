@@ -35,6 +35,7 @@ import { reconcileCartCatalog,confirmedCartSubtotal,cartCatalogSignature } from 
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
+import { comboUnits, describeUnitRemovals } from "@/lib/comboRemovals";
 import { inspectLegacyCartForUnitDraft } from "@/lib/comboUnitCartDraft";
 import { DflNotice } from "@/components/ui/DflNotice";
 
@@ -124,7 +125,10 @@ export function CartModal() {
     const head = observation.split(". ")[0];
     const removed = head.startsWith("Sem ") ? removable.filter((entry) => head.slice(4).split(", ").includes(entry.label.toLocaleLowerCase("pt-BR"))).map((entry) => entry.label) : [];
     if (removed.length && head === removalNote(removed)) observation = observation.slice(head.length).replace(/^\. /, "");
-    openModal("product-details", product, { editCartId: item.cartId, addonIds: (item.selectedAddons ?? []).map((addon) => addon.id), quantity: item.quantity, removed: observation === item.observation ? [] : removed, observation });
+    const unitText = item.unitRemovals?.length ? describeUnitRemovals(comboUnits(product, products), item.unitRemovals) : "";
+    if (unitText && observation.startsWith(unitText)) observation = observation.slice(unitText.length).replace(/^\. /, "");
+    const unitKeys = (item.unitRemovals ?? []).flatMap((choice) => choice.removed.map((id) => `${choice.unit}:${id}`));
+    openModal("product-details", product, { editCartId: item.cartId, addonIds: (item.selectedAddons ?? []).map((addon) => addon.id), quantity: item.quantity, removed: observation === item.observation ? [] : removed, observation, ...(product.bundleItems?.length ? { unitKeys } : {}) });
   };
   const handleDecreaseItem = (cartId: string) => { const item = items.find((current) => current.cartId === cartId); if (!item) return; if (item.quantity <= 1) return handleRemoveItem(cartId); decreaseQtd(cartId); haptic("step"); };
   const handleIncreaseItem = (cartId: string) => {

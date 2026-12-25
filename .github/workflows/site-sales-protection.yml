@@ -263,6 +263,8 @@ jobs:
         run: node scripts/test-site-bao-experiencia-hub.cjs
       - name: Bão — linguagem humana, aviso único e ação contextual (proteção permanente)
         run: node scripts/test-site-bao-linguagem.cjs
+      - name: Combo — retiradas por lanche conferidas pelo servidor (proteção permanente)
+        run: node scripts/test-site-combo-retiradas.cjs
       - name: Bão — pedido da conversa, correções e contas sobre qualquer cardápio (proteção permanente)
         run: node scripts/test-site-bao-pedido-conversa.cjs
       - name: Bão — retorno do item para a mesma conversa e pedido levado ao item (proteção permanente)

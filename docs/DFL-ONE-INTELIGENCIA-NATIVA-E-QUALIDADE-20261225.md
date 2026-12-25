@@ -25,7 +25,8 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Pedido por número e cancelado com recado público (GOLD08, ER16) | implementado; falta ensaio com conta real de homologação |
 | Composição "sem/com" na conversa e na busca (ER02) | parcial: faltam as fichas de filtro |
 | Cupom recusado no rascunho; retirada exibida como "a caminho" | implementado, aguardando certificação |
-| Personalização por unidade em combo (ER04/18) | não implementado |
+| Retirada de ingrediente por lanche no combo (ER04/18): escolha estruturada conferida pelo servidor; Entregas recebe o mesmo recado | implementado, aguardando certificação; falta ensaio com o Entregas |
+| Adicional por lanche no combo | não implementado (adicionais valem para o combo) |
 | Voz configurável do Bão no Admin (ER22) | não implementado |
 | Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | não implementado |
 | Consulta ao Entregas pela conversa | não implementado |

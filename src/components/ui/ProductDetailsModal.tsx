@@ -27,6 +27,8 @@ import { CartToast } from "./CartToast";
 import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { drinkAdvice, modalAdvice, pricePerLitre, pricePerSandwich, removalNote } from "@/lib/baoAdvisor";
+import { COMBO_NOTE_MAX, comboUnits, describeUnitRemovals } from "@/lib/comboRemovals";
+import { ComboRemovals } from "@/components/ui/ComboRemovals";
 import { clearProductDraft, readProductDraft, reconcileDraft, saveProductDraft } from "@/lib/productDraft";
 import { useAuthStore } from "@/store/auth.store";
 import { productHref } from "@/lib/productRoutes";
@@ -72,7 +74,7 @@ export function ProductDetailsModal() {
   });
   const draft = restored?.draft ?? null;
   const [quantity, setQuantity] = useState(() => { const asked = intent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : draft?.quantity ?? 1; });
-  const [removed, setRemoved] = useState<string[]>(() => draft?.removed ?? (modalData as Product | null)?.removableIngredients?.filter((item) => intent?.removed?.includes(item.label)).map((item) => item.id) ?? []);
+  const [removed, setRemoved] = useState<string[]>(() => intent?.unitKeys ?? draft?.removed ?? (modalData as Product | null)?.removableIngredients?.filter((item) => intent?.removed?.includes(item.label)).map((item) => item.id) ?? []);
   const [resumed, setResumed] = useState(() => draft !== null);
   // O pedido feito na conversa com o Bão já vem no item (o cliente vê e pode ajustar): "sem cebola" no recado, "adicionar bacon" como 1 porção.
   const [selectedAddonDraft, setSelectedAddons] = useState<Addon[]>(() => {
@@ -121,9 +123,13 @@ export function ProductDetailsModal() {
   const bundleItems = resolveBundleItems(product, products);
   const removable = product.bundleItems?.length ? [] : product.removableIngredients ?? [];
   const note = removalNote(removable.filter((item) => removed.includes(item.id)).map((item) => item.label));
-  const noteRoom = 180 - (note ? note.length + 2 : 0);
+  // Combo: cada lanche guarda o que sai dele ("lanche:ingrediente"); o texto da cozinha nasce dessas escolhas.
+  const units = product.bundleItems?.length ? comboUnits(product, products) : [];
+  const unitChoices = units.map((unit) => ({ unit: unit.unit, removed: unit.removable.filter((item) => removed.includes(`${unit.unit}:${item.id}`)).map((item) => item.id) })).filter((choice) => choice.removed.length);
+  const unitNote = describeUnitRemovals(units, unitChoices);
+  const noteRoom = unitNote ? Math.max(0, Math.min(180, COMBO_NOTE_MAX - unitNote.length - 2)) : 180 - (note ? note.length + 2 : 0);
   // O que vai na linha do carrinho: retiradas escolhidas + recado digitado, no mesmo campo de sempre.
-  const orderNote = [note, observation.trim()].filter(Boolean).join(". ").slice(0, 180);
+  const orderNote = [unitNote || note, observation.trim().slice(0, noteRoom)].filter(Boolean).join(". ").slice(0, unitNote ? COMBO_NOTE_MAX : 180);
   const unitHint = pricePerSandwich(product, new Map(products.map((item) => [item.id, item]))) ?? pricePerLitre(product);
   const removedLabels = removable.filter((item) => removed.includes(item.id)).map((item) => item.label);
   const advice = verified ? modalAdvice({ product, addonNames: selectedAddons.map((item) => item.name), removed: removedLabels, observation, unitTotal: product.price + addonsTotal, quantity, products }) ?? drinkAdvice(product, products) : null;
@@ -203,7 +209,8 @@ export function ProductDetailsModal() {
     const original = editing >= 0 ? useCartStore.getState().items[editing] : null;
     if (original) removeItem(original.cartId);
     const without = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
-    addItem(product, quantity, selectedAddons, orderNote);
+    if (unitNote.length > COMBO_NOTE_MAX) { setAddonNotice("São retiradas demais para um combo só. Separe em dois itens."); haptic("error"); return; }
+    addItem(product, quantity, selectedAddons, orderNote, unitChoices.length ? { unitRemovals: unitChoices } : {});
     const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-(original ? without : before);
     if (original) {
       if (added <= 0) { restoreItem(original); showCartToast({ title: "Não deu para alterar", message: "Seu item continua como estava.", kind: "warning" }); return; }
@@ -255,6 +262,8 @@ export function ProductDetailsModal() {
           </div>
         </section>}
 
+        {units.some((unit) => unit.removable.length) && <ComboRemovals units={units} removed={removed} onChange={setRemoved} combos={quantity} />}
+
         {hasDetails && showIngredients && <section id="cx17-ingredients" className={hasBundle ? styles.composition : styles.ingredients}>
           <div className={styles.compositionHead}><span>{hasBundle ? "Por dentro do combo" : "Ingredientes"}</span><strong>{product.detailsTitle || `O que vem no ${product.name}?`}</strong></div>
           {hasBundle ? <div className={styles.bundleList}>{bundleItems.map((item) =>
@@ -271,8 +280,8 @@ export function ProductDetailsModal() {
           <details className={styles.cx17ScopeMore}>
             <summary>Como funciona</summary>
             <span>Cada adicional é uma porção.</span>
-            <span>Você paga por porção escolhida: 1 unidade = 1 porção, no preço mostrado. Nada é multiplicado sem você ver o contador. O sistema ainda não separa escolhas por lanche dentro do combo.</span>
-            <span>Para retirar ou mudar algo em lanches específicos, descreva quais e quantos na observação. A equipe confere; remoções não descontam automaticamente do preço.</span>
+            <span>Você paga por porção escolhida: 1 unidade = 1 porção, no preço mostrado. Nada é multiplicado sem você ver o contador. O sistema ainda não separa adicionais por lanche dentro do combo.</span>
+            <span>{units.some((unit) => unit.removable.length) ? "Para tirar ingrediente de um lanche, use Personalizar cada lanche. Outra mudança vai na observação e a equipe confere; " : "Para retirar ou mudar algo em lanches específicos, descreva quais e quantos na observação. A equipe confere; "}remoções não descontam automaticamente do preço.</span>
           </details>
         </aside>}
 

@@ -105,6 +105,7 @@ const fakeModules={
   '@/lib/phoneBR':phoneModule.exports,
   '@/lib/couponPolicy':couponPolicyModule.exports,
   '@/lib/money':loadTsModule('src/lib/money.ts'),
+  '@/lib/comboRemovals':loadTsModule('src/lib/comboRemovals.ts'),
   '@/lib/commercialLinks':commercialLinksModule.exports,
   '@/lib/addonQuantity':addonQuantityModule.exports,
   'next/server':{
@@ -149,7 +150,7 @@ const fakeModules={
 // Mesma normalização do catálogo publicado que o Site usa na vitrine e no pedido.
 const deep=(file)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>n.startsWith('@/lib/')?deep('src/lib/'+n.slice(6)+'.ts'):n.startsWith('./')?deep('src/lib/'+n.slice(2)+'.ts'):{products:[],ADDONS:[]});return m.exports;};
 fakeModules['@/lib/orderCatalogAuthority']=real('src/lib/orderCatalogAuthority.ts',{'@/lib/catalog':deep('src/lib/catalog.ts')});
-const composition=real('src/lib/catalogComposition.ts',{}),drinks=real('src/lib/comboDrinkCheck.ts',{'@/lib/catalogComposition':composition});
+const composition=real('src/lib/catalogComposition.ts',{'@/lib/comboSuggest':loadTsModule('src/lib/comboSuggest.ts')}),drinks=real('src/lib/comboDrinkCheck.ts',{'@/lib/catalogComposition':composition,'@/lib/one/bundleEvidence':loadTsModule('src/lib/one/bundleEvidence.ts')});
 fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real('src/lib/integration/orderEvents.ts',{'@/lib/catalogComposition':composition,'@/lib/comboDrinkCheck':drinks,'@/data/products':{products:[]}}).snapshotOrderBundleComponents;}
 // Cadastro de pagamento real: sem registro os três meios valem; meio desligado é recusado.
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}
@@ -404,6 +405,19 @@ await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada 
      const before=docs.size,jobs=actions.after.length;const r=await call(input({scheduled:true,deliveryMode}),auth);
      assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
    }}finally{docs.set('settings/loja',{mode:'force_open'});}
+ });
+ await check('Combo: retirada por lanche entra no pedido; escolha inexistente ou recado divergente recusados',async()=>{
+  docs.set('CatalogoProdutos/lanche-unit',{name:'Jatobá',price:12,category:'tradicionais',description:'pão, hambúrguer e cebola',detailsItems:['pão','hambúrguer','cebola'],removableIngredients:[{id:'cebola',label:'Cebola'}],disponivel:true,image:''});
+  docs.set('CatalogoProdutos/combo-unit',{name:'Dupla',price:20,category:'combos',description:'2 lanches',bundleItems:[{productId:'lanche-unit',quantity:2}],disponivel:true,image:''});
+  const combo=(observation,unitRemovals)=>{const p=input();p.order.itens=[{id:'combo-unit',quantity:1,selectedAddons:[],observation,unitRemovals}];return p;};
+  const done=await call(combo('Lanche 2 (Jatobá): sem cebola. Capricha',[{unit:2,removed:['cebola']}]));
+  assert.equal(done.status,201,JSON.stringify(done.body));
+  const item=docs.get('Pedidos/'+done.body.id).itens[0];checkFirestoreValue(item);
+  assert.deepEqual(item.unitRemovals,[{unit:2,removed:['cebola'],productId:'lanche-unit'}]);
+  assert.equal(item.price,20,'retirada não mexe no preço');
+  for(const [note,choices] of [['Lanche 2 (Jatobá): sem cebola',[{unit:3,removed:['cebola']}]],['Lanche 1 (Jatobá): sem cebola',[{unit:2,removed:['cebola']}]],['',[{unit:1,removed:['bacon']}]]]){
+   const before=docs.size;const refused=await call(combo(note,choices));assert.equal(refused.status>=400,true,note);assert.equal(docs.size,before);
+  }
  });
  console.log(`\nDFL SITE SALES CRITICAL R1+R2: ${ok} cenarios aprovados. REAL POST transpiled; ZERO production writes.`);
 })().catch((e)=>{console.error(e.stack||e);process.exitCode=1});
