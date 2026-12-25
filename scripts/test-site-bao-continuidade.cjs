@@ -94,6 +94,9 @@ assert.deepEqual(q('O X-Bacon tem bacon?'),{polarity:'com',term:'bacon',subject:
 assert.equal(q('dá pra tirar a cebola do X-Burger?').polarity,'sem');assert.equal(q('Posso adicionar queijo no X-Frango?').polarity,'adicionar');
 assert.deepEqual(q('Quais lanches têm bacon?'),{polarity:'com',term:'bacon',subject:'lanches',scope:'lista'});
 assert.equal(q('Tem algum lanche com cebola?').scope,'lista');
+// ER33: descoberta com 3 ou mais itens vira coleção marcada com o ingrediente; com menos, segue em linhas.
+const achados=n=>conv.baoIngredientAnswer(q('Quais lanches têm bacon?'),Array.from({length:n},(_,i)=>({id:'i'+i,match:'included'})),{ready:true,subjectMatches:0,nameOf:id=>id});
+assert.equal(achados(3).collection,true);assert.equal(achados(3).contains,'bacon');assert.equal(achados(2).collection,undefined);
 for(const t of ['sem bacon','quero um lanche com bacon','para 2 pessoas','até 30 reais','e com bebida','cadê meu pedido']) assert.equal(q(t),null,'não é pergunta de ingrediente: '+t);
 // pergunta de ingrediente não altera o que já foi pedido
 const ctx4=conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 4 até 60');assert.equal(ctx4.people,4);

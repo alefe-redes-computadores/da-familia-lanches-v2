@@ -486,7 +486,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   };
   const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = liveIngredient(turn)!; return <div className={styles.say} role="status">
     <p className={styles.lead}>{answer.text}</p>
-    {answer.collection && <BaoCollection products={answer.rows.flatMap((row) => productLookup.get(row.id) ?? [])} onOpen={openProduct} onAsk={turns[turns.length - 1]?.id === turn.id ? (question) => addTurn(question) : undefined} />}
+    {answer.collection && <BaoCollection contains={answer.contains} products={answer.rows.flatMap((row) => productLookup.get(row.id) ?? [])} onOpen={openProduct} onAsk={turns[turns.length - 1]?.id === turn.id ? (question) => addTurn(question) : undefined} />}
     {!answer.collection && (expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
       return <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={row.id}>
         <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>

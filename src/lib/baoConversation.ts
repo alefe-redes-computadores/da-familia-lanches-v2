@@ -310,6 +310,8 @@ export function baoCompareUnknown<T extends { id: string; name: string }>(asked:
   };
 }
 export type BaoIngredientAnswer = { collection?: boolean;
+  /** ER33: ingrediente confirmado em todos os itens da coleção. */
+  contains?: string;
   /** Frase natural do Bão; sem título técnico. */
   text: string;
   rows: { id: string; name: string; /** Só quando traz informação nova (ex.: preço do adicional). */ detail?: string; action: string; kind: "view" | "personalize" }[];
@@ -376,7 +378,9 @@ export function baoIngredientAnswer(
     : question.polarity === "adicionar" ? `Dá sim! Você pode personalizar seu ${subject} e adicionar ${term}.`
     : extraOnly ? `${cap(term)} não aparece entre os ingredientes confirmados d${/^a\b/.test(subject) ? "a" : "o"} ${subject}, mas dá para adicionar como adicional.`
     : `Sim, ${subject} leva ${term}.`;
-  return { text: lead, rows, allergyNote: question.polarity === "sem" };
+  // ER33: "quais têm X?" vira coleção com foto; só entra quem tem X confirmado na composição.
+  const discovery = question.scope === "lista" && question.polarity === "com" && rows.length > 2;
+  return { text: lead, rows, allergyNote: question.polarity === "sem", ...(discovery ? { collection: true, contains: term } : {}) };
 }
 
 /** Ingredientes que o cardápio informa do item: lista estruturada; na falta dela, a descrição (primeira frase). Nunca inventa. */
