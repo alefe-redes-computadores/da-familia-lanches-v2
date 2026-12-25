@@ -103,6 +103,10 @@ const cardapio=[{id:'a',name:'A',price:10,oldPrice:12},{id:'b',name:'B',price:20
 const sazonal=conv.baoListAnswer('promo',cardapio,{publicName:'Natal',offerProductIds:['b','c']});
 assert.deepEqual(sazonal.rows.map(r=>r.id),['b','a']);assert.match(sazonal.text,/Natal/);
 assert.deepEqual(conv.baoListAnswer('promo',cardapio,null).rows.map(r=>r.id),['a']);
+// Atalhos acompanham a descoberta: nada de repetir o pedido nem oferecer tirar o que ninguém leva.
+const seg=conv.baoDiscoveryFollowUps('bacon',[{name:'Apruma',price:25,ingredients:['bacon','cebola']},{name:'Armaria',price:18,ingredients:['bacon']}]);
+assert.match(seg.lead,/Armaria/);assert.deepEqual(seg.chips.map(c=>c.label),['Mais barato com bacon','Até R$ 20','Sem cebola','Comparar dois','Montar um combo']);
+assert(!seg.chips.some(c=>c.label==='Com bacon'));assert(!conv.baoDiscoveryFollowUps('bacon',[{name:'A',price:10,ingredients:['bacon']}]).chips.some(c=>/Sem|Até|Comparar/.test(c.label)));
 // pergunta de ingrediente não altera o que já foi pedido
 const ctx4=conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 4 até 60');assert.equal(ctx4.people,4);
 const know=load('src/lib/one/catalogKnowledge.ts'),adapter=load('src/lib/one/catalogKnowledgeAdapter.ts');

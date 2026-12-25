@@ -89,9 +89,9 @@
 .advice button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid #1d4a27;border-radius:12px;background:var(--ui-surface);color:var(--ui-success);font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
 
 /* Retiradas por lanche do combo */
-.unitTabs{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 4px;scrollbar-width:none}
-.unitTabs button{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--divider,var(--ui-line));border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
-.unitTabs button[aria-pressed="true"]{border-color:#191916;background:#191916;color:#fff}
+.unitTabs{display:flex;gap:20px;overflow-x:auto;padding:4px 0 0;border-bottom:1px solid var(--ui-line);scrollbar-width:none}
+.unitTabs button{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ui-text-2);font:inherit;font-size:14px;font-weight:var(--fw-strong);white-space:nowrap;cursor:pointer}
+.unitTabs button[aria-pressed="true"]{border-bottom-color:var(--ui-action);color:var(--ui-text)}
 .unitTabs i{display:grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--ui-action);color:var(--ui-text);font-size:12px;font-style:normal}
 .unitName{margin:4px 0 0;font-size:13px;color:var(--dfl-muted-on-light,var(--ui-text-2))}
 
@@ -102,9 +102,9 @@
 .removals button>span{display:grid;gap:2px}
 .removals button strong{font-size:15px;font-weight:var(--fw-strong)}
 .removals button small{color:var(--dfl-muted-on-light,var(--ui-text-2));font-size:12px}
-.removals button em{display:grid;place-items:center;min-width:80px;min-height:36px;padding:0 14px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);font-size:13px;font-style:normal;font-weight:var(--fw-strong)}
+.removals button em{display:grid;place-items:center end;min-width:72px;min-height:44px;color:var(--ui-accent);font-size:14px;font-style:normal;font-weight:var(--fw-strong)}
 .removals button[aria-pressed="true"] small{color:var(--ui-danger)}
-.removals button[aria-pressed="true"] em{border-color:#191916;background:#191916;color:#fff}
+.removals button[aria-pressed="true"] em{color:var(--ui-text-2)}
 .removals .removalsMore{justify-content:center;gap:6px;border-bottom:0;color:var(--ui-accent);font-size:14px;font-weight:var(--fw-strong)}
 /* VF57 — personalização como compra: foto, preço, adicionais em linhas, rodapé com a ação. Uma única autoridade. */
 .product{display:grid;gap:14px;padding:4px 0 6px}
@@ -129,15 +129,15 @@
 .addonCoverage{display:flex;flex-wrap:wrap;gap:0 8px;font-size:13px;font-weight:var(--fw-medium);color:var(--ui-success)}
 .addonCoverage i{font-style:normal}
 .addonSelected .cx17Toggle{background:var(--ui-action);color:var(--ui-text)}
-.unitDisclosure{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 16px;border:0;border-radius:18px;background:var(--ui-fill);color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
+.unitDisclosure{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 0;border:0;border-top:1px solid var(--ui-line);background:transparent;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
 .unitDisclosure span{display:grid;gap:3px}
 .unitDisclosure strong{font-size:15px}
 .unitDisclosure small{font-size:13px;line-height:1.4;color:var(--ui-text-2)}
 .unitDisclosure svg[data-open="true"]{transform:rotate(180deg)}
-.bottom{position:sticky;bottom:0;z-index:25;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center;margin:18px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--ui-surface);border-top:1px solid var(--ui-line)}
+.bottom{position:sticky;bottom:0;z-index:25;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:14px -16px 0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--ui-surface);border-top:1px solid var(--ui-line)}
 .r235PriceContext{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .r235PriceContext span{min-width:0;font-size:14px;color:var(--ui-text-2)}
-.r235PriceContext strong{font-size:24px;font-weight:var(--fw-title);white-space:nowrap;font-variant-numeric:tabular-nums}
+.r235PriceContext strong{font-size:20px;font-weight:var(--fw-title);white-space:nowrap;font-variant-numeric:tabular-nums}
 .confirm{min-width:0;min-height:54px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-weight:var(--fw-title)}
 .confirm:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:350px){.productTitle h3{font-size:19px}.bottom{gap:8px}.confirm{font-size:14px}}
@@ -160,4 +160,9 @@
 .portionRow strong{font-size:15px;font-weight:var(--fw-strong)}
 .portionRow small{font-size:13px;color:var(--ui-text-2)}
 @media(max-width:350px){.confirm svg{display:none}}
-.unitSummary{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.4;color:var(--ui-text-2)}
+.unitSummary{display:grid;margin:0 0 8px;padding:0;list-style:none}
+.unitSummary li{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--ui-line);font-size:13px;line-height:1.4}
+.unitSummary strong{font-size:14px}
+.unitSummary span[data-kind="add"]{color:var(--ui-success)}
+.unitSummary span[data-kind="remove"]{color:var(--ui-danger)}
+.unitHeading{margin:14px 0 0;font-size:14px;font-weight:var(--fw-title)}

@@ -474,6 +474,24 @@ export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id:
     rows: shown.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })), collection: shown.length > 2 };
 }
 
+/** Continuidade da descoberta: a frase e os atalhos saem do que acabou de ser mostrado, nunca repetem o que já foi pedido. */
+export function baoDiscoveryFollowUps(term: string, items: readonly { name: string; price: number; ingredients: readonly string[] }[]) {
+  const sorted = [...items].sort((a, b) => a.price - b.price);
+  const cheapest = sorted[0];
+  const said = plain(term);
+  const chips: { label: string; ask: string }[] = [];
+  if (!cheapest) return { lead: "", chips };
+  chips.push({ label: `Mais barato com ${term}`, ask: `qual lanche com ${term} é mais barato?` });
+  const limit = [20, 25, 30, 40].find((value) => cheapest.price <= value && sorted[sorted.length - 1].price > value);
+  if (limit) chips.push({ label: `Até R$ ${limit}`, ask: `lanche com ${term} até ${limit} reais` });
+  // Só oferece tirar o que algum dos mostrados realmente leva.
+  const without = ["cebola", "tomate"].find((name) => name !== said && sorted.some((item) => item.ingredients.some((entry) => plain(entry).includes(name))));
+  if (without) chips.push({ label: `Sem ${without}`, ask: `lanche com ${term} sem ${without}` });
+  if (sorted.length > 1) chips.push({ label: "Comparar dois", ask: `${cheapest.name} ou ${sorted[sorted.length - 1].name}?` });
+  chips.push({ label: "Montar um combo", ask: `combo com ${term}` });
+  return { lead: sorted.length > 1 && cheapest.price < sorted[1].price ? `O mais em conta é o ${cheapest.name}, por ${moneyBR(Math.round(cheapest.price * 100))}.` : "", chips };
+}
+
 export const isBaoThanks = (text: string) => /^(muito )?(obrigad[oa]|obg|brigad[oa]|valeu|vlw|agradecid[oa])( (viu|demais|mesmo|bao))?[\s!.]*$/.test(plain(text).trim());
 
 /** "tem cupom?", "tem algum desconto?": pergunta sobre benefício, não busca de ingrediente. */

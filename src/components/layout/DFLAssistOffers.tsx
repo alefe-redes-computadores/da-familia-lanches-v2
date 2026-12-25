@@ -50,7 +50,7 @@ import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
-  baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion, isBaoRanked,
+  baoCompositionAnswer, baoListAnswer, baoDiscoveryFollowUps, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion, isBaoRanked,
 } from "@/lib/baoConversation";
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
@@ -484,9 +484,15 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     if (question.polarity === "sem") return { observation: `Sem ${question.term}` };
     return personalize ? { addonTerm: question.term } : undefined;
   };
-  const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = liveIngredient(turn)!; return <div className={styles.say} role="status">
-    <p className={styles.lead}>{answer.text}</p>
-    {answer.collection && <BaoCollection contains={answer.contains} products={answer.rows.flatMap((row) => productLookup.get(row.id) ?? [])} onOpen={openProduct} onAsk={turns[turns.length - 1]?.id === turn.id ? (question) => addTurn(question) : undefined} />}
+  const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = liveIngredient(turn)!;
+    const latest = turns[turns.length - 1]?.id === turn.id;
+    const found = answer.collection ? answer.rows.flatMap((row) => productLookup.get(row.id) ?? []) : [];
+    // ER33: na descoberta por ingrediente, do mais em conta ao mais caro, com os próximos passos daquele assunto.
+    const follow = answer.contains ? baoDiscoveryFollowUps(answer.contains, found.map((item) => ({ name: item.name, price: item.price, ingredients: baoIngredientList(item) }))) : null;
+    return <div className={styles.say} role="status">
+    <p className={styles.lead}>{follow?.lead ? `${answer.text.replace(/:$/, ".")} ${follow.lead}` : answer.text}</p>
+    {answer.collection && <BaoCollection contains={answer.contains} products={follow ? [...found].sort((a, b) => a.price - b.price) : found} onOpen={openProduct} onAsk={latest && !follow ? (question) => addTurn(question) : undefined} />}
+    {latest && follow && <div className={styles.refine}><span>Quer refinar sua escolha?</span><div className={styles.chips}>{follow.chips.map((chip) => <button type="button" className={styles.chip} key={chip.label} onClick={() => addTurn(chip.ask)}>{chip.label}</button>)}</div></div>}
     {!answer.collection && (expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
       return <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={row.id}>
         <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
@@ -676,14 +682,14 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       {isLast && ctx.excluded.length > 0 && !ctx.drinksOnly && <p className={styles.safety}>Deixei de fora o que tem {ctx.excluded.join(", ")}. Isso NÃO garante ausência no preparo nem contaminação cruzada. Confira com a equipe se for alergia.</p>}
       {isLast && !ctx.drinksOnly && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
       {isLast && rest.length > 0 && !showAll && !listing && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
-      {isLast && (showAll || listing) && <BaoCollection products={offers.slice(1, 12).map((offer) => offer.product)} onOpen={openProduct} onAsk={(question) => addTurn(question)} />}
+      {isLast && (showAll || listing) && <BaoCollection products={offers.slice(1, 12).map((offer) => offer.product)} onOpen={openProduct} onAsk={ctx.drinksOnly || ctx.terms.length || ctx.excluded.length || ctx.comboOnly || ctx.sort === "cheapest" ? undefined : (question) => addTurn(question)} />}
       {isLast && !ctx.drinksOnly && ctx.excluded.length > 0 && renderBuilds(ctx)}
       {isLast && !ctx.drinksOnly && (() => {
         const chips: { label: string; text: string }[] = [];
         if (!ctx.people) chips.push({ label: "Para 2 pessoas", text: "para 2 pessoas" });
         if (ctx.budget === null) chips.push({ label: `Até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}`, text: `até R$ ${Math.max(10, Math.ceil(first.product.price / 10) * 10)}` });
         if (!ctx.withDrink && offers.some((offer) => offer.product.bundleItems?.length)) chips.push({ label: "Com bebida", text: "e com bebida" });
-        if (!ctx.excluded.includes("bacon")) chips.push({ label: "Sem bacon", text: "sem bacon" });
+        if (!ctx.excluded.includes("bacon") && !ctx.terms.includes("bacon")) chips.push({ label: "Sem bacon", text: "sem bacon" });
         if (!ctx.comboOnly && offers.some((offer) => !offer.product.bundleItems?.length)) chips.push({ label: "Só combos", text: "só combos" });
         if (ctx.sort !== "cheapest" && offers.length > 1) chips.push({ label: "Mais baratas", text: "mais baratas" });
         return chips.length > 0 ? <div className={styles.refine}><span>Quer refinar sua escolha?</span><div className={styles.chips}>{chips.slice(0, 3).map((chip) => <button type="button" className={styles.chip} key={chip.label} onClick={() => addTurn(chip.text)}>{chip.label}</button>)}</div></div> : null;
@@ -695,7 +701,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const nextSteps = (turn: Turn): string[] => {
     if (turn.next) return turn.next;
     if (turn.kind === "ask" && turn.ctx.drinksOnly) return ["Ver lanches", "Combos"];
-    if (turn.kind === "ingredient") { const answer = liveIngredient(turn); const rows = answer?.rows.length ?? 0;
+    if (turn.kind === "ingredient") { const answer = liveIngredient(turn); if (answer?.contains) return []; const rows = answer?.rows.length ?? 0;
       if (answer?.rows.some((row) => productLookup.get(row.id)?.category === "bebidas")) return ["Ver lanches", "Combos"];
       return rows === 1 ? ["O que vem nele?", "Tem bebida?"] : rows > 1 ? ["Tem bebida?", "Combos"] : ["Ver lanches", "Falar com atendente"]; }
     if (turn.kind === "help") { const answer = liveHelp(turn); if (answer && /não achei|não entendi/i.test(answer.title)) return ["Ver lanches", "Combos", "Promoções"];
