@@ -3,7 +3,7 @@ import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ShoppingCart,
+  ShoppingBag,
   UserRound,
   Share2,
   MessageCircle,
@@ -35,7 +35,7 @@ function Icon({ name }: { name: IconName }) {
   if (name === "home") return <UtensilsCrossed {...props} />;
   if (name === "orders") return <ReceiptText {...props} />;
   if (name === "star") return <Gift {...props} />;
-  if (name === "cart") return <ShoppingCart {...props} />;
+  if (name === "cart") return <ShoppingBag {...props} />;
   if (name === "user") return <UserRound {...props} />;
   if (name === "share") return <Share2 {...props} />;
   if (name === "chat") return <MessageCircle {...props} />;
@@ -156,7 +156,7 @@ export function MobileDrawerMenu() {
           <button type="button" className={styles.row} onClick={home}><Icon name="home" /><span><b>Cardápio</b></span><ChevronRight size={18} aria-hidden="true" /></button>
           <button type="button" className={styles.row} onClick={() => modal("orders")}><Icon name="orders" /><span><b>Meus pedidos</b></span><ChevronRight size={18} aria-hidden="true" /></button>
           <button type="button" className={styles.row} onClick={() => modal("rewards")}><Icon name="star" /><span><b>Minha fidelidade</b></span><ChevronRight size={18} aria-hidden="true" /></button>
-          <button type="button" className={styles.row} onClick={() => modal("cart")}><Icon name="cart" /><span><b>Carrinho{itemCount > 0 ? ` · ${itemCount}` : ""}</b>{itemCount > 0 && <small>{cartTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</small>}</span><ChevronRight size={18} aria-hidden="true" /></button>
+          <button type="button" className={styles.row} onClick={() => modal("cart")}><Icon name="cart" /><span><b>Sacola{itemCount > 0 ? ` · ${itemCount}` : ""}</b>{itemCount > 0 && <small>{cartTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</small>}</span><ChevronRight size={18} aria-hidden="true" /></button>
         </nav>
 
         <button type="button" className={styles.bao} onClick={() => { closeModal(); window.dispatchEvent(new Event("dfl:assist-open")); }}><i aria-hidden="true"><Sparkles size={19} /></i><span><b>Converse com o Bão</b><small>Uma ajudinha para escolher seu pedido</small></span><ChevronRight size={18} aria-hidden="true" /></button>

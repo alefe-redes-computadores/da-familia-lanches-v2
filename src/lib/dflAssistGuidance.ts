@@ -49,21 +49,21 @@ const answers: Record<DFLHelpTopic, DFLHelpAnswer> = {
   },
   checkout: {
     topic: "checkout", title: "Vamos finalizar com segurança", action: "tour", actionLabel: "Ver passo a passo",
-    guidance: "Escolha seu lanche, confira o carrinho, informe entrega ou retirada e revise os valores e a forma de pagamento antes de confirmar uma vez.",
+    guidance: "Escolha seu lanche, confira a sacola, informe entrega ou retirada e revise os valores e a forma de pagamento antes de confirmar uma vez.",
     caution: "Se a confirmação travou ou ficou incerta, consulte Meus Pedidos antes de repetir ou usar o WhatsApp.",
   },
   address: {
-    topic: "address", title: "Ajuda com entrega ou endereço", action: "cart", actionLabel: "Ir para o carrinho",
+    topic: "address", title: "Ajuda com entrega ou endereço", action: "cart", actionLabel: "Ir para a sacola",
     guidance: "No checkout, escolha entrega ou retirada. Para entrega, confira o bairro completo, a rua e o número. O CEP é opcional.",
   },
   payment: {
-    topic: "payment", title: "Ajuda com pagamento e descontos", action: "cart", actionLabel: "Ver carrinho",
+    topic: "payment", title: "Ajuda com pagamento e descontos", action: "cart", actionLabel: "Ver sacola",
     guidance: "Na revisão final, confira taxa, desconto, total e método de pagamento. O cupom precisa ser validado antes da confirmação.",
     caution: "Não considere um Pix pago ou um cupom aprovado até a confirmação correspondente.",
   },
   human: {
     topic: "human", title: "A equipe pode ajudar você", action: "human", actionLabel: "Conversar pelo WhatsApp",
-    guidance: "Você pode pedir ajuda à equipe. Abrir a conversa não envia o carrinho nem registra um novo pedido.",
+    guidance: "Você pode pedir ajuda à equipe. Abrir a conversa não envia a sacola nem registra um novo pedido.",
   },
   catalog: {
     topic: "catalog", title: "Vamos encontrar seu lanche", action: "catalog", actionLabel: "Explorar sugestões abaixo",

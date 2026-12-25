@@ -127,17 +127,17 @@ export function describeBaoContext(ctx: BaoContext): string {
 export const isBaoDeliveryQuestion = (query: string) => /\b(entrega|frete)\s+gratis|\bgratis\b.*\b(entrega|frete)\b|falta(?:m)?\b.*\b(entrega|frete)\b/.test(plain(query));
 export function baoDeliveryAnswer(query: string, benefit: DeliveryBenefit | null, cartUnits: number): DFLHelpAnswer | null {
   if (!isBaoDeliveryQuestion(query)) return null;
-  const base = { topic: "address", action: "cart", actionLabel: "Ver carrinho" } as const;
+  const base = { topic: "address", action: "cart", actionLabel: "Ver sacola" } as const;
   if (benefit?.state === "pickup") return { ...base, title: "Retirada sem taxa de entrega", guidance: "Para retirada não há taxa de entrega. A entrega grátis só vale para pedidos com entrega." };
   if (!benefit || benefit.state === "unavailable" || (benefit.state === "estimate" && benefit.threshold === null)) {
-    return { ...base, title: "Entrega grátis", guidance: "Não encontrei uma regra de entrega grátis publicada agora. Confira a taxa no carrinho, depois de informar o bairro." };
+    return { ...base, title: "Entrega grátis", guidance: "Não encontrei uma regra de entrega grátis publicada agora. Confira a taxa na sacola, depois de informar o bairro." };
   }
-  if (benefit.state === "address_needed") return { ...base, title: "Depende do bairro", guidance: "A regra de entrega grátis muda de bairro para bairro. Informe o endereço no carrinho para ver o valor exato." };
+  if (benefit.state === "address_needed") return { ...base, title: "Depende do bairro", guidance: "A regra de entrega grátis muda de bairro para bairro. Informe o endereço na sacola para ver o valor exato." };
   if (benefit.threshold !== null && benefit.missing !== null) {
-    if (!cartUnits) return { ...base, title: "Entrega grátis", guidance: `A estimativa de entrega grátis começa em ${money(benefit.threshold)} em pedidos. Escolha seus itens e o carrinho mostra quanto falta.`, caution: "O bairro informado no checkout confirma o valor." };
+    if (!cartUnits) return { ...base, title: "Entrega grátis", guidance: `A estimativa de entrega grátis começa em ${money(benefit.threshold)} em pedidos. Escolha seus itens e a sacola mostra quanto falta.`, caution: "O bairro informado no checkout confirma o valor." };
     // Com itens na sacola a conversa usa baoDeliveryEconomy (progresso real e linguagem proporcional); este texto é só o plano B.
     if (benefit.missing > 0) return { ...base, title: `Faltam ${money(benefit.missing)}`, guidance: `A estimativa de entrega grátis começa em ${money(benefit.threshold)}, dependendo do bairro.`, caution: "É uma estimativa: o bairro informado no checkout confirma a taxa." };
-    return { ...base, title: "Meta estimada alcançada", guidance: "Seu carrinho já alcança a estimativa de entrega grátis.", caution: "O bairro informado no checkout confirma a taxa." };
+    return { ...base, title: "Meta estimada alcançada", guidance: "Sua sacola já alcança a estimativa de entrega grátis.", caution: "O bairro informado no checkout confirma a taxa." };
   }
   return null;
 }
@@ -199,9 +199,9 @@ export function baoDeliveryEconomy(
     const ranked = complements.filter((item) => Number.isFinite(item.price) && item.price >= missing).sort((a, b) => (a.price - missing) - (b.price - missing)).slice(0, 2);
     for (const item of ranked) options.push({ productId: item.productId, name: item.name, price: item.price, newSubtotal: subtotal + item.price, excess: item.price - missing });
     if (!options.length) lines.push("Nenhum complemento relevante fecha essa diferença sozinho. Não vale encher a sacola só por isso.");
-    if (percent < 40) lines.push("A diferença é grande em relação ao pedido: confira a taxa do seu bairro no carrinho antes de decidir.");
+    if (percent < 40) lines.push("A diferença é grande em relação ao pedido: confira a taxa do seu bairro na sacola antes de decidir.");
     if (fee !== null) for (const option of options) lines.push(option.price > fee ? `${option.name} custa mais que a taxa de ${money(fee)}: não compensa só pela gratuidade.` : `${option.name} custa menos que a taxa de ${money(fee)}.`);
-    else if (options.length) lines.push("A taxa depende do bairro e aparece no carrinho: só compensa completar se você já queria o item.");
+    else if (options.length) lines.push("A taxa depende do bairro e aparece na sacola: só compensa completar se você já queria o item.");
   }
   return { percent, subtotal, threshold, missing, reached, headline, summary, lines, options };
 }

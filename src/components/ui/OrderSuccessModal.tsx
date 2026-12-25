@@ -235,7 +235,7 @@ export function OrderSuccessModal() {
                   className={styles.clearConfirmed}
                   onClick={confirmClear}
                 >
-                  {clearArmed ? "Confirmar limpeza" : "Limpar carrinho"}
+                  {clearArmed ? "Confirmar limpeza" : "Limpar sacola"}
                 </DflButton>
 
                 <DflButton variant="secondary" surface="light"

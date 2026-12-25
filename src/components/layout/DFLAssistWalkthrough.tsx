@@ -14,13 +14,13 @@ const tourSteps = [
   },
   {
     title: "Escolha e personalize",
-    body: "Abra o produto para conferir os ingredientes. Se houver opções de adicionais ou remoções disponíveis, faça suas escolhas e ajuste a quantidade antes de colocar no carrinho.",
+    body: "Abra o produto para conferir os ingredientes. Se houver opções de adicionais ou remoções disponíveis, faça suas escolhas e ajuste a quantidade antes de colocar na sacola.",
     example: "Confira cada item antes de continuar.",
     icon: ShoppingBasket,
   },
   {
     title: "Informe como vai receber",
-    body: "No carrinho, toque em Continuar pedido. Escolha entrega ou retirada e preencha nome e WhatsApp. Para entrega, confira bairro, rua e número.",
+    body: "Na sacola, toque em Continuar pedido. Escolha entrega ou retirada e preencha nome e WhatsApp. Para entrega, confira bairro, rua e número.",
     example: "O CEP pode ajudar, mas não é obrigatório.",
     icon: MapPin,
   },
@@ -32,7 +32,7 @@ const tourSteps = [
   },
   {
     title: "Se precisar, estamos aqui",
-    body: "Você pode voltar ao Bão quando quiser ou falar diretamente com a equipe. O WhatsApp é atendimento; abrir a conversa não envia seu carrinho nem confirma uma compra.",
+    body: "Você pode voltar ao Bão quando quiser ou falar diretamente com a equipe. O WhatsApp é atendimento; abrir a conversa não envia sua sacola nem confirma uma compra.",
     example: "A equipe pode ajudar se alguma etapa estiver difícil.",
     icon: HelpCircle,
   },

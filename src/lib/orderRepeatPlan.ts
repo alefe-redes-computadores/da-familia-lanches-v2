@@ -26,6 +26,6 @@ export function planOrderRepeat(order:unknown,products:Product[],addons:Addon[])
  return{items,total,omitted,changed,signature:JSON.stringify([cartSignature(items),omitted,changed])};
 }
 export function repeatPlanDescription(plan:ReturnType<typeof planOrderRepeat>,cartCount:number){
- const details=[cartCount>0?"O carrinho atual será substituído.":"Montaremos um novo carrinho com os itens disponíveis.",plan.omitted.length?"Não incluídos: "+plan.omitted.join(", ")+".":"",plan.changed.length?"Preço, opções ou quantidade alterados: "+plan.changed.join(", ")+".":"","Total dos itens: "+plan.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+". Frete e benefícios serão conferidos no checkout."];
+ const details=[cartCount>0?"A sacola atual será substituída.":"Montaremos uma nova sacola com os itens disponíveis.",plan.omitted.length?"Não incluídos: "+plan.omitted.join(", ")+".":"",plan.changed.length?"Preço, opções ou quantidade alterados: "+plan.changed.join(", ")+".":"","Total dos itens: "+plan.total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+". Frete e benefícios serão conferidos no checkout."];
  return details.filter(Boolean).join(" ");
 }

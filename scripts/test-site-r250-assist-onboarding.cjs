@@ -22,7 +22,7 @@ const css=read('src/components/layout/DFLAssist.module.css');
 const inviteCss=read('src/components/layout/DFLAssistInvitation.module.css');
 const checkoutCss=read('src/components/ui/CheckoutAssistHelp.module.css');
 const headerCss=read('src/components/layout/header.module.css');
-for (const s of ['window.addEventListener("dfl:assist-open"','window.removeEventListener("dfl:assist-open"','CATALOG_SEARCH_EVENT','dfl:pending-catalog-search','DFLAssistOffers onFindProduct={search}','openProductFromAssist(product, intent)','openModal("cart")','businessWhatsAppUrl(','não confirma nem cria um pedido','Seu carrinho e seus dados não são enviados.']) {
+for (const s of ['window.addEventListener("dfl:assist-open"','window.removeEventListener("dfl:assist-open"','CATALOG_SEARCH_EVENT','dfl:pending-catalog-search','DFLAssistOffers onFindProduct={search}','openProductFromAssist(product, intent)','openModal("cart")','businessWhatsAppUrl(','não confirma nem cria um pedido','Sua sacola e seus dados não são enviados.']) {
   // Atualizado (22/12/2026): o Bão é composto por casca + ofertas + ajuda; os contratos valem para o conjunto.
   assert((assist+read('src/components/layout/DFLAssistOffers.tsx')+read('src/components/layout/DFLAssistHelpDesk.tsx')).includes(s),`regressao Assist: ${s}`);
 }

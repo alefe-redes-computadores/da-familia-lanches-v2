@@ -44,7 +44,7 @@ export function CartToast({ placement = "global" }: { placement?: "global" | "ca
   const assistOpen = useUIStore((s) => s.assistOpen);
   const visible = placement === "global" ? !activeModal && !assistOpen : activeModal === placement;
   // Dentro do carrinho, o atalho "Ver carrinho" é redundante (o carrinho já está aberto): só avisos que ainda informam algo.
-  const toasts = placement === "cart" ? allToasts.filter((toast) => toast.actionLabel !== "Ver carrinho") : allToasts;
+  const toasts = placement === "cart" ? allToasts.filter((toast) => !/^Ver (sacola|carrinho)$/.test(toast.actionLabel ?? "")) : allToasts;
   if (!toasts.length || !visible) return null;
   return <div className={placement === "global" ? styles.host : styles.inlineHost} aria-live="polite">
     {toasts.map((toast) => <ToastItem key={toast.id} toast={toast} paused={false} />)}

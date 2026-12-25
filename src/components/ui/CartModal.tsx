@@ -22,7 +22,7 @@ import { readRecentProductIds } from "@/lib/recentProductViews";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { canRestoreClearedCart } from "@/lib/cartRestoreSafety";
-import { Trash2, ShoppingCart, X } from "lucide-react";
+import { Trash2, ShoppingBag, X } from "lucide-react";
 import {confirmedCartSavings} from "@/lib/cartCommercialEvidence";
 import {GoogleMark} from "@/components/auth/GoogleMark";
 import styles from "./CartModal.module.css";
@@ -155,18 +155,18 @@ export function CartModal() {
     if (!snapshot.length) return;
     clearCart(); haptic("remove");
     showCartToast({
-      title: "Carrinho esvaziado",
+      title: "Sacola esvaziada",
       message: "Mudou de ideia? Restaure os itens antes que o aviso desapareça.",
       kind: "remove", actionLabel: "Desfazer",
       onAction: () => {
         const state = useCartStore.getState();
         if (!canRestoreClearedCart(state.items, snapshot)) {
-          showCartToast({ title: "Seu carrinho já mudou", message: "Não restauramos a lista antiga para preservar os itens atuais.", kind: "warning" });
+          showCartToast({ title: "Sua sacola já mudou", message: "Não restauramos a lista antiga para preservar os itens atuais.", kind: "warning" });
           return;
         }
         state.replaceItems(snapshot);
         haptic("restore");
-        showCartToast({ title: "Carrinho restaurado", message: "Confira os itens e preços antes de finalizar.", kind: "restore" });
+        showCartToast({ title: "Sacola restaurada", message: "Confira os itens e preços antes de finalizar.", kind: "restore" });
       },
     });
   };
@@ -180,7 +180,7 @@ export function CartModal() {
       if(remainingUpsellUnits(items, suggestion.upsellSourceId, suggestion.product.id)<=0){showCartToast({title:"Oferta já aproveitada",message:"A quantidade promocional acompanha a quantidade do combo.",kind:"warning"});return;}
       const before=useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
       useCartStore.getState().addItem(suggestion.product,1,[],"",{upsellSourceId:suggestion.upsellSourceId,unitPrice:suggestion.explicitUnitPrice});
-      if(useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)<=before){showCartToast({title:"Limite do carrinho atingido",kind:"warning"});return;}
+      if(useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)<=before){showCartToast({title:"Limite da sacola atingido",kind:"warning"});return;}
       haptic("add"); showCartToast({title:suggestion.product.name+" adicionado",message:"Preço especial de "+money(suggestion.explicitUnitPrice)+" aplicado.",kind:"add"}); return;
     }
     haptic("step");
@@ -192,7 +192,7 @@ export function CartModal() {
     // Mudancas feitas no carrinho durante a revisao nunca sao sobrescritas.
     const current = useCartStore.getState().items;
     if (cartCatalogSignature(current) !== reconciliation.originalSignature) {
-      setCatalogNotice("Seu carrinho mudou. Confira os itens antes de atualizar.");
+      setCatalogNotice("Sua sacola mudou. Confira os itens antes de atualizar.");
       return;
     }
     replaceItems(reconciliation.next);
@@ -203,48 +203,48 @@ export function CartModal() {
   };
   const handleFinish = async () => {
     if(checkingOperation)return;
-    if(!catalogConfirmed){setCatalogNotice("Atualize o cardápio para confirmar os preços e a disponibilidade. Seu carrinho está salvo.");return;}
+    if(!catalogConfirmed){setCatalogNotice("Atualize o cardápio para confirmar os preços e a disponibilidade. Sua sacola está salva.");return;}
     if (!comboDraftSafety.safe) { setCatalogNotice("Há uma personalização de combo ainda não disponível para compra. Remova esse item experimental e adicione o produto novamente pelo cardápio."); return; }
-    if (reconciliation) { setCatalogNotice("Confira e confirme as mudanças do carrinho antes de finalizar."); return; }
+    if (reconciliation) { setCatalogNotice("Confira e confirme as mudanças da sacola antes de finalizar."); return; }
     if (catalogSource==="hybrid" && invalidSelections.length){setCatalogNotice(`Revise os adicionais de ${invalidSelections[0].name}: ${invalidSelections[0].hint}. Remova o item e adicione novamente com as opções corretas.`);return;}
     setCheckingOperation(true);
     try {
       const {status,testAccess}=await getCheckoutStoreAccess(currentUser?.email,true);
-      if(status.mode==="test_open"&&!testAccess){setCatalogNotice("Estamos em manutenção. Pedidos e agendamentos indisponíveis; seu carrinho está salvo.");return;}
+      if(status.mode==="test_open"&&!testAccess){setCatalogNotice("Estamos em manutenção. Pedidos e agendamentos indisponíveis; sua sacola está salva.");return;}
       openModal("checkout");
     } catch {setCatalogNotice("Não foi possível confirmar o funcionamento da loja. Tente novamente.");}
     finally {setCheckingOperation(false);}
   };
 
   return (
-    <ModalBase title={`Seu carrinho${itemCount ? ` · ${itemCount} ${itemCount === 1 ? "item" : "itens"}` : ""}`} onClose={closeModal} tone="light">
+    <ModalBase title={`Sua sacola${itemCount ? ` · ${itemCount} ${itemCount === 1 ? "item" : "itens"}` : ""}`} onClose={closeModal} tone="light">
       <div className={styles.body}>
         <CartToast placement="cart"/>
         {shopStatus.mode==="platforms_pickup_only"&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {shopStatus.confirmed!==false&&!shopStatus.isOpen&&shopStatus.mode==="auto"&&<div className={styles.catalogNotice} role="status">Fechado agora. Dá para agendar ao continuar.</div>}
-        {shopStatus.mode==="test_open"&&!catalogNotice&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Seu carrinho está salvo.</div>}
+        {shopStatus.mode==="test_open"&&!catalogNotice&&<div className={styles.catalogNotice} role="status">Em manutenção · pedidos e agendamentos públicos indisponíveis. Sua sacola está salva.</div>}
         {!comboDraftSafety.safe && <DflNotice tone="warning">Personalização individual de combo ainda não habilitada para compras. Seus outros itens foram preservados; remova apenas o item experimental para continuar.</DflNotice>}
         {catalogNotice && <div className={styles.catalogNotice} role="status"><span>{catalogNotice}</span><DflButton variant="icon" surface="light" aria-label="Fechar aviso" onClick={() => setCatalogNotice("")}><X size={18} aria-hidden="true"/></DflButton></div>}
-        {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status"><span>{catalogRefreshing?"Atualizando cardápio…":"Não conseguimos conferir o cardápio atualizado agora."} Seu carrinho foi mantido intacto; confirme os preços e a disponibilidade antes de finalizar.</span><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={()=>void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
-        {reconciliation?.material && <section className={styles.cartReview} role="status" aria-label="Revisar mudanças do carrinho">
+        {!catalogLoading && catalogError && <div className={styles.catalogWait} role="status"><span>{catalogRefreshing?"Atualizando cardápio…":"Não conseguimos conferir o cardápio atualizado agora."} Sua sacola foi mantido intacta; confirme os preços e a disponibilidade antes de finalizar.</span><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={()=>void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
+        {reconciliation?.material && <section className={styles.cartReview} role="status" aria-label="Revisar mudanças da sacola">
           <strong>O cardápio mudou desde que você escolheu</strong>
           <ul>{reconciliation.changes.map(change=><li key={change}>{change}</li>)}</ul>
           {nextSubtotal!==total&&<p>Subtotal: <s>{money(total)}</s> <b>{money(nextSubtotal)}</b></p>}
           <button type="button" onClick={applyCatalogReview}>Atualizar pedido</button>
         </section>}
         {items.length === 0 ? (
-          <div className={styles.empty}><ShoppingCart size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Seu carrinho está vazio</strong><p>Escolha seus favoritos e volte aqui para finalizar. Se tiver cupom, ele entra na confirmação do pedido.</p>{seen.length > 0 && <div className={styles.seen}><span>Você viu há pouco</span>{seen.map((product) => <button type="button" key={product.id} onClick={() => openModal("product-details", product)}><b>{product.name}</b><i>{money(product.price)}</i></button>)}</div>}<DflButton variant="primary" surface="light" onClick={closeModal}>Explorar cardápio</DflButton></div>
+          <div className={styles.empty}><ShoppingBag size={40} strokeWidth={1.7} aria-hidden="true"/><strong>Sua sacola está vazia</strong><p>Escolha seus favoritos e volte aqui para finalizar. Se tiver cupom, ele entra na confirmação do pedido.</p>{seen.length > 0 && <div className={styles.seen}><span>Você viu há pouco</span>{seen.map((product) => <button type="button" key={product.id} onClick={() => openModal("product-details", product)}><b>{product.name}</b><i>{money(product.price)}</i></button>)}</div>}<DflButton variant="primary" surface="light" onClick={closeModal}>Explorar cardápio</DflButton></div>
         ) : <>
           {cartSaveFailed() && <BaoNote tone="light">Este aparelho não está deixando guardar a sacola. Finalize sem fechar a página.</BaoNote>}
           <div className={styles.items}>{items.map((item) => <article className={styles.item} key={item.cartId}>
             <div className={styles.itemMedia}>{item.image ? <CatalogThumb product={item} alt="" sizes="(max-width: 420px) 64px, 76px" quality={65}/> : <span aria-hidden="true">DFL</span>}</div>
             <div className={styles.itemInfo}><div className={styles.itemHead}><strong>{item.name}</strong><b>{money(item.price * item.quantity)}</b></div>{item.upsellSourceId && <span className={styles.offerBadge}>Preço especial do combo</span>}{item.selectedAddons?.length > 0 && <small>+ {describeAddonUnits(item.selectedAddons)}</small>}{Boolean(item.bundleItems?.length) && (() => { const owner = catalogIndex.get(item.id); const parts = owner ? displayComposition(owner, products) : []; return <>{parts.length > 0 && <small className={styles.comboInside}>{parts.map((part) => `${part.quantity}× ${part.product?.name || part.label}`).join(" · ")}</small>}{(item.selectedAddons?.length > 0 || item.quantity > 1) && <small className={styles.r235ComboScope}>{item.selectedAddons?.length ? "Extras por porção. " : ""}{item.quantity > 1 ? `Mesma configuração nos ${item.quantity} combos.` : ""}</small>}</>; })()}{item.observation?.trim() && <small>Obs.: {item.observation.trim()}</small>}{editableProduct(item) && <button type="button" className={styles.editItem} aria-label={`Alterar ${item.name}`} onClick={() => handleEditItem(item)}>Alterar</button>}{item.quantity > 1 && <i>{money(item.price)} cada</i>}</div>
-            <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={18} aria-hidden="true"/></button></div>
+            <div className={styles.itemActions}><div className={styles.stepper}><button type="button" aria-label={`Diminuir ${item.name}`} onClick={() => handleDecreaseItem(item.cartId)}>−</button><span>{item.quantity}</span><button type="button" aria-label={`Aumentar ${item.name}`} disabled={item.quantity >= 30} aria-disabled={Boolean(item.upsellSourceId && remainingUpsellUnits(items, item.upsellSourceId, item.id) <= 0)} onClick={() => handleIncreaseItem(item.cartId)}>+</button></div><button className={styles.remove} type="button" aria-label={`Remover ${item.name} da sacola`} onClick={() => handleRemoveItem(item.cartId)}><Trash2 size={18} aria-hidden="true"/></button></div>
           </article>)}</div>
 
           {benefit.state==="address_needed" && <section className={styles.freeDeliveryProgress}><div className={styles.freeDeliveryCopy}><span>Benefício de entrega</span><strong>Depende do endereço</strong></div><small>Há regras diferentes por bairro. Confira o endereço na próxima etapa para saber se há entrega grátis.</small></section>}
           {benefit.state==="estimate" && benefit.threshold!==null && benefit.missing!==null && <section className={styles.freeDeliveryProgress} data-earned={false}><div className={styles.freeDeliveryCopy}><span>Estimativa de entrega grátis</span><strong>{benefit.missing===0?"Meta estimada alcançada":`Faltam ${money(benefit.missing)} pela regra estimada`}</strong></div><div className={styles.freeDeliveryTrack}><i style={{width:`${benefit.progress??0}%`}}/></div><small>{context?.district?"Considera o bairro do rascunho, sujeito à confirmação.":"Considera a regra geral, sem endereço confirmado."} O valor final será conferido na próxima etapa.</small></section>}
-          {catalogSource === "hybrid" && invalidSelections.length > 0 && <DflNotice tone="warning">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Seu carrinho foi preservado.</DflNotice>}{!reconciliation&&catalogConfirmed&&<CartPromotionInsight />}{currentUser && <CartRewardLine />}<div className={styles.summary}><div><span>{catalogConfirmed&&!reconciliation?"Subtotal":"Subtotal salvo · a conferir"}</span><strong>{money(total)}</strong></div>{productSavings > 0 && <p className={styles.savings}>Você economizou {money(productSavings)} nos produtos</p>}{shopStatus.mode==="platforms_pickup_only"?<small>Retirada no balcão, sem taxa de entrega.</small>:<><div className={styles.pending}><span>Entrega</span><span>A calcular</span></div><small>Cupom e pagamento ficam na próxima etapa.</small></>}<DflButton variant="primary" surface="light" className={styles.checkout} data-dfl-theme-primary="true" type="button" onClick={handleFinish} disabled={!catalogConfirmed || !comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0) || checkingOperation || (shopStatus.mode==="test_open" && !currentUser)}>{reconciliation ? "Revise as mudanças acima" : shopStatus.mode==="test_open" && !currentUser ? "Pedidos indisponíveis no momento" : checkingOperation ? "Conferindo funcionamento…" : shopStatus.mode==="platforms_pickup_only" ? "Continuar para retirada" : "Continuar pedido"}</DflButton><DflButton variant="danger" surface="light" className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</DflButton>{clearArmed && <DflButton variant="secondary" surface="light" className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</DflButton>}</div>
+          {catalogSource === "hybrid" && invalidSelections.length > 0 && <DflNotice tone="warning">Revise os adicionais de {invalidSelections[0].name}: {invalidSelections[0].hint}. Remova esse item e adicione novamente com as escolhas corretas. Sua sacola foi preservada.</DflNotice>}{!reconciliation&&catalogConfirmed&&<CartPromotionInsight />}{currentUser && <CartRewardLine />}<div className={styles.summary}><div><span>{catalogConfirmed&&!reconciliation?"Subtotal":"Subtotal salvo · a conferir"}</span><strong>{money(total)}</strong></div>{productSavings > 0 && <p className={styles.savings}>Você economizou {money(productSavings)} nos produtos</p>}{shopStatus.mode==="platforms_pickup_only"?<small>Retirada no balcão, sem taxa de entrega.</small>:<><div className={styles.pending}><span>Entrega</span><span>A calcular</span></div><small>Cupom e pagamento ficam na próxima etapa.</small></>}<DflButton variant="primary" surface="light" className={styles.checkout} data-dfl-theme-primary="true" type="button" onClick={handleFinish} disabled={!catalogConfirmed || !comboDraftSafety.safe || Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0) || checkingOperation || (shopStatus.mode==="test_open" && !currentUser)}>{reconciliation ? "Revise as mudanças acima" : shopStatus.mode==="test_open" && !currentUser ? "Pedidos indisponíveis no momento" : checkingOperation ? "Conferindo funcionamento…" : shopStatus.mode==="platforms_pickup_only" ? "Continuar para retirada" : "Continuar pedido"}</DflButton><DflButton variant="danger" surface="light" className={styles.clear} data-armed={clearArmed} type="button" onClick={handleClearCart}>{clearArmed ? "Confirmar esvaziamento · 8 segundos" : "Esvaziar carrinho"}</DflButton>{clearArmed && <DflButton variant="secondary" surface="light" className={styles.cancelClear} type="button" onClick={() => setClearArmed(false)}>Cancelar</DflButton>}</div>
           {!currentUser && !loginIntentAlreadyShown ? <div className={styles.loginCard}><p>Entre com Google para guardar seus pedidos. É opcional.</p><DflButton variant="secondary" surface="light" className={styles.loginGoogle} onClick={() => openModal("login", { returnTo: "cart" })}><GoogleMark/> Entrar com Google</DflButton><DflButton variant="secondary" surface="light" className={styles.guestContinue} onClick={() => {
             // DFL-R100-FINAL-POLISH: dispensar convite sem bloquear pedido de convidado.
             setLoginIntentAlreadyShown(true);

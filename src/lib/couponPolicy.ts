@@ -89,7 +89,7 @@ export function quoteCoupon(rules: CouponRules, lines: CouponLine[], subtotal: n
 export const couponDenialMessage = (r: CouponDenial, minOrder = 0) => ({
   inactive: "Este cupom está pausado.", invalid: "Este cupom está configurado de forma inválida.", "not-started": "Este cupom ainda não começou.",
   expired: "Este cupom expirou.", "min-order": `Este cupom exige pedido mínimo de R$ ${minOrder.toFixed(2).replace(".", ",")}.`,
-  "no-eligible-items": "Este cupom não vale para os itens do seu carrinho.", "login-required": "Entre na sua conta para usar este cupom.",
+  "no-eligible-items": "Este cupom não vale para os itens do sua sacola.", "login-required": "Entre na sua conta para usar este cupom.",
   "not-first-purchase": "Este cupom vale só para a primeira compra.", "limit-reached": "Este cupom atingiu o limite de usos.",
   "customer-limit-reached": "Você já usou este cupom o máximo de vezes permitido.",
 } as Record<CouponDenial, string>)[r];

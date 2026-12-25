@@ -176,7 +176,7 @@ export function selectSmartCartSuggestions(
         product: drink,
         eyebrow: "Faltou a bebida?",
         title: drink.name,
-        description: "Seu pedido ainda não tem bebida. Esta opção combina com o carrinho.",
+        description: "Seu pedido ainda não tem bebida. Esta opção combina com a sacola.",
       });
     }
   }

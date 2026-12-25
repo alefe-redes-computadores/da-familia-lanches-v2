@@ -25,7 +25,7 @@ check('resumo com CSS responsivo',checkoutCss.includes('.r77ItemsReview')&&check
 check('checkout idempotente e consentimiento preservados',checkout.includes('submittingRef.current')&&checkout.includes('receiveWhatsappUpdates')&&checkout.includes('finishOrder(receiveWhatsappUpdates)')&&checkout.includes('whatsappNotificationsConsent: consentChoice'));
 check('carrinho mantem reconciliacao',cart.includes('applyCatalogReview')&&cart.includes('inspectLegacyCartForUnitDraft'));
 check('carrinho mantem exclusao reversivel e CTA',cart.includes('canRestoreClearedCart')&&cart.includes('Continuar pedido'));
-check('carrinho vazio icon Lucide',cart.includes('<ShoppingCart size={40}')&&cartCss.includes('.empty>svg'));
+check('carrinho vazio icon Lucide',cart.includes('<ShoppingBag size={40}')&&cartCss.includes('.empty>svg'));
 check('menu vinculado ao expediente oficial',drawer.includes('shopStatus.nextOpenLabel')&&drawer.includes('shopStatus.nextCloseLabel')&&drawerCss.includes('.r77OperationInfo'));
 check('ajuda fecha menu na nova aba',drawer.includes('onClick={closeModal} target="_blank" rel="noopener noreferrer"'));
 check('menu preserva foco e Escape',drawer.includes('event.key === "Escape"')&&drawer.includes('drawerRef.current?.focus'));

@@ -42,7 +42,7 @@ export function inspectShiftReadiness(input: ShiftInput) {
     { id: "transport", label: "Envio ao Entregas", level: !snapshotFresh || !allCountsKnown ? "unknown" : input.remoteState === "healthy" && pending === 0 && failures === 0 ? "ok" : "review",
       detail: !snapshotFresh ? input.remoteError ? "Consulta falhou; o resultado anterior não é atual." : "Clique em Verificar: ainda não verificado, ou há mais de 5 minutos." : !allCountsKnown ? "Não foi possível contar os envios." : failures ? `${failures} envio(s) com falha ou retido(s); revisar antes de abrir.` : pending ? `${pending} envio(s) ainda a caminho; acompanhar.` : "Sem pendências no envio; isso não confirma que o pedido entrou no Entregas." },
     { id: "storefront", label: "Site público acessível", level: input.humanStorefrontChecked ? "ok" : "unknown",
-      detail: input.humanStorefrontChecked ? "Conferência manual feita nesta sessão." : "Abra o site no celular e confira se o catálogo e o carrinho aparecem." },
+      detail: input.humanStorefrontChecked ? "Conferência manual feita nesta sessão." : "Abra o site no celular e confira se o catálogo e a sacola aparecem." },
     { id: "catalog", label: "Preços e disponibilidade", level: input.humanCatalogChecked ? "ok" : "unknown",
       detail: input.humanCatalogChecked ? "Conferência manual feita nesta sessão." : "Confira no painel produtos principais, preços, disponibilidade e adicionais." },
     { id: "hours", label: "Loja e horários", level: input.humanHoursChecked ? "ok" : "unknown",

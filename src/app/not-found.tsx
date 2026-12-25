@@ -15,7 +15,7 @@ export default function NotFound() {
         <span className={styles.icon} aria-hidden="true"><MapPinOff size={28} /></span>
         <h1 id="nf-title">Uai, pegamos a estrada errada!</h1>
         <p>Essa página não existe ou mudou de lugar. O Bão procurou até no fim da rua, mas não achou.</p>
-        <p className={styles.hint}>Seu carrinho não precisa se perder junto: ele continua guardado neste aparelho.</p>
+        <p className={styles.hint}>Sua sacola não precisa se perder junto: ele continua guardado neste aparelho.</p>
         <div className={styles.actions}>
           <Link href="/" className={styles.primary}><UtensilsCrossed size={18} aria-hidden="true" /> Voltar pro cardápio</Link>
           <NotFoundAssistButton className={styles.secondary} />

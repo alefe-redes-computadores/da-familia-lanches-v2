@@ -29,7 +29,7 @@ export function CheckoutAssistHelp({ checkoutStep, hasError, uncertain }: {
         </ol>
         {uncertain && <p className={styles.caution}><ShieldAlert size={17} aria-hidden="true"/> O pedido pode ter chegado à loja. Confira Meus Pedidos antes de tentar outra compra ou finalizar pelo WhatsApp.</p>}
         <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para finalizar um pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer" className={styles.contact}><MessageCircle size={17} aria-hidden="true"/> Falar com a nossa equipe</a>
-        <small>O atendimento não confirma automaticamente seu pedido nem envia seu carrinho.</small>
+        <small>O atendimento não confirma automaticamente seu pedido nem envia sua sacola.</small>
       </div>}
     </section>
   );

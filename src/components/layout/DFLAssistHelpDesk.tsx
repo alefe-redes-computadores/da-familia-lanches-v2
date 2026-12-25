@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Camera, ClipboardList, Copy, CreditCard, ExternalLink, MapPin, MessageCircle, ShoppingBag, ShoppingCart, Megaphone } from "lucide-react";
+import { BookOpen, Camera, ClipboardList, Copy, CreditCard, ExternalLink, MapPin, MessageCircle, ShoppingBag, Megaphone } from "lucide-react";
 import { channelLinks, handoffText } from "@/lib/baoExperience";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import { getDFLHelpAnswer, type DFLHelpAnswer } from "@/lib/dflAssistGuidance";
@@ -85,7 +85,7 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
         {coupon && <p>{coupon}</p>}
         {answer.caution && <small className={styles.caution}>{answer.caution}</small>}
         {answer.action === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />{answer.actionLabel}</button>}
-        {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingCart size={16} aria-hidden="true" />{answer.actionLabel}</button>}
+        {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingBag size={16} aria-hidden="true" />{answer.actionLabel}</button>}
         {answer.action === "tour" && <div className={styles.row}><button type="button" onClick={onTour}><BookOpen size={16} aria-hidden="true" />{answer.actionLabel}</button><button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Conferir Meus Pedidos</button></div>}
         {answer.action === "human" && whatsappState === "unavailable" && <small>{whatsapp?.note || "O WhatsApp está indisponível por enquanto."}</small>}
         {answer.action === "human" && whatsappState === "enabled" && <a href={message(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank" className={styles.primary}><MessageCircle size={16} />{answer.actionLabel}</a>}

@@ -9,7 +9,7 @@ import {selectBenefitTopUpProducts} from "@/lib/smartCart";
 
 const norm=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const cartAnswer=(title:string,guidance:string,caution?:string):DFLHelpAnswer=>({topic:"payment",title,guidance,action:"cart",actionLabel:"Conferir carrinho",...(caution?{caution}:{})});
+const cartAnswer=(title:string,guidance:string,caution?:string):DFLHelpAnswer=>({topic:"payment",title,guidance,action:"cart",actionLabel:"Conferir sacola",...(caution?{caution}:{})});
 const catalogAnswer=(title:string,guidance:string,caution?:string):DFLHelpAnswer=>({topic:"catalog",title,guidance,action:"catalog",actionLabel:"Voltar às opções",...(caution?{caution}:{})});
 export const isBenefitQuestion=(query:string)=>/\b(?:frete gratis|entrega gratis|frete gratuito|entrega gratuita)\b/.test(norm(query));
 export type CommercialAssistContext={
@@ -22,7 +22,7 @@ export function resolveCommercialContextHelp(query:string,ctx:CommercialAssistCo
  const q=norm(query);
  if(isBenefitQuestion(query)){
   if(ctx.mode==="pickup")return cartAnswer("Retirada no balcão","Seu contexto indica retirada; o benefício de frete não se aplica à retirada.");
-  if(!ctx.catalogConfirmed||ctx.confirmedSubtotal===null)return cartAnswer("Confira os valores do carrinho","Não posso calcular o valor que falta sem os produtos e adicionais atuais confirmados.");
+  if(!ctx.catalogConfirmed||ctx.confirmedSubtotal===null)return cartAnswer("Confira os valores da sacola","Não posso calcular o valor que falta sem os produtos e adicionais atuais confirmados.");
   if(!ctx.commercial)return cartAnswer("Regra de frete ainda não confirmada","Não encontrei uma regra comercial publicada que permita calcular esse benefício.");
   const benefit=projectDeliveryBenefit(ctx.commercial,ctx.confirmedSubtotal,{mode:ctx.mode,district:ctx.district,quoteConfirmed:false,estimate:true});
   if(benefit.state==="address_needed")return cartAnswer("Frete depende do bairro","Informe o bairro no checkout; existem regras diferentes por endereço.");

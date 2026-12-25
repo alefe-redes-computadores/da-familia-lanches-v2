@@ -103,7 +103,7 @@ const normalizeText = (value: string) =>
 export function CheckoutModal(){
   const user=useAuthStore(s=>s.currentUser),authLoading=useAuthStore(s=>s.loading);
   const closeModal=useUIStore(s=>s.closeModal);
-  if(authLoading)return <ModalBase title="Preparando seu pedido" onClose={closeModal}><div className={styles.body} role="status">Preparando seu pedido. Seu carrinho está salvo.</div></ModalBase>;
+  if(authLoading)return <ModalBase title="Preparando seu pedido" onClose={closeModal}><div className={styles.body} role="status">Preparando seu pedido. Sua sacola está salva.</div></ModalBase>;
   return <CheckoutScoped key={user?`account:${user.uid}`:"guest"}/>;
 }
 function CheckoutScoped() {
@@ -936,18 +936,18 @@ function CheckoutScoped() {
   const finishOrder = async (consentChoice: boolean) => {
     if(submittingRef.current||!scopeMatches()) return;
     if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
-    if (!freightConfirmed) {setErrorMessage("Confira a taxa de entrega antes de confirmar. Seu carrinho foi preservado.");void retryFreight();return;}
+    if (!freightConfirmed) {setErrorMessage("Confira a taxa de entrega antes de confirmar. Sua sacola foi preservada.");void retryFreight();return;}
     if(couponChecking||manualReviewNeeded){setErrorMessage("Confira novamente o cupom ou remova-o antes de finalizar.");return;}
     if (linked.code && currentUser && (linked.loading || linked.error)) { setErrorMessage("Aguarde a validação do benefício ou remova-o antes de finalizar."); return; }
     // R239: inspeção do carrinho BRUTO, antes de criar tentativa ou chamar a API.
     if (!inspectLegacyCartForUnitDraft(items).safe ||
         !inspectLegacyCartForUnitDraft(useCartStore.getState().items).safe) {
-      setErrorMessage("Há personalização individual ainda não habilitada neste carrinho. Volte ao carrinho e remova apenas o item experimental antes de finalizar.");
+      setErrorMessage("Há personalização individual ainda não habilitada nesta sacola. Volte à sacola e remova apenas o item experimental antes de finalizar.");
       return;
     }
     if(!navigator.onLine){
       setIsOnline(false);
-      setErrorMessage("Você está sem internet. Seu carrinho continua salvo neste aparelho; reconecte para registrar o pedido.");
+      setErrorMessage("Você está sem internet. Sua sacola continua salva neste aparelho; reconecte para registrar o pedido.");
       return;
     }
     // Preserve o carrinho caso o cliente o altere durante a confirmacao.
@@ -972,7 +972,7 @@ function CheckoutScoped() {
     setOrderOutcomeUncertain(false);
     if (items.length === 0) {
       submittingRef.current=false;
-      setErrorMessage("Seu carrinho está vazio.");
+      setErrorMessage("Sua sacola está vazia.");
       return;
     }
     if (!nameReady) {
@@ -1023,7 +1023,7 @@ function CheckoutScoped() {
         } catch {
           setStep(1);
           setScheduleError("Não conseguimos confirmar as vagas agora. Tente novamente.");
-          setErrorMessage("Não foi possível validar o horário. Seu carrinho foi preservado.");
+          setErrorMessage("Não foi possível validar o horário. Sua sacola foi preservada.");
           return;
         }
         setScheduleSlots(latestSlots);
@@ -1049,7 +1049,7 @@ function CheckoutScoped() {
       const fence=reserveCheckoutFence(orderAttemptStorageKey,key,cartDigest,independent);
       if(fence!=="reserved"){
         setSeparatePurchaseOffer(fence==="original_cart"&&!matching?cartDigest:null);
-        setOrderOutcomeUncertain(true);setErrorMessage(fence==="other_scope"?"Este carrinho tem uma tentativa em outra sessão. Volte à sessão original e confira o pedido antes de confirmar novamente.":"O carrinho mudou. Confira a compra anterior ou confirme que deseja fazer uma compra diferente.");return;
+        setOrderOutcomeUncertain(true);setErrorMessage(fence==="other_scope"?"Esta sacola tem uma tentativa em outra sessão. Volte à sessão original e confira o pedido antes de confirmar novamente.":"A sacola mudou. Confira a compra anterior ou confirme que deseja fazer uma compra diferente.");return;
       }
       independentCartRef.current="";setSeparatePurchaseOffer(null);
       newFence=!matching&&!legacyKey;
@@ -1310,7 +1310,7 @@ function CheckoutScoped() {
       setFallbackWhatsAppUrl(canOfferManualOrderFallback(code) && !orderAttemptRef.current && !readLegacyCheckoutAttempt(orderAttemptStorageKey) && !hasUnresolvedCheckoutFence() ? businessWhatsAppUrl(fallbackMessage) : "");
       }
       haptic("error");
-      if(code==="STORE_MAINTENANCE"){setOperationMode("test_open");setTestOrderAccess(false);setStep(1);setScheduledFor("");setFallbackWhatsAppUrl("");setErrorMessage("Estamos em manutenção. Pedidos e agendamentos indisponíveis. Seu carrinho foi preservado.");}
+      if(code==="STORE_MAINTENANCE"){setOperationMode("test_open");setTestOrderAccess(false);setStep(1);setScheduledFor("");setFallbackWhatsAppUrl("");setErrorMessage("Estamos em manutenção. Pedidos e agendamentos indisponíveis. Sua sacola foi preservada.");}
       else if(code==="STORE_PICKUP_ONLY"){setOperationMode("platforms_pickup_only");setStep(1);setFallbackWhatsAppUrl("");setErrorMessage("Hoje o Site aceita somente retirada. Confira o pedido antes de confirmar.");}
       else if (code === "SCHEDULE_REQUIRED") {
         // O backend pode detectar o fechamento entre a revisao e o clique final.
@@ -1329,11 +1329,11 @@ function CheckoutScoped() {
         setAppliedRewardId("");
         setDiscount(0);
         setCouponMessage("O cupom ou benefício mudou desde a validação. Aplique o código novamente.");
-        setErrorMessage("Revise o cupom ou benefício antes de confirmar. Seu carrinho foi preservado.");
+        setErrorMessage("Revise o cupom ou benefício antes de confirmar. Sua sacola foi preservada.");
       } else if (code === "PAYMENT_DISABLED") {
-        setErrorMessage("Essa forma de pagamento não está mais disponível. Escolha outra; seu carrinho foi preservado.");
+        setErrorMessage("Essa forma de pagamento não está mais disponível. Escolha outra; sua sacola foi preservada.");
       } else if (["PRICE_CHANGED", "DELIVERY_CHANGED", "PRODUCT_UNAVAILABLE", "ADDON_UNAVAILABLE", "ADDON_SELECTION_INVALID", "ADDON_POLICY_INVALID", "ADDON_GROUP_INVALID", "ADDON_GROUP_SELECTION_INVALID", "UPSELL_CHANGED", "UPSELL_INVALID"].includes(code)) {
-        setErrorMessage("O cardápio ou a taxa mudou. Feche o checkout, confira o carrinho atualizado e tente novamente.");
+        setErrorMessage("O cardápio ou a taxa mudou. Feche o checkout, confira a sacola atualizada e tente novamente.");
         void reloadPublicCatalog();
       } else if (code === "ADDRESS_INVALID") {
         setStep(1);
@@ -1342,21 +1342,21 @@ function CheckoutScoped() {
         setErrorMessage("Não conseguimos confirmar o bairro. Confira o bairro, a rua e o número. Se informou CEP, confira também seus 8 dígitos.");
         focusCheckoutIssue("address");
       } else if (code === "SERVICE_BUSY") {
-        setErrorMessage("O sistema de pedidos atingiu o limite temporário do banco. Seu carrinho foi preservado; aguarde alguns minutos e tente novamente.");
+        setErrorMessage("O sistema de pedidos atingiu o limite temporário do banco. Sua sacola foi preservada; aguarde alguns minutos e tente novamente.");
       } else if (code === "SERVICE_UNAVAILABLE") {
-        setErrorMessage("O serviço de pedidos está temporariamente indisponível. Seu carrinho foi preservado; tente novamente em instantes.");
+        setErrorMessage("O serviço de pedidos está temporariamente indisponível. Sua sacola foi preservada; tente novamente em instantes.");
       } else if (code === "IDEMPOTENCY_CONFLICT") {
-        setErrorMessage("Existe uma tentativa anterior deste pedido com informações diferentes. Por segurança, não vamos gerar outra cobrança ou pedido automaticamente. Confira Meus Pedidos antes de iniciar um novo pedido. Seu carrinho foi preservado.");
+        setErrorMessage("Existe uma tentativa anterior deste pedido com informações diferentes. Por segurança, não vamos gerar outra cobrança ou pedido automaticamente. Confira Meus Pedidos antes de iniciar um novo pedido. Sua sacola foi preservada.");
       } else if (code === "IDEMPOTENCY_REQUIRED") {
-        setErrorMessage("Não foi possível identificar esta tentativa de pedido. Seu carrinho foi preservado. Feche e abra o checkout para tentar novamente.");
+        setErrorMessage("Não foi possível identificar esta tentativa de pedido. Sua sacola foi preservada. Feche e abra o checkout para tentar novamente.");
       } else if (code === "ORDER_TIMEOUT") {
-        setErrorMessage("A resposta demorou, mas o pedido pode ter sido registrado. Seu carrinho continua salvo. Confira Meus Pedidos antes de tentar novamente. Se repetir sem alterar os dados, a loja reconhece a mesma tentativa.");
+        setErrorMessage("A resposta demorou, mas o pedido pode ter sido registrado. Sua sacola continua salva. Confira Meus Pedidos antes de tentar novamente. Se repetir sem alterar os dados, a loja reconhece a mesma tentativa.");
       } else if (code === "ORDER_NETWORK") {
-        setErrorMessage("A conexão caiu e não conseguimos confirmar se o pedido foi registrado. Seu carrinho continua salvo. Confira Meus Pedidos; se precisar repetir, mantenha os mesmos dados para recuperar a mesma tentativa.");
+        setErrorMessage("A conexão caiu e não conseguimos confirmar se o pedido foi registrado. Sua sacola continua salva. Confira Meus Pedidos; se precisar repetir, mantenha os mesmos dados para recuperar a mesma tentativa.");
       } else if (code === "SERVICE_CONFIG") {
-        setErrorMessage("O pedido não pôde ser gravado por uma configuração do servidor. Seu carrinho foi preservado e a loja precisa revisar o acesso ao banco.");
+        setErrorMessage("O pedido não pôde ser gravado por uma configuração do servidor. Sua sacola foi preservada e a loja precisa revisar o acesso ao banco.");
       } else {
-        setErrorMessage("Não conseguimos registrar o pedido. Seu carrinho foi preservado. Tente novamente antes de enviar pelo WhatsApp.");
+        setErrorMessage("Não conseguimos registrar o pedido. Sua sacola foi preservada. Tente novamente antes de enviar pelo WhatsApp.");
       }
     } finally {
       submittingRef.current = false;
@@ -1368,15 +1368,15 @@ function CheckoutScoped() {
     <ModalBase title={step === 1 ? "Como você quer receber?" : "Confirme seu pedido"} onClose={closeModal}>
       <div className={styles.body}>
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
-        {checkoutBlocked&&<DflNotice tone="error" title="Estamos em manutenção" actionLabel="Voltar ao carrinho" onAction={()=>openModal("cart")}>Pedidos e agendamentos indisponíveis. Seu carrinho permanece salvo.</DflNotice>}
-        {!isOnline && <DflNotice tone="warning" title="Sem conexão">Seu carrinho e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</DflNotice>}
+        {checkoutBlocked&&<DflNotice tone="error" title="Estamos em manutenção" actionLabel="Voltar à sacola" onAction={()=>openModal("cart")}>Pedidos e agendamentos indisponíveis. Sua sacola permanece salva.</DflNotice>}
+        {!isOnline && <DflNotice tone="warning" title="Sem conexão">Sua sacola e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</DflNotice>}
         {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Você tem um pedido não finalizado neste aparelho</strong><span>Use somente se os dados forem seus. Seus pedidos anteriores não serão alterados.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu pedido</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
         {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {(errorMessage && orderOutcomeUncertain || pendingAttempts.length>0) && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
           <strong>Seu pedido pode ter chegado à loja.</strong>
           <p>Não envie novamente nem finalize pelo WhatsApp enquanto esta tentativa não for esclarecida. Confira Meus Pedidos e, se necessário, confirme diretamente com a loja antes de fazer outra compra.</p>
           {pendingAttempts.length>0?pendingAttempts.map((entry,index)=><button key={entry.key} type="button" disabled={loading} onClick={()=>void recoverAttempt(entry.key)}>Conferir pedido {pendingAttempts.length>1?index+1:""}</button>):<button type="button" disabled={loading} onClick={()=>void recoverAttempt()}>Conferir pedido</button>}
-          {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se este carrinho for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
+          {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se esta sacola for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
           <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
         </section>}
         <DflStepper steps={[isPickup?"Retirada e contato":"Entrega e contato","Revisão e pagamento"]} current={step}/>
@@ -1465,7 +1465,7 @@ function CheckoutScoped() {
                      {bairro.trim() && districtInspection.valid && <button type="button" onClick={() => void calculateDeliveryFee(bairro)} disabled={loading} aria-label="Consultar novamente a taxa para o bairro informado">Consultar taxa deste bairro</button>}
                       {!bairro.trim() && <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para identificar meu bairro ou preencher o endereço no site. Esta mensagem é somente um pedido de orientação; não estou enviando nem confirmando uma compra.")} target="_blank" rel="noopener noreferrer">Não encontrou seu bairro? Pedir ajuda</a>}
                       {bairro.trim() && <a href={businessWhatsAppUrl(buildDistrictSupportMessage(bairro))} target="_blank" rel="noopener noreferrer">Conferir este bairro com atendimento</a>}
-                     <small>Você pode continuar preenchendo manualmente. O WhatsApp acima é só atendimento: não envia carrinho nem registra pedido.</small>
+                     <small>Você pode continuar preenchendo manualmente. O WhatsApp acima é só atendimento: não envia a sacola nem registra pedido.</small>
                      </div>
                    </details>
                   {addressReady && <DflButton variant="primary" surface="light" className={styles.confirmAddress} type="button" onClick={() => {
@@ -1476,7 +1476,7 @@ function CheckoutScoped() {
                   {savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}
                 </div>}
               </section>
-              {benefit.state==="paid" && freeThreshold !== null && benefit.missing!==null && benefit.missing>0 && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{benefit.state==="pending" && bairro.trim() && <div className={styles.freightProgress} role="status">Taxa e benefícios de entrega a confirmar para este endereço.</div>}{benefit.state==="rate_zero" && <div className={styles.successHint}>Entrega sem taxa para este endereço conforme a cotação atual.</div>}{freightConfirmed && hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor do carrinho.</div>}
+              {benefit.state==="paid" && freeThreshold !== null && benefit.missing!==null && benefit.missing>0 && <div className={styles.freightProgress}>Faltam <strong>{money(missingForFreeDelivery)}</strong> para ganhar entrega grátis.</div>}{benefit.state==="pending" && bairro.trim() && <div className={styles.freightProgress} role="status">Taxa e benefícios de entrega a confirmar para este endereço.</div>}{benefit.state==="rate_zero" && <div className={styles.successHint}>Entrega sem taxa para este endereço conforme a cotação atual.</div>}{freightConfirmed && hasFreeDelivery && <div className={styles.successHint}>Entrega grátis aplicada neste pedido. Taxa de referência {money(deliveryFee)}; taxa cobrada {money(0)}. Benefício conforme as regras comerciais para seu bairro e valor da sacola.</div>}
             </> : <div className={styles.pickupCard}><strong>Retirada no balcão</strong><span>Sem taxa de entrega. O pedido ficará identificado pelo seu nome e referência.</span></div>}
             {!maintenance&&(shopClosed || wantsSchedule) && (
               <section ref={scheduleSectionRef} className={styles.scheduleCard}>

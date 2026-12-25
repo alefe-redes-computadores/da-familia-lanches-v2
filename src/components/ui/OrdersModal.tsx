@@ -135,9 +135,9 @@ function OrdersScoped(){
  };
  const repeat=(order:CustomerOrder)=>{
   if(!repeatTarget||repeatTarget.id!==order.id||useAuthStore.getState().currentUser?.uid!==currentUser?.uid)return;
-  if(!catalogReady){setNotice("O cardápio precisa de atualização. Seu carrinho foi preservado.");setRepeatTarget(null);return;}
+  if(!catalogReady){setNotice("O cardápio precisa de atualização. Sua sacola foi preservada.");setRepeatTarget(null);return;}
   const plan=planOrderRepeat(order,products,addons);
-  if(!plan.items.length||repeatTarget.plan!==plan.signature||repeatTarget.cart!==cartSignature(useCartStore.getState().items)){setNotice("O cardápio ou o carrinho mudou. Confira novamente antes de repetir.");setRepeatTarget(null);return;}
+  if(!plan.items.length||repeatTarget.plan!==plan.signature||repeatTarget.cart!==cartSignature(useCartStore.getState().items)){setNotice("O cardápio ou a sacola mudou. Confira novamente antes de repetir.");setRepeatTarget(null);return;}
   replaceItems(plan.items);setRepeatTarget(null);closeModal();openModal("cart");
  };
  return <ModalBase title="Meus pedidos" onClose={closeModal} tone="light"><div className={styles.body}>
