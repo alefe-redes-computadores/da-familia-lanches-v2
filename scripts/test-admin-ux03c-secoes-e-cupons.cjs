@@ -57,7 +57,7 @@ a(/Próxima abertura/.test(so2)&&/nextOpenLabel/.test(so2)&&/nextCloseLabel/.tes
 a((so2.match(/type="time" label="(Abre|Fecha)" value=\{d\.(open|close)\}/g)||[]).length===2&&!/dfl-agenda-details|week-glance/.test(so2),"loja: uma só agenda, editável no lugar");
 console.log("test-admin-ux03m: 3 contratos OK");
 const mc=fs.readFileSync("src/components/admin/MediaCenterAdmin.module.css","utf8"),pp=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.module.css","utf8"),ppt=fs.readFileSync("src/components/admin/PublicPromotionsAdmin.tsx","utf8");
-a(/\.filters button\[aria-pressed=true\]\{background:#ffcc24/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo amarelo e imagens em grade de duas colunas");
+a(/\.filters button\[aria-pressed=true\]\{background:#222b35/.test(mc)&&/\.grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(mc)&&!mc.includes("!important"),"mídia: filtro ativo em pílula neutra e imagens em grade de duas colunas");
 a(/\.save\{[^}]*min-height:48px/.test(pp)&&/"cupom selecionado" : "cupons selecionados"/.test(ppt),"promoções: botão de salvar com 48 px e contagem no singular/plural");
 console.log("test-admin-ux03n: 2 contratos OK");
 const fd=fs.readFileSync("src/components/admin/FreeDeliveryAdmin.module.css","utf8");
@@ -73,7 +73,7 @@ const gi=pg.indexOf('tab === "gestao" ? ('),ri=pg.indexOf('tab === "relatorios" 
 a(gi>0&&ri>gi&&!pg.slice(gi,ri).includes("<RelatoriosAdmin")&&pg.slice(ri,ri+900).includes("<RelatoriosAdmin"),"Saúde não mostra Relatórios e Relatórios não mostra Saúde");
 console.log("test-admin-ux03q: 2 contratos OK");
 const rcss=fs.readFileSync("src/components/layout/RelatoriosAdmin.module.css","utf8");
-a(/UX03q[\s\S]*repeat\(5,minmax\(0,1fr\)\)/.test(rcss)&&/UX03q[\s\S]*background:#ffcc24/.test(rcss),"relatórios: filtros cabem na tela com o ativo em amarelo");
+a(/UX03q[\s\S]*repeat\(5,minmax\(0,1fr\)\)/.test(rcss)&&/\.filters button\[data-active=true\]\{background:#222b35/.test(rcss),"relatórios: filtros cabem na tela com o ativo em pílula neutra (CX39)");
 console.log("test-admin-ux03q2: 1 contrato OK");
 const rw=fs.readFileSync("src/components/admin/RewardsAdmin.module.css","utf8"),rwt=fs.readFileSync("src/components/admin/RewardsAdmin.tsx","utf8");
 a(/\.save\{[^}]*background:#ffcc24/.test(rw)&&/<AdminSwitch label=\{active \? "Fidelidade ativa"/.test(rwt)&&!rw.includes("!important"),"fidelidade: só Salvar em amarelo; ligar e desligar pela chave padrão");
@@ -103,12 +103,12 @@ a(cxt.includes("styles.toolsRow")&&cxt.includes("styles.listTitle")&&!cxt.includ
 a(/\.createCoupon\{[^}]*background:#ffcc24/.test(cx)&&/\.statusFilters\{[^}]*flex-wrap:wrap/.test(cx),"cupons: Criar amarelo e filtros que não ficam cortados");
 console.log("test-admin-ux03x: 2 contratos OK");
 const cg=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
-a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{background:#ffcc24/.test(cg),"cardápio: quatro abas cabem e a ativa fica amarela");
+a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{[^}]*inset 0 -3px 0 #ffcc24/.test(cg),"cardápio: quatro abas cabem (ativa com traço, CX37) e a ativa fica amarela");
 // Padrão aprovado (seções sem caixa): categoria separada por linha, sem cartão. Substitui a expectativa antiga de cartão arredondado.
 a(/UX03y[\s\S]*\.productGroup\{[^}]*border:0;border-bottom:1px solid/.test(cg),"cardápio: categorias separadas por linha, sem caixa");
 console.log("test-admin-ux03y: 2 contratos OK");
 const vcz=fs.readFileSync("src/components/admin/VisualCampaignsAdmin.module.css","utf8");
-a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#ffcc24/.test(vcz)&&/UX03z[\s\S]*\.publishBar>button\{[^}]*background:#ffcc24/.test(vcz)&&!vcz.includes("!important"),"campanhas: situação e Salvar e publicar em amarelo, sem !important");
+a(/UX03z[\s\S]*\.statusChoices button\[data-active=true\]\{background:#222b35/.test(vcz)&&/UX03z[\s\S]*\.publishBar>button\{[^}]*background:#ffcc24/.test(vcz)&&!vcz.includes("!important"),"campanhas: situação em pílula neutra e Salvar e publicar em amarelo, sem !important");
 console.log("test-admin-ux03z: 1 contrato OK");
 
 // UX03ab — Central de promoções redesenhada

@@ -7,8 +7,8 @@ Acessos: os mesmos já autorizados e entregues pelo proprietário por canal priv
 ## Versões (anotar antes de começar)
 | Sistema | Endereço | Como conferir | Esperado |
 |---|---|---|---|
-| Site | `https://dfl-site-tracking-hml.vercel.app` | SHA mostrado no `/hml` | no ar em 25/12: `3728d26`; candidata aguardando publicação: `86a849f` ou posterior |
-| Entregas | `https://dfl-entregas-tracking-hml.vercel.app` | `/api/system/release` | `d67f0c6a` (informado pelo executor do Entregas; conferir no endereço) |
+| Site | `https://dfl-site-tracking-hml.vercel.app` | SHA mostrado no `/hml` | `ad2de2c`, confirmado no ar em 25/12 01:52 UTC (ou posterior) |
+| Entregas | `https://dfl-entregas-tracking-hml.vercel.app` | `/api/system/release` | `4db4b57d` ou posterior (informado pelo executor do Entregas; conferir no endereço) |
 
 Se o SHA mudar no meio do ensaio, recomeçar o caso.
 
@@ -17,13 +17,13 @@ Se o SHA mudar no meio do ensaio, recomeçar o caso.
 |---|---|---|---|
 | Cliente no Site HML | conta de teste com login Google | qualquer login Google na HML | apagar pelo "Reset" do `/hml` (só o proprietário) |
 | Admin do Site HML | `musehomologacao@gmail.com` | proprietário, em `/hml` › "Contas de teste no Admin" › "Liberar no Admin" | "Retirar acesso", na mesma tela |
-| Entregas HML (inclui a tela de retornos) | a confirmar com o executor do Entregas | a tela de retornos exige papel de proprietário | a confirmar |
+| Entregas HML (inclui a tela de retornos) | conta de teste admitida | informado pelo executor do Entregas (4db4b57d): a conta admitida já abre `/entregas/retornos` | mesma lista e revogação da conta admitida |
 
 ## Pré-condições
 - Loja do Site HML aberta e **fora** do Modo Plataforma (entrega própria disponível).
 - Conta de teste do Site e acesso de administrador/motoboy de teste do Entregas HML.
 - No projeto do Entregas HML, a integração usa (nomes informados pelo executor do Entregas; estado não relido): `DFL_SITE_INTEGRATION_URL`, `DFL_INTEGRATION_SIGNING_SECRET`, `DFL_REVERSE_INTEGRATION_RELAY_ENABLED`, `DFL_SITE_HML_BYPASS_SECRET`.
-- A tela de retornos do Entregas exige conta com papel de proprietário. Se aparecer "exige autorização do proprietário", parar e registrar.
+- Na tela de retornos do Entregas, depois de cada ação da loja, tocar em "Homologação: enviar atualizações ao Site" (existe só na homologação; informado pelo executor do Entregas, não exercitado). Se a tela recusar o acesso, parar e registrar.
 - No projeto do Site HML já existem (conferido só pelo nome): `DFL_ENTREGAS_INTEGRATION_URL`, `DFL_INTEGRATION_SIGNING_SECRET`, `DFL_ENTREGAS_HML_BYPASS_SECRET`, `DFL_SITE_TRACKING_REDELIVERY_ENABLED`.
 
 ## Etapas no Site e resultado esperado

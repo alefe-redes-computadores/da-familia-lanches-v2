@@ -104,6 +104,15 @@ export function DeliveryRatesAdmin() {
     haptic("success");
   };
 
+  // Editar segue a mesma regra de incluir: nome obrigatório e sem repetição.
+  const finishEdit = (key: string) => {
+    const current = rates.find((item) => item._key === key);
+    const name = String(current?.nome ?? "").trim();
+    if (!name) { flagFieldSoon('[data-field="rate-edit-name"]'); return setMessage("Informe o nome do bairro."); }
+    if (rates.some((item) => item._key !== key && normalize(String(item.nome ?? "")) === normalize(name))) { flagFieldSoon('[data-field="rate-edit-name"]'); return setMessage("Esse bairro já está cadastrado."); }
+    haptic("step"); setEditingKey(""); setRemoveConfirmKey(""); setMessage("");
+  };
+
   const addRate = () => {
     const name = newName.trim();
     const fee = parseMoney(newFee);
@@ -117,6 +126,8 @@ export function DeliveryRatesAdmin() {
   };
 
   const save = async () => {
+    const unnamed = rates.find((item) => !String(item.nome ?? "").trim());
+    if (unnamed) { setEditingKey(unnamed._key); flagFieldSoon('[data-field="rate-edit-name"]'); return setMessage("Há um bairro sem nome. Escreva o nome ou toque em Excluir."); }
     const clean = rates
       .map(({ _key, ...item }) => ({ ...item, nome: String(item.nome ?? "").trim(), taxa: parseMoney(item.taxa) }))
       .filter((item) => item.nome);
@@ -188,10 +199,10 @@ export function DeliveryRatesAdmin() {
             return <div className={styles.row} data-editing={editing} key={item._key}>
               {editing
                 ? <>
-                    <input className={styles.name} value={String(item.nome ?? "")} onChange={(e) => updateRate(item._key, { nome: e.target.value })}/>
+                    <input data-field="rate-edit-name" aria-label="Nome do bairro" className={styles.name} value={String(item.nome ?? "")} onChange={(e) => updateRate(item._key, { nome: e.target.value })}/>
                     <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={typeof item.taxa === "string" ? item.taxa : moneyDraft(item.taxa)} onChange={(e) => updateRate(item._key, { taxa: moneyTyping(e.target.value) })} onBlur={() => updateRate(item._key, { taxa: moneyDraft(item.taxa) })}/></div>
                     <div className={styles.rowActions}>
-                      <button type="button" className={styles.done} onClick={() => { haptic("step"); setEditingKey(""); setRemoveConfirmKey(""); }}><Check size={14}/>Pronto</button>
+                      <button type="button" className={styles.done} onClick={() => finishEdit(item._key)}><Check size={14}/>Pronto</button>
                       <button type="button" className={styles.remove} data-confirm={removeConfirmKey === item._key} onClick={() => removeRate(item._key, String(item.nome ?? "Bairro"))}>{removeConfirmKey === item._key ? "Confirmar" : <><Trash2 size={14}/>Excluir</>}</button>
                     </div>
                   </>

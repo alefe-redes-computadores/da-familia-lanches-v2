@@ -350,6 +350,8 @@ jobs:
         run: node scripts/test-site-sacola-alterar.cjs
       - name: Dinheiro em centavos - uma so regra de arredondamento (protecao permanente)
         run: node scripts/test-site-dinheiro-centavos.cjs
+      - name: Paridade criar x editar (protecao permanente)
+        run: node scripts/test-site-paridade-criar-editar.cjs
       - name: Modo Plataforma
         run: node scripts/test-site-modo-plataforma.cjs
       - name: Bao Gestor

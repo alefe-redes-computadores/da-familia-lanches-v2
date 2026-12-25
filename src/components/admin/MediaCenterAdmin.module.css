@@ -23,7 +23,7 @@
 .provider b{font-size:13px;font-weight:600;color:#9aa4b0}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
 .filters button{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(148,163,184,.2);background:#0b1117;color:#c3cbd4;font-size:14px;font-weight:var(--fw-strong)}
-.filters button[aria-pressed=true]{background:#ffcc24;border-color:#ffcc24;color:#17120a}
+.filters button[aria-pressed=true]{background:#222b35;border-color:transparent;color:#f4f5f7;box-shadow:none}
 .empty{margin:0;padding:18px;text-align:center;color:#9aa4b0;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

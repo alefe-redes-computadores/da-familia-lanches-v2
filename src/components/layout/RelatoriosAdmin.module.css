@@ -49,7 +49,7 @@
 /* UX03q — Relatórios no padrão bonito: filtros cabem na tela, ativo em amarelo, sem rolagem lateral. */
 .root .filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;overflow:visible}
 .root .filters button{min-width:0;padding:0 4px;border-radius:12px;font-size:13px;white-space:nowrap}
-.root .filters button[data-active=true]{background:#ffcc24;border-color:#ffcc24;color:#17120a;box-shadow:none}
+.root .filters button[data-active=true]{background:#222b35;border-color:transparent;color:#f4f5f7;box-shadow:none}
 @media(max-width:360px){.root .filters button{font-size:12px}}
 .comparison{display:grid;gap:4px;padding:2px 4px}
 .comparison small{font-size:12px;color:#9aa4b0}

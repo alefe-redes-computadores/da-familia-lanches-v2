@@ -43,3 +43,10 @@ console.log("Estrutura compartilhada (formulário, checkout, Meus pedidos): cont
   const account = read("src/components/ui/AccountModal.tsx");
   assertStrict(account.includes("if (!profileConfirmed) return setError(") && account.includes("profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES"));
 }
+
+// Fonte mínima 12px também nas folhas do Admin (inclusive a forma abreviada `font:`).
+for (const file of ["src/app/admin/admin.module.css", "src/components/admin/CatalogAdmin.module.css", "src/components/admin/AdminAuthGate.module.css"]) {
+  const css = require("node:fs").readFileSync(file, "utf8");
+  for (const m of css.matchAll(/(?:font-size\s*:\s*|font\s*:[^;{}]*?\s)(\d+(?:\.\d+)?)px/g))
+    require("node:assert/strict").ok(Number(m[1]) === 0 || Number(m[1]) >= 12, `${file}: fonte mínima 12px (${m[0]})`);
+}
