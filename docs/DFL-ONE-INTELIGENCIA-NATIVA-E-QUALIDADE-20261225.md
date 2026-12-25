@@ -113,3 +113,5 @@ Abertos: rótulo "não confirmado" da janela no cartão do Entregas; ensaio com 
 
 
 Terminal Continuity (25/12): cabeçalho conforme ER08, rodapé conferido com a prancha CX31, editor de produto na ordem da CX31; ER31 (respostas em componentes próprios: coleção, comparação, cálculo, seleção, linhas) conferido; ER33 como coleção com selo "Contém". O leitor do Entregas (commit 6855bef2, ainda fora da HML dele) entende o envelope do Site e escreve a janela como "não confirmado". Falhas locais: três passam como a CI as executa; a do endereço público depende de liberar o domínio na rede do laboratório.
+
+Candidata consolidada após o Terminal Continuity: código de 7c66d00 (9/9 checagens verdes). Referência anterior preservada: d00c153, implantação dpl_76Kp341phtF4TB2SLfQMQQnMiRbP. Sem merge, produção, campanha ativada ou mensagem real.
