@@ -321,7 +321,8 @@ function CheckoutScoped() {
     // Rascunhos antigos gravavam o antigo default (true) sem escolha: só uma escolha explícita registrada reativa o e-mail.
     const restoredEmail=draft.receiveOrderEmail===true&&draft.receiveOrderEmailExplicit===true;
     setReceiveOrderEmail(restoredEmail);setEmailChoiceExplicit(draft.receiveOrderEmailExplicit===true);
-    const recoveredCoupon = (draft.couponCode || "").toUpperCase();
+    // Só volta o cupom que chegou a valer; um código recusado não reaparece preenchido.
+    const recoveredCoupon = draft.couponApplied === false ? "" : (draft.couponCode || "").toUpperCase();
     couponCodeRef.current = recoveredCoupon;
     setCouponCode(recoveredCoupon);
     reapplyCouponRef.current = draft.couponApplied ? recoveredCoupon : "";
@@ -392,7 +393,7 @@ function CheckoutScoped() {
         orderObservation,
         receiveOrderEmail,
         receiveOrderEmailExplicit: emailChoiceExplicit,
-        couponCode,
+        couponCode: manualAppliedCouponCode || reapplyCouponRef.current || "",
         couponApplied: Boolean(manualAppliedCouponCode || reapplyCouponRef.current),
         scheduledFor,
       });
