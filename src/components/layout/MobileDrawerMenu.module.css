@@ -39,3 +39,4 @@
 @media(max-width:350px){.drawer{width:96vw;padding-inline:14px}.drawerHeader{margin-inline:-14px;padding-inline:14px}.hours{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.drawer{animation:none;scroll-behavior:auto}}
 .group{grid-column:1/-1;margin:0;padding:12px 0 2px;font-size:13px;font-weight:var(--fw-strong);color:var(--ui-text-2)}
+.forget{min-height:44px;justify-self:start;border:0;background:transparent;padding:0 2px;font:inherit;font-size:13px;color:var(--ui-danger);cursor:pointer}

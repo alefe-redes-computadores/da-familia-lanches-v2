@@ -66,13 +66,22 @@
   .desktopCart{display:none}
   .accountText{display:none}
   .login span{display:none}
-  .header[data-compact-search="true"]{gap:2px;padding-inline:6px}
+  /* ER08/CX40, estado inicial: menu, identidade ao centro e Bão; a conta fica no menu. */
+  .header{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;column-gap:6px}
+  .header .actions{display:contents}
+  .header :is(.accountWrap,.login){display:none}
+  .header .menuTrail{order:-1;width:44px;justify-self:start}
+  .header .brandBlock{justify-self:center;max-width:100%}
+  .header .brandText{justify-items:center;text-align:center}
+  .header .assistLauncher{flex-direction:column;gap:2px;justify-self:end;width:52px;height:52px;min-height:52px;padding:0;border-radius:14px}
+  .header .assistLauncher small{font-size:12px;line-height:1;color:var(--ui-accent)}
+  .header[data-compact-search="true"]{display:flex;gap:2px;padding-inline:6px}
   .header[data-compact-search="true"] :is(.brandBlock,.accountWrap,.login){display:none}
   .header[data-compact-search="true"] .actions{display:contents}
   .header[data-compact-search="true"] .menuTrail{order:-1}
   .header[data-compact-search="true"] .compactSearch{display:flex;gap:6px;padding-inline:10px;animation:headerIn .18s ease-out}
   .header[data-compact-search="true"] .desktopCart{display:grid}
-  .header[data-compact-search="true"] .assistLauncher{width:44px;min-width:44px;height:44px;padding:0;background:transparent;color:var(--ui-accent)}
+  .header[data-compact-search="true"] .assistLauncher{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;background:transparent;color:var(--ui-accent)}
   .header[data-compact-search="true"] .assistLauncher small{display:none}
 }
 @media(max-width:380px){
@@ -82,11 +91,11 @@
   .mark svg{width:27px}
   .logo{font-size:13px}
   .actions{gap:0}
-  .assistLauncher{width:auto;padding:0 10px;gap:4px}
 }
 @media(max-width:359px){
-  .header .accountWrap,.header .login{display:none}
-  .logo span{display:none}
+  .header{grid-template-columns:44px minmax(0,1fr) 46px;column-gap:4px}
+  .header .assistLauncher{width:46px}
+  .mark{display:none}
 }
 @media(max-width:340px){.header .compactSearch input::placeholder{font-size:14px}.header[data-compact-search="true"] .compactSearch{padding-inline:8px}.header[data-compact-search="true"] .compactSearch>svg{display:none}}
 @keyframes headerIn{from{opacity:0}to{opacity:1}}

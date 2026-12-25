@@ -24,7 +24,8 @@ import { useUIStore } from "@/store/ui";
 import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
-import { readGuestIdentity, readGuestOrders } from "@/lib/guestContinuity";
+import { clearGuestContinuity, readGuestIdentity, readGuestOrders } from "@/lib/guestContinuity";
+import { confirmAction } from "@/components/ui/confirmAction";
 import styles from "./MobileDrawerMenu.module.css";
 import { BrandMark } from "@/components/ui/BrandMark";
 
@@ -150,6 +151,7 @@ export function MobileDrawerMenu() {
             <button type="button" className={styles.row} onClick={() => modal("account")}><GoogleMark size={20}/><span><b>Entrar com Google</b><small>{guestSummary.firstName ? `Olá, ${guestSummary.firstName}. ` : ""}Você pode pedir sem criar conta</small></span><ChevronRight size={18} aria-hidden="true" /></button>
           )}
           {!currentUser && guestSummary.count > 0 && <small className={styles.guestLocalHint}>{guestSummary.count} pedido(s) salvo(s) neste aparelho. Entre para sincronizar em outros dispositivos.</small>}
+          {!currentUser && (guestSummary.count > 0 || guestSummary.firstName) && <button type="button" className={styles.forget} onClick={async()=>{if(await confirmAction({title:"Limpar dados?",text:"Limpar os dados salvos neste aparelho?",confirm:"Limpar"})){clearGuestContinuity();closeModal()}}}>Limpar dados deste aparelho</button>}
         </section>
 
         <nav className={styles.actionGrid} aria-label="Atalhos">
