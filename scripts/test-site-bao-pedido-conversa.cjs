@@ -84,6 +84,8 @@ const extra=[{name:'Cheddar cremoso',price:4}];
 const menu=[P('a','Açaí Burger',20,{category:'artesanais',description:'hambúrguer e bacon',removableIngredients:[{id:'bacon',label:'Bacon'}]}),P('b','Buriti Burger',22,{category:'artesanais',description:'hambúrguer e bacon'})];
 const builds=bao.baoBuildOptions(menu,()=>extra,['artesanal','cheddar'],['bacon']);
 assert.deepEqual(builds.map(x=>[x.product.id,x.total,x.add.length,x.remove]),[['a',24,1,['Bacon']]],'só quem permite retirar e adicionar');
+assert.deepEqual(bao.baoBuildOptions([P('c','Cambuí',11,{category:'tradicionais'})],()=>[{name:'Hambúrguer Artesanal',price:8}],['artesanal'],[]),[]);
+assert.deepEqual(bao.baoBuildOptions(menu,()=>[{name:'Hambúrguer Artesanal',price:8}],['artesanal'],[]).map(x=>x.product.id),[],'grupo não vira adicional');
 assert.deepEqual(bao.baoBuildOptions(menu,()=>[],['cheddar'],[]),[],'sem adicional autorizado, não inventa');
 
 // Pedido por número e cancelamento procuram no histórico e mostram só o recado público.

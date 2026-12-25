@@ -292,13 +292,17 @@ export function baoBuildOptions(products: readonly Product[], addonsFor: (produc
   const wanted = terms.map(plainSpeech).filter(Boolean), unwanted = excluded.map(plainSpeech).filter(Boolean);
   if (!wanted.length && !unwanted.length) return [];
   const has = (text: string, term: string) => ` ${text} `.includes(` ${term} `) || ` ${text} `.includes(` ${term}s `);
+  // Termo que é nome de grupo ("artesanal") filtra o grupo; nunca vira adicional.
+  const groupOf = (product: Product) => plainSpeech(product.category).replace(/ais$/, "al");
+  const groups = new Set(products.map(groupOf));
   const builds = products.flatMap((product): BaoBuild[] => {
     if (product.disponivel === false || product.bundleItems?.length || /bebida|combo|promoc/.test(plainSpeech(product.category))) return [];
     const inside = plainSpeech([product.name, product.description, ...(product.detailsItems ?? [])].join(" "));
-    const group = plainSpeech(product.category).replace(/ais$/, "al");
+    const group = groupOf(product);
     const add: BaoBuild["add"] = [], remove: string[] = [];
     for (const term of wanted) {
-      if (has(inside, term) || group.includes(term)) continue;
+      if (groups.has(term)) { if (group !== term) return []; continue; }
+      if (has(inside, term)) continue;
       const addon = addonsFor(product).find((item) => item.disponivel !== false && has(plainSpeech(item.name), term));
       if (!addon) return [];
       add.push({ name: addon.name, price: addon.price });
