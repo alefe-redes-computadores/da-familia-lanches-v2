@@ -117,3 +117,9 @@
 .asks li{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;border-bottom:1px solid var(--line);font-size:15px;color:var(--ink)}
 .asks span{min-width:0;overflow-wrap:anywhere}
 .manager .asks b{flex:none;font-size:13px;font-weight:600;color:var(--brain)}
+.manager .preview{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.manager .preview small{font-size:13px;color:var(--muted)}
+.manager .asked{justify-self:end;max-width:85%;margin:0;padding:12px 14px;border-radius:16px;background:var(--surface);color:var(--ink);font-size:15px}
+.manager .answered{display:grid;gap:4px;margin:0;font-size:15px;line-height:1.5;color:var(--ink)}
+.manager .answered span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--brain)}
+.manager .preview .textButton{display:flex;justify-content:center;align-items:center;gap:8px}

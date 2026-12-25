@@ -17,6 +17,8 @@ import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { AdminPills, AdminSection } from "@/components/admin/ui/AdminSection";
 import { BaoOpportunity } from "./BaoOpportunity";
 import { ChangeHistory } from "./ChangeHistory";
+import { BaoVoiceSettings } from "./BaoVoiceSettings";
+import { normalizeBaoVoiceStyle, BAO_TONES } from "@/lib/baoTone";
 import { useBaoInsights } from "./useBaoInsights";
 import styles from "./BaoGestorCard.module.css";
 
@@ -28,7 +30,7 @@ const CATEGORIES = [
   { key: "compra", title: "Dificuldades na compra", detail: "Pedidos que travaram no fechamento", Icon: ShoppingBag },
 ] as const;
 const STATUS: ReadonlyArray<readonly [BaoItemStatus, string]> = [["pendente", "Pendentes"], ["respondido", "Respondidas"], ["ignorado", "Ignoradas"]];
-type View = BaoCategory | "cobertura" | "produtos" | "ensinado" | `item:${string}` | `licao:${string}` | null;
+type View = BaoCategory | "cobertura" | "produtos" | "ensinado" | "voz" | `item:${string}` | `licao:${string}` | null;
 type Lesson = { term: string; type: "alias" | "answer"; value: string; active: boolean; origin?: string; at?: string; before?: number };
 const PRODUCT_GAP = { ingredients: "Sem ingredientes", confirm: "Confirmar a lista", removals: "Definir o que pode sair" } as const;
 /** O campo ou cadastro que resolve cada falta. */
@@ -271,6 +273,16 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     }
   }
 
+  if (view === "voz") {
+    return <div className={styles.manager}>
+      {top("Personalidade do Bão", "Identidade e comunicação", null)}
+      {status_}
+      {knowledge ? <BaoVoiceSettings saved={normalizeBaoVoiceStyle(knowledge.voice)} busy={busy} onSave={(voice) => change((current) => ({ ...current, voice }), "Personalidade salva.")} />
+        : <p className={styles.note}>Não consegui ler o cadastro agora. Nada foi alterado.</p>}
+      <ChangeHistory target="baoKnowledge" onReverted={refresh} />
+    </div>;
+  }
+
   if (view === "ensinado") {
     const groups = [["Precisam de revisão", toReview], ["Em uso", lessons.filter((lesson) => lesson.active && !toReview.includes(lesson))], ["Desligados", lessons.filter((lesson) => !lesson.active)]] as const;
     const said = trial.trim() && knowledge ? applyAliases(normalizeBaoSpeech(trial.trim()), knowledge) : "";
@@ -351,6 +363,7 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
         <span className={styles.copy}><strong>{showQuiet ? "Recolher os sem pendência" : "Sem pendências"}</strong>{!showQuiet && <small>{quiet.map((item) => item.title).join(" · ")}</small>}</span><ChevronRight size={18} aria-hidden="true" />
       </button></li>}
       {row("ensinado", toReview.length ? "atencao" : "ensinado", <WholeWord size={22} />, "Aprendizados", toReview.length ? `${toReview.length} para revisar` : "O que você ensinou e o que aprendi", () => open("ensinado"), lessons.length)}
+      {row("voz", "ensinado", <Sparkles size={22} />, "Personalidade do Bão", knowledge ? `Tom ${BAO_TONES.find(([tone]) => tone === normalizeBaoVoiceStyle(knowledge.voice).tone)![1].toLowerCase()}` : "Tom das respostas", () => open("voz"))}
     </ul>
 
     {pairs.length > 0 && <AdminSection title="Saem juntos" hint="Nos pedidos carregados. Se fizer sentido uma oferta, o preço é você que decide.">

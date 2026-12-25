@@ -28,7 +28,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Cupom recusado no rascunho; retirada exibida como "a caminho" | implementado, aguardando certificação |
 | Retirada de ingrediente por lanche no combo (ER04/18): escolha estruturada conferida pelo servidor; Entregas recebe o mesmo recado | implementado, aguardando certificação; falta ensaio com o Entregas |
 | Adicional por lanche no combo | não implementado (adicionais valem para o combo) |
-| Voz configurável do Bão no Admin (ER22) | não implementado |
+| Voz configurável do Bão no Admin (ER22) | implementado, aguardando certificação: tom, variação, prévia, salvar e desfazer; vale nas respostas de busca e de acompanhamento (demais frases seguem em redação única) |
 | Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | não implementado |
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |
 | Consulta ao Entregas pela conversa | não implementado |
@@ -100,3 +100,7 @@ Parecer do Guardian, não homologação. Estado em laboratório local:
 | Campanhas: proporção e prioridade comercial | conferida em 320, 360 e 430 px; título e enfeite corrigidos | decidir se o banner não empurra demais as ofertas |
 | Bão: inteligência efetiva | corrigidas perguntas de preço e de compartilhar que viravam ingrediente | homologação independente |
 | Rodapé compacto | composição não alterada | conferência terminal |
+
+## Atualização — composição de intenção, quantidade e voz (25/12)
+- Pergunta composta mantém assunto, preço, ingredientes, restrições, pessoas e contexto (`lib/baoOffers`, teste `test-site-bao-composicao`). Implementado, aguardando certificação.
+- Controle de quantidade único (`components/ui/form/DflQuantity`) em sacola, personalização, adicionais, fatias, plano do Bão e Gestor. Substitui o ponto residual "Seletores".

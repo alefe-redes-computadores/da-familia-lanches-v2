@@ -38,6 +38,7 @@ import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
+import { baoPhrase, DEFAULT_BAO_VOICE } from "@/lib/baoTone";
 import { baoOffers } from "@/lib/baoOffers";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
@@ -492,9 +493,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
   </div>; };
 
-  const renderOrder = (question: BaoOrderQuestion) => {
+  const renderOrder = (question: BaoOrderQuestion, seed: number) => {
     const past = Boolean(question.code || question.cancelled || question.kind === "details");
-    const answer = describeBaoOrders(question, { loading: customerOrders.loading || (past && !customerOrders.historyReady), stale: customerOrders.activeStale, error: customerOrders.error, orders: past ? customerOrders.orders : customerOrders.activeOrders });
+    const answer = describeBaoOrders(question, { loading: customerOrders.loading || (past && !customerOrders.historyReady), stale: customerOrders.activeStale, error: customerOrders.error, orders: past ? customerOrders.orders : customerOrders.activeOrders }, knowledge?.voice ?? DEFAULT_BAO_VOICE, seed);
     return <div className={styles.say} role="status">
       <strong>{answer.title}</strong>
       <p>{answer.text}</p>
@@ -653,7 +654,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       const hints = ctx.terms.length === 1 && !ctx.excluded.length && ctx.budget === null && !ctx.comboOnly ? suggestCatalogQueries(products, ctx.terms[0], 3) : [];
       const builds = renderBuilds(ctx);
       if (builds) return <><div className={styles.say} role="status"><strong>Pronto assim não tem, mas dá para montar.</strong><p className={styles.why}>{why}.</p></div>{builds}</>;
-      return <div className={styles.say} role="status"><strong>Uai, não achei opção com esse pedido.</strong><p>{describeBaoDiagnosis(diagnosis)}</p><p className={styles.why}>{why}.</p>
+      return <div className={styles.say} role="status"><strong>{baoPhrase("empty", knowledge?.voice, turn.id)}</strong><p>{describeBaoDiagnosis(diagnosis)}</p><p className={styles.why}>{why}.</p>
         <div className={styles.chips} role="group" aria-label="Ajustar o pedido">
           {diagnosis.blockers.map((blocker) => <button type="button" className={styles.chip} key={blocker.key} onClick={() => addTurn(`Tirar ${blocker.label}`, dropFromBaoContext(ctx, blocker.key))}>Tirar {blocker.label}</button>)}
           {hints.map((name) => <button type="button" className={styles.chip} key={name} onClick={() => onFindProduct(name)}>{name}</button>)}
@@ -663,7 +664,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Pergunta aberta pelo cardápio já abre a coleção; pedido com critério mostra primeiro a melhor opção.
     const listing = /\b(quais|card[aá]pio|o que (voc[eê]s )?t[eê]m)\b/i.test(turn.text) && offers.length > 2;
     return <>
-      <div className={styles.say} role="status"><strong>{people && people > 1 ? "Separei uma opção pra vocês!" : "Separei uma opção pra você!"}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
+      <div className={styles.say} role="status"><strong>{baoPhrase(people && people > 1 ? "foundGroup" : "found", knowledge?.voice, turn.id)}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
       {isLast ? productCard(first.product, turn.voice) : <p className={styles.why}><strong>{first.product.name}</strong> · {currency(first.product.price)}</p>}
       {isLast && ctx.excluded.length > 0 && !ctx.drinksOnly && <p className={styles.safety}>Deixei de fora o que tem {ctx.excluded.join(", ")}. Isso NÃO garante ausência no preparo nem contaminação cruzada. Confira com a equipe se for alergia.</p>}
       {isLast && !ctx.drinksOnly && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
@@ -730,7 +731,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
           {turn.kind === "help" && isLast && <div className={styles.helped} role="group" aria-label="Avaliar a resposta">{rated === turn.id ? <span>Obrigado por avisar!</span> : <><span>Isso ajudou?</span><button type="button" onClick={() => rate(turn.id, "helped")}>Sim</button><button type="button" onClick={() => rate(turn.id, "not_helped")}>Não</button></>}</div>}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
-          {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
+          {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order, turn.id) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
           {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p></div>}
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}

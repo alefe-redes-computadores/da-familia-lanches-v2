@@ -1,3 +1,4 @@
+import { baoPhrase, baoStatusKey, type BaoVoiceStyle } from "@/lib/baoTone";
 import { statusTitle, statusDescription, nextCustomerMessage } from "@/lib/orderStatus";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
@@ -80,7 +81,9 @@ export function baoOrderPaymentLine(order: Record<string, any>) {
   const label = paymentLabel(order.metodoPagamento);
   return label === "NÃO INFORMADO" ? "A forma de pagamento não está registrada neste pedido." : `Forma escolhida: ${label.charAt(0) + label.slice(1).toLowerCase()}. É só a escolha feita no pedido: não confirma recebimento.`;
 }
-export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSource): BaoOrderAnswer {
+export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSource, voice?: BaoVoiceStyle, seed = 0): BaoOrderAnswer {
+  // A voz configurada só troca a redação da etapa; a etapa em si vem do pedido.
+  const stage = (status: unknown, pickup: boolean) => { const key = baoStatusKey(normalizarStatus(status as string), pickup); return voice && key ? baoPhrase(key, voice, seed) : statusDescription(status as string, pickup); };
   if (source.loading) return { state: "waiting", title: "Conferindo seus pedidos…", text: "Só um instante.", lines: [], showOrders: false };
   if (source.error || source.stale) return { state: "limited", title: "Não consegui confirmar seus pedidos agora", showOrders: true, lines: [],
     text: "Sem essa confirmação eu prefiro não dizer em que etapa está, nem se o pagamento caiu. Abra Meus Pedidos para ver a situação atualizada ou fale com a equipe." };
@@ -94,7 +97,7 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
     const order = found[0], pickup = order.tipoEntrega === "pickup", status = normalizarStatus(order.status);
     const reason = typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage.trim() : cancellationPublicMessage(order.cancelReasonCode);
     return { state: "found", showOrders: true, title: `Pedido ${String(order.id).slice(-8).toUpperCase()}: ${statusTitle(order.status, pickup).toLowerCase()}`,
-      text: status === "Cancelado" ? reason : statusDescription(order.status, pickup), lines: [baoOrderPaymentLine(order)], card: baoOrderCard(order) };
+      text: status === "Cancelado" ? reason : stage(order.status, pickup), lines: [baoOrderPaymentLine(order)], card: baoOrderCard(order) };
   }
   const active = source.orders.filter((order) => !["Finalizado", "Cancelado"].includes(normalizarStatus(order.status)));
   if (question.kind === "details") {
@@ -118,7 +121,7 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
       continue;
     }
     const next = nextCustomerMessage(order.status, pickup);
-    lines.push(question.kind === "payment" ? `${head} ${baoOrderPaymentLine(order)}` : `${head} ${statusDescription(order.status, pickup)}${next ? " " + next : ""}`);
+    lines.push(question.kind === "payment" ? `${head} ${baoOrderPaymentLine(order)}` : `${head} ${stage(order.status, pickup)}${next ? " " + next : ""}`);
   }
   if (active.length > shown.length) lines.push(`Há mais ${active.length - shown.length} em andamento em Meus Pedidos.`);
   if (question.asksEta && !active.some((order) => normalizarStatus(order.status) === "Agendado")) lines.push("Previsão de chegada: o site ainda não tem um horário confirmado para informar. Quando houver, aparece no pedido.");

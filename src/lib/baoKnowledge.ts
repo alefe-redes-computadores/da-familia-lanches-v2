@@ -4,6 +4,7 @@
  * nomes para o que já existe e respostas oficiais sobre o que não tem cadastro. Texto de cliente nunca vira fato. */
 import type { Product } from "@/data/products";
 import type { BaoGap } from "@/lib/baoGestor";
+import { isDefaultBaoVoice, normalizeBaoVoiceStyle, type BaoVoiceStyle } from "@/lib/baoTone";
 import { relevantSingle } from "@/lib/baoLearning";
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 import { canonicalSearchQuery, rankCatalogProducts } from "@/lib/catalogSearch";
@@ -18,7 +19,7 @@ export const BAO_KNOWLEDGE_PUBLIC = `settings/${BAO_KNOWLEDGE_DOC}`;
 export type BaoAlias = { term: string; target: string; active: boolean; origin?: string; at?: string; before?: number };
 export type BaoAnswer = { term: string; answer: string; active: boolean; origin?: string; at?: string; before?: number };
 const traced = (item: Record<string, unknown>) => ({ ...(item.origin === "demanda" || item.origin === "automatico" ? { origin: item.origin as string } : {}), ...(typeof item.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.at) ? { at: item.at } : {}), ...(Number.isInteger(item.before) && (item.before as number) > 0 && (item.before as number) < 10_000 ? { before: item.before as number } : {}) });
-export type BaoKnowledge = { aliases: BaoAlias[]; answers: BaoAnswer[] };
+export type BaoKnowledge = { aliases: BaoAlias[]; answers: BaoAnswer[]; voice?: BaoVoiceStyle };
 export const EMPTY_BAO_KNOWLEDGE: BaoKnowledge = { aliases: [], answers: [] };
 
 export const plainTerm = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -45,7 +46,9 @@ export function normalizeBaoKnowledge(raw: unknown): BaoKnowledge {
     }
     return [...seen.values()];
   };
+  const voice = normalizeBaoVoiceStyle(source.voice);
   return {
+    ...(isDefaultBaoVoice(voice) ? {} : { voice }),
     aliases: list<BaoAlias>(source.aliases, (item) => {
       const term = plainTerm(clean(item.term, 32)), target = clean(item.target, 60);
       return term.length >= 3 && plainTerm(target) && plainTerm(target) !== term ? [term, { term, target, active: item.active !== false, ...traced(item) }] : null;
@@ -61,6 +64,7 @@ export function normalizeBaoKnowledge(raw: unknown): BaoKnowledge {
 export function publicBaoKnowledge(knowledge: BaoKnowledge) {
   return {
     schemaVersion: 1,
+    ...(knowledge.voice ? { voice: knowledge.voice } : {}),
     aliases: knowledge.aliases.filter((item) => item.active).map(({ term, target }) => ({ term, target })),
     answers: knowledge.answers.filter((item) => item.active).map(({ term, answer }) => ({ term, answer })),
   };

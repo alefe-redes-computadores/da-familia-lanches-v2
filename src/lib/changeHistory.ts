@@ -35,7 +35,7 @@ export function canonical(value: unknown): string {
 }
 
 const LABELS: Record<string, string> = {
-  active: "campanha ligada/pausada", title: "nome", description: "descrição", everyOrders: "pedidos por benefício",
+  active: "campanha ligada/pausada", voice: "tom do Bão", title: "nome", description: "descrição", everyOrders: "pedidos por benefício",
   discountType: "tipo de desconto", discountValue: "valor do desconto", minOrder: "pedido mínimo", expiresDays: "validade",
   channels: "canais", welcome: "boas-vindas", mode: "modo da loja", schedule: "horários", exceptions: "exceções",
   operationalNotice: "aviso da operação", name: "nome", street: "rua e número", district: "bairro", city: "cidade", state: "estado", cep: "CEP", reference: "ponto de referência", mapsUrl: "link do mapa", testAllowedEmails: "e-mails de teste", facts: "formas de pagamento", deliveryTime: "tempo de entrega", disabledMethods: "meios do pedido pelo Site", aliases: "outros nomes", answers: "respostas oficiais",
