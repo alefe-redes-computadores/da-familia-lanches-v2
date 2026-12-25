@@ -100,7 +100,7 @@
 .measures li:last-child{border-bottom:0}
 .measures span{display:grid;gap:2px;min-width:0}
 .measures strong{font-size:14px;font-weight:500;color:var(--ink)}
-.measures small{font-size:12px;color:var(--muted)}
+.measures small{font-size:13px;color:var(--muted)}
 .measures b{display:grid;justify-items:end;font-size:18px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .measures em{font-style:normal;font-size:12px;font-weight:500;color:var(--solved)}
 .measures em[data-trend="caiu"]{color:var(--care)}
@@ -108,7 +108,7 @@
 /* O que os clientes mostram: diagnóstico, número, evidência e ação. */
 .evidence{gap:10px}
 .evidence li{display:grid;gap:6px;padding:14px 16px;border-radius:16px;background:var(--surface)}
-.evidence small{font-size:12px;color:var(--muted)}
+.evidence small{font-size:13px;color:var(--muted)}
 .evidence strong{font-size:15px;font-weight:600;color:var(--ink);line-height:1.35}
 .manager .evidence p{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
 .manager .evidence .figure{display:flex;align-items:baseline;gap:8px}

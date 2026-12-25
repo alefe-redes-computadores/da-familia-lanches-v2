@@ -11,9 +11,9 @@
 .error{display:flex;align-items:center;gap:9px;margin-top:12px!important;color:#ff9a9f!important}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .metrics>div{min-width:0;border:1px solid #26303a;border-radius:16px;background:#10171d;padding:12px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 8px}
-.metrics svg{color:#dfb652}.metrics strong{font-size:23px;font-variant-numeric:tabular-nums}.metrics small{grid-column:1/-1;color:#c3cbd4;font-size:12px}
+.metrics svg{color:#dfb652}.metrics strong{font-size:23px;font-variant-numeric:tabular-nums}.metrics small{grid-column:1/-1;color:#c3cbd4;font-size:13px}
 .notice{display:flex;align-items:flex-start;gap:11px;padding:13px 15px;border:1px solid #344354;border-radius:16px;background:#14202b}
-.notice svg{flex:none;color:#f1c759}.notice p{font-size:12px;color:#b5c4d0;line-height:1.6;margin:0}.notice strong{color:#eaf1f6}
+.notice svg{flex:none;color:#f1c759}.notice p{font-size:13px;color:#b5c4d0;line-height:1.6;margin:0}.notice strong{color:#eaf1f6}
 .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(120px,1fr) minmax(120px,1fr);gap:10px;align-items:end}
 .filters label{min-width:0;display:grid;gap:4px;font-size:12px;color:#c3cbd4}
 .filters input,.filters select{width:100%;min-width:0;min-height:46px;border-radius:12px;border:1px solid #34414d;background:#111920;color:#e8eef4;padding:0 10px;font-size:13px;outline-offset:2px}
@@ -34,7 +34,7 @@
 .retryNotice svg{flex:none;margin-top:2px}
 .retryCard{border:1px solid #5b3b38;border-radius:12px;background:#301c1b55;padding:12px;display:grid;gap:9px}
 .retryCause{display:flex;align-items:flex-start;gap:8px;color:#f3b1aa;font-size:12px}
-.retryCause svg{flex:none;margin-top:1px}.retryCause span{display:grid;gap:5px}.retryCause small{color:#dfaaa4;font-size:12px}
+.retryCause svg{flex:none;margin-top:1px}.retryCause span{display:grid;gap:5px}.retryCause small{color:#dfaaa4;font-size:13px}
 .retryActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:#ffe2a9}
 .retryActions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 14px;border:1px solid #b69245;border-radius:12px;background:#deba56;color:#211a08;font-size:12px;font-weight:var(--fw-strong)}
 .retryActions button:last-child:not(:first-child){background:#202933;color:#cad4df;border-color:#455161}
@@ -69,7 +69,7 @@
 .orderIcon{width:42px;height:42px;border-radius:12px;background:#302a1c;color:#e5bd6c;display:grid;place-items:center;flex:none}
 .orderIdentity{display:grid;gap:3px;min-width:0;flex:1}
 .orderIdentity strong{font-size:13px;color:#ecf3f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.orderIdentity small{font-size:12px;color:#c3cbd4;overflow-wrap:anywhere}
+.orderIdentity small{font-size:13px;color:#c3cbd4;overflow-wrap:anywhere}
 .orderProblem,.orderHealthy{font-size:12px;border-radius:999px;padding:5px 8px;white-space:nowrap;font-weight:var(--fw-strong)}
 .orderProblem{background:#4c232840;color:#ffaaa8;border:1px solid #824149}
 .orderHealthy{background:#1941324f;color:#9bddbe;border:1px solid #38654e}
@@ -82,7 +82,7 @@
 .timelineRow{display:flex;gap:9px;justify-content:space-between;align-items:center}
 .timelineRow strong{font-size:12px}
 .timelineRow span{font-size:12px;color:#b6c9bf}
-.timelineItem small{font-size:12px;color:#c3cbd4}
+.timelineItem small{font-size:13px;color:#c3cbd4}
 .timelineFailure{margin:3px 0 0;color:#efaba6;font-size:12px;display:flex;align-items:flex-start;gap:7px;line-height:1.5}
 .orderFootnote{font-size:12px;color:#c3cbd4;line-height:1.6;margin:11px 0 0}
 .advanced summary{min-height:48px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 15px;cursor:pointer;list-style:none;font-size:12px;color:#d4dce2;font-weight:var(--fw-strong)}
@@ -107,15 +107,15 @@
 @media(max-width:700px){
  .root{gap:10px}
  .root .hero h3{font-size:18px!important;margin:7px 0 4px!important}
- .root .hero p{font-size:12px!important;line-height:1.45!important}
+ .root .hero p{font-size:13px!important;line-height:1.45!important}
  .root .heroActions{margin-top:11px!important;gap:7px!important}
  .root .heroActions button{min-height:45px!important;padding:8px 12px!important}
  .root .metrics{gap:7px!important}
  .root .metrics>div{padding:10px!important;border-radius:12px!important;gap:3px 7px!important}
  .root .metrics strong{font-size:20px!important}
- .root .metrics small{font-size:12px!important}
+ .root .metrics small{font-size:13px!important}
  .root .notice{padding:11px!important;border-radius:12px!important}
- .root .notice p{font-size:12px!important;line-height:1.5!important}
+ .root .notice p{font-size:13px!important;line-height:1.5!important}
 }
 
 .statusChips{display:flex;flex-wrap:wrap;gap:8px}

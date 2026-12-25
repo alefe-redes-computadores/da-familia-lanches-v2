@@ -854,7 +854,7 @@ export function CatalogAdmin() {
     </div>}
     <div className={styles.productGroups}>
       {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
-        <summary><div><span>Categoria</span><strong>{group.label}</strong></div><b>{group.items.length} produto{group.items.length===1?"":"s"}{group.items.some(item=>item.disponivel===false)?` · ${group.items.filter(item=>item.disponivel!==false).length} à venda`:""}</b><ChevronDown size={16}/></summary>
+        <summary><div><span>Categoria</span><strong>{group.label}</strong></div><b>{group.items.some(item=>item.disponivel===false)?`${group.items.filter(item=>item.disponivel!==false).length} de ${group.items.length} à venda`:`${group.items.length} produto${group.items.length===1?"":"s"}`}</b><ChevronDown size={16}/></summary>
         <ul className={styles.ad04List}>
           {group.items.map((product) => {
             const hasOld = typeof product.oldPrice === "number" && product.oldPrice > product.price;

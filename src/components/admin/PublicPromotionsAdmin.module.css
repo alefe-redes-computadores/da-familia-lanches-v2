@@ -9,6 +9,6 @@
 .save:disabled{opacity:.6;cursor:progress}
 .save:focus-visible{outline:2px solid #f4f5f7;outline-offset:2px}
 
-.heading p{margin:0;font-size:12px;line-height:1.45;color:#9aa4b0}
+.heading p{margin:0;font-size:13px;line-height:1.45;color:#9aa4b0}
 .choices{display:grid;min-width:0}
 .count{margin:0;font-size:12px;line-height:1.45;color:#9aa4b0}

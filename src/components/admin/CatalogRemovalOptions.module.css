@@ -2,7 +2,7 @@
 .root{display:grid;gap:10px;min-width:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding:16px 0 0}
 .heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
 .root strong{font-size:15px;font-weight:600;line-height:1.35}
-.root p,.root small{margin:0;font-size:12px;line-height:1.55;opacity:.78}
+.root p,.root small{margin:0;font-size:13px;line-height:1.55;opacity:.78}
 .heading span{font-size:12px;font-weight:600;color:var(--admin-success,#7fbf8c)}
 .list,.rules{display:grid;min-width:0}
 .rules{border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}

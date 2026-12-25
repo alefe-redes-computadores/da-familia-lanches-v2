@@ -4,7 +4,7 @@
 .head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:22px 22px 14px}
 .head small{font-size:12px;letter-spacing:.13em;font-weight:var(--fw-title);color:#e8bd48}
 .head h2{margin:4px 0;font-size:24px;letter-spacing:-.04em;line-height:1.15}
-.head p{margin:4px 0 0;color:#c3cbd4;font-size:12px;line-height:1.45}
+.head p{margin:4px 0 0;color:#c3cbd4;font-size:13px;line-height:1.45}
 .close{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #344049;border-radius:12px;color:#e0e5e9;background:#1b252c;cursor:pointer}
 .search{display:flex;align-items:center;gap:10px;margin:0 22px 13px;padding:0 13px;min-height:52px;border:1px solid rgba(255,204,36,.45);border-radius:16px;background:#171f25;color:#e6bf57}
 .search input{flex:1;min-width:0;height:50px;background:transparent;color:#fff;border:0;outline:0;font-size:16px}
@@ -12,7 +12,7 @@
 .results{display:flex;flex-direction:column;gap:4px;padding:0 12px 12px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#455059 transparent}
 .option{display:flex;align-items:center;gap:13px;width:100%;min-height:68px;border:1px solid transparent;border-radius:12px;padding:9px 12px;text-align:left;background:transparent;color:#dfe5e9;cursor:pointer}
 .option[data-active=true]{border-color:rgba(255,204,36,.24);background:#242927}.option[data-current=true] .optionBody strong:after{content:' · atual';color:#eac352;font-size:12px}
-.optionBody{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.optionBody small{font-size:12px;font-weight:var(--fw-title);color:#bda360}
+.optionBody{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.optionBody small{font-size:13px;font-weight:var(--fw-title);color:#bda360}
 .optionBody strong{font-size:14px;font-weight:var(--fw-title);line-height:1.25}.optionBody em{font-style:normal;color:#c3cbd4;font-size:12px;line-height:1.3}.option>svg{flex:0 0 auto;color:#b4bdc7}
 .count{min-width:24px;border-radius:12px;padding:5px 7px;text-align:center;font-size:12px;color:#ffe27f;background:rgba(255,204,36,.12)}
 .empty{display:grid;gap:7px;place-items:center;min-height:130px;text-align:center}.empty strong{font-size:16px}.empty span{font-size:12px;color:#c3cbd4}
@@ -30,7 +30,7 @@
 .option{flex-shrink:0;min-height:72px;gap:12px;padding:11px 13px;border:1px solid rgba(148,163,184,.13);background:#151d23;border-radius:12px;transition:background .12s ease,border-color .12s ease}
 .option[data-active=true]{border-color:rgba(255,204,36,.5);background:#242a2c}
 .optionBody{gap:4px}
-.optionBody small{font-size:12px;line-height:1.25}
+.optionBody small{font-size:13px;line-height:1.25}
 .optionBody strong{font-size:14px;line-height:1.3}
 .optionBody em{font-size:12px;line-height:1.3;color:#c3cbd4}
 .search{min-width:0}
@@ -58,7 +58,7 @@
 .option[data-active=true]{border-color:rgba(255,204,36,.55);background:#292819}
 .optionBody{gap:5px}.optionBody strong{font-size:14px;line-height:1.2}.optionBody em{font-size:12px;line-height:1.3;color:#aab5bf}
 .option>svg{margin-left:auto}
-@media(max-width:640px){.resultCount{padding:0 15px 8px}.groupLabel{margin-top:10px}.option{min-height:62px;padding:11px 12px}.head p{font-size:12px}.search{min-height:49px}.search input{height:48px}}
+@media(max-width:640px){.resultCount{padding:0 15px 8px}.groupLabel{margin-top:10px}.option{min-height:62px;padding:11px 12px}.head p{font-size:13px}.search{min-height:49px}.search input{height:48px}}
 
 /* DFL-R85-ADMIN-UX: filtros compactos e estados claros */
 .r85Tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
