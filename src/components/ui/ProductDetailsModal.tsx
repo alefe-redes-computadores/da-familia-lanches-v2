@@ -1,5 +1,6 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
+import { DflSegmented } from "@/components/ui/form/DflForm";
 
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
@@ -91,6 +92,8 @@ export function ProductDetailsModal() {
   const [observation, setObservation] = useState(() => (intent?.observation ?? draft?.observation ?? "").slice(0, 180));
   const [addonNotice, setAddonNotice] = useState("");
   const [showAllAddons, setShowAllAddons] = useState(false);
+  // Combo: escolha única de como o "+" funciona (uma porção, ou uma em cada lanche).
+  const [spread, setSpread] = useState<"one" | "each">("one");
   const [showIngredients, setShowIngredients] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
   const productId=(modalData as Product|null)?.id;
@@ -160,14 +163,19 @@ export function ProductDetailsModal() {
     setAddonNotice("");
     setSelectedAddons(current=>{const index=current.map(item=>item.id).lastIndexOf(addon.id);return index<0?current:current.filter((_,position)=>position!==index);});
   };
-  // Atalho: uma porção em CADA lanche elegível do combo (nunca multiplica em silêncio: o cliente toca e vê o contador).
+  // "Uma em cada lanche": o "+" completa uma rodada (nunca multiplica em silêncio: o preço da rodada aparece na linha).
   const applyAddonToAll = (addon: Addon, portions: number) => {
     setAddonNotice("");
-    const need = portions - addonUnitCount(selectedAddons, addon.id);
-    if (need <= 0) return;
+    const need = portions - (addonUnitCount(selectedAddons, addon.id) % portions);
     if (need > limits.max - selectedAddons.length) { setAddonNotice(`Limite de ${limits.max} adicional(is) atingido.`); haptic("error"); return; }
     haptic("step");
     setSelectedAddons(current => [...current, ...Array.from({ length: need }, () => addon)]);
+  };
+  const removeAddonRound = (addon: Addon, portions: number) => {
+    const count = addonUnitCount(selectedAddons, addon.id);
+    let drop = count % portions || Math.min(portions, count);
+    setAddonNotice("");
+    setSelectedAddons(current => { const next = [...current]; for (let index = next.length - 1; index >= 0 && drop > 0; index--) if (next[index].id === addon.id) { next.splice(index, 1); drop--; } return next; });
   };
   const toggleAddon = (addon: Addon) => {
     setAddonNotice("");
@@ -285,7 +293,11 @@ export function ProductDetailsModal() {
 
         {allowAddons && (
           <section className={styles.section}>
-            <div className={styles.sectionTitle}><div><strong>Deixe ainda mais gostoso</strong><span>{hasBundle ? "Adicionais do combo. " : ""}{addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
+            <div className={styles.sectionTitle}><div><strong>Deixe ainda mais gostoso</strong><span>{hasBundle ? (limits.min === 0 ? "Adicionais do combo, opcionais" : `Adicionais do combo. ${addonPolicyHint(product)}`) : addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
+            {quantityMode && hasBundle && bundleSandwiches > 1 && !product.addonGroups?.length && <DflSegmented label="Como colocar os adicionais" value={spread} onChange={setSpread} options={[
+              { value: "one", title: "Uma porção", subtitle: "Você conta uma a uma" },
+              { value: "each", title: "Em cada lanche", subtitle: `Nos ${bundleSandwiches} de uma vez` },
+            ]} />}
             <div className={styles.addons}>
               {product.addonGroups?.length ? <AddonGroupsChoices groups={product.addonGroups} addons={productAddons} selected={selectedAddons.map(item=>item.id)} onToggle={toggleAddon}/> : productAddons.filter((addon, index) => limits.min > 0 || showAllAddons || index < 4 || selectedAddons.some(item => item.id === addon.id)).map((addon) => {
                 const selected = selectedAddons.some((item) => item.id === addon.id);
@@ -293,14 +305,14 @@ export function ProductDetailsModal() {
                   const count = addonUnitCount(selectedAddons, addon.id);
                   const portions = hasBundle ? eligiblePortions(addon, bundleItems, addons) : 1;
                   const canApplyAll = portions > 1;
+                  const each = canApplyAll && spread === "each";
                   return <div key={addon.id} className={selected ? styles.addonSelected : styles.addon} data-addon-quantity="true" data-count={count} data-bundle={canApplyAll}>
-                    <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} {hasBundle ? "/ porção" : "/ un."}</small>
-                      {canApplyAll && count === 0 && <button type="button" className={styles.pcApplyLink} aria-label={`Colocar uma porção de ${addon.name} em todos os ${portions} lanches`} onClick={() => applyAddonToAll(addon, portions)}>Em todos os {portions}</button>}
-                      {canApplyAll && count > 0 && <span className={styles.addonCoverage}><span aria-label={coverageLabel(count, portions)}>{count >= portions ? `${portions} de ${portions}` : `${count} de ${portions}`}<i> lanches</i>{count >= portions ? " ✓" : ""}</span>{count < portions && <button type="button" className={styles.pcApplyLink} aria-label={`Colocar uma porção de ${addon.name} em todos os ${portions} lanches`} onClick={() => applyAddonToAll(addon, portions)}>Em todos</button>}</span>}
+                    <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>{each ? `+ ${money(addon.price * portions)} nos ${portions} lanches` : `+ ${money(addon.price)} ${hasBundle ? "por porção" : "/ un."}`}</small>
+                      {canApplyAll && count > 0 && <span className={styles.addonCoverage} aria-label={coverageLabel(count, portions)}>{Math.min(count, portions)} de {portions} lanches · + {money(addon.price * count)}</span>}
                     </span>
                     <span className={styles.cx02Stepper}>
-                      <button type="button" aria-label={`Remover uma unidade de ${addon.name}`} disabled={count === 0} onClick={() => removeAddonUnit(addon)}>−</button><b aria-live="polite" aria-label={`${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{count}</b>
-                      <button type="button" data-on={count > 0} aria-label={`Adicionar uma unidade de ${addon.name}`} disabled={selectedAddons.length >= limits.max} onClick={() => addAddonUnit(addon)}>+</button>
+                      <button type="button" aria-label={each ? `Tirar uma porção de ${addon.name} de cada lanche` : `Remover uma unidade de ${addon.name}`} disabled={count === 0} onClick={() => each ? removeAddonRound(addon, portions) : removeAddonUnit(addon)}>−</button><b aria-live="polite" aria-label={`${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{count}</b>
+                      <button type="button" data-on={count > 0} aria-label={each ? `Colocar uma porção de ${addon.name} em todos os ${portions} lanches` : `Adicionar uma unidade de ${addon.name}`} disabled={selectedAddons.length >= limits.max} onClick={() => each ? applyAddonToAll(addon, portions) : addAddonUnit(addon)}>+</button>
                     </span>
                   </div>;
                 }
