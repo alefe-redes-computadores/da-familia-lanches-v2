@@ -285,7 +285,7 @@ export function ProductDetailsModal() {
 
         {allowAddons && (
           <section className={styles.section}>
-            <div className={styles.sectionTitle}><div><strong>Deixe ainda mais gostoso</strong><span>{addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
+            <div className={styles.sectionTitle}><div><strong>Deixe ainda mais gostoso</strong><span>{hasBundle ? "Adicionais do combo. " : ""}{addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
             <div className={styles.addons}>
               {product.addonGroups?.length ? <AddonGroupsChoices groups={product.addonGroups} addons={productAddons} selected={selectedAddons.map(item=>item.id)} onToggle={toggleAddon}/> : productAddons.filter((addon, index) => limits.min > 0 || showAllAddons || index < 4 || selectedAddons.some(item => item.id === addon.id)).map((addon) => {
                 const selected = selectedAddons.some((item) => item.id === addon.id);

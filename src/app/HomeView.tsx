@@ -364,7 +364,7 @@ export default function Home() {
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
         <div className={styles.r104OfferPrices}>{validDiscount&&<s>{money(product.oldPrice!)}</s>}<b data-dfl-theme-text="true">{money(product.price)}</b></div>
         {(validDiscount||pricePerSandwich(product,productById))&&<span className={styles.offerSavings}>{[validDiscount?`Economize ${money(product.oldPrice!-product.price)}`:"",pricePerSandwich(product,productById)??""].filter(Boolean).join(" · ")}</span>}
-        <small className={styles.offerCta} data-dfl-theme-primary="true">{expanded?<>Ver oferta <span aria-hidden="true">›</span></>:"Escolher"}</small>
+        <small className={styles.offerCta} data-dfl-theme-primary="true" aria-hidden="true">+</small>
       </div>
     </button>;
   };

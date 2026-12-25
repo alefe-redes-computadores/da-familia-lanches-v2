@@ -137,6 +137,12 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - Design, experiência, função, segurança, desempenho, arquitetura, inteligência e integridade têm o mesmo peso; os exemplos dos desenhos são capacidades gerais, testadas com casos inéditos.
 - Detalhes e estado por requisito: `docs/DFL-ONE-INTELIGENCIA-NATIVA-E-QUALIDADE-20261225.md`.
 
+## Fidelidade visual como critério de conclusão (determinações do dono — "Absolute Visual Fidelity Gate" VF59–VF63 e "ER08 Adaptive Header Fidelity", 25/12/2026)
+- Os protótipos aprovados são o mínimo vinculante. Para cada superfície: consultar a referência, implementar a estrutura, rodar o app, capturar, comparar, corrigir e repetir. Teste verde, troca de fonte, de paleta ou documento não encerram item.
+- Se a estrutura atual impede a referência, reconstruir. Sem desenho, aplicar os mesmos princípios. Entregar a comparação referência × tela real.
+- O executor identifica e corrige sozinho problemas equivalentes em todas as áreas; o dono não precisa apontar tela por tela.
+- Cabeçalho adaptativo (ER08): na rolagem tem composição própria (menu, busca ampla, Bão, sacola; categorias logo abaixo), altura estável, identidade e conta recolhidas, sem salto, sobreposição ou texto cortado, em 320–430 px e com sacola vazia ou cheia. O princípio vale para os demais cabeçalhos adaptativos.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

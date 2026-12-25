@@ -30,7 +30,7 @@ const build=(flag)=>esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:e
   const r=flag==="true"?on:off;const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.route("**/*",rt=>rt.request().url()==="https://dafamilialanches.com.br/"?rt.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0}'+pick(r,".css")+'</style><div id="root"></div>'}):rt.abort());
   await page.goto("https://dafamilialanches.com.br/");await page.addScriptTag({content:pick(r,".js")});
-  await page.getByText("Turbine seu lanche").waitFor();
+  await page.getByText("Deixe ainda mais gostoso").waitFor();
   if(flag==="true"){
    const addEgg=page.getByRole("button",{name:"Adicionar uma unidade de Ovo"}),addBacon=page.getByRole("button",{name:"Adicionar uma unidade de Bacon"}),addOnion=page.getByRole("button",{name:"Adicionar uma unidade de Cebola"});
    assert.ok(await page.getByText("+ R$ 1,99 / un.").isVisible());assert.ok((await addEgg.boundingBox()).height>=44);

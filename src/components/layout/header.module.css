@@ -1,12 +1,12 @@
 /* VF55 — cabeçalho: uma única autoridade. Selo, nome e horário; Bão em destaque suave; conta e menu discretos. */
 .header{position:fixed;inset:0 0 auto 0;height:84px;min-width:0;box-sizing:border-box;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;background:var(--ui-surface);border-bottom:1px solid var(--ui-line)}
 .header .brandBlock{min-height:44px;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;color:var(--ui-text)}
-.mark{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--ui-text);color:#fff}
+/* Selo nas cores oficiais da identidade R06 (grafite e marfim). */
+.mark{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#12151a;color:#f5f3ed}
 .mark svg{width:30px;height:auto}
 .brandText{min-width:0;display:grid;gap:3px}
 .logo{font-size:15px;line-height:1.15;font-weight:var(--fw-title);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo span{color:var(--ui-accent)}
-.compactStatus{display:none}
 .status{display:flex;align-items:center;gap:6px;min-width:0;color:var(--ui-text-2);font-size:12px;font-weight:var(--fw-medium);line-height:1.25}
 .status span{min-width:0;overflow-wrap:anywhere}
 .status i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;display:block}
@@ -59,21 +59,21 @@
   .assistLauncher:hover svg{transform:rotate(-10deg) scale(1.08)}
 }
 .assistLauncher:active svg{transform:scale(.93)}
+/* ER08 (GOLD 12): no celular a altura do topo não muda com a rolagem; o que muda é a composição.
+   Explorando o cardápio: menu, busca ampla, Bão e sacola. Identidade e conta ficam no topo da página e no menu. */
 @media(max-width:760px){
-  .header{height:76px;padding:0 12px}
+  .header{height:calc(72px + var(--dfl-safe-top,0px));padding:var(--dfl-safe-top,0px) 12px 0}
   .desktopCart{display:none}
   .accountText{display:none}
   .login span{display:none}
-  .header[data-compact="true"]{height:64px;gap:8px;padding-inline:10px}
-  /* Topo compacto: a busca ganha espaço; o selo continua inteiro e a situação da loja continua visível. */
-  .header[data-compact="true"] .brandBlock{flex:0 0 auto;flex-direction:column;gap:1px}
-  .header[data-compact="true"] .mark{width:34px;height:34px;border-radius:11px}
-  .header[data-compact="true"] .mark svg{width:25px}
-  .header[data-compact="true"] .logo,.header[data-compact="true"] .status>span{display:none}
-  .header[data-compact="true"] .status{justify-content:center;gap:4px}
-  .header[data-compact="true"] .status i{width:6px;height:6px}
-  .header[data-compact="true"] .compactStatus{display:block;font-size:12px;line-height:1.1;white-space:nowrap}
-  .header[data-compact="true"] .compactSearch{display:flex}
+  .header[data-compact-search="true"]{gap:2px;padding-inline:6px}
+  .header[data-compact-search="true"] :is(.brandBlock,.accountWrap,.login){display:none}
+  .header[data-compact-search="true"] .actions{display:contents}
+  .header[data-compact-search="true"] .menuTrail{order:-1}
+  .header[data-compact-search="true"] .compactSearch{display:flex;gap:6px;padding-inline:10px;animation:headerIn .18s ease-out}
+  .header[data-compact-search="true"] .desktopCart{display:grid}
+  .header[data-compact-search="true"] .assistLauncher{width:44px;min-width:44px;height:44px;padding:0;background:transparent;color:var(--ui-accent)}
+  .header[data-compact-search="true"] .assistLauncher small{display:none}
 }
 @media(max-width:380px){
   .header{gap:6px;padding-inline:10px}
@@ -88,4 +88,6 @@
   .header .accountWrap,.header .login{display:none}
   .logo span{display:none}
 }
-@media(prefers-reduced-motion:reduce){.header button,.assistLauncher svg{transition:none}.assistLauncher:hover svg{transform:none}}
+@media(max-width:340px){.header .compactSearch input::placeholder{font-size:14px}.header[data-compact-search="true"] .compactSearch{padding-inline:8px}.header[data-compact-search="true"] .compactSearch>svg{display:none}}
+@keyframes headerIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.header .compactSearch{animation:none}.header button,.assistLauncher svg{transition:none}.assistLauncher:hover svg{transform:none}}

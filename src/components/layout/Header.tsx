@@ -5,7 +5,7 @@ import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, ShoppingCart, UserRound, X, Sparkles } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound, X, Sparkles } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
 import { auth } from "@/lib/firebaseAuth";
@@ -39,10 +39,6 @@ export function Header() {
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
-  const [hintIndex,setHintIndex]=useState(0);
-  const [hintLength,setHintLength]=useState(6);
-  const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
-  useEffect(()=>{if(!compact||catalogSearch||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;const full=hints[hintIndex];const done=hintLength>=full.length;const id=window.setTimeout(()=>{if(done){setHintIndex(v=>(v+1)%3);setHintLength(6);}else setHintLength(v=>v+1);},done?1800:110);return()=>window.clearTimeout(id);},[compact,catalogSearch,hintIndex,hintLength]);
   const [guestIdentity, setGuestIdentity] = useState<GuestIdentity | null>(null);
   const [guestOrderCount,setGuestOrderCount]=useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -70,7 +66,8 @@ export function Header() {
     let lastCompact: boolean | null = null;
     const update = () => {
       frame = 0;
-      const next = window.scrollY > 120 || compactSearchEditingRef.current;
+      // Histerese: entra depois de 120px e só volta perto do topo, sem piscar na fronteira.
+      const next = window.scrollY > (lastCompact ? 72 : 120) || compactSearchEditingRef.current;
       if (next !== lastCompact) {
         lastCompact = next;
         setCompact(next);
@@ -130,7 +127,7 @@ export function Header() {
 
   return (
     <>
-    <header className={styles.header} data-compact={compact} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
+    <header className={styles.header} data-compact={compact} data-compact-search={compact && pathname === "/"} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
       {/* VF55: selo da marca, nome e horário à esquerda; Bão, conta e menu à direita. */}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
@@ -139,7 +136,7 @@ export function Header() {
         <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={operationPending ? styles.pending : shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
-          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{operationPending?"Horário":shopStatus.mode==="test_open"?"Pausa":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"Retirada":"Aberto"):"Fechado"}</small>
+          <span>{operationLabel}</span>
         </span>
         </span>
       </button>
@@ -147,7 +144,7 @@ export function Header() {
       {compact && pathname === "/" && (
         <label className={styles.compactSearch}>
           <Search size={17} aria-hidden="true" />
-          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
+          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" />
           {catalogSearch && <button type="button" onClick={() => updateCatalogSearch("")} aria-label="Limpar busca"><X size={15}/></button>}
         </label>
       )}
@@ -186,8 +183,8 @@ export function Header() {
         )}
 
         <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir o Bão" title="Bão, seu assistente de compras"><Sparkles size={18} aria-hidden="true" /><small>Bão</small></button>
-        <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} ${totalItems===1?"item":"itens"}`}>
-          <ShoppingCart size={19} aria-hidden="true" />
+        <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label={`Abrir sacola, ${totalItems} ${totalItems===1?"item":"itens"}`}>
+          <ShoppingBag size={22} aria-hidden="true" />
           {totalItems > 0 && <b key={totalItems} className={styles.badge} data-added={toast?.kind==="add"} aria-hidden="true">{totalItems > 99 ? "99+" : totalItems}</b>}
         </button>
         <button className={`${styles.iconButton} ${styles.menuTrail}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu">

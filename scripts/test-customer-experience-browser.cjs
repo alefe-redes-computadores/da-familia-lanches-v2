@@ -103,8 +103,22 @@ const fixtures={
  await page.locator('header[data-compact=true]').waitFor();
 
  // Identidade R06: o monograma é a marca vetorial oficial (grafite + marfim + barra amarela); o teste protege cores e largura do selo.
- const sticky=page.locator('header[data-compact=true]');const art=sticky.locator('svg[aria-label="DFL"]');await art.waitFor();const mark=art.locator('xpath=..');
- const geometry=await mark.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));assert.equal(geometry.background,'rgb(18, 21, 26)');assert.equal(geometry.color,'rgb(245, 243, 237)');assert.equal(geometry.width,40);
+ const sticky=page.locator('header[data-compact=true]');
+ // ER08: no celular, explorando o cardápio, o topo vira menu, busca ampla, Bão e sacola, sem mudar de altura.
+ const narrow=width<=760;
+ if(narrow){
+  for(const name of ['Abrir menu','Abrir o Bão'])await sticky.getByRole('button',{name}).waitFor();
+  await sticky.getByRole('button',{name:/Abrir sacola/}).waitFor();
+  assert.equal(await sticky.locator('svg[aria-label="DFL"]').isVisible(),false,'identidade recolhida @'+width);
+  const h=await sticky.evaluate(el=>el.getBoundingClientRect().height);
+  await page.evaluate(()=>window.scrollTo(0,0));await page.locator('header[data-compact=false]').waitFor();
+  assert.equal(await page.locator('header[data-compact=false]').evaluate(el=>el.getBoundingClientRect().height),h,'altura estável @'+width);
+ }
+ // Identidade R06: o monograma é a marca vetorial oficial (grafite + marfim + barra amarela); o teste protege cores e largura do selo.
+ await page.evaluate(n=>window.scrollTo(0,n?0:600),narrow);
+ const art=page.locator('header svg[aria-label="DFL"]');await art.waitFor();const mark=art.locator('xpath=..');
+ const geometry=await mark.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,width:el.getBoundingClientRect().width}));assert.equal(geometry.background,'rgb(18, 21, 26)');assert.equal(geometry.color,'rgb(245, 243, 237)');assert.ok(geometry.width===40||(width<=380&&geometry.width===38),'selo '+geometry.width);
+ await page.evaluate(()=>window.scrollTo(0,600));await page.locator('header[data-compact=true]').waitFor();
  // R11: o Bão fica no cabeçalho em qualquer rolagem; nada flutua por cima dos produtos.
  const assist=sticky.getByRole('button',{name:'Abrir o Bão'});const floating=page.getByRole('button',{name:'Abrir o Bão para escolher ou finalizar o pedido'});
  await assist.waitFor();assert.equal(await floating.count(),0);
@@ -113,11 +127,11 @@ const fixtures={
  await page.evaluate(()=>window.scrollTo(0,600));await assist.waitFor();
  assert.ok(await sticky.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sticky overflows '+width);
  const input=sticky.getByRole('searchbox');const inputBox=await input.boundingBox();
- // R11, gate visual: um cartão de oferta por vez ocupando a faixa; nada flutua sobre os produtos; texto mínimo de 12px.
+ // VF55: no celular, duas ofertas lado a lado com a próxima aparecendo; nada flutua sobre os produtos; texto mínimo de 12px.
  await page.evaluate(()=>window.scrollTo(0,0));
- const fill=await page.locator('#dfl-offers-products').evaluate(rail=>rail.firstElementChild.getBoundingClientRect().width/rail.getBoundingClientRect().width);assert.ok(fill>0.95,'card '+fill+' @'+width);
+ const fill=await page.locator('#dfl-offers-products').evaluate(rail=>rail.firstElementChild.getBoundingClientRect().width/rail.getBoundingClientRect().width);assert.ok(width<=699?fill>0.4&&fill<0.5:fill<0.3,'card '+fill+' @'+width);
  const tiny=await page.evaluate(()=>[...document.querySelectorAll('header *, main *, section *')].filter(e=>e.children.length===0&&e.textContent.trim()&&e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<12).map(e=>e.textContent.trim()).slice(0,3));assert.deepEqual(tiny,[]);
- await page.evaluate(()=>window.scrollTo(0,600));assert.ok(inputBox.width>=100,'search '+inputBox.width+' @'+width);
+ await page.evaluate(()=>window.scrollTo(0,600));assert.ok(inputBox.width>=(width<=760?130:100),'search '+inputBox.width+' @'+width);
  await page.screenshot({path:'platform-browser-evidence/customer-sticky-'+width+'.png'});
  await input.focus();await assist.waitFor();await input.fill('Trem');assert.equal(await input.inputValue(),'Trem');await page.waitForFunction(()=>document.querySelectorAll('#dfl-offers-products').length===0);
  assert.equal(await notice.count(),0);await page.getByText('Trem especial',{exact:true}).first().waitFor();

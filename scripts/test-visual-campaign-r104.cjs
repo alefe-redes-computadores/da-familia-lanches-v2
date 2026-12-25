@@ -50,7 +50,7 @@ check('Carrossel completo legíveis, sem duplicar carrossel e grid',()=>{
  assert(!home.includes('showAllOffers && <div className={styles.offerGrid}>'));assert(css.includes('.r104OfferName{display:-webkit-box'));
 });
 check('Vitrine mobile: uma coluna, imagem e texto com preço normal',()=>{
- assert(css.includes('.r104OffersExpanded{display:grid;grid-template-columns:1fr;'));assert(css.includes('@media(max-width:699px){.r104OffersExpanded{grid-template-columns:minmax(0,1fr)'));assert(css.includes('.r104OfferImage'));assert(css.includes('.r104OfferPrices b'));
+ assert(css.includes('.r104OffersExpanded{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));'));assert(css.includes('.r104OfferCardExpanded{width:100%}'));assert(/\.r104OfferContent>\.offerCta\{[^}]*width:44px;height:44px/.test(css));assert(css.includes('.r104OfferImage'));assert(css.includes('.r104OfferPrices b'));
 });
 check('Deduplicação depende de IDs reais, mas pesquisa mantém produtos',()=>{
  assert(home.includes('new Set(showcaseProducts.map(product=>product.id))'));

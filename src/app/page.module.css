@@ -2,15 +2,7 @@
 .hero{position:relative;overflow:hidden;background:#111;color:#fff;margin-top:0}
 .heroInner{position:relative;max-width:1120px;margin:0 auto;padding:30px 18px 28px}
 .hero h1{margin:0;font-size:clamp(30px,8vw,56px);line-height:.98;letter-spacing:-.045em}
-.searchBox{height:54px;max-width:620px;display:flex;align-items:center;gap:10px;background:var(--ui-surface);border-radius:16px;padding:0 15px;color:var(--ui-text);box-shadow:0 12px 35px rgba(0,0,0,.25)}
-.searchBox>span{font-size:24px;line-height:1;transform:rotate(-15deg)}
-.searchBox input{width:100%;border:0;outline:0;background:transparent;color:var(--ui-text)}
-.searchBox button{border:0;background:var(--ui-fill);width:28px;height:28px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
-.categoryRailWrap{position:sticky;top:84px;z-index:20;background:rgba(245,243,239,.94);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,0,0,.06)}
-.categoryRail{max-width:1120px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scrollbar-width:none}.categoryRail::-webkit-scrollbar{display:none}
 /* Categorias (pranchas CX18/CX40): texto com sublinhado dourado, sem cara de botão de biblioteca. */
-.category,.categoryActive{flex:0 0 auto;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:10px 6px 8px;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
-.category{color:var(--ui-text-2)}.categoryActive{border-bottom-color:#c99a2e;color:var(--ui-text)}
 .content{max-width:1120px;margin:0 auto;padding:22px 16px}
 .closedNotice{display:flex;flex-direction:column;gap:3px;margin-bottom:24px;padding:14px 16px;border-radius:16px;background:var(--ui-accent-fill);border:1px solid var(--ui-line);color:var(--ui-text);font-size:12px}
 .section{margin-bottom:36px}.sectionHeader{display:flex;align-items:end;justify-content:space-between;margin-bottom:14px}
@@ -23,9 +15,6 @@
 
 /* Cirurgia 11: leitura mobile no estilo app de delivery */
 @media(max-width:560px){
-  .categoryRailWrap{top:76px}
-  .categoryRail{padding:9px 12px}
-  .category,.categoryActive{padding:9px 6px 7px}
   .content{padding:18px 12px}
   .section{scroll-margin-top:132px}
   .sectionHeader{align-items:center}
@@ -67,18 +56,13 @@
 
 /* V36 — primeira dobra compacta + CTA de descoberta */
 .heroLead{display:flex;flex-direction:column}
-@media(max-width:560px){.heroInner{padding:14px 16px 15px}.hero h1{font-size:23px;line-height:1.05}.searchBox{height:46px;margin-top:12px;border-radius:16px}.categoryRail{padding-top:8px;padding-bottom:8px}.content{padding-top:12px}.orderSlot{margin-bottom:12px}.closedNotice{margin-bottom:15px;padding:11px 13px}}
+@media(max-width:560px){.heroInner{padding:14px 16px 15px}.hero h1{font-size:23px;line-height:1.05}.content{padding-top:12px}.orderSlot{margin-bottom:12px}.closedNotice{margin-bottom:15px;padding:11px 13px}}
 
 /* V40 CONVERSION POLISH */
 @media (max-width: 760px){
   .hero{min-height:auto;padding-top:6px;padding-bottom:10px}
   .heroInner{gap:10px}
   .heroLead h1,.hero h1{font-size:clamp(23px,7vw,31px);line-height:1.02;letter-spacing:-.045em}
-  .searchBox{min-height:48px;border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.07)}
-  .categoryRailWrap{position:sticky;top:0;z-index:18;background:rgba(255,255,255,.94);backdrop-filter:blur(14px)}
-  .categoryRail{scroll-snap-type:x proximity;scrollbar-width:none;padding-block:9px}
-  .categoryRail::-webkit-scrollbar{display:none}
-  .category,.categoryActive{scroll-snap-align:start;min-height:40px;white-space:nowrap}
   .content{padding-top:10px}
   .orderSlot:empty{display:none}
   .closedNotice{margin-block:8px 12px;border-radius:16px}
@@ -147,23 +131,8 @@
 
 /* DFL R29 CATALOG MOBILE QUALITY */
 /* Cartoes consistentes e interacoes sem saltos em aparelhos pequenos. */
-.searchBox:focus-within{outline:3px solid #ffcc24;outline-offset:3px}
-.categoryRail{scroll-padding-inline:16px;overscroll-behavior-inline:contain}
-.category:focus-visible,.categoryActive:focus-visible{outline:3px solid #c08e19;outline-offset:3px}
-@media(max-width:560px){
- .searchBox{min-width:0}
- .searchBox input{min-width:0;font-size:16px}
- .categoryRail{scroll-snap-type:x proximity}
- .categoryRail button{scroll-snap-align:start;touch-action:manipulation}
-}
-@media(prefers-reduced-motion:reduce){.categoryRail{transition:none!important;scroll-behavior:auto!important}}
 
 /* DFL R30 HOME SEARCH POLISH */
-.searchBox input{font-size:16px}
-.categoryRail button{min-height:44px}
-@media(max-width:370px){
- .searchBox{gap:7px;padding-inline:11px}
-}
 
 /* DFL-R32-CATALOG-RECOVERY */
 
@@ -193,9 +162,6 @@
 /* Convides flutuantes somem perto do rodape; link e credito permanecem acessiveis. */
 
 /* DFL-R20-COMPRAR-FACIL-20261108 — busca legivel sem competir com carrinho */
-.searchBox{width:100%;min-width:0;box-sizing:border-box}
-.searchBox input{flex:1 1 0;min-width:0;max-width:100%;text-overflow:ellipsis}
-@media(max-width:420px){.searchBox{gap:8px;padding-inline:12px}.searchBox input{font-size:16px}}
 
 /* DFL R62 — Busca com previsao local e navegacao direta, sem rede nem overlays. */
 .searchUi{width:100%;max-width:620px;min-width:0}
@@ -239,11 +205,8 @@
 
 /* CX home: readable offer hierarchy, larger image, manual controls. */
 :global(html[data-dfl-campaign-appearance=theme]) .page{background:var(--dfl-campaign-background);color:var(--dfl-campaign-text)}
-:global(html[data-dfl-campaign-appearance=theme]) .page .categoryRailWrap{background:var(--dfl-campaign-surface)}
-:global(html[data-dfl-campaign-appearance=theme]) .page .categoryActive{border-bottom-color:var(--dfl-campaign-button);color:var(--dfl-campaign-text)}
 
 /* CX theme: explicit text pairs for catalog, avoid changing neutral semantic notices. */
-:global(html[data-dfl-campaign-appearance=theme]) .page .category{color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .sectionHeader h2{color:var(--dfl-campaign-text)}
 
 /* Offer rail: direct selection and arrows use accessible hit areas. */
@@ -286,73 +249,22 @@
 /* ===== Ofertas da família (carrossel) — composição única e consolidada =====
    Foto protagonista, um título, selo em texto, preço claro e uma ação amarela por oferta.
    R106-MOBILE-REFINEMENT: hierarquia, cards leves, rolagem limpa e reserva de espaço (sem salto de layout). */
-.promoShowcase{margin:6px 0 16px;padding:14px 0 6px;color:var(--ui-text);scroll-margin-top:calc(92px + env(safe-area-inset-top,0px))}
-.promoShowcase[data-highlight="true"]{outline:2px solid #ffcc24;outline-offset:3px}
-@media(min-width:700px){.promoShowcase[data-expanded="false"]{min-height:360px}}
-.promoShowcaseHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
-.promoShowcaseHead h2{margin:0;font-size:clamp(18px,4.6vw,22px);line-height:1.2;color:var(--ui-text)}
-.allOffersButton{flex:none;min-height:44px;padding:8px 6px 8px 10px;border:0;background:transparent;color:var(--ui-accent);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
-.allOffersButton:focus-visible,.r104OfferCard:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
-.r104OffersPreview{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;padding:2px 2px 8px;scrollbar-width:none}
-.r104OffersPreview::-webkit-scrollbar{display:none}
-.r104OffersExpanded{display:grid;grid-template-columns:1fr;gap:10px;padding:2px 0 6px}
-@media(min-width:700px){.r104OffersExpanded{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:699px){.r104OffersExpanded{grid-template-columns:minmax(0,1fr)}}
-.r104OfferCard{display:grid;grid-template-columns:minmax(96px,38%) minmax(0,1fr);column-gap:12px;row-gap:2px;align-content:start;text-align:left;padding:12px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-surface);color:var(--ui-text);font:inherit;cursor:pointer;touch-action:manipulation}
-.r104OfferCardPreview{scroll-snap-align:start}
-.r104OffersPreview .r104OfferCardPreview:last-child{scroll-snap-align:end}
-.r104OfferImage{grid-column:1;grid-row:1/span 6;align-self:center;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--ui-fill)}
-.r104OfferImage>*{width:100%;height:100%}
-.r104OfferCardExpanded{width:100%}
-.r104OfferImage img{object-fit:cover;object-position:center center}
-.r104OfferContent{display:contents}
-.r104OfferContent>*{grid-column:2;min-width:0}
-.r104OfferBadge{display:inline-flex;align-items:center;gap:5px;justify-self:start;width:max-content;font-size:12px;font-weight:var(--fw-strong);color:var(--ui-danger);background:var(--ui-danger-fill);border-radius:999px;padding:4px 10px}
-.r104OfferName{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.25;color:var(--ui-text)}
-.r104OfferPrices{display:flex;flex-direction:column;gap:0;margin-top:2px}
-.r104OfferPrices s{font-size:13px;color:var(--ui-text-2);text-decoration-line:line-through}
-.r104OfferPrices b{font-size:26px;line-height:1.1;font-weight:var(--fw-strong);color:var(--ui-text);font-variant-numeric:tabular-nums}
-.offerSavings{font-size:13px;font-weight:var(--fw-strong);color:var(--ui-success)}
-.r104OfferContent>.offerCta{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-height:46px;border-radius:12px;background:var(--ui-action);color:var(--ui-text);font-size:14px;font-weight:var(--fw-strong)}
-.offerPagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:0}
-.offerPagination button{display:grid;place-items:center;width:24px;height:36px;padding:0;background:none;border:0;cursor:pointer}
-.offerPagination i{width:7px;height:7px;background:#cfc6b0;border-radius:12px;transition:width .15s ease}
-.offerPagination button[aria-current=true] i{width:18px;background:#c89510}
-.offerPagination button:focus-visible{outline:2px solid #1f1b14;border-radius:8px}
-.offerControls{display:flex;align-items:center;justify-content:center;gap:12px}
-.offerControls button{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
-.offerControls button:disabled{opacity:.4;cursor:default}
-.offerControls span{font-size:12px;color:var(--ui-text-2)}
-@media(pointer:coarse){.offerControls{display:none}}
 .offersReserve{margin:6px 0 16px;border-radius:22px;background:var(--ui-fill);min-height:360px;animation:v43pulse 1.35s ease-in-out infinite}
 @media(min-width:480px) and (max-width:699px){.offersReserve{min-height:400px}}
 @media(max-width:479px){.offersReserve{min-height:450px}}
-@media(prefers-reduced-motion:reduce){.offersReserve{animation:none}.offerPagination i{transition:none}.r104OffersPreview{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.offersReserve{animation:none}}
 
 /* Vitrine conforme a referência aprovada: topo claro, busca ampla e oferta com foto grande. */
 .srOnly{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .page .hero{background:transparent;color:var(--ui-text);min-height:0;padding:0}
 .page .heroInner{padding:12px 16px 4px}
-.page .searchBox{height:54px;min-height:54px;margin-top:0;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:16px;box-shadow:none}
-.page .searchBox:focus-within{outline:2px solid #c89510;outline-offset:2px;box-shadow:none}
-.r104OfferCardPreview{flex:0 0 100%;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:4px;padding:8px 8px 12px}
-.r104OfferCardPreview .r104OfferImage{grid-column:1/-1;grid-row:auto;aspect-ratio:5/4;border-radius:16px;margin-bottom:6px}
-.r104OfferCardPreview .r104OfferContent>*{grid-column:1;padding-left:4px}
-.r104OfferCardPreview .r104OfferName{font-size:18px}
-.r104OfferCardPreview .r104OfferPrices{flex-direction:column;gap:0}
-.r104OfferCardPreview .r104OfferPrices b{font-size:24px;white-space:nowrap}
-.r104OfferCardPreview .offerSavings{padding-top:2px}
-.r104OfferCardPreview .r104OfferContent>.offerCta{grid-column:2;grid-row:2/span 3;align-self:end;margin:0;min-width:104px;min-height:48px;padding:0 16px}
 
 /* Loja fechada: o cabeçalho já diz o horário; o aviso ocupa uma linha, sem repetir título. */
 .page .operationalNotice[data-kind="return"]{padding:8px 12px;min-height:0;margin-bottom:8px}
 .page .operationalNotice[data-kind="return"] strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .page .operationalNotice[data-kind="return"] span{margin:0;font-size:13px}
 /* A arte comercial aparece inteira: nada de preço ou marca cortados. */
-.r104OfferCardPreview .r104OfferImage{background:#17140f}
-.r104OfferCardPreview .r104OfferImage img{object-fit:contain;object-position:center center}
 /* Computador: três ofertas lado a lado, sem pôster esticado na largura toda. */
-@media(min-width:900px){.r104OfferCardPreview{flex:0 0 calc((100% - 20px)/3)}}
 .recentInfo small{display:block;font-size:12px;font-weight:var(--fw-strong);color:var(--dfl-gold-on-light,var(--ui-accent))}
 
 /* R11: menos caixas e menos amarelo na vitrine. Uma ação cheia por destaque; o resto é linha e tom suave. */
@@ -407,7 +319,6 @@
 .searchSummary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;color:var(--ui-text-2);font-size:13px}
 .searchSummary strong{font-weight:var(--fw-strong);color:var(--ui-text)}
 .searchSummary button{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--ui-accent);font:inherit;font-weight:var(--fw-title);cursor:pointer}
-.categoryRailWrap[hidden]{display:none}
 /* Busca sem resultado (prancha ER10) */
 .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 0 8px;color:var(--ui-text-2);text-align:center}
 .empty>svg{color:var(--ui-text-3)}
@@ -432,3 +343,56 @@
   .media img{transition:transform 210ms ease}
   .card:hover .media img{transform:scale(1.04)}
 }
+/* VF55 — busca preenchida, categorias em pílula e ofertas em duas colunas. Uma única autoridade. */
+.searchBox{height:52px;width:100%;max-width:620px;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;border:1px solid transparent;border-radius:16px;background:var(--ui-fill);color:var(--ui-text-2)}
+.searchBox input{flex:1 1 0;width:100%;min-width:0;max-width:100%;border:0;outline:0;background:transparent;color:var(--ui-text);font:inherit;font-size:16px;text-overflow:ellipsis}
+.searchBox input::placeholder{color:var(--ui-text-3)}
+.searchBox button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:var(--ui-surface);font-size:20px;line-height:1;cursor:pointer}
+.searchBox:focus-within{border-color:var(--ui-text);background:var(--ui-surface)}
+.categoryRailWrap{position:sticky;top:calc(84px + var(--dfl-safe-top,0px));z-index:20;background:var(--ui-surface);border-bottom:1px solid var(--ui-line)}
+@media(max-width:760px){.categoryRailWrap{top:calc(72px + var(--dfl-safe-top,0px))}}
+.categoryRailWrap[hidden]{display:none}
+.categoryRail{max-width:1120px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;scrollbar-width:none;scroll-padding-inline:16px;overscroll-behavior-inline:contain}
+.categoryRail::-webkit-scrollbar{display:none}
+.categoryRail button{min-height:44px}
+.category,.categoryActive{flex:0 0 auto;padding:0 18px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+.category{color:var(--ui-text-2);font-weight:var(--fw-medium)}
+.categoryActive{background:var(--ui-action);color:var(--ui-text);font-weight:var(--fw-title)}
+.category:focus-visible,.categoryActive:focus-visible{outline:3px solid #c08e19;outline-offset:2px}
+.promoShowcase{margin:6px 0 16px;padding:14px 0 6px;color:var(--ui-text);scroll-margin-top:calc(92px + env(safe-area-inset-top,0px))}
+.promoShowcase[data-highlight="true"]{outline:2px solid #ffcc24;outline-offset:3px}
+.promoShowcaseHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px}
+.promoShowcaseHead h2{margin:0;font-size:clamp(19px,5vw,22px);line-height:1.2;font-weight:var(--fw-title);letter-spacing:-.02em;color:var(--ui-text)}
+.allOffersButton{flex:none;min-height:44px;padding:0 2px;border:0;background:transparent;color:var(--ui-accent);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.r104OffersPreview{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;padding:2px 2px 8px;scrollbar-width:none}
+.r104OffersPreview::-webkit-scrollbar{display:none}
+.r104OffersExpanded{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;padding:2px 0 6px}
+.r104OfferCard{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-content:start;gap:4px 8px;min-width:0;padding:0;border:0;background:transparent;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.r104OfferCardPreview{flex:0 0 calc((100% - 12px)/2);scroll-snap-align:start}
+.r104OffersPreview .r104OfferCardPreview:last-child{scroll-snap-align:end}
+.r104OfferCardExpanded{width:100%}
+.r104OfferImage{grid-column:1/-1;width:100%;aspect-ratio:1;overflow:hidden;border-radius:18px;background:#17140f;margin-bottom:6px}
+.r104OfferImage>*{width:100%;height:100%}
+.r104OfferImage img{object-fit:contain;object-position:center center}
+.r104OfferContent{display:contents}
+.r104OfferContent>*{grid-column:1/-1;min-width:0}
+.r104OfferBadge{display:inline-flex;align-items:center;gap:4px;justify-self:start;width:max-content;max-width:100%;padding:3px 9px;border-radius:999px;background:var(--ui-danger-fill);color:var(--ui-danger);font-size:12px;font-weight:var(--fw-strong)}
+.r104OfferName{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.3;font-weight:var(--fw-strong)}
+.r104OfferContent>.r104OfferPrices{grid-column:1;display:flex;flex-direction:column;align-self:center}
+.r104OfferPrices s{font-size:12px;color:var(--ui-text-3);text-decoration-line:line-through}
+.r104OfferPrices b{font-size:18px;line-height:1.2;font-weight:var(--fw-title);white-space:nowrap;font-variant-numeric:tabular-nums}
+.r104OfferContent>.offerSavings{order:1;font-size:12px;line-height:1.4;color:var(--ui-success);font-weight:var(--fw-medium)}
+.r104OfferContent>.offerCta{grid-column:2;align-self:center;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ui-action);color:var(--ui-text);font-size:22px;line-height:1;font-weight:var(--fw-medium)}
+.offerPagination,.offerControls{display:flex;align-items:center;justify-content:center;gap:8px}
+.offerPagination button{width:24px;height:24px;border:0;background:radial-gradient(circle,var(--ui-line-strong) 0 4px,transparent 5px);cursor:pointer}
+.offerPagination button[aria-current="true"]{background:radial-gradient(circle,var(--ui-text) 0 4px,transparent 5px)}
+.offerControls button{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ui-line);border-radius:50%;background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
+.offerControls button:disabled{opacity:.35;cursor:default}
+.offerControls span{min-width:56px;text-align:center;font-size:13px;color:var(--ui-text-2)}
+@media(max-width:699px){.r104OfferCardPreview{flex-basis:calc((100% - 12px)/2.15)}}
+@media(pointer:coarse){.offerControls{display:none}}
+@media(min-width:700px){.promoShowcase[data-expanded="false"]{min-height:360px}}
+@media(min-width:700px){.r104OffersExpanded{grid-template-columns:repeat(3,minmax(0,1fr))}.r104OfferCardPreview{flex-basis:calc((100% - 36px)/4)}}
+:global(html[data-dfl-campaign-appearance=theme]) .page .categoryRailWrap{background:var(--dfl-campaign-surface)}
+:global(html[data-dfl-campaign-appearance=theme]) .page .category{color:var(--dfl-campaign-text)}
+:global(html[data-dfl-campaign-appearance=theme]) .page .categoryActive{background:var(--dfl-campaign-button);color:var(--dfl-campaign-background)}
