@@ -1,5 +1,6 @@
 // src/lib/integration/orderEvents.ts
 
+import { readOrderAgreement, type OrderAgreement } from "../orderAgreement";
 import {
   buildIntegrationEvent,
   type IntegrationEventEnvelope,
@@ -23,6 +24,7 @@ export type DflSiteOrderItemSnapshotV1 = {
 
 export type DflSiteOrderEventPayloadV1 = {
   commercialRevisionRef?: {revision:number;eventId:string};
+  agreement?: OrderAgreement;
   orderId: string;
   sourceSystem: "dfl_site";
   orderSchemaVersion: number;
@@ -342,12 +344,20 @@ export function buildOrderCreatedEvent(
     source_system: "dfl_site",
     entity_type: "order",
     entity_id: input.orderId,
-    payload:
-      buildDflSiteOrderPayloadV1(
+    payload: {
+      ...buildDflSiteOrderPayloadV1(
         input.orderId,
         input.order,
       ),
+      // Contrato "Combinado com o cliente" v1: só na criação e só quando existe.
+      ...agreementField(input.order),
+    },
   });
+}
+
+function agreementField(order: Record<string, unknown>) {
+  const agreement = readOrderAgreement(order.agreement);
+  return agreement ? { agreement } : {};
 }
 
 export function buildOrderUpdatedEvent(

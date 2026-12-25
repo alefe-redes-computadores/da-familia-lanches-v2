@@ -279,6 +279,8 @@ jobs:
         run: node scripts/test-site-bao-entrega.cjs
       - name: Bão — escuta do cliente sem guardar a frase
         run: node scripts/test-site-bao-escuta.cjs
+      - name: Combinado com o cliente — contrato tipado, pedido não vira compromisso
+        run: node scripts/test-site-combinado.cjs
       - name: Bão — retorno do item para a mesma conversa e pedido levado ao item (proteção permanente)
         run: node scripts/test-site-bao-retorno.cjs
       - name: Bão — ajuda global, sacola e WhatsApp sem pedido (proteção permanente)

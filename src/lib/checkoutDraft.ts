@@ -20,6 +20,8 @@ export type CheckoutDraft = {
   couponCode: string;
   /** O cupom estava aplicado: ao recuperar o rascunho ele é conferido e reaplicado. */
   couponApplied?: boolean;
+  /** Onde deixar (combinado). A faixa de horário não volta: ela envelhece. */
+  dropoff?: string;
   scheduledFor: string;
 };
 
@@ -42,6 +44,7 @@ function isValidDraft(value: unknown): value is CheckoutDraft {
   if(draft.receiveOrderEmail!==undefined&&typeof draft.receiveOrderEmail!=="boolean")return false;
   if(draft.receiveOrderEmailExplicit!==undefined&&typeof draft.receiveOrderEmailExplicit!=="boolean")return false;
   if(draft.couponApplied!==undefined&&typeof draft.couponApplied!=="boolean")return false;
+  if(draft.dropoff!==undefined&&typeof draft.dropoff!=="string")return false;
   return DRAFT_FIELDS.every((key) => typeof draft[key] === "string" && (draft[key] as string).length <= 1024);
 }
 

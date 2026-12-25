@@ -1,3 +1,4 @@
+import { buildOrderAgreement, normalizeAgreementChoice } from "@/lib/orderAgreement";
 import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
 import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { PAYMENT_FACTS_DOC, normalizePaymentFacts } from "@/lib/paymentFacts";
@@ -114,6 +115,11 @@ export async function POST(request: NextRequest) {
         .digest("hex")
         .slice(0, 40);
 
+    const agreementChoice = normalizeAgreementChoice(incoming.agreement, {
+      delivery: incoming.tipoEntrega !== "pickup",
+      scheduled: incoming.isAgendamento === true,
+    });
+
     const requestFingerprint =
       createHash("sha256")
         .update(
@@ -149,6 +155,8 @@ export async function POST(request: NextRequest) {
             total: Number(
               incoming.total,
             ),
+            // Ausente quando não há combinado: a identidade dos pedidos já existentes não muda.
+            agreement: agreementChoice ?? undefined,
           }),
         )
         .digest("hex");
@@ -434,6 +442,8 @@ export async function POST(request: NextRequest) {
         deliverySnapshot: deliveryMode === "pickup" ? null : { cep: text(delivery.cep, 20), street: text(delivery.street, 180), number: text(delivery.number, 30), district, complement: text(delivery.complement, 180), reference: text(delivery.reference, 240) },
       };
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
+      const agreement = buildOrderAgreement(agreementChoice, { occurredAt, scheduledFor: isScheduled ? scheduledFor : null });
+      if (agreement) canonicalOrder.agreement = agreement;
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
       // Referência histórica: a chave que valia quando este pedido nasceu (só no pedido, não no evento).
       if (pixKey) canonicalOrder.pixKeySnapshot = pixKey;

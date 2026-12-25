@@ -1,10 +1,11 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
+import { describeAgreement } from "@/lib/orderAgreement";
 import { groupAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
-import { UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck, Plus } from "lucide-react";
+import { Handshake, UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck, Plus } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
@@ -96,6 +97,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   // A fila é a comanda da cozinha: mostra os itens com adicionais e observação.
   const queuePreviewItems = itens.slice(0, density === "rush" ? 4 : 8);
   const generalNote = typeof pedido.observacao === "string" ? pedido.observacao.trim() : "";
+  const agreed = describeAgreement(pedido.agreement).join(" · ");
   const notedItems = itens.filter(item => String(item.observation || "").trim());
   const itemNoteLabel = notedItems.length === 1 ? "1 item com observação" : `${notedItems.length} itens com observação`;
   const paymentState = statusAtual === "Cancelado" ? "Pedido cancelado" : pixPaid(pedido) ? "Pagamento confirmado" : "Recebimento não confirmado";
@@ -347,6 +349,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             ))}
           </ul>}
           {itens.length > queuePreviewItems.length && <button type="button" className={styles.moreItems} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}>+{itens.length - queuePreviewItems.length} {itens.length-queuePreviewItems.length===1?"item":"itens"}{notedItems.length>0?` · ${itemNoteLabel}`:""}</button>}
+          {agreed && <p className={`${styles.generalNote} ${styles.agreedNote}`}><Handshake size={14} aria-hidden="true"/><span>Combinado: {agreed}</span></p>}
           {generalNote && <button type="button" className={styles.generalNote} onClick={(event)=>{event.stopPropagation();toggleDetails("resumo")}}><MessageSquareText size={14} aria-hidden="true"/><span>{generalNote}</span><small>Ver observação geral</small></button>}
         </div>
       )}
@@ -408,6 +411,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             </nav>
           )}
 
+          {(!inspector || inspectorTab === "resumo") && agreed && <p className={`${styles.generalNote} ${styles.agreedNote}`}><Handshake size={14} aria-hidden="true"/><span>Pedido do cliente para a entrega: {agreed}</span></p>}
           {(!inspector || inspectorTab === "resumo") && generalNote && (
             <section className={styles.priorityNote} aria-label="Observação geral do pedido">
               <strong><MessageSquareText size={16} aria-hidden="true" /> Observação geral</strong>

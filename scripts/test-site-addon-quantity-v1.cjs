@@ -103,7 +103,9 @@ const loadTsModule=require('./lib/ts-module-loader.cjs').loadTs;
 const couponPolicyModule={exports:loadTsModule('src/lib/couponPolicy.ts')};
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
+const orderAgreementModule={exports:{}};new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/orderAgreement.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(orderAgreementModule,orderAgreementModule.exports);
 const fakeModules={
+  '@/lib/orderAgreement':orderAgreementModule.exports,
   '@/lib/integration/server/campaignStamp':{campaignStamp:async()=>({})},
   '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,id,uid,_email,verified,requested)=>{assert.equal(verified,verifiedEmail);assert.equal(typeof requested,'boolean');if(verified&&requested)emailIntents.push({id,uid});},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,

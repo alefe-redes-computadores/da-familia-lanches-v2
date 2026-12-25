@@ -31,6 +31,14 @@ export function DflSegmented<T extends string>({value,onChange,options,label}:{v
   </div>;
 }
 
+/** Escolha opcional em pílulas: tocar de novo desmarca. */
+export function DflChips<T extends string>({label,value,onChange,options}:{label:string;value:T|"";onChange:(v:T|"")=>void;options:readonly {value:T;label:string}[]}){
+  return <div className={styles.chips} role="group" aria-label={label}>
+    <span className={styles.fieldLabel}>{label}</span>
+    <div>{options.map(o=><button type="button" key={o.value} data-active={value===o.value} aria-pressed={value===o.value} onClick={()=>onChange(value===o.value?"":o.value)}>{o.label}</button>)}</div>
+  </div>;
+}
+
 export function DflLinkButton({children,...rest}:ButtonHTMLAttributes<HTMLButtonElement>){
   return <button type="button" {...rest} className={`${styles.link} ${rest.className??""}`}>{children}</button>;
 }

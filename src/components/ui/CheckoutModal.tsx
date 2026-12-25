@@ -9,12 +9,13 @@ import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
 import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
 import { DflButton } from "@/components/ui/DflButton";
-import { DflField, DflSection, DflSegmented, DflLinkButton, DflRow, DflStepper, DflFooterBar, dflInput, dflFieldPair } from "@/components/ui/form/DflForm";
+import { DflField, DflSection, DflSegmented, DflLinkButton, DflRow, DflStepper, DflFooterBar, DflChips, dflInput, dflFieldPair } from "@/components/ui/form/DflForm";
 
+import { DROPOFF_PLACES, preferredWindows, type DropoffPlace } from "@/lib/orderAgreement";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import {CheckoutNoticeChannels} from "./CheckoutNoticeChannels";
-import { MessageCircle, Check, Bike, ShoppingBag, Clock, Plus, Map as MapIcon, MessageSquare, QrCode, CreditCard, Banknote, Bell, Ticket, ChevronRight, ShieldCheck, RefreshCw } from "lucide-react";
+import { MessageCircle, Check, Bike, ShoppingBag, Clock, Plus, Map as MapIcon, MessageSquare, Handshake, QrCode, CreditCard, Banknote, Bell, Ticket, ChevronRight, ShieldCheck, RefreshCw } from "lucide-react";
 import { readGuestIdentity, saveGuestIdentity, rememberGuestOrder } from "@/lib/guestContinuity";
 import { doc, getDoc, getDocFromServer, serverTimestamp } from "firebase/firestore";
 import {couponEvidenceMatches,type CouponEvidence} from "@/lib/cartCommercialEvidence";
@@ -116,6 +117,9 @@ function CheckoutScoped() {
   const customerEditingRef = useRef(false);
   const submittingRef = useRef(false);
   const orderAttemptRef = useRef<string>("");
+  const [dropoff, setDropoff] = useState<DropoffPlace | "">("");
+  const [preferredWindow, setPreferredWindow] = useState("");
+  const [agreementOpen, setAgreementOpen] = useState(false);
   const independentCartRef=useRef<string>("");
   const [pendingAttempts,setPendingAttempts]=useState<ReturnType<typeof listCheckoutFences>>([]);
   const [separatePurchaseOffer,setSeparatePurchaseOffer]=useState<string|null>(null);
@@ -242,6 +246,13 @@ function CheckoutScoped() {
   const [guestDraftOffer,setGuestDraftOffer]=useState(false);
   const [guestDraftError,setGuestDraftError]=useState("");
 
+  const isScheduledOrderNow = shopClosed || wantsSchedule;
+  const windowOptions = useMemo(() => agreementOpen ? preferredWindows(new Date()).map(w => ({ value: `${w.from}-${w.to}`, label: `${w.from} às ${w.to}` })) : [], [agreementOpen]);
+  const agreementPayload = () => {
+    const [from, to] = preferredWindow.split("-");
+    return { ...(dropoff ? { dropoff } : {}), ...(from && to ? { window: { from, to } } : {}) };
+  };
+  const agreementSummary = [DROPOFF_PLACES.find(p => p.value === dropoff)?.label, !isScheduledOrderNow && preferredWindow ? `${preferredWindow.replace("-", " às ")} (preferência)` : ""].filter(Boolean).join(" · ");
   const subtotal = getCartTotal();
   const isPickup = deliveryMode === "pickup";
   const quoteConfirmed=Boolean(commercialSettings&&confirmedFeeDistrict&&confirmedFeeDistrict===normalizeDistrict(bairro));
@@ -318,6 +329,7 @@ function CheckoutScoped() {
     setMethod(draft.method);
     setTroco(draft.troco || "");
     setOrderObservation(draft.orderObservation || "");
+    setDropoff(DROPOFF_PLACES.find(p => p.value === draft.dropoff)?.value ?? "");
     // Rascunhos antigos gravavam o antigo default (true) sem escolha: só uma escolha explícita registrada reativa o e-mail.
     const restoredEmail=draft.receiveOrderEmail===true&&draft.receiveOrderEmailExplicit===true;
     setReceiveOrderEmail(restoredEmail);setEmailChoiceExplicit(draft.receiveOrderEmailExplicit===true);
@@ -395,6 +407,7 @@ function CheckoutScoped() {
         receiveOrderEmailExplicit: emailChoiceExplicit,
         couponCode: manualAppliedCouponCode || reapplyCouponRef.current || "",
         couponApplied: Boolean(manualAppliedCouponCode || reapplyCouponRef.current),
+        dropoff,
         scheduledFor,
       });
     }, 180);
@@ -422,7 +435,7 @@ function CheckoutScoped() {
     emailChoiceExplicit,
     couponCode,
     scheduledFor,
-  ]);
+  , dropoff]);
 
   useEffect(() => {
     if (
@@ -1059,7 +1072,7 @@ function CheckoutScoped() {
         const guestOrder = {
           clientRequestId: orderAttemptRef.current, userId: null, userName: customerName.trim() || "Cliente", userEmail: "", userPhone: userPhone.trim(),
           itens: items, subtotal, taxaEntrega: finalFee, desconto: safeDiscount, cupom: safeDiscount > 0 && appliedCouponCode ? appliedCouponCode : null, rewardId: null, total,
-          metodoPagamento: method, trocoPara: method === "dinheiro" ? (troco.trim() || null) : null, observacao: orderObservation.trim() || null,
+          metodoPagamento: method, trocoPara: method === "dinheiro" ? (troco.trim() || null) : null, observacao: orderObservation.trim() || null, agreement: agreementPayload(),
           endereco: finalAddress, tipoEntrega: deliveryMode, status: isScheduledOrder ? "Agendado" : "Pendente", isAgendamento: isScheduledOrder,
           scheduledFor: isScheduledOrder ? selectedSchedule : null, scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : null, scheduleWindowMinutes: isScheduledOrder ? 30 : null,
           whatsappNotificationsConsent: consentChoice,
@@ -1097,6 +1110,7 @@ function CheckoutScoped() {
         metodoPagamento: method,
         trocoPara: method === "dinheiro" ? (troco.trim() || null) : null,
         observacao: orderObservation.trim() || null,
+        agreement: agreementPayload(),
         endereco: finalAddress,
         tipoEntrega: deliveryMode,
         data: serverTimestamp(),
@@ -1512,6 +1526,13 @@ function CheckoutScoped() {
                 }}>Prefiro pedir agora</button>}
               </section>
             )}
+            {deliveryMode === "delivery" && <DflRow icon={<Handshake aria-hidden="true"/>} title="Combinado para a entrega" detail={agreementOpen||agreementSummary?agreementSummary||undefined:"Opcional"} onClick={()=>setAgreementOpen(v=>!v)} expanded={agreementOpen}>
+              {agreementOpen&&<>
+                <DflChips label="Onde deixar" value={dropoff} onChange={setDropoff} options={DROPOFF_PLACES}/>
+                {!isScheduledOrderNow&&windowOptions.length>0&&<DflChips label="Horário de preferência" value={preferredWindow} onChange={setPreferredWindow} options={windowOptions}/>}
+                <small>É um pedido seu para a entrega. A loja ainda não confirma o horário.</small>
+              </>}
+            </DflRow>}
             <DflRow icon={<MessageSquare aria-hidden="true"/>} title="Observação do pedido" detail={noteOpen||orderObservation.trim()?undefined:"Opcional"} onClick={()=>setNoteOpen(v=>!v)} expanded={noteOpen||Boolean(orderObservation.trim())}>
               {(noteOpen||Boolean(orderObservation.trim()))&&<DflField label="Observações do pedido" hint="Ex.: tocar a campainha, retirar ingrediente, ponto de referência."><textarea className={dflInput} rows={2}
                   placeholder="Ex.: tocar a campainha, retirar ingrediente, ponto de referência…"
@@ -1533,7 +1554,7 @@ function CheckoutScoped() {
               {orderOutcomeUncertain && <button type="button" className={styles.verifyOrder} onClick={() => void recoverAttempt()} disabled={loading}><RefreshCw size={17} aria-hidden="true"/>{loading?"Verificando…":"Verificar pedido"}</button>}
               {orderOutcomeUncertain && <button type="button" onClick={() => openModal("orders")}>Conferir Meus Pedidos</button>}
             </section>}
-            <section className={styles.receiveCard}><div><strong>{customerName || (isPickup ? "Retirada no balcão" : "Entrega no endereço")}</strong><span>{isPickup ? "Retirada no balcão · sem taxa de entrega" : `${rua}, ${numero} - ${bairro}${complemento ? ` · ${complemento}` : ""}${referencia ? ` · Ref.: ${referencia}` : ""}`}</span><small>{userPhone}</small></div><button type="button" onClick={() => setStep(1)}>Editar</button></section>
+            <section className={styles.receiveCard}><div><strong>{customerName || (isPickup ? "Retirada no balcão" : "Entrega no endereço")}</strong><span>{isPickup ? "Retirada no balcão · sem taxa de entrega" : `${rua}, ${numero} - ${bairro}${complemento ? ` · ${complemento}` : ""}${referencia ? ` · Ref.: ${referencia}` : ""}`}</span><small>{userPhone}</small>{!isPickup&&agreementSummary&&<small>Pedido para a entrega: {agreementSummary}</small>}</div><button type="button" onClick={() => setStep(1)}>Editar</button></section>
             <section className={styles.r77ItemsReview} aria-labelledby="r77-checkout-items-title">
               <div className={styles.r77ItemsReviewHead}>
                 <div><strong id="r77-checkout-items-title">Itens do pedido</strong></div>

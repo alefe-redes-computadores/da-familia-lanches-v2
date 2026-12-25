@@ -46,3 +46,10 @@ div.row{cursor:default}
 @media(prefers-reduced-motion:reduce){.segmented button,.rotated{transition:none}}
 .fieldPair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 @media(max-width:420px){.stepper{gap:6px;font-size:12px;letter-spacing:-.01em}.stepper li{gap:6px}.stepper li+li::before{width:12px;margin-right:0}.stepper i{width:22px;height:22px}}
+
+/* Pílulas opcionais (combinado de entrega). */
+.chips{display:grid;gap:8px;min-width:0;padding:4px 0}
+.chips>div{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.chips button[data-active="true"]{border-color:currentColor;background:color-mix(in srgb,currentColor 10%,transparent)}
+.chips button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

@@ -104,3 +104,5 @@ Parecer do Guardian, não homologação. Estado em laboratório local:
 ## Atualização — composição de intenção, quantidade e voz (25/12)
 - Pergunta composta mantém assunto, preço, ingredientes, restrições, pessoas e contexto (`lib/baoOffers`, teste `test-site-bao-composicao`). Implementado, aguardando certificação.
 - Controle de quantidade único (`components/ui/form/DflQuantity`) em sacola, personalização, adicionais, fatias, plano do Bão e Gestor. Substitui o ponto residual "Seletores".
+
+- Combinado com o cliente (Site → Entregas): implementado aguardando certificação; ver `docs/DFL-ONE-COMBINADO-CONTRATO-SITE-20261225.md`.
