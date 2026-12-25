@@ -106,14 +106,16 @@ export function BaoCompareDetail({ products }: { products: readonly Product[] })
 }
 
 /** ER30: muitas opções viram uma coleção que desliza, sem transformar a conversa numa lista sem fim. */
-export function BaoCollection({ products, onOpen }: { products: readonly Product[]; onOpen: (product: Product) => void }) {
+const FILTERS = [["Mais baratos", "quais são os lanches mais baratos?"], ["Com bacon", "quais lanches têm bacon?"], ["Para compartilhar", "quero um combo para compartilhar"]] as const;
+export function BaoCollection({ products, onOpen, onAsk }: { products: readonly Product[]; onOpen: (product: Product) => void; /** Atalhos só na resposta mais recente. */ onAsk?: (question: string) => void }) {
   return <div className={styles.collection}>
     <ul aria-label="Opções do cardápio">{products.map((product) => <li key={product.id}>
       <span className={styles.photo}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="150px" /> : <UtensilsCrossed size={28} aria-hidden="true" />}</span>
       <strong>{product.name}</strong>
       <b>{money(product.price)}</b>
-      <button type="button" onClick={() => onOpen(product)} aria-label={`Escolher ${product.name}`}>Escolher</button>
+      <button type="button" onClick={() => onOpen(product)} aria-label={`${product.category === "bebidas" ? "Escolher" : "Personalizar"} ${product.name}`}>{product.category === "bebidas" ? "Escolher" : "Personalizar"}</button>
     </li>)}</ul>
     {products.length > 2 && <p aria-hidden="true">Deslize para ver as opções.</p>}
+    {onAsk && <div className={styles.filters} role="group" aria-label="Refinar as opções">{FILTERS.map(([label, question]) => <button type="button" key={label} onClick={() => onAsk(question)}>{label}</button>)}</div>}
   </div>;
 }
