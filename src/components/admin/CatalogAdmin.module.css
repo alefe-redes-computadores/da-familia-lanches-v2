@@ -1044,11 +1044,10 @@
 .addonRow small{font-size:12px;color:#9aa5b1}
 .addonRow>svg{flex:0 0 auto;color:#9aa5b1}
 .addonRow[aria-expanded="true"]>svg:last-child{transform:rotate(180deg)}
-.editorSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 -14px;padding:10px 14px 0;border-bottom:1px solid #262b31}
-.editorSteps button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:58px;padding:0 0 8px;border:0;border-bottom:2px solid #2a3037;background:transparent;color:#9aa5b1;font:inherit;font-size:12px;cursor:pointer}
-.editorSteps button b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#20262d;color:#aab3bb;font-size:13px}
+.editorSteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 -14px;padding:2px 14px 0;border-bottom:1px solid #262b31}
+/* CX37: etapas como abas de texto com traço. */
+.editorSteps button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:46px;padding:0 0 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9aa5b1;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .editorSteps button[data-active="true"]{border-bottom-color:#ffc72c;color:#ffd866}
-.editorSteps button[data-active="true"] b{background:#ffc72c;color:#17120a}
 .editorSteps button:focus-visible{outline:3px solid #ffcc24;outline-offset:2px}
 .editor .editorHead span,.smallEditor .editorHead span{letter-spacing:0;text-transform:none;font-size:13px;font-weight:600;color:#9aa5b1}
 .editor[data-product-step=venda] .saleSection[data-editor-step=venda]{display:grid;grid-template-columns:minmax(0,1fr)}

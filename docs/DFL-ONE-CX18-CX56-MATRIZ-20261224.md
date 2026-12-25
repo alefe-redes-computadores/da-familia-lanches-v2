@@ -63,3 +63,9 @@ Correção de registro: as linhas 25/26 e 29/30 estavam marcadas como prontas se
 Conferido no laboratório: 13 telas do Admin a 360 px sem transbordamento. Corrigido: aviso do Bão repetido no Cardápio; "1 pedidos" em Relatórios; Preferências em seções sem caixa; botão de Mensageria plano; indicador de abrir em "Resultados dos seus links". Desempenho da Home em laboratório (processador 4× mais lento, mediana de 5): maior elemento 1,20 s, abrir o Bão 577 ms, JavaScript 1330 KB; máquina de laboratório, sem comparação direta com medições anteriores e sem aparelho nem internet reais.
 
 Dependem de fora: ensaio Site × Entregas nas duas HML (publicação na Vercel); "localização já confirmada" (contrato do Entregas); aviso no aparelho (chave desligada, só no domínio oficial); aparelho físico, homologação Muse e do dono; regras de operadora no fechamento (decisão do dono); BOT (etapa posterior).
+
+## Lote "Residual Closure" (25/12/2026)
+- Comparação lado a lado (laboratório, 360 px): CX37 (etapas do produto viraram abas de texto com traço), CX38 (conforme), CX39 (filtros sem caixa, escolhido em pílula neutra).
+- Densidade do Admin: cabeçalho e resumo do Cardápio mais baixos; abas em uma linha.
+- Continua valendo: falta homologação independente e em aparelho físico. G04 depende das duas publicações em HML; G06 (telas sem desenho) segue pelas matrizes anteriores.
+

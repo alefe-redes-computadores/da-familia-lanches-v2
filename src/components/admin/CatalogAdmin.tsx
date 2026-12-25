@@ -1015,7 +1015,7 @@ export function CatalogAdmin() {
           <span>{productStep === "essencial" ? "Nome, descrição, categoria e foto" : productStep === "conteudo" ? (productDraft.bundleItems.length ? "Ingredientes e componentes do combo" : "Ingredientes, retiradas e acompanhamento") : productStep === "venda" ? "Preço, ofertas e adicionais" : "Ajustes avançados e conferência"}</span>
         </div>
         <nav className={styles.editorSteps} aria-label="Etapas do produto">
-          {([["essencial", "1", "Essencial"], ["conteudo", "2", "Conteúdo"], ["venda", "3", "Venda"], ["opcoes", "4", "Opções"]] as Array<[ProductEditorStep, string, string]>).map(([step, number, label]) => <button type="button" key={step} data-active={productStep === step} onClick={() => { haptic("step"); if (step === "opcoes") setAdvancedProduct(true); setProductStep(step); }}><b>{number}</b><span>{label}</span></button>)}
+          {([["essencial", "Essencial"], ["conteudo", "Conteúdo"], ["venda", "Venda"], ["opcoes", "Opções"]] as Array<[ProductEditorStep, string]>).map(([step, label]) => <button type="button" key={step} data-active={productStep === step} onClick={() => { haptic("step"); if (step === "opcoes") setAdvancedProduct(true); setProductStep(step); }}><span>{label}</span></button>)}
         </nav>
         <div className={styles.editorScroll}>
         <div className={styles.editorLivePreview} aria-label="Prévia do produto no cardápio">

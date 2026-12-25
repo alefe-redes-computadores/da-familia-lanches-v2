@@ -113,7 +113,7 @@ podem não rodar no GitHub.
 | HS82 | Omitir informação irrelevante | I | `test-site-bao-linguagem` | bab5266 | — | — |
 | HS83 | Não expor critérios internos | I | `test-admin-linguagem-sem-jargao` | 0bc6ed9 | — | — |
 | HS84 | Adaptar profundidade | I | `test-site-bao-linguagem` | bab5266 | — | — |
-| HS85 | Progressive disclosure Admin | P | `test-admin-ux03c-secoes-e-cupons` | 01d0e70 | CX36 | nem todas as telas do Admin revistas contra prancha |
+| HS85 | Progressive disclosure Admin | P | `test-admin-ux03c-secoes-e-cupons` | 01d0e70 | CX36 | CX36–CX39 comparadas em laboratório (25/12); demais telas sem prancha própria seguem o padrão; falta homologação independente |
 | HS86 | Mensagens geradas | I | `test-bot-mensagens-negrito-pix-antecipado` | 7beeed8 | — | sem envio real |
 | HS87 | Não relaxar restrições | I | `test-site-bao-perguntas-basicas` | 87d9c4a | — | — |
 | HS88 | Clareza natural | I | `test-site-bao-linguagem` | bab5266 | — | — |
