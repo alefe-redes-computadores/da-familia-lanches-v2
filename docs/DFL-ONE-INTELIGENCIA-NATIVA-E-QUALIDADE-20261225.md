@@ -106,3 +106,7 @@ Parecer do Guardian, não homologação. Estado em laboratório local:
 - Controle de quantidade único (`components/ui/form/DflQuantity`) em sacola, personalização, adicionais, fatias, plano do Bão e Gestor. Substitui o ponto residual "Seletores".
 
 - Combinado com o cliente (Site → Entregas): implementado aguardando certificação; ver `docs/DFL-ONE-COMBINADO-CONTRATO-SITE-20261225.md`.
+
+## Candidata consolidada de 25/12/2026 (segunda)
+Depois de 8a063ec: combinado com o cliente (ponta a ponta no laboratório do Site), ER32/34, "N lanches Fulano" sem pergunta extra, ícones Lucide no editor, contraste de textos e preços antigos, Bão leva ao combinado, contrato proposto das mensagens de retentativa.
+Abertos: rótulo "não confirmado" da janela no cartão do Entregas; ensaio com os dois apps publicados; modelos de mensagem no robô; homologação independente.
