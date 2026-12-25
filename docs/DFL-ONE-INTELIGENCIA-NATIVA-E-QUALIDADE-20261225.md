@@ -59,7 +59,7 @@ Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiênc
 | ER03 retirada parcial | parcial | parcial | parcial | retirar parte das fatias (o cardápio não informa quantidade de fatias) |
 | ER04 combo e adicionais | implementado | próximo da referência | implementado | conferência em 320/390/430 e computador; ensaio integrado com o Entregas do adicional por lanche |
 | ER08 cabeçalho | implementado | próximo | implementado | fluidez em aparelho real |
-| ER09 busca e Bão | implementado | parcial | parcial | alternância Produtos / Perguntar ao Bão como na prancha |
+| ER09 busca e Bão | implementado | próximo | implementado | conferência em computador |
 | ER13 sacola | implementado | próximo | implementado | — |
 | ER15 histórico | implementado | próximo | implementado | captura com conta real |
 | ER18 combo por unidade | implementado | parcial | implementado | resumo "Lanche 1 / Lanche 2" dentro da janela |

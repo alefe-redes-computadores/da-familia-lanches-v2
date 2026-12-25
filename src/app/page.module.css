@@ -396,3 +396,8 @@
 :global(html[data-dfl-campaign-appearance=theme]) .page .categoryRailWrap{background:var(--dfl-campaign-surface)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .category{color:var(--dfl-campaign-text)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .categoryActive{background:var(--dfl-campaign-button);color:var(--dfl-campaign-background)}
+.peoplePaths{display:grid}
+.peoplePaths>button[type="button"]:not([class]){display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 0;border:0;border-bottom:1px solid var(--ui-line);background:none;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
+.peoplePaths>button span{display:grid;gap:2px}
+.peoplePaths b{font-size:15px;font-weight:var(--fw-strong)}
+.peoplePaths small{font-size:13px;color:var(--ui-text-2)}

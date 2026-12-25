@@ -38,6 +38,7 @@ import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
+import { readBaoPeople } from "@/lib/baoPlan";
 import { CATALOG_SEARCH_EVENT, didYouMean, rankCatalogProducts, restrictionSearch, searchNotAProduct } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
@@ -530,6 +531,12 @@ export default function Home() {
           {suggestion && <BaoHint tone="light" onClick={() => setSearch(suggestion.query)}>Você quis dizer <b>{suggestion.label}</b>?</BaoHint>}
           {filtered.some((product) => relationHits.get(product.id)?.match === "not-listed") && <BaoNote tone="light"><p>Alergia? Confirme com a equipe antes de escolher.</p></BaoNote>}
           {restriction && filtered.length > 0 && <BaoNote tone="light"><p>{[restriction.free.length ? `${restriction.free.length} sem ${restriction.term} na composição` : "", restriction.removable.length ? `${restriction.removable.length} ${restriction.removable.length === 1 ? "deixa" : "deixam"} retirar` : ""].filter(Boolean).join(" · ")}. Alergia? Confirme com a equipe.</p></BaoNote>}
+          {/* ER09: quantidade de pessoas é intenção, não nome de item. O Bão diz e oferece os dois caminhos. */}
+          {readBaoPeople(search) !== null && <div className={styles.peoplePaths}>
+            <BaoHint tone="light" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Para {readBaoPeople(search) === 1 ? "1 pessoa" : `${readBaoPeople(search)} pessoas`}: <b>me ajude a escolher</b></BaoHint>
+            <button type="button" onClick={() => setSearch("combo")}><span><b>Combos para compartilhar</b><small>Ver composição e quantidade</small></span><ChevronRight size={18} aria-hidden="true" /></button>
+            <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}><span><b>Monte sua própria combinação</b><small>Lanches individuais e bebidas</small></span><ChevronRight size={18} aria-hidden="true" /></button>
+          </div>}
           <div className={styles.searchSummary} data-empty={filtered.length === 0 || undefined} role="status" aria-live="polite">
             <span><strong>{filtered.length === 0 ? "Nenhum resultado disponível" : `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`}</strong>{!search.trim() && ` · ${categories.find((category) => category.id === activeCategory)?.label ?? "Todos"}`}{search.trim() && intentSearch ? ` · O Bão entendeu: ${intentSearch.understood}` : ""}</span>
             {!search.trim() && filtered.length > 0 && <button type="button" onClick={() => setActiveCategory("todos")}>Limpar</button>}
