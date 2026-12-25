@@ -54,9 +54,6 @@
 @keyframes baoPulse{from{background-position:200% 0}to{background-position:-200% 0}}
 .turn{display:grid;gap:12px;scroll-margin-top:8px}
 /* ajuda e nova conversa agrupadas discretamente */
-.utility{display:flex;justify-content:space-between;align-items:center;min-height:40px}
-.utility button{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 4px;border:0;background:transparent;color:var(--bao-muted);font:inherit;font-size:13px;cursor:pointer}
-.utility button:hover{color:var(--bao-text)}
 .helpMenu{display:grid;gap:2px;margin-top:8px;padding:6px 10px;border:1px solid var(--bao-line);border-radius:16px;background:var(--bao-surface)}
 .helpMenu :is(button,a){min-height:44px;display:flex;align-items:center;gap:10px;padding:0;border:0;background:transparent;color:var(--bao-text);font:inherit;font-size:14px;text-align:left;text-decoration:none;cursor:pointer}
 .helpMenu .note{padding:2px 0 6px}
@@ -95,3 +92,5 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 
 .undo{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--bao-muted)}
 .undo button{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--bao-accent);font:inherit;font-weight:var(--fw-strong);cursor:pointer}
+.moreOptions{display:grid;flex:0 0 44px;height:48px;place-items:center;padding:0;border:0;background:transparent;color:var(--bao-muted);cursor:pointer}
+.moreOptions[aria-expanded="true"]{color:var(--bao-text)}

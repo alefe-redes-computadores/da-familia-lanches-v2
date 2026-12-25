@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 // Uma só fonte para cliente e Admin, servida pelo próprio Site (OFL, 25 KB no conjunto latino).
-import "@fontsource-variable/figtree";
+import "@fontsource-variable/quicksand";
 import "./globals.css";
 import { SITE_ORIGIN,SITE_TITLE,SITE_DESCRIPTION,SITE_COVER } from "@/lib/publicSiteIdentity";
 import { AppShell } from "@/components/layout/AppShell";

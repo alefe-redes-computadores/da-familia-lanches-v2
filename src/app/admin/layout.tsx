@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/figtree";
+import "@fontsource-variable/quicksand";
 import "./admin-ui.css";
 import { AdminPwa } from "@/components/admin/AdminPwa";
 import { AdminExperienceProvider } from "@/components/admin/ui/AdminExperienceProvider";

@@ -7,7 +7,7 @@ import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { featuredCampaignProduct } from "@/lib/visualCampaignProduct";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Plus, Info, SquareArrowOutUpRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Plus, SquareArrowOutUpRight } from "lucide-react";
 import type { Addon } from "@/data/addons";
 import type { Product } from "@/data/products";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -28,7 +28,7 @@ import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { drinkAdvice, modalAdvice, pricePerLitre, pricePerSandwich, removalNote } from "@/lib/baoAdvisor";
 import { COMBO_NOTE_MAX, comboUnits, describeUnitRemovals } from "@/lib/comboRemovals";
-import { ComboRemovals } from "@/components/ui/ComboRemovals";
+import { ComboNote, ComboRemovals, RemovalList } from "@/components/ui/ComboRemovals";
 import { clearProductDraft, readProductDraft, reconcileDraft, saveProductDraft } from "@/lib/productDraft";
 import { useAuthStore } from "@/store/auth.store";
 import { productHref } from "@/lib/productRoutes";
@@ -91,7 +91,7 @@ export function ProductDetailsModal() {
   const [observation, setObservation] = useState(() => (intent?.observation ?? draft?.observation ?? "").slice(0, 180));
   const [addonNotice, setAddonNotice] = useState("");
   const [showAllAddons, setShowAllAddons] = useState(false);
-  const [showAllRemovals, setShowAllRemovals] = useState(false);
+  
   const [showIngredients, setShowIngredients] = useState(false);
   const [obsOpen, setObsOpen] = useState(false);
   const productId=(modalData as Product|null)?.id;
@@ -247,22 +247,19 @@ export function ProductDetailsModal() {
             <h3>{product.name}</h3>
             <div className={styles.productPrice}>{hasDiscount && <span>{money(product.oldPrice!)}</span>}<strong>{money(product.price)}</strong>{hasDiscount && <small className={styles.savings}>Economize {money(savings)} {hasBundle ? "por combo" : "por unidade"}</small>}{unitHint && <small className={styles.unitHint}>{unitHint}</small>}</div>
             {hasDetails && <button type="button" className={styles.cx17IngredientsToggle} aria-expanded={showIngredients} aria-controls="cx17-ingredients" onClick={() => setShowIngredients((current) => !current)}>{hasBundle ? "Ver composição" : "Ver ingredientes"}<ChevronDown size={14} aria-hidden="true" data-open={showIngredients} /></button>}
+            <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><SquareArrowOutUpRight size={14} aria-hidden="true" /><span>Ver página do produto</span></Link>
           </div>
         </div>
 
-        <Link className={styles.fullPageLink} href={productHref(product)} onClick={closeModal}><SquareArrowOutUpRight size={16} aria-hidden="true" /><span>Ver página do produto</span><ChevronRight size={16} aria-hidden="true" /></Link>
-
         {resumed && <p className={styles.resumed} role="status">{restored?.dropped ? "Voltamos com suas escolhas. Algum item saiu do cardápio e ficou de fora." : "Voltamos com suas escolhas."}<button type="button" onClick={restart}>Começar do zero</button></p>}
 
-        {removable.length > 0 && <section className={styles.section}>
-          <div className={styles.sectionTitle}><div><strong>Tirar algum ingrediente?</strong><span>Sem mudar o preço</span></div></div>
-          {/* Prancha CX24: lista curta; o que foi escolhido continua visível com a lista recolhida. */}
-          <div className={styles.removals}>{removable.filter((item, index) => showAllRemovals || removable.length <= 4 || index < 3 || removed.includes(item.id)).map((item) => <button type="button" key={item.id} aria-pressed={removed.includes(item.id)} onClick={() => setRemoved((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])}><i aria-hidden="true">{removed.includes(item.id) && <Check size={14} strokeWidth={3} />}</i>{item.label}</button>)}
-            {removable.length > 4 && <button type="button" className={styles.removalsMore} aria-expanded={showAllRemovals} onClick={() => setShowAllRemovals((current) => !current)}>{showAllRemovals ? "Mostrar menos" : "Ver todos os ingredientes"}<ChevronDown size={15} aria-hidden="true" /></button>}
-          </div>
-        </section>}
+        {units.length > 1 && <ComboNote />}
 
-        {units.some((unit) => unit.removable.length) && <ComboRemovals units={units} removed={removed} onChange={setRemoved} combos={quantity} />}
+        {removable.length > 0 && <section className={styles.section}>
+          <div className={styles.sectionTitle}><div><strong>Do seu jeito</strong><span>Sem mudar o preço</span></div></div>
+          {/* Pranchas CX24/O3: lista curta; o que foi escolhido continua visível com a lista recolhida. */}
+          <RemovalList rows={removable.map((item) => ({ id: item.id, label: item.label, name: item.label.replace(/^sem /i, "").replace(/^./, (c) => c.toLocaleUpperCase("pt-BR")), pressed: removed.includes(item.id), status: removed.includes(item.id) ? "Retirado" : "Mantido", onToggle: () => setRemoved((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]) }))} />
+        </section>}
 
         {hasDetails && showIngredients && <section id="cx17-ingredients" className={hasBundle ? styles.composition : styles.ingredients}>
           <div className={styles.compositionHead}><span>{hasBundle ? "Por dentro do combo" : "Ingredientes"}</span><strong>{product.detailsTitle || `O que vem no ${product.name}?`}</strong></div>
@@ -274,16 +271,6 @@ export function ProductDetailsModal() {
           : product.detailsItems?.length ? <div className={styles.detailChips}>{uniqueDetails(product.detailsItems).map((item) => <span key={item}>{item}</span>)}</div> : null}
           {product.includedExtras && !hasBundle && <p><b>Acompanha:</b> {product.includedExtras}</p>}
         </section>}
-
-        {hasBundle && <aside className={styles.r235BundleScope} role="note" aria-label="Como funciona a personalização do combo">
-          <strong><Info size={16} aria-hidden="true" />{bundleSandwiches > 1 ? `Escolha porções avulsas ou “Em todos” os ${bundleSandwiches} lanches.` : "Cada adicional é uma porção, aplicada ao lanche do combo."}</strong>
-          <details className={styles.cx17ScopeMore}>
-            <summary>Como funciona</summary>
-            <span>Cada adicional é uma porção.</span>
-            <span>Você paga por porção escolhida: 1 unidade = 1 porção, no preço mostrado. Nada é multiplicado sem você ver o contador. O sistema ainda não separa adicionais por lanche dentro do combo.</span>
-            <span>{units.some((unit) => unit.removable.length) ? "Para tirar ingrediente de um lanche, use Personalizar cada lanche. Outra mudança vai na observação e a equipe confere; " : "Para retirar ou mudar algo em lanches específicos, descreva quais e quantos na observação. A equipe confere; "}remoções não descontam automaticamente do preço.</span>
-          </details>
-        </aside>}
 
         {hasExplicitUpsell && upsellProduct && product.upsellUnitPrice != null && (
           <section className={styles.comboUpsell}>
@@ -334,6 +321,18 @@ export function ProductDetailsModal() {
             {selectedAddons.length > 0 && quantity > 1 && <p className={styles.pcReplicate} role="note">Cada um dos {quantity} {hasBundle ? "combos" : "itens"} leva estes mesmos adicionais. Para escolhas diferentes, adicione separadamente.</p>}
           </section>
         )}
+
+        {units.some((unit) => unit.removable.length) && <ComboRemovals units={units} removed={removed} onChange={setRemoved} combos={quantity} />}
+
+        {hasBundle && <aside className={styles.r235BundleScope} role="note" aria-label="Como funciona a personalização do combo">
+          <details className={styles.cx17ScopeMore}>
+            <summary>Como funcionam os adicionais</summary>
+            <span>Cada adicional é uma porção.</span>
+            <span>Você paga por porção escolhida: 1 unidade = 1 porção, no preço mostrado. Nada é multiplicado sem você ver o contador. O sistema ainda não separa adicionais por lanche dentro do combo.</span>
+            <span>{units.some((unit) => unit.removable.length) ? "Para tirar ingrediente de um lanche, use Personalizar cada lanche. Outra mudança vai na observação e a equipe confere; " : "Para retirar ou mudar algo em lanches específicos, descreva quais e quantos na observação. A equipe confere; "}remoções não descontam automaticamente do preço.</span>
+          </details>
+        </aside>}
+
 
         <section className={styles.section}>
           <details className={styles.pcObs} open={obsOpen || observation.length > 0} onToggle={(event) => setObsOpen((event.currentTarget as HTMLDetailsElement).open)}>

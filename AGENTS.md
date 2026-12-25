@@ -130,7 +130,7 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - Gate anti-remendo antes de concluir uma superfície: mesmo produto, hierarquia clara, espaçamento coerente, sem caixas e divisões desnecessárias, tipografia de qualidade, ação evidente, identidade reconhecível, capacidades preservadas, fluidez.
 - Evidências citadas: conta, dados, preferências, endereços, fidelidade, meus pedidos, Bão e recomendações, busca, canais e seletor de lojas; tratá-las como sintomas sistêmicos.
 - Autocrítica visual própria (renderizar, comparar, refinar). Pranchas são piso, não teto. Sem reiniciar auditorias, sem pedir aprovação de fonte ou biblioteca.
-- "Foundation Evolution Prime": a própria fundação (fonte, paleta, tokens, componentes) pode ser substituída. Fonte vigente: Figtree (única, via `--font-ui`); superfície clara #FAF9F5, sem beges acinzentados; `git diff` e captura atual antes de julgar uma tela.
+- "Foundation Evolution Prime": a própria fundação (fonte, paleta, tokens, componentes) pode ser substituída. Fonte vigente: Quicksand (única, via `--font-ui`, pesos 500/600; escolhida em 25/12/2026 após comparação nas mesmas telas com Figtree, Outfit e Urbanist); superfície clara #FAF9F5, sem beges acinzentados; `git diff` e captura atual antes de julgar uma tela.
 
 ## Inteligência nativa e autoridade de qualidade (determinação permanente do dono, 25/12/2026)
 - Inteligência própria do DFL primeiro, por decisão estratégica; sem IA externa paga nem envio de dados de clientes sem autorização expressa. Um provedor futuro só complementa e não tem autoridade sobre dados, preços, pagamentos ou operações.

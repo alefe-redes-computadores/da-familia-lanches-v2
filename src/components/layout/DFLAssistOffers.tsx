@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronRight, CircleHelp, History, Lightbulb, MessageCircle, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { BookOpen, ChevronRight, History, Lightbulb, MessageCircle, MoreHorizontal, RotateCcw, Send, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { resolveBusinessHelp } from "@/lib/one/businessHelp";
@@ -736,16 +736,14 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     </div>
     <div className={styles.composerWrap}>
       {helpOpen && <div className={styles.helpMenu} id="bao-help-menu">
+        {turns.length > 0 && <button type="button" onClick={() => { setHelpOpen(false); restart(); }}><RotateCcw size={16} aria-hidden="true" />Nova conversa</button>}
         <button type="button" onClick={() => { setHelpOpen(false); onTour?.(); }}><BookOpen size={16} aria-hidden="true" />Como fazer meu pedido?</button>
         <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para escolher ou finalizar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden="true" />Falar com a equipe pelo WhatsApp</a>
         <button type="button" role="switch" aria-checked={keepHistory} onClick={() => { setBaoKeepsHistory(!keepHistory); setKeepHistory(!keepHistory); }}><History size={16} aria-hidden="true" />{keepHistory ? "Conversa guardada neste aparelho · tocar para não guardar" : "Conversa não é guardada · tocar para guardar"}</button>
         <p className={styles.note}>O WhatsApp é atendimento, não confirma nem cria um pedido. Seu carrinho e seus dados não são enviados.</p>
       </div>}
-      <div className={styles.utility}>
-        <button type="button" aria-expanded={helpOpen} aria-controls="bao-help-menu" onClick={() => setHelpOpen((open) => !open)}><CircleHelp size={16} aria-hidden="true" />Ajuda</button>
-        {turns.length > 0 && <button type="button" onClick={restart}><RotateCcw size={16} aria-hidden="true" />Nova conversa</button>}
-      </div>
       <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); addTurn(draft); }}>
+        <button type="button" className={styles.moreOptions} aria-label="Mais opções" aria-expanded={helpOpen} aria-controls="bao-help-menu" onClick={() => setHelpOpen((open) => !open)}><MoreHorizontal size={20} aria-hidden="true" /></button>
         <div className={styles.askField}><textarea ref={inputRef} id="dfl-assist-ingredients" rows={1} autoComplete="off" maxLength={240} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); addTurn(draft); } }} placeholder="Pergunte ao Bão…" aria-label="Conte ao Bão o que você procura" enterKeyHint="send" /></div>
         <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Enviar ao Bão"><Send size={19} aria-hidden="true" /></button>
       </form>

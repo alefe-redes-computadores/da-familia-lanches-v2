@@ -460,7 +460,7 @@ export default function Home() {
 
       {/* DFL-R58-ASSIST-VISIBLE: entrada editorial discreta; nao ocupa barra fixa. */}
 
-      <div className={styles.categoryRailWrap} data-dfl-campaign-categories="true">
+      <div className={styles.categoryRailWrap} data-dfl-campaign-categories="true" hidden={Boolean(search.trim()) && activeCategory === "todos"}>
         <nav className={styles.categoryRail} aria-label="Categorias do cardápio">
           <button type="button" className={activeCategory === "todos" ? styles.categoryActive : styles.category} aria-current={activeCategory === "todos" ? "true" : undefined} onClick={() => setActiveCategory("todos")}>Todos</button>
           {menuCategories.map((category) => (
@@ -529,13 +529,8 @@ export default function Home() {
           {filtered.some((product) => relationHits.get(product.id)?.match === "not-listed") && <BaoNote tone="light"><p>Alergia? Confirme com a equipe antes de escolher.</p></BaoNote>}
           {restriction && filtered.length > 0 && <BaoNote tone="light"><p>{[restriction.free.length ? `${restriction.free.length} sem ${restriction.term} na composição` : "", restriction.removable.length ? `${restriction.removable.length} ${restriction.removable.length === 1 ? "deixa" : "deixam"} retirar` : ""].filter(Boolean).join(" · ")}. Alergia? Confirme com a equipe.</p></BaoNote>}
           <div className={styles.searchSummary} data-empty={filtered.length === 0 || undefined} role="status" aria-live="polite">
-            <div>
-              <strong>{filtered.length === 0 ? "Nenhum resultado disponível" : `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`}</strong>
-              <span>{search.trim()
-                ? intentSearch ? `O Bão entendeu: ${intentSearch.understood}` : `Busca por “${search.trim()}”`
-                : `Categoria: ${categories.find((category) => category.id === activeCategory)?.label ?? "Todos"}`}</span>
-            </div>
-            {filtered.length > 0 && <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Limpar</button>}
+            <span><strong>{filtered.length === 0 ? "Nenhum resultado disponível" : `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`}</strong>{!search.trim() && ` · ${categories.find((category) => category.id === activeCategory)?.label ?? "Todos"}`}{search.trim() && intentSearch ? ` · O Bão entendeu: ${intentSearch.understood}` : ""}</span>
+            {!search.trim() && filtered.length > 0 && <button type="button" onClick={() => setActiveCategory("todos")}>Limpar</button>}
           </div>
           </div>
         )}

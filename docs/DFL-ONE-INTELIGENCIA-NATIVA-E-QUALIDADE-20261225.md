@@ -37,3 +37,15 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Número do endereço "123" virando "1" | não reproduzido no laboratório |
 
 Proteção: `scripts/test-site-bao-pedido-conversa.cjs`.
+
+## Fundação visual (VF01–VF07, 25/12/2026)
+
+Causas encontradas: letra mais pesada e fechada que a das pranchas; várias gerações de regras sobrepostas no item do cardápio (fotos que cresciam com o texto); resumo de busca e rodapé do Bão ocupando espaço permanente.
+
+- Fonte: Quicksand, comparada nas mesmas telas (360 px, cliente e Admin) com Figtree, Outfit e Urbanist. Fica por ser a mais próxima das pranchas; custo conhecido: um pouco mais larga e 8 KB maior que a Figtree.
+- Cardápio: uma única regra por item, foto quadrada de 96 px.
+- Busca: categorias ocultas enquanto se procura; contagem em uma linha.
+- Personalização (ER03/O3/O4): linhas com "Retirar", retiradas por lanche recolhidas, adicionais antes.
+- Bão: opções em um botão junto ao campo.
+
+Estado: implementado, aguardando certificação. Ainda sem comparação concluída: cabeçalho compacto (ER08), busca sem resultado (ER10), sacola, checkout, pedidos, fidelidade, conta, Admin e tema escuro.
