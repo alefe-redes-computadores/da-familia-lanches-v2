@@ -168,7 +168,7 @@ export function MobileDrawerMenu() {
               {shopStatus.mode === "test_open" ? "Em manutenção · Pedidos temporariamente indisponíveis" :
                 shopStatus.mode === "platforms_pickup_only" ? "Site somente retirada · Entregas nas plataformas" :
                 shopStatus.mode === "force_closed" ? "Pausa temporária · Aguarde a reabertura" :
-                shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora") :
+                shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : shopStatus.outsideHours ? "Aberto excepcionalmente" : "Aberto agora") :
                 (shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}` : "Fechado agora")}
             </small>}</span>
             <i data-open={shopStatus.confirmed!==false&&shopStatus.isOpen} data-pending={shopStatus.confirmed===false}>{shopStatus.confirmed===false?"HORÁRIO A CONFIRMAR":shopStatus.mode === "test_open" ? "MANUTENÇÃO"  : shopStatus.mode === "platforms_pickup_only" ? (shopStatus.isOpen?"ABERTO PARA RETIRADA":"FECHADO") : shopStatus.isOpen ? "ABERTO" : "FECHADO"}</i>

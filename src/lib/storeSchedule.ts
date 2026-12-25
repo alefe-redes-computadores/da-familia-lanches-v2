@@ -120,7 +120,7 @@ function nextOpen(s:StoreSettings,now:Date){const current=parts(now,s.timezone);
  if(i===0)return`hoje às ${open}`;if(i===1)return`amanhã às ${open}`;if(i>=7)return`${p.date.slice(8,10)}/${p.date.slice(5,7)} às ${open}`;return`${DAYS.find(x=>x.key===p.day)?.label.toLowerCase()} às ${open}`;}return undefined;}
 export type StoreEvaluation={isOpen:boolean;message:string;mode:StoreSettings["mode"];source:"manual"|"exception"|"schedule";nextOpenLabel?:string;nextCloseLabel?:string;outsideHours?:boolean};
 export function evaluateStoreStatus(s:StoreSettings,now=new Date()):StoreEvaluation{
- if(s.mode==="force_open")return{isOpen:true,message:"Aberto agora",mode:s.mode,source:"manual" as const,outsideHours:!evaluateStoreStatus({...s,mode:"auto"},now).isOpen};
+ if(s.mode==="force_open"){const outsideHours=!evaluateStoreStatus({...s,mode:"auto"},now).isOpen;return{isOpen:true,message:outsideHours?"Aberto excepcionalmente":"Aberto agora",mode:s.mode,source:"manual" as const,outsideHours};}
  if(s.mode==="force_closed")return{isOpen:false,message:"Fechado temporariamente",mode:s.mode,source:"manual" as const};
  if(s.mode==="test_open")return{isOpen:false,message:"Loja em manutenção • pedidos indisponíveis",mode:s.mode,source:"manual" as const};
  const p=parts(now,s.timezone),ex=s.exceptions.find(e=>e.date===p.date);
