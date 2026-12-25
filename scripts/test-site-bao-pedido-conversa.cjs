@@ -64,6 +64,10 @@ plan=bao.EMPTY_BAO_PLAN;
 r=say('2 guaraná');assert(r.ambiguous&&r.ambiguous.options.length===2,'guaraná: lata ou 2 L');assert.equal(plan.lines.length,0);
 // Item esgotado não entra; pergunta comum não vira pedido.
 r=say('2 cedro');assert.equal(plan.lines.length,0);
+r=say('quero 2 cedro');assert(r.ambiguous.unknown,'avisa que não achou e oferece o que há');
+r=say('o que vem no ipê?');assert.equal(r.intent,null,'pergunta não é resposta à dúvida');
+plan=bao.EMPTY_BAO_PLAN;
+plan=bao.EMPTY_BAO_PLAN;
 for(const t of ['o que vem no ipê?','jatobá','tem promoção?','cadê meu pedido?','obrigado']){r=say(t);assert.equal(r.intent,null,t+' segue a conversa normal');}
 // Preço perguntado de qualquer jeito, com adicional, sem mexer no pedido.
 plan=bao.EMPTY_BAO_PLAN;
@@ -125,3 +129,28 @@ assert.deepEqual(r.plan.lines.map(l=>l.quantity+'x'+l.productId),['3xjatoba']);a
 assert.deepEqual(r.ambiguous.options,['guarana-lata','guarana-2l']);
 const only=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,'quero 2 refrigerantes',catalog);assert.equal(only.ambiguous.quantity,2);assert.equal(only.plan.lines.length,0);
 console.log('OK bebida genérica vira pergunta');}
+
+// Pedido composto: guarda o que entendeu, pergunta só o que falta e retoma sozinho.
+{const turn=(state,text)=>bao.readBaoPlanTurn(state,text,catalog);
+let r=turn(bao.EMPTY_BAO_PLAN,'quanto fica 3 jequitibá e 2 refrigerantes?');
+assert.equal(r.plan.lines.length,0);assert.deepEqual(r.plan.pending.map(a=>[a.said,a.quantity,Boolean(a.unknown)]),[['jequitiba',3,true],['refrigerante',2,false]]);
+r=turn(r.plan,'o ipê');assert.deepEqual(r.plan.lines.map(l=>l.quantity+'x'+l.productId),['3xipe']);assert.equal(r.ambiguous.said,'refrigerante');
+r=turn(r.plan,'a lata');assert.deepEqual(r.plan.lines.map(l=>l.quantity+'x'+l.productId),['3xipe','2xguarana-lata']);assert.equal(r.ambiguous,undefined);assert.equal(bao.quoteBaoPlan(r.plan,catalog).subtotal,96);
+r=turn(bao.EMPTY_BAO_PLAN,'quero 2 jatobá sem cebola e um refri');assert.equal(r.plan.lines[0].quantity,2);assert.equal(r.ambiguous.quantity,1);
+r=turn(r.plan,'guaraná 2l');assert.deepEqual(r.plan.lines.map(l=>l.quantity+'x'+l.productId),['2xjatoba','1xguarana-2l']);
+r=turn(bao.EMPTY_BAO_PLAN,'qual a diferença entre o jequitibá e o ipê?');assert.ok(r.ambiguous.unknown);assert.deepEqual(r.plan.compare,['ipe']);
+r=turn(r.plan,'peroba');assert.equal(r.intent,'compare');assert.deepEqual(r.compare,['ipe','peroba']);
+r=turn(bao.EMPTY_BAO_PLAN,'quero 2 jatobá e 2 refrigerantes');r=turn(r.plan,'deixa o refrigerante');assert.equal(r.plan.pending.length,0);assert.equal(r.plan.lines.length,1);
+for(const free of ['um lanche para 3 pessoas','somos 2 com até 50 reais','quero algo com bacon'])assert.equal(turn(bao.EMPTY_BAO_PLAN,free).plan.pending?.length??0,0,free);
+console.log('OK pedido composto com retomada');}
+// Os botões mostram só alguns itens; o nome de outro, do mesmo tipo, também responde.
+{let r=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,'quero 3 jequitibá e 2 jatobá',catalog);assert.ok(r.ambiguous.unknown);
+const extra=catalog.find(p=>p.category!=='bebidas'&&p.disponivel&&!r.plan.pending[0].options.includes(p.id)&&p.id!=='jatoba');
+if(extra){r=bao.readBaoPlanTurn(r.plan,extra.name,catalog);assert.equal(r.plan.lines.find(l=>l.productId===extra.id).quantity,3);assert.equal(r.plan.pending.length,0);}
+console.log('OK resposta fora dos botões');}
+// Resposta que ainda serve a mais de um: pergunta de novo só entre eles, sem perder a quantidade.
+{const drinks=[...catalog,P('cola-lata','Cola Lata 350ml',6,{category:'bebidas'})];
+let r=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,'quero 2 refrigerantes',drinks);r=bao.readBaoPlanTurn(r.plan,'a lata',drinks);
+assert.deepEqual(r.ambiguous.options,['guarana-lata','cola-lata']);assert.equal(r.ambiguous.quantity,2);
+r=bao.readBaoPlanTurn(r.plan,'o segundo',drinks);assert.equal(r.plan.lines[0].productId,'cola-lata');
+console.log('OK resposta que estreita');}

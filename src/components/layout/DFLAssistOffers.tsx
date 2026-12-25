@@ -49,7 +49,7 @@ import {
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
   baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion,
 } from "@/lib/baoConversation";
-import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
+import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
 import { BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
 import { useBaoDistrictRates } from "@/hooks/useBaoDistrictRates";
 import { matchDeliveryRate, normalizeDistrict } from "@/lib/addressIntelligence";
@@ -77,7 +77,7 @@ type Turn = {
   kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string];
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */
-  plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: { said: string; quantity: number; options: string[]; note?: string };
+  plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: BaoAsk;
   price?: { productId: string; extra: string[]; options?: string[] };
 };
 /** Problema com pedido já feito não vira conta de itens. */
@@ -512,9 +512,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const renderPlan = (turn: Turn, isLast: boolean) => {
     const plan = turn.plan!;
     const ask = turn.ambiguous && <div className={styles.say} role="status">
-      <p className={styles.lead}>{turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?"}</p>
+      <p className={styles.lead}>{turn.ambiguous.unknown ? `Não achei “${turn.ambiguous.said}” no cardápio. Qual destes você quer?` : turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?"}</p>
       {isLast && <div className={styles.chips}>{turn.ambiguous.options.map((optionId) => productLookup.get(optionId)).filter((product): product is Product => Boolean(product))
-        .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(`${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
+        .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(plan.pending?.length ? product.name : `${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
     </div>;
     if (ask && !plan.lines.length) return ask;
     const quote = quoteBaoPlan(plan, products);

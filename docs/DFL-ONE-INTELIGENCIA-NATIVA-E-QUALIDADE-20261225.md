@@ -66,3 +66,7 @@ Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiênc
 | ER29–36 respostas do Bão | parcial | parcial | parcial | modos direta/visual/detalhada, coleção deslizante, gráfico de comparação |
 
 Não revisado nesta rodada: Admin e tema escuro, campanhas CP01–CP08, voz e diagnóstico do Gestor, consulta ao Entregas pela conversa, checkout em computador.
+
+## Pedido composto no Bão (BA01–BA03, 25/12/2026)
+
+Guarda o que entendeu (itens, quantidades, retiradas), pergunta só o que falta (bebida ou lanche sem nome, nome que o cardápio não tem, comparação com um lado desconhecido) e retoma sozinho. Núcleo em `src/lib/baoPlan.ts`, sem frase fixa; provado em `scripts/test-site-bao-pedido-conversa.cjs` com cardápio inventado e na tela em 360 px. Ainda não coberto: adicionais como entidade do pedido composto (continuam escolhidos na tela do item), restrições alimentares combinadas com a conta, e o ensaio com o Entregas (BA05).

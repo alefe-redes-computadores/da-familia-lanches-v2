@@ -8,7 +8,12 @@ export type BaoPlanLine = { productId: string; quantity: number; without: string
   /** Adicional pedido junto ("com bacon"): é escolhido na tela do produto, onde o preço aparece. */
   extra?: string[] };
 export type BaoPlanMode = "pickup" | "delivery" | null;
-export type BaoPlan = { lines: BaoPlanLine[]; mode: BaoPlanMode; budget: number | null; people: number | null };
+/** Parte do pedido ainda sem resposta: fica guardada com a quantidade e o recado até o cliente escolher. */
+export type BaoAsk = { said: string; quantity: number; options: string[]; note?: string; /** O nome dito não está no cardápio. */ unknown?: boolean };
+export type BaoPlan = { lines: BaoPlanLine[]; mode: BaoPlanMode; budget: number | null; people: number | null;
+  pending?: BaoAsk[];
+  /** Comparação esperando o cliente dizer qual é o outro item. */
+  compare?: string[] };
 export const EMPTY_BAO_PLAN: BaoPlan = { lines: [], mode: null, budget: null, people: null };
 const MAX_LINES = 12, MAX_UNITS = 30;
 
@@ -124,7 +129,7 @@ export type BaoPlanTurn = {
    * `options`: o nome dito serve a mais de um item, então mostram-se os preços de todos. */
   price?: { productId: string; extra: string[]; options?: string[] };
   /** Nome dito que serve a mais de um item: o Bão pergunta qual (e guarda o "sem X" dito junto). */
-  ambiguous?: { said: string; quantity: number; options: string[]; note?: string };
+  ambiguous?: BaoAsk;
   /** O que mudou em relação ao que já estava combinado. */
   changed: ("items" | "mode" | "budget" | "people")[];
 };
@@ -153,6 +158,68 @@ export function readBaoReference(text: string, shownIds: readonly string[], plan
 }
 
 const clampUnits = (value: number) => Math.min(MAX_UNITS, Math.max(1, Math.trunc(value) || 1));
+const DRINK_WORD = /^(refrigerantes?|refris?|bebidas?|sucos?)$/;
+const FOOD_WORD = /^(lanches?|hamburguer(es)?|burgers?|combos?|porcao|porcoes)$/;
+// Palavras que podem vir depois de um número sem serem nome de item.
+const NOT_ITEM = new Set(["pessoa", "pessoas", "amigo", "amigos", "adulto", "adultos", "real", "reais", "rs", "hora", "horas", "min", "minuto", "minutos", "unidade", "unidades", "vez", "vezes", "fatia", "fatias", "deles", "delas", "dos", "das", "de", "da", "do", "sem", "com", "so", "e", "mais", "para", "pra", "por", "no", "na", "grandes", "pequenos", "iguais", "cada", "litro", "litros", "l", "ml", "bem", "desses", "dessas", "desse", "dessa", "daquele", "daquela", "outro", "outra", "outros", "outras", "pouco", "monte", "coisa", "algo"]);
+const notDrink = (product: Product) => !isDrink(product) && !/combo|promoc|porc/.test(plainSpeech(product.category));
+
+/** Partes da fala que são pedido, mas não apontam um item: bebida ou lanche sem nome, e nome que o cardápio não tem. */
+function looseAsks(products: readonly Product[], words: string[], mentions: BaoMention[], composite: boolean): BaoAsk[] {
+  const available = products.filter((product) => product.disponivel !== false);
+  const covered = (at: number) => mentions.some((mention) => at >= mention.start && at < mention.end);
+  const asks: BaoAsk[] = [];
+  // "um tradicional" fala do grupo, não de um item que falte.
+  const categories = new Set(available.flatMap((product) => plainSpeech(product.category).split(" ").flatMap((word) => [word, singularWord(word), word.replace(/ais$/, "al")])));
+  words.forEach((word, at) => {
+    if (covered(at)) return;
+    const counted = numberOf(words[at - 1] === "x" ? words[at - 2] : words[at - 1]);
+    const drink = DRINK_WORD.test(word), food = FOOD_WORD.test(word);
+    // "um lanche para 3 pessoas" é pedido de sugestão; só vira item a escolher quando há outros itens junto.
+    if (drink ? counted === null && !(composite && ["e", "mais"].includes(words[at - 1])) : food ? counted === null || !composite : counted === null) return;
+    // "quero um …" sozinho continua sendo busca ou sugestão.
+    if (!drink && !food && (categories.has(word) || (counted === 1 && !composite))) return;
+    if (!drink && !food && (NOT_ITEM.has(word) || word.length < 3 || numberOf(word) !== null || /^\d/.test(word))) return;
+    const quantity = clampUnits(counted ?? 1);
+    if (drink) {
+      const pool = available.filter((product) => isDrink(product) && (!/^suco/.test(word) || /suco/.test(plainSpeech(product.name))));
+      if (pool.length) asks.push({ said: word.replace(/s$/, ""), quantity, options: pool.slice(0, 6).map((product) => product.id) });
+    } else if (food) {
+      const pool = available.filter((product) => /combo/.test(word) ? /combo/.test(plainSpeech(product.category)) : /porc/.test(word) ? /porc/.test(plainSpeech(product.category)) : notDrink(product));
+      if (pool.length) asks.push({ said: word.replace(/oes$/, "ao").replace(/(es|s)$/, ""), quantity, options: pool.slice(0, 6).map((product) => product.id) });
+    } else {
+      const name = [word];
+      for (let next = at + 1; next < words.length && name.length < 3 && !covered(next) && !NOT_ITEM.has(words[next]) && numberOf(words[next]) === null && !DRINK_WORD.test(words[next]) && !/^(ficam?|saem?|quanto)$/.test(words[next]); next++) name.push(words[next]);
+      const close = available.filter((product) => plainSpeech(product.name).split(" ").some((token) => token.length >= 4 && typoDistance(word, token, 2) <= 2));
+      const pool = close.length ? close : available.filter(notDrink);
+      if (pool.length) asks.push({ said: name.join(" "), quantity, options: pool.slice(0, 6).map((product) => product.id), unknown: true });
+    }
+  });
+  return asks;
+}
+
+/** A fala responde à pergunta em aberto? "o guaraná", "a lata", "o primeiro". */
+function answerFor(ask: BaoAsk, said: string, mentions: BaoMention[], products: readonly Product[]): string | string[] | null {
+  const ordinal = /^(?:o |a )?(primeir[oa]|segund[oa]|terceir[oa]|ultim[oa])$/.exec(said)?.[1];
+  if (ordinal) { const at = ORDINAL[ordinal]; return ask.options[at < 0 ? ask.options.length - 1 : at] ?? null; }
+  if (said.split(" ").length > 6) return null;
+  const named = [...new Set(mentions.flatMap((mention) => mention.candidates.map((product) => product.id)).filter((id) => ask.options.includes(id)))];
+  if (named.length === 1) return named[0];
+  // Os botões mostram só alguns: dizer o nome de outro item do mesmo tipo também responde.
+  const [only, ...rest] = mentions;
+  if (only && !rest.length && only.quantity === null && only.candidates.length === 1) {
+    const kind = isDrink(products.find((product) => product.id === ask.options[0]));
+    if (isDrink(only.candidates[0]) === kind) return only.candidates[0].id;
+  }
+  const terms = said.split(" ").filter((word) => !["o", "a", "de", "do", "da", "quero", "pode", "ser", "esse", "essa"].includes(word));
+  if (!terms.length) return null;
+  const pool = (named.length ? named : ask.options).filter((id) => {
+    const name = plainSpeech(products.find((product) => product.id === id)?.name);
+    return terms.every((term) => (SIZE_WORDS[term] ? SIZE_WORDS[term].test(name) : ` ${name} `.includes(` ${term} `)));
+  });
+  // "a lata" com várias latas: pergunta de novo, só entre elas.
+  return pool.length === 1 ? pool[0] : pool.length > 1 && pool.length < ask.options.length ? pool : null;
+}
 
 /** Lê a fala sobre o que já estava combinado. `intent: null` = não é assunto deste módulo (segue a conversa normal). */
 export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [],
@@ -170,9 +237,51 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   if (budget !== null && budget !== next.budget) { next.budget = budget; changed.push("budget"); }
   if (people !== null && people !== next.people) { next.people = people; changed.push("people"); }
 
-  if (COMPARE.test(said) && mentions.length >= 2) {
-    const ids = [...new Set(mentions.map((mention) => mention.candidates[0].id))];
-    if (ids.length >= 2) return { plan: next, intent: "compare", compare: ids.slice(0, 3), changed };
+  // Primeiro, o que ficou perguntado: a resposta completa o pedido sem o cliente repetir nada.
+  const waiting = previous.pending?.[0];
+  if (waiting) {
+    if (/^(?:(?:deixa|esquece|cancela|tira)\b.*|nao quero(?: mais)?|sem (?:bebida|refrigerante|isso))$/.test(said)) {
+      next.pending = previous.pending!.slice(1); delete next.compare;
+      return { plan: next, intent: "correction", changed, ...(next.pending[0] ? { ambiguous: next.pending[0] } : {}) };
+    }
+    const chosen = PRICE.test(said) || /\b(o que|que vem|tem|qual|cade|como|onde|quando|ingrediente\w*)\b/.test(said) ? null : answerFor(waiting, said, mentions, products);
+    if (Array.isArray(chosen)) {
+      next.pending = [{ ...waiting, options: chosen }, ...previous.pending!.slice(1)];
+      return { plan: next, intent: "quote", changed, ambiguous: next.pending[0] };
+    }
+    if (chosen) {
+      next.pending = previous.pending!.slice(1);
+      if (previous.compare) {
+        const ids = [...new Set([...previous.compare, chosen])];
+        delete next.compare;
+        if (ids.length >= 2) return { plan: next, intent: "compare", compare: ids.slice(0, 3), changed };
+      }
+      const note = waiting.note ?? "";
+      const without = [...note.matchAll(/(?:^|, )sem ([a-z]+)/g)].map((match) => match[1]);
+      const part = /(\d+) sem ([a-z]+)/.exec(note);
+      const line = { productId: chosen, quantity: waiting.quantity, without };
+      for (const made of part ? [{ ...line, quantity: line.quantity - Number(part[1]) }, { ...line, quantity: Number(part[1]), without: [part[2]] }] : [line]) {
+        const same = next.lines.find((entry) => entry.productId === made.productId && [...entry.without].sort().join() === [...made.without].sort().join());
+        if (same) same.quantity = clampUnits(same.quantity + made.quantity); else if (made.quantity > 0) next.lines.push(made);
+      }
+      changed.push("items");
+      return { plan: next, intent: "quote", changed, ...(next.pending[0] ? { ambiguous: next.pending[0] } : {}) };
+    }
+  }
+
+  const words = said.split(" ");
+  if (COMPARE.test(said)) {
+    const sure = [...new Set(mentions.filter((mention) => mention.candidates.length === 1).map((mention) => mention.candidates[0].id))];
+    const doubt = mentions.find((mention) => mention.candidates.length > 1);
+    // "entre o X e o Y" com um lado que o cardápio não tem: pergunta só esse lado.
+    const sides = /\bentre (?:o |a )?(.+?) e (?:o |a )?(.+)$/.exec(said);
+    const missing = !doubt && sides && sure.length === 1 ? [sides[1], sides[2]].find((side) => !findBaoMentions(products, side).length && side.split(" ").length <= 3) : undefined;
+    if (!doubt && !missing && sure.length >= 2) return { plan: next, intent: "compare", compare: sure.slice(0, 3), changed };
+    if (sure.length && (doubt || missing)) {
+      const options = doubt ? doubt.candidates.map((product) => product.id) : products.filter((product) => product.disponivel !== false && notDrink(product) && !sure.includes(product.id)).map((product) => product.id);
+      const ask: BaoAsk = { said: doubt ? words.slice(doubt.start, doubt.end).join(" ") : missing!, quantity: 1, options: options.slice(0, 6), ...(doubt ? {} : { unknown: true }) };
+      return { plan: { ...next, pending: [ask], compare: sure }, intent: "quote", changed, ambiguous: ask };
+    }
   }
 
   const referred = mentions.length ? null : readBaoReference(text, shownIds, previous);
@@ -183,16 +292,23 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
     return { plan: next, intent: "price", changed, price: { productId: clear[0].candidates[0].id, extra: clear[0].extra } };
   if (PRICE.test(said) && mentions.length === 1 && mentions[0].candidates.length > 1 && mentions[0].quantity === null && !/\b(quero|queria|me ve|manda|vem|leva|tem)\b/.test(said))
     return { plan: next, intent: "price", changed, price: { productId: "", extra: [], options: mentions[0].candidates.slice(0, 6).map((product) => product.id) } };
-  const unclear = mentions.find((mention) => mention.candidates.length > 1 && mention.quantity !== null);
-  // "2 refrigerantes": a quantidade foi dita, o item não. Nunca some da conta: vira pergunta.
-  const words = said.split(" ");
-  const generic = words.findIndex((word, at) => /^(refrigerantes?|refris?|bebidas?|sucos?)$/.test(word) && numberOf(words[at - 1]) !== null && !mentions.some((mention) => at >= mention.start && at < mention.end));
-  const drinks = generic < 0 ? [] : products.filter((product) => product.disponivel !== false && isDrink(product) && (!/^suco/.test(words[generic]) || /suco/.test(plainSpeech(product.name)))).slice(0, 6);
-  const which = drinks.length ? { said: words[generic].replace(/s$/, ""), quantity: clampUnits(numberOf(words[generic - 1])!), options: drinks.map((product) => product.id), note: "" } : undefined;
-  const question = unclear ? { said: said.split(" ").slice(unclear.start, unclear.end).join(" "), quantity: clampUnits(unclear.quantity!), options: unclear.candidates.slice(0, 6).map((product) => product.id),
-    note: [unclear.partial ? `${unclear.partial.count} sem ${unclear.partial.term}` : "", ...unclear.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") } : which;
+  // Tudo que ficou sem item certo vira pergunta, na ordem em que foi dito. Nada some da conta.
+  const counted = mentions.filter((mention) => mention.candidates.length > 1 && mention.quantity !== null).map((mention): BaoAsk => ({
+    said: words.slice(mention.start, mention.end).join(" "), quantity: clampUnits(mention.quantity!), options: mention.candidates.slice(0, 6).map((product) => product.id),
+    note: [mention.partial ? `${mention.partial.count} sem ${mention.partial.term}` : "", ...mention.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") }));
+  const ordered = QUOTE.test(said) || mentions.some((mention) => mention.quantity !== null);
+  const composite = mentions.length > 0 || words.filter((word) => numberOf(word) !== null).length > 1;
+  const open = [...counted, ...(ordered || active ? looseAsks(products, words, mentions, composite) : [])];
+  const question = open[0];
   // Dúvida num item não apaga os outros que ficaram claros.
-  if (question && !clear.some((mention) => mention.quantity !== null)) return { plan: next, intent: "quote", changed, ambiguous: question };
+  if (question && !clear.some((mention) => mention.quantity !== null)) {
+    // "e 2 refrigerantes" soma ao que já havia; uma conta nova começa do zero.
+    const keeps = active && !NEW_COUNT.test(said) && (ADD_MORE.test(said) || (!mentions.length && !/\bquero\b/.test(said)));
+    if (!keeps) next.lines = [];
+    next.pending = open;
+    delete next.compare;
+    return { plan: next, intent: "quote", changed, ambiguous: question };
+  }
   // Um pedido nasce quando há quantidade dita, ou verbo de pedido/conta junto de um item; só o nome do item é pergunta comum.
   const ordering = clear.some((mention) => mention.quantity !== null) || (clear.length > 0 && QUOTE.test(said) && !/\b(vem|tem|leva|ingrediente\w*)\b/.test(said) && (clear.length > 1 || /\b(quero|queria|vou querer|me ve|me manda|manda|coloca|separa|poe|preciso de)\b/.test(said)));
 
@@ -219,8 +335,11 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
       else { existing.quantity = clampUnits(adding ? existing.quantity + line.quantity : line.quantity); existing.without = [...new Set([...existing.without, ...line.without])]; if (line.extra) existing.extra = [...new Set([...(existing.extra ?? []), ...line.extra])]; }
     }
     next.lines = next.lines.slice(0, MAX_LINES);
+    // Pedido novo leva só as dúvidas dele; soma e correção mantêm o que ainda faltava responder.
+    next.pending = [...(replacing || !active ? [] : previous.pending ?? []), ...open];
+    delete next.compare;
     changed.push("items");
-    return { plan: next, intent: correcting && active ? "correction" : "quote", changed, ...(question ? { ambiguous: question } : {}) };
+    return { plan: next, intent: correcting && active ? "correction" : "quote", changed, ...(next.pending[0] ? { ambiguous: next.pending[0] } : {}) };
   }
 
   if (!active) return SELECTION.test(said) ? none : none;
