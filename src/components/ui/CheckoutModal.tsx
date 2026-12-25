@@ -1365,7 +1365,7 @@ function CheckoutScoped() {
   };
 
   return (
-    <ModalBase title={step === 1 ? "Como você quer receber?" : "Confirme seu pedido"} onClose={closeModal}>
+    <ModalBase title={step === 1 ? "Finalizar pedido" : "Confirme seu pedido"} onClose={closeModal}>
       <div className={styles.body}>
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {checkoutBlocked&&<DflNotice tone="error" title="Estamos em manutenção" actionLabel="Voltar à sacola" onAction={()=>openModal("cart")}>Pedidos e agendamentos indisponíveis. Sua sacola permanece salva.</DflNotice>}

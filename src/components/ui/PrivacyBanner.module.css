@@ -22,7 +22,7 @@
 }
 .banner>div:first-child{flex:1;min-width:0}
 .banner strong{display:block;font-size:12px}
-.banner p{margin:4px 0 0;color:var(--ui-text-3);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.banner p{margin:4px 0 0;color:#aaa;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .actions{display:flex;flex:0 0 auto;gap:7px}
 .actions button{min-width:0;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:var(--fw-title);cursor:pointer}
 .terms{border:1px solid #393939;background:#1c1c1c;color:#ddd}

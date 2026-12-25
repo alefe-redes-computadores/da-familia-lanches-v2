@@ -33,7 +33,7 @@ export const BRAZIL_ZONE = "America/Sao_Paulo";
 export const SCOPE_OPTIONS: {key:CampaignScope;label:string}[] = [
   {key:"header",label:"Cabeçalho"},{key:"home",label:"Home"},
   {key:"offers",label:"Ofertas da Família"},{key:"catalog",label:"Cards de produtos"},
-  {key:"checkout",label:"Carrinho e checkout"},{key:"footer",label:"Rodapé"},
+  {key:"checkout",label:"Sacola e checkout"},{key:"footer",label:"Rodapé"},
 ];
 const BF_PALETTE: CampaignPalette = {
   background:"#0B0B0D",surface:"#18181B",text:"#FAFAFA",muted:"#A1A1AA",

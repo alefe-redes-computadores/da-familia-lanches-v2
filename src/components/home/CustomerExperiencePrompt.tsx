@@ -77,7 +77,7 @@ export function CustomerExperiencePrompt() {
       ) : (
         <>
           <span>O que poderíamos melhorar?</span>
-          <div>{["Encontrar produtos", "Carrinho", "Endereço", "Agendamento", "Pagamento", "Outro"].map((option) => (
+          <div>{["Encontrar produtos", "Sacola", "Endereço", "Agendamento", "Pagamento", "Outro"].map((option) => (
             <button type="button" key={option} disabled={busy} data-active={reason === option} onClick={() => setReason(option)}>{option}</button>
           ))}</div>
           <textarea value={comment} disabled={busy} maxLength={500} onChange={(event) => setComment(event.target.value)} placeholder="Quer contar mais? (opcional)" />

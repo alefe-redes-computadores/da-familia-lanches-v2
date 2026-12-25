@@ -7,7 +7,7 @@
 .drawer :is(button,a):focus-visible{outline:3px solid #947026;outline-offset:2px}
 .drawer svg{display:block;flex:0 0 auto}
 .drawerHeader{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:46px minmax(0,1fr) 44px;align-items:center;gap:12px;margin:0 -18px;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;background:var(--ui-page);border-bottom:1px solid var(--ui-line)}
-.brandMark{width:46px;height:46px;display:grid;place-items:center;border-radius:16px;background:#191916;color:var(--ui-text-3);font-size:12px;font-weight:var(--fw-title)}
+.brandMark{width:46px;height:46px;display:grid;place-items:center;border-radius:16px;background:#191916;color:#f6c638;font-size:12px;font-weight:var(--fw-title)}
 .brandMark svg{width:70%;height:auto;margin:auto}
 .brandCopy{min-width:0;display:flex;flex-direction:column;gap:2px}
 .brandCopy strong{font-size:16px;font-weight:var(--fw-title);line-height:1.25}
@@ -15,7 +15,7 @@
 .closeBtn{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ui-text-2);cursor:pointer}
 .row,.bao,.hours{width:100%;min-height:52px;display:flex;align-items:center;gap:14px;padding:8px 2px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;text-decoration:none;touch-action:manipulation;cursor:pointer}
 .row>svg,.hours>svg{color:var(--ui-text-2)}
-.row>svg:last-child{color:var(--ui-text-3)}
+.row>svg:last-child{color:#a8a293}
 .row>span,.bao>span,.hours>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .row b,.bao b,.hours b{font-size:15px;font-weight:var(--fw-strong);line-height:1.35;overflow-wrap:anywhere}
 .row small,.bao small,.hours small{font-size:12px;line-height:1.45;color:var(--ui-text-2);overflow-wrap:anywhere}

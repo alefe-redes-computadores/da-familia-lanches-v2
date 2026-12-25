@@ -9,7 +9,7 @@
 .empty p,.pending p,.info p{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ui-text-2)}
 .campaign p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#d8d3c6}
 .campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:13px;font-weight:var(--fw-strong);color:var(--ui-accent)}
-.campaign>div:first-child>span{color:var(--ui-text-3)}
+.campaign>div:first-child>span{color:#f6c638}
 .campaign small{display:block;margin-top:8px;font-size:13px;color:#d8d3c6}
 .pending button{margin-top:10px}
 .selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:var(--ui-accent-fill);color:var(--ui-accent);font-size:13px;line-height:1.5}
@@ -36,7 +36,7 @@
 .progress i,.progress b{display:block;flex:1;height:100%;border-radius:999px;background:#46443b}
 .progress b{flex:none;background:var(--ui-action)}
 .progress i[data-done=true]{background:var(--ui-action)}
-.count{display:block;margin-top:10px;font-style:normal;font-size:22px;font-weight:var(--fw-title);color:var(--ui-text-3)}
+.count{display:block;margin-top:10px;font-style:normal;font-size:22px;font-weight:var(--fw-title);color:#f6c638}
 .stats{margin:4px 0 0}
 .stats>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;color:var(--ui-text-2)}
 .stats dd{margin:0;font-weight:var(--fw-strong);color:var(--ui-text);font-variant-numeric:tabular-nums}

@@ -26,7 +26,7 @@
 .heroTitle{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .heroTitle h2{margin:0;font-size:24px;line-height:1.2;color:inherit}
 .circle{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ui-accent-fill);color:var(--ui-accent)}
-.hero .circle{width:auto;height:auto;background:none;color:var(--ui-text-3)}
+.hero .circle{width:auto;height:auto;background:none;color:#f6c638}
 .hero p.courier{font-weight:var(--fw-strong);color:#f7f4ec}
 .bar{display:flex;gap:6px}
 .bar i{flex:1;height:4px;border-radius:999px;background:#4a483f}
@@ -48,11 +48,11 @@
 .journeyHeading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .journeyHeading h2{font-size:16px;font-weight:var(--fw-strong);margin:0;color:var(--ui-text)}
 .journeyGrid{padding:0;margin:0;list-style:none;display:grid;gap:0}
-.journeyGrid li{position:relative;display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;padding:8px 0;color:var(--ui-text-3)}
+.journeyGrid li{position:relative;display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;padding:8px 0;color:#8a8372}
 .journeyGrid li:not(:last-child)::after{content:"";position:absolute;left:19px;top:48px;bottom:-8px;width:2px;background:#e4dccb}
 .journeyGrid strong{font-size:14px;line-height:1.3;font-weight:var(--fw-strong);color:inherit}
-.journeyGrid small{grid-column:2;font-size:12px;line-height:1.3;color:var(--ui-text-3)}
-.stageSymbol{grid-row:1/span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ui-fill);color:var(--ui-text-3)}
+.journeyGrid small{grid-column:2;font-size:12px;line-height:1.3;color:#8a8372}
+.stageSymbol{grid-row:1/span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ui-fill);color:#8a8372}
 .journeyGrid li[data-step-state="done"]{color:var(--ui-text)}
 .journeyGrid li[data-step-state="done"] .stageSymbol{background:var(--ui-success-fill);color:var(--ui-success)}
 .journeyGrid li[data-step-state="done"]::after{background:#9fd8b7}

@@ -9,7 +9,7 @@
 .cx17IngredientsToggle svg{transition:transform .18s ease}
 .cx17IngredientsToggle svg[data-open=true]{transform:rotate(180deg)}
 .campaignBadge{display:inline-flex;align-items:center;max-width:100%;border-radius:999px;overflow:hidden;font-size:13px;line-height:1.35}
-.campaignBadge>i{font-style:normal;padding:3px 9px;background:var(--dfl-campaign-badge,#18181b);color:var(--dfl-campaign-badgeText,var(--ui-text-3));font-weight:var(--fw-title)}
+.campaignBadge>i{font-style:normal;padding:3px 9px;background:var(--dfl-campaign-badge,#18181b);color:var(--dfl-campaign-badgeText,#facc15);font-weight:var(--fw-title)}
 .campaignBadge>b{padding:3px 8px;background:#c62828;color:#fff;font-variant-numeric:tabular-nums}
 
 /* Composição e ingredientes, abertos sob demanda. */
