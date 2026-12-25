@@ -92,4 +92,6 @@
 @keyframes headerIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.header .compactSearch{animation:none}.header button,.assistLauncher svg{transition:none}.assistLauncher:hover svg{transform:none}}
 .mark{position:relative}
-.decor{position:absolute;top:-7px;right:-7px;display:flex;pointer-events:none}
+.decor{position:absolute;top:-8px;right:-8px;display:flex;pointer-events:none}
+/* O enfeite não herda o tamanho da marca: fica no canto, sem cobrir as letras. */
+.mark .decor svg{width:18px;height:auto}
