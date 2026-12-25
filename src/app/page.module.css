@@ -1,15 +1,10 @@
 .page{background:#faf9f5;color:#171717}
 .hero{position:relative;overflow:hidden;background:#111;color:#fff;margin-top:0}
-.heroGlow{position:absolute;inset:-40% -20% auto 35%;height:360px;background:radial-gradient(circle,rgba(255,204,36,.34),transparent 66%);pointer-events:none}
 .heroInner{position:relative;max-width:1120px;margin:0 auto;padding:30px 18px 28px}
-.statusRow{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.13);border-radius:999px;background:rgba(255,255,255,.06);font-size:12px;font-weight:var(--fw-strong)}
-.statusDot{width:7px;height:7px;border-radius:50%}.open{background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.12)}.closed{background:#fb7185}
-.eyebrow{margin:22px 0 8px;color:#ffcc24;font-size:12px;font-weight:var(--fw-title);letter-spacing:.18em}
-.hero h1{max-width:720px;margin:0;font-size:clamp(30px,8vw,56px);line-height:.98;letter-spacing:-.045em}
-.heroText{max-width:590px;margin:14px 0 22px;color:#c9c9c9;font-size:14px;line-height:1.6}
+.hero h1{margin:0;font-size:clamp(30px,8vw,56px);line-height:.98;letter-spacing:-.045em}
 .searchBox{height:54px;max-width:620px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:0 15px;color:#111;box-shadow:0 12px 35px rgba(0,0,0,.25)}
 .searchBox>span{font-size:24px;line-height:1;transform:rotate(-15deg)}
-.searchBox input{width:100%;border:0;outline:0;background:transparent;font-size:15px;color:#111}
+.searchBox input{width:100%;border:0;outline:0;background:transparent;color:#111}
 .searchBox button{border:0;background:#eee;width:28px;height:28px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
 .categoryRailWrap{position:sticky;top:84px;z-index:20;background:rgba(245,243,239,.94);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,0,0,.06)}
 .categoryRail{max-width:1120px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scrollbar-width:none}.categoryRail::-webkit-scrollbar{display:none}
@@ -18,44 +13,31 @@
 .category{color:#6d685d}.categoryActive{border-bottom-color:#c99a2e;color:#191916}
 .content{max-width:1120px;margin:0 auto;padding:22px 16px}
 .closedNotice{display:flex;flex-direction:column;gap:3px;margin-bottom:24px;padding:14px 16px;border-radius:16px;background:#fff4d3;border:1px solid #f2d98a;color:#5f4a00;font-size:12px}
-.section{margin-bottom:36px;scroll-margin-top:145px}.sectionHeader{display:flex;align-items:end;justify-content:space-between;margin-bottom:14px}
+.section{margin-bottom:36px}.sectionHeader{display:flex;align-items:end;justify-content:space-between;margin-bottom:14px}
 .sectionHeader h2{margin:0;font-size:23px;letter-spacing:-.035em}
-.count{font-size:12px;font-weight:var(--fw-strong);color:#777;background:#ebe8e2;padding:6px 9px;border-radius:999px}.featured{font-size:12px;font-weight:var(--fw-strong);border-radius:999px;padding:5px 7px}
-.featured{background:#ffcc24;color:#171717}
+.count{font-size:12px;font-weight:var(--fw-strong);color:#777;background:#ebe8e2;padding:6px 9px;border-radius:999px}
 @media(min-width:700px){.heroInner{padding:50px 28px 42px}.content{padding:30px 24px}}
 
 /* Cirurgia 08 — refinamento de descoberta */
 .hero h1{max-width:760px}
-.featured{white-space:nowrap}
-@media(max-width:420px){.featured{font-size:12px}}
 
 /* Cirurgia 11: leitura mobile no estilo app de delivery */
 @media(max-width:560px){
-  .heroInner{padding:24px 16px 22px}
-  .eyebrow{margin-top:18px;font-size:12px}
-  .hero h1{font-size:34px;line-height:1.01}
-  .heroText{margin:11px 0 17px;font-size:12px;line-height:1.5}
-  .searchBox{height:50px;border-radius:16px}
   .categoryRailWrap{top:76px}
   .categoryRail{padding:9px 12px}
   .category,.categoryActive{padding:9px 6px 7px}
   .content{padding:18px 12px}
-  .section{margin-bottom:30px;scroll-margin-top:132px}
-  .sectionHeader{align-items:center;margin-bottom:11px}
-  .sectionHeader h2{font-size:20px}
+  .section{scroll-margin-top:132px}
+  .sectionHeader{align-items:center}
   .count{font-size:12px;padding:5px 7px}
-  .featured{font-size:12px;padding:4px 6px}
 }
 @media(max-width:350px){
   .hero h1{font-size:30px}
 }
 
-.detailsLink{display:inline-flex;align-items:center;gap:5px;margin-top:7px;font-size:12px;font-weight:var(--fw-strong);color:#d97706}.detailsLink b{font-size:14px;line-height:1}
-
 /* V27 — catálogo mobile */
 @media(max-width:560px){
-  .heroInner{padding-top:20px;padding-bottom:18px}.hero h1{max-width:330px;font-size:31px}.heroText{max-width:330px}
-  .content{padding-top:15px}.sectionHeader h2{font-size:21px}.detailsLink{margin-top:6px;font-size:12px}
+  .heroInner{padding-top:20px;padding-bottom:18px}.hero h1{max-width:330px}
 }
 
 /* DFL-V30-HOME */@media(max-width:640px){.content{padding-bottom:18px}}
@@ -69,9 +51,6 @@
 }
 
 @media(max-width:560px){
-  .orderSlot{
-    margin-bottom:18px;
-  }
 
   .content{
     padding-bottom:0;
@@ -82,15 +61,13 @@
   }
 }
 
-/* V32 STOREFRONT */.featured{background:#f5c34b;color:#171717}
+/* V32 STOREFRONT */
 
 /* V32.3 PROMO SHOWCASE */
-.promoRail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,28%);gap:9px;overflow-x:auto;padding:1px 1px 5px;scroll-snap-type:x proximity;scrollbar-width:none}.promoRail::-webkit-scrollbar{display:none}.promoHeroCard{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;min-width:0;padding:8px;border:1px solid #34312d;border-radius:16px;background:#22201d;color:#fff;text-align:left;scroll-snap-align:start}.promoHeroMedia{position:relative;width:82px;height:82px;overflow:hidden;border-radius:12px;background:#333}.promoHeroMedia img{width:100%;height:100%;object-fit:cover}.promoHeroMedia span{position:absolute;left:5px;top:5px;padding:4px 6px;border-radius:8px;background:#f5c34b;color:#171717;font-size:12px;font-weight:var(--fw-title)}.promoHeroCopy{display:flex;min-width:0;flex-direction:column;justify-content:center}.promoHeroCopy>small{font-size:12px;font-weight:var(--fw-title);letter-spacing:.12em;color:#a69e93}.promoHeroCopy>strong{margin-top:2px;font-size:12px;line-height:1.15}.promoHeroCopy>div{display:flex;align-items:baseline;gap:6px;margin-top:7px}.promoHeroCopy s{font-size:12px;color:#8e877e}.promoHeroCopy b{font-size:13px;color:#f5c34b}.promoHeroCopy em{margin-top:2px;font-size:12px;font-style:normal;color:#a9c9af}
-@media(max-width:699px){.promoRail{grid-auto-columns:78%;gap:8px}.promoHeroCard{grid-template-columns:74px minmax(0,1fr)}.promoHeroMedia{width:74px;height:74px}}
 
 /* V36 — primeira dobra compacta + CTA de descoberta */
-.heroLead{display:flex;flex-direction:column}.promoHint{margin-top:6px;color:#b7afa4;font-size:12px;font-weight:var(--fw-strong)}.promoHeroCard:focus-visible{outline:3px solid rgba(255,196,61,.65);outline-offset:2px}
-@media(max-width:560px){.heroInner{padding:14px 16px 15px}.eyebrow{margin:0 0 4px;font-size:12px}.hero h1{font-size:23px;line-height:1.05}.heroText{display:none}.searchBox{height:46px;margin-top:12px;border-radius:16px}.categoryRail{padding-top:8px;padding-bottom:8px}.content{padding-top:12px}.orderSlot{margin-bottom:12px}.closedNotice{margin-bottom:15px;padding:11px 13px}.detailsLink{display:none}}
+.heroLead{display:flex;flex-direction:column}
+@media(max-width:560px){.heroInner{padding:14px 16px 15px}.hero h1{font-size:23px;line-height:1.05}.searchBox{height:46px;margin-top:12px;border-radius:16px}.categoryRail{padding-top:8px;padding-bottom:8px}.content{padding-top:12px}.orderSlot{margin-bottom:12px}.closedNotice{margin-bottom:15px;padding:11px 13px}}
 
 /* V40 CONVERSION POLISH */
 @media (max-width: 760px){
@@ -104,15 +81,7 @@
   .category,.categoryActive{scroll-snap-align:start;min-height:40px;white-space:nowrap}
   .content{padding-top:10px}
   .orderSlot:empty{display:none}
-  .promoRail{scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;padding-bottom:6px}
-  .promoRail::-webkit-scrollbar{display:none}
-  .promoHeroCard{scroll-snap-align:start}
-  .promoHint{font-size:12px;opacity:.72}
   .closedNotice{margin-block:8px 12px;border-radius:16px}
-}
-@media (prefers-reduced-motion:reduce){
-  .promoRail,.categoryRail{scroll-behavior:auto}
-  .promoHeroCard{transition:none}
 }
 
 /* V43 RESILIENCE */
@@ -125,54 +94,26 @@
 @keyframes v43pulse{50%{opacity:.58}}
 @media(prefers-reduced-motion:reduce){.skeletonCard{animation:none}}
 
-/* V56.1 Checkout Integrity */.offerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 0 2px}.offerGridCard{display:grid;grid-template-columns:76px 1fr;gap:10px;text-align:left;border:1px solid rgba(255,255,255,.1);background:#181816;color:#fff;border-radius:16px;padding:10px;overflow:hidden}.offerGridCard img{width:76px;height:76px;object-fit:cover;border-radius:12px}.offerGridCard span{display:grid;align-content:center;gap:2px;min-width:0}.offerGridCard b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.offerGridCard s{font-size:12px;color:#777}.offerGridCard strong{color:#ffcc24}.offerGridCard small{font-size:12px;color:#aaa}.guestOrderCard{width:100%;text-align:left;border:1px solid #d9b84b;background:linear-gradient(135deg,#fffaf0,#fff);border-radius:22px;padding:16px 18px;display:grid;gap:4px}.guestOrderCard span{font-size:12px;font-weight:var(--fw-title);letter-spacing:.12em;color:#8b6a08}.guestOrderCard strong{font-size:18px;color:#171717}.guestOrderCard small{color:#666}@media(max-width:420px){.offerGrid{grid-template-columns:1fr}.offerGridCard{grid-template-columns:84px 1fr}}
+/* V56.1 Checkout Integrity */.guestOrderCard{width:100%;text-align:left;border:1px solid #d9b84b;background:linear-gradient(135deg,#fffaf0,#fff);border-radius:22px;padding:16px 18px;display:grid;gap:4px}.guestOrderCard span{font-size:12px;font-weight:var(--fw-title);letter-spacing:.12em;color:#8b6a08}.guestOrderCard strong{font-size:18px;color:#171717}.guestOrderCard small{color:#666}
 
 :global(.dfl-cx){display:grid;gap:10px;margin:4px 0 14px;padding:14px;border:1px solid rgba(255,255,255,.09);background:#181816;color:#fff;border-radius:16px}:global(.dfl-cx)>small{color:#e2b93f;font-weight:var(--fw-title);letter-spacing:.1em;font-size:12px}:global(.dfl-cx)>strong{font-size:14px}:global(.dfl-cx)>span{color:#aaa;font-size:12px}:global(.dfl-cx)>div{display:flex;gap:7px;flex-wrap:wrap}:global(.dfl-cx button){border:1px solid rgba(255,255,255,.11);background:#242421;color:#fff;border-radius:12px;padding:9px 10px;font-weight:var(--fw-strong)}:global(.dfl-cx button[data-active=true]){border-color:#e2b93f;color:#f3cb55}:global(.dfl-cx textarea){min-height:72px;border:1px solid rgba(255,255,255,.1);background:#101010;color:#fff;border-radius:12px;padding:10px}
 
 /* V85 R4 — novas fotos 1:1 em cards mobile: menos recorte vertical e texto legivel. */
 
-/* DFL V85.1 R3 - PUBLIC SEARCH AND KEYBOARD ACCESS */.cardActionArea{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer;border-radius:inherit}
-.cardActionArea:focus-visible{outline:3px solid #e5aa18;outline-offset:-4px}
-@media(prefers-reduced-motion:reduce){.promoHeroCard{transition:none!important}}
+/* DFL V85.1 R3 - PUBLIC SEARCH AND KEYBOARD ACCESS */
 
 /* DFL V85.1 R9 - PROMO LEGIBILITY: mais legivel, sem nova requisicao */
-.promoHeroCard{min-height:104px;padding:10px;align-items:center}
-.promoHeroCopy>small{font-size:12px;line-height:1.2;letter-spacing:.08em}
-.promoHeroCopy>strong{font-size:13px;line-height:1.25}
-.promoHeroCopy s{font-size:12px}
-.promoHeroCopy em{font-size:12px;line-height:1.35}
-.promoHeroCopy .promoHint{font-size:12px;line-height:1.35;margin-top:5px}
-.promoHeroCopy b{font-size:15px}
-@media(max-width:699px){.promoHeroCard{min-height:110px}.promoHeroCopy>strong{font-size:13px}}
 
 /* DFL SITE V87 R1 — PREMIUM PRODUCT INTERACTIONS
    O efeito é opt-in por capacidade de mouse + preferência de movimento.
    Não aplicar will-change em dezenas de cards permanentemente. */
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .promoHeroCard {
-    transition:transform 185ms ease,border-color 185ms ease;
-    cursor:pointer;
-  }
-  .promoHeroMedia img {transition:transform 210ms ease}
-  .promoHeroCard:hover {transform:translateY(-2px);border-color:rgba(255,204,36,.48)}
-  .promoHeroCard:hover .promoHeroMedia img {transform:scale(1.035)}
-}
-.promoHeroCard:focus-visible,.category:focus-visible,.categoryActive:focus-visible {
-  outline:3px solid #c68a00;
-  outline-offset:3px;
-}
 @media(max-width:560px) {
   .section{margin-bottom:28px}
   .sectionHeader{margin-bottom:11px}
   .sectionHeader h2{font-size:clamp(19px,5.3vw,22px)}
 }
-@media (prefers-reduced-motion:reduce) {
-  .promoHeroCard,.promoHeroMedia img{transition:none}
-  .promoHeroCard:hover,.promoHeroCard:hover .promoHeroMedia img{transform:none}
-}
 
 /* DFL SITE V87 R2 — CATALOG KEYBOARD SEARCH */
-.searchBox:focus-within{outline:3px solid rgba(255,204,36,.66);outline-offset:3px}
 .searchShortcut{display:none;flex:0 0 auto;padding:4px 6px;border-radius:6px;border:1px solid #d9d5cc;color:#766c60;background:#f9f7f2;font:var(--fw-strong) 12px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace}
 @media(min-width:900px) and (pointer:fine){.searchShortcut{display:inline-block}}
 
@@ -218,7 +159,7 @@
 @media(prefers-reduced-motion:reduce){.categoryRail{transition:none!important;scroll-behavior:auto!important}}
 
 /* DFL R30 HOME SEARCH POLISH */
-.searchBox input{font-size:16px;min-width:0}
+.searchBox input{font-size:16px}
 .categoryRail button{min-height:44px}
 @media(max-width:370px){
  .searchBox{gap:7px;padding-inline:11px}
@@ -229,26 +170,12 @@
 /* DFL-R33-CATALOG-SEARCH-RECOVERY */
 
 /* DFL-R71-ASSIST-SCROLL */
-.r71AssistShortcut{position:fixed;z-index:90;right:max(12px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid rgba(255,206,89,.55);border-radius:999px;background:#211d16;color:#ffe3a2;font-size:12px;font-weight:var(--fw-strong);line-height:1.25;box-shadow:0 9px 26px rgba(0,0,0,.32);cursor:pointer;touch-action:manipulation}
-.r71AssistShortcut:focus-visible{outline:3px solid #ffdb75;outline-offset:3px}
-.r71AssistShortcut:active{transform:scale(.98)}
-@media(min-width:760px){.r71AssistShortcut{bottom:24px;right:24px}}
-@media(max-width:360px){.r71AssistShortcut{font-size:12px;padding:9px 11px}}
-@media(prefers-reduced-motion:reduce){.r71AssistShortcut:active{transform:none}}
 
 /* DFL-R102-FECHAMENTO-TOTAL */
 /* Entrada editorial: nao compete com o menu fixo e funciona em 320px. */
-.r102AssistEntry{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 24px);max-width:1100px;margin:10px auto 12px;padding:12px 15px;border:1px solid #5b4b23;border-radius:16px;background:linear-gradient(105deg,#1d1d21,#302714);color:#fff;text-align:left;cursor:pointer;box-sizing:border-box;touch-action:manipulation}
-.r102AssistEntryCopy{display:grid;gap:3px;min-width:0}.r102AssistEntryCopy strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}.r102AssistEntryCopy small{font-size:12px;line-height:1.35;color:#e8d4a5;overflow-wrap:anywhere}
-.r102AssistEntryArrow{flex:0 0 auto;color:#ffcc24;font-size:22px}
-.r102AssistEntry:focus-visible{outline:3px solid #f6c65b;outline-offset:2px}
-@media(max-width:360px){.r102AssistEntry{padding:10px 12px;gap:8px}.r102AssistEntryCopy strong{font-size:12px}.r102AssistEntryCopy small{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.r102AssistEntry{scroll-behavior:auto}}
 
 /* DFL R103 — Assist descubra uma vez, sem pulsação recorrente. Banner toma seu lugar no topo. */
-.r71AssistShortcut[data-first-hint="true"]{animation:dflAssistWelcomeR103 1.6s ease-out 1}
 @keyframes dflAssistWelcomeR103{0%,100%{box-shadow:0 9px 26px rgba(0,0,0,.32)}36%{box-shadow:0 0 0 5px rgba(250,204,21,.40),0 12px 30px rgba(0,0,0,.35)}}
-@media(prefers-reduced-motion:reduce){.r71AssistShortcut[data-first-hint="true"]{animation:none}}
 
 /* DFL-R104-CORRETIVA-PREMIUM — vitrine premium, sem alterar fundo global. */
 
@@ -264,9 +191,6 @@
   .page .content{padding-bottom:clamp(24px,5vw,44px)}
 }
 /* Convides flutuantes somem perto do rodape; link e credito permanecem acessiveis. */
-:global(html[data-dfl-footer-near="true"]) .r71AssistShortcut{
-  opacity:0;visibility:hidden;pointer-events:none;
-}
 
 /* DFL-R20-COMPRAR-FACIL-20261108 — busca legivel sem competir com carrinho */
 .searchBox{width:100%;min-width:0;box-sizing:border-box}
@@ -285,7 +209,6 @@
 .searchPreviewChoice:active,.searchPreviewChoice:focus-visible{background:#fff3d5}
 .searchPreviewAll{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding:9px 12px;border:0;border-radius:12px;background:#201d19;color:#fff;font:inherit;font-size:12px;font-weight:var(--fw-title);cursor:pointer}
 .searchPreviewAll:focus-visible,.searchPreviewChoice:focus-visible{outline:3px solid #d8a127;outline-offset:1px}
-.searchResultsAnchor{scroll-margin-top:calc(142px + env(safe-area-inset-top,0px))}
 /* A campanha tem seu proprio banner: diferenciar vitrine sem alterar ofertas, precos nem badges. */
 @media(prefers-reduced-motion:reduce){.searchPreview,.searchPreviewChoice{transition:none!important}}
 
@@ -294,10 +217,9 @@
 
 /* R77 — vitrine escura aprovada como identidade DFL, sem alterar produtos/precos. */
 /* Busca: nao criar nova animacao; a digitacao progressiva ja existe no React. */
-.page .searchBox:focus-within{outline:2px solid rgba(248,230,180,.6);outline-offset:2px;box-shadow:0 11px 27px rgba(0,0,0,.18)}
 .page .searchPreview{max-height:min(44dvh,330px);overflow-y:auto;overscroll-behavior:contain}
 /* Expediente compacto; manter agendamento e mensagem real do servidor. */
-.page .closedNotice{display:flex;align-items:center;justify-content:space-between;gap:7px 14px;padding:9px 12px;margin:4px 0 10px;border-radius:12px;flex-wrap:wrap;box-shadow:none}
+.page .closedNotice{display:flex;align-items:center;justify-content:space-between;gap:7px 14px;flex-wrap:wrap;box-shadow:none}
 .page .closedNotice strong{font-size:12px;line-height:1.35}
 .page .closedNotice span{font-size:12px;line-height:1.35}
 @media(max-width:699px){.page .closedNotice{display:block}.page .closedNotice span{display:block;margin-top:2px}}
@@ -307,18 +229,16 @@
 
 /* Guardian XXXVIII: texto editorial sem substituir nome, descrição ou preço canônicos. */
 
-.operationalNotice{display:grid;gap:5px;padding:13px 16px;margin:10px 0;background:#fffaf0;border:1px solid #ded3b9;border-radius:16px;color:#28231a;line-height:1.4}.operationalNotice strong{font-size:14px}.operationalNotice span{font-size:12px}.operationalNotice[data-kind=extended],.operationalNotice[data-kind=last_route]{border-color:#d6a237;background:#fff6de}
+.operationalNotice{padding:13px 16px;margin:10px 0;background:#fffaf0;border:1px solid #ded3b9;border-radius:16px;color:#28231a;line-height:1.4}.operationalNotice strong{font-size:14px}.operationalNotice span{font-size:12px}.operationalNotice[data-kind=extended],.operationalNotice[data-kind=last_route]{border-color:#d6a237;background:#fff6de}
 
 /* One real, keyboard-accessible product action. Its hit area spans the card. */
 
 .operationalNotice{display:flex;align-items:center;gap:12px;min-width:0}.operationalNotice>div{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}.operationalNotice img{width:76px;height:76px;flex:none;object-fit:contain;border-radius:12px}.operationalNotice small{font-size:12px;color:#514836}@media(max-width:360px){.operationalNotice img{width:58px;height:58px}}
 
 /* CX06 — commercial hierarchy; actual prices stay authoritative. */
-.page .featured{border-radius:8px;font-size:12px;line-height:1.2;letter-spacing:.015em;padding:5px 7px;box-shadow:none}.page .featured{background:#ffcc24;color:#211b11}
 
 /* CX home: readable offer hierarchy, larger image, manual controls. */
 :global(html[data-dfl-campaign-appearance=theme]) .page{background:var(--dfl-campaign-background);color:var(--dfl-campaign-text)}
-:global(html[data-dfl-campaign-appearance=theme]) .page .heroGlow{display:none}
 :global(html[data-dfl-campaign-appearance=theme]) .page .categoryRailWrap{background:var(--dfl-campaign-surface)}
 :global(html[data-dfl-campaign-appearance=theme]) .page .categoryActive{border-bottom-color:var(--dfl-campaign-button);color:var(--dfl-campaign-text)}
 
@@ -333,7 +253,7 @@
 /* CX12/CX16 — action secondary, operational state ahead of campaign. */
 .page .savedHeadingActions button{background:transparent;border-color:transparent;color:#80642c;font-weight:var(--fw-strong);padding-inline:7px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .page .savedHeadingActions button:hover{background:#fffaf0}
-.page .closedNotice[data-maintenance=true]{background:#fff1d0;color:#50350b;border:1px solid #e4b64b;margin-block:8px 12px;padding:12px 14px}
+.page .closedNotice[data-maintenance=true]{color:#50350b}
 .page .closedNotice[data-maintenance=true] strong,.page .closedNotice[data-maintenance=true] span{color:#50350b}
 
 /* VIS-CX03: em toque o swipe e os indicadores bastam; setas e contador permanecem para mouse/teclado. */
@@ -507,3 +427,8 @@
 .emptyFoot{margin:8px 0 0;font-size:12px}
 /* Sem resultado, a própria tela explica: a contagem fica só para leitor de tela. */
 .searchSummary[data-empty]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Movimento só com mouse fino: a foto do item responde ao passar. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .media img{transition:transform 210ms ease}
+  .card:hover .media img{transform:scale(1.04)}
+}

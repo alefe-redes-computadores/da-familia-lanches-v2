@@ -42,7 +42,7 @@ Proteção: `scripts/test-site-bao-pedido-conversa.cjs`.
 
 Causas encontradas: letra mais pesada e fechada que a das pranchas; várias gerações de regras sobrepostas no item do cardápio (fotos que cresciam com o texto); resumo de busca e rodapé do Bão ocupando espaço permanente.
 
-- Fonte: Quicksand, comparada nas mesmas telas (360 px, cliente e Admin) com Figtree, Outfit e Urbanist. Fica por ser a mais próxima das pranchas; custo conhecido: um pouco mais larga e 8 KB maior que a Figtree.
+- Fonte: Plus Jakarta Sans, comparada nas mesmas telas (360 px) com Figtree, Quicksand, Outfit, Urbanist, DM Sans e Manrope. Fica pela legibilidade em texto pequeno e cinza, preços claros e densidade; a Quicksand parecia mais com as pranchas, mas enfraquecia o texto. 27 KB (Figtree: 20 KB). Números de largura fixa deixaram de valer para o site todo.
 - Cardápio: uma única regra por item, foto quadrada de 96 px.
 - Busca: categorias ocultas enquanto se procura; contagem em uma linha.
 - Personalização (ER03/O3/O4): linhas com "Retirar", retiradas por lanche recolhidas, adicionais antes.
