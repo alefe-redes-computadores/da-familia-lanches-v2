@@ -10,6 +10,7 @@ import { ModalBase } from "@/components/ui/ModalBase";
 import { useUIStore, type ModalType } from "@/store/ui";
 import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./LoginModal.module.css";
+import { Gift, Receipt } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 
 type LoginData = { returnTo?: ModalType } | null;
@@ -56,6 +57,11 @@ export function LoginModal() {
           <h3>Seus pedidos e seu histórico em um só lugar.</h3>
           <p>Use sua conta Google. Sua sacola continua intacta e, ao entrar, você volta exatamente para a etapa que estava fazendo.</p>
         </div>
+
+        <ul className={styles.benefits} aria-label="Com a conta você tem">
+          <li><Receipt size={20} aria-hidden="true"/>Acompanhar e repetir pedidos em qualquer aparelho</li>
+          <li><Gift size={20} aria-hidden="true"/>Somar na fidelidade da família</li>
+        </ul>
 
         {error && <DflNotice tone="error">{error}</DflNotice>}
 

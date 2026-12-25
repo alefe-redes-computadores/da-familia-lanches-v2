@@ -153,6 +153,7 @@ export function MobileDrawerMenu() {
         </section>
 
         <nav className={styles.actionGrid} aria-label="Atalhos">
+          <h2 className={styles.group}>Seu pedido</h2>
           <button type="button" className={styles.row} onClick={home}><Icon name="home" /><span><b>Cardápio</b></span><ChevronRight size={18} aria-hidden="true" /></button>
           <button type="button" className={styles.row} onClick={() => modal("orders")}><Icon name="orders" /><span><b>Meus pedidos</b></span><ChevronRight size={18} aria-hidden="true" /></button>
           <button type="button" className={styles.row} onClick={() => modal("rewards")}><Icon name="star" /><span><b>Minha fidelidade</b></span><ChevronRight size={18} aria-hidden="true" /></button>
@@ -162,6 +163,7 @@ export function MobileDrawerMenu() {
         <button type="button" className={styles.bao} onClick={() => { closeModal(); window.dispatchEvent(new Event("dfl:assist-open")); }}><i aria-hidden="true"><Sparkles size={19} /></i><span><b>Converse com o Bão</b><small>Uma ajudinha para escolher seu pedido</small></span><ChevronRight size={18} aria-hidden="true" /></button>
 
         <div className={styles.utility}>
+          <h2 className={styles.group}>A loja</h2>
           <div className={styles.hours}>
             <Clock size={20} aria-hidden="true" />
             <span><b>Funcionamento</b>{shopStatus.confirmed!==false && <small className={styles.r77OperationInfo}>

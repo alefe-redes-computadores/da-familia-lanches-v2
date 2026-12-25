@@ -49,3 +49,20 @@ Causas encontradas: letra mais pesada e fechada que a das pranchas; várias gera
 - Bão: opções em um botão junto ao campo.
 
 Estado: implementado, aguardando certificação. Ainda sem comparação concluída: cabeçalho compacto (ER08), busca sem resultado (ER10), sacola, checkout, pedidos, fidelidade, conta, Admin e tema escuro.
+
+## Pranchas prioritárias do "Design-to-Code Fidelity" (25/12/2026)
+
+Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiência" são avaliação do executor, ainda sem homologação do Muse ou do dono. Aparelho físico não testado.
+
+| Prancha | Funcional | Visual | Experiência | Falta |
+|---|---|---|---|---|
+| ER03 retirada parcial | parcial | parcial | parcial | retirar parte das fatias (o cardápio não informa quantidade de fatias) |
+| ER04 combo e adicionais | implementado | próximo da referência | implementado | conferência em 320/390/430 e computador; ensaio integrado com o Entregas do adicional por lanche |
+| ER08 cabeçalho | implementado | próximo | implementado | fluidez em aparelho real |
+| ER09 busca e Bão | implementado | parcial | parcial | alternância Produtos / Perguntar ao Bão como na prancha |
+| ER13 sacola | implementado | próximo | implementado | — |
+| ER15 histórico | implementado | próximo | implementado | captura com conta real |
+| ER18 combo por unidade | implementado | parcial | implementado | resumo "Lanche 1 / Lanche 2" dentro da janela |
+| ER29–36 respostas do Bão | parcial | parcial | parcial | modos direta/visual/detalhada, coleção deslizante, gráfico de comparação |
+
+Não revisado nesta rodada: Admin e tema escuro, campanhas CP01–CP08, voz e diagnóstico do Gestor, consulta ao Entregas pela conversa, checkout em computador.

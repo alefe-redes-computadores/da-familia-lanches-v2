@@ -5,3 +5,7 @@
 .google{min-height:48px;gap:10px;font-size:14px;font-weight:600}.google svg{flex:none}.google:focus-visible{outline:3px solid #936c12;outline-offset:3px}.google:active:not(:disabled){background:var(--ui-page)}
 .brand svg{display:block;width:70%;max-width:64px;height:auto;margin:auto}
 .brand{background:#12151a;color:#f5f3ed}
+.benefits{display:grid;margin:0;padding:0;list-style:none}
+.benefits li{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--ui-line);font-size:14px;text-align:left;color:var(--ui-text)}
+.benefits li:last-child{border-bottom:1px solid var(--ui-line)}
+.benefits svg{color:var(--ui-accent)}

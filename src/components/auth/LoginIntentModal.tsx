@@ -20,7 +20,6 @@ export function LoginIntentModal() {
       <div className={styles.wrap}>
         <div className={styles.brand}><BrandMark /></div>
         <div className={styles.copy}>
-          <span className={styles.eyebrow}>{guest ? "PERFIL NESTE APARELHO" : "ITEM ADICIONADO"}</span>
           <h3>{guest ? `${localOrders} ${localOrders===1?"pedido salvo":"pedidos salvos"} neste aparelho.` : "Seu pedido, do seu jeito."}</h3>
           <p>{guest ? "Seus dados e pedidos deste navegador agilizam as próximas compras. Sincronize com Google para levar seu histórico a outros aparelhos." : "Entre com Google para histórico e praticidade, ou continue como convidado e finalize pelo WhatsApp."}</p>
         </div>
