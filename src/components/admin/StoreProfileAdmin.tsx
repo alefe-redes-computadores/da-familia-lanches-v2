@@ -1,4 +1,5 @@
 "use client";
+import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { peekAdminFocus } from "@/lib/adminFocus";
 import { useEffect, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
@@ -10,7 +11,7 @@ import { BaoNote } from "@/components/ui/BaoNote";
 import { AdminSection } from "@/components/admin/ui/AdminSection";
 import { ChangeHistory } from "./ChangeHistory";
 import { invalidateStoreProfileCache } from "@/hooks/useStoreProfile";
-import { DEFAULT_STORE_PROFILE, STORE_PROFILE_DOC, normalizeStoreProfile, storeAddressLine, storeMapsUrl, storeProfileGaps, type StoreProfile } from "@/lib/storeProfile";
+import { DEFAULT_STORE_PROFILE, STORE_PROFILE_DOC, normalizeStoreProfile, storeAddressLine, storeMapsUrl, storeProfileGapField, storeProfileGaps, type StoreProfile } from "@/lib/storeProfile";
 import { AdminErrorState, AdminLoadingState } from "@/components/admin/ui/AdminState";
 import styles from "./StoreProfileAdmin.module.css";
 
@@ -67,14 +68,14 @@ export function StoreProfileAdmin() {
   if (saved === null) return <div className={styles.screen}>{message ? <AdminErrorState message={message} onRetry={() => { setMessage(""); setReload((value) => value + 1); }} /> : <AdminLoadingState compact label="Conferindo o cadastro" />}</div>;
   return <div className={styles.screen}>
     <AdminSection title="Cadastro da loja" aside={gaps.length ? `${gaps.length} a completar` : "Completo"} hint="Aparece no rodapé do site, nas respostas do Bão e nas buscas. Horários ficam acima; WhatsApp e plataformas, em Canais.">
-      {saved !== null && gaps.length > 0 && <BaoNote headline="O cliente sente falta disto">{gaps.slice(0, 3).join(" ")}</BaoNote>}
+      {saved !== null && gaps.length > 0 && <BaoNote headline="O cliente sente falta disto" action={{ label: "Completar agora", onClick: () => { setOpen(true); flagFieldSoon(`[data-field="store-${storeProfileGapField(gaps[0])}"]`); } }}>{gaps.slice(0, 3).join(" ")}</BaoNote>}
       {!open ? <>
         <a className={styles.preview} href={storeMapsUrl(draft)} target="_blank" rel="noopener noreferrer"><MapPin size={16} aria-hidden="true" />{storeAddressLine(draft)}</a>
         <button type="button" className={styles.edit} disabled={saved === null} onClick={() => setOpen(true)}>Editar cadastro</button>
       </> : <>
       <div className={styles.fields}>
         {FIELDS.map((field) => <label key={field.key} className={field.wide ? styles.wide : undefined}>{field.label}
-          <input value={draft[field.key]} maxLength={field.max} inputMode={field.inputMode} disabled={saved === null} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />
+          <input data-field={`store-${field.key}`} value={draft[field.key]} maxLength={field.max} inputMode={field.inputMode} disabled={saved === null} onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })} />
         </label>)}
       </div>
       <a className={styles.preview} href={storeMapsUrl(normalizeStoreProfile(draft))} target="_blank" rel="noopener noreferrer"><MapPin size={16} aria-hidden="true" />{storeAddressLine(normalizeStoreProfile(draft))}</a>

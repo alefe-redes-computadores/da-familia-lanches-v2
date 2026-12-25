@@ -1,5 +1,6 @@
 "use client";
 
+import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { BaoNote } from "@/components/ui/BaoNote";
 import { baoLoyalty } from "@/lib/baoDomains";
 import { useEffect, useState } from "react";
@@ -144,7 +145,7 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
 
         </AdminSection>
 
-        {savedRule && (() => { const finding = baoLoyalty({ ...savedRule, active }); return finding && <BaoNote headline={finding.title} tag={finding.tag}><p>{finding.text}</p></BaoNote>; })()}
+        {savedRule && (() => { const finding = baoLoyalty({ ...savedRule, active }); return finding && <BaoNote headline={finding.title} tag={finding.tag} action={{ label: finding.action!, onClick: () => flagFieldSoon('[data-field="reward-discount"]') }}><p>{finding.text}</p></BaoNote>; })()}
         <AdminSection title="Regra do benefício">
         <div className={styles.grid}>
           <label><span>A cada quantos pedidos?</span><input value={everyOrders} onChange={(event) => setEveryOrders(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" /></label>
@@ -152,7 +153,7 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
             setDiscountType(next);
             if(next === "fixed") setDiscountValue(moneyText(discountValue));
           }} options={[{value:"fixed",label:"Valor em R$"},{value:"percent",label:"Porcentagem"}]}/></div>
-          <label><span>{discountType === "percent" ? "Desconto (%)" : "Desconto (R$)"}</span><input value={discountValue} onChange={(event) => setDiscountValue(discountType === "fixed" ? moneyTyping(event.target.value) : event.target.value.replace(/[^\d,.]/g, ""))} onBlur={() => discountType === "fixed" && setDiscountValue(moneyText(discountValue))} inputMode="decimal" /></label>
+          <label><span>{discountType === "percent" ? "Desconto (%)" : "Desconto (R$)"}</span><input data-field="reward-discount" value={discountValue} onChange={(event) => setDiscountValue(discountType === "fixed" ? moneyTyping(event.target.value) : event.target.value.replace(/[^\d,.]/g, ""))} onBlur={() => discountType === "fixed" && setDiscountValue(moneyText(discountValue))} inputMode="decimal" /></label>
           <label><span>Pedido mínimo (R$)</span><input value={minOrder} onChange={(event) => setMinOrder(moneyTyping(event.target.value))} onBlur={() => setMinOrder(moneyText(minOrder))} inputMode="decimal" /></label>
           <label><span>Validade (dias)</span><input value={expiresDays} onChange={(event) => setExpiresDays(event.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" /></label>
         </div>

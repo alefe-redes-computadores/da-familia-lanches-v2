@@ -17,3 +17,9 @@ console.log("Paridade criar × editar: endereço e bairro OK");
 assert(account.includes("setManualAddress(true);setDistrict(e.target.value)") && account.includes("setManualAddress(true);setStreet(e.target.value)"), "bairro e rua continuam digitáveis");
 // AUD-08: quando o painel conta mais que a vitrine, a seção diz quantos estão à venda.
 assert(read("src/components/admin/CatalogAdmin.tsx").includes("à venda`"), "contagem da categoria explica indisponíveis");
+// Exceções de horário: o mesmo formulário cria e edita, sem deixar a data antiga para trás.
+const store = read("src/components/admin/StoreOperationAdmin.tsx");
+assert(store.includes("onClick={()=>editEx(x)}") && store.includes("x.date!==ex.date&&x.date!==exDate") && store.includes("Cancelar edição"), "exceção editável no mesmo formulário");
+// Endereços já guardados não são reescritos: padrão e exclusão só mexem na marcação, sem revalidar o conteúdo.
+const own = account.slice(account.indexOf("const makeDefault"), account.indexOf("const logout"));
+assert(own.includes("({...a,isDefault:a.id===id})") && !/inspectDistrict|streetNeedsClarification/.test(own), "endereço histórico preservado");

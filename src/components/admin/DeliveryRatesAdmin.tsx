@@ -177,7 +177,7 @@ export function DeliveryRatesAdmin() {
       <p>Vale quando o bairro do cliente não está na lista.</p>
     </div>
 
-    {!loading && !dirty && (() => { const finding = baoDelivery({ zeros, total: rates.length }); return finding && <BaoNote headline={finding.title}><p>{finding.text}</p></BaoNote>; })()}
+    {!loading && !dirty && (() => { const finding = baoDelivery({ zeros, total: rates.length }); return finding && <BaoNote headline={finding.title} action={{ label: finding.action!, onClick: () => { const first = rates.find((item) => parseMoney(item.taxa) === 0); if (!first) return; setEditingKey(first._key); flagFieldSoon('[data-field="rate-edit-fee"]'); } }}><p>{finding.text}</p></BaoNote>; })()}
     <AdminSection title="Bairros" aside={rates.length === 1 ? "1 bairro" : <>{rates.length} bairros</>} hint="Toque em um bairro para editar.">
       {invalidCount > 0 && <p className={styles.warning} role="status">Para revisar antes de publicar: {invalidCount === 1 ? "1 bairro incompleto" : `${invalidCount} bairros incompletos`}.</p>}
       {!loading && (zeros > 0 || onlyZeroRates) && <div className={styles.filters} role="group" aria-label="Revisar taxas">
@@ -200,7 +200,7 @@ export function DeliveryRatesAdmin() {
               {editing
                 ? <>
                     <input data-field="rate-edit-name" aria-label="Nome do bairro" className={styles.name} value={String(item.nome ?? "")} onChange={(e) => updateRate(item._key, { nome: e.target.value })}/>
-                    <div className={styles.rate}><b>R$</b><input inputMode="decimal" value={typeof item.taxa === "string" ? item.taxa : moneyDraft(item.taxa)} onChange={(e) => updateRate(item._key, { taxa: moneyTyping(e.target.value) })} onBlur={() => updateRate(item._key, { taxa: moneyDraft(item.taxa) })}/></div>
+                    <div className={styles.rate}><b>R$</b><input data-field="rate-edit-fee" inputMode="decimal" value={typeof item.taxa === "string" ? item.taxa : moneyDraft(item.taxa)} onChange={(e) => updateRate(item._key, { taxa: moneyTyping(e.target.value) })} onBlur={() => updateRate(item._key, { taxa: moneyDraft(item.taxa) })}/></div>
                     <div className={styles.rowActions}>
                       <button type="button" className={styles.done} onClick={() => finishEdit(item._key)}><Check size={14}/>Pronto</button>
                       <button type="button" className={styles.remove} data-confirm={removeConfirmKey === item._key} onClick={() => removeRate(item._key, String(item.nome ?? "Bairro"))}>{removeConfirmKey === item._key ? "Confirmar" : <><Trash2 size={14}/>Excluir</>}</button>

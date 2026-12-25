@@ -1,5 +1,5 @@
 "use client";
-import{useEffect,useMemo,useRef,useState}from"react";import{Check,Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{auth,db}from"@/lib/firebase";
+import{useEffect,useMemo,useRef,useState}from"react";import{Check,Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck,Pencil}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{auth,db}from"@/lib/firebase";
 import{DAYS,evaluateStoreStatus,resolveOperationalNotice,normalizeOperationalNotice,normalizeStoreSettings,prepareOperationalNotice,operationalNoticeMaxMinutes,OPERATIONAL_EDITORIAL_TITLES,OPERATIONAL_EDITORIAL_SUPPORT,type OperationalNoticeKind,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
 import { ChangeHistory } from "./ChangeHistory";
 import { recordChange } from "@/lib/changeHistoryClient";
@@ -18,6 +18,10 @@ import{useAdminStoreSettings}from"@/hooks/useAdminStoreSettings";
 import{useAdminConfirm,useAdminFeedback}from"@/components/admin/ui/AdminExperienceProvider";
 export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {show:showFeedback}=useAdminFeedback();const{settings:liveSettings,ready,error:storeError,published}=useAdminStoreSettings();const[s,setS]=useState<StoreSettings>(liveSettings),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
  const[ex,setEx]=useState<StoreException>({date:"",closed:true,label:""});
+ // Criar e editar usam o mesmo formulário; ao editar, a data antiga é substituída.
+ const[exDate,setExDate]=useState("");
+ const editEx=(x:StoreException)=>{setExDate(x.date);setEx({...x});flagFieldSoon('input[aria-label="Data da exceção"]')};
+ const cancelEx=()=>{setExDate("");setEx({date:"",closed:true,label:""})};
  const[noticeKind,setNoticeKind]=useState<OperationalNoticeKind>("extended");
  const[noticeMinutes,setNoticeMinutes]=useState(15);
  const[noticeTitle,setNoticeTitle]=useState("");const[noticeSupport,setNoticeSupport]=useState("");const[noticeImage,setNoticeImage]=useState("");const[noticeImageApproved,setNoticeImageApproved]=useState(false);
@@ -120,7 +124,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
  useEffect(()=>{if(ready)void testAccess()},[ready]);
  const addTestEmail=async()=>{const email=testEmail.trim().toLowerCase();if(!email||!email.includes("@")){flagFieldSoon('[data-field="test-email"]');return setMsg("Informe um e-mail válido.")}if(testEmails?.includes(email))return setMsg("Esse e-mail já está liberado.");if(await testAccess({action:"add",email})){setTestEmail("");setMsg("E-mail liberado para teste.")}else setMsg("Falha ao liberar o e-mail de teste.")};
  const removeTestEmail=async(email:string)=>setMsg(await testAccess({action:"remove",email})?"E-mail removido do teste.":"Falha ao remover o e-mail de teste.");
- const addEx=()=>{if(!ex.date){flagFieldSoon('input[aria-label="Data da exceção"]');return setMsg("Escolha a data.")}if(!ex.closed&&(!ex.open||!ex.close)){flagFieldSoon('[data-exception] input[type="time"]');return setMsg("Informe abertura e fechamento.")}void save({...s,exceptions:[...s.exceptions.filter(x=>x.date!==ex.date),ex].sort((a,b)=>a.date.localeCompare(b.date))},"Exceção salva.",["exceptions"]).then(ok=>{if(ok)setEx({date:"",closed:true,label:""})})};
+ const addEx=()=>{if(!ex.date){flagFieldSoon('input[aria-label="Data da exceção"]');return setMsg("Escolha a data.")}if(!ex.closed&&(!ex.open||!ex.close)){flagFieldSoon('[data-exception] input[type="time"]');return setMsg("Informe abertura e fechamento.")}void save({...s,exceptions:[...s.exceptions.filter(x=>x.date!==ex.date&&x.date!==exDate),ex].sort((a,b)=>a.date.localeCompare(b.date))},exDate||s.exceptions.some(x=>x.date===ex.date)?"Exceção atualizada.":"Exceção salva.",["exceptions"]).then(ok=>{if(ok)cancelEx()})};
  if(!ready)return<div className={styles.state}>Carregando funcionamento...</div>;
  const openDays=DAYS.filter(({key})=>s.schedule[key].enabled).length;
  const setDay=(key:DayKey,patch:Partial<StoreSettings["schedule"][DayKey]>)=>{editingSchedule.current=true;setS({...s,schedule:{...s.schedule,[key]:{...s.schedule[key],...patch}}})};
@@ -181,8 +185,8 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
   <details data-dfl-fold="" className={styles.block} open={false}><summary className={styles.foldSummary}><div><strong>Feriados e dias especiais</strong></div><p>A exceção vence a agenda daquele dia.</p></summary><div className={styles.exform} data-exception>
    <label>Data<AdminDateField label="Data da exceção" value={ex.date} onChange={(v) => setEx({...ex,date:v})} /></label><label className={styles.closed}><input type="checkbox" checked={ex.closed} onChange={e=>setEx({...ex,closed:e.target.checked,...(!e.target.checked?{open:ex.open||"18:00",close:ex.close||"23:00"}:{})})}/>Fechado o dia todo</label>
    {!ex.closed&&<><label>Abre<AdminDateField type="time" label="Abre" value={ex.open??"18:00"} onChange={(v)=>setEx({...ex,open:v})}/></label><label>Fecha<AdminDateField type="time" label="Fecha" value={ex.close??"23:00"} onChange={(v)=>setEx({...ex,close:v})}/></label></>}
-   <label className={styles.note}>Observação<input value={ex.label??""} onChange={e=>setEx({...ex,label:e.target.value})} placeholder="Ex.: feriado"/></label><button disabled={busy} onClick={addEx}><Plus size={15}/>Adicionar</button>
-  </div>{s.exceptions.length>0&&<div className={styles.exceptions}>{s.exceptions.map(x=><div key={x.date}><span><strong>{x.date.split("-").reverse().join("/")}</strong><small>{x.label||"Exceção"}</small></span><b>{x.closed?"Fechado":`${x.open}–${x.close}`}</b><button onClick={()=>void save({...s,exceptions:s.exceptions.filter(y=>y.date!==x.date)},"Exceção removida.",["exceptions"])}><Trash2 size={14}/></button></div>)}</div>}</details>
+   <label className={styles.note}>Observação<input value={ex.label??""} onChange={e=>setEx({...ex,label:e.target.value})} placeholder="Ex.: feriado"/></label><button disabled={busy} onClick={addEx}>{exDate?<><Check size={15}/>Salvar exceção</>:<><Plus size={15}/>Adicionar</>}</button>{exDate&&<button type="button" disabled={busy} onClick={cancelEx}>Cancelar edição</button>}
+  </div>{s.exceptions.length>0&&<div className={styles.exceptions}>{s.exceptions.map(x=><div key={x.date}><span><strong>{x.date.split("-").reverse().join("/")}</strong><small>{x.label||"Exceção"}</small></span><b>{x.closed?"Fechado":`${x.open}–${x.close}`}</b><button type="button" className={styles.editException} aria-label={`Editar exceção de ${x.date.split("-").reverse().join("/")}`} onClick={()=>editEx(x)}><Pencil size={14}/></button><button type="button" aria-label={`Remover exceção de ${x.date.split("-").reverse().join("/")}`} onClick={()=>{if(x.date===exDate)cancelEx();void save({...s,exceptions:s.exceptions.filter(y=>y.date!==x.date)},"Exceção removida.",["exceptions"])}}><Trash2 size={14}/></button></div>)}</div>}</details>
 
   <ChangeHistory target="store" onReverted={()=>{editingSchedule.current=false;setMsg("Configuração anterior restaurada.");}} />
  </section>}

@@ -54,4 +54,9 @@ export function storeProfileGaps(input: Partial<Record<keyof StoreProfile, strin
   if (!text("description")) gaps.push("Falta a descrição da loja.");
   return gaps;
 }
+/** Campo onde se resolve a primeira pendência apontada. */
+export function storeProfileGapField(gap: string): keyof StoreProfile {
+  const rules: [RegExp, keyof StoreProfile][] = [[/o nome/, "name"], [/rua/i, "street"], [/bairro/, "district"], [/cidade/, "city"], [/estado/, "state"], [/CEP/, "cep"], [/referência/, "reference"], [/mapa/, "mapsUrl"]];
+  return rules.find(([pattern]) => pattern.test(gap))?.[1] ?? "description";
+}
 export const PUBLISHED_ADDRESS = BUSINESS_CONTACT.address;

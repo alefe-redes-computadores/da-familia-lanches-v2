@@ -565,7 +565,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
       </section>}
 
       {lastChange && <p className={styles.undoBar} role="status"><span>{lastChange.label}</span><button type="button" disabled={saving} onClick={() => void undoLast()}>Desfazer</button></p>}
-      {!loading && !editorOpen && welcome && (() => { const finding = baoCoupons({ welcomeOn: welcome.enabled && (!welcome.startsOn || todayInBrazil() >= welcome.startsOn) && (!welcome.endsOn || todayInBrazil() <= welcome.endsOn), active: coupons.filter((item) => couponState(item, Date.now()) === "active").map((item) => ({ code: item.code, expiresAt: item.expiresAt?.toMillis() ?? null })), now: Date.now() }); return finding && <BaoNote headline={finding.title} tag={finding.tag}><p>{finding.text}</p></BaoNote>; })()}
+      {!loading && !editorOpen && welcome && (() => { const finding = baoCoupons({ welcomeOn: welcome.enabled && (!welcome.startsOn || todayInBrazil() >= welcome.startsOn) && (!welcome.endsOn || todayInBrazil() <= welcome.endsOn), active: coupons.filter((item) => couponState(item, Date.now()) === "active").map((item) => ({ code: item.code, expiresAt: item.expiresAt?.toMillis() ?? null })), now: Date.now() }); return finding && <BaoNote headline={finding.title} tag={finding.tag} action={{ label: finding.action!, onClick: () => { const coupon = coupons.find((item) => item.code === finding.code); if (coupon) return editCoupon(coupon); haptic("step"); setEditor(emptyEditor()); setEditorOpen(true); } }}><p>{finding.text}</p></BaoNote>; })()}
       <section className={styles.listCard}>
         <div className={styles.listHeader}>
           <div className={styles.listTitle}>
