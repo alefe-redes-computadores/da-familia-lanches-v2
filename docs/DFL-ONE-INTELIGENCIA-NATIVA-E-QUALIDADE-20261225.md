@@ -76,9 +76,9 @@ Guarda o que entendeu (itens, quantidades, retiradas), pergunta só o que falta 
 | Requisito | Estado |
 |---|---|
 | CP01 período, horário, arquivar, duplicar, encerramento automático | implementado, aguardando certificação |
-| CP02 banner, enfeite da marca, saudação do Bão, confirmação no Site | implementado; mensagem no acompanhamento ainda não |
+| CP02 banner, enfeite da marca, saudação do Bão, confirmação e acompanhamento no Site | implementado, aguardando certificação |
 | CP03 mensagens por evento | parcial: gravadas no aviso de pedido recebido, em preparação, pronto e retirada concluída; "confirmado" não tem evento; "saiu para entrega" e "concluído" nascem no Entregas |
-| CP04 tela do Gestor e prévias | implementado; agrupamento da lista por situação ainda não |
+| CP04 tela do Gestor e prévias | implementado, lista ordenada por situação |
 | CP05 Bão reconhece a campanha | parcial: saudação; sem contexto de ofertas |
 | CP06 modelos Natal e Ano Novo | implementado como rascunho editável |
 | CP07 ensaio integrado | não feito: o robô precisa passar a ler o campo (contrato abaixo) |
