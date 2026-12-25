@@ -68,4 +68,3 @@ Dependem de fora: ensaio Site × Entregas nas duas HML (publicação na Vercel);
 - Comparação lado a lado (laboratório, 360 px): CX37 (etapas do produto viraram abas de texto com traço), CX38 (conforme), CX39 (filtros sem caixa, escolhido em pílula neutra).
 - Densidade do Admin: cabeçalho e resumo do Cardápio mais baixos; abas em uma linha.
 - Continua valendo: falta homologação independente e em aparelho físico. G04 depende das duas publicações em HML; G06 (telas sem desenho) segue pelas matrizes anteriores.
-
