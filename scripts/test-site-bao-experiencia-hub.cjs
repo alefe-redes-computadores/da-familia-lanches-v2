@@ -21,7 +21,8 @@ for(const [fg,bg] of [['text','bg'],['text','surface'],['muted','bg'],['muted','
 // conversa orientada por intenção, com motores preservados
 for(const k of ['mergeBaoTurn','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','recommendDFLProducts','prepareDFLRecommendationCatalog','resolveDFLAssistHelp','resolveBusinessHelp','selectSmartCartSuggestions','confirmedProducts','businessWhatsAppUrl','suggestCatalogQueries'])assert(conv.includes(k),'motor preservado: '+k);
 assert(/data-photo=/.test(conv)&&!/>DFL<\/span>/.test(conv),'sem foto não há quadro vazio nem sigla no lugar');
-assert(/Separei uma opção pra vocês!|Separei uma opção pra você!/.test(conv)&&/Quer refinar sua escolha\?/.test(conv)&&/Sua sacola/.test(conv)&&/Quer completar seu pedido\?/.test(conv),'resposta, refino e continuidade do carrinho');
+// A abertura da resposta passou a sair de lib/baoTone (voz configurável, ER22); a redação padrão é a mesma.
+assert(/baoPhrase\(people && people > 1 \? "foundGroup" : "found"/.test(conv)&&/Separei uma opção pra vocês!/.test(r('src/lib/baoTone.ts'))&&/Separei uma opção pra você!/.test(r('src/lib/baoTone.ts'))&&/Quer refinar sua escolha\?/.test(conv)&&/Sua sacola/.test(conv)&&/Quer completar seu pedido\?/.test(conv),'resposta, refino e continuidade do carrinho');
 assert(/kind !== "upsell"/.test(conv),'complemento não promete preço de oferta que o carrinho não reproduz');
 // divulgação progressiva: sem formulário de filtros, 1 recomendação + "ver mais"
 assert(/helpOpen/.test(conv)&&/styles\.helpMenu/.test(conv)&&/Nova conversa/.test(conv)&&/Falar com a equipe pelo WhatsApp/.test(conv),'ajuda, WhatsApp e reinício agrupados discretamente; aviso institucional só quando a ajuda é aberta');
