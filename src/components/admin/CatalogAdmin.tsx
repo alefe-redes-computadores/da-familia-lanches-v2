@@ -535,7 +535,7 @@ export function CatalogAdmin() {
     if (oldPrice !== null && oldPrice < 0) { setProductStep("venda"); return setMessage("Preço anterior inválido."); }
     if (oldPrice !== null && oldPrice <= price) { setProductStep("venda"); return setMessage("Para criar promoção, o preço anterior precisa ser maior que o preço atual."); }
     if(productDraft.upsellProductId && (!products.some(p=>p.id===productDraft.upsellProductId)||productDraft.upsellProductId===productDraft.id)) return setMessage("Selecione um produto válido para o upsell.");
-    if(productDraft.upsellProductId && (upsellUnitPrice===null||upsellUnitPrice<0)) { setAdvancedProduct(true); setProductStep("opcoes"); return setMessage("Informe o preço especial do upsell na etapa 4 · Opções. Ou escolha Sem upsell."); }
+    if(productDraft.upsellProductId && (upsellUnitPrice===null||upsellUnitPrice<0)) { setAdvancedProduct(true); setProductStep("opcoes"); return setMessage("Informe o preço especial da oferta na etapa Opções, ou escolha “Sem oferta”."); }
     const bundleValidation = validateBundleItems(productDraft.bundleItems, new Set(products.map((item) => item.id)));
     if (!bundleValidation.valid) return setMessage(bundleValidation.errors[0] || "Revise a composição inclusa.");
     if (productDraft.bundleItems.some((item) => item.productId === productDraft.id)) return setMessage("O produto não pode incluir ele mesmo na composição.");
@@ -1079,7 +1079,7 @@ export function CatalogAdmin() {
           <div className={styles.full} data-editor-step="conteudo"><CatalogRemovalOptions detailsItems={productDraft.detailsItems} category={productDraft.category} hasBundle={productDraft.bundleItems.length>0} value={productDraft.removableIngredients} complete={productDraft.ingredientsComplete} noRemovals={productDraft.noRemovalsAllowed} onChange={(removableIngredients,noRemovalsAllowed)=>setProductDraft({...productDraft,removableIngredients,noRemovalsAllowed:removableIngredients.length?false:(noRemovalsAllowed??productDraft.noRemovalsAllowed)})} onCompleteChange={ingredientsComplete=>setProductDraft({...productDraft,ingredientsComplete})}/></div>
           <label className={styles.full} data-editor-step="conteudo">Acompanha<textarea value={productDraft.includedExtras} onChange={(e) => setProductDraft({ ...productDraft, includedExtras: e.target.value })} placeholder="Maionese temperada da casa, molho verde e ketchup sachê" /></label>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">
-            <div className={styles.commercialHead}><div><span>Link público</span><strong>Página para divulgação</strong></div><small>Google, Instagram e WhatsApp</small></div>
+            <div className={styles.commercialHead}><div><strong>Página para divulgação</strong><small>Link público para Google, Instagram e WhatsApp</small></div></div>
             <div className={styles.priceFields}>
               <label>Seção da URL<input value={productDraft.publicSection} onChange={(e) => setProductDraft({ ...productDraft, publicSection: slugify(e.target.value) })} placeholder={productDraft.showInOffers ? "ofertas-da-familia" : "lanches"} /></label>
               <label>Nome na URL<input value={productDraft.publicSlug} onChange={(e) => setProductDraft({ ...productDraft, publicSlug: slugify(e.target.value) })} placeholder={slugify(productDraft.name) || "nome-do-produto"} /></label>
@@ -1090,15 +1090,14 @@ export function CatalogAdmin() {
             <ComboComponentsEditor selfId={productDraft.id} name={productDraft.name} description={productDraft.description} ingredients={productDraft.detailsItems} items={productDraft.bundleItems} products={products} categories={categories} onChange={(bundleItems)=>setProductDraft({...productDraft,bundleItems})} />
           </div>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">
-            <div className={styles.commercialHead}><div><span>Upsell explícito</span><strong>Oferta vinculada</strong></div><small>Preço definido pela loja</small></div>
+            <div className={styles.commercialHead}><div><strong>Oferta junto com o produto</strong><small>Sugerida ao cliente, com preço definido pela loja</small></div></div>
             <div className={styles.priceFields}>
               <div className={styles.r292ChoiceField}><ChoicePicker label="Produto adicional" value={productDraft.upsellProductId} onChange={(upsellProductId)=>setProductDraft({...productDraft,upsellProductId,upsellUnitPrice:upsellProductId===productDraft.upsellProductId?productDraft.upsellUnitPrice:""})} options={[
-                {value:"",label:"Sem upsell"},...products.filter(candidate=>candidate.id!==productDraft.id&&candidate.disponivel!==false).map(candidate=>({value:candidate.id,label:`${candidate.name} · ${money(candidate.price)}`}))
+                {value:"",label:"Sem oferta"},...products.filter(candidate=>candidate.id!==productDraft.id&&candidate.disponivel!==false).map(candidate=>({value:candidate.id,label:`${candidate.name} · ${money(candidate.price)}`}))
               ]}/></div>
               <label>Preço especial<div className={styles.moneyInput}><span>R$</span><input inputMode="decimal" disabled={!productDraft.upsellProductId} value={productDraft.upsellUnitPrice} aria-label="Preço especial do upsell" onChange={(e)=>setProductDraft({...productDraft,upsellUnitPrice:moneyTyping(e.target.value)})} onBlur={(e)=>setProductDraft({...productDraft,upsellUnitPrice:moneyDraft(e.target.value)})} placeholder="0,00" /></div></label>
             </div><p className={styles.promoHint}>O preço especial nunca é calculado dividindo o combo e é conferido de novo ao fechar o pedido.</p>
           </div>}
-          <div className={styles.full} data-editor-step="venda"><OfferConference check={checkOffer({ name: productDraft.name, detailsItems: productDraft.detailsItems.split("\n").map((x) => x.trim()).filter(Boolean), id: productMode === "edit" ? productDraft.id : "", price: parseMoneyInput(productDraft.price), oldPrice: productDraft.oldPrice.trim() ? parseMoneyInput(productDraft.oldPrice) : null, disponivel: productDraft.disponivel, bundleItems: productDraft.bundleItems }, products)} previousPrice={parseMoneyInput(productDraft.oldPrice) || undefined} /></div>
           <section className={`${styles.full} ${styles.saleSection}`} data-editor-step="venda" aria-label="Preço">
             <h4>Preço de venda</h4>
             <div className={styles.priceFields}>
@@ -1111,6 +1110,7 @@ export function CatalogAdmin() {
             {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input data-field="product-image" value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
         {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
+          <div className={styles.full} data-editor-step="venda"><OfferConference check={checkOffer({ name: productDraft.name, detailsItems: productDraft.detailsItems.split("\n").map((x) => x.trim()).filter(Boolean), id: productMode === "edit" ? productDraft.id : "", price: parseMoneyInput(productDraft.price), oldPrice: productDraft.oldPrice.trim() ? parseMoneyInput(productDraft.oldPrice) : null, disponivel: productDraft.disponivel, bundleItems: productDraft.bundleItems }, products)} previousPrice={parseMoneyInput(productDraft.oldPrice) || undefined} /></div>
         <section className={styles.saleSection} data-editor-step="venda" aria-label="Disponibilidade">
           <AdminSwitch label="Disponível" detail={productDraft.disponivel ? "À venda no cardápio" : "Produto pausado"} checked={productDraft.disponivel} onChange={(disponivel) => setProductDraft({ ...productDraft, disponivel })} />
           {productMode === "edit" && !productDraft.disponivel && <div className={styles.pauseFields}>
@@ -1135,7 +1135,7 @@ export function CatalogAdmin() {
            <AddonGroupsEditor value={productDraft.addonGroups} addons={addons} onChange={addonGroups=>setProductDraft({...productDraft,addonGroups})}/>
            {showAddonChoices && <div className={styles.checks}>{addons.map((addon) => { const checked = productDraft.addonIds === undefined || productDraft.addonIds.includes(addon.id); return <label key={addon.id}><input type="checkbox" checked={checked} onChange={() => { const base = productDraft.addonIds === undefined ? addons.map((item) => item.id) : productDraft.addonIds; setProductDraft({ ...productDraft, addonIds: checked ? base.filter((id) => id !== addon.id) : [...base, addon.id] }); }} /><span>{addon.name}</span><small>{money(addon.price)}</small></label>; })}</div>}</>}
         </div>}
-        <button type="button" data-editor-step="opcoes" className={styles.advancedDisclosure} onClick={() => setAdvancedProduct(value => !value)}>{advancedProduct ? "Ocultar configurações avançadas" : "Configurações avançadas · link, upsell e caminho da foto"}</button>
+        <button type="button" data-editor-step="opcoes" className={styles.advancedDisclosure} onClick={() => setAdvancedProduct(value => !value)}>{advancedProduct ? "Ocultar configurações avançadas" : "Configurações avançadas · link, oferta e caminho da foto"}</button>
         <details className={styles.r276ReviewDisclosure}>
           <summary>Revisão detalhada do cadastro <span>Expandir</span></summary>
         {/* DFL-R94-MACRO-360 — revisao comercial da configuracao local. */}
