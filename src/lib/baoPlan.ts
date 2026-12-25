@@ -184,10 +184,15 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   if (PRICE.test(said) && mentions.length === 1 && mentions[0].candidates.length > 1 && mentions[0].quantity === null && !/\b(quero|queria|me ve|manda|vem|leva|tem)\b/.test(said))
     return { plan: next, intent: "price", changed, price: { productId: "", extra: [], options: mentions[0].candidates.slice(0, 6).map((product) => product.id) } };
   const unclear = mentions.find((mention) => mention.candidates.length > 1 && mention.quantity !== null);
+  // "2 refrigerantes": a quantidade foi dita, o item não. Nunca some da conta: vira pergunta.
+  const words = said.split(" ");
+  const generic = words.findIndex((word, at) => /^(refrigerantes?|refris?|bebidas?|sucos?)$/.test(word) && numberOf(words[at - 1]) !== null && !mentions.some((mention) => at >= mention.start && at < mention.end));
+  const drinks = generic < 0 ? [] : products.filter((product) => product.disponivel !== false && isDrink(product) && (!/^suco/.test(words[generic]) || /suco/.test(plainSpeech(product.name)))).slice(0, 6);
+  const which = drinks.length ? { said: words[generic].replace(/s$/, ""), quantity: clampUnits(numberOf(words[generic - 1])!), options: drinks.map((product) => product.id), note: "" } : undefined;
   const question = unclear ? { said: said.split(" ").slice(unclear.start, unclear.end).join(" "), quantity: clampUnits(unclear.quantity!), options: unclear.candidates.slice(0, 6).map((product) => product.id),
-    note: [unclear.partial ? `${unclear.partial.count} sem ${unclear.partial.term}` : "", ...unclear.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") } : undefined;
+    note: [unclear.partial ? `${unclear.partial.count} sem ${unclear.partial.term}` : "", ...unclear.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") } : which;
   // Dúvida num item não apaga os outros que ficaram claros.
-  if (unclear && !clear.some((mention) => mention.quantity !== null)) return { plan: next, intent: "quote", changed, ambiguous: question };
+  if (question && !clear.some((mention) => mention.quantity !== null)) return { plan: next, intent: "quote", changed, ambiguous: question };
   // Um pedido nasce quando há quantidade dita, ou verbo de pedido/conta junto de um item; só o nome do item é pergunta comum.
   const ordering = clear.some((mention) => mention.quantity !== null) || (clear.length > 0 && QUOTE.test(said) && !/\b(vem|tem|leva|ingrediente\w*)\b/.test(said) && (clear.length > 1 || /\b(quero|queria|vou querer|me ve|me manda|manda|coloca|separa|poe|preciso de)\b/.test(said)));
 

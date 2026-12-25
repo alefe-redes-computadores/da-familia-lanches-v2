@@ -118,3 +118,10 @@ assert.equal(st.describeBaoOrders(st.parseBaoOrderQuestion('cadê o pedido 9999?
 // Erro de digitação em nome.
 r=say('quero 2 jatoba e 1 perobo');assert.equal(lines(),'2xjatoba,1xperoba');
 console.log('OK bao pedido da conversa');
+
+// "2 bebidas" sem dizer qual: nunca some da conta em silêncio; o Bão pergunta.
+{const r=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,'quanto fica 3 jatobá e 2 refrigerantes?',catalog);
+assert.deepEqual(r.plan.lines.map(l=>l.quantity+'x'+l.productId),['3xjatoba']);assert.equal(r.ambiguous.quantity,2);
+assert.deepEqual(r.ambiguous.options,['guarana-lata','guarana-2l']);
+const only=bao.readBaoPlanTurn(bao.EMPTY_BAO_PLAN,'quero 2 refrigerantes',catalog);assert.equal(only.ambiguous.quantity,2);assert.equal(only.plan.lines.length,0);
+console.log('OK bebida genérica vira pergunta');}
