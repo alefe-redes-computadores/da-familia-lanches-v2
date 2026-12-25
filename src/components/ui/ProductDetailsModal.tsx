@@ -1,4 +1,5 @@
 "use client";
+import { ingredientName, removalLabels, removedPortions, withRemovedPortions } from "@/lib/catalogRemovableIngredients";
 import { DflButton } from "@/components/ui/DflButton";
 import { DflSegmented } from "@/components/ui/form/DflForm";
 import { BaoNote } from "@/components/ui/BaoNote";
@@ -125,7 +126,7 @@ export function ProductDetailsModal() {
   const addOk=verified&&product.disponivel===true&&!staleSelection&&inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).valid;
   const bundleItems = resolveBundleItems(product, products);
   const removable = product.bundleItems?.length ? [] : product.removableIngredients ?? [];
-  const note = removalNote(removable.filter((item) => removed.includes(item.id)).map((item) => item.label));
+  const note = removalNote(removalLabels(removed, removable));
   // Combo: cada lanche guarda o que sai dele ("lanche:ingrediente"); o texto da cozinha nasce dessas escolhas.
   const units = product.bundleItems?.length ? comboUnits(product, products) : [];
   const unitChoices = units.map((unit) => ({ unit: unit.unit, removed: unit.removable.filter((item) => removed.includes(`${unit.unit}:${item.id}`)).map((item) => item.id) })).filter((choice) => choice.removed.length);
@@ -139,7 +140,7 @@ export function ProductDetailsModal() {
   // O que vai na linha do carrinho: retiradas escolhidas + recado digitado, no mesmo campo de sempre.
   const orderNote = [unitNote || note, observation.trim().slice(0, noteRoom)].filter(Boolean).join(". ").slice(0, unitNote ? COMBO_NOTE_MAX : 180);
   const unitHint = pricePerSandwich(product, new Map(products.map((item) => [item.id, item]))) ?? pricePerLitre(product);
-  const removedLabels = removable.filter((item) => removed.includes(item.id)).map((item) => item.label);
+  const removedLabels = removalLabels(removed, removable);
   const advice = verified ? modalAdvice({ product, addonNames: selectedAddons.map((item) => item.name), removed: removedLabels, observation, unitTotal: product.price + addonsTotal, quantity, products }) ?? drinkAdvice(product, products) : null;
   const restart = () => { setSelectedAddons([]); setRemoved([]); setObservation(""); setQuantity(1); setResumed(false); };
   const impliedItems = impliedNameItems(product, products);
@@ -272,7 +273,13 @@ export function ProductDetailsModal() {
         {removable.length > 0 && <section className={styles.section}>
           <div className={styles.sectionTitle}><div><strong>Do seu jeito</strong><span>Sem mudar o preço</span></div></div>
           {/* Pranchas CX24/O3: lista curta; o que foi escolhido continua visível com a lista recolhida. */}
-          <RemovalList rows={removable.map((item) => ({ id: item.id, label: item.label, name: item.label.replace(/^sem /i, "").replace(/^./, (c) => c.toLocaleUpperCase("pt-BR")), pressed: removed.includes(item.id), status: removed.includes(item.id) ? "Retirado" : "Mantido", onToggle: () => setRemoved((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]) }))} />
+          <RemovalList rows={removable.map((item) => {
+            const count = removedPortions(removed, item);
+            return { id: item.id, label: item.label, name: ingredientName(item.label).replace(/^sem /i, "").replace(/^./, (c) => c.toLocaleUpperCase("pt-BR")), pressed: count > 0,
+              status: item.portions ? (count ? `${count} de ${item.portions} fatias retiradas` : `${item.portions} fatias na composição`) : count ? "Retirado" : "Mantido",
+              portions: item.portions ? { count, total: item.portions, set: (next: number) => setRemoved((current) => withRemovedPortions(current, item, next)) } : undefined,
+              onToggle: () => setRemoved((current) => withRemovedPortions(current, item, count ? 0 : item.portions ?? 1)) };
+          })} />
         </section>}
 
         {hasDetails && showIngredients && <section id="cx17-ingredients" className={hasBundle ? styles.composition : styles.ingredients}>

@@ -13,3 +13,6 @@
 .root label.choice span{flex:1;min-width:0;overflow-wrap:anywhere}
 .warning{color:#f59e0b;opacity:1!important}
 @media(prefers-reduced-motion:reduce){.root *{animation:none!important;transition:none!important}}
+.portions{display:grid;gap:8px}
+.portions label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.portions input{width:72px;min-height:44px;padding:0 12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:center}

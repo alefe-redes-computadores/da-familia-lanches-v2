@@ -1,16 +1,23 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Minus, Plus, SlidersHorizontal } from "lucide-react";
 import type { ComboUnit } from "@/lib/comboRemovals";
 import styles from "./ProductDetailsModal.module.css";
 
-export type RemovalRow = { id: string; label: string; name: string; pressed: boolean; status: string; onToggle: () => void };
+export type RemovalRow = { id: string; label: string; name: string; pressed: boolean; status: string; onToggle: () => void; /** Só quando o Gestor informou as fatias. */ portions?: { count: number; total: number; set: (next: number) => void } };
 
 /** Lista de ingredientes (pranchas ER03/O3): nome, situação e "Retirar". Curta; o que foi retirado continua visível. */
 export function RemovalList({ rows }: { rows: RemovalRow[] }) {
   const [all, setAll] = useState(false);
   return <div className={styles.removals}>
-    {rows.filter((row, index) => all || rows.length <= 4 || index < 3 || row.pressed).map((row) => <button type="button" key={row.id} aria-label={row.label} aria-pressed={row.pressed} onClick={row.onToggle}>
+    {rows.filter((row, index) => all || rows.length <= 4 || index < 3 || row.pressed).map((row) => row.portions ? <div className={styles.portionRow} role="group" aria-label={row.label} key={row.id}>
+      <span><strong>{row.name}</strong><small aria-live="polite">{row.status}</small></span>
+      <span className={styles.portionStepper}>
+        <button type="button" aria-label={`Devolver uma fatia de ${row.name}`} disabled={row.portions.count === 0} onClick={() => row.portions!.set(row.portions!.count - 1)}><Minus size={16} aria-hidden="true" /></button>
+        <b>{row.portions.count}</b>
+        <button type="button" aria-label={`Retirar uma fatia de ${row.name}`} disabled={row.portions.count >= row.portions.total} onClick={() => row.portions!.set(row.portions!.count + 1)}><Plus size={16} aria-hidden="true" /></button>
+      </span>
+    </div> : <button type="button" key={row.id} aria-label={row.label} aria-pressed={row.pressed} onClick={row.onToggle}>
       <span><strong>{row.name}</strong><small>{row.status}</small></span><em aria-hidden="true">{row.pressed ? "Voltar" : "Retirar"}</em>
     </button>)}
     {rows.length > 4 && <button type="button" className={styles.removalsMore} aria-expanded={all} onClick={() => setAll((current) => !current)}>{all ? "Mostrar menos" : "Ver todos os ingredientes"}<ChevronDown size={15} aria-hidden="true" /></button>}

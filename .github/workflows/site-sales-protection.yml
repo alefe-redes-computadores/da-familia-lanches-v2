@@ -269,6 +269,8 @@ jobs:
         run: node scripts/test-site-bao-pedido-conversa.cjs
       - name: Campanhas sazonais (período, mensagens e arquivo)
         run: node scripts/test-site-campanhas-sazonais.cjs
+      - name: Personalização — retirada parcial por fatias (ER03)
+        run: node scripts/test-site-retirada-parcial.cjs
       - name: Bão — retorno do item para a mesma conversa e pedido levado ao item (proteção permanente)
         run: node scripts/test-site-bao-retorno.cjs
       - name: Bão — ajuda global, sacola e WhatsApp sem pedido (proteção permanente)

@@ -3,7 +3,7 @@ import { DflNotice } from "@/components/ui/DflNotice";
 /** R246 Admin: explicit per-product removal allowlist. Does not turn on combo checkout. */
 import type {ChangeEvent} from 'react';
 import type {CatalogRemovableIngredient} from '@/lib/catalogRemovableIngredients';
-import {removableIngredientCandidates,parseCatalogRemovableIngredients} from '@/lib/catalogRemovableIngredients';
+import {MAX_PORTIONS,ingredientCount,removableIngredientCandidates,parseCatalogRemovableIngredients} from '@/lib/catalogRemovableIngredients';
 import styles from './CatalogRemovalOptions.module.css';
 type Props=Readonly<{
  detailsItems:string;category:string;hasBundle:boolean;value:readonly CatalogRemovableIngredient[];
@@ -24,9 +24,16 @@ export function CatalogRemovalOptions({detailsItems,category,hasBundle,value,com
   <div className={styles.heading}><strong>Retiradas permitidas</strong><span>{value.length===1?"1 ativa":`${value.length} ativas`}</span></div>
   <p>Escolha o que o cliente poderá retirar. Marque só o que a cozinha realmente consegue tirar; o ingrediente estar na composição não libera a retirada.</p>
   {choices.length?<div className={styles.list} role="group" aria-label="Ingredientes que o cliente poderá retirar">{choices.map(item=><label key={item.id} className={styles.choice} data-selected={selected.has(item.id)}>
-   <input type="checkbox" checked={selected.has(item.id)} onChange={(e:ChangeEvent<HTMLInputElement>)=>onChange(e.target.checked?[...value,item]:value.filter(v=>v.id!==item.id))}/>
+   <input type="checkbox" checked={selected.has(item.id)} onChange={(e:ChangeEvent<HTMLInputElement>)=>onChange(e.target.checked?[...value,ingredientCount(item.label)>1?{...item,portions:ingredientCount(item.label)}:item]:value.filter(v=>v.id!==item.id))}/>
    <span>{item.label}</span>
   </label>)}</div>:<small>Cadastre primeiro a composição, com um ingrediente por linha.</small>}
+  {value.length>0&&<div className={styles.portions} role="group" aria-label="Fatias de cada ingrediente">
+   <small>Se o ingrediente vem em fatias, informe quantas: o cliente poderá tirar só parte. Deixe 1 para retirada inteira.</small>
+   {value.map(item=><label key={item.id}><span>{item.label}</span><input type="number" inputMode="numeric" min={1} max={MAX_PORTIONS} value={item.portions??1} onChange={e=>{
+    const count=Math.min(MAX_PORTIONS,Math.max(1,Math.trunc(Number(e.target.value)||1)));
+    onChange(value.map(v=>v.id!==item.id?v:count>1?{id:v.id,label:v.label,portions:count}:{id:v.id,label:v.label}));
+   }}/></label>)}
+  </div>}
   {choices.length>0&&<div className={styles.rules}>
    <label className={styles.choice} data-selected={complete}><input type="checkbox" checked={complete} onChange={e=>onCompleteChange(e.target.checked)}/><span>A lista de ingredientes está completa</span></label>
    <label className={styles.choice} data-selected={noRemovals&&!value.length}><input type="checkbox" checked={noRemovals&&!value.length} disabled={value.length>0} onChange={e=>onChange([],e.target.checked)}/><span>Este lanche não permite retirada</span></label>

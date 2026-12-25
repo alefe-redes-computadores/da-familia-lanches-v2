@@ -1,4 +1,5 @@
 "use client";
+import { removalKeys, removalLabels } from "@/lib/catalogRemovableIngredients";
 import { displayComposition } from "@/lib/catalogComposition";
 import { clientAddonQuantityEnabled, describeAddonUnits } from "@/lib/addonQuantity";
 import { availableAddonsForProduct } from "@/lib/catalog";
@@ -123,12 +124,13 @@ export function CartModal() {
     let observation = item.observation ?? "";
     const removable = product.bundleItems?.length ? [] : product.removableIngredients ?? [];
     const head = observation.split(". ")[0];
-    const removed = head.startsWith("Sem ") ? removable.filter((entry) => head.slice(4).split(", ").includes(entry.label.toLocaleLowerCase("pt-BR"))).map((entry) => entry.label) : [];
+    const keys = head.startsWith("Sem ") ? removalKeys(head.slice(4).split(", "), removable) : [];
+    const removed = removalLabels(keys, removable);
     if (removed.length && head === removalNote(removed)) observation = observation.slice(head.length).replace(/^\. /, "");
     const unitText = item.unitRemovals?.length || item.unitAdditions?.length ? describeUnitChoices(comboUnits(product, products), item.unitRemovals ?? [], item.unitAdditions, item.selectedAddons) : "";
     if (unitText && observation.startsWith(unitText)) observation = observation.slice(unitText.length).replace(/^\. /, "");
     const unitKeys = [...(item.unitRemovals ?? []).flatMap((choice) => choice.removed.map((id) => `${choice.unit}:${id}`)), ...(item.unitAdditions ?? []).flatMap((choice) => choice.added.map((id) => `${choice.unit}:+${id}`))];
-    openModal("product-details", product, { editCartId: item.cartId, addonIds: (item.selectedAddons ?? []).map((addon) => addon.id), quantity: item.quantity, removed: observation === item.observation ? [] : removed, observation, ...(product.bundleItems?.length ? { unitKeys } : {}) });
+    openModal("product-details", product, { editCartId: item.cartId, addonIds: (item.selectedAddons ?? []).map((addon) => addon.id), quantity: item.quantity, removed: observation === item.observation ? [] : removed, observation, ...(product.bundleItems?.length ? { unitKeys } : keys.length && observation !== item.observation ? { unitKeys: keys } : {}) });
   };
   const handleDecreaseItem = (cartId: string) => { const item = items.find((current) => current.cartId === cartId); if (!item) return; if (item.quantity <= 1) return handleRemoveItem(cartId); decreaseQtd(cartId); haptic("step"); };
   const handleIncreaseItem = (cartId: string) => {

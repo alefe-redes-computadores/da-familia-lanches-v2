@@ -56,7 +56,7 @@ Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiênc
 
 | Prancha | Funcional | Visual | Experiência | Falta |
 |---|---|---|---|---|
-| ER03 retirada parcial | parcial | parcial | parcial | retirar parte das fatias (o cardápio não informa quantidade de fatias) |
+| ER03 retirada parcial | implementado | implementado | implementado | o Gestor precisa informar as fatias de cada ingrediente; conferência em celular real |
 | ER04 combo e adicionais | implementado | próximo da referência | implementado | conferência em 320/390/430 e computador; ensaio integrado com o Entregas do adicional por lanche |
 | ER08 cabeçalho | implementado | próximo | implementado | fluidez em aparelho real |
 | ER09 busca e Bão | implementado | próximo | implementado | conferência em computador |
