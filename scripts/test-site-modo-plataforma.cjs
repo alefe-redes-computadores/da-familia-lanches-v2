@@ -24,4 +24,5 @@ assert(checkout.includes('const deliveryMode: DeliveryMode = pickupOnly ? "picku
 assert(checkout.includes('lastDeliveryMode: chosenDeliveryMode'));
 assert(checkout.includes('onChange={(v)=>{if(!pickupOnly)setDeliveryMode(v)}}'),'tocar na única opção do modo não apaga a escolha de antes');
 assert(fs.readFileSync('src/app/api/orders/route.ts','utf8').includes('authoritativeStore.mode === "platforms_pickup_only" && incoming.tipoEntrega !== "pickup"'),'o servidor segue recusando entrega própria');
+assert(checkout.includes('couponApplied: Boolean(manualAppliedCouponCode || reapplyCouponRef.current)')&&checkout.includes('reapplyCouponRef.current = draft.couponApplied ? recoveredCoupon : ""'),'cupom aplicado volta aplicado depois de recarregar');
 console.log('Modo Plataforma: canais, Bão, respostas prontas e escolha do cliente OK');

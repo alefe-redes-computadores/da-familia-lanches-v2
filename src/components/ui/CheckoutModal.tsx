@@ -207,6 +207,7 @@ function CheckoutScoped() {
   const selectedNoticeLabels=[...(receiveWhatsappUpdates?["WhatsApp"]:[]),...(emailEligible&&receiveOrderEmail?["E-mail"]:[]),...(deviceNoticeActive?["Notificações do aparelho"]:[])];
   const [pixCopied, setPixCopied] = useState(false);
   const [couponCode, setCouponCode] = useState("");
+  const reapplyCouponRef = useRef("");
   const [manualAppliedCouponCode, setAppliedCouponCode] = useState("");
   const [manualAppliedRewardId, setAppliedRewardId] = useState("");
   const [manualDiscount, setDiscount] = useState(0);
@@ -322,6 +323,7 @@ function CheckoutScoped() {
     const recoveredCoupon = (draft.couponCode || "").toUpperCase();
     couponCodeRef.current = recoveredCoupon;
     setCouponCode(recoveredCoupon);
+    reapplyCouponRef.current = draft.couponApplied ? recoveredCoupon : "";
     setScheduledFor(draft.scheduledFor || "");
 
     if (draft.rua || draft.bairro) {
@@ -390,12 +392,14 @@ function CheckoutScoped() {
         receiveOrderEmail,
         receiveOrderEmailExplicit: emailChoiceExplicit,
         couponCode,
+        couponApplied: Boolean(manualAppliedCouponCode || reapplyCouponRef.current),
         scheduledFor,
       });
     }, 180);
 
     return () => window.clearTimeout(timer);
   }, [
+    manualAppliedCouponCode,
     currentUser?.uid,
     items.length,
     guestDraftOffer,
@@ -622,6 +626,15 @@ function CheckoutScoped() {
       setCouponMessage("Cupom alterado. Valide novamente para aplicar o desconto.");
     }
   };
+
+  // Cupom que estava aplicado volta aplicado depois de recarregar (conferido de novo, nunca presumido).
+  useEffect(() => {
+    const code = reapplyCouponRef.current;
+    if (!code || !items.length || subtotal <= 0 || profileLoading || couponChecking || linked.reward) return;
+    reapplyCouponRef.current = "";
+    if (couponCodeRef.current === code) void applyCoupon();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [couponCode, items.length, subtotal, profileLoading, currentUser?.uid]);
 
   // DFL-R23-ADDRESS-FEEDBACK
   // DFL-R24-SAFE-WHATSAPP

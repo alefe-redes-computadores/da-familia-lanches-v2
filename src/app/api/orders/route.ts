@@ -345,7 +345,9 @@ export async function POST(request: NextRequest) {
         discount = evaluation.discount; couponSnapshot = evaluation.snapshot; couponUsage = evaluation.usage; discountTerms = evaluation.terms;
       }
       if (cents(discount) !== cents(Number(discountInput.expectedDiscount ?? incoming.desconto ?? 0))) throw new Error(code ? "COUPON_CHANGED" : "PRICE_CHANGED");
-      const total = Math.max(0, subtotal + fee - discount);
+      // Dinheiro gravado em centavos exatos, sem sobra de ponto flutuante.
+      discount = cents(discount) / 100;
+      const total = cents(Math.max(0, subtotal + fee - discount)) / 100;
       if (cents(total) !== cents(Number(incoming.total))) throw new Error("PRICE_CHANGED");
 
       const isScheduled = incoming.isAgendamento === true;

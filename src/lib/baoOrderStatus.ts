@@ -53,9 +53,10 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
   const lines: string[] = [];
   for (const order of shown) {
     const pickup = order.tipoEntrega === "pickup";
-    const code = String(order.id ?? "").slice(-6).toUpperCase();
+    const code = String(order.id ?? "").slice(-8).toUpperCase();
     const when = normalizarStatus(order.status) === "Agendado" ? scheduledLabel(order) : "";
-    const head = `${shown.length > 1 && code ? `Pedido ${code}: ` : ""}${statusTitle(order.status, pickup)}${when ? ` para ${when}` : ""}${pickup ? " · retirada" : ""}.`;
+    const title = statusTitle(order.status, pickup);
+    const head = `${shown.length > 1 && code ? `Pedido ${code}: ` : ""}${title}${when ? ` para ${when}` : ""}${pickup && !/retirada/i.test(title) ? " · retirada" : ""}.`;
     // A ocorrência aberta vale mais que a etapa comercial: o Bão não contradiz o acompanhamento.
     if (!pickup && order.deliveryTrackingEvent === "delivery.failed" && normalizarStatus(order.status) === "Saiu para Entrega") {
       lines.push(`${shown.length > 1 && code ? `Pedido ${code}: ` : ""}Não conseguimos concluir a entrega. Fale com a loja para combinar uma nova tentativa.`);
