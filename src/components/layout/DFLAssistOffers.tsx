@@ -52,7 +52,7 @@ import {
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
 import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
-import { BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
+import { BaoCollection, BaoCompareCards, BaoCompareDetail, BaoPlanCard } from "./DFLAssistPlan";
 import { useBaoDistrictRates } from "@/hooks/useBaoDistrictRates";
 import { matchDeliveryRate, normalizeDistrict } from "@/lib/addressIntelligence";
 import { availableAddonsForProduct } from "@/lib/catalog";
@@ -482,7 +482,8 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   };
   const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = liveIngredient(turn)!; return <div className={styles.say} role="status">
     <p className={styles.lead}>{answer.text}</p>
-    {(expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
+    {answer.collection && <BaoCollection products={answer.rows.flatMap((row) => productLookup.get(row.id) ?? [])} onOpen={openProduct} />}
+    {!answer.collection && (expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
       return <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={row.id}>
         <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
         <div className={styles.pickCopy}><strong>{product.name}</strong><b>{currency(product.price)}</b>{row.detail && <small>{row.detail}</small>}</div>
@@ -490,7 +491,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           ? <button type="button" className={styles.pickBtn} onClick={() => openProduct(product, intentOf(turn, true))} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</button>
           : <button type="button" className={styles.pickBtn} onClick={() => openProduct(product)} aria-label={`Abrir detalhes de ${product.name}`}>{combo ? "Ver combo" : product.category === "bebidas" ? "Ver bebida" : "Ver lanche"}<ChevronRight size={16} aria-hidden="true" /></button>}
       </div>; })}
-    {answer.rows.length > 3 && !expandedAnswers.has(turn.id) && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setExpandedAnswers((current) => new Set(current).add(turn.id))}>Ver mais {answer.rows.length - 3} {answer.rows.length - 3 === 1 ? "opção" : "opções"}</button>}
+    {!answer.collection && answer.rows.length > 3 && !expandedAnswers.has(turn.id) && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setExpandedAnswers((current) => new Set(current).add(turn.id))}>Ver mais {answer.rows.length - 3} {answer.rows.length - 3 === 1 ? "opção" : "opções"}</button>}
     {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) openProduct(product, answer.openLabel === "Deixar observação" ? intentOf(turn, false) : undefined); }}>{answer.openLabel ?? "Ver ingredientes"}</button></div>}
     {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
   </div>; };
@@ -589,6 +590,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       }).join(" ")}</p>}
       {comparison.partial && <p className={styles.fineprint}>Comparei só o que está publicado; a lista pode não estar completa.</p>}
       <BaoCompareCards products={[a, b]} onOpen={openProduct} />
+      <BaoCompareDetail products={[a, b]} />
     </div>;
   };
 
@@ -662,13 +664,15 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         </div></div>;
     }
     const people = ctx.people;
+    // Pergunta aberta pelo cardápio já abre a coleção; pedido com critério mostra primeiro a melhor opção.
+    const listing = /\b(quais|card[aá]pio|o que (voc[eê]s )?t[eê]m)\b/i.test(turn.text) && offers.length > 2;
     return <>
       <div className={styles.say} role="status"><strong>{people && people > 1 ? "Separei uma opção pra vocês!" : "Separei uma opção pra você!"}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
       {isLast ? productCard(first.product, turn.voice) : <p className={styles.why}><strong>{first.product.name}</strong> · {currency(first.product.price)}</p>}
       {isLast && ctx.excluded.length > 0 && !ctx.drinksOnly && <p className={styles.safety}>Deixei de fora o que tem {ctx.excluded.join(", ")}. Isso NÃO garante ausência no preparo nem contaminação cruzada. Confira com a equipe se for alergia.</p>}
       {isLast && !ctx.drinksOnly && (ctx.excluded.length > 0 || ctx.terms.length > 0) && ctx.sort !== "cheapest" && offers.length > 1 && <button type="button" className={styles.more} onClick={() => addTurn("mais barato")}>Quer que eu procure também uma opção mais econômica?</button>}
-      {isLast && rest.length > 0 && !showAll && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
-      {isLast && showAll && <div className={styles.others}>{rest.map((offer) => productCard(offer.product))}</div>}
+      {isLast && rest.length > 0 && !showAll && !listing && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}
+      {isLast && (showAll || listing) && <BaoCollection products={offers.slice(1, 12).map((offer) => offer.product)} onOpen={openProduct} />}
       {isLast && !ctx.drinksOnly && ctx.excluded.length > 0 && renderBuilds(ctx)}
       {isLast && !ctx.drinksOnly && (() => {
         const chips: { label: string; text: string }[] = [];

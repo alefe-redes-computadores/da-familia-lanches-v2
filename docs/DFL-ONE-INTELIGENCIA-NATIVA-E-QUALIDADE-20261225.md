@@ -63,7 +63,7 @@ Conferência em laboratório (360 px, dados sintéticos). "Visual" e "experiênc
 | ER13 sacola | implementado | próximo | implementado | — |
 | ER15 histórico | implementado | próximo | implementado | captura com conta real |
 | ER18 combo por unidade | implementado | parcial | implementado | resumo "Lanche 1 / Lanche 2" dentro da janela |
-| ER29–36 respostas do Bão | parcial | parcial | parcial | modos direta/visual/detalhada, coleção deslizante, gráfico de comparação |
+| ER29–36 respostas do Bão | implementado em comparação (barras sob pedido) e coleção deslizante | parcial | parcial | sugestões de filtro na coleção e conferência no computador |
 
 Não revisado nesta rodada: Admin e tema escuro, campanhas CP01–CP08, voz e diagnóstico do Gestor, consulta ao Entregas pela conversa, checkout em computador.
 

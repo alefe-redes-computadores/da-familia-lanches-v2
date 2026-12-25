@@ -278,7 +278,7 @@ export function baoCompareUnknown<T extends { id: string; name: string }>(asked:
     rows: rows.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })),
   };
 }
-export type BaoIngredientAnswer = {
+export type BaoIngredientAnswer = { collection?: boolean;
   /** Frase natural do Bão; sem título técnico. */
   text: string;
   rows: { id: string; name: string; /** Só quando traz informação nova (ex.: preço do adicional). */ detail?: string; action: string; kind: "view" | "personalize" }[];
@@ -433,7 +433,7 @@ export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id:
   const found = products.filter((item) => item.disponivel !== false).filter((item) => kind === "promo" ? isPromotionalProduct(item) : !["promocoes", "combos", "bebidas"].includes(item.category ?? ""))
     .sort((a, b) => a.price - b.price).slice(0, 8);
   return { text: !found.length ? (kind === "promo" ? "Não há promoção no cardápio agora." : "Não há lanche disponível agora.") : kind === "promo" ? "Estas são as promoções de agora:" : "Estes são lanches disponíveis agora:",
-    rows: found.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })) };
+    rows: found.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })), collection: found.length > 2 };
 }
 
 export const isBaoThanks = (text: string) => /^(muito )?(obrigad[oa]|obg|brigad[oa]|valeu|vlw|agradecid[oa])( (viu|demais|mesmo|bao))?[\s!.]*$/.test(plain(text).trim());

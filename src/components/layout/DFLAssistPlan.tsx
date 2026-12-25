@@ -92,3 +92,28 @@ export function BaoCompareCards({ products, onOpen }: { products: readonly Produ
     <button type="button" onClick={() => onOpen(product)}>Escolher</button>
   </div>)}</div>;
 }
+
+/** ER29: a comparação evolui sem sair da conversa; barras e diferença só com preços publicados. */
+export function BaoCompareDetail({ products }: { products: readonly Product[] }) {
+  const top = Math.max(...products.map((product) => product.price));
+  const sorted = [...products].sort((a, b) => a.price - b.price);
+  const saving = sorted[sorted.length - 1].price - sorted[0].price;
+  if (!(top > 0) || !(saving > 0)) return null;
+  return <details className={styles.detail}><summary>Comparar melhor</summary>
+    <div>{products.map((product) => <p key={product.id}><span>{product.name}</span><b>{money(product.price)}</b><i aria-hidden="true"><u style={{ width: `${Math.round((product.price / top) * 100)}%` }} /></i></p>)}
+      <p className={styles.saving}><span>Economia escolhendo {sorted[0].name}</span><b>{money(saving)} · {Math.round((saving / top) * 100)}%</b></p></div>
+  </details>;
+}
+
+/** ER30: muitas opções viram uma coleção que desliza, sem transformar a conversa numa lista sem fim. */
+export function BaoCollection({ products, onOpen }: { products: readonly Product[]; onOpen: (product: Product) => void }) {
+  return <div className={styles.collection}>
+    <ul aria-label="Opções do cardápio">{products.map((product) => <li key={product.id}>
+      <span className={styles.photo}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="150px" /> : <UtensilsCrossed size={28} aria-hidden="true" />}</span>
+      <strong>{product.name}</strong>
+      <b>{money(product.price)}</b>
+      <button type="button" onClick={() => onOpen(product)} aria-label={`Escolher ${product.name}`}>Escolher</button>
+    </li>)}</ul>
+    {products.length > 2 && <p aria-hidden="true">Deslize para ver as opções.</p>}
+  </div>;
+}
