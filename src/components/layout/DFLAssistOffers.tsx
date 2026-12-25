@@ -259,7 +259,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     if (!catalogReady) return turn.ingredient;
     const said = turn.query ?? turn.text;
     const listKind = parseBaoListQuestion(said);
-    if (listKind) return baoListAnswer(listKind, products);
+    if (listKind) return baoListAnswer(listKind, products, campaign);
     const composition = parseBaoCompositionQuestion(said);
     if (composition) { const found = baoSubjectProducts(products, composition); if (found.length) return baoCompositionAnswer(found); }
     const priceSubject = parseBaoPriceQuestion(said);
@@ -396,7 +396,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       if (!priced.length) sendBaoSignal("unanswered", priceSubject);
       sendBaoOutcome(priced.length ? "answered" : "unknown");
     } else if (listKind) {
-      turn = { ...base, kind: "ingredient", ingredient: baoListAnswer(listKind, products), ctx: mergeBaoTurnWithKind(lastCtx, value).ctx };
+      turn = { ...base, kind: "ingredient", ingredient: baoListAnswer(listKind, products, campaign), ctx: mergeBaoTurnWithKind(lastCtx, value).ctx };
       sendBaoOutcome("answered");
     } else if (composition.length) {
       turn = { ...base, kind: "ingredient", ingredient: baoCompositionAnswer(composition) };

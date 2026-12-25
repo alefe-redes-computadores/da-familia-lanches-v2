@@ -33,7 +33,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |
 | Consulta ao Entregas pela conversa | implementado, aguardando certificação: o Bão responde paradas, próximo, ocorrência e nova tentativa com o acompanhamento que o Entregas grava no pedido; falta ensaio integrado |
 | Voltar do aparelho fecha sacola, item, checkout ou Bão | implementado, aguardando certificação |
-| Relatórios e mensageria zerados; horário manual | conferidos em laboratório: pedido aparece nos relatórios (visão declarada parcial), mensageria não conta antes de consultar, "Aberto excepcionalmente" com fonte única; foto em histórico/favoritos a verificar |
+| Relatórios e mensageria zerados; horário manual | conferidos em laboratório: pedido aparece nos relatórios (visão declarada parcial), mensageria não conta antes de consultar, "Aberto excepcionalmente" com fonte única; o cartão do último pedido já mostra fotos |
 | Número do endereço "123" virando "1" | não reproduzido no laboratório |
 
 Proteção: `scripts/test-site-bao-pedido-conversa.cjs`.
@@ -79,7 +79,7 @@ Guarda o que entendeu (itens, quantidades, retiradas), pergunta só o que falta 
 | CP02 banner, enfeite da marca, saudação do Bão, confirmação e acompanhamento no Site | implementado, aguardando certificação |
 | CP03 mensagens por evento | parcial: gravadas no aviso de pedido recebido, em preparação, pronto e retirada concluída; "confirmado" não tem evento; "saiu para entrega" e "concluído" nascem no Entregas |
 | CP04 tela do Gestor e prévias | implementado, lista ordenada por situação |
-| CP05 Bão reconhece a campanha | parcial: saudação; sem contexto de ofertas |
+| CP05 Bão reconhece a campanha | implementado, aguardando certificação: saudação e, ao pedir promoções, ofertas cadastradas na campanha primeiro |
 | CP06 modelos Natal e Ano Novo | implementado como rascunho editável |
 | CP07 ensaio integrado | não feito: o robô precisa passar a ler o campo (contrato abaixo) |
 

@@ -463,12 +463,15 @@ export function parseBaoListQuestion(text: string): "promo" | "lanche" | null {
   return match ? /^(promo|oferta)/.test(match[1]) ? "promo" : "lanche" : null;
 }
 /** Lista lida do cardápio confirmado, sem escolher pelo cliente. */
-export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id: string; name: string; price: number; oldPrice?: number | null; category?: string; disponivel?: boolean }[]): BaoIngredientAnswer {
+export function baoListAnswer(kind: "promo" | "lanche", products: readonly { id: string; name: string; price: number; oldPrice?: number | null; category?: string; disponivel?: boolean }[], campaign?: { publicName: string; offerProductIds: readonly string[] } | null): BaoIngredientAnswer {
+  // CP05: em campanha, as ofertas cadastradas nela vêm primeiro; nada é anunciado sem estar no cardápio.
+  const featured = kind === "promo" && campaign ? products.filter((item) => item.disponivel !== false && campaign.offerProductIds.includes(item.id)) : [];
   // Mesma definição de promoção do cupom e da vitrine: preço anterior maior também é oferta; item pausado não entra.
   const found = products.filter((item) => item.disponivel !== false).filter((item) => kind === "promo" ? isPromotionalProduct(item) : !["promocoes", "combos", "bebidas"].includes(item.category ?? ""))
-    .sort((a, b) => a.price - b.price).slice(0, 8);
-  return { text: !found.length ? (kind === "promo" ? "Não há promoção no cardápio agora." : "Não há lanche disponível agora.") : kind === "promo" ? "Estas são as promoções de agora:" : "Estes são lanches disponíveis agora:",
-    rows: found.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })), collection: found.length > 2 };
+    .filter((item) => !featured.includes(item)).sort((a, b) => a.price - b.price);
+  const shown = [...featured, ...found].slice(0, 8);
+  return { text: featured.length ? `Ofertas de ${campaign!.publicName} primeiro, depois as outras promoções:` : !shown.length ? (kind === "promo" ? "Não há promoção no cardápio agora." : "Não há lanche disponível agora.") : kind === "promo" ? "Estas são as promoções de agora:" : "Estes são lanches disponíveis agora:",
+    rows: shown.map((item) => ({ id: item.id, name: item.name, action: "Ver", kind: "view" as const })), collection: shown.length > 2 };
 }
 
 export const isBaoThanks = (text: string) => /^(muito )?(obrigad[oa]|obg|brigad[oa]|valeu|vlw|agradecid[oa])( (viu|demais|mesmo|bao))?[\s!.]*$/.test(plain(text).trim());

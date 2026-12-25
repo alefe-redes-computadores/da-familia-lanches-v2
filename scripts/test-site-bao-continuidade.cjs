@@ -98,6 +98,11 @@ assert.equal(q('Tem algum lanche com cebola?').scope,'lista');
 const achados=n=>conv.baoIngredientAnswer(q('Quais lanches têm bacon?'),Array.from({length:n},(_,i)=>({id:'i'+i,match:'included'})),{ready:true,subjectMatches:0,nameOf:id=>id});
 assert.equal(achados(3).collection,true);assert.equal(achados(3).contains,'bacon');assert.equal(achados(2).collection,undefined);
 for(const t of ['sem bacon','quero um lanche com bacon','para 2 pessoas','até 30 reais','e com bebida','cadê meu pedido']) assert.equal(q(t),null,'não é pergunta de ingrediente: '+t);
+// CP05: oferta da campanha vem primeiro; sem campanha, a lista é a mesma de sempre.
+const cardapio=[{id:'a',name:'A',price:10,oldPrice:12},{id:'b',name:'B',price:20},{id:'c',name:'C',price:30,disponivel:false}];
+const sazonal=conv.baoListAnswer('promo',cardapio,{publicName:'Natal',offerProductIds:['b','c']});
+assert.deepEqual(sazonal.rows.map(r=>r.id),['b','a']);assert.match(sazonal.text,/Natal/);
+assert.deepEqual(conv.baoListAnswer('promo',cardapio,null).rows.map(r=>r.id),['a']);
 // pergunta de ingrediente não altera o que já foi pedido
 const ctx4=conv.mergeBaoTurn(conv.EMPTY_BAO_CONTEXT,'combo para 4 até 60');assert.equal(ctx4.people,4);
 const know=load('src/lib/one/catalogKnowledge.ts'),adapter=load('src/lib/one/catalogKnowledgeAdapter.ts');
