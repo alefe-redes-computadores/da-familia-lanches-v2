@@ -37,6 +37,21 @@ Pedidos lançados à mão no Entregas vão direto do Entregas ao `ingest` (`sour
 ## Retentativa de entrega (D01–D05)
 Pedido de nova tentativa, taxa, aceite e nova saída já existem no Site e no Entregas como estados do acompanhamento (`delivery.redelivery_decided`, `delivery.redelivery_fee_settled`). **Não há modelo de mensagem no robô** para: solicitação recebida, taxa informada, aceite e nova saída. A decisão do dono (23/12) é automático só depois de homologação independente; até lá, envio manual. Criar esses modelos é trabalho no robô e precisa dos textos aprovados.
 
+### Proposta de contrato para o robô (nada ativado)
+Os estados saem de `src/lib/redelivery.ts` (mesma autoridade das telas). Nenhuma regra nova de cobrança.
+
+| Momento | Evento existente | Dados para a mensagem | Condição | Chave (uma por) |
+|---|---|---|---|---|
+| Entrega não deu certo | `delivery.failed` (já tem modelo) | ocorrência | como hoje | evento e pedido |
+| Solicitação recebida | `order.redelivery_requested` (Site) | pedido | sem prometer nova saída | pedido e versão |
+| Taxa informada | `delivery.redelivery_decided` com `adjusted` | taxa em centavos | dizer que só sai se o cliente aceitar; link de "Meus pedidos" | pedido e versão |
+| Confirmada sem taxa | `delivery.redelivery_decided` sem taxa | pedido | não informar horário | pedido e versão |
+| Recusada | `delivery.redelivery_decided` com `declined` | pedido | orientar falar com a loja | pedido e versão |
+| Aceite registrado | `order.redelivery_fee_accepted` (Site) | taxa | "aceita" não é "paga" | pedido e versão |
+| Taxa paga | `delivery.redelivery_fee_settled` (Entregas) | taxa | somente após o evento de baixa | pedido e versão |
+
+Nova saída continua sendo `delivery.started`. Os textos precisam da aprovação do dono; envio automático só depois de homologação independente; o Site ainda **não** grava intenção de mensagem para esses momentos (implementar junto com os modelos, sem criar aviso que ninguém envia).
+
 ## Campo sazonal (novo, opcional)
 ```json
 "campaign_message": { "campaign_id": "natal-…", "version": 3, "moment": "received", "text": "…" }
