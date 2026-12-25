@@ -35,4 +35,10 @@ assert.match(route,/agreement: agreementChoice \?\? undefined/,'entra na identid
 assert.match(route,/if \(agreement\) canonicalOrder\.agreement = agreement;\s*const event = buildOrderCreatedEvent/);
 assert.match(read('src/components/layout/OrderCard.tsx'),/Pedido do cliente para a entrega/);
 assert.match(read('src/components/ui/CheckoutModal.tsx'),/A loja ainda não confirma o horário/);
+
+// O Bão leva ao mesmo lugar, sem prometer horário.
+const service={exports:{}};
+new Function('module','exports','require',ts.transpileModule(read('src/lib/baoService.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(service,service.exports,()=>({}));
+for(const fala of ['pode deixar na portaria?','vocês entregam na recepção?','quero receber depois das 20h'])assert.equal(service.exports.classifyBaoService(fala),'arrangement',fala);
+for(const fala of ['quanto tempo demora a entrega?','qual a taxa de entrega?','entregam no centro?'])assert.notEqual(service.exports.classifyBaoService(fala),'arrangement',fala);
 console.log('PASS test-site-combinado');

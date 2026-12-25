@@ -11,7 +11,7 @@ const plain = (text: string) => String(text ?? "").slice(0, 240).normalize("NFD"
 
 export type BaoServiceKind =
   | "pix_done" | "voucher" | "card_brand" | "no_card" | "payment" | "charge_issue" | "no_messages" | "complaint"
-  | "feedback" | "cancel" | "change_order" | "swap" | "delivery_issue" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
+  | "feedback" | "cancel" | "change_order" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
 
 /** A ordem importa: o problema do cliente vem antes da pergunta comercial. */
 const RULES: readonly [BaoServiceKind, RegExp][] = [
@@ -28,6 +28,8 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["no_card", /\b(nao tenho|sem|esqueci|perdi)\b.{0,15}\b(o )?(cartao( fisico)?)\b|\baproximacao\b|\b(apple|google|samsung) ?pay\b|\bcartao (virtual|no celular|pelo celular)\b|\bnfc\b/],
   ["card_brand", /\b(visa|master|mastercard|elo|hipercard|amex|american express)\b|\bbandeiras?\b/],
   ["payment", /\b(formas? de pagamento|como (posso |eu )?pag\w+|aceita\w* (pix|cartao|dinheiro|debito|credito)|parcela\w*|debito|credito)\b/],
+  // Onde deixar ou quando prefere receber: é o "Combinado para a entrega" do checkout.
+  ["arrangement", /\b(?:deixa\w*|entreg\w+)\b.{0,30}\b(?:portaria|recepcao|na porta|vizinho)\b|\b(?:receber|entreg\w+)\b.{0,20}\b(?:depois das|antes das|entre as)\b/],
   ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\btaxa (pra|para|no|na|do|da|ate)\b|\b(entregam|voces entregam|fazem entrega)\b/],
   ["delivery_time", /\b(quanto tempo|demora (quanto|muito)|quanto demora|prazo de entrega|tempo de entrega)\b/],
   ["cash_change", /\btroco\b/],
@@ -60,7 +62,7 @@ const PICKUP_ONLY = "Hoje o pedido pelo Site é só para retirada no balcão, se
 function asksHomeDelivery(text: string) {
   const found = classifyBaoService(text);
   if (found === "delivery_issue" || found === "address") return false;
-  return found === "delivery_fee" || found === "delivery_time" || /\b(delivery|deliveri|entrega|entregam|entregar|motoboy|motoqueiro|em casa|levar ate)\b/.test(plain(text));
+  return found === "arrangement" || found === "delivery_fee" || found === "delivery_time" || /\b(delivery|deliveri|entrega|entregam|entregar|motoboy|motoqueiro|em casa|levar ate)\b/.test(plain(text));
 }
 function homeDelivery(platforms: readonly { name: string; url: string; label?: string }[]): DFLHelpAnswer {
   const names = [...new Set(platforms.map((p) => p.name))];
@@ -92,6 +94,7 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   change_order: orders("Mudar um pedido", "Antes de confirmar, é só voltar e ajustar na sacola. Se o pedido já foi enviado, avise a equipe o quanto antes: eles dizem se ainda dá tempo.", "Olá! Preciso corrigir um pedido que já enviei.", "Não faça um segundo pedido só para corrigir o primeiro."),
   delivery_issue: orders("Vamos ver sua entrega", "Veja a situação em Meus Pedidos e fale com a equipe: passe o endereço com um ponto de referência. Nova tentativa só vale depois que a loja confirmar.", "Olá! Preciso de ajuda com a entrega do meu pedido."),
   swap: team("Trocar ingrediente", "Ao personalizar o lanche dá pra tirar o que o cardápio libera e colocar adicionais, com o preço à vista. Para trocar um ingrediente por outro, confirme com a equipe antes de pedir.", "Olá! Quero saber se dá para trocar um ingrediente."),
+  arrangement: { topic: "address", title: "Combinado para a entrega", guidance: "Dá para pedir: ao finalizar uma entrega, abra “Combinado para a entrega” e escolha onde deixar ou o horário de preferência. O horário é um pedido seu, a loja não confirma.", action: "cart", actionLabel: "Ver sacola" },
   delivery_fee: { topic: "address", title: "Taxa de entrega", guidance: "A taxa depende do bairro. Informe o endereço ao finalizar e o valor aparece antes de você confirmar.", action: "cart", actionLabel: "Ver sacola" },
   catering: team("Encomendas e eventos", "Não tenho informação publicada sobre encomendas. A equipe diz se dá para atender e como combinar.", "Olá! Quero saber sobre encomenda para um evento."),
   address: team("Onde estamos", "O endereço da loja aparece no rodapé do site.", "Olá! Qual é o endereço da loja?"),
