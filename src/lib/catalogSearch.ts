@@ -69,3 +69,24 @@ export function didYouMean(products:Product[],raw:string):{query:string;label:st
   const label=query.replace(/^x (\w)/,(_,c:string)=>`X-${c.toUpperCase()}`).replace(/^./,c=>c.toUpperCase());
   return{query,label};
 }
+
+/** "lanche sem cebola": separa o que não traz o item na composição publicada do que deixa retirar.
+ * Não é garantia de ausência (alergia se confirma com a equipe); item sem composição publicada fica fora. */
+export function restrictionSearch(products:Product[],raw:string):{term:string;free:Product[];removable:Product[]}|null{
+  const{positive,without}=searchIntent(raw);
+  if(without.length!==1||/\bcom\b/.test(positive))return null;
+  const term=singular(without[0]);
+  const subject=positive.replace(/\b(lanche|lanches|hamburguer|hamburgueres|burger|burgers)\b/g,"").trim();
+  const generic=subject!==positive;
+  const food=products.filter(p=>p.category!=="bebidas"&&!p.bundleItems?.length&&p.category!=="promocoes"&&p.category!=="combos");
+  const base=subject?rankCatalogProducts(food,subject):generic?food.filter(isBurger):food;
+  const has=(text:string)=>text.split(" ").some(word=>singular(word)===term);
+  const free:Product[]=[],removable:Product[]=[];
+  for(const product of base){
+    const composition=normalizeCatalogTerm([...(product.detailsItems??[]),product.description].join(" "));
+    if(!composition)continue;
+    if(!has(composition))free.push(product);
+    else if((product.removableIngredients??[]).some(item=>has(normalizeCatalogTerm(item.label))))removable.push(product);
+  }
+  return{term:without[0],free,removable};
+}

@@ -21,7 +21,7 @@ ok(eligible(accepted,'+553499999999'),'telefone BR de oito digitos valido pelo c
 for(const p of ['',undefined,'5534999999999','+55349999999','+55349999999990',null,{},'abc'])ok(!eligible(accepted,p),'telefone invalido bloqueado');
 for(const scope of ['*','all','', 'authorized_clients'])if(scope)ok(!eligible({...accepted,DFL_SITE_TRACKING_AUTO_SCOPE:scope},other),'escopo estranho bloqueado');
 ok(home.includes('aria-controls="dfl-search-preview"')&&home.includes('aria-autocomplete="list"'),'busca com sugestoes acessiveis');
-ok(home.includes('rankCatalogProducts(eligible, search)')&&home.includes('liveSearchMatches.slice(0, 4)'),'sugestoes do catalogo local');
+ok(home.includes('rankCatalogProducts(eligible, applyAliases(search, knowledge))')&&home.includes('liveSearchMatches.slice(0, 4)'),'sugestoes do catalogo local');
 ok(home.includes('onKeyDown={(event) => { if (event.key === "Enter")')&&home.includes('submitCatalogSearch(product.name)'),'enter e toque acionam pesquisa');
 ok(home.includes('id="dfl-search-results"')&&home.includes('target.scrollIntoView'),'navegacao vai aos resultados');
 ok(home.includes('setSearchSubmitSeq(value => value + 1)') && home.includes('[catalogLoading, deferredSearch, search, searchSubmitSeq]'),'Enter rola mesmo ao repetir busca existente');

@@ -87,6 +87,12 @@ assert.deepEqual(builds.map(x=>[x.product.id,x.total,x.add.length,x.remove]),[['
 assert.deepEqual(bao.baoBuildOptions(menu,()=>[{name:'Hambúrguer Artesanal',price:8}],['artesanal'],[]).map(x=>x.product.id),[],'grupo não vira adicional');
 assert.deepEqual(bao.baoBuildOptions(menu,()=>[],['cheddar'],[]),[],'sem adicional autorizado, não inventa');
 
+// Busca "sem X": separa composição sem o item de quem deixa retirar; item sem composição fica fora.
+const cs=load('src/lib/catalogSearch.ts');
+const vit=[P('a','Aroeira',20,{description:'pão, hambúrguer e queijo'}),P('b','Braúna',22,{description:'pão, hambúrguer e cebola',removableIngredients:[{id:'cebola',label:'Cebola'}]}),P('c','Canela',23,{description:'pão, hambúrguer e cebola'}),P('d','Dandá',9,{description:''})];
+const split=cs.restrictionSearch(vit,'hamburguer sem cebola');assert.deepEqual([split.free.map(x=>x.id),split.removable.map(x=>x.id)],[['a'],['b']]);
+assert.equal(cs.restrictionSearch(vit,'aroeira'),null);
+
 // Pedido por número e cancelamento procuram no histórico e mostram só o recado público.
 const st=load('src/lib/baoOrderStatus.ts');
 let ask=st.parseBaoOrderQuestion('cadê o pedido 1013?');assert.equal(ask.code,'1013');

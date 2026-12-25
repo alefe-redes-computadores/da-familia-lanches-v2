@@ -37,7 +37,7 @@ import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
-import { CATALOG_SEARCH_EVENT, didYouMean, rankCatalogProducts, searchNotAProduct } from "@/lib/catalogSearch";
+import { CATALOG_SEARCH_EVENT, didYouMean, rankCatalogProducts, restrictionSearch, searchNotAProduct } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -202,6 +202,9 @@ export default function Home() {
   if((relationQuery||liveRelationQuery)&&!needsRelations)setNeedsRelations(true);
   const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
   const liveRelationHits=useMemo(()=>liveRelationQuery?new Map(searchCatalogRelations(relationIndex??[],search).map(h=>[h.id,h])):new Map(),[relationIndex,liveRelationQuery,search]);
+  // "sem X": quando nada está confirmado como completo, mostra o que não traz o item e o que deixa retirar.
+  const restriction = useMemo(() => !deferredSearch.trim() || phraseSearch || relationHits.size ? null
+    : restrictionSearch(products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), deferredSearch), [deferredSearch, phraseSearch, relationHits, products, visibleCategoryIds]);
   // Pedido em frase ("barato pra 4 pessoas") usa o motor do Bão na própria busca; nome do cardápio continua direto.
   const intentSearch = phraseSearch;
   const drafted = useMemo(() => activeModal ? new Set<string>() : draftedProductIds(currentUser?.uid ?? "anon"), [activeModal, currentUser]);
@@ -216,10 +219,11 @@ export default function Home() {
       // O filtro por categoria só limita a navegação sem uma busca ativa.
       return Boolean(term) || activeCategory === "todos" || product.category === activeCategory;
     });
+    if(restriction)return [...restriction.free,...restriction.removable];
     if(relationQuery){const byId=new Map(base.map(p=>[p.id,p]));return Array.from(relationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     if(intentSearch){const byId=new Map(base.map(p=>[p.id,p]));return intentSearch.results.map(r=>byId.get(r.product.id)).filter((p):p is Product=>Boolean(p));}
     return term ? rankCatalogProducts(base, applyAliases(term, knowledge)) : base;
-  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,intentSearch,knowledge]);
+  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,restriction,intentSearch,knowledge]);
 
   // Busca que não achou nada vira contagem anônima para o gestor (depois que a pessoa para de digitar).
   useEffect(() => {
@@ -234,6 +238,8 @@ export default function Home() {
     const eligible = products.filter(product => product.disponivel !== false && visibleCategoryIds.has(product.category));
     if(liveRelationQuery){const byId=new Map(eligible.map(p=>[p.id,p]));return Array.from(liveRelationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     const understood = searchByIntent(eligible, search);
+    const restricted = !understood && !liveRelationHits.size ? restrictionSearch(eligible, search) : null;
+    if (restricted) return [...restricted.free, ...restricted.removable];
     return understood ? understood.results.map(r => r.product) : rankCatalogProducts(eligible, applyAliases(search, knowledge));
   }, [products, visibleCategoryIds, search,liveRelationQuery,liveRelationHits,knowledge]);
   // Mesma compreensão do Bão na busca: sugere a grafia e avisa quando o item pedido está pausado.
@@ -514,6 +520,7 @@ export default function Home() {
         {(Boolean(search.trim()) || activeCategory !== "todos") && catalogRevealed && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
           {suggestion && <BaoHint tone="light" onClick={() => setSearch(suggestion.query)}>Você quis dizer <b>{suggestion.label}</b>?</BaoHint>}
+          {restriction && filtered.length > 0 && <BaoNote tone="light"><p>{[restriction.free.length ? `${restriction.free.length} sem ${restriction.term} na composição` : "", restriction.removable.length ? `${restriction.removable.length} ${restriction.removable.length === 1 ? "deixa" : "deixam"} retirar` : ""].filter(Boolean).join(" · ")}. Alergia? Confirme com a equipe.</p></BaoNote>}
           <div className={styles.searchSummary} data-empty={filtered.length === 0 || undefined} role="status" aria-live="polite">
             <div>
               <strong>{filtered.length === 0 ? "Nenhum resultado disponível" : `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`}</strong>
