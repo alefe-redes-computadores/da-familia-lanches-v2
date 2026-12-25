@@ -23,6 +23,8 @@ const CONVERSATION_WORDS = new Set([
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
   "pode", "ter", "tenha", "aceito", "preco", "menor", "economico", "economica", "caro", "cara", "ola", "oii", "valor", "total", "ate", "para", "pessoas",
   "diferenca", "entre", "compara", "comparar", "compare", "versus", "qual", "quais", "melhor", "quanto", "custa", "custam", "sai", "fica", "voces", "voce", "tem", "tempo", "demora", "recomenda", "recomendacao", "indica", "indicacao", "bom", "boa", "baratinho", "conta", "cupom", "cupons", "desconto",
+  // "quais são os mais baratos", "um combo para compartilhar": verbos e ligações, nunca ingrediente.
+  "sao", "estao", "vcs", "compartilhar", "dividir", "galera", "familia", "lanche", "lanches",
 ]);
 
 export function isBaoGreeting(text: string) { return /^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|eai)\b[\s!.?]*$/.test(plain(text).trim()); }
@@ -424,7 +426,7 @@ export function baoCompositionAnswer(found: readonly { id: string; name: string;
 /** "Tem promoção?", "quais lanches vocês têm?": pede a lista daquela parte do cardápio, sem critério. */
 export function parseBaoListQuestion(text: string): "promo" | "lanche" | null {
   const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
-  const match = /^(?:(?:e )?(?:tem|voces tem|vcs tem|quais(?: sao)?(?: os| as)?|que|me ve|ver|quero ver) )?(?:alguma? |os |as |uma? )?(promocao|promocoes|ofertas?|lanches?|hamburgueres?)(?: (?:tem|voces tem|vcs tem))?$/.exec(said);
+  const match = /^(?:(?:e )?(?:tem|voces tem|vcs tem|quais(?: sao)?(?: os| as)?|que|me ve|ver|quero ver) )?(?:alguma? |os |as |uma? )?(promocao|promocoes|ofertas?|lanches?|hamburgueres?)(?: (?:mais (?:baratos?|em conta)))?(?: (?:tem|voces tem|vcs tem))?$/.exec(said);
   return match ? /^(promo|oferta)/.test(match[1]) ? "promo" : "lanche" : null;
 }
 /** Lista lida do cardápio confirmado, sem escolher pelo cliente. */

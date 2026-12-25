@@ -174,3 +174,13 @@ assert.deepEqual(cs.didYouMean(prods,"x salda"),{query:"x salada",label:"X-Salad
 assert.equal(cs.didYouMean(prods,"bacno").query,"bacon");
 for(const q of ["x tudo","xtudo","xsalada","x salada","refri","pizza","cupom"])assert.equal(cs.didYouMean(prods,q),null,q);
 assert.equal(cs.rankCatalogProducts(prods,"xsalada").length,cs.rankCatalogProducts(prods,"x salada").length,"palavra grudada");
+// verbos e ligações não são ingrediente (os atalhos "Mais baratos" e "Para compartilhar" davam busca vazia)
+for(const q of ["quais são os lanches mais baratos?","quero um combo para compartilhar","tem combo para dividir com a galera?"])
+ assert.deepEqual(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,q).terms,[],q);
+assert.equal(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"quais são os lanches mais baratos?").sort,"cheapest");
+assert.equal(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"quero um combo para compartilhar").comboOnly,true);
+assert.deepEqual(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"quero lanche com bacon").terms,["bacon"]);
+console.log("OK palavras de ligação");
+// "lanches mais baratos" é a lista de lanches por preço, nunca bebida
+assert.equal(c.parseBaoListQuestion("quais são os lanches mais baratos?"),"lanche");
+assert.equal(c.parseBaoListQuestion("quais são os lanches mais baratos com bacon"),null);
