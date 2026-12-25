@@ -78,3 +78,8 @@
 .tabs button{min-height:48px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:#6b665c;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .tabs button[data-active=true]{border-bottom-color:#f6c638;color:#191916}
 .tabs b{margin-left:6px;font-weight:var(--fw-medium);color:#7a5800}
+
+/* ER16: o recado do cancelamento aparece como mensagem da equipe */
+.teamMessage{display:grid;gap:4px;margin-top:8px;padding:12px 14px;border-radius:14px;background:#f4f2ec}
+.teamMessage span{font-size:12px;font-weight:var(--fw-strong);color:#5f5a52}
+.teamMessage p{margin:0;font-size:14px;line-height:1.5;color:#191916}

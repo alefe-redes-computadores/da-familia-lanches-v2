@@ -23,7 +23,8 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Seleção com caixas, quantidades e "adicionar tudo" sem duplicar (GOLD13/14, ER34) | implementado, aguardando certificação |
 | Preço coloquial e com adicional; frete por bairro (IM01) | implementado, aguardando certificação |
 | Pedido por número e cancelado com recado público (GOLD08, ER16) | implementado; falta ensaio com conta real de homologação |
-| Composição "sem/com" na conversa e na busca (ER02) | parcial: faltam as fichas de filtro |
+| Composição "sem/com" na conversa e na busca, com fichas e "Produtos / Perguntar ao Bão" (ER02/ER09) | implementado, aguardando certificação |
+| Cancelamento no histórico como "Mensagem da equipe" (ER16) | implementado, aguardando certificação |
 | Cupom recusado no rascunho; retirada exibida como "a caminho" | implementado, aguardando certificação |
 | Retirada de ingrediente por lanche no combo (ER04/18): escolha estruturada conferida pelo servidor; Entregas recebe o mesmo recado | implementado, aguardando certificação; falta ensaio com o Entregas |
 | Adicional por lanche no combo | não implementado (adicionais valem para o combo) |

@@ -557,3 +557,14 @@
 
 /* CX33: sem resultado, só uma linha; o X da busca já limpa e o Bão oferece o caminho. */
 .searchSummary[data-empty]{padding:4px 4px 0;border:0;background:transparent;box-shadow:none}
+
+/* ER09/ER02: busca e Bão lado a lado; preferências em fichas */
+.searchModes,.searchPreferences{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.searchModes{margin-bottom:8px}
+.searchPreferences{margin-bottom:10px}
+.searchPreferences:empty{display:none}
+.searchModes button,.searchPreferences button{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:var(--fw-strong);color:#191916;cursor:pointer}
+.searchModes button{border:0;background:transparent;color:#5f5a52}
+.searchModes button[aria-pressed="true"]{background:#efece3;color:#191916}
+.searchPreferences button{border:1px solid #e6e1d6;background:#fff}
+.searchPreferences button[aria-pressed="true"]{border-color:#eeda9a;background:#f8ecc0}

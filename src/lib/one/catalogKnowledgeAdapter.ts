@@ -91,7 +91,8 @@ export function catalogRelationLabel(hit:CatalogKnowledgeHit):{title:string;deta
     case 'included':return {title:'Já faz parte',detail:'Conforme a composição publicada.'}
     case 'configurable':return {title:'Pode adicionar',detail:hit.priceCents===undefined?'Conferir opções':'+ '+(hit.priceCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por unidade; confira na personalização.'}
     case 'removable':return {title:'Pode solicitar retirada',detail:'Confirme na personalização. Não é garantia de ausência de alérgenos.'}
-    case 'not-listed':return {title:'Não consta na composição',detail:'Confirme com a equipe se precisar evitar um ingrediente.'}
+    // O aviso de alergia aparece uma vez no topo da busca, não em cada cartão.
+    case 'not-listed':return {title:'Não consta na composição'}
     case 'similar':return {title:'Opção semelhante',detail:'Confira a composição antes de escolher.'}
   }
 }

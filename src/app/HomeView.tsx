@@ -1,5 +1,6 @@
 "use client";
 
+import { searchPreferences } from "@/lib/searchPreferences";
 import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
 import { ChevronLeft,ChevronRight,Search,Tag,X } from "lucide-react";
@@ -519,7 +520,13 @@ export default function Home() {
         {!activeModal&&!assistOpen&&!search.trim()&&activeCategory==="todos"&&<CustomerPwaInvite hold={Boolean(currentUser ? baoActiveOrders.some(isPixPaymentPending) : guestLastOrder && isGuestPixPending(guestLastOrder))}/>}
         {(Boolean(search.trim()) || activeCategory !== "todos") && catalogRevealed && (
           <div id="dfl-search-results" className={styles.searchResultsAnchor}>
+          {search.trim() && <div className={styles.searchModes} role="group" aria-label="Como procurar">
+            <button type="button" aria-pressed="true">Produtos</button>
+            <button type="button" aria-pressed="false" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Perguntar ao Bão</button>
+          </div>}
+          {search.trim() && <div className={styles.searchPreferences} role="group" aria-label="Preferências">{searchPreferences(search, products).map((chip) => <button type="button" key={chip.id} aria-pressed={chip.active} onClick={() => setSearch(chip.next)}>{chip.label}</button>)}</div>}
           {suggestion && <BaoHint tone="light" onClick={() => setSearch(suggestion.query)}>Você quis dizer <b>{suggestion.label}</b>?</BaoHint>}
+          {filtered.some((product) => relationHits.get(product.id)?.match === "not-listed") && <BaoNote tone="light"><p>Alergia? Confirme com a equipe antes de escolher.</p></BaoNote>}
           {restriction && filtered.length > 0 && <BaoNote tone="light"><p>{[restriction.free.length ? `${restriction.free.length} sem ${restriction.term} na composição` : "", restriction.removable.length ? `${restriction.removable.length} ${restriction.removable.length === 1 ? "deixa" : "deixam"} retirar` : ""].filter(Boolean).join(" · ")}. Alergia? Confirme com a equipe.</p></BaoNote>}
           <div className={styles.searchSummary} data-empty={filtered.length === 0 || undefined} role="status" aria-live="polite">
             <div>
