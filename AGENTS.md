@@ -143,6 +143,12 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - O executor identifica e corrige sozinho problemas equivalentes em todas as áreas; o dono não precisa apontar tela por tela.
 - Cabeçalho adaptativo (ER08): na rolagem tem composição própria (menu, busca ampla, Bão, sacola; categorias logo abaixo), altura estável, identidade e conta recolhidas, sem salto, sobreposição ou texto cortado, em 320–430 px e com sacola vazia ou cheia. O princípio vale para os demais cabeçalhos adaptativos.
 
+## Autoridade absoluta dos desenhos (cláusula vinculante do dono — "ONE — Absolute Design Authority", 25/12/2026)
+- Desenhos, pranchas e referências aprovados não são sugestão nem lista de funções: são contrato de experiência. Exigem, juntos: arquitetura da informação, composição, hierarquia, proporções e alinhamentos, tipografia e legibilidade, identidade e ícones, densidade, comportamento dos componentes, naturalidade da interação, inteligência contextual, fluidez e desempenho, continuidade entre superfícies.
+- Ter as funções da prancha não a torna atendida. Tela funcional mas visual ou experiencialmente inferior é NÃO CONFORME. O desenho é piso; pode ser superado, nunca simplificado. Se a arquitetura impedir a fidelidade, corrigir a arquitetura, não rebaixar o desenho.
+- Toda certificação separa e comprova três dimensões: funcional, visual e experiencial. Sem as três, não há aprovação.
+- "Design-to-Code Fidelity" (mesma data): prioridade às pranchas ER03, ER04, ER08, ER09, ER13, ER15, ER18 e ER29–36; consolidar primitivas compartilhadas (janela, cabeçalho, rodapé de compra, escopo, quantidade, linha de ingrediente, resumo, campos, vazios, avisos, Bão); no combo, separar porções, lanches afetados e combos, explicar o escopo uma vez, resumo recolhível e escolhas preservadas; comparar lado a lado em 320, 360, 390, 430 px e computador.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

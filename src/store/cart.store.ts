@@ -12,6 +12,7 @@ export interface CartItem extends Product {
   observation: string;
   upsellSourceId?: string;
   unitRemovals?: Array<{ unit: number; removed: string[] }>;
+  unitAdditions?: Array<{ unit: number; added: string[] }>;
 }
 
 // Aparelho sem espaço ou com armazenamento bloqueado: a sacola segue valendo na página aberta, sem quebrar o clique.
@@ -35,7 +36,7 @@ interface CartState {
   items: CartItem[];
   
   // A função addItem agora recebe opcionais (adicionais e obs)
-  addItem: (product: Product, quantity?: number, addons?: Addon[], obs?: string, commercial?: { upsellSourceId?: string; unitPrice?: number; unitRemovals?: Array<{ unit: number; removed: string[] }> }) => void;
+  addItem: (product: Product, quantity?: number, addons?: Addon[], obs?: string, commercial?: { upsellSourceId?: string; unitPrice?: number; unitRemovals?: Array<{ unit: number; removed: string[] }>; unitAdditions?: Array<{ unit: number; added: string[] }> }) => void;
   
   removeItem: (cartId: string) => void; // Remove pelo ID único
   restoreItem: (item: CartItem) => void;
@@ -89,7 +90,8 @@ export const useCartStore = create<CartState>()(
                 selectedAddons: addons,
                 observation: obs,
                 ...(commercial.upsellSourceId ? { upsellSourceId: commercial.upsellSourceId } : {}),
-                ...(commercial.unitRemovals?.length ? { unitRemovals: commercial.unitRemovals } : {})
+                ...(commercial.unitRemovals?.length ? { unitRemovals: commercial.unitRemovals } : {}),
+                ...(commercial.unitAdditions?.length ? { unitAdditions: commercial.unitAdditions } : {})
               },
             ],
           };

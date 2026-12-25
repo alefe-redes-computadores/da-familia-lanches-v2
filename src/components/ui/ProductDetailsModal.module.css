@@ -149,3 +149,17 @@
 .confirm{min-width:0;min-height:54px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;font-weight:var(--fw-title)}
 .confirm:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:350px){.productTitle h3{font-size:19px}.quantity{grid-template-columns:36px minmax(18px,auto) 36px}.quantity button{min-width:36px}.bottom{gap:8px}.confirm{font-size:14px}}
+/* Prancha ER04: combo com foto pequena ao lado do nome, escopo explicado uma vez e resumo recolhido. */
+.product[data-compact="true"]{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:start;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--ui-line)}
+.product[data-compact="true"] .productMedia{width:96px;height:96px;aspect-ratio:1;margin:0;border-radius:16px}
+.product[data-compact="true"] .productIdentity{margin:0;padding:0}
+.scope{display:grid;gap:10px;margin-top:12px}
+.summary{margin-top:6px;border-top:1px solid var(--ui-line)}
+.summary summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;min-height:60px;list-style:none;cursor:pointer}
+.summary summary::-webkit-details-marker{display:none}
+.summary summary span{display:grid;gap:2px}
+.summary summary strong{font-size:15px}
+.summary summary small{font-size:13px;color:var(--ui-text-2)}
+.summary summary b{font-size:15px;color:var(--ui-success)}
+.summary[open] summary svg{transform:rotate(180deg)}
+.removals[data-add] button[aria-pressed="true"] small{color:var(--ui-success)}

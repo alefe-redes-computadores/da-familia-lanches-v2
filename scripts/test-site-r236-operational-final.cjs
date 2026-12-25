@@ -76,7 +76,7 @@ const cart=read('src/store/cart.store.ts');
 const cartView=read('src/components/ui/CartModal.tsx');
 const event=read('src/lib/integration/orderEvents.ts');
 check('combos possuem uma selecao por linha, nao por componente',/useState<Addon\[\]>\((\[\]|\(\) =>)/.test(details)&&details.includes('addItem(product, quantity, selectedAddons, orderNote')&&details.includes('[unitNote || note, observation.trim()'));
-check('scope de personalizacao legivel antes de confirmar',details.includes('O sistema ainda não separa adicionais por lanche dentro do combo.')&&details.includes('remoções não descontam automaticamente do preço.'));
+check('scope de personalizacao legivel antes de confirmar',details.includes('Nada é multiplicado sem você ver o contador')&&details.includes('Remoções não descontam automaticamente do preço.'));
 check('adicionais sao cobrados por combo selecionado, nao por lanche',details.includes('const total = (product.price + addonsTotal) * quantity;')&&cart.includes('const finalPrice = commercialPrice + addonsTotal'));
 check('observacao nao muda regra comercial',details.includes('observation.trim()')&&cart.includes('observation: obs'));
 check('carrinho diferencia as configuracoes no cartId',cart.includes('const uniqueId = `${product.id}|${addonsId}|${obs.trim()}|${commercialKey}`'));

@@ -37,10 +37,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Raw = Record<string, unknown>;
-type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string; unitRemovals?: unknown };
+type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string; unitRemovals?: unknown; unitAdditions?: unknown };
 const MAX_BODY = 180_000;
 import { discountOnBase, roundMoney, toCents as cents } from "@/lib/money";
-import { comboUnits, describeUnitRemovals, normalizeUnitRemovals } from "@/lib/comboRemovals";
+import { comboUnits, describeUnitChoices, normalizeUnitRemovals, normalizeUnitAdditions } from "@/lib/comboRemovals";
 const text = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const object = (value: unknown): Raw => value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
 const timestampMillis = (value: unknown) => {
@@ -84,7 +84,7 @@ function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
     // addon-quantity v1: repetição = unidades; só aceita com a flag ON (caso contrário ADDON_DUPLICATE, como antes).
     if (!allowRepeatedAddons && new Set(selectedAddons.map((v) => v.id)).size !== selectedAddons.length) throw new Error("ADDON_DUPLICATE");
     const upsellSourceId=text(raw.upsellSourceId,120)||undefined;
-    return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}), ...(raw.unitRemovals === undefined ? {} : { unitRemovals: raw.unitRemovals }) };
+    return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}), ...(raw.unitRemovals === undefined ? {} : { unitRemovals: raw.unitRemovals }), ...(raw.unitAdditions === undefined ? {} : { unitAdditions: raw.unitAdditions }) };
   });
 }
 
@@ -274,18 +274,22 @@ export async function POST(request: NextRequest) {
           ? `upsell:${line.upsellSourceId}`
           : "regular";
 
-        // Retirada por lanche: só o que existe no combo, e o recado da cozinha tem de dizer o mesmo.
+        // Escolha por lanche: só o que existe no combo e foi cobrado, e o recado da cozinha tem de dizer o mesmo.
         let unitRemovals: Array<{ unit: number; productId: string; removed: string[] }> | undefined;
-        if (line.unitRemovals !== undefined) {
+        let unitAdditions: Array<{ unit: number; productId: string; added: string[] }> | undefined;
+        if (line.unitRemovals !== undefined || line.unitAdditions !== undefined) {
           const units = comboUnits(product, componentCatalog);
-          const choices = normalizeUnitRemovals(units, line.unitRemovals);
-          if (!choices || !line.observation.startsWith(describeUnitRemovals(units, choices))) throw new Error("CART_INVALID");
+          const choices = normalizeUnitRemovals(units, line.unitRemovals ?? []);
+          const placed = normalizeUnitAdditions(units, line.unitAdditions ?? [], selectedAddons);
+          if (!choices || !placed || !line.observation.startsWith(describeUnitChoices(units, choices, placed, selectedAddons))) throw new Error("CART_INVALID");
           unitRemovals = choices.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
+          unitAdditions = placed.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
         }
 
         return {
           ...product,
           ...(unitRemovals?.length ? { unitRemovals } : {}),
+          ...(unitAdditions?.length ? { unitAdditions } : {}),
           ...snapshotOrderBundleComponents(product,componentCatalog,line.quantity),
           price: roundMoney(unitPrice),
           quantity: line.quantity,

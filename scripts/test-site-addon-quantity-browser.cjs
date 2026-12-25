@@ -36,7 +36,8 @@ const build=(flag)=>esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:e
    assert.ok(await page.getByText("+ R$ 1,99 / un.").isVisible());assert.ok((await addEgg.boundingBox()).height>=44);
    await addEgg.click();await addEgg.click();await addBacon.click();
    assert.ok(await page.getByLabel("2 unidades de Ovo").isVisible());assert.ok(await page.getByText("3 de 3").first().isVisible()||await page.getByText("3 adicionados").first().isVisible());
-   const bd=page.getByLabel("Resumo do valor");assert.match(await bd.innerText(),/Adicionais\s*R\$\s*6,97/);assert.match(await bd.innerText(),/R\$\s*19,97/);
+   // O resumo fica recolhido até o cliente abrir (prancha ER04); os valores continuam os mesmos.
+   await page.getByText("Adicionais escolhidos").click();const bd=page.getByLabel("Resumo do valor");assert.match(await bd.innerText(),/Adicionais\s*R\$\s*6,97/);assert.match(await bd.innerText(),/R\$\s*19,97/);
    assert.equal(await addOnion.isDisabled(),true,"limite por soma de unidades");assert.equal(await addEgg.isDisabled(),true);
    await page.getByRole("button",{name:"Remover uma unidade de Ovo"}).click();assert.ok(await page.getByLabel("1 unidade de Ovo").isVisible());assert.equal(await addOnion.isDisabled(),false);
    await addEgg.click();

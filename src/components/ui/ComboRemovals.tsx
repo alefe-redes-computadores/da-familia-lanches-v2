@@ -20,7 +20,11 @@ export function RemovalList({ rows }: { rows: RemovalRow[] }) {
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase("pt-BR") + text.slice(1);
 
 /** Retiradas por lanche (pranchas ER04/ER18/O4): recolhidas; "Em todos" ou um lanche de cada vez. As chaves são "lanche:ingrediente". */
-export function ComboRemovals({ units, removed, onChange, combos }: { units: ComboUnit[]; removed: string[]; onChange: (next: string[]) => void; combos: number }) {
+export type UnitExtra = { id: string; name: string; price: string; loose: boolean };
+type Extras = { options: (unit: ComboUnit) => UnitExtra[]; full: boolean; onPlace: (unit: number, addonId: string) => void; onTake: (unit: number, addonId: string) => void };
+
+/** Chave "lanche:+adicional" guarda o que entra; "lanche:ingrediente" o que sai. */
+export function ComboRemovals({ units, removed, onChange, combos, extras }: { units: ComboUnit[]; removed: string[]; onChange: (next: string[]) => void; combos: number; extras?: Extras }) {
   const [tab, setTab] = useState(0);
   const [open, setOpen] = useState(removed.length > 0);
   const current = units.find((unit) => unit.unit === tab);
@@ -28,14 +32,17 @@ export function ComboRemovals({ units, removed, onChange, combos }: { units: Com
   const keysFor = (id: string) => (current ? [current] : units).filter((unit) => unit.removable.some((item) => item.id === id)).map((unit) => `${unit.unit}:${id}`);
   const toggle = (id: string) => { const keys = keysFor(id); const all = keys.every((key) => removed.includes(key)); onChange(all ? removed.filter((key) => !keys.includes(key)) : [...new Set([...removed, ...keys])]); };
   const count = (unit: number) => removed.filter((key) => key.startsWith(`${unit}:`)).length;
+  const added = removed.filter((key) => key.includes(":+")).length;
+  const gone = removed.length - added;
+  const summary = [gone ? `${gone} ${gone === 1 ? "retirada" : "retiradas"}` : "", added ? `${added} ${added === 1 ? "adicional colocado" : "adicionais colocados"}` : ""].filter(Boolean).join(" · ");
   return <section className={styles.section}>
     <button type="button" className={styles.unitDisclosure} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <SlidersHorizontal size={20} aria-hidden="true" /><span><strong>Cada lanche do seu jeito</strong><small>{removed.length ? `${removed.length} ${removed.length === 1 ? "retirada" : "retiradas"}` : "Retire ingredientes de um lanche por vez"}{combos > 1 ? `. Vale para os ${combos} combos` : ""}</small></span><ChevronDown size={18} aria-hidden="true" data-open={open} />
+      <SlidersHorizontal size={20} aria-hidden="true" /><span><strong>Personalizar cada lanche</strong><small>{summary || (extras ? "Retiradas e adicionais individuais" : "Retiradas de um lanche por vez")}{combos > 1 ? `. Vale para os ${combos} combos` : ""}</small></span><ChevronDown size={18} aria-hidden="true" data-open={open} />
     </button>
     {open && <>
       <div className={styles.unitTabs} role="group" aria-label="Escolha o lanche">
         <button type="button" aria-pressed={!current} onClick={() => setTab(0)}>Em todos</button>
-        {units.map((unit) => <button type="button" key={unit.unit} aria-pressed={tab === unit.unit} onClick={() => setTab(unit.unit)}>Lanche {unit.unit}{count(unit.unit) ? <i aria-label={`${count(unit.unit)} retirados`}>{count(unit.unit)}</i> : null}</button>)}
+        {units.map((unit) => <button type="button" key={unit.unit} aria-pressed={tab === unit.unit} onClick={() => setTab(unit.unit)}>Lanche {unit.unit}{count(unit.unit) ? <i aria-label={`${count(unit.unit)} mudanças`}>{count(unit.unit)}</i> : null}</button>)}
       </div>
       {current && <p className={styles.unitName}>{current.name}</p>}
       {options.length ? <RemovalList key={tab} rows={options.map((item) => {
@@ -43,6 +50,11 @@ export function ComboRemovals({ units, removed, onChange, combos }: { units: Com
         const only = !current && keys.length < units.length ? (keys.length === 1 ? " · só 1 lanche leva" : ` · ${keys.length} lanches levam`) : "";
         return { id: item.id, label: `Sem ${item.label.toLocaleLowerCase("pt-BR")}`, name: capital(item.label), pressed, status: pressed ? "Retirado" : some ? "Retirado em parte dos lanches" : `Mantido${only}`, onToggle: () => toggle(item.id) };
       })} /> : <p className={styles.unitName}>Este lanche não tem ingrediente para retirar.</p>}
+      {current && extras && extras.options(current).length > 0 && <div className={styles.removals} role="group" aria-label={`Acrescentar no lanche ${current.unit}`} data-add="true">
+        {extras.options(current).map((item) => { const on = removed.includes(`${current.unit}:+${item.id}`); return <button type="button" key={item.id} aria-pressed={on} disabled={!on && !item.loose && extras.full} aria-label={`${on ? "Tirar" : "Colocar"} ${item.name} no lanche ${current.unit}`} onClick={() => on ? extras.onTake(current.unit, item.id) : extras.onPlace(current.unit, item.id)}>
+          <span><strong>{item.name}</strong><small>{on ? "Neste lanche" : item.loose ? "Já está no pedido" : `+ ${item.price}`}</small></span><em aria-hidden="true">{on ? "Tirar" : "Colocar"}</em>
+        </button>; })}
+      </div>}
     </>}
   </section>;
 }

@@ -16,5 +16,13 @@ for(const bad of [[{unit:4,removed:['cebola']}],[{unit:3,removed:['cebola']}],[{
 assert.equal(combo.describeUnitRemovals(units,[]),'');
 assert.deepEqual(combo.comboUnits(catalog[0],catalog),[],'lanche avulso não é combo');
 const route=fs.readFileSync(path.join(root,'src/app/api/orders/route.ts'),'utf8');
-assert.ok(route.includes('normalizeUnitRemovals(units, line.unitRemovals)')&&route.includes('!line.observation.startsWith(describeUnitRemovals(units, choices))'),'servidor confere escolhas e recado');
-console.log('OK combo retiradas por lanche');
+assert.ok(route.includes('normalizeUnitRemovals(units, line.unitRemovals ?? [])')&&route.includes('!line.observation.startsWith(describeUnitChoices(units, choices, placed, selectedAddons))'),'servidor confere escolhas e recado');
+// Adicional por lanche: só atribui o que foi cobrado, no lanche que aceita; o texto da cozinha diz qual.
+const bought=[{id:'bacon',name:'Bacon'},{id:'ovo',name:'Ovo'}];
+const placed=combo.normalizeUnitAdditions(units,[{unit:2,added:['bacon']}],bought);
+assert.equal(combo.describeUnitChoices(units,[{unit:2,removed:['cebola']}],placed,bought),'Lanche 2 (Jatobá): sem cebola, com bacon');
+assert.equal(combo.describeUnitChoices(units,choices),combo.describeUnitRemovals(units,choices));
+for(const bad of [[{unit:1,added:['bacon']},{unit:2,added:['bacon']}],[{unit:1,added:['queijo']}],[{unit:1,added:['ovo','ovo']}],[{unit:9,added:['ovo']}]])
+  assert.equal(combo.normalizeUnitAdditions(units,bad,bought),null,'nunca atribui além do cobrado');
+assert.equal(combo.normalizeUnitAdditions([{...units[0],addonIds:['ovo']}],[{unit:1,added:['bacon']}],bought),null,'lanche que não aceita é recusado');
+console.log('OK combo retiradas e adicionais por lanche');

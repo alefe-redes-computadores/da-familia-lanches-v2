@@ -3,7 +3,8 @@
 import type { Product } from "@/data/products";
 import type { CatalogRemovableIngredient as RemovableIngredient } from "@/lib/catalogRemovableIngredients";
 
-export type ComboUnit = { unit: number; productId: string; name: string; removable: RemovableIngredient[] };
+export type ComboUnit = { unit: number; productId: string; name: string; removable: RemovableIngredient[]; addonIds?: string[] };
+export type UnitAddition = { unit: number; added: string[] };
 export type UnitRemoval = { unit: number; removed: string[] };
 /** Limite que o servidor de pedidos aceita no recado de um item. */
 export const COMBO_NOTE_MAX = 300;
@@ -14,7 +15,7 @@ export function comboUnits(product: Product, catalog: readonly Product[]): Combo
     const part = catalog.find((entry) => entry.id === item.productId);
     if (!part || part.category === "bebidas") continue;
     for (let index = 0; index < Math.max(1, Math.trunc(item.quantity || 1)); index += 1)
-      units.push({ unit: units.length + 1, productId: part.id, name: part.name, removable: part.removableIngredients ?? [] });
+      units.push({ unit: units.length + 1, productId: part.id, name: part.name, removable: part.removableIngredients ?? [], addonIds: part.addonIds });
   }
   return units.length > 1 && units.length <= 30 ? units : [];
 }
@@ -37,15 +38,41 @@ export function normalizeUnitRemovals(units: readonly ComboUnit[], raw: unknown)
 
 const list = (words: string[]) => words.length > 1 ? `${words.slice(0, -1).join(", ")} e ${words[words.length - 1]}` : words[0] ?? "";
 
-/** "Lanches 1 e 2 (X-Salada): sem cebola. Lanche 3 (Bacon): sem tomate" */
-export function describeUnitRemovals(units: readonly ComboUnit[], choices: readonly UnitRemoval[]): string {
+/** O lanche aceita o adicional quando o produto dele não restringe a lista. */
+export const unitAccepts = (unit: ComboUnit, addonId: string) => unit.addonIds === undefined || unit.addonIds.includes(addonId);
+
+/** Lanche que recebe cada adicional já cobrado. Nunca atribui mais do que foi comprado (null quando não fecha). */
+export function normalizeUnitAdditions(units: readonly ComboUnit[], raw: unknown, bought: readonly { id: string }[]): UnitAddition[] | null {
+  if (!Array.isArray(raw) || raw.length > 30) return null;
+  const left = new Map<string, number>();
+  for (const addon of bought) left.set(addon.id, (left.get(addon.id) ?? 0) + 1);
+  const chosen = new Map<number, string[]>();
+  for (const entry of raw) {
+    const record = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+    const unit = units.find((item) => item.unit === record.unit);
+    if (!unit || chosen.has(unit.unit) || !Array.isArray(record.added)) return null;
+    const ids = record.added.map(String).sort();
+    for (const [index, id] of ids.entries()) {
+      const remaining = left.get(id) ?? 0;
+      if (ids.indexOf(id) !== index || !remaining || !unitAccepts(unit, id)) return null;
+      left.set(id, remaining - 1);
+    }
+    if (ids.length) chosen.set(unit.unit, ids);
+  }
+  return [...chosen].sort((a, b) => a[0] - b[0]).map(([unit, added]) => ({ unit, added }));
+}
+
+/** "Lanches 1 e 2 (X-Salada): sem cebola. Lanche 3 (Bacon): sem tomate, com ovo" */
+export function describeUnitChoices(units: readonly ComboUnit[], removals: readonly UnitRemoval[], additions: readonly UnitAddition[] = [], addons: readonly { id: string; name: string }[] = []): string {
   const groups = new Map<string, { numbers: number[]; name: string; without: string }>();
-  for (const choice of choices) {
-    const unit = units.find((item) => item.unit === choice.unit);
-    if (!unit) continue;
-    const labels = unit.removable.filter((item) => choice.removed.includes(item.id)).map((item) => item.label.toLocaleLowerCase("pt-BR"));
-    if (!labels.length) continue;
-    const without = list(labels.map((label) => `sem ${label}`));
+  for (const unit of units) {
+    const removed = removals.find((choice) => choice.unit === unit.unit)?.removed ?? [];
+    const added = additions.find((choice) => choice.unit === unit.unit)?.added ?? [];
+    const without = [
+      list(unit.removable.filter((item) => removed.includes(item.id)).map((item) => `sem ${item.label.toLocaleLowerCase("pt-BR")}`)),
+      list(added.flatMap((id) => { const name = addons.find((addon) => addon.id === id)?.name; return name ? [`com ${name.toLocaleLowerCase("pt-BR")}`] : []; })),
+    ].filter(Boolean).join(", ");
+    if (!without) continue;
     const key = `${unit.name}|${without}`;
     const group = groups.get(key) ?? { numbers: [], name: unit.name, without };
     group.numbers.push(unit.unit);
@@ -56,3 +83,5 @@ export function describeUnitRemovals(units: readonly ComboUnit[], choices: reado
   const full = line(true);
   return full.length <= COMBO_NOTE_MAX ? full : line(false);
 }
+
+export const describeUnitRemovals = (units: readonly ComboUnit[], choices: readonly UnitRemoval[]) => describeUnitChoices(units, choices);

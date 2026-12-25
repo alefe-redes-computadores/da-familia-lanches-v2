@@ -27,8 +27,9 @@ for(const [filename,kind] of files){
  ok(parsed.parseDiagnostics.length===0,`TS/JSX syntax: ${filename}`);
 }
 ok(modal.includes('bundlePieceCount = hasBundle ? bundleItems.reduce'),'composicao do combo usa as quantidades reais do cadastro');
-ok(modal.includes('O sistema ainda não separa adicionais por lanche dentro do combo.'),'nao promete personalizacao individual inexistente');
-ok(modal.includes('remoções não descontam automaticamente do preço.'),'remocoes nao alteram preco comercial');
+// A escolha por lanche passou a existir (conferida pelo servidor); o que se protege é não multiplicar em silêncio.
+ok(modal.includes('Nada é multiplicado sem você ver o contador')&&modal.includes('onPlace: (unit, id)'),'escopo por porcao transparente e personalizacao por lanche real');
+ok(modal.includes('Remoções não descontam automaticamente do preço.'),'remocoes nao alteram preco comercial');
 ok(modal.includes('Adicionais do combo'),'escopo comercial explicito no seletor');
 ok(modal.includes('por combo" : "por unidade"'),'adicionais discriminados por combo/unidade');
 ok(modal.includes('(product.price + addonsTotal) * quantity')&&modal.includes('cada'),'total e resumo acompanham a quantidade');
