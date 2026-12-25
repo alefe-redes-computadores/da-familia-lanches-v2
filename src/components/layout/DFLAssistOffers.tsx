@@ -49,6 +49,8 @@ import {
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
   baoCompositionAnswer, baoListAnswer, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion,
 } from "@/lib/baoConversation";
+import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
+import { campaignMessage } from "@/lib/campaignMessages";
 import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
 import { BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
 import { useBaoDistrictRates } from "@/hooks/useBaoDistrictRates";
@@ -104,6 +106,7 @@ function BaoProgress({ econ }: { econ: BaoEconomy }) {
  * bebida, restrições) continua valendo enquanto o assunto é o mesmo; intenção nova começa limpa. Nunca cria pedido, nunca altera
  * o carrinho e nunca promete preço ou economia que o cardápio e as regras publicadas não sustentem. */
 export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose, ask, onAsked }: Props) {
+  const campaign = useVisualCampaign();
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
   const { addons, confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
   const shopStatus = useShopStatus();
@@ -706,7 +709,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       {cartUnits > 0 && <button type="button" className={styles.bag} onClick={onOpenCart}><ShoppingBag size={18} aria-hidden="true" /><span>Sua sacola · {cartUnits === 1 ? "1 item" : `${cartUnits} itens`}</span><b>{currency(cartTotal)}</b><ChevronRight size={18} aria-hidden="true" /></button>}
 
       {turns.length === 0 && <>
-        <div className={styles.hello}><strong>O que tá dando vontade hoje?</strong><p>Me conta o que você gosta. Eu te ajudo a montar o pedido.</p></div>
+        <div className={styles.hello}><strong>O que tá dando vontade hoje?</strong><p>Me conta o que você gosta. Eu te ajudo a montar o pedido.</p>{campaignMessage(campaign, "greeting") && <p className={styles.season}>{campaignMessage(campaign, "greeting")}</p>}</div>
         <div className={styles.intents} role="group" aria-label="Atalhos">
           {BAO_INTENTS.map(({ label, hint, ask: question, tone, Icon }) => <button type="button" className={styles.intent} data-tone={tone} key={label} onClick={() => { if (question) { addTurn(question); return; } setDraft("Quero com "); inputRef.current?.focus(); }}>
             <span aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></span><strong>{label}</strong><small>{hint}</small>

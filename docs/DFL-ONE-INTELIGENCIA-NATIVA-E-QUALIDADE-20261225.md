@@ -70,3 +70,19 @@ Não revisado nesta rodada: Admin e tema escuro, campanhas CP01–CP08, voz e di
 ## Pedido composto no Bão (BA01–BA03, 25/12/2026)
 
 Guarda o que entendeu (itens, quantidades, retiradas), pergunta só o que falta (bebida ou lanche sem nome, nome que o cardápio não tem, comparação com um lado desconhecido) e retoma sozinho. Núcleo em `src/lib/baoPlan.ts`, sem frase fixa; provado em `scripts/test-site-bao-pedido-conversa.cjs` com cardápio inventado e na tela em 360 px. Ainda não coberto: adicionais como entidade do pedido composto (continuam escolhidos na tela do item), restrições alimentares combinadas com a conta, e o ensaio com o Entregas (BA05).
+
+## Campanhas sazonais (CP01–CP08, 25/12/2026)
+
+| Requisito | Estado |
+|---|---|
+| CP01 período, horário, arquivar, duplicar, encerramento automático | implementado, aguardando certificação |
+| CP02 banner, enfeite da marca, saudação do Bão, confirmação no Site | implementado; mensagem no acompanhamento ainda não |
+| CP03 mensagens por evento | parcial: gravadas no aviso de pedido recebido, em preparação, pronto e retirada concluída; "confirmado" não tem evento; "saiu para entrega" e "concluído" nascem no Entregas |
+| CP04 tela do Gestor e prévias | implementado; agrupamento da lista por situação ainda não |
+| CP05 Bão reconhece a campanha | parcial: saudação; sem contexto de ofertas |
+| CP06 modelos Natal e Ano Novo | implementado como rascunho editável |
+| CP07 ensaio integrado | não feito: o robô precisa passar a ler o campo (contrato abaixo) |
+
+### Contrato para o robô (levar ao Guardian; nada foi alterado fora do Site)
+
+O aviso ganha, só quando há campanha no ar com aquela mensagem ligada, o campo opcional `payload.campaign_message = { campaign_id, moment, text }`. O texto já vem preenchido, sem HTML, até 280 caracteres, fixado na criação (retentativa repete). O robô deve acrescentá-lo ao fim da mensagem operacional, sem substituir nenhum dado, e ignorar quando ausente. Não verificado: se o robô atual aceita o campo desconhecido.

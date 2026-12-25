@@ -83,12 +83,13 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){.foldSummary::after{transition:none}}
 
 /* DV05 — editor por etapas */
-.stepTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid #29333d;border-radius:16px;background:#141c24}
+.stepTabs{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px;padding:4px;border:1px solid #29333d;border-radius:16px;background:#141c24}
 .stepTabs button{min-height:44px;border:0;border-radius:12px;background:transparent;color:#c7d0d8;font-weight:var(--fw-strong);cursor:pointer}
 .stepTabs button[data-active="true"]{background:transparent;border-color:transparent;color:#ffda6a;box-shadow:inset 0 -3px 0 #ffcc24}
 .root[data-step="geral"] [data-step-group]:not([data-step-group="geral"]),
 .root[data-step="visual"] [data-step-group]:not([data-step-group="visual"]),
 .root[data-step="ofertas"] [data-step-group]:not([data-step-group="ofertas"]),
+.root[data-step="mensagens"] [data-step-group]:not([data-step-group="mensagens"]),
 .root[data-step="previa"] [data-step-group]:not([data-step-group="previa"]){display:none}
 
 .campaignCard{gap:6px;min-height:64px}
@@ -170,3 +171,4 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 
 /* Campanha encerrada: aviso claro e nenhum botão amarelo de destaque. */
 .statusChoices[data-ended="true"] button[data-active="true"]{background:#1b2430;border-color:rgba(148,163,184,.35);color:#cfd6de}
+.root.root .stepTabs button{min-width:0;padding:0 4px;font-size:13px}

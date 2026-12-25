@@ -17,11 +17,14 @@ import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import styles from "./header.module.css";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { CampaignDecor } from "@/components/ui/CampaignDecor";
+import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import { isCustomerNative } from "@/lib/customerPwaRuntime";
 import { AndroidUpdateNotice } from "@/components/updates/AndroidUpdateNotice";
 import { clearGuestContinuity, readGuestIdentity, readGuestOrders, type GuestIdentity } from "@/lib/guestContinuity";
 
 export function Header() {
+ const campaign=useVisualCampaign();
   const router = useRouter();
   const pathname = usePathname();
   const openModal = useUIStore((state) => state.openModal);
@@ -131,7 +134,7 @@ export function Header() {
       {native&&<AndroidUpdateNotice app="cliente" />}
       {/* VF55: selo da marca, nome e horário à esquerda; Bão, conta e menu à direita. */}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
-        <span className={styles.mark} aria-hidden="true"><BrandMark /></span>
+        <span className={styles.mark} aria-hidden="true"><BrandMark /><CampaignDecor kind={campaign?.decoration} className={styles.decor} /></span>
         <span className={styles.brandText}>
         <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong>
         <span className={styles.status} aria-label={operationAccessible}>

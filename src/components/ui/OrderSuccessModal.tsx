@@ -14,6 +14,8 @@ import { haptic } from "@/lib/haptics";
 import { useAuthStore } from "@/store/auth.store";
 import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
+import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
+import { campaignMessage } from "@/lib/campaignMessages";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { Banknote, Bike, Check, Copy, CreditCard, Info, MessageCircle, QrCode, ShoppingBag } from "lucide-react";
 
@@ -43,6 +45,7 @@ export function OrderSuccessModal() {
 
   const data = (modalData ?? {}) as SuccessData;
 
+  const campaign=useVisualCampaign();
   const [copied, setCopied] = useState(false);
   const currentUser=useAuthStore(s=>s.currentUser);
   const [copyError,setCopyError]=useState(false);
@@ -53,6 +56,7 @@ export function OrderSuccessModal() {
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;window.clearTimeout(copyTimer.current);};},[]);
   useEffect(()=>{window.clearTimeout(copyTimer.current);setCopied(false);setCopyError(false);},[data.orderId,data.pixKey]);
   const total=historicalOrderTotal(data);
+  const seasonal=campaignMessage(campaign,"confirmation",{nome:currentUser?.displayName,pedido:data.orderId?.slice(-8).toUpperCase()});
   const [cartCleared, setCartCleared] = useState(false);
   const [clearArmed, setClearArmed] = useState(false);
   // R20: o convite de PWA so aparece apos dois pedidos realmente registrados
@@ -162,6 +166,7 @@ export function OrderSuccessModal() {
             ? "Só falta o pagamento. Você já pode acompanhar seu pedido em Meus pedidos."
             : "Agora é com a gente. Você acompanha cada etapa em Meus pedidos."}
         </p>
+        {seasonal&&<p className={styles.season}>{seasonal}</p>}
 
         {data.orderId&&<CommunicationNotice context="success"/>}
         {/* Pranchas CX50/CX51: resumo em linhas; registrado não significa pago. */}

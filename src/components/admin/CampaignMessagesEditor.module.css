@@ -1,0 +1,18 @@
+.root{display:grid;gap:14px;min-width:0}
+.templates{display:flex;flex-wrap:wrap;gap:8px}
+.templates button{min-height:44px;padding:0 14px;border:1px solid #44515c;border-radius:999px;background:transparent;color:#eef2f4;font:inherit;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
+.hint{margin:0;font-size:13px;line-height:1.5;color:#b0bdc7}
+.group{display:grid;gap:2px;border-top:1px solid #303b45;padding-top:12px}
+.group h5{margin:0;font-size:15px;color:#f4f5f6}
+.group>p{margin:0 0 4px;font-size:13px;line-height:1.45;color:#a5b2bb}
+.moment{display:grid;gap:8px;min-width:0;border-bottom:1px solid #26303a;padding:4px 0 8px}
+.moment textarea{min-width:0;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #44515c;border-radius:12px;background:#131b20;color:#f5f6f7;font:inherit;font-size:16px;line-height:1.45;resize:vertical}
+.bubble{justify-self:start;max-width:92%;margin:0;padding:10px 12px;border-radius:4px 14px 14px 14px;background:#1f3a2e;color:#e8f4ec;font-size:14px;line-height:1.45}
+.line{margin:0;padding-left:12px;border-left:3px solid #ffcc24;color:#f1e4bd;font-size:14px;line-height:1.45}
+.empty{margin:0;font-size:13px;color:#a5b2bb}
+.decorations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.decorations button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid #3d4a53;border-radius:12px;background:#1a2329;color:#dbe3e8;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.decorations button[aria-pressed="true"]{background:#3e3215;border-color:#d5b14c;color:#ffe09b}
+.mark{position:relative;display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#0f1417;color:#fff}
+.mark>svg{width:24px;height:12px}
+.decor{position:absolute;top:-7px;right:-7px;display:flex}

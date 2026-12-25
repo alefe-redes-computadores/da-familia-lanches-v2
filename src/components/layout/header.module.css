@@ -91,3 +91,5 @@
 @media(max-width:340px){.header .compactSearch input::placeholder{font-size:14px}.header[data-compact-search="true"] .compactSearch{padding-inline:8px}.header[data-compact-search="true"] .compactSearch>svg{display:none}}
 @keyframes headerIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.header .compactSearch{animation:none}.header button,.assistLauncher svg{transition:none}.assistLauncher:hover svg{transform:none}}
+.mark{position:relative}
+.decor{position:absolute;top:-7px;right:-7px;display:flex;pointer-events:none}

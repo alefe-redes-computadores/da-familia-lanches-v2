@@ -31,3 +31,4 @@
 .deliveryNote{font-size:13px;line-height:1.5;color:var(--ui-text-3)}
 .body :is(button,input):focus-visible{outline:3px solid #c89510;outline-offset:3px}
 @media(max-width:360px){.cartActions{grid-template-columns:1fr}}
+.season{margin:0;font-size:14px;line-height:1.5;color:var(--ui-accent)}

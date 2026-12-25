@@ -15,11 +15,12 @@ import {
   colorContrast, fullThemeContrast, campaignAppearance, isDateISO, normalizeCampaignList, normalizeVisualCampaign,
   type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage
 } from "@/lib/visualCampaigns";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { BaoNote } from "@/components/ui/BaoNote";
 import styles from "./VisualCampaignsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
+import { CampaignDecorationPicker, CampaignMessagesEditor } from "./CampaignMessagesEditor";
 
 type ColorKey=keyof CampaignPalette;
 const COLOR_FIELDS:{key:ColorKey;title:string}[]=[
@@ -80,7 +81,7 @@ export function VisualCampaignsAdmin(){
  const [reloadEpoch,setReloadEpoch]=useState(0);
  const saving=useRef(false);
  const [busy,setBusy]=useState(false);
- const [step,setStep]=useState<"geral"|"visual"|"ofertas"|"previa">("geral");
+ const [step,setStep]=useState<"geral"|"visual"|"ofertas"|"mensagens"|"previa">("geral");
  const [uploading,setUploading]=useState<"desktop"|"mobile"|null>(null);
  const [notice,setNotice]=useState("");
  const [preview,setPreview]=useState<"mobile"|"desktop">("desktop");
@@ -150,10 +151,10 @@ export function VisualCampaignsAdmin(){
    {items.some(c=>["Ativa","Agendada"].includes(campaignStatusLabel(c))) && <button type="button" className={styles.advancedToggle} onClick={()=>{setItems(prev=>prev.map(c=>c.status==="active"||c.status==="scheduled"?{...c,status:"paused"}:c));setNotice("Todas as campanhas foram pausadas no rascunho. Salve para restaurar o tema padrão no site.")}} disabled={!loaded||busy}><RotateCcw size={16}/> Pausar campanhas e restaurar tema padrão</button>}
    <div className={styles.listHead}><strong>Campanhas cadastradas</strong><button type="button" disabled={!loaded||items.length>=20||busy} onClick={add}><Plus size={15}/> Nova campanha</button></div>
    <div className={styles.campaignList}>{items.map(c=>{const label=campaignStatusLabel(c);return <button key={c.id} type="button" className={styles.campaignCard} disabled={!!uploading||busy} data-active={selected.id===c.id} aria-pressed={selected.id===c.id} onClick={()=>setSelectedId(c.id)}><span className={styles.campaignCardTop}><strong>{c.name}</strong><em className={styles.statusChip} data-state={label==="Ativa"?"ativa":label==="Agendada"?"agendada":label==="Pausada"?"pausada":label==="Encerrada"?"encerrada":"rascunho"}>{label}</em></span><small><CalendarDays size={13} aria-hidden="true"/> {c.startsOn.split("-").reverse().join("/")} a {c.endsOn.split("-").reverse().join("/")}</small></button>})}</div>
-   <div className={styles.editHead}><div><span>Editor de campanha</span><h4>{selected.name}</h4></div><button type="button" onClick={duplicate} disabled={!loaded||items.length>=20||busy}><Copy size={15}/> Duplicar</button></div>
+   <div className={styles.editHead}><div><span>Editor de campanha</span><h4>{selected.name}</h4></div><button type="button" onClick={duplicate} disabled={!loaded||items.length>=20||busy}><Copy size={15}/> Duplicar</button><button type="button" disabled={!loaded||busy} onClick={()=>{const archived=!selected.archived;patch(archived?{archived:true,status:"paused"}:{archived:undefined});setNotice(archived?"Campanha arquivada no rascunho. Salve para confirmar.":"Campanha de volta, pausada. Confira as datas e salve.")}}><Archive size={15}/> {selected.archived?"Desarquivar":"Arquivar"}</button></div>
    {campaignStatusLabel(selected)==="Encerrada"&&<BaoNote headline="Esta campanha já terminou" action={{label:"Escolher novas datas",onClick:()=>setStep("geral")}}>Ela terminou em {selected.endsOn.split("-").reverse().join("/")} e não aparece no site. Com novas datas, volta ao ar.</BaoNote>}
    <div className={styles.statusChoices} role="group" aria-label="Situação da campanha" data-ended={campaignStatusLabel(selected)==="Encerrada"?"true":"false"}>{(["draft","scheduled","active","paused"] as const).map(st=><button type="button" key={st} data-active={selected.status===st} onClick={()=>patch({status:st})}>{st==="draft"?"Rascunho":st==="scheduled"?"Agendar":st==="active"?"Ativar ao salvar":"Pausar"}</button>)}</div>
-   <div className={styles.stepTabs} role="tablist" aria-label="Etapas da campanha">{([["geral","Geral"],["visual","Visual"],["ofertas","Ofertas"],["previa","Prévia"]] as const).map(([key,label])=><button type="button" role="tab" key={key} aria-selected={step===key} data-active={step===key} onClick={()=>setStep(key)}>{label}</button>)}</div>
+   <div className={styles.stepTabs} role="tablist" aria-label="Etapas da campanha">{([["geral","Geral"],["visual","Visual"],["ofertas","Ofertas"],["mensagens","Mensagens"],["previa","Prévia"]] as const).map(([key,label])=><button type="button" role="tab" key={key} aria-selected={step===key} data-active={step===key} onClick={()=>setStep(key)}>{label}</button>)}</div>
    <div className={styles.formGrid} data-step-group="geral">
      <label>Nome interno<input value={selected.name} maxLength={90} onChange={e=>patch({name:e.target.value})}/></label>
      <label>Nome público<input value={selected.publicName} maxLength={100} onChange={e=>patch({publicName:e.target.value})}/></label>
@@ -162,6 +163,9 @@ export function VisualCampaignsAdmin(){
      <label className={styles.wide}>Subtítulo<textarea rows={2} value={selected.subtitle} maxLength={240} onChange={e=>patch({subtitle:e.target.value})}/></label>
      <div className={styles.dateField}><span>Começa em</span><button type="button" onClick={()=>setDatePicker("startsOn")}><CalendarDays size={16}/>{selected.startsOn.split("-").reverse().join("/")}</button></div>
      <div className={styles.dateField}><span>Termina em (inclusive)</span><button type="button" onClick={()=>setDatePicker("endsOn")}><CalendarDays size={16}/>{selected.endsOn.split("-").reverse().join("/")}</button></div>
+     <div className={styles.dateField}><span>Hora de início (opcional)</span><AdminDateField type="time" label="Hora de início" value={selected.startTime??""} onChange={v=>patch({startTime:v||undefined})}/></div>
+     <div className={styles.dateField}><span>Hora de término (opcional)</span><AdminDateField type="time" label="Hora de término" value={selected.endTime??""} onChange={v=>patch({endTime:v||undefined})}/></div>
+     <p className={styles.scopeDisclaimer}>Horário de Brasília. Sem hora, vale o dia inteiro.</p>
      <label>Prioridade (0–999)<AdminNumberField max={999} value={selected.priority} onChange={raw=>patch({priority:Number(raw)})}/></label>
      <div><AdminChoiceSelect label="Destino do banner" value={selected.destination} onChange={(destination:VisualCampaign["destination"])=>patch({destination})} options={[
        {value:"offers",label:"Ofertas da Família"},{value:"combos",label:"Buscar combos"},
@@ -172,6 +176,7 @@ export function VisualCampaignsAdmin(){
      <label>Nome da seção de ofertas<input value={selected.offersTitle} maxLength={100} onChange={e=>patch({offersTitle:e.target.value})}/></label>
      <label>Etiqueta promocional<input value={selected.badgeLabel} maxLength={36} onChange={e=>patch({badgeLabel:e.target.value})}/></label>
    </div>
+   <div className={styles.section} data-step-group="visual"><div><strong>Enfeite da marca</strong><small>A marca não muda; o enfeite some quando a campanha termina.</small></div><CampaignDecorationPicker value={selected.decoration} onChange={decoration=>patch({decoration})}/></div>
    <div className={styles.section} data-step-group="visual"><div><strong>Banners otimizados</strong><small>JPG/PNG/WebP até 12 MB; compressão local para WebP. A imagem atual nunca é apagada ao trocar.</small></div>
      <div className={styles.uploadGrid}>{(["desktop","mobile"] as const).map(variant=><div key={variant} className={styles.uploadCard}><span>{variant==="desktop"?<Monitor size={17}/>:<Smartphone size={17}/>} Banner {variant==="desktop"?"horizontal":"mobile opcional"}</span><label><ImagePlus size={16}/>{uploading===variant?"Otimizando e enviando…":"Enviar imagem"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!uploading||busy||!loaded} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file,variant);e.target.value=""}}/></label><small>{variant==="desktop"?selected.bannerDesktop||"Sem banner":"Versão mobile usa horizontal caso não configurada"}</small></div>)}</div>
    </div>
@@ -229,6 +234,7 @@ export function VisualCampaignsAdmin(){
      <div className={styles.colors}>{COLOR_FIELDS.map(({key,title})=><button type="button" key={key} onClick={()=>setColorPicker(key)}><i style={{background:selected.palette[key]}}/><span>{title}<small>{selected.palette[key]}</small></span></button>)}</div>
      <p className={contrastOk?styles.goodContrast:styles.badContrast}>{contrastOk?"Cores com contraste adequado.":"Contraste insuficiente: ajuste cores de texto e fundo antes de publicar."}</p>
    </details>
+   <div className={styles.section} data-step-group="mensagens"><div><strong>Mensagens da campanha</strong><small>Cada momento liga e desliga sozinho.</small></div><CampaignMessagesEditor campaign={selected} onChange={messages=>patch({messages})}/></div>
    <div className={styles.previewHead} data-step-group="previa"><div><Eye size={18}/><strong>Prévia do tema</strong></div><div className={styles.previewSwitch}><button type="button" data-active={preview==="desktop"} onClick={()=>setPreview("desktop")}><Monitor size={15}/>Desktop</button><button type="button" data-active={preview==="mobile"} onClick={()=>setPreview("mobile")}><Smartphone size={15}/>Mobile</button></div></div>
    <div className={styles.previewOuter} data-step-group="previa"><div className={styles.previewDevice} data-mobile={preview==="mobile"} style={{background:appearance==="theme"?selected.palette.background:"#f5f3ef",color:appearance==="theme"?selected.palette.text:"#171717"}}><div className={styles.previewHeader} style={{background:appearance==="theme"?selected.palette.surface:"#fff",color:appearance==="theme"?selected.palette.text:"#171717"}}><strong>Da Família Lanches</strong><small>Prévia</small></div>{(preview==="mobile"?selected.bannerMobile||selected.bannerDesktop:selected.bannerDesktop)?<img className={styles.previewBanner} src={preview==="mobile"?selected.bannerMobile||selected.bannerDesktop:selected.bannerDesktop} alt="Prévia do banner"/>:<div className={styles.previewPlaceholder}>Envie um banner para visualizar a campanha.</div>}<div className={styles.previewCopy} style={{background:appearance==="theme"?selected.palette.surface:"#171717",color:appearance==="theme"?selected.palette.text:"#fff"}}><small style={{color:selected.palette.accent}}>{selected.slogan}</small><strong>{selected.headline}</strong><span style={{color:appearance==="theme"?selected.palette.muted:"#ccc"}}>{selected.subtitle}</span><button type="button" style={{background:selected.palette.button,color:selected.palette.buttonText}}>{selected.cta||"Ver ofertas"}<ArrowRight size={15}/></button><em style={{background:selected.palette.badge,color:selected.palette.badgeText}}>{selected.badgeLabel||"OFERTA"}</em></div></div></div>
    <p className={styles.scopeDisclaimer} data-step-group="previa">Prévia da campanha: fundo padrão permanece intacto. Somente banner, badges e elementos pontuais recebem cores de campanha.</p>

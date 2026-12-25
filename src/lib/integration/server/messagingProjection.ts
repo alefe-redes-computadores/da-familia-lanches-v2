@@ -1,5 +1,6 @@
 import "server-only";
 import { departureRouteContext } from "../departureRouteContext";
+import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { createHash, randomUUID } from "node:crypto";
 import type { IntegrationEventEnvelope } from "../contracts";
 import { adminDb } from "./admin";
@@ -164,6 +165,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
     encodeURIComponent(`intent-msg-v1__${event.event_id}`)
   );
 
+  const season = await campaignStamp(eventType, {nome:text(customer.name), pedido:orderId.slice(-8).toUpperCase()});
   const burstRef = burstRefFor(eventType, phone);
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
@@ -265,7 +267,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         source_event_occurred_at:event.occurred_at,
         messaging_event_type:eventType,
         messaging_source:"site",
-        messaging_eligible:true,
+        messaging_eligible:true,...season,
         order_id:orderId,
         customer_phone:phone || null,
         customer_name:text(customer.name)||null,
@@ -365,7 +367,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         source_event_occurred_at:event.occurred_at,
       messaging_event_type:eventType,
       messaging_source:"site",
-      messaging_eligible:true,
+      messaging_eligible:true,...season,
       order_id:orderId,
       customer_phone:phone || null,
       customer_name:text(customer.name)||null,
@@ -443,6 +445,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     payload:{
       ...(data.site_recovery_v1===true?{site_recovery_v1:true,site_consent_revision:text(data.site_consent_revision),recovery_stage_at:text(data.recovery_stage_at)}:{}),
       source_event_type:text(data.source_event_type)||null,
+      ...(data.campaign_message?{campaign_message:data.campaign_message}:{}),
       source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,
