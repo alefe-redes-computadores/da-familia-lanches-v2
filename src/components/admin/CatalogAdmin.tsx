@@ -775,8 +775,9 @@ export function CatalogAdmin() {
   return <div className={styles.root}>
     <section className={styles.summary}>
       <div className={styles.summaryCopy}>
-        <strong>{products.length} produtos · {activeProducts} disponíveis</strong>
-        <small>{categories.length} categorias · {remoteAddons} adicionais · {catalogRefreshing?"atualizando…":catalogError?"últimos dados disponíveis":source === "hybrid" ? "sincronizado" : "catálogo local"}{remoteCategories > 0 ? "" : ""}</small>
+        {/* Categorias e adicionais já contam nas abas; aqui só o que está à venda e o que não está normal. */}
+        <strong>{activeProducts} de {products.length} à venda</strong>
+        {(catalogRefreshing || catalogError || source !== "hybrid") && <small>{catalogRefreshing ? "Atualizando…" : catalogError ? "Últimos dados disponíveis" : "Catálogo local"}</small>}
       </div>
       <div className={styles.summaryActions}>
         <button className={styles.mainAction} onClick={openCreateProduct}><Plus size={16}/>Produto</button>

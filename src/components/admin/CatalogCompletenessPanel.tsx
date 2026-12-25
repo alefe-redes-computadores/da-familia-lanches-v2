@@ -72,7 +72,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
     <details className={styles.fold}>
     <summary className={styles.head}>
       <span className={styles.icon} aria-hidden="true">{done ? <CheckCircle2 size={20} /> : <ListChecks size={20} />}</span>
-      <span><strong>Ingredientes e retiradas</strong><small>{done ? "Tudo informado." : `${summary.withIngredients} de ${summary.eligible} lanches com ingredientes informados.`}</small></span>
+      <span><strong>Ingredientes e retiradas</strong><small>{done ? "Tudo informado." : "Confirmar listas e decidir retiradas"}</small></span>
     </summary>
     <div className={styles.meters}>
       <div><span>Ingredientes informados</span><b>{summary.withIngredients} de {summary.eligible}</b><progress max={100} value={pct(summary.withIngredients)} aria-label={`${pct(summary.withIngredients)}% dos lanches com ingredientes`} /></div>

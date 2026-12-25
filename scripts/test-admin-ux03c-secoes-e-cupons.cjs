@@ -103,7 +103,7 @@ a(cxt.includes("styles.toolsRow")&&cxt.includes("styles.listTitle")&&!cxt.includ
 a(/\.createCoupon\{[^}]*background:#ffcc24/.test(cx)&&/\.statusFilters\{[^}]*flex-wrap:wrap/.test(cx),"cupons: Criar amarelo e filtros que não ficam cortados");
 console.log("test-admin-ux03x: 2 contratos OK");
 const cg=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8");
-a(/UX03y[\s\S]*\.viewTabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(cg)&&/UX03y[\s\S]*.viewTabs button\[data-active=true\]\{[^}]*inset 0 -3px 0 #ffcc24/.test(cg),"cardápio: quatro abas cabem (ativa com traço, CX37) e a ativa fica amarela");
+a(/autoridade única do topo \(CX37\)[\s\S]*\.root \.viewTabs\{display:grid;grid-template-columns:repeat\(4,auto\)[\s\S]*\.root \.viewTabs button\[data-active=true\]\{color:#ffda6a;box-shadow:inset 0 -2px 0 #ffcc24/.test(cg)&&(cg.match(/\.viewTabs\{/g)||[]).length===1,"cardápio: quatro abas em uma linha, uma só autoridade e ativa com traço (CX37)");
 // Padrão aprovado (seções sem caixa): categoria separada por linha, sem cartão. Substitui a expectativa antiga de cartão arredondado.
 a(/UX03y[\s\S]*\.productGroup\{[^}]*border:0;border-bottom:1px solid/.test(cg),"cardápio: categorias separadas por linha, sem caixa");
 console.log("test-admin-ux03y: 2 contratos OK");
