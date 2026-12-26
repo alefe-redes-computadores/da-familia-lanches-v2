@@ -20,4 +20,5 @@ assert.match(plan, /food && !mentions\.length && words\.includes\("pessoas"\)/, 
 const orders = read("src/components/ui/OrdersModal.tsx");
 assert.match(orders, /\/pronto\/i\.test\(t\)\?"Pronto":/, "rótulo curto na retirada: não encavala com 'Retirado'");
 assert.match(orders, /status!=="Pronto"&&!\(status==="Saiu para Entrega"&&!routeFresh\)&&<div className=\{styles\.next\}>/, "sem aviso repetido");
+assert.match(read("src/components/layout/DFLAssist.module.css"), /\.turn\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "conversa nunca anda de lado em 320 px");
 console.log("OK conversa das pranchas");
