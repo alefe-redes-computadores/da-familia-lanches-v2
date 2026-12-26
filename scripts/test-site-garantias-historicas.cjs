@@ -17,4 +17,20 @@ has("src/hooks/useLastCustomerOrder.ts",/owned\.uid===uid/,"troca de conta não 
 has("src/hooks/useLastCustomerOrder.ts",/limit\(20\)/,"último pedido por consulta limitada");
 has("src/lib/messaging/r32ManualNextStopPolicy.ts",/DFL_MANUAL_NEXT_STOP_ENABLED !== 'true'[\s\S]*KILL_SWITCH !== 'false'/,"canário de mensagens fecha por padrão");
 has("src/components/ui/CheckoutModal.tsx",/void finishOrder\(receiveWhatsappUpdates\)/,"consentimento segue a escolha de cada pedido");
+// 26/12: proteções que viviam só em testes fora do CI (conferidas uma a uma na reconciliação).
+const orders="src/components/ui/OrdersModal.tsx";
+has(orders,"Math.min(3,pending.length)","visitante consulta no máximo três pedidos por ciclo");
+has(orders,'document.visibilityState!=="visible"',"sem consulta com a tela escondida");
+has(orders,"Última informação salva neste aparelho","pedido antigo não parece atualizado");
+has("src/components/home/LastOrderCard.tsx","O cardápio ou a sacola mudou","repetir pedido exige revisão quando algo mudou");
+has("src/components/home/LastOrderCard.tsx","product?.image","imagem vem do cardápio atual");
+has("src/components/ui/ProductDetailsModal.tsx","remainingUpsellUnits(cartItems","oferta combinada tem limite");
+has(cart,"remainingUpsellUnits","sacola respeita o limite da oferta");
+has("src/components/layout/bao-chat/BaoComposer.tsx","não confirma nem cria um pedido","WhatsApp não é confirmação de pedido");
+has("src/components/layout/DFLAssist.tsx",/event\.key === "Escape"[\s\S]*prior\.focus\(\{ preventScroll: true \}\)/,"Bão fecha com Esc e devolve o foco");
+has("src/app/admin/page.tsx",'document.body.style.overflow = "hidden"',"inspetor de pedido trava o fundo");
+has("src/components/admin/catalog/useCatalogSheets.ts","closeProductEditor()","editor fecha pela mesma saída protegida");
+has("src/lib/printOrder.ts",/window\.open[\s\S]*buildThermalReceiptHtml/,"impressão manual continua por clique");
+has("src/app/api/orders/route.ts","canonicalItems.map(stripUndefinedOrderFields)","pedido é gravado sem campos vazios");
+has("src/components/layout/OrderCard.tsx",'handoffChannel === "whatsapp" ? "canal WhatsApp"',"canal do pedido informado sem prometer envio");
 console.log("OK: garantias históricas vigentes");

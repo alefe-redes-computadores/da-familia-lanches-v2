@@ -15,9 +15,9 @@ const checks=[
  ["sem criação de pedido por sincronização",src("src/lib/guestContinuity.ts").includes("[A-Za-z0-9_-]{16,80}")],
  ["consulta só modal aberto e visível",src("src/components/ui/OrdersModal.tsx").includes('document.visibilityState!=="visible"')],
  ["sem polling acelerado",src("src/components/ui/OrdersModal.tsx").includes("90000")],
- ["poucas consultas",src("src/components/ui/OrdersModal.tsx").includes("slice(0,3)")],
+ ["poucas consultas",src("src/components/ui/OrdersModal.tsx").includes("Math.min(3,pending.length)")],
  ["sem vazamento de credencial na URL",src("src/components/ui/OrdersModal.tsx").includes('method:"POST"')],
- ["status legado rotulado",src("src/components/ui/OrdersModal.tsx").includes("Registro local antigo")],
+ ["status legado rotulado",src("src/components/ui/OrdersModal.tsx").includes("Última informação salva neste aparelho")],
  ["modais carregados sob demanda",src("src/components/layout/AppShell.tsx").includes("dynamic(() => import(\"@/components/ui/CheckoutModal\")")],
  ["admin diagnóstico sem Firebase",!src("src/components/admin/CatalogQualityPanel.tsx").includes("firebase/")],
  ["detecção de duplicidade",src("src/components/admin/CatalogQualityPanel.tsx").includes("Nome repetido na mesma categoria")],
@@ -36,7 +36,9 @@ let stored={customerMode:"guest",checkoutChannel:"site",clientRequestId:"",statu
 const adm={adminDb:{collection:()=>({doc:()=>({get:async()=>{reads++;return {exists:true,data:()=>stored}}})})}};
 const response={NextResponse:{json:(body,opts={})=>({body,status:opts.status??200})}};
 const generated=ts.transpileModule(src("src/app/api/customer/guest-order-status/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const ex={};new Function("require","exports",generated)((name)=>name==="node:crypto"?crypto:name==="next/server"?response:name==="@/lib/integration/server/admin"?adm:(()=>{throw Error("unexpected import "+name)})(),ex);
+// 26/12: os módulos puros da rota são os verdadeiros (nova entrega e Pix), não simulações.
+const real=(name)=>{const out={};new Function("require","exports",ts.transpileModule(src("src/"+name.slice(2)+".ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(real,out);return out;};
+const ex={};new Function("require","exports",generated)((name)=>name.startsWith("@/lib/")&&name!=="@/lib/integration/server/admin"?real(name):name==="node:crypto"?crypto:name==="next/server"?response:name==="@/lib/integration/server/admin"?adm:(()=>{throw Error("unexpected import "+name)})(),ex);
 const post=async(orderId,trackingKey)=>ex.POST({text:async()=>JSON.stringify({orderId,trackingKey})});
 const k="guest-private-uuid-1234567890123456789";
 const user=`guest_${crypto.createHash("sha256").update(k).digest("hex").slice(0,24)}`;
