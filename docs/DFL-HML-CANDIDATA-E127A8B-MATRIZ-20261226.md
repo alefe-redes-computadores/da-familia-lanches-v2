@@ -4,6 +4,12 @@
 - **Código em homologação:** `86df9ede938721c74b951c92820e862671062815` (PR #188). Inclui a `e127a8b`, a `969a189` e as correções posteriores.
 - **SHA publicado:** o commit com a marca de publicação acrescenta apenas documentos. A faixa da HML mostra o SHA publicado. Conferência do
   código idêntico: `git diff --stat 86df9ed <sha-publicado> -- src public package.json package-lock.json next.config.ts vercel.json` sai vazio.
+- **PUBLICADA:** `eb5f69e5cad053f1365168b051f049a38f2d6287`, deployment `dpl_EMb1aLVYY6KjWUJcwnDxxSNxoCRu`, pronta em 26/12/2026 ~23:30 UTC, em
+  https://dfl-site-tracking-hml.vercel.app. Código do app idêntico ao da `86df9ed` (diferença vazia).
+- **Conferido depois de publicar:** selo HML mostrando `eb5f69e`; canais do rodapé fictícios (`.invalid`); `/whats` para em "canais reais estão
+  desligados"; serviço de avisos do Admin na versão nova; nos registros dos primeiros minutos, nenhuma saída bloqueada (poucas páginas abertas).
+- **Gates:** 9 verificações automáticas verdes no SHA publicado; na mesma árvore, localmente, os conjuntos `contract` e `customer-browser`
+  (que não disparam neste commit), os testes de proteção e a checagem de tipos, sem falha.
 - **Versão substituída:** `969a189`, `dpl_AAVrsarvXh1NG1cmtvvSYyh3956t`, guardada para retorno.
 - **Liberação (dono, 26/12/2026, relatando o Muse):** homologação da `969a189` não iniciada; substituição pela `86df9ed` liberada.
 - **Preservado:** mesmas contas, sessão, segredo de acesso, dados sintéticos e evidências. Sem seed nem reset. Mensagens e recibos desligados.
