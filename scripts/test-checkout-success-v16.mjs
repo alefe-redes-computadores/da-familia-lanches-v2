@@ -102,7 +102,7 @@ ok(
 );
 
 ok(
-  cartCss.includes("#5f4800!important"),
+  read("src/components/ui/CartModal.tsx").includes('<DflNotice tone="warning"'),
   "aviso do carrinho continua sem contraste confiável",
 );
 
