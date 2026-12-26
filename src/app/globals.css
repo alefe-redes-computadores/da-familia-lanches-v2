@@ -1,5 +1,16 @@
-:root{--dfl-safe-top:env(safe-area-inset-top,0px);/* VIS-CX14 pares semanticos: *-on-light para fundos claros, *-on-dark para escuros (>=4.5:1). */--dfl-gold-on-light:#7a5800;--dfl-muted-on-light:#5f5a52;--dfl-green-on-light:#17683a;--dfl-surface-dark:#161616;--dfl-text-on-dark:#f6f2e9;--dfl-muted-on-dark:#c9c4ba;--dfl-gold-on-dark:#ffca28;--bg:#f5f3ef;--card:#fff;--txt:#171717;--dfl-yellow:#ffca28;--dfl-yellow-2:#ffb300;--dfl-black:#111;--muted:#737373;--radius:18px;--shadow:0 10px 30px rgba(0,0,0,.10);color-scheme:light}
-*{box-sizing:border-box}html{scroll-behavior:smooth;background:var(--bg);scroll-padding-top:92px}html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--txt)}body{font-family:Poppins,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior-y:none}a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}button{-webkit-tap-highlight-color:transparent}button:not(:disabled){touch-action:manipulation}img{max-width:100%;height:auto}input,textarea,select{font-size:16px}@media(min-width:761px){input,textarea,select{font-size:inherit}}::selection{background:#ffca28;color:#111}:focus-visible{outline:3px solid rgba(255,202,40,.72);outline-offset:2px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root{--dfl-safe-top:env(safe-area-inset-top,0px);/* VIS-CX14 pares semanticos: *-on-light para fundos claros, *-on-dark para escuros (>=4.5:1). */--dfl-gold-on-light:#7a5800;--dfl-muted-on-light:#5f5a52;--dfl-green-on-light:#17683a;--dfl-surface-dark:#161616;--dfl-text-on-dark:#f6f2e9;--dfl-muted-on-dark:#c9c4ba;--dfl-gold-on-dark:#ffcc24;--bg:#faf9f6;--card:#fff;--txt:#171717;--dfl-yellow:#ffcc24;--dfl-yellow-2:#ffb300;--dfl-black:#111;--muted:#737373;--radius:18px;--shadow:0 10px 30px rgba(0,0,0,.10);color-scheme:light}
+/* Paleta única das telas do cliente: neutros limpos, amarelo só para ação e seleção, cores de estado com significado. */
+:root{--ui-page:#faf9f6;--ui-surface:#fff;--ui-fill:#f3f2ee;--ui-line:#e8e6df;--ui-line-strong:#d5d2c9;--ui-text:#191916;--ui-text-2:#52504a;--ui-text-3:#6b6861;--ui-action:#ffcc24;--ui-accent:#7a5800;--ui-accent-fill:#fff3c4;--ui-success:#1b6a45;--ui-success-fill:#ecf4ee;--ui-danger:#a3302e;--ui-danger-fill:#faedeb;--ui-info:#3d5f80;--ui-info-fill:#edf1f6}
+/* Escala única de peso: texto 400/500, destaque 600, título 700. Nada acima disso. */
+:root{--fw-medium:500;--fw-strong:600;--fw-title:600;--font-ui:"Plus Jakarta Sans Variable","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+b,strong,th,h1,h2,h3,h4{font-weight:var(--fw-strong)}h1,h2{font-weight:var(--fw-title)}
+/* Prime: fundação tipográfica única — títulos equilibrados e compactos, parágrafos sem palavra órfã, preços alinhados. */
+:root{--r-chip:8px;--r-control:12px;--r-card:16px;--r-sheet:22px}
+h1,h2,h3{letter-spacing:-.015em;text-wrap:balance}p{text-wrap:pretty}
+body{font-weight:400;font-optical-sizing:auto}
+/* Números de largura fixa só onde valores se alinham em coluna. */
+table,time,[data-tabular]{font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--txt)}body{font-family:var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior-y:none}a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}button:not(:disabled){touch-action:manipulation}img{max-width:100%;height:auto}input,textarea,select{font-size:16px}@media(min-width:761px){input,textarea,select{font-size:inherit}}::selection{background:#ffcc24;color:#111}:focus-visible{outline:3px solid rgba(255,204,36,.72);outline-offset:2px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* V40 GLOBAL MOBILE QUALITY */
 html{scroll-padding-bottom:96px}
@@ -19,16 +30,16 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
 
 /* DFL-R104-CORRETIVA-PREMIUM — campanhas NUNCA mudam o fundo/cores-base, layout ou preço do catálogo. */
 /* Escopo visual seguro: banner, badges, títulos secundários, botões promocionais. */
-html[data-dfl-campaign-header="true"] [data-dfl-campaign-header] button[aria-label="Abrir DFL Assist"]{border-color:var(--dfl-campaign-accent,#ffca28)}
-html[data-dfl-campaign-home="true"] [data-dfl-campaign-categories] button[aria-current="true"]{box-shadow:inset 0 -2px 0 var(--dfl-campaign-accent,#ffca28)}
+html[data-dfl-campaign-header="true"] [data-dfl-campaign-header] button[aria-label="Abrir o Bão"]{border-color:var(--dfl-campaign-accent,#ffcc24)}
+html[data-dfl-campaign-home="true"] [data-dfl-campaign-categories] button[aria-current="true"]{box-shadow:inset 0 -2px 0 var(--dfl-campaign-accent,#ffcc24)}
 html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-badge="true"],
 html[data-dfl-campaign-catalog="true"] [data-dfl-campaign-product="true"] [data-dfl-campaign-badge="true"]{
   background:var(--dfl-campaign-badge,#18181b);color:var(--dfl-campaign-badgeText,#facc15);
   border:1px solid rgba(150,150,155,.34);border-radius:7px;box-shadow:none;
-  font-size:12px;font-weight:850;letter-spacing:.035em;line-height:1.3;
+  font-size:12px;font-weight:var(--fw-title);letter-spacing:.035em;line-height:1.3;
 }
 /* Não estilizar: .card, .cardBody, .card h3, .priceBlock, .addButton, .page, .hero, .main, .footer. */
-html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-heading="true"]{color:var(--dfl-campaign-accent,#facc15)}
+html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-heading="true"]{color:color-mix(in srgb,var(--dfl-campaign-accent,#facc15) 45%,#191916)}
 html[data-dfl-campaign-offers="true"] [data-dfl-campaign-offers] [data-dfl-campaign-expand="true"]{border-color:rgba(255,255,255,.2)}
 html[data-dfl-campaign-checkout="true"] [data-dfl-site-shell] [role="dialog"] :is(button,input,a):focus-visible{outline-color:var(--dfl-campaign-accent,#facc15)}
 @media(prefers-reduced-motion:reduce){html[data-dfl-campaign-home="true"] [data-dfl-campaign-banner="true"] *{animation:none;transition:none}}
@@ -47,7 +58,7 @@ html{scroll-padding-top:calc(92px + var(--dfl-safe-top))}
 
 /* ONE DFL — IDENTIDADE DE MARCA ÚNICA: cada canal tem a sua cor em todo o site (WhatsApp verde, iFood vermelho…).
    Use data-brand="whatsapp|instagram|ifood|food99|keeta|maps|email" e data-brand-chip para o botão com a cor da marca. */
-:root{--dfl-brand-whatsapp:#25d366;--dfl-brand-instagram:#e1306c;--dfl-brand-ifood:#ea1d2c;--dfl-brand-food99:#ffc400;--dfl-brand-keeta:#ffe45c;--dfl-brand-maps:#5b9cff;--dfl-brand-email:#7fb0ff}
+:root{--dfl-brand-whatsapp:#25d366;--dfl-brand-instagram:#e1306c;--dfl-brand-ifood:#ea1d2c;--dfl-brand-food99:#ffc400;--dfl-brand-keeta:#ffd100;--dfl-brand-maps:#5b9cff;--dfl-brand-email:#7fb0ff}
 [data-brand=whatsapp]{--brand-c:var(--dfl-brand-whatsapp)}
 [data-brand=instagram]{--brand-c:var(--dfl-brand-instagram)}
 [data-brand=ifood]{--brand-c:var(--dfl-brand-ifood)}
@@ -62,3 +73,6 @@ html body :is(a,button,div,span)[data-brand][data-brand-chip]:is(a,button):focus
 html body :is(a,button,div,span)[data-brand][data-brand-chip=light]{background:color-mix(in srgb,var(--brand-c) 12%,#fff);color:#14301f;border-color:color-mix(in srgb,var(--brand-c) 60%,#fff)}
 html body :is(a,button,div,span)[data-brand][data-brand-chip=light] :is(svg,b){color:color-mix(in srgb,var(--brand-c) 70%,#000)}
 html body :is(a,button)[data-brand]:not([data-brand-chip]) svg{color:var(--brand-c)}
+
+/* G07: campo apontado como pendente. */
+body input[aria-invalid="true"][aria-invalid],body textarea[aria-invalid="true"][aria-invalid]{border-color:#a65b50;box-shadow:0 0 0 2px #a65b50;outline:2px solid transparent}

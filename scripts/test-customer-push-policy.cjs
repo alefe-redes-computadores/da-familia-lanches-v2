@@ -46,6 +46,15 @@ assert.equal(p.pushConfig(pilotEnv).pilotOnly,true);
  rows.set("Pedidos/delivery",{...rows.get("Pedidos/delivery"),status:"Saiu para Entrega"});await Promise.all([s.notifyCustomerPickupReady("delivery"),s.notifyCustomerPickupReady("delivery")]);assert.equal(calls.length,4);assert.equal(calls[3].payload.status,"dispatched");assert.equal(rows.get(record("delivery")).state,"accepted");
  rows.set("Pedidos/mode",{...order});await s.enableCustomerPush("mode","buyer",sub);rows.set("Pedidos/mode",{...order,tipoEntrega:"delivery",status:"Saiu para Entrega"});await s.notifyCustomerPickupReady("mode");assert.equal(calls.length,4);assert.equal(rows.get(record("mode")).state,"suppressed");
  rows.set("Pedidos/off",{...order,tipoEntrega:"delivery"});await s.enableCustomerPush("off","buyer",sub);proc.env.DFL_CUSTOMER_DELIVERY_PUSH_ENABLED="false";rows.set("Pedidos/off",{...order,tipoEntrega:"delivery",status:"Saiu para Entrega"});await s.notifyCustomerPickupReady("off");assert.equal(calls.length,4);assert.equal(rows.get(record("off")).state,"suppressed");
+ // Nova tentativa: aviso separado, pedido de novo pelo cliente, uma vez por rodada.
+ const base={...order,tipoEntrega:"delivery",status:"Saiu para Entrega",redelivery:{status:"requested",version:1}};
+ proc.env.DFL_CUSTOMER_DELIVERY_PUSH_ENABLED="true";rows.set("Pedidos/again",{...base});const before=calls.length;
+ assert.equal(await s.enableCustomerPush("again","buyer",sub),true);assert.equal(rows.get(record("again")).eventKind,"redelivery");
+ await s.notifyCustomerPickupReady("again");assert.equal(calls.length,before,"sem decisão, sem aviso");
+ rows.set("Pedidos/again",{...base,redelivery:{status:"confirmed",version:1}});rows.get(record("again")).nextCheckAt=Date.now();await Promise.all([s.notifyCustomerPickupReady("again"),s.notifyCustomerPickupReady("again")]);
+ assert.equal(calls.length,before+1);assert.equal(calls.at(-1).payload.status,"redelivery");
+ rows.set("Pedidos/again",{...base,redelivery:{status:"requested",version:1}});assert.equal(await s.enableCustomerPush("again","buyer",sub),false,"a mesma rodada não repete");
+ rows.set("Pedidos/again",{...base,redelivery:{status:"requested",version:2}});assert.equal(await s.enableCustomerPush("again","buyer",sub),true);
  console.log("CUSTOMER DELIVERY PUSH PASS: default off, exact owner, dispatched only, concurrent dedup, mode change, kill switch.");
  const ep=load('src/lib/customerEmail/policy.ts',{'../mediaReference':load('src/lib/mediaReference.ts')});
  const canary=compile('src/lib/customerEmail/canary.ts',{'server-only':{},'node:crypto':crypto,'@/lib/integration/server/admin':{adminDb:db},'./policy':ep},{fetch:async(url,opts)=>{assert.equal(url,'https://api.resend.com/emails');assert.equal(opts.headers.Authorization,'Bearer synthetic');const body=JSON.parse(opts.body);assert.deepEqual(body.to,['contato@dafamilialanches.com.br']);assert.ok(!body.html);assert.ok(!body.text.includes('http'));emails.push(body);return Response.json({id:'synthetic-canary'});}});

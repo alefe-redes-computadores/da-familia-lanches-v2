@@ -14,7 +14,10 @@ import { haptic } from "@/lib/haptics";
 import { useAuthStore } from "@/store/auth.store";
 import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
+import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
+import { campaignMessage } from "@/lib/campaignMessages";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { Banknote, Bike, Check, Copy, CreditCard, Info, MessageCircle, QrCode, ShoppingBag } from "lucide-react";
 
 type SuccessData = {
   orderId?: string;
@@ -23,6 +26,7 @@ type SuccessData = {
   total?: number;
   whatsappUrl?: string;
   paymentMethod?: "pix" | "cartao" | "dinheiro";
+  changeFor?: number;
   pixKey?: string;
   cartPreserved?: boolean;
   localReceiptUnavailable?: boolean;
@@ -41,6 +45,7 @@ export function OrderSuccessModal() {
 
   const data = (modalData ?? {}) as SuccessData;
 
+  const campaign=useVisualCampaign();
   const [copied, setCopied] = useState(false);
   const currentUser=useAuthStore(s=>s.currentUser);
   const [copyError,setCopyError]=useState(false);
@@ -51,6 +56,7 @@ export function OrderSuccessModal() {
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;window.clearTimeout(copyTimer.current);};},[]);
   useEffect(()=>{window.clearTimeout(copyTimer.current);setCopied(false);setCopyError(false);},[data.orderId,data.pixKey]);
   const total=historicalOrderTotal(data);
+  const seasonal=campaignMessage(campaign,"confirmation",{nome:currentUser?.displayName,pedido:data.orderId?.slice(-8).toUpperCase()});
   const [cartCleared, setCartCleared] = useState(false);
   const [clearArmed, setClearArmed] = useState(false);
   // R20: o convite de PWA so aparece apos dois pedidos realmente registrados
@@ -142,109 +148,56 @@ export function OrderSuccessModal() {
           : "Pedido recebido"
       }
       onClose={closeModal}
+      tone="light"
     >
       <div className={styles.body}>
-        <div
-          className={styles.icon}
-          aria-hidden="true"
-        >
-          ✓
-        </div>
-
-        <span className={styles.eyebrow}>
-          {data.isScheduled
-            ? "TUDO CERTO · PEDIDO AGENDADO"
-            : "TUDO CERTO · PEDIDO RECEBIDO"}
-        </span>
+        <div className={styles.icon} aria-hidden="true"><Check size={30} strokeWidth={3}/></div>
 
         <h2>
-          {isPix
-            ? "Seu pedido foi recebido."
-            : "Agora é com a gente."}
+          {data.isScheduled
+            ? "Pedido agendado"
+            : isPix
+              ? "Pedido recebido. Falta o Pix!"
+              : "Pedido recebido"}
         </h2>
 
-        <p>
+        <p className={styles.lead}>
           {isPix
-            ? "Finalize o PIX abaixo. Você pode acompanhar o andamento em Meus pedidos."
-            : "Seu pedido já está salvo. Você pode acompanhar cada etapa em Meus pedidos."}
+            ? "Só falta o pagamento. Você já pode acompanhar seu pedido em Meus pedidos."
+            : "Agora é com a gente. Você acompanha cada etapa em Meus pedidos."}
         </p>
+        {seasonal&&<p className={styles.season}>{seasonal}</p>}
 
         {data.orderId&&<CommunicationNotice context="success"/>}
-        <div
-          className={styles.receipt}
-          aria-label="Resumo do pedido"
-        >
-          <div>
-            <span>Referência</span>
-            <strong>{ref}</strong>
-          </div>
-
-          {total!==null && (
-            <div>
-              <span>Total</span>
-              <strong>{money(total)}</strong>
-            </div>
-          )}
-
-          <div>
-            <span>Recebimento</span>
-            <strong>
-              {data.deliveryMode === "pickup"
-                ? "Retirada"
-                : "Entrega"}
-            </strong>
-          </div>
-        </div>
+        {/* Pranchas CX50/CX51: resumo em linhas; registrado não significa pago. */}
+        <dl className={styles.receipt} aria-label="Resumo do pedido">
+          <div>{data.deliveryMode==="pickup"?<ShoppingBag size={20} aria-hidden="true"/>:<Bike size={20} aria-hidden="true"/>}<dt>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}<small>Pedido <b>{ref}</b></small></dt><dd/></div>
+          {!isPix&&(data.paymentMethod==="cartao"||data.paymentMethod==="dinheiro")&&<div>
+            {data.paymentMethod==="cartao"?<CreditCard size={20} aria-hidden="true"/>:<Banknote size={20} aria-hidden="true"/>}
+            <dt>{data.paymentMethod==="cartao"?"Cartão":"Dinheiro"} {data.deliveryMode==="pickup"?"na retirada":"na entrega"}<small>Pagamento no recebimento</small></dt>
+            <dd>{total!==null?money(total):""}</dd>
+          </div>}
+          {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Troco para {money(data.changeFor)}</dt><dd>{money(data.changeFor-total)}</dd></div>}
+          {!isPix&&!data.paymentMethod&&total!==null&&<div><span/><dt>Total</dt><dd>{money(total)}</dd></div>}
+        </dl>
 
         {isPix && (
-          <section className={styles.pixFlow}>
-            <span>ETAPA FINAL · PAGAMENTO</span>
-
-            <strong>
-              Faça o PIX de{" "}
-              {total!==null
-                ? money(total)
-                : "valor do pedido"}
-            </strong>
-
-            <p>
-              Copie a chave abaixo no aplicativo do banco.
-              Depois, se necessário, envie o comprovante
-              pelo WhatsApp.
-            </p>
-
-            <div>
-              <input
-                readOnly
-                value={data.pixKey}
-                aria-label="Chave PIX"
-              />
-
-              <DflButton variant="primary" surface="light" disabled={copyBusy} onClick={() => void copyPix()}>
-                {copied?"Copiado":copyBusy?"Copiando…":"Copiar chave"}
-              </DflButton>
+          <section className={styles.pixFlow} aria-label="Pagamento via Pix">
+            <header><strong><QrCode size={18} aria-hidden="true"/> Pagamento via Pix</strong><span>Pendente</span></header>
+            <div className={styles.pixAmount}><span>Valor a pagar</span><strong>{total!==null ? money(total) : "Valor do pedido"}</strong></div>
+            <div className={styles.pixKey}>
+              <label><span>Chave Pix</span><input readOnly value={data.pixKey} aria-label="Chave PIX"/></label>
             </div>
-
+            <DflButton variant="primary" surface="light" className={styles.copyKey} disabled={copyBusy} onClick={() => void copyPix()}>
+              <Copy size={18} aria-hidden="true"/> {copied?"Chave copiada":copyBusy?"Copiando…":"Copiar chave Pix"}
+            </DflButton>
             {copyError&&<DflNotice tone="warning">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</DflNotice>}
-            {copied&&<DflNotice tone="success">Chave copiada.</DflNotice>}
-            {data.whatsappUrl && (
-              <DflButton variant="secondary" surface="light"
-                className={styles.proof}
-                type="button"
-                onClick={openWhatsAppSupport}
-              >
-                Enviar comprovante pelo WhatsApp
-              </DflButton>
-            )}
-
-            <small>
-              O pagamento ainda não é confirmado
-              automaticamente.
-            </small>
+            {data.whatsappUrl && <button className={styles.proof} type="button" onClick={openWhatsAppSupport}><MessageCircle size={18} aria-hidden="true"/> Enviar comprovante pelo WhatsApp</button>}
+            <p className={styles.pixNote}><Info size={16} aria-hidden="true"/> O pagamento ainda não é confirmado automaticamente; a equipe confirma depois do Pix.</p>
           </section>
         )}
 
-        <DflButton variant="primary" surface="light"
+        <DflButton variant={isPix?"secondary":"primary"} surface="light"
           className={styles.primary}
           type="button"
           onClick={openOrders}
@@ -257,7 +210,7 @@ export function OrderSuccessModal() {
         {data.whatsappUrl && !isPix && (
           <button
             className={styles.support}
-            data-brand="whatsapp" data-brand-chip="light"
+            data-brand="whatsapp"
             type="button"
             onClick={openWhatsAppSupport}
           >
@@ -271,7 +224,6 @@ export function OrderSuccessModal() {
           !cartCleared && (
             <section className={styles.cartDecision}>
               <div>
-                <span>CARRINHO</span>
                 <strong>
                   Seu pedido já está seguro.
                 </strong>
@@ -288,7 +240,7 @@ export function OrderSuccessModal() {
                   className={styles.clearConfirmed}
                   onClick={confirmClear}
                 >
-                  {clearArmed ? "Confirmar limpeza" : "Limpar carrinho"}
+                  {clearArmed ? "Confirmar limpeza" : "Limpar sacola"}
                 </DflButton>
 
                 <DflButton variant="secondary" surface="light"
@@ -312,15 +264,9 @@ export function OrderSuccessModal() {
           </div>
         )}
 
-        <button
-          className={styles.link}
-          type="button"
-          onClick={closeModal}
-        >
-          Voltar ao cardápio
-        </button>
+        <button type="button" className={styles.link} onClick={closeModal}>Voltar ao cardápio</button>
 
-        {data.orderId&&<CustomerPwaInvite orderConfirmed/>}
+        {data.orderId&&<CustomerPwaInvite orderConfirmed hold={isPix}/>}
         <small className={styles.deliveryNote}>
           Confira o andamento em Meus pedidos. Os avisos dependem das suas escolhas e da disponibilidade de cada canal.
         </small>

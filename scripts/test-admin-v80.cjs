@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const ok=(v,m)=>{if(!v)throw new Error(`V80: ${m}`);console.log('OK:',m)};

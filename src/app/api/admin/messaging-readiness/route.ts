@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
-import { isAdminEmail } from '@/lib/adminAuthorization';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   if (!bearer) return json({ ok: false, error: 'AUTH_REQUIRED' }, 401);
   try {
     const decoded = await adminAuth.verifyIdToken(bearer, true);
-    if (!isAdminEmail(decoded.email)) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+    if (!(await isAdminReader(decoded))) return json({ ok: false, error: 'FORBIDDEN' }, 403);
   } catch { return json({ ok: false, error: 'AUTH_REQUIRED' }, 401); }
 
   try {

@@ -1,73 +1,73 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useContext, useEffect, useMemo, useState } from "react";
 import {
-  mergeAddons,
-  mergeAllAddons,
-  mergeProducts,
-  normalizeRemoteAddonRecord,
-  normalizeRemoteProductRecord,
+  availableAddonsForProduct,
+  publishedProducts,
+  publishedAddons,
   type CatalogSource,
 } from "@/lib/catalog";
 import {
-  readPublicCatalog,
+  seededPublicCatalog,
   reloadPublicCatalog,
   subscribePublicCatalog,
 } from "@/lib/publicCatalogClient";
+import { withComboAvailability } from "@/lib/comboAvailability";
+import { CatalogSeedContext } from "@/lib/catalogSeedContext";
 import type { Product } from "@/data/products";
 import type { Addon } from "@/data/addons";
-
-const recordData = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+import { adaptCatalogKnowledge, eligibleAddonsWithWitness } from "@/lib/one/catalogKnowledgeAdapter";
+import { buildCatalogKnowledgeIndex } from "@/lib/one/catalogKnowledge";
+import { addonPolicy } from "@/lib/catalogAddonPolicy";
+import { productGroupConfiguration, inspectProductSelections } from "@/lib/catalogModifierGroups";
 
 export const reloadCatalog = reloadPublicCatalog;
 
-export function useCatalog() {
-  const [snapshot, setSnapshot] = useState(readPublicCatalog);
+export function useCatalog(options:{withRelations?:boolean;sellable?:boolean} = {}) {
+  const seed = useContext(CatalogSeedContext);
+  const [snapshot, setSnapshot] = useState(() => seededPublicCatalog(seed));
 
-  useEffect(() => subscribePublicCatalog(setSnapshot), []);
+  // A chegada do cardápio redesenha muita coisa: como transição, o React fatia o trabalho e o toque continua respondendo.
+  useEffect(() => subscribePublicCatalog(next => startTransition(() => setSnapshot(next))), []);
 
   const records = snapshot.payload;
-  const remoteProducts = useMemo(
-    () =>
-      (Array.isArray(records?.products) ? records.products : [])
-        .map((item) =>
-          normalizeRemoteProductRecord(
-            String(item?.id ?? ""),
-            recordData(item?.data),
-          ),
-        )
-        .filter((item): item is Product => Boolean(item)),
-    [records],
-  );
+  const remoteProducts=useMemo(()=>publishedProducts(records?.products??[]),[records]);
+  const remoteAddons=useMemo(()=>publishedAddons(records?.addons??[]),[records]);
+  const verified=Boolean(snapshot.ready&&!snapshot.stale&&!snapshot.error&&records?.generatedAt&&Number.isFinite(Date.parse(records.generatedAt)));
+  // Never promote static seed prices, missing products or stale snapshots to
+  // current offers. Last-confirmed cart/order snapshots are handled separately.
+  // Lado público: combo com item pausado não está à venda. O Admin continua vendo o cadastro como foi salvo.
+  const products=useMemo(()=>options.sellable?withComboAvailability(remoteProducts):remoteProducts,[options.sellable,remoteProducts]);
+  const allAddons=remoteAddons;
+  const addons=useMemo(()=>allAddons.filter(a=>a.disponivel===true),[allAddons]);
+  const confirmedProducts=useMemo(()=>verified?products.filter(product=>product.disponivel===true):[],[products,verified]);
+  const source:CatalogSource=verified?"hybrid":"fallback";
 
-  const remoteAddons = useMemo(
-    () =>
-      (Array.isArray(records?.addons) ? records.addons : [])
-        .map((item) =>
-          normalizeRemoteAddonRecord(
-            String(item?.id ?? ""),
-            recordData(item?.data),
-          ),
-        )
-        .filter((item): item is Addon => Boolean(item)),
-    [records],
-  );
-
-  const products = useMemo(() => mergeProducts(remoteProducts), [remoteProducts]);
-  const allAddons = useMemo(() => mergeAllAddons(remoteAddons), [remoteAddons]);
-  const addons = useMemo(() => mergeAddons(remoteAddons), [remoteAddons]);
-  const source: CatalogSource =
-    remoteProducts.length || remoteAddons.length ? "hybrid" : "fallback";
-
+  // Only Home requests the relational index. No additional listener or network.
+  // Use published normalized records, never fallback-merged composition as proof.
+  const relationIndex = useMemo(() => {
+    const revision=records?.generatedAt;
+    if(!options.withRelations || !snapshot.ready || snapshot.stale || snapshot.error || !revision) return [];
+    return buildCatalogKnowledgeIndex(adaptCatalogKnowledge(products,remoteAddons,revision,{
+      eligibleAddons:(p,a)=>{
+        const overall=addonPolicy(p),config=productGroupConfiguration(p);
+        return eligibleAddonsWithWitness(availableAddonsForProduct(p,[...a]),{valid:overall.valid&&config.valid,min:overall.min,max:overall.max,groups:config.groups},ids=>inspectProductSelections(p,ids).valid);
+      },
+      permittedRemovals:p=>p.removableIngredients??[],
+      // Só o que o dono declarou como lista completa; nunca inferido.
+      completeCompositionIds:new Set(products.filter(p=>p.ingredientsComplete&&p.detailsItems?.length).map(p=>p.id)),
+    }));
+  },[options.withRelations,snapshot.ready,snapshot.stale,snapshot.error,records?.generatedAt,products,remoteAddons]);
   return {
+    relationIndex,
+    confirmedProducts,
     products,
     addons,
     allAddons,
     source,
-    loading: !snapshot.ready,
+    // loading = ainda não confirmado pelo servidor (inclui o cardápio guardado). Só a vitrine pode exibir `stale`.
+    loading: !snapshot.ready || Boolean(snapshot.stale),
+    stale: Boolean(snapshot.stale),
     error: snapshot.error,
     refreshing: snapshot.refreshing,
     reload: reloadCatalog,

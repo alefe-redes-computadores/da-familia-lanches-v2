@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
@@ -17,15 +18,15 @@ const checks=[
  ['scroll por frame',h.includes('window.requestAnimationFrame(update)')],
  ['scroll listener passivo',h.includes('"scroll", onScroll, { passive: true }')],
  ['scroll cleanup',h.includes('window.cancelAnimationFrame(frame)')],
- ['header 320px',hc.includes('@media(max-width:335px)')],
- ['header foco mobile',hc.includes('MOBILE HEADER FIT')],
+ ['header 320px',hc.includes('@media(max-width:359px)')],
+ ['header foco mobile',hc.includes('.header :is(button,a):focus-visible{outline')],
  ['assist foco panel',a.includes('ref={panelRef} tabIndex={-1}')],
  ['assist teclado Tab',a.includes('event.key !== "Tab"')],
  ['assist Esc',a.includes('event.key === "Escape"')],
- ['assist desbloqueia scroll',a.includes('document.body.style.overflow = overflow')],
+ ['assist desbloqueia scroll (trava compartilhada, liberada ao fechar)',/acquireCommerceScrollLock\(document\)/.test(a)&&/lock\.release\(\)/.test(a)],
  ['assist segura rolagem',ac.includes('overscroll-behavior:contain')],
  ['drawer foco',d.includes('ref={drawerRef} tabIndex={-1}')],
- ['drawer acessivel',d.includes('document.body.style.overflow = overflow')],
+ ['drawer acessivel (trava compartilhada, liberada ao fechar)',/acquireCommerceScrollLock\(document\)/.test(d)&&/lock\.release\(\)/.test(d)],
  ['drawer dimensoes tela',dc.includes('height:100dvh')],
  ['drawer safe area',dc.includes('safe-area-inset-bottom')],
  ['rua feature flag',st.includes('NEXT_PUBLIC_DFL_STREET_SUGGEST_ENABLED')],
@@ -40,7 +41,7 @@ const checks=[
  ['frete invalida digitacao',c.includes('deliveryFeeRequestRef.current += 1')],
  ['frete server mantido',c.includes('getDeliveryTableCached') && c.includes('matchDeliveryRate')],
  ['pedido idempotente preservado',c.includes('orderAttemptRef') && c.includes('createCustomerOrder')],
- ['toast responsivo',t.includes('DFL R28 TOAST MOBILE POLISH')],
+ ['toast responsivo',t.includes('max-width:100vw') && t.includes('@media(max-width:760px)')],
  ['sem escrita de pedido na autocomplete',!/createCustomerOrder|addDoc\(|setDoc\(/.test(st)],
 ];
 let fails=0;

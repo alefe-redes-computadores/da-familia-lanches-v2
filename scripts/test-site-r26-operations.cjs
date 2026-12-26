@@ -42,7 +42,7 @@ const srv=read('src/lib/tracking/r26OperationsServer.ts');
 ok(srv.includes("import 'server-only'")&&srv.includes('Promise.allSettled')&&srv.includes('.limit(R26_SAMPLE_LIMIT).get()'),'snapshot delimitado e fail-partial');
 ok(!srv.includes('customer_phone')&&!srv.includes('opaque_token')&&!srv.includes('phoneE164'),'nenhum PII na resposta');
 const route=read('src/app/api/admin/dfl360-operations/route.ts');
-ok(route.includes('verifyIdToken(token,true)')&&route.includes('isAdminEmail(claims.email)'),'consulta somente admin autenticado/revogado');
+ok(route.includes('verifyIdToken(token,true)')&&route.includes('isAdminReader(claims)')&&!/export async function (POST|PUT|PATCH|DELETE)/.test(route),'consulta somente admin autenticado/revogado');
 ok(route.includes('no-store')&&route.includes('export async function GET')&&!route.includes('export async function POST'),'GET sem cache nem escrita');
 const ui=read('src/components/admin/Dfl360OperationsCard.tsx');
 ok(ui.includes("auth.currentUser")&&ui.includes('getIdToken()')&&ui.includes("fetch('/api/admin/dfl360-operations'"),'UI autentica consulta');

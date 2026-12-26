@@ -11,8 +11,8 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-const CACHE = "dfl-admin-v31";
-const SHELL = ["/admin", "/admin-manifest.webmanifest", "/admin-icon-192x192.png", "/admin-icon-512x512.png", "/admin-notification-badge.png"];
+const CACHE = "dfl-admin-v33";
+const SHELL = ["/admin", "/admin-manifest.webmanifest", "/admin-icon-192x192.png", "/admin-icon-512x512.png", "/admin-notification-badge.png", "/command-notification-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(url)))).then(() => self.skipWaiting()));
@@ -42,8 +42,8 @@ async function showAdminNotification(payload){
     tag:data.tag||data.orderId||"dfl-admin-operation",
     renotify:true,
     requireInteraction:Boolean(data.requireInteraction),
-    icon:"/admin-icon-192x192.png?v=54",
-    badge:"/admin-notification-badge.png?v=29",
+    icon:"/command-notification-192.png?v=r06",
+    badge:"/admin-notification-badge.png?v=30",
     vibrate:[180,90,180],
     data:{url:data.url||"/admin",orderId:data.orderId||null,type:data.type||"admin.operation"},
   });

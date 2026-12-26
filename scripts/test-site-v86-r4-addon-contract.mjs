@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
@@ -28,14 +29,14 @@ const admin=read("src/components/admin/CatalogAdmin.tsx"),detail=read("src/compo
 ok(admin.includes("addonLimitsV86")&&admin.includes("minAddonSelections: policy.min"),"editor com validação e controles");
 ok(admin.includes("minAddonSelections: product.minAddonSelections ?? 0")&&admin.includes("minAddonSelections:product.minAddonSelections??0"),"reativação e padronização preservam regra");
 ok(detail.includes("if(!addOk)")&&detail.includes("disabled={!addOk}"),"personalização orienta e bloqueia item inválido");
-ok(cart.includes("invalidSelections")&&cart.includes("validAddonSelection")&&cart.includes("Revise os adicionais de"),"carrinho impede envio incompatível e informa motivo");
+ok(cart.includes("invalidSelections")&&cart.includes("inspectProductSelections")&&cart.includes("Revise os adicionais de"),"carrinho impede envio incompatível e informa motivo");
 ok(checkout.includes('"ADDON_SELECTION_INVALID"')&&checkout.includes('code === "ADDON_SELECTION_INVALID"'),"checkout explica alteração sem desviar pela contingência");
 for(const path of ["src/data/products.ts","src/lib/catalog.ts","src/app/api/admin/catalog/route.ts","src/app/api/orders/route.ts","src/components/admin/CatalogAdmin.tsx","src/components/admin/CatalogQualityPanel.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/ui/CartModal.tsx","src/components/ui/CheckoutModal.tsx"]){const result=ts.transpileModule(read(path),{fileName:path,reportDiagnostics:true,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});ok(!(result.diagnostics??[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,`${path}: sintaxe`)}
 // V85 R5 foi um RELEASE GATE do HEAD da V84. O contrato funcional continua
 // fiscalizado aqui, sem exigir commits historicos ou diffs de 17 arquivos publicados.
 const legacyCompatFiles=[
   "scripts/test-images-commerce-v52.mjs",
-  "src/app/admin/page.tsx","src/app/page.module.css","src/app/page.tsx",
+  "src/app/admin/page.tsx","src/app/page.module.css","src/app/HomeView.tsx",
   "src/components/admin/CatalogAdmin.module.css","src/components/admin/CatalogAdmin.tsx",
   "src/components/admin/StoreOperationAdmin.module.css","src/components/admin/StoreOperationAdmin.tsx",
   "src/components/admin/ui/AdminExperienceProvider.tsx",

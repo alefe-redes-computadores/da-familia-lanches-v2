@@ -1,4 +1,4 @@
-.shell{min-height:100dvh;background:#f5f3ef;display:flex;flex-direction:column}.main{flex:1;width:100%;padding:84px 0 0;margin:0}@media(max-width:760px){.main{padding-top:76px;padding-bottom:86px}.shell{padding-bottom:env(safe-area-inset-bottom)}}
+.shell{min-height:100dvh;background:var(--ui-page);display:flex;flex-direction:column}.main{flex:1;width:100%;padding:84px 0 0;margin:0}@media(max-width:760px){.main{padding-bottom:86px}.shell{padding-bottom:env(safe-area-inset-bottom)}}
 
 /* R235: ultimo conteudo nao fica sob a navegacao fixa e a area de gestos Android. */
 @media(max-width:760px){
@@ -34,4 +34,8 @@
 
 /* VIS-CX07: o conteudo comeca abaixo do cabecalho + area segura do topo. */
 .main{padding-top:calc(84px + var(--dfl-safe-top))}
-@media(max-width:760px){.main{padding-top:calc(76px + var(--dfl-safe-top))}}
+@media(max-width:760px){.main{padding-top:calc(72px + var(--dfl-safe-top))}}
+/* ONE DFL — folga única para a barra de navegação fixa (56px + margem), depois do rodapé e do aviso de privacidade. */
+@media(max-width:760px){.shell[data-dfl-site-shell=true]::after{content:"";display:block;flex:none;height:calc(72px + env(safe-area-inset-bottom,0px))}}
+/* ONE DFL — o fim da página (aviso de privacidade e folga da barra) fica no mesmo preto do rodapé em todas as rotas do site. */
+.shell[data-dfl-site-shell=true]{background:#191916}

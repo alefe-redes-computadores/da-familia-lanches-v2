@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import {
   mergeCategories,
   normalizeRemoteCategoryRecord,
   type CatalogCategory,
 } from "@/lib/catalogCategories";
 import {
-  readPublicCatalog,
+  seededPublicCatalog,
   subscribePublicCatalog,
 } from "@/lib/publicCatalogClient";
+import { CatalogSeedContext } from "@/lib/catalogSeedContext";
 
 const objectData = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -17,7 +18,8 @@ const objectData = (value: unknown): Record<string, unknown> =>
     : {};
 
 export function useCatalogCategories() {
-  const [snapshot, setSnapshot] = useState(readPublicCatalog);
+  const seed = useContext(CatalogSeedContext);
+  const [snapshot, setSnapshot] = useState(() => seededPublicCatalog(seed));
 
   useEffect(() => subscribePublicCatalog(setSnapshot), []);
 

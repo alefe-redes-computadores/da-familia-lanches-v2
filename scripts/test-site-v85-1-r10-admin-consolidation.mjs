@@ -28,7 +28,7 @@ const tests=[
  ['API e contrato de satisfacao anteriores preservados',feedback.includes('/api/experience-feedback')&&feedback.includes('experienceVersion: "v56.2"')&&feedback.includes('customerMode: "guest"')],
  ['R1 protegendo painel de Gestao',admin.includes('AdminSectionBoundary section="Saúde e relatórios"')],
  ['R3 mantem filtros e inspecao',admin.includes('className={styles.filterSummary}')&&admin.includes('data-admin-inspector-close="true"')],
- ['R9 preserva exibicao apenas de categorias ativas',read('src/app/page.tsx').includes('categories.some((category) => category.id === product.category)')],
+ ['R9 preserva exibicao apenas de categorias ativas',read('src/app/HomeView.tsx').includes('categories.some((category) => category.id === product.category)')],
  ['impressao automatica permanece desligada',read('src/lib/printOrder.ts').includes('buildThermalReceipt')||read('src/lib/thermalReceipt.ts').includes('window.print();')],
 ];
 for(const [name,pass] of tests){assert.ok(pass,'R10: '+name);console.log('✓',name)}

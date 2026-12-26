@@ -5,7 +5,7 @@ The Admin files remain immutable. In CI we use the same stable Android signing
 certificate for both app packages, declared independently by Digital Asset Links.
 """
 from pathlib import Path
-from PIL import Image, ImageOps, ImageFilter, ImageDraw, ImageChops
+from PIL import Image, ImageOps, ImageDraw, ImageChops
 import json, re, shutil, sys
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -147,17 +147,9 @@ def main():
     # R252: oficial 512px -> marca sem moldura no splash TWA nativo; apenas Cliente.
     from client_android_splash_premium import apply_client_splash
     apply_client_splash(main, standard512, theme_color)
-    # Ic. de status monocromatico derivado da arte PWA (nunca do Admin).
-    sample=standard512.resize((96,96),Image.Resampling.LANCZOS)
-    alpha=sample.getchannel('A')
-    if alpha.getextrema()==(255,255):
-        # Caso a arte oficial seja RGB opaca, retirar a cor de fundo da borda.
-        base=sample.getpixel((0,0))[:3]
-        rgb=sample.convert('RGB')
-        diff=ImageChops.difference(rgb,Image.new('RGB',rgb.size,base))
-        alpha=ImageOps.grayscale(diff).point(lambda value:255 if value>=18 else 0)
-    alpha=alpha.filter(ImageFilter.MaxFilter(3))
-    stat=Image.new('RGBA',(96,96),(255,255,255,0)); stat.putalpha(alpha)
+    # Ic. de status: silhueta oficial do cliente (R06), nunca a do Admin. A arte colorida nao serve: vira um quadrado.
+    with Image.open(ROOT/'public/notification-icon.png') as source:
+        stat=source.convert('RGBA').resize((96,96),Image.Resampling.LANCZOS)
     stat.save(drawable/'ic_stat_dfl_cliente.png',optimize=True)
     # The selector owns the CI lifecycle; never publish unverified metadata.
     gradle_text=gradle.read_text(encoding='utf-8')

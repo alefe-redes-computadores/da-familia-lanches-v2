@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 /** V86 R7 — inventário de publicação, SEM fazer commit, push, deploy nem build. */
 import fs from "node:fs";
 import assert from "node:assert/strict";

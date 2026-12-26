@@ -1,5 +1,6 @@
+import { roundMoney } from "@/lib/money";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { Product } from "@/data/products";
 import { Addon } from "@/data/addons";
 
@@ -10,13 +11,32 @@ export interface CartItem extends Product {
   selectedAddons: Addon[];
   observation: string;
   upsellSourceId?: string;
+  unitRemovals?: Array<{ unit: number; removed: string[] }>;
+  unitAdditions?: Array<{ unit: number; added: string[] }>;
+}
+
+// Aparelho sem espaço ou com armazenamento bloqueado: a sacola segue valendo na página aberta, sem quebrar o clique.
+let saveFailed = false;
+export const cartSaveFailed = () => saveFailed;
+const deviceStorage: StateStorage = {
+  getItem: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
+  setItem: (key, value) => { try { localStorage.setItem(key, value); saveFailed = false; } catch { saveFailed = true; } },
+  removeItem: (key) => { try { localStorage.removeItem(key); } catch { saveFailed = true; } },
+};
+
+/** O que volta do aparelho não é confiável: só entra item inteiro; o resto é descartado, sem inventar preço nem quantidade. */
+export function readStoredCartItems(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is CartItem => Boolean(item) && typeof item.id === "string" && typeof item.cartId === "string"
+    && typeof item.name === "string" && Number.isFinite(item.price) && item.price >= 0 && Number.isFinite(item.quantity) && item.quantity > 0)
+    .map((item) => ({ ...item, selectedAddons: Array.isArray(item.selectedAddons) ? item.selectedAddons : [], observation: typeof item.observation === "string" ? item.observation : "" }));
 }
 
 interface CartState {
   items: CartItem[];
   
   // A função addItem agora recebe opcionais (adicionais e obs)
-  addItem: (product: Product, quantity?: number, addons?: Addon[], obs?: string, commercial?: { upsellSourceId?: string; unitPrice?: number }) => void;
+  addItem: (product: Product, quantity?: number, addons?: Addon[], obs?: string, commercial?: { upsellSourceId?: string; unitPrice?: number; unitRemovals?: Array<{ unit: number; removed: string[] }>; unitAdditions?: Array<{ unit: number; added: string[] }> }) => void;
   
   removeItem: (cartId: string) => void; // Remove pelo ID único
   restoreItem: (item: CartItem) => void;
@@ -69,7 +89,9 @@ export const useCartStore = create<CartState>()(
                 price: finalPrice, // O preço salvo já é o (Unitário + Adicionais)
                 selectedAddons: addons,
                 observation: obs,
-                ...(commercial.upsellSourceId ? { upsellSourceId: commercial.upsellSourceId } : {})
+                ...(commercial.upsellSourceId ? { upsellSourceId: commercial.upsellSourceId } : {}),
+                ...(commercial.unitRemovals?.length ? { unitRemovals: commercial.unitRemovals } : {}),
+                ...(commercial.unitAdditions?.length ? { unitAdditions: commercial.unitAdditions } : {})
               },
             ],
           };
@@ -108,13 +130,13 @@ export const useCartStore = create<CartState>()(
       replaceItems: (items) => set({ items: items.map((item) => ({ ...item, quantity: clampCartQuantity(item.quantity) })) }),
 
       getCartTotal: () => {
-        return get().items.reduce((total, item) => {
-          return total + (item.price * item.quantity);
-        }, 0);
+        return roundMoney(get().items.reduce((total, item) => total + item.price * item.quantity, 0));
       },
     }),
     {
       name: "dfl-cart-storage",
+      storage: createJSONStorage(() => deviceStorage),
+      merge: (stored, current) => ({ ...current, items: readStoredCartItems((stored as { items?: unknown } | undefined)?.items) }),
     }
   )
 );

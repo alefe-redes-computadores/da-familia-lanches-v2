@@ -41,8 +41,9 @@ for(const bad of [
  {...reply,source:'site'}, {...reply,eventType:'delivery.started'}
 ])ok(!policy.r34ValidAuditReply(bad,q),'response rejects extra/PII or invalid '+JSON.stringify(bad).slice(0,70));
 const site=read('src/app/api/admin/messaging-360-audit/route.ts'), edge=read('docs/integration/r34-audit/index.ts.txt'),ui=read('src/components/admin/R34MessagingAuditCard.tsx'),host=read('src/components/admin/R32ReadyAuditCard.tsx');
-for(const marker of ["verifyIdToken(bearer,true)","isAdminEmail(claims.email)","DFL_MESSAGING_WORKER_TOKEN","redirect:'error'","cache:'no-store'","r34ValidAuditReply(data,query)"])
+for(const marker of ["verifyIdToken(bearer,true)","isAdminReader(claims)","DFL_MESSAGING_WORKER_TOKEN","redirect:'error'","cache:'no-store'","r34ValidAuditReply(data,query)"])
  ok(site.includes(marker),'site security: '+marker);
+ok(/if \(isAdminEmail\(claims\.email\)\) return true;/.test(read('src/lib/integration/server/adminReader.ts')),'leitor do Admin parte da lista permanente');
 for(const marker of ['Deno.serve','boundedText(req)','async function equal','select(\'source_event_id,event_type,status,created_at,sent_at,provider_message_id,last_error\')','.eq(\'source\',source).eq(\'order_id\',orderId)','limit(25)','data.slice(0,24)','customerDeliveryVerified:false'])
  ok(edge.includes(marker),'edge security: '+marker);
 ok(!/\.insert\(|\.update\(|\.delete\(|\.upsert\(/.test(edge),'edge read-only');
@@ -69,7 +70,7 @@ const request=(token,data=body)=>new Request('https://fixture.supabase.co/functi
  // Admin proxy: auth before any remote query; domain is fixed and server-side.
  let fetchCalls=0,authCalls=0,allow=true;
  const mockNext={NextResponse:{json:(b,opts)=>({status:opts?.status||200,body:b,headers:opts?.headers})}};
- const proxy=load(site,{'next/server':mockNext,'@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async()=>{authCalls++;return {email:'admin@fixture.test'}}}},'@/lib/adminAuthorization':{isAdminEmail:()=>allow},'@/lib/messaging/r34AuditPolicy':policy},
+ const proxy=load(site,{'next/server':mockNext,'@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async()=>{authCalls++;return {email:'admin@fixture.test'}}}},'@/lib/adminAuthorization':{isAdminEmail:()=>allow},'@/lib/integration/server/adminReader':{isAdminReader:async()=>allow},'@/lib/messaging/r34AuditPolicy':policy},
  {process:{env:{DFL_MESSAGING_WORKER_TOKEN:'T'.repeat(48)}},fetch:async(url,opt)=>{fetchCalls++;ok(url===policy.R34_AUDIT_URL,'fixed Supabase URL');ok(opt.headers['x-dfl-messaging-worker-token']==='T'.repeat(48),'server-only auth');ok(opt.method==='POST'&&opt.cache==='no-store','read-only POST to audit function');return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}})}});
  const req=(auth,qry)=>({headers:{get:(k)=>k==='authorization'?auth:null},nextUrl:{searchParams:{get:(k)=>qry[k]||null}}});
  let out=await proxy.GET(req('',{source:q.source,orderId:q.orderId,eventType:q.eventType}));ok(out.status===401,'no firebase bearer');ok(fetchCalls===0,'no remote request unauthenticated');

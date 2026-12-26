@@ -1,7 +1,8 @@
 'use client';
 /** R29 — safe server-side preflight. Nothing on this card can dispatch WhatsApp. */
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useState} from 'react';
-import {Activity,CheckCircle2,LockKeyhole,RefreshCw,ShieldAlert} from 'lucide-react';
+import {Activity,CheckCircle2,LockKeyhole,RefreshCw} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import styles from './R29CertificationCard.module.css';
 type Check={id:string;label:string;state:'configured'|'off'|'unknown'};
@@ -50,7 +51,7 @@ export function R29CertificationCard(){
         <RefreshCw size={16} aria-hidden="true"/>{busy?'Verificando…':'Verificar integração'}
       </button>
     </div>
-    {error&&<p role="alert" className={styles.error}><ShieldAlert size={15}/>{error}</p>}
+    {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
     {data?<>
       <p className={styles.info} role="status"><LockKeyhole size={15}/>Ponte: {data.bridgeMode==='existing_messaging'?'credenciais de mensageria já existentes, com dupla assinatura HMAC':data.bridgeMode==='dedicated'?'credenciais P9 dedicadas':'autenticação indisponível'} · Receptor: {receiverLabel[data.receiver.state]}. {data.receiver.providerConfigured===true?'Evolution configurada no receptor.':data.receiver.providerConfigured===false?'Evolution incompleta no receptor.':''}</p>
       <section className={styles.release} aria-label="Situação para homologação" data-gate={data.releaseGate.status}>

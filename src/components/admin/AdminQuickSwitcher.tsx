@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Keyboard, Search, X } from "lucide-react";
 import styles from "./AdminQuickSwitcher.module.css";
@@ -10,7 +11,7 @@ import type { AdminOrder } from "@/lib/adminOrders";
 export type AdminQuickTarget =
   | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados"
   | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons"
-  | "fidelidade" | "mensageria" | "gestao" | "relatorios";
+  | "fidelidade" | "mensageria" | "canais" | "gestao" | "relatorios";
 
 type QuickAction = "attention" | "notifications" | "store";
 type Entry = {
@@ -38,8 +39,9 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"frete", name:"Entrega e frete", hint:"Bairros, taxas e frete grátis", group:"Loja e catálogo", terms:"preço taxa bairros delivery", target:"frete" },
   { id:"cupons", name:"Cupons e promoções", hint:"Campanhas e descontos", group:"Ferramentas", terms:"cupom promoção oferta campanhas", target:"cupons" },
   { id:"fidelidade", name:"Fidelidade", hint:"Recompensas dos clientes", group:"Ferramentas", terms:"pontos vantagens recompensas", target:"fidelidade" },
+  { id:"canais", name:"Canais oficiais", hint:"WhatsApp, redes e plataformas de pedido", group:"Loja e catálogo", terms:"central de canais whatsapp instagram facebook ifood keeta 99food link loja plataforma", target:"canais" },
   { id:"mensageria", name:"Central de mensageria", hint:"Fila, histórico e falhas (somente leitura)", group:"Ferramentas", terms:"whatsapp mensagens envio cliente status notificações erro", target:"mensageria" },
-  { id:"gestao", name:"Saúde da operação", hint:"Diagnóstico, leituras e integrações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
+  { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
   { id:"notifications", name:"Notificações", hint:"Permissões e status do push", group:"Ferramentas", terms:"avisos alerta celular som vibração", action:"notifications" },
 ];
@@ -67,6 +69,8 @@ export function AdminQuickSwitcher({
   const [selected, setSelected] = useState(0);
   // DFL-R80-ADMIN-FOCUS: resultado selecionado nao muda apenas por toque incidental.
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  useDialogKeys(panelRef, onClose, open);
   const previousFocus = useRef<HTMLElement | null>(null);
   // DFL-R85-ADMIN-UX: seleção sempre limitada aos resultados reais.
   const [showOnlyCurrent, setShowOnlyCurrent] = useState(false);
@@ -118,7 +122,6 @@ export function AdminQuickSwitcher({
   };
 
   const handleKeyboard = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
     if (event.key === "ArrowDown") { event.preventDefault(); setSelected((value) => (value + 1) % Math.max(1, matches.length)); }
     if (event.key === "ArrowUp") { event.preventDefault(); setSelected((value) => (value + matches.length - 1) % Math.max(1, matches.length)); }
     if (event.key === "Enter" && matches.length) { event.preventDefault(); choose(matches[Math.min(selected, matches.length - 1)]); }
@@ -135,9 +138,9 @@ export function AdminQuickSwitcher({
 
   return (
     <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
+      <section ref={panelRef} className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
         <div className={styles.head}>
-          <div><small>CENTRAL DE ACESSO RÁPIDO</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
+          <div><small>Central de acesso rápido</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar acesso rápido"><X size={20} /></button>
         </div>
         <label className={styles.search}>

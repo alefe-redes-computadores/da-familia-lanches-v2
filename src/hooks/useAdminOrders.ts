@@ -1,5 +1,6 @@
 "use client";
 
+import { shouldReconnectOrders } from "@/lib/adminOrdersReconnect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import {
@@ -79,6 +80,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   const [activeError, setActiveError] = useState<string | null>(null);
   const [retryVersion, setRetryVersion] = useState(0);
   const alarmOwnerRef = useRef<string | null>(null);
+  const listenerDownRef = useRef(false);
   const retryActive = useCallback(() => setRetryVersion(v=>v+1), []);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyHasMore, setHistoryHasMore] = useState(false);
@@ -96,8 +98,6 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   const realtimeOrdersRef =
     useRef<Map<string, AdminOrder>>(new Map());
   const historyCursorRef = useRef<string | null>(null);
-  const historyCatalogRef = useRef<AdminOrder[]>([]);
-  const historyVisibleRef = useRef(20);
   const historyBusyRef = useRef(false);
   const cancelledRef = useRef(false);
   // Uma confirmacao invalida qualquer play() iniciado antes do aceite.
@@ -278,6 +278,29 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   }, []);
 
   useEffect(() => {
+    if (!currentUser) return;
+    let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0;
+    let lastAt = 0;
+    const recover = () => {
+      if (document.visibilityState === "hidden") { hiddenAt = hiddenAt || Date.now(); return; }
+      const now = Date.now();
+      const hiddenMs = hiddenAt ? now - hiddenAt : 0;
+      hiddenAt = 0;
+      if (!shouldReconnectOrders({ failed: listenerDownRef.current, hiddenMs, sinceLastMs: now - lastAt, visible: true, online: navigator.onLine !== false })) return;
+      lastAt = now;
+      retryActive();
+    };
+    document.addEventListener("visibilitychange", recover);
+    window.addEventListener("focus", recover);
+    window.addEventListener("online", recover);
+    return () => {
+      document.removeEventListener("visibilitychange", recover);
+      window.removeEventListener("focus", recover);
+      window.removeEventListener("online", recover);
+    };
+  }, [currentUser, retryActive]);
+
+  useEffect(() => {
     const email = currentUser?.email;
 
     if (!email || !admins.includes(email)) {
@@ -286,10 +309,13 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       return;
     }
 
+    // Mesmo usuário = religação: os pedidos na tela, o histórico e os avisos já dados permanecem.
+    const reconnecting = alarmOwnerRef.current === currentUser.uid;
+    listenerDownRef.current = false;
     setConfirmedUid(null);
     setActiveError(null);
     cancelledRef.current = false;
-    initializedRef.current = false;
+    if (!reconnecting) initializedRef.current = false;
     if(alarmOwnerRef.current!==currentUser.uid){
       alarmOwnerRef.current=currentUser.uid;
       alertedPendingIdsRef.current = new Set();
@@ -297,14 +323,14 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       setPedidos([]);
       silenceAlarm();
     }
-    knownActiveStatusRef.current = new Map();
-    authoritativeOrdersRef.current = new Map();
-    realtimeOrdersRef.current = new Map();
-    historyCursorRef.current = null;
-    historyCatalogRef.current = [];
-    historyVisibleRef.current = 20;
-    setHistoryHasMore(false);
-    setLoading(true);
+    if (!reconnecting) {
+      knownActiveStatusRef.current = new Map();
+      authoritativeOrdersRef.current = new Map();
+      realtimeOrdersRef.current = new Map();
+      historyCursorRef.current = null;
+      setHistoryHasMore(false);
+      setLoading(true);
+    }
 
     let subscriptionActive = true;
     let serverSnapshotSeen = false;
@@ -329,26 +355,21 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
           orders?: AdminOrder[];
           historyCursor?: string | null;
           historyHasMore?: boolean;
-          historyCatalog?: AdminOrder[];
         };
 
         if (!subscriptionActive || cancelledRef.current) return;
         if (!payload.ok || !Array.isArray(payload.orders)) throw new Error('ADMIN_ORDERS_INVALID');
 
-        authoritativeOrdersRef.current = new Map(
-          payload.orders.filter(order => !serverSnapshotSeen || !ACTIVE_CANONICAL.has(normalizarStatus(order.status))).map((order) => [String(order.id), order]),
-        );
+        const loadedHistory = reconnecting ? [...authoritativeOrdersRef.current].filter(([, order]) => !ACTIVE_CANONICAL.has(normalizarStatus(order.status))) : [];
+        authoritativeOrdersRef.current = new Map([
+          ...loadedHistory,
+          ...payload.orders.filter(order => !serverSnapshotSeen || !ACTIVE_CANONICAL.has(normalizarStatus(order.status))).map((order) => [String(order.id), order] as [string, AdminOrder]),
+        ]);
 
-        historyCursorRef.current =
-          typeof payload.historyCursor === "string"
-            ? payload.historyCursor
-            : null;
-
-        if (Array.isArray(payload.historyCatalog)) {
-          historyCatalogRef.current=payload.historyCatalog;
-          historyVisibleRef.current=Math.min(20,payload.historyCatalog.length);
-          setHistoryHasMore(historyVisibleRef.current<payload.historyCatalog.length);
-        } else setHistoryHasMore(payload.historyHasMore===true);
+        if (!reconnecting) {
+          historyCursorRef.current = typeof payload.historyCursor === "string" ? payload.historyCursor : null;
+          setHistoryHasMore(payload.historyHasMore === true);
+        }
 
         if (!serverSnapshotSeen) {
         knownActiveStatusRef.current = new Map(
@@ -479,6 +500,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       (error) => {
         if(!subscriptionActive)return;
         listenerFailed=true;
+        listenerDownRef.current=true;
         setConfirmedUid(null);
         setActiveError("Não foi possível atualizar a operação.");
         setLoading(false);
@@ -521,39 +543,32 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
     };
   }, [currentUser, admins, publish, raiseAdminAlarm, silenceAlarm, retryVersion]);
 
+  const fetchHistoryPage = useCallback(async (cursor: string | null) => {
+    const token = await currentUser!.getIdToken();
+    const params = new URLSearchParams({ mode: "history" });
+    if (cursor) params.set("cursor", cursor);
+    const response = await fetch(`/api/admin/orders?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+    if (!response.ok) throw new Error(`ADMIN_HISTORY_HTTP_${response.status}`);
+    const payload = await response.json() as { ok?: boolean; orders?: AdminOrder[]; historyCursor?: string | null; historyHasMore?: boolean };
+    if (!payload.ok || !Array.isArray(payload.orders)) throw new Error("ADMIN_HISTORY_INVALID");
+    return { orders: payload.orders, cursor: typeof payload.historyCursor === "string" ? payload.historyCursor : null, hasMore: payload.historyHasMore === true };
+  }, [currentUser]);
+
   const refreshHistory = useCallback(async () => {
     if (!currentUser || cancelledRef.current || historyBusyRef.current) return;
     historyBusyRef.current = true;
     setHistoryError(null);
     setHistoryLoading(true);
     try {
-      const token = await currentUser.getIdToken();
-      const response = await fetch("/api/admin/orders?mode=history", {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`ADMIN_HISTORY_REFRESH_HTTP_${response.status}`);
-      const payload = await response.json() as {
-        ok?: boolean;
-        orders?: AdminOrder[];
-        historyCursor?: string | null;
-        historyHasMore?: boolean;
-        historyCatalog?: AdminOrder[];
-      };
-      if (cancelledRef.current || !payload.ok || !Array.isArray(payload.orders)) return;
-
+      const page = await fetchHistoryPage(null);
+      if (cancelledRef.current) return;
       for (const [id, order] of authoritativeOrdersRef.current) {
         const status = normalizarStatus(order.status);
         if (status === "Finalizado" || status === "Cancelado") authoritativeOrdersRef.current.delete(id);
       }
-      const catalog=Array.isArray(payload.historyCatalog)?payload.historyCatalog:payload.orders;
-      historyCatalogRef.current=catalog;
-      historyVisibleRef.current=Math.min(20,catalog.length);
-      for (const order of catalog.slice(0,historyVisibleRef.current))
-        authoritativeOrdersRef.current.set(String(order.id),order);
-
-      historyCursorRef.current = typeof payload.historyCursor === "string" ? payload.historyCursor : null;
-      setHistoryHasMore(historyVisibleRef.current<catalog.length);
+      for (const order of page.orders) authoritativeOrdersRef.current.set(String(order.id), order);
+      historyCursorRef.current = page.cursor;
+      setHistoryHasMore(page.hasMore);
       publish();
     } catch (error) {
       console.error("[admin/orders] refresh histórico:", error);
@@ -562,30 +577,33 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       historyBusyRef.current = false;
       if (!cancelledRef.current) setHistoryLoading(false);
     }
-  }, [currentUser, publish]);
+  }, [currentUser, publish, fetchHistoryPage]);
 
   const loadMoreHistory = useCallback(async () => {
-    if (historyBusyRef.current || !historyHasMore || cancelledRef.current) return;
-    historyBusyRef.current=true;
+    if (!currentUser || historyBusyRef.current || !historyHasMore || cancelledRef.current) return;
+    historyBusyRef.current = true;
     setHistoryError(null);
     setHistoryLoading(true);
     try {
-      const catalog=historyCatalogRef.current;
-      const from=historyVisibleRef.current;
-      const to=Math.min(from+20,catalog.length);
-      for (const order of catalog.slice(from,to))
-        authoritativeOrdersRef.current.set(String(order.id),order);
-      historyVisibleRef.current=to;
-      setHistoryHasMore(to<catalog.length);
+      // Um trecho sem pedidos encerrados não deve parecer um toque perdido: segue até três trechos.
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const page = await fetchHistoryPage(historyCursorRef.current);
+        if (cancelledRef.current) return;
+        // Por ID: um pedido que mudou entre as páginas não aparece duas vezes.
+        for (const order of page.orders) authoritativeOrdersRef.current.set(String(order.id), order);
+        historyCursorRef.current = page.cursor;
+        setHistoryHasMore(page.hasMore);
+        if (page.orders.length || !page.hasMore) break;
+      }
       publish();
-    } catch(error) {
-      console.error("[admin/orders] histórico local:",error);
+    } catch (error) {
+      console.error("[admin/orders] mais histórico:", error);
       setHistoryError("Não foi possível abrir os próximos pedidos.");
     } finally {
-      historyBusyRef.current=false;
-      if(!cancelledRef.current)setHistoryLoading(false);
+      historyBusyRef.current = false;
+      if (!cancelledRef.current) setHistoryLoading(false);
     }
-  },[historyHasMore,publish]);
+  }, [currentUser, historyHasMore, publish, fetchHistoryPage]);
 
   const searchHistoryIdentifier = useCallback(async (term: string) => {
     const clean=term.trim(); if(!clean||!currentUser||cancelledRef.current)return;

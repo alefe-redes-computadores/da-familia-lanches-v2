@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
@@ -19,7 +20,7 @@ ok(matchDeliveryRate('C',rates)===undefined,'C nunca recebe preco de outro bairr
 ok(matchDeliveryRate('Coracao Eucaristico',rates)?.taxa===7,'taxa exata ignora acentos');
 ok(matchDeliveryRate('Car',rates)===undefined,'prefixo nao encontra taxa aleatoria');
 const read=(p)=>fs.readFileSync(p,'utf8');
-const co=read('src/components/ui/CheckoutModal.tsx'),api=read('src/app/api/orders/route.ts'),ad=read('src/components/layout/OrderCard.tsx'),last=read('src/components/home/LastOrderCard.tsx'),home=read('src/app/page.tsx');
+const co=read('src/components/ui/CheckoutModal.tsx'),api=read('src/app/api/orders/route.ts'),ad=read('src/components/layout/OrderCard.tsx'),last=read('src/components/home/LastOrderCard.tsx'),home=read('src/app/HomeView.tsx');
 ok(co.includes('districtInspection.valid')&&co.includes('districtSuggestions.map')&&co.includes('setAddressEditorOpen(!inspectDistrict'),'checkout e endereco salvo validados');
 ok(co.includes('matchDeliveryRate(district, list)')&&!co.includes('name.includes(cleanedDistrict)'),'taxa do cliente sem substring');
 ok(api.includes('matchDeliveryRate(district, rates)')&&!api.includes('name.includes(key)'),'api repete protecao');

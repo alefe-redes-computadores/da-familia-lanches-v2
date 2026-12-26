@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readHistoryPage } from "@/lib/server/adminHistory";
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { FieldPath } from "firebase-admin/firestore";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
-import { isAdminEmail } from "@/lib/adminAuthorization";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,6 @@ const ACTIVE_STATUSES = [
 ] as const;
 
 const ACTIVE_PAGE_SIZE = 40;
-const HISTORY_PAGE_SIZE = 20;
 const TERMINAL_STATUS_ALIASES = [
   "Finalizado", "Cancelado", "Concluído", "Concluido",
   "Concluída", "Concluida", "Finalizada", "Canceled", "Cancelled",
@@ -134,7 +134,7 @@ async function authenticate(request: NextRequest) {
   if (!bearer) return null;
 
   const decoded = await adminAuth.verifyIdToken(bearer, true);
-  return isAdminEmail(decoded.email) ? decoded : null;
+  return (await isAdminReader(decoded)) ? decoded : null;
 }
 
 async function readActiveOrders() {
@@ -161,64 +161,10 @@ async function readActiveOrders() {
     }));
 }
 
-/*
- * Histórico cronológico real pela data de criação do pedido.
- * `data` é gravado pelo checkout com serverTimestamp e representa quando o
- * pedido nasceu. statusUpdatedAt continua sendo apenas auditoria de transição.
- *
- * O cursor é o próprio documento da 20ª ocorrência terminal. Na página
- * seguinte recuperamos esse snapshot e usamos startAfter(snapshot), preservando
- * inclusive documentos legados com representações heterogêneas de `data`.
- */
-type HistoryCursor = { offset: number };
-
-function terminalMillis(data: Raw) {
-  return millis(data.statusUpdatedAt) || millis(data.data) || millis(data.createdAt);
-}
-function encodeHistoryCursor(offset: number) {
-  return Buffer.from(JSON.stringify({ offset } satisfies HistoryCursor), "utf8").toString("base64url");
-}
-function decodeHistoryCursor(value: string | null): number {
-  if (!value) return 0;
-  try {
-    const parsed=JSON.parse(Buffer.from(value,"base64url").toString("utf8")) as HistoryCursor;
-    return Number.isInteger(parsed.offset) && parsed.offset >= 0 ? parsed.offset : 0;
-  } catch { return 0; }
-}
-
-/* HISTORY V12: snapshot on-demand. Sem listener, backfill ou escrita. */
-const HISTORY_SNAPSHOT_LIMIT = 500;
-async function readHistorySnapshot() {
-  const snap=await adminDb.collection("Pedidos").limit(HISTORY_SNAPSHOT_LIMIT).get();
-  const terminal=snap.docs.filter((doc)=>{
-    const status=looseStatus(doc.data().status);
-    return status==="Finalizado" || status==="Cancelado";
-  });
-  terminal.sort((a,b)=>{
-    const av=terminalMillis(a.data() as Raw), bv=terminalMillis(b.data() as Raw);
-    return bv-av || b.id.localeCompare(a.id);
-  });
-  return {
-    orders:terminal.map((doc)=>({id:doc.id,...(serialize(doc.data()) as Raw)})),
-    scanned:snap.size,
-    truncated:snap.size>=HISTORY_SNAPSHOT_LIMIT,
-  };
-}
+/* Histórico por cursor: ver src/lib/server/adminHistory.ts. */
 async function readHistory(cursorValue: string | null) {
-  const snapshot=await readHistorySnapshot();
-  const offset=decodeHistoryCursor(cursorValue);
-  const orders=snapshot.orders.slice(offset,offset+HISTORY_PAGE_SIZE);
-  const nextOffset=offset+orders.length;
-  const hasMore=nextOffset<snapshot.orders.length;
-  return {
-    orders,
-    historyCatalog:offset===0?snapshot.orders:undefined,
-    cursor:hasMore?encodeHistoryCursor(nextOffset):null,
-    hasMore,
-    scanned:snapshot.scanned,
-    total:snapshot.orders.length,
-    truncated:snapshot.truncated,
-  };
+  const page = await readHistoryPage(adminDb.collection("Pedidos"), cursorValue, (status) => ["Finalizado", "Cancelado"].includes(looseStatus(status)));
+  return { orders: page.docs.map((doc) => ({ id: doc.id, ...(serialize(doc.data()) as Raw) })), cursor: page.cursor, hasMore: page.hasMore, scanned: page.scanned };
 }
 async function searchHistoryIdentifier(term: string) {
   const clean = term.trim(); if (!clean) return [];
@@ -250,7 +196,7 @@ export async function GET(request: NextRequest) {
     const mode=requestedMode==="history"||requestedMode==="search"?requestedMode:"bootstrap";
     if(mode==="search"){
       const orders=await searchHistoryIdentifier(request.nextUrl.searchParams.get("q")?.trim()||"");
-      return NextResponse.json({ok:true,mode:"search",orders,authorityVersion: 12},{headers:{"Cache-Control":"no-store, max-age=0"}});
+      return NextResponse.json({ok:true,mode:"search",orders,authorityVersion: 13},{headers:{"Cache-Control":"no-store, max-age=0"}});
     }
 
     if (mode === "history") {
@@ -266,11 +212,8 @@ export async function GET(request: NextRequest) {
           orders: page.orders,
           historyCursor: page.cursor,
           historyHasMore: page.hasMore,
-          historyCatalog: page.historyCatalog,
-          historyTotal: page.total,
-          historyTruncated: page.truncated,
           scanned: page.scanned,
-          authorityVersion: 12,
+          authorityVersion: 13,
         },
         {
           headers: {
@@ -294,10 +237,7 @@ export async function GET(request: NextRequest) {
         historyCount: historyPage.orders.length,
         historyCursor: historyPage.cursor,
         historyHasMore: historyPage.hasMore,
-        historyCatalog: historyPage.historyCatalog,
-        historyTotal: historyPage.total,
-        historyTruncated: historyPage.truncated,
-        authorityVersion: 12,
+        authorityVersion: 13,
       },
       {
         headers: {

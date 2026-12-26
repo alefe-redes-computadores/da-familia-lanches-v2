@@ -23,6 +23,10 @@ function hydrate(values: unknown[]): PublicPromotion[] {
         description: raw.description,
         startsAt: typeof raw.startsAt === "number" ? Timestamp.fromMillis(raw.startsAt) : raw.startsAt,
         expiresAt: typeof raw.expiresAt === "number" ? Timestamp.fromMillis(raw.expiresAt) : raw.expiresAt,
+        firstPurchaseOnly: raw.firstPurchaseOnly,
+        stackWithPromotions: raw.stackWithPromotions,
+        maxUses: raw.maxUses,
+        perCustomerLimit: raw.perCustomerLimit,
       });
     })
     .filter((coupon) => Boolean(coupon.code));
@@ -38,6 +42,10 @@ function serialize(items: PublicPromotion[]) {
     description: coupon.description,
     startsAt: coupon.startsAt?.toMillis() ?? null,
     expiresAt: coupon.expiresAt?.toMillis() ?? null,
+    firstPurchaseOnly: coupon.firstPurchaseOnly,
+    stackWithPromotions: coupon.stackWithPromotions,
+    maxUses: coupon.maxUses,
+    perCustomerLimit: coupon.perCustomerLimit,
   }));
 }
 
@@ -79,7 +87,13 @@ export async function getPublicPromotions(): Promise<PublicPromotion[]> {
   return inflight;
 }
 
-export function selectPromotionOpportunity(promotions: PublicPromotion[], subtotal: number, now = Date.now()): PromotionOpportunity | null {
+/**
+ * Base elegível do carrinho para um cupom. Cupons que não valem em itens promocionais só anunciam benefício
+ * quando existe item elegível; o valor do desconto é calculado SOBRE a base elegível (nunca sobre o subtotal cheio).
+ */
+export type EligibleBase = (coupon: PublicPromotion) => number;
+
+export function selectPromotionOpportunity(promotions: PublicPromotion[], subtotal: number, now = Date.now(), eligibleBase?: EligibleBase): PromotionOpportunity | null {
   if (subtotal <= 0) return null;
   const current = promotions.filter((coupon) =>
     coupon.active &&
@@ -89,13 +103,13 @@ export function selectPromotionOpportunity(promotions: PublicPromotion[], subtot
   );
   const available = current
     .filter((coupon) => couponAvailability(coupon, subtotal, now).ok)
-    .map((coupon) => ({ coupon, discount: couponDiscount(coupon, subtotal) }))
+    .map((coupon) => ({ coupon, discount: couponDiscount(coupon, eligibleBase ? Math.min(subtotal, eligibleBase(coupon)) : subtotal) }))
     .filter((entry) => entry.discount > 0)
     .sort((a, b) => b.discount - a.discount)[0];
   if (available) return { kind: "available", ...available };
 
   const near = current
-    .filter((coupon) => coupon.minOrder > subtotal)
+    .filter((coupon) => coupon.minOrder > subtotal && (!eligibleBase || eligibleBase(coupon) > 0))
     .map((coupon) => ({ coupon, missing: coupon.minOrder - subtotal }))
     .sort((a, b) => a.missing - b.missing)[0];
   return near ? { kind: "near", ...near } : null;

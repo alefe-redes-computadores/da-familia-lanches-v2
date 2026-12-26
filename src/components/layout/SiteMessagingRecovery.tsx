@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import {useState} from "react";
 import {MessageCircle} from "lucide-react";
 import {auth} from "@/lib/firebase";
@@ -22,7 +23,7 @@ export function SiteMessagingRecovery({orderId}:{orderId:string}){
  async function submit(){
   if(!review||!consent||!selection.length||busy)return;
   setBusy(true);setMessage("");
-  try{const data=await post({action:"authorize",reviewKey:review.reviewKey,stages:selection,consentConfirmed:true});setReview(null);setSelection([]);setConsent(false);setMessage(data.registered+" aviso(s) registrado(s). Entrega ainda não confirmada.");}
+  try{const data=await post({action:"authorize",reviewKey:review.reviewKey,stages:selection,consentConfirmed:true});setReview(null);setSelection([]);setConsent(false);setMessage(plural(data.registered,"aviso registrado","avisos registrados")+". Entrega ainda não confirmada.");}
   catch{setReview(null);setMessage("A autorização ou etapa pode ter mudado. Confira novamente antes de solicitar.");}finally{setBusy(false);}
  }
  return <div onClick={e=>e.stopPropagation()}>

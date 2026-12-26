@@ -9,7 +9,8 @@ export const DFL_SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Localização só para o próprio site: a nova tentativa de entrega oferece enviá-la, com permissão do cliente.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
 ];
 
 /**
@@ -40,6 +41,13 @@ export const DFL_CSP_REPORT_ONLY = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Identidade real da versão: derivada dos metadados do build (Vercel), exposta ao navegador.
+  env: { NEXT_PUBLIC_DFL_BUILD_SHA: process.env.VERCEL_GIT_COMMIT_SHA || "" },
+  // Referências antigas do cardápio ainda apontam para .png/.jpg; as fotos foram convertidas para .webp com o
+  // mesmo nome. Só vale quando o arquivo original não existe (rewrite depois dos arquivos públicos).
+  async rewrites() {
+    return [{ source: "/img/:name(nigucim|nimin|padana|promo1|promo2|promo3|promo5|promo6|promo7|promo10|purizin|simprao|trembao|coca|delvalle-uva).:ext(png|jpg)", destination: "/img/:name.webp" }];
+  },
   async headers() {
     return [
       { source: "/((?!acompanhar).*)", headers: DFL_SECURITY_HEADERS },

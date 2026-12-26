@@ -13,7 +13,7 @@ for(const [file,kind] of [['src/components/admin/MessagingCenterAdmin.tsx',ts.Sc
  ok(!source.parseDiagnostics.length,`AST valido ${file}`);
 }
 ok(route.includes('adminAuth.verifyIdToken(bearer, true)'),'token com revogacao validada');
-ok(route.includes('isAdminEmail(decoded.email)'),'somente emails de administradores');
+ok(route.includes('await isAdminReader(decoded)'),'somente emails de administradores');
 ok(route.indexOf('verifyIdToken(bearer, true)')<route.indexOf("adminDb.collection('integration_notification_intents')"),'sem consultas antes de autorizar');
 ok(route.includes(".orderBy('created_at', 'desc').limit(LIMIT).get()"),'amostra limitada e ordenada');
 ok(route.includes("const LIMIT = 100"),'limite 100 fixo');
@@ -39,6 +39,7 @@ ok(/não confirma entrega no whatsapp/i.test(page),'nao confunde enfileirado com
    '@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async token=>{verified++; if(token==='bad')throw Error('bad');return {email:token==='owner'?'admin@example.com':'other@example.com'};}}},
    '@/lib/integration/server/admin':{adminDb:{collection:()=>{queries++;return {orderBy:()=>({limit:n=>{assert.equal(n,100);return {get:async()=>({size:documents.length,docs:documents})}}})}}}},
    '@/lib/adminAuthorization':{isAdminEmail:email=>email==='admin@example.com'},
+   '@/lib/integration/server/adminReader':{isAdminReader:async claims=>claims.email==='admin@example.com'},
  };
  const exports={};const module={exports};
  vm.runInNewContext(compiled,{module,exports,require:key=>{if(!(key in modules))throw Error('unexpected module '+key);return modules[key]},process:{env:{}},Date,Number,String,console}, {timeout:1500});

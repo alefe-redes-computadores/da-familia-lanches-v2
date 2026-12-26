@@ -12,11 +12,11 @@ function devicePermission():PermissionState{
  return Notification.permission;
 }
 export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,onDeviceChange,disabled,online,children}:{user:User|null;pickup:boolean;emailSelected:boolean;onEmailChange:(v:boolean)=>void;onDeviceChange?:(active:boolean)=>void;disabled:boolean;online:boolean;children?:ReactNode}){
- const [cap,setCap]=useState<Cap|null>(null),[permission,setPermission]=useState<PermissionState>("checking"),[permissionBusy,setPermissionBusy]=useState(false);
+ const [cap,setCap]=useState<Cap|null>(null),[permission,setPermission]=useState<PermissionState>("checking"),[permissionBusy,setPermissionBusy]=useState(false),[pushNote,setPushNote]=useState("");
  const eligible=Boolean(user?.email&&user.emailVerified);
  const permissionLock=useRef(false);
  useEffect(()=>{
-  const sync=()=>setPermission(devicePermission());
+  const sync=()=>{const next=devicePermission();setPermission(next);if(next!=="default"){permissionLock.current=false;setPermissionBusy(false)}};
   sync();window.addEventListener("focus",sync);document.addEventListener("visibilitychange",sync);
   return()=>{window.removeEventListener("focus",sync);document.removeEventListener("visibilitychange",sync)}
  },[]);
@@ -41,8 +41,13 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
  const pushDetail=!user?"Entre para receber avisos do pedido.":!pickup&&process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED!=="true"?"Por enquanto, exclusivo de retirada.":permission==="unsupported"?"Indisponível neste aparelho.":permission==="denied"?"Altere a permissão nas configurações.":cap&&!pushAvailable?"Aviso indisponível agora.":!cap?"Consultando disponibilidade.":permission==="granted"?"Vincule o aviso deste pedido após confirmar.":permission==="default"?"Permita avisos neste aparelho, se desejar.":"Conferindo…";
  async function allow(){
   if(disabled||permissionBusy||permissionLock.current||permission!=="default"||!pushAvailable||!user||auth.currentUser?.uid!==user.uid)return;
-  permissionLock.current=true;setPermissionBusy(true);
-  try{await Notification.requestPermission()}catch{/* retain actual permission */}finally{permissionLock.current=false;setPermission(devicePermission());setPermissionBusy(false)}
+  permissionLock.current=true;setPermissionBusy(true);setPushNote("");
+  // O pedido de permissao pode nunca responder (janela bloqueada, app em segundo plano): nao esperamos para sempre.
+  try{await Promise.race([Notification.requestPermission(),new Promise(resolve=>window.setTimeout(resolve,12000))])}catch{/* retain actual permission */}
+  finally{
+   permissionLock.current=false;const next=devicePermission();setPermission(next);setPermissionBusy(false);
+   if(next==="default")setPushNote("A janela de permissão não respondeu. Abra as configurações do navegador, permita notificações para este site e volte aqui.");
+  }
  }
  return <>
   <button type="button" role="switch" aria-label="Receber confirmação deste pedido por e-mail" aria-checked={emailAllowed&&emailSelected} className={styles.r39NotificationSwitch} disabled={disabled||!emailAllowed} onClick={()=>onEmailChange(!emailSelected)}>
@@ -50,9 +55,10 @@ export function CheckoutNoticeChannels({user,pickup,emailSelected,onEmailChange,
   </button>
   {children}
   <div className={styles.checkoutPushChannel} role="group" aria-label="Notificações neste aparelho">
-   <span className={styles.channelIcon}>{permission==="denied"||permission==="unsupported"?<BellOff size={20} aria-hidden="true"/>:<Bell size={20} aria-hidden="true"/>}</span>
+   <span className={styles.channelIcon} data-brand="push">{permission==="denied"||permission==="unsupported"?<BellOff size={20} aria-hidden="true"/>:<Bell size={20} aria-hidden="true"/>}</span>
    <div><div className={styles.channelTitle}><strong>Notificações do aparelho</strong><span className={styles.permissionLabel} data-permission={permission}>{permissionLabel}</span></div><small role="status">{pushDetail}</small>
-   {user&&pushAvailable&&permission==="default"&&<button type="button" disabled={disabled||permissionBusy} onClick={()=>void allow()}>{permissionBusy?"Conferindo…":"Permitir notificações"}</button>}
+   {user&&pushAvailable&&permission==="default"&&<button type="button" disabled={disabled||permissionBusy} onClick={()=>void allow()}>{permissionBusy?"Aguardando sua resposta…":"Permitir notificações"}</button>}
+   {pushNote&&<small role="alert">{pushNote}</small>}
    </div>
   </div>
  </>;

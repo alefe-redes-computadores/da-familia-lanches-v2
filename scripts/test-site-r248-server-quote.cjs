@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R248: both real combo engines and administrative dry-run endpoint; never writes. */
 const assert=require('node:assert/strict');

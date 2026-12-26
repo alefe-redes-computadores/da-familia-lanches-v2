@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DC12: origem do pedido por link — registro local, saneamento no servidor, relatorio honesto. Sem rede. */
 const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');
@@ -32,7 +33,7 @@ ok(!/campaignOrigin/.test(fp),'origem fora da impressao digital (repeticao do pe
 ok(!/campaignOrigin[^\n]*(total|discount|desconto|subtotal|fee|taxa)/i.test(api),'origem nao influencia preco nem desconto');
 // API de resultados somente leitura
 const res=src('src/app/api/admin/commercial-links/results/route.ts');
-ok(/verifyIdToken/.test(res)&&/isAdminEmail/.test(res)&&!/\.(set|update|delete|add)\(/.test(res),'resultados: so administrador e so leitura');
+ok(/verifyIdToken/.test(res)&&/isAdminReader\(claims\)/.test(res)&&/isAdminEmail\(claims\.email\)/.test(src('src/lib/integration/server/adminReader.ts'))&&!/\.(set|update|delete|add)\(/.test(res),'resultados: so administrador e so leitura');
 ok(/where\("campaignOrigin", "==", code\)/.test(res)&&/limit\(LIMIT\)/.test(res),'consulta limitada por link');
 const ui=src('src/components/admin/CommercialLinksAdmin.tsx');
 ok(/Vendas concluídas/.test(ui)&&/Visitas e conversas no WhatsApp são aproximadas \(cada aparelho conta uma vez a cada 30 minutos\) e não são vendas/.test(ui),'tela separa pedido, venda concluida e o que e aproximado');

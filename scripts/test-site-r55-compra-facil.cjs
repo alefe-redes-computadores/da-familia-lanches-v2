@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // R55 lightweight hermetic checks: no Firebase, provider, API, checkout, payment or external network.
 const fs=require('node:fs');
@@ -23,30 +24,31 @@ for(const key of ['product','checkout','admin','header','drawer']){
  ok(sf.parseDiagnostics.length===0,'TSX parse '+f);
 }
 ok(!x.product.includes('openModal("login-prompt")'),'adicionar nao abre login');
-ok(x.product.includes('addItem(product, quantity, selectedAddons, observation.trim())'),'carrinho preservado');
+ok(x.product.includes('addItem(product, quantity, selectedAddons, orderNote')&&x.product.includes('[unitNote || note, observation.trim()'),'carrinho preservado');
 ok(x.product.includes('showCartToast({ title:'),'toast confirma compra sem login');
 ok(x.product.includes('closeModal();'),'fecha personalizacao');
 ok(!x.checkout.includes('readiness.done}/{readiness.total'),'sem placar de oito campos');
 ok(!x.checkout.includes('readiness.items.map(item =>'),'sem chips repetidos');
 ok(x.checkout.includes('readiness.next.hint')&&x.checkout.includes('focusNextCheckoutField'),'ajuda progressiva mantida');
 ok(x.checkout.includes('!scheduleExpanded ? (')&&x.checkout.includes('Ver horários disponíveis'),'agenda recolhida ate cliente solicitar');
-ok(x.checkout.includes('Boolean(bairro.trim() && rua.trim()) && <div className={styles.addressLiveSummary}'),'previa so depois de preencher');
+ok(x.checkout.includes('Boolean(customerName.trim()||userPhone.trim()||bairro.trim()||rua.trim()||numero.trim()||scheduledFor)')&&!x.checkout.includes('addressLiveSummary'),'dica so depois de preencher; previa duplicada removida');
 ok(x.checkout.includes('inspectCheckoutReadiness')&&x.checkout.includes('finishOrder('),'validacao e finalizacao preservadas');
 ok(x.checkout.includes('whatsappNotificationsConsent: consentChoice'),'consentimento intacto');
 ok(x.checkout.includes('resolveCheckoutAttempt('),'idempotencia e recuperacao preservadas');
 ok(x.checkout.includes('getOrderScheduleSlots()'),'agenda backend preservada');
-ok(x.checkout.includes('role="switch"')&&x.checkout.includes('finishOrder(false)'),'opt-out segue acessivel');
-ok(x.admin.includes('<details className={styles.r55StatsDisclosure}>')&&x.admin.includes('styles.overviewGrid'),'indicadores disponiveis sob demanda');
+ok(x.checkout.includes('role="switch"')&&x.checkout.includes('aria-checked={receiveWhatsappUpdates}')&&x.checkout.includes('finishOrder(receiveWhatsappUpdates)'),'opt-out segue acessivel: o cliente escolhe e a escolha vai para a finalização');
+// 22/12: os indicadores recolhidos repetiam o topo; agora ficam sempre visíveis no OrderPulse.
+ok(x.admin.includes('<OrderPulse')&&!x.admin.includes('overviewGrid'),'indicadores visiveis uma unica vez');
 ok(x.admin.includes('<OrderCard')&&x.admin.includes('AdminQuickSwitcher'),'pedidos e navegacao mantidos');
-ok(x.adminCss.includes('r55StatsDisclosure')&&x.adminCss.includes('@media(min-width:821px)'),'admin condensado desktop');
-ok(x.toast.includes('.host{top:calc(72px')&&x.toast.includes('bottom:auto!important'),'toast deixa CTA inferior livre');
+ok(x.adminCss.includes('@media(min-width:821px)'),'admin condensado desktop');
+ok(/\.host\{top:calc\(\d+px \+ env\(safe-area-inset-top[^}]*bottom:auto/.test(x.toast),'toast deixa CTA inferior livre');
 ok(
   x.header.includes('shopStatus.mode==="test_open" ? "Em manutenção"') &&
   x.header.includes('shopStatus.mode==="test_open" ? "Loja em manutenção"') &&
   x.header.includes('shopStatus.nextOpenLabel') &&
-  x.drawer.includes('shopStatus.mode === "test_open" ? "AGENDAMENTO"') &&
-  x.drawer.includes('shopStatus.mode === "test_open" ? "Em manutenção · Consulte os horários de agendamento"'),
-  'modo teste distingue manutenção no cabeçalho, agendamento no menu e horários reais'
+  x.drawer.includes('shopStatus.mode === "test_open" ? "MANUTENÇÃO"') &&
+  x.drawer.includes('"Em manutenção · Pedidos temporariamente indisponíveis"'),
+  'modo manutenção é dito com clareza no cabeçalho e no menu (pedidos indisponíveis), sem fingir loja aberta'
 );
-ok(x.checkoutCss.includes('.r55ScheduleReveal')&&x.checkoutCss.includes('.r55CheckoutHint'),'estilos do checkout progressivo');
+ok(x.checkout.includes('<DflFooterBar')&&x.checkoutCss.includes('.r55ScheduleReveal'),'estilos do checkout progressivo');
 console.log(`R55 SITE: ${checks} contratos locais aprovados; sem rede e sem pedidos reais.`);

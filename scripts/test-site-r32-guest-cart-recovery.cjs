@@ -7,7 +7,7 @@ const menu=read('src/components/layout/MobileDrawerMenu.tsx');
 const cart=read('src/components/ui/CartModal.tsx');
 const toast=read('src/components/ui/CartToast.tsx');
 const sharedToast=read('src/components/ui/DflToast.tsx');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const safety=read('src/lib/cartRestoreSafety.ts');
 const menuCss=read('src/components/layout/MobileDrawerMenu.module.css');
 const cartCss=read('src/components/ui/CartModal.module.css');
@@ -25,23 +25,24 @@ for (const [name,yes] of [
  ['restauracao bloqueada quando o carrinho mudou',cart.includes('!canRestoreClearedCart(state.items, snapshot)')],
  ['restauracao nao altera API do pedido',!safety.includes('fetch(') && !safety.includes('firebase')],
  ['vinculo upsell preservado',cart.includes('remainingUpsellUnits(')],
- ['limite 30 preservado',cart.includes('disabled={item.quantity >= 30}')],
- ['entrega gratis depende de bairro',cart.includes('sujeita à confirmação do bairro')],
+ ['limite 30 preservado',cart.includes('disabled: item.quantity >= 30')],
+ ['entrega gratis depende de bairro',(cart.includes('Depende do endereço')&&cart.includes('regras diferentes por bairro'))],
  ['toast com duracao maior para acao',toast.includes('toast.onAction ? 9000 : 3000')],
  ['toast pausa em foco',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onFocusCapture') && sharedToast.includes('onBlurCapture')],
  ['toast pausa ao tocar/hover',toast.includes('onInteractionChange={setInteracting}') && sharedToast.includes('onMouseEnter') && sharedToast.includes('onMouseLeave')],
- ['busca sem resultado mostra alternativas',home.includes('styles.emptyRecovery') && home.includes('Buscar combos')],
- ['DFL Assist recupera busca sem resultado',home.includes('new Event("dfl:assist-open")')],
+ // Prancha CX33: uma ação do Bão no lugar de botões repetidos; o cardápio completo continua como saída.
+ ['busca sem resultado mostra alternativas',home.includes('Me ajude a escolher outro lanche') && home.includes('catalogRecovery.map(name') && home.includes('Ver cardápio completo')],
+ ['DFL Assist recupera busca sem resultado',home.includes('new CustomEvent("dfl:assist-open", { detail: { query:')],
  ['estilo guest responsivo',menuCss.includes('DFL-R32-GUEST-DRAWER')],
  ['estilo cart responsivo',cartCss.includes('DFL-R32-CART-RECOVERY')],
- ['estilo toast responsivo',toastCss.includes('DFL-R32-TOAST-ACCESSIBLE')],
+ ['estilo toast responsivo',toastCss.includes('prefers-reduced-motion:reduce') && toastCss.includes('pointer-events:auto')],
  ['estilo busca responsivo',homeCss.includes('DFL-R32-CATALOG-RECOVERY')],
 ]){assert(yes,'R32: '+name);console.log('✓',name)}
 for(const p of [
  'src/components/layout/MobileDrawerMenu.tsx',
  'src/components/ui/CartModal.tsx',
  'src/components/ui/CartToast.tsx',
- 'src/app/page.tsx',
+ 'src/app/HomeView.tsx',
  'src/lib/cartRestoreSafety.ts',
 ]){
  const tree=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);

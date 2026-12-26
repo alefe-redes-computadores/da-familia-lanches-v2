@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* R290: visual read-only, assertions of actual source; no network/Firestore/order creation */
 const fs=require('node:fs');
@@ -25,7 +26,7 @@ for(const key of ['assist','offers','floating','shell']){
 const a=read(files.assist),o=read(files.offers),f=read(files.floating),sh=read(files.shell);
 const css=read(files.assistCss),sc=read(files.shellCss),fc=read(files.footerCss),pc=read(files.pageCss);
 ok(a.indexOf('<DFLAssistOffers onFindProduct={search}')<a.indexOf('<DFLAssistHelpDesk onTour='),'busca antes de guia');
-ok(a.includes('<details className={styles.assistMore}>') && a.includes('Ajuda e passo a passo') && a.includes('Outras ações'),'ajuda e acoes por disclosure');
+ok(a.includes('<details className={styles.assistMore}>') && a.includes('Mais ajuda'),'ajuda e acoes por disclosure');
 ok(a.includes('O WhatsApp é atendimento, não confirma nem cria um pedido'),'disclaimer WhatsApp preservado');
 ok(a.includes('Não é atendimento por IA generativa') && a.includes('role="dialog"') && a.includes('aria-modal="true"'),'sem prometer IA e acessibilidade');
 ok(a.includes('setVisible(false);') && a.includes('onOpenProduct={(product: Product)'),'detalhe produto navegavel');

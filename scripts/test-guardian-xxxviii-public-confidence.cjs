@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript");
 const read=p=>fs.readFileSync(p,"utf8");
 function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console,Buffer,process:{env:{DFL_MEDIA_RETIREMENT_ENABLED:"true"}},...(modules.window?{window:modules.window}:{})});return mod.exports;}
@@ -5,6 +6,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  let fromCache=true,pending=false,fail=false,calls=0;
  const firestore={doc:(_db,...path)=>path.join("/"),getDoc:async(path)=>{calls++;if(fail)throw Error("OFFLINE");return{metadata:{fromCache,hasPendingWrites:pending},exists:()=>true,data:()=>path==="settings/commercial"?{freeDeliveryEnabled:true,globalMinimum:70}:{defaultFee:7}}}};
  const modules={"firebase/firestore":firestore,"@/lib/firebase":{db:{}}};
+ modules["@/lib/one/deliveryBenefit"]=load("src/lib/one/deliveryBenefit.ts",{}); // commercialSettings consome o contrato único de benefício de entrega (módulo real, sem dublê)
  const commercial=load("src/lib/commercialSettings.ts",modules),rates=load("src/lib/deliveryRates.ts",modules);
  await assert.rejects(()=>commercial.getCommercialSettings(),/NOT_CONFIRMED/);
  await assert.rejects(()=>rates.getDefaultDeliveryFee(true),/NOT_CONFIRMED/);
@@ -18,7 +20,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(await rates.getDefaultDeliveryFee(true),7);
  fail=true;await assert.rejects(()=>rates.getDefaultDeliveryFee(true),/OFFLINE/);assert.equal(await rates.getDefaultDeliveryFee(),6);
  const checkout=read("src/components/ui/CheckoutModal.tsx"),cart=read("src/components/ui/CartModal.tsx"),header=read("src/components/layout/Header.tsx"),orders=read("src/components/ui/OrdersModal.tsx");
- assert.match(checkout,/commercialSettings\? |commercialSettings \? freeDeliveryThreshold/);
+ assert.match(checkout,/projectDeliveryBenefit\(commercialSettings,subtotal,\{mode:deliveryMode,district:bairro,quoteConfirmed/); // benefício vem do contrato único, sempre amarrado ao bairro confirmado
  assert.match(checkout,/confirmedFeeDistrict===normalizeDistrict\(bairro\)/);
  assert.match(checkout,/if \(!freightConfirmed\)/);
  assert.match(checkout,/freightConfirmed\?money\(total\):"A confirmar"/);
@@ -66,7 +68,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  const blockedDates=Array.from({length:14},(_,i)=>{const d=new Date("2026-12-10T12:00:00Z");d.setUTCDate(d.getUTCDate()+i);return {date:d.toISOString().slice(0,10),closed:true}});
  const extendedClosure=store.evaluateStoreStatus(store.normalizeStoreSettings({...base,exceptions:blockedDates}),new Date(now));assert.match(extendedClosure.nextOpenLabel,/\d{2}\/\d{2}/);
  assert.match(read("src/components/admin/StoreOperationAdmin.tsx"),/await runTransaction\(db,async tx/);assert.match(read("src/app/api/admin/media/route.ts"),/operationalImage/);
- assert.match(read("src/components/layout/Footer.tsx"),/BUSINESS_CONTACT\.instagramUrl/);assert.match(read("src/components/ui/OperationalNoticeArt.tsx"),/if\(step>=candidates.length\)return null/);
+ assert.match(read("src/components/layout/Footer.tsx"),/link\("instagram", /);assert.match(read("src/lib/officialChannels.ts"),/url: BUSINESS_CONTACT\.instagramUrl/);assert.match(read("src/components/ui/OperationalNoticeArt.tsx"),/if\(step>=candidates.length\)return null/);
  const customerHook=read("src/hooks/useCustomerOrders.ts");assert.match(customerHook,/activeStale:true/);assert.match(customerHook,/preserveCursor/);assert.match(customerHook,/current\.generation\+\+/);
  assert.match(orders,/Última posição registrada/);assert.match(customerHook,/page.some\(/);assert.match(customerHook,/historyRefreshPending/);
  const lockModule=load("src/lib/commerceScrollLock.ts",{});const doc={body:{style:{overflow:"auto"}}};
@@ -79,7 +81,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  ui().openModal("menu");assert.equal(ui().openAssist(),true);assert.equal(ui().activeModal,null);assert.equal(ui().assistOpen,true);
  ui().openModal("checkout");assert.equal(ui().assistOpen,false);assert.equal(ui().openAssist(),false);assert.equal(ui().activeModal,"checkout");
  ui().closeModal();assert.equal(ui().openAssist(),true);ui().closeAssist();assert.equal(ui().assistOpen,false);
- const home=read("src/app/page.tsx");assert.doesNotMatch(home,/className=\{styles\.cardActionArea\}/);assert.match(home,/<a href=\{productHref\(product\)\} className=\{styles\.addButton\}/);
+ const home=read("src/app/HomeView.tsx");assert.doesNotMatch(home,/className=\{styles\.cardActionArea\}/);assert.match(home,/<a href=\{productHref\(product\)\} className=\{styles\.addButton\}/);
  const contract=load("src/lib/integration/commercialCommandCandidate.ts",{});
  const raw={commandId:"cmd_1",orderId:"site_123",deliveryId:"site-order-v1__site_123",expectedCommercialVersion:12,operations:[{field:"delivery.address.complement",op:"replace",value:"Fundos"},{field:"customerNote",op:"clear"}],actor:{id:"operator_1",role:"authorized"},reason:"customer-request",correlationId:"corr_1"};
  const parsed=contract.parseCommercialCommandCandidate(raw);
@@ -123,8 +125,8 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  assert.equal(project.isPublicRouteFresh(now-300000,false,now),true);assert.equal(project.isPublicRouteFresh(now-300001,false,now),false);assert.equal(project.isPublicRouteFresh(now+1,false,now),false);assert.equal(project.isPublicRouteFresh(now,true,now),false);
  const activeBanner=read("src/components/ui/ActiveOrderBanner.tsx");assert.doesNotMatch(activeBanner,/statusProgress/);assert.match(activeBanner,/isPublicRouteFresh/);
  const trackingUI=read("src/components/tracking/TrackingExperience.tsx");assert.match(trackingUI,/publicOrderPresentation/);assert.match(trackingUI,/pickup&&i===4/);
- const delivery=load("src/lib/deliveryTracking.ts",{"@/lib/orderUtils":{normalizarStatus:s=>s||"Pendente"}});
- assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"A equipe registrou uma ocorrência na entrega.");
+ const delivery=load("src/lib/deliveryTracking.ts",{"@/lib/redelivery":load("src/lib/redelivery.ts",{}),"@/lib/orderUtils":{normalizarStatus:s=>s||"Pendente"}});
+ assert.equal(delivery.deliveryTrackingPresentation({status:"Saiu para Entrega",deliveryTrackingEvent:"delivery.failed",deliveryFailedReason:"INTERNAL_NOTE_NOT_PUBLIC"}).description,"Não conseguimos concluir a entrega. Fale com a loja para combinar uma nova tentativa; nada muda sem a confirmação dela.");
  assert.equal(delivery.paymentGuidance({metodoPagamento:"INTERNAL_PAYMENT"}),null);
  // Run the real Admin campaign route against an isolated transactional store.
  {
@@ -139,7 +141,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  "node:crypto":crypto,"next/cache":{revalidateTag:()=>{if(cacheFailure)throw Error("CACHE_OFFLINE")}},
  "firebase-admin/firestore":{FieldValue:{serverTimestamp:()=>1}},
  "@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async token=>({uid:"operator",email:token==="admin"?"admin@example.invalid":"other@example.invalid"})}},
- "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},
+ "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},"@/lib/integration/server/adminReader":{isAdminReader:async claims=>claims.email==="admin@example.invalid"},
  "@/lib/visualCampaigns":visual,"@/lib/campaignRevision":revisionPolicy,
  "@/lib/mediaRetirement":{campaignRetirement:()=>[]},
  "@/lib/integration/server/mediaRetirementQueue":{queueMediaRetirement:(_db,tx)=>tx.queue()}

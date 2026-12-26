@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DFL SITE R240: QA of read-only combo projections. Never creates orders, integration events, prints, or network traffic. */
 const assert=require('node:assert/strict');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /**
  * PC01–PC12 — motor único de personalização: unidades de adicional = porções, atalho "em todos",
@@ -89,9 +90,14 @@ a.ok(/\.page\.page\{padding-bottom:calc\(28px/.test(c),"produto: sem vão morto 
 
 ;(function(){const fs=require("fs"),a=require("assert");
 const g=fs.readFileSync("src/app/globals.css","utf8");
-for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffc400"],["keeta","#ffe45c"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
+for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffc400"],["keeta","#ffd100"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
 const f=fs.readFileSync("src/components/layout/Footer.tsx","utf8");
-for(const k of ["whatsapp","instagram","maps","ifood","food99","keeta"])a.ok(f.includes('data-brand="'+k+'" data-brand-chip="true"'),"rodapé usa a marca "+k);
+// Os canais passaram a sair de um único ajudante (Central de canais): a marca continua obrigatória em cada chip.
+a.ok(f.includes('data-brand={brand} data-brand-chip="true"'),"rodapé: chip de canal carrega a marca");
+for(const k of ["whatsapp","instagram"])a.ok(f.includes('"'+k+'")}'),"rodapé usa a marca "+k);
+// Os aplicativos passaram ao seletor compartilhado: a marca continua vindo da mesma variável única.
+a.ok(f.includes("<PlatformChannels"),"rodapé usa o seletor de plataformas");const pm=fs.readFileSync("src/components/ui/PlatformChannels.module.css","utf8");for(const k of ["ifood","food99","keeta"])a.ok(pm.includes("var(--dfl-brand-"+k),"seletor usa a marca "+k);
+a.ok(f.includes('data-brand="maps" data-brand-chip="true"'),"rodapé usa a marca maps");
 a.ok(fs.readFileSync("src/components/product/CampaignLinkContext.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="true"'),"campanha: botão do WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/OrderSuccessModal.tsx","utf8").includes('data-brand="whatsapp"'),"sucesso do pedido: WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/OrderRescueActions.tsx","utf8").includes('data-brand="whatsapp"'),"resgate do pedido: WhatsApp verde");
@@ -109,3 +115,64 @@ a.ok(t.includes('role={tone === "error" || tone === "warning" ? "alert" : "statu
 for(const k of ["error","success","warning","info"])a.ok(t.includes(k),"aviso padrão: tom "+k);
 a.ok(/data-surface=dark/.test(c)&&!/font-size:(9|10|11)px/.test(c)&&!/!important/.test(c),"aviso padrão: claro e escuro, fonte mínima 12px, sem !important");
 console.log("ok aviso padrão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["src/components/ui/AccountModal.tsx","src/components/ui/CheckoutModal.tsx","src/components/auth/LoginModal.tsx","src/components/ui/CartModal.tsx","src/components/ui/OrdersModal.tsx"])a.ok(fs.readFileSync(f,"utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+a.ok(fs.readFileSync("src/components/ui/CheckoutModal.tsx","utf8").includes('<DflButton brand="whatsapp" surface="light"'),"checkout: contingência pelo WhatsApp em verde, pelo botão padrão");a.ok(fs.readFileSync("src/components/ui/DflButton.tsx","utf8").includes("brand?:DflBrand"),"botão padrão aceita marca");
+console.log("ok avisos padrão (2ª leva)");})();
+
+;(function(){const fs=require("fs"),a=require("assert"),path=require("path");
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith(".tsx")?[path.join(d,e.name)]:[]);
+const bad=walk("src/components").filter(f=>/<p (className=\{styles\.(error|alert)\} role="alert"|role="alert" className=\{styles\.(error|alert)\})>\s*<(AlertCircle|AlertTriangle|ShieldAlert)/.test(fs.readFileSync(f,"utf8")));
+a.deepStrictEqual(bad,[],"erros feitos à mão (parágrafo + ícone) não devem voltar: use DflNotice");
+console.log("ok sem erro feito à mão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+a.ok(fs.readFileSync("src/components/ui/DflNotice.tsx","utf8").includes("onClose"),"aviso padrão: aceita fechar");
+const c=fs.readFileSync("src/components/admin/CatalogAdmin.tsx","utf8");a.ok(c.includes("<DflNotice surface=\"dark\"")&&!c.includes("styles.message}"),"catálogo: mensagem de resultado pelo aviso padrão");
+console.log("ok aviso com fechar no catálogo");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const bad=[["src/components/ui/TermsModal.tsx",/style=\{\{/],["src/components/admin/CatalogThumbBackfill.tsx",/style=\{\{/],["src/components/ui/DistrictQuickPicker.tsx",/style=\{\{/],["src/components/layout/DFLAssistOffers.tsx",/background:"#fffaf0"/]];
+for(const [f,re] of bad)a.ok(!re.test(fs.readFileSync(f,"utf8")),f+": sem cor/estilo solto no código");
+console.log("ok sem estilo solto (9 pontos)");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+a.ok(fs.readFileSync("src/components/admin/MediaCenterAdmin.tsx","utf8").includes("<BaoNote"),"mídia: falha de consulta avisada pelo Bão");
+for(const f of ["admin/CatalogLaunchCenter","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+console.log("ok 12 mensagens no aviso padrão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const r=f=>fs.readFileSync("src/components/ui/"+f+".tsx","utf8");
+a.ok(r("AccountModal").includes('<DflButton variant="primary" surface="light" onClick={() => openModal("login"'),"conta: Entrar com Google pelo botão padrão");
+a.ok(r("CartModal").includes('<DflButton variant="secondary" surface="light" className={styles.guestContinue}'),"carrinho: Agora não pelo botão padrão");
+a.ok(r("OrdersModal").includes('<DflButton variant="danger" surface="light"'),"pedidos: cancelar pelo botão padrão");
+a.ok(r("ProductDetailsModal").includes('<DflButton variant="primary" surface="light" onClick={handleUpsell}'),"produto: oferta pelo botão padrão");
+// Atualizado (22/12): "Voltar ao cardápio" é ação secundária em texto (uma só ação principal na confirmação).
+a.ok(r("OrderSuccessModal").includes('className={styles.link} onClick={closeModal}>Voltar ao cardápio</button>'),"sucesso: voltar ao cardápio como ação secundária discreta");
+console.log("ok botões de ação das telas de compra");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const c=fs.readFileSync("src/components/ui/OrdersModal.module.css","utf8");
+a.ok(!/cancelActions button:(first|last)-child/.test(c),"cancelar pedido: cores vêm do botão padrão, não de regra solta");
+console.log("ok cancelar pedido sem cor solta");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["CatalogRemovalOptions","AddonGroupsEditor","ComboUnitV3AcceptancePanel","CatalogLaunchCenter","StoreOperationAdmin"])a.ok(fs.readFileSync("src/components/admin/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+// Exceções de layout próprio (decisão registrada): faixa de manutenção/offline/cardápio da vitrine (page.tsx), carregamento do painel (AdminLoadingState), cartão de preferência de notificação do cliente.
+console.log("ok 5 avisos do painel no aviso padrão");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+const f=fs.readFileSync("src/components/layout/Footer.module.css","utf8"),s=fs.readFileSync("src/components/layout/AppShell.module.css","utf8");
+a.ok(/\.footer\.footer\{padding-bottom:22px!important\}/.test(f),"rodapé: sem folga grande embutida");
+a.ok(s.includes('[data-dfl-site-shell=true]::after{content:"";display:block;flex:none;height:calc(72px'),"folga da barra de baixo fica uma só vez, no fim da página");
+console.log("ok sem sobra preta no rodapé");})();
+
+;(function(){const s=require("fs").readFileSync("src/components/layout/AppShell.module.css","utf8");
+const bg=/\.footer\{[^}]*background:(#[0-9a-f]{6})/.exec(require("fs").readFileSync("src/components/layout/Footer.module.css","utf8"))[1];require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:"+bg+"}"),"fim da página na mesma cor do rodapé em todas as rotas");
+console.log("ok fim da página no preto do rodapé");})();
+
+;(function(){const fs=require("fs"),a=require("assert");
+for(const f of ["src/lib/firebaseAuth.ts","src/lib/firebase.ts"]){const s=fs.readFileSync(f,"utf8");a.ok(/typeof process !== "undefined" && process\.env\.NEXT_PUBLIC_DFL_EMULATOR === "1"/.test(s),f+": emulador só com a variável de teste");}
+a.ok(!fs.readFileSync("vercel.json","utf8").includes("NEXT_PUBLIC_DFL_EMULATOR"),"vercel.json não liga o emulador");
+console.log("ok emulador de teste só local");})();

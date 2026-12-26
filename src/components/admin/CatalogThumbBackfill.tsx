@@ -1,5 +1,9 @@
 "use client";
 
+import { plural } from "@/lib/plural";
+import { DflButton } from "@/components/ui/DflButton";
+import { DflNotice } from "@/components/ui/DflNotice";
+import styles from "./CatalogThumbBackfill.module.css";
 import { useMemo, useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { auth } from "@/lib/firebase";
@@ -87,13 +91,13 @@ export function CatalogThumbBackfill({ products, source }: Props) {
     } finally { setBusy(""); setProgress(""); }
   };
 
-  return <section aria-label="Miniaturas dos produtos" style={{ margin: "14px 0", padding: 14, borderRadius: 14, border: "1px solid rgba(128,128,128,.3)", display: "grid", gap: 10 }}>
-    <div><strong>Miniaturas dos produtos</strong><br /><small>{candidates.length} produto(s) sem miniatura. A página fica mais leve para quem usa dados móveis; a foto grande não muda.</small></div>
-    {previews.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} aria-label="Prévia das miniaturas">{previews.map(item => <figure key={item.id} style={{ margin: 0, width: 72, textAlign: "center" }}><img src={item.url} alt={item.name} width={72} height={54} style={{ objectFit: "cover", borderRadius: 8 }} /><figcaption style={{ fontSize: 10 }}>{kb(item.file.size)}</figcaption></figure>)}</div>}
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      <button type="button" disabled={Boolean(busy) || !candidates.length} onClick={() => void prepare()}>{previews.length ? "Preparar de novo" : "Preparar prévia"}</button>
-      {previews.length > 0 && <button type="button" disabled={Boolean(busy)} onClick={() => void save()}>Gravar {previews.length} miniaturas</button>}
+  return <section aria-label="Miniaturas dos produtos" className={styles.card}>
+    <div className={styles.head}><strong>Miniaturas dos produtos</strong><small>{plural(candidates.length, "produto", "produtos")} sem miniatura. A página fica mais leve para quem usa dados móveis; a foto grande não muda.</small></div>
+    {previews.length > 0 && <div className={styles.previews} aria-label="Prévia das miniaturas">{previews.map(item => <figure key={item.id} className={styles.thumb}><img src={item.url} alt={item.name} width={72} height={54} className={styles.thumbImg} /><figcaption>{kb(item.file.size)}</figcaption></figure>)}</div>}
+    <div className={styles.actions}>
+      <DflButton variant="secondary" disabled={Boolean(busy) || !candidates.length} onClick={() => void prepare()}>{previews.length ? "Preparar de novo" : "Preparar prévia"}</DflButton>
+      {previews.length > 0 && <DflButton variant="primary" disabled={Boolean(busy)} onClick={() => void save()}>Gravar {previews.length} miniaturas</DflButton>}
     </div>
-    {(progress || feedback) && <small role="status" aria-live="polite">{progress || feedback}</small>}
+    {(progress || feedback) && <DflNotice surface="dark" tone={progress ? "info" : /falha|não foi|erro/i.test(feedback) ? "error" : "success"}>{progress || feedback}</DflNotice>}
   </section>;
 }

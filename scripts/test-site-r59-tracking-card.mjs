@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const read=p=>fs.readFileSync(p,'utf8');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const card=read('src/components/home/OrderTrackingInfoCard.tsx');
 const css=read('src/components/home/OrderTrackingInfoCard.module.css');
 const tracking=read('src/app/api/customer/tracking-capability/route.ts');

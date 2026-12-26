@@ -67,8 +67,16 @@ function product(data:Raw){
     }).filter(v=>v.productId)
   : [];
 
+ const has=(key:string)=>Object.prototype.hasOwnProperty.call(data,key);
+ const declaredComplete=has("ingredientsComplete"),declaredNoRemovals=has("noRemovalsAllowed");
+ const ingredientsComplete=declaredComplete&&data.ingredientsComplete===true;
+ const noRemovalsAllowed=declaredNoRemovals&&data.noRemovalsAllowed===true;
+ const compositionEligible=category!=="bebidas"&&!bundleItems.length;
+ // Declarações explícitas do dono: só valem para lanche com lista de ingredientes e nunca são ligadas sozinhas.
+ if((ingredientsComplete||noRemovalsAllowed)&&(!compositionEligible||!detailsItems.length))throw new Error("COMPOSITION_INVALID");
  const declaredRemovals=Object.prototype.hasOwnProperty.call(data,"removableIngredients");
  const removableIngredients=declaredRemovals?parseCatalogRemovableIngredients(data.removableIngredients,detailsItems,category,bundleItems):[];
+ if(noRemovalsAllowed&&removableIngredients.length)throw new Error("COMPOSITION_INVALID");
  return {
   name,description,image,category,price,
   ...(declaredThumb?{thumbImage:thumbImage||FieldValue.delete()}:{}),
@@ -84,6 +92,8 @@ function product(data:Raw){
   detailsTitle:cleanString(data.detailsTitle,200)||FieldValue.delete(),
   detailsItems,
   ...(declaredRemovals?{removableIngredients:removableIngredients.length?removableIngredients:FieldValue.delete()}:{}),
+  ...(declaredComplete?{ingredientsComplete:ingredientsComplete?true:FieldValue.delete()}:{}),
+  ...(declaredNoRemovals?{noRemovalsAllowed:noRemovalsAllowed?true:FieldValue.delete()}:{}),
   includedExtras:cleanString(data.includedExtras,500)||FieldValue.delete(),
   bundleItems:bundleItems.length?bundleItems:FieldValue.delete(),
   publicSlug:cleanString(data.publicSlug,100)||FieldValue.delete(),
@@ -99,9 +109,11 @@ function addon(data:Raw){
  if(!name||price==null||price<0)throw new Error("ADDON_INVALID");
  return {...data,name,price,updatedAt:FieldValue.serverTimestamp()};
 }
+const catalogSnapshot=()=>adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT);
 async function invalidate(){
- await adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT).delete().catch(()=>undefined);
- revalidateTag("public-catalog","max");
+ // Legacy SEO caches are expired immediately; the authoritative materialized
+ // snapshot was already deleted atomically with the actual mutation.
+ try{revalidateTag("public-catalog",{expire:0});}catch{/* no cached authority in the current runtime */}
 }
 export async function POST(request:NextRequest){
  try{
@@ -117,8 +129,16 @@ export async function POST(request:NextRequest){
     await adminDb.runTransaction(async tx=>{
       const previous=await tx.get(ref),before=previous.data();
       // Miniatura não declarada: vale só enquanto a foto principal for a mesma (nunca mostrar miniatura de foto antiga).
+      if(action==="saveProduct"&&before){
+        const was=JSON.stringify(Array.isArray(before.detailsItems)?before.detailsItems:[]),now=JSON.stringify((payload as Raw).detailsItems??[]);
+        // A lista mudou: a confirmação de "lista completa" era da lista anterior e precisa ser refeita.
+        if(was!==now&&!("ingredientsComplete" in payload))(payload as Raw).ingredientsComplete=FieldValue.delete();
+        const next=(payload as Raw).removableIngredients;
+        if(Array.isArray(next)&&next.length&&!("noRemovalsAllowed" in payload))(payload as Raw).noRemovalsAllowed=FieldValue.delete();
+      }
       if(action==="saveProduct"&&!("thumbImage" in payload)&&before?.thumbImage&&before.image!==payload.image)(payload as Raw).thumbImage=FieldValue.delete();
       tx.set(ref,payload,{merge:true});
+      tx.delete(catalogSnapshot());
       if(retire){
         const keptThumb="thumbImage" in payload?thumbOf(payload.thumbImage):before?.thumbImage;
         queueMediaRetirement(adminDb,tx,productRetirement(id,before?.image,payload.image,before?.thumbImage,keptThumb));
@@ -139,6 +159,7 @@ export async function POST(request:NextRequest){
       const storedImage=String(current.image??"");
       if((storedImage!==expected&&optimizeLegacyCatalogImage(storedImage)!==expected)||current.thumbImage)throw new Error("THUMB_STALE");
       tx.update(ref,{thumbImage:thumb,updatedAt:FieldValue.serverTimestamp()});
+      tx.delete(catalogSnapshot());
     });
   }
   else if(action==="bulkAvailability"){
@@ -158,15 +179,17 @@ export async function POST(request:NextRequest){
         if(current!==items[index].expected)throw new Error("BULK_AVAILABILITY_STALE");
       });
       refs.forEach(ref=>tx.update(ref,{disponivel:enabled,updatedAt:FieldValue.serverTimestamp()}));
+      tx.delete(catalogSnapshot());
     });
    }
-   else if(action==="saveCategory"||action==="toggleCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const label=cleanString(data.label,100);if(!label)throw new Error("CATEGORY_INVALID");await categories.doc(id).set({...data,id,label,updatedAt:FieldValue.serverTimestamp()},{merge:true});}
-  else if(action==="deleteCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const used=await products.where("category","==",id).limit(1).get();if(!used.empty)throw new Error("CATEGORY_IN_USE");await categories.doc(id).delete();}
-  else if(action==="saveAddon"||action==="toggleAddon"){if(!id||!validId(id))throw new Error("ID_REQUIRED");await addons.doc(id).set({...addon(data),id},{merge:true});}
+   else if(action==="saveCategory"||action==="toggleCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const label=cleanString(data.label,100);if(!label)throw new Error("CATEGORY_INVALID");const batch=adminDb.batch();batch.set(categories.doc(id),{...data,id,label,updatedAt:FieldValue.serverTimestamp()},{merge:true});batch.delete(catalogSnapshot());await batch.commit();}
+  else if(action==="deleteCategory"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const used=await products.where("category","==",id).limit(1).get();if(!used.empty)throw new Error("CATEGORY_IN_USE");const batch=adminDb.batch();batch.delete(categories.doc(id));batch.delete(catalogSnapshot());await batch.commit();}
+  else if(action==="saveAddon"||action==="toggleAddon"){if(!id||!validId(id))throw new Error("ID_REQUIRED");const batch=adminDb.batch();batch.set(addons.doc(id),{...addon(data),id},{merge:true});batch.delete(catalogSnapshot());await batch.commit();}
   else if(action==="reorderCategories"||action==="reorderProducts"){
    const items=Array.isArray(body.items)?body.items as Array<Raw>:[]; if(!items.length||items.length>200)throw new Error("ORDER_INVALID");
    const col=action==="reorderCategories"?categories:products,batch=adminDb.batch();
    items.forEach(item=>{const itemId=cleanString(item.id,100),sortOrder=finite(item.sortOrder);if(!itemId||!validId(itemId)||sortOrder==null)throw new Error("ORDER_INVALID");batch.set(col.doc(itemId),{sortOrder,updatedAt:FieldValue.serverTimestamp()},{merge:true});});
+   batch.delete(catalogSnapshot());
    await batch.commit();
   }
   else if(action==="standardizeProducts"){
@@ -184,31 +207,121 @@ export async function POST(request:NextRequest){
     const itemData=(item.data&&typeof item.data==="object"?item.data:{}) as Raw;
     batch.set(refs[index],product(itemData),{merge:true});
    });
+   batch.delete(catalogSnapshot());
    await batch.commit();
+   // Marca de cada produto logo após gravar: a restauração só mexe no que continua exatamente como esta padronização deixou.
+   const written=await adminDb.getAll(...refs);
+   const marks=adminDb.batch();
+   written.forEach(snapshot=>marks.set(backupRef.collection("applied").doc(snapshot.id),{updatedAt:snapshot.data()?.updatedAt??null}));
+   await marks.commit();
    await invalidate();
    return NextResponse.json({ok:true,backupId:backupRef.id},{headers:{"Cache-Control":"no-store"}});
+  }
+  else if(action==="setProductRemovals"){
+   // Lote de retiradas: só o campo removableIngredients, somado ao que já existe no momento da gravação (edições simultâneas não se perdem).
+   const items=Array.isArray(body.items)?body.items as Array<Raw>:[]; if(!items.length||items.length>200)throw new Error("ORDER_INVALID");
+   const wanted=items.map(item=>({id:cleanString(item.id,100),add:Array.isArray(item.add)?item.add as unknown[]:[]}));
+   if(wanted.some(item=>!validId(item.id)||!item.add.length)||new Set(wanted.map(item=>item.id)).size!==wanted.length)throw new Error("ID_REQUIRED");
+   const backupRef=adminDb.collection(BACKUP_COLLECTION).doc();
+   const changed=await adminDb.runTransaction(async tx=>{
+    const refs=wanted.map(item=>products.doc(item.id));
+    const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+    const plan=snaps.map((snapshot,index)=>{
+     if(!snapshot.exists)throw new Error("PRODUCT_NOT_FOUND");
+     const current=snapshot.data() as Raw,details=Array.isArray(current.detailsItems)?current.detailsItems as string[]:[];
+     const before=Array.isArray(current.removableIngredients)?current.removableIngredients as Array<{id:string;label:string}>:[];
+     const byId=new Map(before.map(entry=>[entry.id,entry]));
+     for(const entry of wanted[index].add){const e=entry as Raw;if(typeof e.id==="string"&&typeof e.label==="string"&&!byId.has(e.id))byId.set(e.id,{id:e.id,label:e.label});}
+     const after=parseCatalogRemovableIngredients([...byId.values()],details,String(current.category??""),current.bundleItems??[]);
+     return {ref:refs[index],id:wanted[index].id,before,after};
+    }).filter(entry=>entry.after.length!==entry.before.length);
+    plan.forEach(entry=>{
+     tx.update(entry.ref,{removableIngredients:entry.after,noRemovalsAllowed:FieldValue.delete(),updatedAt:FieldValue.serverTimestamp()});
+     tx.set(backupRef.collection("products").doc(entry.id),{before:entry.before,after:entry.after});
+    });
+    if(plan.length)tx.set(backupRef,{action:"setProductRemovals",createdAt:FieldValue.serverTimestamp(),count:plan.length,adminEmail:cleanString(admin.email,200)});
+    return plan.length;
+   });
+   await invalidate();
+   return NextResponse.json({ok:true,backupId:changed?backupRef.id:"",changedCount:changed},{headers:{"Cache-Control":"no-store"}});
+  }
+  else if(action==="setProductComposition"){
+   // Declarações explícitas do dono por produto: toca só nesses dois campos.
+   const items=Array.isArray(body.items)?body.items as Array<Raw>:[]; if(!items.length||items.length>200)throw new Error("ORDER_INVALID");
+   const wanted=items.map(item=>({id:cleanString(item.id,100),complete:typeof item.ingredientsComplete==="boolean"?item.ingredientsComplete:undefined,none:typeof item.noRemovalsAllowed==="boolean"?item.noRemovalsAllowed:undefined}));
+   if(wanted.some(item=>!validId(item.id)||(item.complete===undefined&&item.none===undefined))||new Set(wanted.map(item=>item.id)).size!==wanted.length)throw new Error("ID_REQUIRED");
+   await adminDb.runTransaction(async tx=>{
+    const refs=wanted.map(item=>products.doc(item.id));
+    const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+    snaps.forEach((snapshot,index)=>{
+     if(!snapshot.exists)throw new Error("PRODUCT_NOT_FOUND");
+     const current=snapshot.data() as Raw,want=wanted[index];
+     const listed=Array.isArray(current.detailsItems)&&current.detailsItems.length>0;
+     const eligible=current.category!=="bebidas"&&!(Array.isArray(current.bundleItems)&&current.bundleItems.length);
+     const removable=Array.isArray(current.removableIngredients)?current.removableIngredients.length:0;
+     if((want.complete===true||want.none===true)&&(!listed||!eligible))throw new Error("COMPOSITION_INVALID");
+     if(want.none===true&&removable>0)throw new Error("COMPOSITION_INVALID");
+     const patch:Raw={updatedAt:FieldValue.serverTimestamp()};
+     if(want.complete!==undefined)patch.ingredientsComplete=want.complete?true:FieldValue.delete();
+     if(want.none!==undefined)patch.noRemovalsAllowed=want.none?true:FieldValue.delete();
+     tx.update(refs[index],patch);
+    });
+   });
   }
   else if(action==="restoreCatalogBackup"){
    const backupId=cleanString(body.backupId,100); if(!backupId||!validId(backupId))throw new Error("BACKUP_ID_REQUIRED");
    const backupRef=adminDb.collection(BACKUP_COLLECTION).doc(backupId);
-   const meta=await backupRef.get();
-   if(!meta.exists||meta.data()?.action!=="standardizeProducts")throw new Error("BACKUP_NOT_FOUND");
+   const meta=await backupRef.get(),kind=meta.data()?.action;
+   if(!meta.exists||(kind!=="standardizeProducts"&&kind!=="setProductRemovals"))throw new Error("BACKUP_NOT_FOUND");
    const saved=await backupRef.collection("products").get();
    if(saved.empty||saved.size>200)throw new Error("BACKUP_INVALID");
-   const batch=adminDb.batch();
-   saved.docs.forEach(snapshot=>batch.set(products.doc(snapshot.id),snapshot.data(),{merge:false}));
-   batch.set(backupRef,{restoredAt:FieldValue.serverTimestamp(),restoredBy:cleanString(admin.email,200)},{merge:true});
-   await batch.commit();
+   let restored=0,kept=0;
+   if(kind==="setProductRemovals"){
+    // Só devolve a retirada de quem ainda está como o lote deixou; quem foi editado depois fica como está.
+    await adminDb.runTransaction(async tx=>{
+     restored=0;kept=0;
+     const refs=saved.docs.map(snapshot=>products.doc(snapshot.id));
+     const current=await Promise.all(refs.map(ref=>tx.get(ref)));
+     current.forEach((snapshot,index)=>{
+      const plan=saved.docs[index].data() as {before:Array<{id:string}>;after:Array<{id:string}>};
+      const now=snapshot.exists&&Array.isArray(snapshot.data()?.removableIngredients)?(snapshot.data()!.removableIngredients as Array<{id:string}>).map(e=>e.id).sort().join("|"):"";
+      if(!snapshot.exists||now!==plan.after.map(e=>e.id).sort().join("|")){kept+=1;return;}
+      tx.update(refs[index],{removableIngredients:plan.before.length?plan.before:FieldValue.delete(),updatedAt:FieldValue.serverTimestamp()});
+      restored+=1;
+     });
+     if(restored)tx.delete(catalogSnapshot());
+    });
+   }else{
+    const applied=await backupRef.collection("applied").get();
+    // Backup antigo, sem as marcas de gravação, não permite provar o que mudou depois: não restaura às cegas.
+    if(applied.empty)throw new Error("BACKUP_LEGACY");
+    const marks=new Map(applied.docs.map(snapshot=>[snapshot.id,snapshot.data().updatedAt]));
+    await adminDb.runTransaction(async tx=>{
+     restored=0;kept=0;
+     const refs=saved.docs.map(snapshot=>products.doc(snapshot.id));
+     const current=await Promise.all(refs.map(ref=>tx.get(ref)));
+     current.forEach((snapshot,index)=>{
+      const mark=marks.get(saved.docs[index].id),at=snapshot.data()?.updatedAt;
+      const same=snapshot.exists&&mark&&at&&typeof mark.isEqual==="function"?mark.isEqual(at):false;
+      if(!same){kept+=1;return;}
+      tx.set(refs[index],saved.docs[index].data(),{merge:false});
+      restored+=1;
+     });
+     if(restored)tx.delete(catalogSnapshot());
+    });
+   }
+   await backupRef.set({restoredAt:FieldValue.serverTimestamp(),restoredBy:cleanString(admin.email,200),restoredCount:restored,keptCount:kept},{merge:true});
    await invalidate();
-   return NextResponse.json({ok:true,restoredCount:saved.size},{headers:{"Cache-Control":"no-store"}});
+   return NextResponse.json({ok:true,restoredCount:restored,keptCount:kept},{headers:{"Cache-Control":"no-store"}});
   } else return NextResponse.json({ok:false,error:"ACTION_INVALID"},{status:400});
   await invalidate();
   return NextResponse.json({ok:true},{headers:{"Cache-Control":"no-store"}});
  }catch(error){
   const code=error instanceof Error?error.message:"CATALOG_MUTATION_FAILED";
-  console.error("[api/admin/catalog]",error);
   const removalError=code.startsWith("REMOVABLE_");
-   const client=new Set(["THUMB_INVALID","THUMB_STALE","BULK_AVAILABILITY_INVALID","BULK_AVAILABILITY_STALE","PRODUCT_INVALID","PROMOTION_INVALID","ADDON_INVALID","CATEGORY_INVALID","CATEGORY_IN_USE","ID_REQUIRED","ORDER_INVALID","PRODUCT_NOT_FOUND","BACKUP_ID_REQUIRED","BACKUP_NOT_FOUND","BACKUP_INVALID"]);
+   const client=new Set(["COMPOSITION_INVALID","BACKUP_LEGACY","THUMB_INVALID","THUMB_STALE","BULK_AVAILABILITY_INVALID","BULK_AVAILABILITY_STALE","PRODUCT_INVALID","PROMOTION_INVALID","ADDON_INVALID","CATEGORY_INVALID","CATEGORY_IN_USE","ID_REQUIRED","ORDER_INVALID","PRODUCT_NOT_FOUND","BACKUP_ID_REQUIRED","BACKUP_NOT_FOUND","BACKUP_INVALID"]);
+  // Recusa esperada (ex.: miniatura ja gravada) vira aviso; so falha real do servidor vira erro.
+  if(client.has(code)||removalError)console.warn("[api/admin/catalog] recusa",code);else console.error("[api/admin/catalog]",error);
   return NextResponse.json({ok:false,error:(client.has(code)||removalError)?code:"CATALOG_MUTATION_FAILED"},{status:(client.has(code)||removalError)?400:500});
  }
 }

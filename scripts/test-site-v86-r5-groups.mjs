@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
@@ -38,7 +39,7 @@ for(const file of ['src/data/products.ts','src/lib/catalog.ts','src/app/api/admi
 const admin=read('src/components/admin/CatalogAdmin.tsx'),api=read('src/app/api/orders/route.ts'),catalog=read('src/lib/catalog.ts');
 ok(admin.includes('AddonGroupsEditor')&&admin.includes('addonGroups: productDraft.addonGroups.length'),'Admin apresenta editor e grava configuração');
 ok(admin.includes('addonGroups:product.addonGroups??null')&&admin.includes('addonGroups: product.addonGroups ?? null'),'Padronização e reativação preservam grupos');
-ok(api.includes('productGroupConfiguration(product)')&&api.includes('inspectProductSelections(product,line.selectedAddons.map(item=>item.id))'),'API revalida grupos, sem confiar na tela');
+ok(api.includes('productGroupConfiguration(product)')&&api.includes('inspectProductSelections(product,line.selectedAddons.map(item=>item.id),{allowRepeat:addonQuantityEnabled(process.env)})'),'API revalida grupos, sem confiar na tela');
 ok(api.includes('ADDON_GROUP_SELECTION_INVALID')&&api.includes('ADDON_GROUP_INVALID'),'erros específicos reconhecidos');
 ok(catalog.includes('parseAddonGroups(raw.addonGroups)'),'catálogo público conhece grupos');
 const detail=read('src/components/ui/ProductDetailsModal.tsx'),cart=read('src/components/ui/CartModal.tsx'),checkout=read('src/components/ui/CheckoutModal.tsx');

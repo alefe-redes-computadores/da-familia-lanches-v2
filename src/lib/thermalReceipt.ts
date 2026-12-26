@@ -1,4 +1,5 @@
 import { groupAddonUnits } from "./addonQuantity";
+import { orderItemsSnapshot } from "./integration/orderEvents";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { pixPaid } from "./integration/pixCustomerPolicy";
 import { getOrderItems, orderDateToDate, paymentLabel } from "./orderCompat";
@@ -66,9 +67,21 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const scheduled = timeLabel(order.scheduledFor);
   const note = String(order.observacao || "").trim();
   const items = getOrderItems(order);
-  const entries = items.map((item) => {
+  // Use the same immutable operational composition as order.updated and Entregas.
+  const source=Array.isArray(order.itens)?order.itens:Array.isArray(order.items)?order.items:Array.isArray(order.itensObj)?order.itensObj:[];
+  const rawItems=source.filter(raw=>getOrderItems({itens:[raw]}).length);
+  const entries = items.map((item,index) => {
+    const raw=obj(rawItems[index]);
+    // Old orders without an immutable composition may be incomplete. Never
+    // reconstruct a historical receipt from a later catalog as if confirmed.
+    const hasSnapshot=raw.compositionSnapshotVersion===1||raw.compositionSnapshotVersion===2;
+    const snapshot=hasSnapshot?orderItemsSnapshot([raw])[0]:undefined;
+    const missing=Number(raw.compositionMissingCount);
+    const composition=snapshot?.components.map(component=>`<div class="subitem component">${escapeThermalText(component.quantity)}× ${escapeThermalText(component.name)}${component.note?` · ${escapeThermalText(component.note)}`:""}</div>`).join("")??"";
+    const missingNotice=hasSnapshot&&Number.isFinite(missing)&&missing>0?'<div class="itemnote"><b>CONFERIR:</b> composição incompleta no registro.</div>':"";
+    const historical=!snapshot&&Array.isArray(raw.detailsItems)?raw.detailsItems.filter(v=>typeof v==="string"&&v.trim()).map(v=>`<div class="subitem">Detalhe registrado: ${escapeThermalText(v)}</div>`).join(""):"";
     const additions = groupAddonUnits(item.selectedAddons).map(addon => `<div class="subitem">+ ${addon.quantity > 1 ? `${addon.quantity}× ` : ""}${escapeThermalText(addon.name)}</div>`).join("");
-    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;
+    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${composition}${missingNotice}${historical}${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;
   }).join("") || '<p class="notice">Itens não disponíveis no registro antigo.</p>';
   const discount = moneyInput(order.desconto);
   const fee = moneyInput(order.taxaEntrega);
@@ -95,17 +108,17 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
 @page { size: auto; margin: 0; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 20px 10px; background: #edf0f3; color: #121212; font-family: Arial,Helvetica,sans-serif; }
-.ticket-label{font:800 12px/1.3 Arial,sans-serif;letter-spacing:.07em;text-align:center;margin:0 0 5px}
+.ticket-label{font:700 12px/1.3 Arial,sans-serif;letter-spacing:.07em;text-align:center;margin:0 0 5px}
 .receipt .kitchen-only{display:none}
 body[data-ticket="kitchen"] .receipt .kitchen-only{display:block}
 body[data-ticket="kitchen"] .receipt .full-only{display:none!important}
 .receipt .courier-only{display:none}
 body[data-ticket="courier"] .receipt .courier-only{display:block}
 body[data-ticket="courier"] .receipt .non-courier,body[data-ticket="courier"] .receipt .full-only{display:none!important}
-.courier-address{font-size:13px;font-weight:800;line-height:1.35;margin:4px 0}.courier-payment{border:2px solid #000;padding:5px;line-height:1.4;font-weight:800}.courier-payment .total{border:0;margin:0;padding:2px 0}.example-mark{border:2px solid #000;font-weight:900;text-align:center;padding:4px;margin:0 0 6px}.choices button:disabled{opacity:.5;cursor:not-allowed}
-.operational-warning{border:2px solid #000;padding:5px 3px;margin-top:7px;text-align:center;font:900 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere}
+.courier-address{font-size:13px;font-weight:700;line-height:1.35;margin:4px 0}.courier-payment{border:2px solid #000;padding:5px;line-height:1.4;font-weight:700}.courier-payment .total{border:0;margin:0;padding:2px 0}.example-mark{border:2px solid #000;font-weight:700;text-align:center;padding:4px;margin:0 0 6px}.choices button:disabled{opacity:.5;cursor:not-allowed}
+.operational-warning{border:2px solid #000;padding:5px 3px;margin-top:7px;text-align:center;font:700 12px/1.25 Arial,sans-serif;overflow-wrap:anywhere}
 .ticket-hint{font-size:12px;line-height:1.4;color:#344451;margin:7px 0 11px}
-.print-mode-label{font:800 12px/1.35 system-ui,sans-serif;color:#263541;margin:4px 0 7px}
+.print-mode-label{font:700 12px/1.35 system-ui,sans-serif;color:#263541;margin:4px 0 7px}
 
 .controls { max-width: 480px; margin: 0 auto 16px; padding: 13px; border-radius: 14px; background:#fff; border:1px solid #dce2e7; font-family:system-ui,sans-serif; }
 .controls h1 { font-size:17px; margin: 0 0 5px; }
@@ -120,12 +133,12 @@ body[data-ticket="courier"] .receipt .non-courier,body[data-ticket="courier"] .r
 .receipt * {overflow-wrap:anywhere;max-width:100%}
 .head {text-align:center;padding:0 0 7px;border-bottom:1px dashed #000;}
 .head h2 {font-size:14px;line-height:1.2;margin:1px 0 3px;letter-spacing:.03em}
-.head strong {display:block;font-size:16px;margin-top:5px}.fulfillment{font-weight:900;border:1px solid #000;padding:3px;margin:5px 0;font-size:11px}
+.head strong {display:block;font-size:16px;margin-top:5px}.fulfillment{font-weight:700;border:1px solid #000;padding:3px;margin:5px 0;font-size:11px}
 .small {font-size:9px;color:#111}
 .block {padding:7px 0;border-bottom:1px dashed #333}
 .field {display:block;margin:3px 0;line-height:1.35}
-.field b {font-weight:800}.controls{border-color:#e5d7b8}.controls h1{color:#211a10}.print-btn{background:#ffca28;color:#171713;border-color:#d6a518}
-.label {font-weight:900;font-size:10px;letter-spacing:.045em;margin:0 0 5px}
+.field b {font-weight:700}.controls{border-color:#e5d7b8}.controls h1{color:#211a10}.print-btn{background:#ffcc24;color:#171713;border-color:#d6a518}
+.label {font-weight:700;font-size:10px;letter-spacing:.045em;margin:0 0 5px}
 .item {padding:5px 0;border-top:1px dotted #777;break-inside:avoid-page;page-break-inside:avoid}
 .item:first-of-type {border-top:0}
 .itemline {font-size:12px;line-height:1.35;letter-spacing:-.015em}
@@ -133,7 +146,7 @@ body[data-ticket="courier"] .receipt .non-courier,body[data-ticket="courier"] .r
 .itemnote {margin-top:4px;border:1px solid #000;border-left:3px solid #000;padding:4px 5px;font-size:11px;font-weight:700}
 .row {display:flex;justify-content:space-between;gap:8px;padding:2px 0;align-items:flex-start}
 .row b {flex:0 0 auto;white-space:nowrap}
-.total {border-top:2px solid #000;margin-top:5px;padding-top:5px;font-size:14px;font-weight:900}
+.total {border-top:2px solid #000;margin-top:5px;padding-top:5px;font-size:14px;font-weight:700}
 .footer {text-align:center;margin-top:9px;padding-bottom:3mm;border-top:1px dashed #333;padding-top:7px}
 /* R5 — tirinha de calibração USB: somente prévia/teste manual, nenhuma conexão direta. */
 .calibration{display:none;width:48mm;max-width:100%;margin:0 auto;padding:1mm 0 3mm;background:#fff;color:#000;font:10px/1.35 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}

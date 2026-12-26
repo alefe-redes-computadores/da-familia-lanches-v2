@@ -12,6 +12,7 @@ import { couponAvailability, couponDiscount, normalizeCoupon } from "@/lib/coupo
 import { normalizeReward, rewardDiscount, rewardIsExpired, type RewardGrantPlan } from "@/lib/rewards";
 import { canTransitionOrderStatus } from "@/lib/orderStatus";
 import { normalizarStatus } from "@/lib/orderUtils";
+import { orderDateToMillis } from "@/lib/orderCompat";
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/lib/schedulingConfig";
 import { normalizeStoreSettings } from "@/lib/storeSchedule";
 import { isScheduledValueAllowed } from "@/lib/orderSchedulePolicy";
@@ -64,6 +65,7 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput) {
       .catch(() => ({})) as {
         ok?: boolean;
         id?: string;
+        pixKey?: string;
         error?: string;
       };
 
@@ -71,7 +73,7 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput) {
       throw new Error(payload.error || "ORDER_FAILED");
     }
 
-    return { id: payload.id };
+    return { id: payload.id, pixKey: payload.pixKey };
   } catch (error) {
     if (
       error instanceof DOMException &&
@@ -168,14 +170,15 @@ export async function updateOrderStatus(input: {
     return { changed: data.changed === true, status: data.status, rewardAwarded: false };
   }
   const orderRef = doc(db, "Pedidos", input.orderId);
-  const now = Timestamp.now();
-  const occurredAt = now.toDate().toISOString();
-
   const result = await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(orderRef);
     if (!snapshot.exists()) throw new Error("ORDER_NOT_FOUND");
 
     const orderData = snapshot.data();
+    // A commercial edit may have committed while this transaction was waiting.
+    // Produce the status event strictly after the latest authoritative revision.
+    const now=Timestamp.fromMillis(Math.max(Date.now(),orderDateToMillis(orderData.statusUpdatedAt)+1,orderDateToMillis(orderData.commercialRevisedAt)+1));
+    const occurredAt=now.toDate().toISOString();
     const current = normalizarStatus(
       typeof orderData.status === "string"
         ? orderData.status

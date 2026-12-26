@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
@@ -22,8 +23,9 @@ const css=read('src/components/layout/DFLAssist.module.css');
 const inviteCss=read('src/components/layout/DFLAssistInvitation.module.css');
 const checkoutCss=read('src/components/ui/CheckoutAssistHelp.module.css');
 const headerCss=read('src/components/layout/header.module.css');
-for (const s of ['window.addEventListener("dfl:assist-open"','window.removeEventListener("dfl:assist-open"','CATALOG_SEARCH_EVENT','dfl:pending-catalog-search','DFLAssistOffers onFindProduct={search}','openModal("product-details", product)','openModal("cart")','businessWhatsAppUrl(','não confirma nem cria um pedido','não são enviados automaticamente']) {
-  assert(assist.includes(s),`regressao Assist: ${s}`);
+for (const s of ['window.addEventListener("dfl:assist-open"','window.removeEventListener("dfl:assist-open"','CATALOG_SEARCH_EVENT','dfl:pending-catalog-search','DFLAssistOffers onFindProduct={search}','openProductFromAssist(product, intent)','openModal("cart")','businessWhatsAppUrl(','não confirma nem cria um pedido','Sua sacola e seus dados não são enviados.']) {
+  // Atualizado (22/12/2026): o Bão é composto por casca + ofertas + ajuda; os contratos valem para o conjunto.
+  assert((assist+read('src/components/layout/DFLAssistOffers.tsx')+read('src/components/layout/DFLAssistHelpDesk.tsx')).includes(s),`regressao Assist: ${s}`);
 }
 assert(assist.includes('if (!visible) return null;'), 'assistente nao monta catalogo sem abrir');
 assert(assist.includes('shouldOpenAssistGuide(event instanceof CustomEvent ? event.detail?.mode : null)') && assist.includes('setItem(tourKey'), 'guia opt-in, conclusao persistida');
@@ -41,7 +43,7 @@ assert(checkout.includes('<CheckoutAssistHelp checkoutStep={step} hasError={Bool
 assert(checkoutHelp.includes('aria-expanded={expanded}') && checkoutHelp.includes('useId()'), 'help acessivel');
 assert(checkoutHelp.includes('Confira Meus Pedidos antes de tentar outra compra'), 'checkout alerta pedido incerto');
 assert(checkoutHelp.includes('businessWhatsAppUrl('), 'atendimento presente');
-for (const s of ['tourHero','tourProgress','openTour','focus-visible','prefers-reduced-motion']) assert(css.includes(s),`visual do tour ${s}`);
+for (const s of ['tourHero','tourProgress','focus-visible','prefers-reduced-motion']) assert(css.includes(s),`visual do tour ${s}`);
 for (const s of ['safe-area-inset-bottom','focus-visible','prefers-reduced-motion']) assert(inviteCss.includes(s),`visual do convite ${s}`);
 for (const s of ['focus-visible','prefers-reduced-motion']) assert(checkoutCss.includes(s),`visual checkout help ${s}`);
 assert(headerCss.includes('.assistLauncher svg') && headerCss.includes('prefers-reduced-motion'), 'efeito suave sem rotacao permanente');

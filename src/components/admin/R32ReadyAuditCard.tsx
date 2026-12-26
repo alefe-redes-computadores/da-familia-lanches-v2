@@ -1,7 +1,8 @@
 'use client';
 /** R32 — operator-triggered, single-order readiness trace. No polling. */
+import { DflNotice } from "@/components/ui/DflNotice";
 import {useState} from 'react';
-import {AlertCircle,Search,ShieldCheck} from 'lucide-react';
+import {Search,ShieldCheck} from 'lucide-react';
 import {auth} from '@/lib/firebase';
 import styles from './R32ReadyAuditCard.module.css';
 import {R34MessagingAuditCard} from './R34MessagingAuditCard';
@@ -35,7 +36,7 @@ export function R32ReadyAuditCard(){
     <button type="submit" disabled={busy}><Search size={15}/>{busy?'Consultando…':'Consultar pedido'}</button>
    </div>
   </form>
-  {error&&<p className={styles.error} role="alert"><AlertCircle size={15}/>{error}</p>}
+  {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
   {state&&<div className={styles.result} role="status">
    <p className={styles.verdict}><strong>{pretty[state.reason]||'Diagnóstico disponível'}</strong> · Estado atual: {state.commercialStatus||'indisponível'}</p>
    <div className={styles.summary}>
@@ -44,7 +45,7 @@ export function R32ReadyAuditCard(){
     <span>Regra atual: {state.gateReason||'sem bloqueio detectado'}</span>
    </div>
    <div className={styles.groups}>
-    <div><b>Outbox — Pronto ({state.readyOutbox.length})</b>{state.readyOutbox.length?state.readyOutbox.map((v,i)=><p key={i}>{v.eventRef||'Evento'} · {v.state||'A verificar'} · {v.stage||'Pronto'}</p>):<small>Nenhum evento encontrado na amostra.</small>}</div>
+    <div><b>Avisos de pedido pronto ({state.readyOutbox.length})</b>{state.readyOutbox.length?state.readyOutbox.map((v,i)=><p key={i}>{v.eventRef||'Evento'} · {v.state||'A verificar'} · {v.stage||'Pronto'}</p>):<small>Nenhum evento encontrado na amostra.</small>}</div>
     <div><b>Mensageria ({state.readyIntents.length})</b>{state.readyIntents.length?state.readyIntents.map((v,i)=><p key={i}>{v.sourceEventRef||'Evento'} · {v.state||'A verificar'} {v.reason?`· ${v.reason}`:''}</p>):<small>Nenhuma intenção na amostra.</small>}</div>
    </div>
    <p className={styles.footnote}>{state.sampleLimited?'Amostra limitada: existem outros registros. ':''}Queued não significa entregue. Este painel não envia mensagens nem revela números de telefone.</p>

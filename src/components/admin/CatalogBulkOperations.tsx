@@ -1,7 +1,10 @@
 "use client";
 
+import { plural } from "@/lib/plural";
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, Layers3, PauseCircle, PlayCircle, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, Layers3, PauseCircle, PlayCircle, ShieldCheck } from "lucide-react";
 import type { Product } from "@/data/products";
 import type { CatalogCategory } from "@/lib/catalogCategories";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
@@ -50,7 +53,7 @@ export function CatalogBulkOperations({ products, categories, source }: Props) {
     try {
       await mutateCatalog({ action: "bulkAvailability", enabled: nextAvailable, items: plan.changes });
       setSelected([]); setReview(false);
-      setFeedback(`${plan.changes.length} produto(s) ${nextAvailable ? "reativado(s)" : "pausado(s)"}. Catálogo atualizado.`);
+      setFeedback(`${plural(plan.changes.length, nextAvailable ? "produto reativado" : "produto pausado", nextAvailable ? "produtos reativados" : "produtos pausados")}. Catálogo atualizado.`);
     } catch (error) {
       setReview(false);
       setFeedback(error instanceof Error ? error.message : "Não foi possível aplicar o lote. Nenhum ajuste parcial foi confirmado.");
@@ -83,10 +86,10 @@ export function CatalogBulkOperations({ products, categories, source }: Props) {
         {eligible.length > 80 && <p className={styles.caption}>Mostrando os primeiros 80 itens. Refine a busca para encontrar outros produtos.</p>}
       </div>
       {mode === "pause" && <label className={styles.related}><input type="checkbox" checked={includeLinked} disabled={busy} onChange={event => {setIncludeLinked(event.target.checked);setReview(false);}}/><span><strong>Incluir combos dependentes</strong><small>Se um produto faz parte de um combo, recomendamos pausar também esse combo. Nunca altera itens sem sua confirmação.</small></span></label>}
-      {plan.affectedCombos.length > 0 && <div className={styles.warning}><AlertTriangle size={18}/><span>{plan.affectedCombos.length} combo(s) dependem dos produtos selecionados. {plan.automaticallyIncluded.length} incluído(s) na prévia. {plan.uncoveredCombos.length ? `Continuariam disponíveis: ${affectedNames}.` : "Nenhum desses combos ficará ativo após o lote planejado."}</span></div>}
+      {plan.affectedCombos.length > 0 && <div className={styles.warning}><AlertTriangle size={18}/><span>{plural(plan.affectedCombos.length, "combo depende", "combos dependem")} dos produtos selecionados. {plural(plan.automaticallyIncluded.length, "incluído", "incluídos")} na prévia. {plan.uncoveredCombos.length ? `Continuariam disponíveis: ${affectedNames}.` : "Nenhum desses combos ficará ativo após o lote planejado."}</span></div>}
       {plan.message && selected.length > 0 && <div className={styles.warning}><AlertTriangle size={17}/><span>{plan.message}</span></div>}
-      {feedback && <div role="status" className={styles.feedback}><CheckCircle2 size={17}/><span>{feedback}</span></div>}
-      {review && plan.valid && <div className={styles.review} role="region" aria-label="Prévia do lote"><div><ShieldCheck size={21}/><strong>Revisão obrigatória</strong></div><p>Você vai {nextAvailable ? "reativar" : "pausar"} <b>{plan.changes.length} produto(s)</b> em uma única operação. A API confirmará novamente a disponibilidade antes da gravação.</p><ul>{plan.changes.slice(0, 10).map(change => <li key={change.id}>{products.find(p => p.id === change.id)?.name ?? change.id}</li>)}</ul>{plan.changes.length > 10 && <small>+ {plan.changes.length - 10} outros itens</small>}</div>}
+      {feedback && <DflNotice surface="dark" tone={noticeTone(feedback)}>{feedback}</DflNotice>}
+      {review && plan.valid && <div className={styles.review} role="region" aria-label="Prévia do lote"><div><ShieldCheck size={21}/><strong>Revisão obrigatória</strong></div><p>Você vai {nextAvailable ? "reativar" : "pausar"} <b>{plural(plan.changes.length, "produto", "produtos")}</b> em uma única operação. A API confirmará novamente a disponibilidade antes da gravação.</p><ul>{plan.changes.slice(0, 10).map(change => <li key={change.id}>{products.find(p => p.id === change.id)?.name ?? change.id}</li>)}</ul>{plan.changes.length > 10 && <small>+ {plan.changes.length - 10} outros itens</small>}</div>}
       <div className={styles.footer}><small>Até {BULK_MAX_ITEMS} alterações por lote. Nenhuma ação ocorre sem confirmar.</small><div><button type="button" disabled={busy || !review} onClick={() => setReview(false)}>Voltar</button><button type="button" className={styles.main} disabled={!ready || busy || !plan.valid} onClick={() => {if(!review){setReview(true);setFeedback("");}else void save();}}>{busy ? "Aplicando..." : review ? `Confirmar ${plan.changes.length} alterações` : `Revisar ${plan.changes.length} alterações`}</button></div></div>
     </div>}
   </section>;

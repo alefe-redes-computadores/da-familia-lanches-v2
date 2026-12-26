@@ -16,7 +16,7 @@ try{
  assert.equal(events,19);
  global.window.localStorage.setItem=()=>{throw Error('storage bloqueado')};assert.equal(toggle('test'),false);
 }finally{global.window=old}
-const page=fs.readFileSync('src/app/page.tsx','utf8');const product=fs.readFileSync('src/components/product/ProductPublicPage.tsx','utf8');
+const page=fs.readFileSync('src/app/HomeView.tsx','utf8');const product=fs.readFileSync('src/components/product/ProductPublicPage.tsx','utf8');
 assert.ok(page.includes('savedProducts.map')&&page.includes('Favoritos'));
 assert.ok(product.includes('aria-pressed={saved}')&&product.includes('toggleSavedProductId(product.id)'));
 assert.ok(!source.includes('firebase/'));

@@ -37,18 +37,18 @@ export function inspectShiftReadiness(input: ShiftInput) {
   const signals: ShiftSignal[] = [
     { id: "orders", label: "Pedidos em andamento", level: input.attentionOrders > 0 || input.activeOrders > 0 ? "review" : "ok",
       detail: input.attentionOrders > 0 ? `${input.attentionOrders} pedido(s) precisam de atenção.` : input.activeOrders > 0 ? `${input.activeOrders} pedido(s) em andamento. Confira a fila.` : "Sem pedidos em andamento entre os registros carregados." },
-    { id: "history", label: "Cobertura da lista", level: input.historyHasMore ? "unknown" : "ok",
-      detail: input.historyHasMore ? "Histórico paginado: a lista carregada não representa todos os pedidos." : "Sem mais páginas no histórico consultado. Isto não valida outros sistemas." },
-    { id: "transport", label: "Transporte Site → Entregas", level: !snapshotFresh || !allCountsKnown ? "unknown" : input.remoteState === "healthy" && pending === 0 && failures === 0 ? "ok" : "review",
-      detail: !snapshotFresh ? input.remoteError ? "Consulta falhou; o resultado anterior não é atual." : "Clique em Verificar: consulta ausente ou com mais de 5 minutos." : !allCountsKnown ? "Contagens indisponíveis; não é possível atestar a fila." : failures ? `${failures} falha(s) ou evento(s) em quarentena; revisar antes de abrir.` : pending ? `${pending} evento(s) pendente(s) ou em processamento; acompanhar.` : "Sem pendências no transporte consultado; não comprova entrada no aplicativo Entregas." },
+    { id: "history", label: "Histórico de pedidos", level: input.historyHasMore ? "unknown" : "ok",
+      detail: input.historyHasMore ? "A tela mostra só parte do histórico." : "Histórico carregado até o fim." },
+    { id: "transport", label: "Envio ao Entregas", level: !snapshotFresh || !allCountsKnown ? "unknown" : input.remoteState === "healthy" && pending === 0 && failures === 0 ? "ok" : "review",
+      detail: !snapshotFresh ? input.remoteError ? "Consulta falhou; o resultado anterior não é atual." : "Clique em Verificar: ainda não verificado, ou há mais de 5 minutos." : !allCountsKnown ? "Não foi possível contar os envios." : failures ? `${failures} envio(s) com falha ou retido(s); revisar antes de abrir.` : pending ? `${pending} envio(s) ainda a caminho; acompanhar.` : "Sem pendências no envio; isso não confirma que o pedido entrou no Entregas." },
     { id: "storefront", label: "Site público acessível", level: input.humanStorefrontChecked ? "ok" : "unknown",
-      detail: input.humanStorefrontChecked ? "Conferência manual feita nesta sessão." : "Abra o site no celular e confira se o catálogo e o carrinho aparecem." },
+      detail: input.humanStorefrontChecked ? "Conferência manual feita nesta sessão." : "Abra o site no celular e confira se o catálogo e a sacola aparecem." },
     { id: "catalog", label: "Preços e disponibilidade", level: input.humanCatalogChecked ? "ok" : "unknown",
       detail: input.humanCatalogChecked ? "Conferência manual feita nesta sessão." : "Confira no painel produtos principais, preços, disponibilidade e adicionais." },
     { id: "hours", label: "Loja e horários", level: input.humanHoursChecked ? "ok" : "unknown",
       detail: input.humanHoursChecked ? "Conferência manual feita nesta sessão." : "Confirme o estado efetivo da loja, agenda de amanhã e eventuais exceções." },
     { id: "destination", label: "Caixa de Entrada do Entregas", level: input.humanInboxChecked ? "ok" : "unknown",
-      detail: input.humanInboxChecked ? "Conferência manual marcada nesta sessão; nenhuma confirmação automática do destino foi inferida." : "Confira um pedido autorizado no aplicativo Entregas e marque abaixo; ausência de backlog não é confirmação." },
+      detail: input.humanInboxChecked ? "Conferência manual marcada nesta sessão; nenhuma confirmação automática do destino foi inferida." : "Confira um pedido autorizado no aplicativo Entregas e marque abaixo; fila sem pendências não é confirmação." },
   ];
   const reviews = signals.filter(s => s.level === "review").length;
   const unknowns = signals.filter(s => s.level === "unknown").length;
@@ -60,10 +60,10 @@ export function inspectShiftReadiness(input: ShiftInput) {
 export function formatShiftReport(input: ShiftInput, result: ReturnType<typeof inspectShiftReadiness>): string {
   const at = Number.isFinite(input.nowMs) ? new Date(input.nowMs).toISOString() : "indefinido";
   return [
-    "DFL SITE | CONFERENCIA OPERACIONAL R41",
-    `Consulta local: ${at}`,
-    `Snapshot remoto: ${input.checkedAt || "nao consultado"}`,
-    `Situacao: ${result.headline}`,
+    "DFL Site | Conferência de abertura",
+    `Feito em: ${at}`,
+    `Última verificação: ${input.checkedAt || "não verificado"}`,
+    `Situação: ${result.headline}`,
     ...result.signals.map(s => `[${s.level.toUpperCase()}] ${s.label}: ${s.detail}`),
     "Atenção: não contém pedidos nem dados pessoais. Não comprova recebimento no Entregas sem conferência humana.",
   ].join("\n");

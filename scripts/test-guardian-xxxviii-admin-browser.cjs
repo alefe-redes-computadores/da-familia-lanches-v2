@@ -1,7 +1,9 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const deps=path.join(process.env.RUNNER_TEMP,"dfl-platform-browser","node_modules"),{chromium}=require(path.join(deps,"playwright")),esbuild=require(path.join(deps,"esbuild"));
-const fixtures={"./SiteMessagingRecovery":"export const SiteMessagingRecovery=()=>null","./AdminPixConfirmation":"export const AdminPixConfirmation=()=>null"};
+const fixtures={"./SiteMessagingRecovery":"export const SiteMessagingRecovery=()=>null","./AdminPixConfirmation":"export const AdminPixConfirmation=()=>null",
+ // Sem rede: o rodapé não pode depender do modo que a loja real está usando no dia.
+ "@/lib/firestoreClient":"export const loadFirestore=()=>Promise.reject(new Error('offline'))"};
 const entry=`
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
@@ -58,7 +60,8 @@ createRoot(document.getElementById("root")).render(<Fixture/>);
   await inspector.getByRole("button",{name:"Fechar ficha"}).click();
   await page.evaluate(()=>setPickup(true));
   await queue.getByRole("button",{name:"Concluir retirada"}).waitFor();
-  const footer=page.locator("footer");assert.equal(await footer.getByRole("link").count(),9);
+  const footer=page.locator("footer");// Uma entrada por plataforma: iFood e Keeta abrem direto; 99Food (duas lojas) abre o seletor.
+  assert.equal(await footer.getByRole("link").count(),7);assert.equal(await footer.getByRole("button",{name:/99Food\s*2 lojas/}).count(),1);
   const links=await footer.getByRole("link").evaluateAll(els=>els.map(a=>a.getAttribute("href")));
   assert.equal(new Set(links).size,links.length);assert.ok(links.every(h=>h.startsWith("https://")||h==="/termos"||h==="/privacidade"));
   assert.deepEqual(errors,[]);

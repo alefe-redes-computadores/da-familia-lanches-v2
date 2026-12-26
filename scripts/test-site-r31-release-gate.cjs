@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
@@ -10,7 +11,7 @@ const file = {
   streets: 'src/components/ui/StreetSuggestions.tsx',
   cart: 'src/components/ui/CartModal.tsx',
   detail: 'src/components/ui/ProductDetailsModal.tsx',
-  home: 'src/app/page.tsx',
+  home: 'src/app/HomeView.tsx',
   base: 'src/components/ui/ModalBase.tsx',
   upsell: 'src/lib/upsellEntitlement.ts',
   image: 'src/components/ui/CatalogImage.tsx',
@@ -36,7 +37,7 @@ const upsell = read(file.upsell);
 const image = read(file.image);
 const api = read(file.api);
 const v90 = read(file.v90);
-contract(a.includes('source === "hybrid"') && a.includes('recommendDFLProducts('), 'assistente so recomenda catalogo confirmado');
+contract(a.includes('source === "hybrid"') && a.includes('confirmedProducts: products') && read('src/lib/baoOffers.ts').includes('recommendDFLProducts(menu,'), 'assistente so recomenda catalogo confirmado');
 contract(!/\b(?:fetch|addDoc|setDoc|createCustomerOrder)\s*\(/.test(e), 'motor de recomendacoes sem acesso a rede/escrita');
 contract(c.includes('orderAttemptRef') && c.includes('resolveCheckoutAttempt'), 'checkout preserva recuperacao de tentativa');
 contract(c.includes('!orderOutcomeUncertain && fallbackWhatsAppUrl'), 'WhatsApp nao substitui pedido de resultado incerto');

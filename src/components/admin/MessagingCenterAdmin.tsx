@@ -1,9 +1,13 @@
 'use client';
+import { plural } from "@/lib/plural";
+import { BaoNote } from "@/components/ui/BaoNote";
+import { baoMessaging } from "@/lib/baoDomains";
+import { DflNotice } from "@/components/ui/DflNotice";
 import {CommunicationNotice} from '@/components/health/CommunicationNotice';
 import {R34MessagingAuditCard} from './R34MessagingAuditCard';
 
 import { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock3, LockKeyhole, MessageSquareText, RefreshCw, Search, ShieldCheck, ChevronDown, Layers3, ListFilter, Store, Truck, Settings2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock3, LockKeyhole, MessageSquareText, RefreshCw, Search, ShieldCheck, ChevronDown, Layers3, ListFilter, Store, Truck, Settings2, ChevronRight, Link2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import styles from './MessagingCenterAdmin.module.css';
 import { AdminChoiceSelect } from './ui/AdminChoiceSelect';
@@ -149,6 +153,15 @@ export function MessagingCenterAdmin() {
     } finally { window.clearTimeout(timer); setRetryBusy(null); }
   };
 
+  const findMessage = async () => {
+    if (!data) await consult();
+    window.setTimeout(() => {
+      const field = document.getElementById('dfl-msg-search') as HTMLInputElement | null;
+      field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      field?.focus({ preventScroll: true });
+    }, 250);
+  };
+
   const inspectBridges = async () => {
     if (bridgeBusy) return;
     setBridgeBusy(true); setBridgeError('');
@@ -208,37 +221,43 @@ export function MessagingCenterAdmin() {
 
   return <section className={styles.root} aria-label="Central de mensageria">
     <div className={styles.hero}>
-      <h3>Mensageria</h3>
       <div className={styles.heroActions}>
         <button type="button" disabled={busy} onClick={() => void consult()}><RefreshCw size={16} aria-hidden="true"/>{busy ? 'Consultando…' : data ? 'Atualizar mensagens' : 'Consultar mensagens'}</button>
-        <span className={styles.safety}><LockKeyhole size={14}/> {data?.retryEnabled ? 'Retry sob autorização' : 'Reenvio protegido'}</span>
+        <span className={styles.safety}><LockKeyhole size={14}/> {data?.retryEnabled ? 'Retry sob autorização' : 'Reenvio protegido'}{data && !data.manualBridgeEnabled ? ' · envio manual desativado' : ''}</span>
       </div>
       {data && <small className={styles.checked} role="status">Última consulta: {niceDate(data.checkedAt)} · {data.rows.length} intenções na amostra</small>}
-      {error && <p className={styles.error} role="alert"><AlertCircle size={16}/>{error}</p>}
-      {retryMessage && <p className={styles.retryFeedback} role="status" aria-live="polite">{retryMessage}</p>}
+      {error && <DflNotice tone="error" surface="dark">{error}</DflNotice>}
+      {retryMessage && <DflNotice surface="dark" tone="info">{retryMessage}</DflNotice>}
     </div>
 
-    <div className={styles.metrics} aria-label="Resumo das últimas intenções consultadas">
-      <div><Clock3 size={18}/><strong>{data ? metrics.pending : '—'}</strong><small>Aguardando</small></div>
-      <div><MessageSquareText size={18}/><strong>{data ? metrics.queued : '—'}</strong><small>Na fila</small></div>
-      <div><AlertCircle size={18}/><strong>{data ? metrics.failed : '—'}</strong><small>Falhas</small></div>
-      <div><ShieldCheck size={18}/><strong>{data ? metrics.suppressed : '—'}</strong><small>Suprimidas</small></div>
-    </div>
+    {data && <div className={styles.metrics} aria-label="Resumo das últimas intenções consultadas">
+      <div><Clock3 size={18}/><strong>{metrics.pending}</strong><small>Aguardando</small></div>
+      <div><MessageSquareText size={18}/><strong>{metrics.queued}</strong><small>Na fila</small></div>
+      <div><AlertCircle size={18}/><strong>{metrics.failed}</strong><small>Falhas</small></div>
+      <div><ShieldCheck size={18}/><strong>{metrics.suppressed}</strong><small>Suprimidas</small></div>
+    </div>}
+
+    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Toque em “Consultar mensagens” para ver a situação atual. Nada é contado antes disso.</span></div>}
+
+    {data && (() => { const finding = baoMessaging({ failed: metrics.failed }); return finding && <BaoNote headline={finding.title} tag={finding.tag} action={status === "failed" ? undefined : { label: finding.action!, onClick: () => { setView("messages"); setStatus("failed"); } }}><p>{finding.text}</p></BaoNote>; })()}
+
+    <button type="button" className={styles.findRow} onClick={() => void findMessage()}>
+      <span><Search size={17}/>Localizar mensagem</span>
+      <span>Pedido, nome ou telefone <ChevronRight size={16}/></span>
+    </button>
 
     <details className={styles.advanced}>
-      <summary><span><Settings2 size={17}/>Diagnóstico avançado</span><span>Para suporte <ChevronDown size={16}/></span></summary>
+      <summary><span><Link2 size={17}/>Verificar integrações</span><span>Site, fila e Entregas <ChevronDown size={16}/></span></summary>
       <div className={styles.advancedBody}>
-        <p>Os testes de assinatura e os bloqueios de integração ficam aqui, fora da operação diária. Não há envio ao clicar em diagnosticar.</p>
-        <Dfl360OperationsCard />
-        <R32ReadyAuditCard />
+        <p>Confere as ligações sem enviar nenhuma mensagem.</p>
         <div className={styles.advancedControls}>
           <button type="button" disabled={bridgeBusy} onClick={() => void inspectBridges()}><ShieldCheck size={16} aria-hidden="true"/>{bridgeBusy ? 'Analisando…' : 'Diagnosticar pontes'}</button>
           <span>Mensageria manual: {data?.manualBridgeEnabled ? 'habilitada pelo servidor' : 'desativada'}.</span>
         </div>
-        {bridgeError && <p className={styles.error} role="alert"><AlertCircle size={16}/>{bridgeError}</p>}
+        {bridgeError && <DflNotice tone="error" surface="dark">{bridgeError}</DflNotice>}
         {bridge && <div className={styles.notice} role="status" aria-live="polite">
           <ShieldCheck size={17} aria-hidden="true" />
-          <p><strong>Diagnóstico das pontes · somente leitura</strong>
+          <p><strong>Conferir ligações · não envia nada</strong>
             <span style={{display:'block',marginTop:6}}>Site → fila: {bridge.gates.ingestConfigured ? 'configurada' : 'pendente'} · processador: {bridge.gates.workerConfigured ? 'configurado' : 'pendente'} · Site → Entregas: {bridge.gates.siteToEntregasRelayEnabled ? 'habilitado' : 'OFF'} · avisos manuais: {bridge.gates.manualInboundEnabled ? 'habilitados' : 'OFF'}.</span>
             <span style={{display:'block',marginTop:6}}>Últimas {bridge.sample} intenções: Site {Object.values(bridge.summary.site).reduce((a,b)=>a+b,0)}, Entregas {Object.values(bridge.summary.entregas).reduce((a,b)=>a+b,0)}. Último evento logístico: {niceDate(bridge.latest.entregas)}.</span>
             <small style={{display:'block',marginTop:6}}>Amostra limitada a {bridge.sampleLimit} registros; não confirma entrega no WhatsApp nem estado do provedor.</small>
@@ -255,13 +274,22 @@ export function MessagingCenterAdmin() {
       </div>
     </details>
 
+    <details className={styles.advanced}>
+      <summary><span><Settings2 size={17}/>Diagnóstico avançado</span><span>Para suporte <ChevronDown size={16}/></span></summary>
+      <div className={styles.advancedBody}>
+        <p>Auditorias para suporte, fora da operação diária. Nada aqui envia mensagem.</p>
+        <Dfl360OperationsCard />
+        <R32ReadyAuditCard />
+      </div>
+    </details>
+
     {data && <>
       <div className={styles.statusChips} role="group" aria-label="Filtrar por situação">
         {([['all','Todas',data.rows.length],['failed','Falhas',metrics.failed],['pending','Aguardando',metrics.pending],['queued','Na fila',metrics.queued],['suppressed','Suprimidas',metrics.suppressed]] as const).map(([key,label,count])=>
           <button type="button" key={key} aria-pressed={status===key||(key==='pending'&&status==='processing')} data-active={status===key} onClick={()=>setStatus(key as MessageStatus|'all')}>{label} <span>{count}</span></button>)}
       </div>
       <div className={styles.filters}>
-        <label className={styles.search}><Search size={16} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pedido, nome ou final do telefone" aria-label="Pesquisar intenções" /></label>
+        <label className={styles.search}><Search size={16} aria-hidden="true"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Pedido, nome ou final do telefone" aria-label="Pesquisar intenções" id="dfl-msg-search" /></label>
         <div><AdminChoiceSelect label="Status" value={status} onChange={(next:MessageStatus | 'all')=>setStatus(next)} options={[
           {value:'all',label:'Todos os estados'},...(Object.keys(statusLabels) as MessageStatus[]).map(key=>({value:key,label:statusLabels[key]}))
         ]}/></div>
@@ -304,7 +332,7 @@ export function MessagingCenterAdmin() {
         {rows.map(item => <article key={item.id} className={styles.item} data-state={item.status}>
           <div className={styles.itemTop}><div><span className={styles.origin}>{item.source === 'site' ? 'SITE' : 'ENTREGAS'}</span><strong>{eventLabels[item.event] || item.event}</strong></div><span className={styles.state}>{statusLabels[item.status]}</span></div>
           <div className={styles.person}><strong>{item.customerName}</strong><span>{item.orderLabel} · {item.phoneMasked}</span></div>
-          <div className={styles.meta}><span>{niceDate(item.createdAt)}</span><span>{item.attempts} tentativa(s)</span>{item.errorClass && <span className={styles.warning}>Falha: {item.errorClass.replace(/_/g, ' ')}</span>}{item.reason && <span className={styles.warning}>Motivo: {item.reason.replace(/_/g, ' ')}</span>}</div>
+          <div className={styles.meta}><span>{niceDate(item.createdAt)}</span><span>{plural(item.attempts, "tentativa", "tentativas")}</span>{item.errorClass && <span className={styles.warning}>Falha: {item.errorClass.replace(/_/g, ' ')}</span>}{item.reason && <span className={styles.warning}>Motivo: {item.reason.replace(/_/g, ' ')}</span>}</div>
           {item.status === 'failed' && <div className={styles.retryCard}>
             <div className={styles.retryCause}>
               <AlertCircle size={16}/><span><strong>Motivo: {item.retry.explanation}</strong>
@@ -327,6 +355,5 @@ export function MessagingCenterAdmin() {
         </article>)}
       </div>}
     </>}
-    {!data && !busy && <div className={styles.emptyState}><MessageSquareText size={28} aria-hidden="true"/><strong>Nenhuma consulta realizada</strong><span>Consulte para visualizar os registros atuais. Os traços acima indicam dados ainda não consultados, não contagens zeradas.</span></div>}
   </section>;
 }

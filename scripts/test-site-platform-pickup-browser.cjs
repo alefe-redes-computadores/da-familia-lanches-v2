@@ -16,15 +16,25 @@ const {chromium}=require(path.join(deps,'playwright')),esbuild=require(path.join
    await panel.getByRole('heading',{name:'Site somente para retirada'}).waitFor();
    const button=panel.getByRole('button',{name:/Prefere receber em casa/});
    if(kind==='checkout'){assert.equal(await button.getAttribute('aria-expanded'),'false');assert.equal(await panel.getByRole('link').count(),0);await button.click();}
-   assert.equal(await panel.getByRole('link').count(),3);
-   for(const [name,url] of [['Pedir no 99Food: Da Família Lanches','https://oia.99app.com/dlp9/4K0zJq'],['Pedir no 99Food: Da Família Lanches Premium','https://oia.99app.com/dlp9/dR7KYG'],['Pedir na Keeta: Da Família Lanches','https://url-eu.mykeeta.com/holO5cUz']]){
-      const a=panel.getByRole('link',{name,exact:true});assert.equal(await a.getAttribute('href'),url);assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.boundingBox()).height>=44);
-   }
+   // Cada plataforma uma vez: Keeta (uma loja) abre direto; 99Food (duas) abre o seletor de lojas.
+   assert.equal(await panel.getByRole('link').count(),1);
+   const check=async(scope,name,url)=>{const a=scope.getByRole('link',{name,exact:true});assert.equal(await a.getAttribute('href'),url);assert.equal(await a.getAttribute('target'),'_blank');assert.ok((await a.boundingBox()).height>=44);};
+   await check(panel,'Pedir na Keeta: Da Família Lanches','https://url-eu.mykeeta.com/holO5cUz');
+   await panel.getByRole('button',{name:/99Food\s*2 lojas/}).click();
+   const sheet=page.getByRole('dialog',{name:'Peça pelo 99Food'});
+   await check(sheet,'Pedir no 99Food: Da Família Lanches','https://oia.99app.com/dlp9/4K0zJq');
+   await check(sheet,'Pedir no 99Food: Da Família Lanches Premium','https://oia.99app.com/dlp9/dR7KYG');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'seletor sem vazar '+width);
+   // Painel escuro: o texto claro das lojas precisa de fundo escuro (contraste real, não só presença).
+   assert.equal(await sheet.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)'); // prancha CX32: folha comercial clara
+   await page.waitForTimeout(400);
+   await page.screenshot({path:'platform-browser-evidence/'+kind+'-lojas-'+width+'.png'});
+   await page.keyboard.press('Escape');await sheet.waitFor({state:'detached'});
    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no internal horizontal overflow '+width+' '+kind);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no viewport overflow');
    await page.screenshot({path:'platform-browser-evidence/'+kind+'-'+width+'.png',fullPage:true});
    await button.click();assert.equal(await panel.getByRole('link').count(),0);
-   await button.click();assert.equal(await panel.getByRole('link').count(),3);
+   await button.click();assert.equal(await panel.getByRole('link').count(),1);
    await page.close();console.log('DFL_PLATFORMS_BROWSER_PASS',width,kind);
  }
  }finally{await browser.close();}

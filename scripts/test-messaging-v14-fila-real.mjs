@@ -5,7 +5,7 @@ const m=fs.readFileSync("src/lib/integration/server/messagingProjection.ts","utf
 const ok=(v,x)=>{if(!v)throw new Error("V14: "+x)};
 ok(h.includes("msgEligiblePending"),"contador elegível ausente");
 ok(h.includes("legacyOrIneligible"),"legado não separado");
-ok(u.includes("Mensagens enviáveis:"),"UI sem fila real");
-ok(u.includes("Legado/inelegível:"),"UI sem legado");
+ok(u.includes("Mensagens a enviar:"),"UI sem fila real");
+ok(u.includes("Antigas sem envio:"),"UI sem legado");
 ok((m.match(/where\("messaging_eligible","==",true\)/g)||[]).length>=2,"claim sem elegibilidade");
 console.log("V14 contratos de fila real: OK");

@@ -1,0 +1,156 @@
+// firestore.hml.rules - variante de homologacao. Baseline anterior: DENY ALL (ver docs).
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // HML (dfl-finance): proprietário, mais contas de teste que ele liberar em hml_admins (Google, e-mail verificado).
+    // Diferente de firestore.rules apenas aqui e no bloco hml_admins (ver test-hml-rules-certificacao.cjs).
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches("(?i)alefejohsefe@gmail.com");
+    }
+    function isTestAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == "google.com"
+        && exists(/databases/$(database)/documents/hml_admins/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/hml_admins/$(request.auth.token.email)).data.active == true
+        && !exists(/databases/$(database)/documents/hml_revoked_uids/$(request.auth.uid));
+    }
+    function isAdmin() {
+      return isOwner() || isTestAdmin();
+    }
+
+    // Bloqueio imediato por UID (vale para o Site e o Entregas). Só o dono grava; a conta confere o próprio.
+    match /hml_revoked_uids/{uid} {
+      allow get: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow list, create, update, delete: if isOwner();
+    }
+
+    match /hml_admins/{email} {
+      allow get: if isOwner() || (request.auth != null && request.auth.token.email == email);
+      allow list, create, update, delete: if isOwner();
+    }
+
+    match /Pedidos/{documentId} {
+      allow create: if false; // V60: criação exclusiva pelo endpoint autenticado (Admin SDK)
+      allow read, list: if isAdmin()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow update, delete: if isAdmin();
+    }
+
+    match /integration_outbox/{eventId} {
+      // Checkout continua criando outbox somente no backend.
+      // A fila administrativa atualiza Pedidos em transação client-side e
+      // registra o evento atômico na mesma transação. Só admins podem criar.
+      allow create: if isAdmin();
+
+      allow read, list, update, delete: if isAdmin();
+    }
+
+    // V56.3 R2: transicao administrativa de pedido Agendado libera
+    // o slot na mesma transacao de Pedidos + integration_outbox.
+    match /schedule_slots/{slotId} {
+      allow read, create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /analytics_order_state_v2/{documentId} {
+      allow read, create, update, delete: if false;
+    }
+    match /analytics_projector_checkpoints/{documentId} {
+      allow read, create, update, delete: if false;
+    }
+    match /analytics_daily_v2/{documentId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+    match /analytics_dimensions_v2/{documentId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /Entregadores/{entregadorId} { allow read, write: if isAdmin(); }
+    match /settings/{documentId} { allow read: if true; allow write: if isAdmin(); }
+    match /Cupons/{cupomId} { allow get: if true; allow list: if isAdmin(); allow create, update, delete: if isAdmin(); }
+    match /RecompensasConfig/{documentId} { allow read: if true; allow write: if isAdmin(); }
+    match /CuponsUsuarios/{documentId} { allow read: if request.auth != null && request.auth.uid == documentId; allow write: if isAdmin(); }
+
+    match /Usuarios/{userId}/RecompensasRecebidas/{documentId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin() || (
+        request.auth != null
+        && request.auth.uid == userId
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "used",
+          "usedAt",
+          "usedOrderId"
+        ])
+        && request.resource.data.usedOrderId is string
+        && getAfter(/databases/$(database)/documents/Pedidos/$(request.resource.data.usedOrderId)).data.userId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/Pedidos/$(request.resource.data.usedOrderId)).data.rewardId == documentId
+        && getAfter(/databases/$(database)/documents/Pedidos/$(request.resource.data.usedOrderId)).data.cupom == resource.data.code
+      );
+    }
+
+    match /Usuarios/{userId}/Loyalty/{documentId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /Usuarios/{userId} {
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /TaxasDeEntrega/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /{subCollection}/{subDoc} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+
+    match /CatalogoCategorias/{documentId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /CatalogoProdutos/{documentId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /CatalogoAdicionais/{documentId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Bloco do DFL Entregas HML, copiado de dfl-entregas (security/firestore.hml-entregas.candidate.rules). Alterar lá primeiro.
+    // --- INICIO ENTREGAS ---
+    match /{colecao}/{caminho=**} {
+      allow read, write: if isAdmin()
+        && !exists(/databases/$(database)/documents/hml_revoked_uids/$(request.auth.uid))
+        && colecao in [
+        'deliveries', 'routes', 'customers', 'motoboys', 'motoboy_adjustments', 'team_members', 'worker_schedule_v72',
+        'operational_expenses', 'fuelings', 'store', 'store_settings', 'owner_profile', 'device_slots', 'route_sequence_claims',
+        'stock_products', 'stock_supplies', 'stock_suppliers', 'stock_movements', 'stock_catalog',
+        'customer_places', 'customer_place_destinations', 'customer_place_orders', 'customer_identity_decisions',
+        'ifood_pending_confirmations', 'integration_outbox', 'integration_checkpoints',
+        'manual_next_stop_transitions_v2', 'manual_pickup_events_v2', 'r76_kitchen_stage_events_v1',
+        'reverse_terminal_r18', 'reverse_recovery_v3'];
+    }
+// --- FIM ENTREGAS ---
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

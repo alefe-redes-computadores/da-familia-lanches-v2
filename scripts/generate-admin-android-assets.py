@@ -1,5 +1,5 @@
 from pathlib import Path
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "public" / "dfl-admin-icon-master.png"
@@ -15,20 +15,12 @@ if not bbox:
 
 cropped = master.crop(bbox)
 
-def contain_rgba(image, size, ratio=0.78):
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    limit = max(1, int(size * ratio))
-    content = ImageOps.contain(image, (limit, limit), Image.Resampling.LANCZOS)
-    x = (size - content.width) // 2
-    y = (size - content.height) // 2
-    canvas.alpha_composite(content, (x, y))
-    return canvas
+# O master já é a arte R06 em marfim integral, com a marca dentro da área segura do ícone adaptativo.
+def square(size):
+    return master.resize((size, size), Image.Resampling.LANCZOS)
 
 def legacy_icon(size):
-    bg = Image.new("RGBA", (size, size), (9, 9, 11, 255))
-    fg = contain_rgba(cropped, size, 0.74)
-    bg.alpha_composite(fg)
-    return bg.convert("RGB")
+    return square(size).convert("RGB")
 
 densities = {
     "mdpi": 48,
@@ -48,30 +40,25 @@ for density, size in densities.items():
 drawable = RES / "drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
 
-foreground = contain_rgba(cropped, 432, 0.68)
+foreground = square(432)
 foreground.save(drawable / "ic_launcher_foreground.png", optimize=True)
 
-splash = Image.new("RGB", (1152, 1152), (9, 9, 11))
-splash_fg = ImageOps.contain(cropped, (430, 430), Image.Resampling.LANCZOS)
-x = (splash.width - splash_fg.width) // 2
-y = (splash.height - splash_fg.height) // 2
-splash_rgba = splash.convert("RGBA")
-splash_rgba.alpha_composite(splash_fg, (x, y))
-splash_rgba.convert("RGB").save(drawable / "splash.png", optimize=True)
+# Abertura do app: variante clara oficial sobre o fundo escuro do Admin.
+mark = Image.open(ROOT / "brand" / "r06" / "da-familia" / "master-dark-transparente.png").convert("RGBA")
+splash = Image.new("RGBA", (1152, 1152), (9, 9, 11, 255))
+mark = ImageOps.contain(mark.crop(mark.getchannel("A").getbbox()), (560, 420), Image.Resampling.LANCZOS)
+splash.alpha_composite(mark, ((1152 - mark.width) // 2, (1152 - mark.height) // 2))
+splash.convert("RGB").save(drawable / "splash.png", optimize=True)
 
-# Ícone de notificação Android: branco sólido + transparência, derivado
-# diretamente da silhueta alfa do Master. Engrossamos levemente para
-# continuar legível na barra de status.
-alpha = cropped.getchannel("A")
-alpha = ImageOps.contain(alpha, (72, 72), Image.Resampling.LANCZOS)
-alpha = alpha.filter(ImageFilter.MaxFilter(3))
-alpha = alpha.point(lambda value: 255 if value >= 42 else 0)
+# Ícone de notificação Android: silhueta branca da marca DFL COMMAND (R06), usada só em notificações
+# administrativas. Ícone de instalação e splash do Admin continuam os do master institucional.
+command = ROOT / "brand" / "r06" / "command" / "notificacao.png"
+alpha = Image.open(command).convert("RGBA").getchannel("A")
+alpha = ImageOps.contain(alpha.crop(alpha.getbbox()), (84, 84), Image.Resampling.LANCZOS)
 
 stat = Image.new("RGBA", (96, 96), (255, 255, 255, 0))
 mask = Image.new("L", (96, 96), 0)
-mx = (96 - alpha.width) // 2
-my = (96 - alpha.height) // 2
-mask.paste(alpha, (mx, my))
+mask.paste(alpha, ((96 - alpha.width) // 2, (96 - alpha.height) // 2))
 stat.putalpha(mask)
 stat.save(drawable / "ic_stat_dfl_admin.png", optimize=True)
 

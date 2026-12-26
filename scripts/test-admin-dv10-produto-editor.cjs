@@ -1,6 +1,7 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs');const s=fs.readFileSync('src/components/admin/CatalogAdmin.tsx','utf8');let n=0;
 const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.log('OK DV10:',l)};
-ok('4 etapas e prévia ao vivo preservadas',s.includes('Etapas do produto')&&s.includes('COMO O CLIENTE VERÁ'));
+ok('4 etapas e prévia ao vivo preservadas',s.includes('Etapas do produto')&&s.includes('Como o cliente verá'));
 ok('etapa não aparece duas vezes (sem "1/4 ·")',!s.includes('1/4 · Identificação'));
 ok('descrição da etapa continua',s.includes('Nome, descrição, categoria e foto'));
 ok('sem "servidor" nas telas do editor',!/>[^<{]*O servidor valida|validada novamente no servidor/.test(s));

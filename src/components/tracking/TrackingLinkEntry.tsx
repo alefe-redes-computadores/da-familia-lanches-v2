@@ -1,5 +1,6 @@
 'use client';
 
+import { DflNotice } from "@/components/ui/DflNotice";
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowUpRight, ChevronDown, Link2, LockKeyhole, ShieldCheck, X } from 'lucide-react';
 import { parseTrackingLink } from '@/lib/tracking/client-link';
@@ -70,7 +71,7 @@ export function TrackingLinkEntry({compact=false}:{compact?:boolean}={}) {
               aria-describedby="dfl-tracking-link-guidance" />
           </div>
           <p className={styles.guidance} id="dfl-tracking-link-guidance">Por segurança, não é possível acessar a rota somente com o número do pedido.</p>
-          {error && <p role="alert" className={styles.error}>{error}</p>}
+          {error && <DflNotice surface="light" tone="error">{error}</DflNotice>}
           <button type="submit" className={styles.open} disabled={!input.trim()}>
             Abrir acompanhamento <ArrowUpRight size={18} aria-hidden="true" />
           </button>

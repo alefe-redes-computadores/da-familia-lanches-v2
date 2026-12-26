@@ -127,7 +127,7 @@ eq(engine.previewComboUnitPrice(blueprint,plan,6999,2).state,'requires_commercia
 const source=read('src/lib/comboUnitPlan.ts');
 ok(!/\b(?:fetch|setDoc|updateDoc|addDoc|onSnapshot|getDoc|runTransaction|localStorage|sessionStorage)\s*\(/.test(source),'motor sem rede, Firestore, storage ou transações');
 const existing={
-  'src/components/ui/ProductDetailsModal.tsx':'addItem(product, quantity, selectedAddons, observation.trim())',
+  'src/components/ui/ProductDetailsModal.tsx':'addItem(product, quantity, selectedAddons, orderNote',
   'src/store/cart.store.ts':'const finalPrice = commercialPrice + addonsTotal',
   'src/app/api/orders/route.ts':'tx.create(orderRef, canonicalOrder)',
   'src/lib/integration/orderEvents.ts':'DflSiteOrderItemSnapshotV1',

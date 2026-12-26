@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
 const read=p=>fs.readFileSync(p,'utf8');
@@ -21,11 +22,13 @@ const orders=read('src/components/ui/OrdersModal.tsx');
 const health=read('src/components/admin/OperationHealthAdmin.tsx');
 const pulse=read('src/components/admin/CatalogConversionPulse.tsx');
 assert(checkout.includes('inspectCheckoutReviewSafety')&&checkout.includes('finalReview.kind'));
-assert(checkout.includes('const finishOrder = async () => {')&&checkout.includes('createCustomerOrder')&&checkout.includes('orderAttemptRef'));
+assert(checkout.includes('const finishOrder = async (consentChoice: boolean) => {')&&checkout.includes('createCustomerOrder')&&checkout.includes('orderAttemptRef'));
 assert(checkout.includes('canOfferManualOrderFallback(code)')&&checkout.includes('orderOutcomeUncertain'));
-assert(orders.includes('inspectProductSelections(p,resolvedAddons.map(addon=>addon.id))'));
-assert(orders.includes('repeatIndex.byId.get(item.id)')&&orders.includes('clearCart();resolved.forEach'));
-assert(health.includes('stageSummary=useMemo')&&health.includes('pedidos ja carregados'));
+// Atualizado: o plano de repetição vive em orderRepeatPlan e valida os adicionais (inclusive repetidos) antes de montar o carrinho.
+assert(orders.includes('planOrderRepeat(order,products,addons)')&&fs.readFileSync('src/lib/orderRepeatPlan.ts','utf8').includes('inspectProductSelections(product,selections.map(a=>a.id)'));
+// Atualizado: repetir pedido agora usa plano verificado por assinatura (cardápio e carrinho iguais ao da confirmação) e troca os itens de uma vez.
+assert(orders.includes('repeatTarget.plan!==plan.signature')&&orders.includes('repeatTarget.cart!==cartSignature(')&&orders.includes('replaceItems(plan.items)'));
+assert(health.includes('stageSummary=useMemo')&&health.includes('pedidos já carregados'));
 assert(!/fetch\(|getDocs\(|onSnapshot\(/.test(health.split('// R36: contagem por etapa')[1].split('const now=Date.now();')[0]));
 assert(pulse.includes('navigator.clipboard.writeText')&&pulse.includes('sem dados de clientes'));
 for(const p of [unit,'src/components/ui/CheckoutModal.tsx','src/components/ui/OrdersModal.tsx','src/components/admin/OperationHealthAdmin.tsx','src/components/admin/CatalogConversionPulse.tsx']){

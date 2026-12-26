@@ -1,4 +1,7 @@
 "use client";
+import { plural } from "@/lib/plural";
+import { DflNotice } from "@/components/ui/DflNotice";
+import { noticeTone } from "@/lib/noticeTone";
 import {useDeferredValue,useMemo,useState} from "react";
 import {AlertCircle,CheckCircle2,ChevronDown,ClipboardCheck,Copy,Search,ShieldAlert,TrendingUp} from "lucide-react";
 import type {Product} from "@/data/products";
@@ -46,12 +49,12 @@ export function CatalogLaunchCenter({products,addons,categories,source,onEdit}:P
     <div data-tone="opportunity"><TrendingUp size={16}/><b>{report.opportunities}</b><span>Melhorias</span></div>
     <div data-tone="ok"><CheckCircle2 size={16}/><b>{report.visible}</b><span>Visíveis</span></div>
    </div>
-   {source!=="hybrid"&&<p className={styles.warning} role="status">Catálogo remoto não confirmado. Resultado baseado no fallback local: não use esta nota para liberar alterações comerciais.</p>}
-   {report.critical>0&&<p className={styles.warning}>Há itens que merecem revisão antes de divulgar o cardápio. Isso não significa que um deploy esteja bloqueado automaticamente.</p>}
+   {source!=="hybrid"&&<DflNotice tone="warning" surface="dark">O cardápio da nuvem não foi confirmado. Esta nota usa a cópia guardada: não decida mudanças comerciais por ela.</DflNotice>}
+   {report.critical>0&&<p className={styles.warning}>Há itens que merecem revisão antes de divulgar o cardápio. Nada fica bloqueado por isso.</p>}
    <div className={styles.toolbar}><div className={styles.filters} role="group" aria-label="Filtrar alertas">
     {([['all','Todos'],['critical','Críticos'],['warning','Atenção'],['opportunity','Melhorias']] as const).map(([id,name])=><button type="button" key={id} data-active={filter===id} onClick={()=>{setFilter(id);setShowMore(false);}}>{name}</button>)}
    </div><label className={styles.search}><Search size={16}/><input type="search" value={term} onChange={event=>{setTerm(event.target.value);setShowMore(false);}} placeholder="Produto ou problema" aria-label="Pesquisar alertas" /></label></div>
-   <div className={styles.count}>{filtered.length} alerta(s) no filtro · {report.affected} produto(s) precisam de revisão</div>
+   <div className={styles.count}>{plural(filtered.length, "alerta", "alertas")} no filtro · {plural(report.affected, "produto precisa", "produtos precisam")} de revisão</div>
    <div className={styles.list}>{visible.map(issue=><article key={issue.id} className={styles.issue} data-severity={issue.severity}>
     <div className={styles.issueMain}><span className={styles.chip}>{label[issue.severity]}</span><div><strong>{issue.title}</strong><small>{issue.productName} · {issue.productId}</small><p>{issue.detail}</p></div></div>
     <button type="button" onClick={()=>{const product=byId.get(issue.productId);if(product)onEdit(product);}} disabled={!byId.has(issue.productId)} aria-label={`Editar ${issue.productName}`}>Revisar produto</button>
@@ -59,7 +62,7 @@ export function CatalogLaunchCenter({products,addons,categories,source,onEdit}:P
    {filtered.length>14&&!showMore&&<button type="button" className={styles.more} onClick={()=>setShowMore(true)}>Mostrar outros {filtered.length-14} alertas</button>}
    <div className={styles.footer}><p>*Nota heurística de triagem, não representa vendas, qualidade gastronômica ou aprovação para publicar. Nenhuma alteração é feita automaticamente.</p>
     <button type="button" onClick={()=>void copy()}><Copy size={16}/>Copiar diagnóstico</button></div>
-   {feedback&&<p role="status" className={styles.feedback}>{feedback}</p>}
+   {feedback&&<DflNotice surface="dark" tone={noticeTone(feedback)}>{feedback}</DflNotice>}
   </div>}
  </section>;
 }

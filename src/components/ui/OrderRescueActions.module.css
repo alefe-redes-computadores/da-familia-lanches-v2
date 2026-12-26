@@ -5,10 +5,10 @@
   margin-top:12px;
   padding:14px;
   border:1px solid rgba(20,20,20,.08);
-  border-radius:18px;
+  border-radius:16px;
   background:
     radial-gradient(circle at 100% 0,rgba(255,200,0,.12),transparent 42%),
-    linear-gradient(145deg,#fff,#fbfaf5);
+    linear-gradient(145deg,var(--ui-surface),var(--ui-page));
   box-shadow:0 10px 30px rgba(20,20,20,.06);
 }
 .heading{
@@ -17,20 +17,20 @@
   gap:3px;
 }
 .heading>span{
-  color:#9a7200;
+  color:var(--ui-accent);
   font-size:12px;
-  font-weight:950;
+  font-weight:var(--fw-title);
   letter-spacing:.16em;
 }
 .heading strong{
-  color:#171717;
+  color:var(--ui-text);
   font-size:14px;
   letter-spacing:-.025em;
 }
 .heading p{
   margin:0;
   max-width:52ch;
-  color:#666;
+  color:var(--ui-text-3);
   font-size:12px;
   line-height:1.45;
 }
@@ -44,9 +44,9 @@
   min-height:52px;
   padding:9px 7px;
   border:1px solid rgba(0,0,0,.08);
-  border-radius:13px;
-  background:#fff;
-  color:#252525;
+  border-radius:12px;
+  background:var(--ui-surface);
+  color:var(--ui-text);
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -62,18 +62,18 @@
   font-size:12px;
 }
 .actions small{
-  color:#777;
+  color:var(--ui-text-3);
   font-size:12px;
 }
 .actions .whatsapp{
   border-color:rgba(18,131,63,.18);
-  background:#effaf2;
-  color:#117238;
+  background:var(--ui-page);
+  color:var(--ui-success);
 }
 .instagram{
   min-height:48px;
   padding:10px 12px;
-  border-radius:13px;
+  border-radius:12px;
   background:#191919;
   color:#fff;
   display:flex;

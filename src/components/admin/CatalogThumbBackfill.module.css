@@ -1,0 +1,8 @@
+/* ONE DFL — miniaturas do catálogo no padrão escuro do painel. */
+.card{display:grid;gap:12px;margin:14px 0;padding:16px;border:1px solid rgba(148,163,184,.14);border-radius:22px;background:#0f161d;color:#f4f5f7}
+.head{display:grid;gap:4px}.head strong{font-size:16px}.head small{color:#9aa4b0;font-size:13px;line-height:1.45}
+.previews{display:flex;flex-wrap:wrap;gap:8px}
+.thumb{margin:0;width:72px;text-align:center}
+.thumbImg{display:block;width:72px;height:54px;object-fit:cover;border-radius:12px}
+.thumb figcaption{margin-top:4px;color:#9aa4b0;font-size:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}

@@ -1,0 +1,14 @@
+const assert = require("node:assert/strict");
+const { loadTs } = require("./lib/ts-module-loader.cjs");
+const s = loadTs("src/lib/savedAddresses.ts");
+const a = (id, street, extra = {}) => ({ id, label: id, cep: "", street, number: "100", district: "Quebec", complement: "", reference: "", isDefault: false, ...extra });
+const list = [a("x", "Rua Lázaro Martins Maciel", { reference: "portão azul" }), a("y", "R. Lazaro Martins Maciel", { isDefault: true, cep: "38700-000" }), a("z", "Av. Brasil")];
+assert.deepEqual(s.duplicateAddresses(list).map((i) => i.id), ["x", "y"]);
+const unified = s.unifyAddresses(list);
+assert.deepEqual(unified.map((i) => i.id), ["y", "z"], "mantém o padrão e não mexe nos outros");
+assert.deepEqual([unified[0].reference, unified[0].cep, unified[0].isDefault], ["portão azul", "38700-000", true]);
+assert.equal(s.duplicateAddresses([a("p", "Rua A"), a("q", "Rua A", { complement: "apto 2" })]).length, 0, "complemento diferente é outro destino");
+assert.equal(s.addressOfOrder(unified, "R. Lázaro Martins Maciel, 100 - Quebec").id, "y");
+assert.equal(s.addressOfOrder(unified, "Rua Desconhecida, 1"), null);
+assert.equal(s.addressOfOrder(list, "Rua Lázaro Martins Maciel, 100").id, "y", "repetidos: vale o padrão");
+console.log("Endereços salvos: duplicidade reconhecida e unificada só a pedido do cliente.");

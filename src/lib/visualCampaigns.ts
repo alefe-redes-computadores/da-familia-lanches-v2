@@ -1,4 +1,52 @@
 /** DFL R103 — Campanhas visuais. Nenhuma regra de precificação ou checkout aqui. */
+/** Momentos das mensagens sazonais, decoração e modelos editáveis (sem data nem ativação). */
+export const CAMPAIGN_MOMENTS = [
+  { key: "greeting", label: "Saudação do Bão", channel: "site" },
+  { key: "confirmation", label: "Confirmação no Site", channel: "site" },
+  { key: "received", label: "Pedido recebido", channel: "bot" },
+  { key: "confirmed", label: "Pedido confirmado", channel: "bot" },
+  { key: "preparing", label: "Em preparação", channel: "bot" },
+  { key: "ready", label: "Pronto para retirada", channel: "bot" },
+  { key: "outForDelivery", label: "Saiu para entrega", channel: "bot" },
+  { key: "completed", label: "Pedido concluído", channel: "bot" },
+] as const;
+export type CampaignMoment = (typeof CAMPAIGN_MOMENTS)[number]["key"];
+export type CampaignMessages = Partial<Record<CampaignMoment, { on: boolean; text: string }>>;
+export type CampaignDecoration = "none" | "christmas" | "newyear" | "party";
+export const DECORATIONS: { key: CampaignDecoration; label: string }[] = [
+  { key: "none", label: "Marca normal" }, { key: "christmas", label: "Natal" },
+  { key: "newyear", label: "Ano Novo" }, { key: "party", label: "Comemoração" },
+];
+const MAX_TEXT = 280;
+const plain = (value: unknown) => String(value ?? "").replace(/[<>]/g, "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, MAX_TEXT);
+
+export function normalizeCampaignMessages(raw: unknown): CampaignMessages {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("CAMPAIGN_MESSAGES_INVALID");
+  const out: CampaignMessages = {};
+  for (const { key } of CAMPAIGN_MOMENTS) {
+    const value = (raw as Record<string, unknown>)[key];
+    if (value === undefined) continue;
+    if (!value || typeof value !== "object") throw Error("CAMPAIGN_MESSAGES_INVALID");
+    const item = value as Record<string, unknown>;
+    out[key] = { on: item.on === true, text: plain(item.text) };
+  }
+  return out;
+}
+
+const on = (text: string) => ({ on: true, text });
+export const CAMPAIGN_TEMPLATES: Record<"christmas" | "newyear", CampaignMessages> = {
+  christmas: {
+    greeting: on("O melhor presente é estar juntos. Que nunca faltem amor, união e bons momentos à sua mesa. Feliz Natal!"),
+    confirmation: on("Neste Natal, agradecemos por fazer parte da nossa família. Que sua noite seja repleta de amor, alegria e muito sabor!"),
+    received: on("Neste Natal, agradecemos por fazer parte da nossa família. Que sua noite seja repleta de amor, alegria e muito sabor!"),
+    completed: on("Obrigado por escolher a Da Família Lanches. Que esse Natal seja especial para você e toda a sua família!"),
+  },
+  newyear: {
+    greeting: on("Que o novo ano seja recheado de conquistas, bons momentos e motivos para celebrar. Feliz Ano Novo!"),
+    completed: on("Obrigado por fazer parte da nossa história. Que venham novos momentos, novas conquistas e muito sabor!"),
+  },
+};
+
 export type CampaignStatus = "draft" | "scheduled" | "active" | "paused";
 export type CampaignDestination = "offers" | "combos" | "menu" | "none" | "url";
 export type CampaignAppearance = "banner" | "details" | "theme";
@@ -27,13 +75,19 @@ export type VisualCampaign = {
   /** R104: seleção por IDs reais e exclusividade APENAS na vitrine, não na busca/compra. */
   offerProductIds: string[]; exclusiveShowcase: boolean;
   showcaseVariants?: ShowcaseVariant[];
+  /** Horário de São Paulo ("HH:MM") no primeiro e no último dia. Sem ele, o dia inteiro. */
+  startTime?: string; endTime?: string;
+  /** Guardada para reutilizar: nunca aparece no site. */
+  archived?: boolean;
+  decoration?: CampaignDecoration;
+  messages?: CampaignMessages;
 };
 
 export const BRAZIL_ZONE = "America/Sao_Paulo";
 export const SCOPE_OPTIONS: {key:CampaignScope;label:string}[] = [
   {key:"header",label:"Cabeçalho"},{key:"home",label:"Home"},
   {key:"offers",label:"Ofertas da Família"},{key:"catalog",label:"Cards de produtos"},
-  {key:"checkout",label:"Carrinho e checkout"},{key:"footer",label:"Rodapé"},
+  {key:"checkout",label:"Sacola e checkout"},{key:"footer",label:"Rodapé"},
 ];
 const BF_PALETTE: CampaignPalette = {
   background:"#0B0B0D",surface:"#18181B",text:"#FAFAFA",muted:"#A1A1AA",
@@ -66,7 +120,7 @@ export const DEFAULT_VISUAL_CAMPAIGNS: VisualCampaign[] = [
     subtitle:"Ofertas para compartilhar com quem faz parte da sua história.",
     bannerDesktop:"",bannerMobile:"",startsOn:"2026-12-01",endsOn:"2026-12-25",status:"draft",priority:90,
     palette:CHRISTMAS_PALETTE,scopes:["header","home","offers","catalog","checkout","footer"],
-    destination:"offers",destinationUrl:"",cta:"Ver ofertas",offersTitle:"Natal da Família — Ofertas para compartilhar",badgeLabel:"NATAL DA FAMÍLIA",
+    destination:"offers",destinationUrl:"",cta:"Ver ofertas",offersTitle:"Natal da Família — Ofertas para compartilhar",badgeLabel:"NATAL DA FAMÍLIA",decoration:"christmas",messages:CAMPAIGN_TEMPLATES.christmas,
     seoTitle:"Natal da Família | Hambúrgueres e Combos em Patos de Minas",seoDescription:"Celebre o Natal com a Da Família Lanches.",
     requiredOfferName:"",requiredOfferPrice:null,offerProductIds:[],exclusiveShowcase:false},
   {id:"virada-da-familia-2027",name:"Virada da Família 2027",publicName:"VIRADA DA FAMÍLIA",
@@ -74,7 +128,7 @@ export const DEFAULT_VISUAL_CAMPAIGNS: VisualCampaign[] = [
     subtitle:"Ano novo, fome de coisa boa!",bannerDesktop:"",bannerMobile:"",
     startsOn:"2026-12-26",endsOn:"2027-01-05",status:"draft",priority:80,
     palette:NEW_YEAR_PALETTE,scopes:["header","home","offers","catalog","checkout","footer"],
-    destination:"offers",destinationUrl:"",cta:"Ver ofertas",offersTitle:"Virada da Família — Ofertas especiais",badgeLabel:"VIRADA DA FAMÍLIA",
+    destination:"offers",destinationUrl:"",cta:"Ver ofertas",offersTitle:"Virada da Família — Ofertas especiais",badgeLabel:"VIRADA DA FAMÍLIA",decoration:"newyear",messages:CAMPAIGN_TEMPLATES.newyear,
     seoTitle:"Ano Novo na Da Família Lanches | Patos de Minas",seoDescription:"Comece o ano com sabor de Família.",
     requiredOfferName:"",requiredOfferPrice:null,offerProductIds:[],exclusiveShowcase:false},
 ];
@@ -89,14 +143,20 @@ export function isDateISO(s:string):boolean {
   const d = new Date(`${s}T12:00:00Z`);
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10)===s;
 }
-export function isCampaignInPeriod(c:VisualCampaign, today:string):boolean {
-  return (c.status==="active"||c.status==="scheduled") && c.startsOn<=today && c.endsOn>=today;
+export function brazilClock(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB",{timeZone:BRAZIL_ZONE,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
 }
-export function chooseVisualCampaign(items:VisualCampaign[],today:string=brazilDate()):VisualCampaign|null {
-  return [...items].filter(c=>isCampaignInPeriod(c,today))
+export function isCampaignInPeriod(c:VisualCampaign, today:string, clock:string=brazilClock()):boolean {
+  if(c.archived||(c.status!=="active"&&c.status!=="scheduled")||c.startsOn>today||c.endsOn<today)return false;
+  if(c.startTime&&c.startsOn===today&&clock<c.startTime)return false;
+  return !(c.endTime&&c.endsOn===today&&clock>=c.endTime);
+}
+export function chooseVisualCampaign(items:VisualCampaign[],today:string=brazilDate(),clock:string=brazilClock()):VisualCampaign|null {
+  return [...items].filter(c=>isCampaignInPeriod(c,today,clock))
     .sort((a,b)=>b.priority-a.priority||b.startsOn.localeCompare(a.startsOn)||a.id.localeCompare(b.id))[0]??null;
 }
 export function campaignStatusLabel(c:VisualCampaign,today:string=brazilDate()):string {
+  if(c.archived)return "Arquivada";
   if(c.status==="paused")return "Pausada";
   if(c.status==="draft")return "Rascunho";
   if(c.endsOn<today)return "Encerrada";
@@ -207,7 +267,15 @@ export function normalizeVisualCampaign(raw:unknown):VisualCampaign {
   const requiredOfferName=text(r.requiredOfferName,70);
   const requiredOfferPrice=r.requiredOfferPrice===null||r.requiredOfferPrice===undefined?null:r.requiredOfferPrice;
   if(requiredOfferPrice!==null && (typeof requiredOfferPrice!=="number"||!Number.isFinite(requiredOfferPrice)||requiredOfferPrice<0||requiredOfferPrice>100000))throw Error("CAMPAIGN_OFFER_PRICE_INVALID");
-  return {id,name,publicName,headline,slogan:text(r.slogan,160),subtitle:text(r.subtitle,240),
+  const time=(v:unknown)=>{if(v===undefined||v==="")return "";if(typeof v!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error("CAMPAIGN_TIME_INVALID");return v;};
+  const startTime=time(r.startTime),endTime=time(r.endTime);
+  if(startsOn===endsOn&&startTime&&endTime&&endTime<=startTime)throw Error("CAMPAIGN_TIME_INVALID");
+  const decoration=r.decoration;
+  if(decoration!==undefined&&!["none","christmas","newyear","party"].includes(String(decoration)))throw Error("CAMPAIGN_DECORATION_INVALID");
+  // Campos novos só aparecem quando existem: campanhas já gravadas continuam idênticas.
+  const extras={...(startTime?{startTime}:{}),...(endTime?{endTime}:{}),...(r.archived===true?{archived:true}:{}),
+    ...(decoration===undefined?{}:{decoration:decoration as CampaignDecoration}),...(r.messages===undefined?{}:{messages:normalizeCampaignMessages(r.messages)})};
+  return {...extras,id,name,publicName,headline,slogan:text(r.slogan,160),subtitle:text(r.subtitle,240),
     bannerDesktop,bannerMobile,startsOn,endsOn,status:status as CampaignStatus,priority,palette:p,scopes,...(appearance===undefined?{}:{appearance:appearance as CampaignAppearance}),
     destination:destination as CampaignDestination,destinationUrl:destination==="url"?destinationUrl:"",cta:text(r.cta,45),
     offersTitle:text(r.offersTitle,100),badgeLabel:text(r.badgeLabel,36),seoTitle:text(r.seoTitle,130),seoDescription:text(r.seoDescription,200),

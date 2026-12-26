@@ -1,14 +1,15 @@
 import "server-only";
 import { departureRouteContext } from "../departureRouteContext";
+import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { createHash, randomUUID } from "node:crypto";
 import type { IntegrationEventEnvelope } from "../contracts";
 import { adminDb } from "./admin";
 import { r11SiteMessageGate, r85ContactIntentIsStale } from "./messagingR11Policy";
-import { pixMessageAuthority } from "../pixCustomerPolicy";
+import { isPixOrder, pixMessageAuthority, pixPaid, validPixCopyAt } from "../pixCustomerPolicy";
 import { r24MessageStateGuard } from "./r24MessageStateGuard";
 
 export type DflMessagingEventType =
-  | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed" | "order.payment_confirmed"
+  | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed" | "order.payment_confirmed" | "order.pix_copied"
   | "delivery.started" | "delivery.next_stop" | "delivery.position_changed"
   | "delivery.completed" | "delivery.failed";
 
@@ -24,6 +25,8 @@ type Projection = {
 };
 type ClaimedRaw = { docId: string; data: Record<string, unknown> };
 
+import { redeliveryNoticeIsStale, type RedeliveryNotice } from "@/lib/redeliveryNotice";
+import { currentRedelivery } from "@/lib/redelivery";
 const COLLECTION = "integration_notification_intents";
 const BURST_COLLECTION = "integration_notification_bursts";
 const COMMERCIAL_BURST_MS = 60 * 1000;
@@ -124,6 +127,23 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
       return {created:true,intentId:ref.id};
     }catch(error){const code=text((error as {code?:unknown}|null)?.code).toLowerCase();if(code==="6"||code.includes("already")||code.includes("exists"))return {created:false,reason:"exists" as const,intentId:ref.id};throw error;}
   }
+  // BM10-B: copying the Pix key is interaction, never a financial confirmation.
+  // One reminder per order (the copy event id is already per order); off by default.
+  if(event.event_type==="order.pix_key_copied"&&event.source_system==="dfl_site"){
+    if(process.env.DFL_BOT_PIX_COPIED_ENABLED!=="true")return {created:false,reason:"pix_copied_feature_off" as const};
+    const payload=obj(event.payload),orderId=text(payload.orderId),at=text(payload.copiedAt);
+    if(!/^[A-Za-z0-9_-]{1,160}$/.test(orderId)||event.entity_id!==orderId||!validPixCopyAt(at))return {created:false,reason:"pix_copied_invalid_identity" as const};
+    const snap=await adminDb.collection("Pedidos").doc(orderId).get();
+    const order=snap.data()||{};
+    if(!snap.exists||!isPixOrder(order)||pixPaid(order)||order.pixKeyCopiedAt!==at)return {created:false,reason:"pix_copied_not_pending" as const};
+    const customer=obj(order.customerSnapshot),phone=text(customer.phoneE164)||text(customer.phone)||text(order.userPhone);
+    const ref=adminDb.collection(COLLECTION).doc(encodeURIComponent("intent-pix-copied-v1__"+orderId));
+    const now=new Date().toISOString();
+    try{
+      await ref.create({intent_id:ref.id,intent_type:"commercial_message",source_event_id:event.event_id,source_event_type:event.event_type,source_event_occurred_at:at,messaging_event_type:"order.pix_copied",messaging_source:"site",messaging_eligible:true,order_id:orderId,customer_phone:phone||null,customer_name:text(customer.name)||text(order.userName)||null,total:Number(order.total)||0,status:"pending",schema_version:3,created_at:now,updated_at:now});
+      return {created:true,intentId:ref.id};
+    }catch(error){const code=text((error as {code?:unknown}|null)?.code).toLowerCase();if(code==="6"||code.includes("already")||code.includes("exists"))return {created:false,reason:"exists" as const,intentId:ref.id};throw error;}
+  }
   const eventType = commercialType(event);
 
   if (!eventType) {
@@ -147,6 +167,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
     encodeURIComponent(`intent-msg-v1__${event.event_id}`)
   );
 
+  const season = await campaignStamp(eventType, {nome:text(customer.name), pedido:orderId.slice(-8).toUpperCase()});
   const burstRef = burstRefFor(eventType, phone);
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
@@ -248,7 +269,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         source_event_occurred_at:event.occurred_at,
         messaging_event_type:eventType,
         messaging_source:"site",
-        messaging_eligible:true,
+        messaging_eligible:true,...season,
         order_id:orderId,
         customer_phone:phone || null,
         customer_name:text(customer.name)||null,
@@ -348,7 +369,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         source_event_occurred_at:event.occurred_at,
       messaging_event_type:eventType,
       messaging_source:"site",
-      messaging_eligible:true,
+      messaging_eligible:true,...season,
       order_id:orderId,
       customer_phone:phone || null,
       customer_name:text(customer.name)||null,
@@ -405,6 +426,9 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
   }
   if (!phone) return null;
   if(eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,text(data.source_event_occurred_at)))return null;
+  if(eventType==="order.pix_copied"&&(!isPixOrder(order)||pixPaid(order)||order.pixKeyCopiedAt!==text(data.source_event_occurred_at)))return null;
+  // Nova tentativa: aviso de uma versão que já mudou não sai.
+  if(data.redelivery_notice&&redeliveryNoticeIsStale(data.redelivery_notice as RedeliveryNotice,currentRedelivery(order)))return null;
   // Revalidar a autoridade após o claim: uma correção de contato ocorrida
   // entre as leituras não pode redirecionar ou liberar intent antigo.
   if (r85ContactIntentIsStale(data,order) || r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
@@ -425,6 +449,8 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     payload:{
       ...(data.site_recovery_v1===true?{site_recovery_v1:true,site_consent_revision:text(data.site_consent_revision),recovery_stage_at:text(data.recovery_stage_at)}:{}),
       source_event_type:text(data.source_event_type)||null,
+      ...(data.campaign_message?{campaign_message:data.campaign_message}:{}),
+      ...(data.redelivery_notice?{redelivery_notice:data.redelivery_notice}:{}),
       source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,
@@ -432,10 +458,11 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       order_status:text(order.status)||null,
       ...(eventType==="order.pickup_completed"?{site_pickup_completed_v1:true}:{}),
       ...(eventType==="order.payment_confirmed"?{pix_confirmation_v1:true,pix_confirmed_at:text(order.dflPixConfirmationAt)}:{}),
+      ...(eventType==="order.pix_copied"?{pix_copied_v1:true,pix_copied_at:text(order.pixKeyCopiedAt)}:{}),
       order_number:orderId.slice(-8).toUpperCase(),
       total,
       items,
-      payment_method:eventType==='order.payment_confirmed'?'pix':text(order.metodoPagamento)||null,
+      payment_method:eventType==='order.payment_confirmed'||eventType==='order.pix_copied'?'pix':text(order.metodoPagamento)||null,
       change_for:order.trocoPara??null,
 
       // Messaging V12 — fatos comerciais opcionais.

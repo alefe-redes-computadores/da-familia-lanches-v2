@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -11,7 +12,7 @@ const imgTest=read('scripts/test-images-commerce-v52.mjs');
 const ok=(cond,label)=>{assert.ok(cond,`V85 R4: ${label}`);console.log('✓',label)};
 ok(cart.includes('const reconciliation = useMemo(() => {') && cart.includes('const applyCatalogReview = () => {'), 'carrinho prepara diferencas e aguarda confirmacao');
 ok(!cart.includes('replaceItems(compacted);'), 'nao remove itens dentro do efeito de abertura');
-ok(cart.includes('if (signature(current) !== reconciliation.originalSignature)') && cart.includes('replaceItems(reconciliation.next);'), 'cliente confirma e alteracoes simultaneas sao protegidas');
+ok(cart.includes('if (cartCatalogSignature(current) !== reconciliation.originalSignature)') && cart.includes('replaceItems(reconciliation.next);'), 'cliente confirma e alteracoes simultaneas sao protegidas');
 ok(cart.includes('disabled={Boolean(reconciliation) || (catalogSource === "hybrid" && invalidSelections.length > 0)}') && cart.includes('if (catalogSource==="hybrid" && invalidSelections.length)') && cart.includes('if (reconciliation) { setCatalogNotice('), 'checkout bloqueado enquanto o carrinho precisa de revisao');
 ok(cart.includes('catalogError || catalogSource !== "hybrid"'), 'fallback remoto indisponivel nao substitui carrinho');
 ok(cart.includes('source.upsellProductId === product.id') && cart.includes('entitlement <= 0'), 'limites comerciais e vinculos de upsell mantidos');

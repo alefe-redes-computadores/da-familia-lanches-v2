@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /**
  * DFL SITE P0 Sales Gate R1.
@@ -76,6 +77,9 @@ class Timestamp { toMillis(){return Date.now();} }
 const fallbackProduct={id:'sale-test',name:'Teste de venda',category:'lanches',description:'',image:'',price:20,disponivel:true,
   minAddonSelections:undefined,maxAddonSelections:undefined,addonGroups:undefined,detailsTitle:undefined,detailsItems:undefined,
   addonIds:['cheese'],bundleItems:undefined};
+// Catálogo publicado é a única autoridade de preço: o produto de venda existe no banco simulado.
+docs.set('CatalogoProdutos/sale-test',JSON.parse(JSON.stringify(fallbackProduct)));
+for(const addon of [{id:'cheese',name:'Queijo',price:3}])docs.set('CatalogoAdicionais/'+addon.id,{...addon,disponivel:true});
 // R291-R2: compile the real pure print policy for the isolated sales gate.
 const r291PolicySource=fs.readFileSync('src/lib/printing/printStationPolicy.ts','utf8');
 const r291PolicyCompiled=ts.transpileModule(r291PolicySource,{fileName:'src/lib/printing/printStationPolicy.ts',
@@ -93,11 +97,19 @@ const addonQuantityModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/addonQuantity.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(addonQuantityModule,addonQuantityModule.exports);
 const commercialLinksModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/commercialLinks.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(commercialLinksModule,commercialLinksModule.exports);
+const loadTsModule=require('./lib/ts-module-loader.cjs').loadTs;
+const couponPolicyModule={exports:loadTsModule('src/lib/couponPolicy.ts')};
 const phoneModule={exports:{}};
 new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/phoneBR.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(phoneModule,phoneModule.exports);
+const orderAgreementModule={exports:{}};new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/orderAgreement.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(orderAgreementModule,orderAgreementModule.exports);
 const fakeModules={
+  '@/lib/orderAgreement':orderAgreementModule.exports,
+  '@/lib/integration/server/campaignStamp':{campaignStamp:async()=>({})},
   '@/lib/customerEmail/server':{recordCustomerEmail:(_tx,id,uid,_email,verified,requested)=>{assert.equal(verified,verifiedEmail);assert.equal(typeof requested,'boolean');if(verified&&requested)emailIntents.push({id,uid});},sendCustomerOrderEmail:async()=>{}},
   '@/lib/phoneBR':phoneModule.exports,
+  '@/lib/couponPolicy':couponPolicyModule.exports,
+  '@/lib/money':loadTsModule('src/lib/money.ts'),
+  '@/lib/comboRemovals':loadTsModule('src/lib/comboRemovals.ts'),
   '@/lib/commercialLinks':commercialLinksModule.exports,
   '@/lib/addonQuantity':addonQuantityModule.exports,
   'next/server':{
@@ -135,6 +147,22 @@ const fakeModules={
   '@/lib/integration/server/relay':{drainIntegrationOutboxEvent:async()=>{actions.relay++;return {sent:1,failed:0}}},
   '@/lib/server/observability':{errorCode:(e)=>e?.code||e?.name||'Error',startRouteTrace:()=>({id:'trace-test',startedAt:Date.now(),route:'orders.create'}),finishRouteTrace:(tr,outcome,details)=>actions.traces.push({outcome,details})}
 };
+// Módulo real de cupom na transação (mesmo código do servidor), com os dublês deste laboratório.
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/server/couponTransaction.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>n==='@/lib/couponPolicy'?couponPolicyModule.exports:fakeModules[n]);fakeModules['@/lib/server/couponTransaction']=m.exports;}
+// Módulos reais: normalização do catálogo publicado e composição imutável do combo.
+{const real=(file,requires)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>requires[n]??{});return m.exports;};
+// Mesma normalização do catálogo publicado que o Site usa na vitrine e no pedido.
+const deep=(file)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>n.startsWith('@/lib/')?deep('src/lib/'+n.slice(6)+'.ts'):n.startsWith('./')?deep('src/lib/'+n.slice(2)+'.ts'):{products:[],ADDONS:[]});return m.exports;};
+fakeModules['@/lib/orderCatalogAuthority']=real('src/lib/orderCatalogAuthority.ts',{'@/lib/catalog':deep('src/lib/catalog.ts')});
+const composition=real('src/lib/catalogComposition.ts',{'@/lib/comboSuggest':loadTsModule('src/lib/comboSuggest.ts')}),drinks=real('src/lib/comboDrinkCheck.ts',{'@/lib/catalogComposition':composition,'@/lib/one/bundleEvidence':loadTsModule('src/lib/one/bundleEvidence.ts')});
+fakeModules['@/lib/comboAvailability']=real('src/lib/comboAvailability.ts',{});
+fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real('src/lib/integration/orderEvents.ts',{'@/lib/catalogComposition':composition,'@/lib/comboDrinkCheck':drinks,'@/data/products':{products:[]}}).snapshotOrderBundleComponents;}
+// Cadastro de pagamento real: sem registro os três meios valem; meio desligado é recusado.
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/testAccess.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/testAccess']=m.exports;}
+{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/pixKey.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/pixKey']=m.exports;}
+fakeModules['@/lib/businessContact']={BUSINESS_CONTACT:{pixKey:'34900000000'}};
+fakeModules['@/lib/baoSignals']={REFUSAL_LABELS:{},refusalKey:(c)=>c};fakeModules['@/lib/server/baoSignals']={recordBaoSignal:async()=>{}};
 const exportsObject={};
 const sandboxModule={exports:exportsObject};
 function fakeRequire(name){ if(name==='node:crypto') return crypto; if(Object.hasOwn(fakeModules,name)) return fakeModules[name]; throw Error(`Sales gate: unexpected import ${name}`); }
@@ -320,6 +348,26 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
    try{const r=await call(input(),true);assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,n);}
    finally{docs.set('settings/loja',{mode:'force_open'});}
  });
+ await check('Pix: o pedido guarda a chave vigente e a repetição devolve a mesma',async()=>{
+   docs.set('store_private/pix',{key:'loja@example.invalid'});
+   const p=input();
+   try{
+     const first=await call(p);assert.equal(first.status,201,JSON.stringify(first.body));
+     assert.equal(first.body.pixKey,'loja@example.invalid');assert.equal(docs.get('Pedidos/'+first.body.id).pixKeySnapshot,'loja@example.invalid');
+     docs.set('store_private/pix',{key:'nova@example.invalid'});
+     const again=await call(p);assert.equal(again.status,200);assert.equal(again.body.pixKey,'loja@example.invalid');
+   }finally{docs.delete('store_private/pix');}
+   const published=await call(input());assert.equal(published.body.pixKey,'34900000000','sem cadastro vale a chave publicada');
+   const n=docs.size;docs.set('store_private/pix',{key:''});
+   try{const r=await call(input());assert.equal(r.status,409);assert.equal(r.body.error,'PAYMENT_UNAVAILABLE');assert.equal(docs.size,n+1,'só o documento de teste foi acrescentado');}
+   finally{docs.delete('store_private/pix');}
+ });
+ await check('R2: a lista privada de teste vale acima do campo público antigo',async()=>{
+   const n=docs.size;docs.set('settings/loja',{mode:'test_open',testAllowedEmails:['buyer@example.invalid']});docs.set('store_private/testAccess',{emails:[]});
+   try{const r=await call(input(),true);assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');}
+   finally{docs.delete('store_private/testAccess');docs.set('settings/loja',{mode:'force_open'});}
+   assert.equal(docs.size,n);
+ });
  await check('R2: idempotencia recupera pedido mesmo apos fechar a loja',async()=>{
    const p=input();const first=await call(p);assert.equal(first.status,201);
    const n=docs.size;const jobs=actions.after.length;
@@ -334,7 +382,16 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
       assert.equal(docs.get('Pedidos/'+r.body.id).status,'Agendado');}
    finally{docs.set('settings/loja',{mode:'force_open'});}
  });
- await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada aceita',async()=>{
+ await check('Forma de pagamento desligada no Admin é recusada sem gravar pedido',async()=>{
+  docs.set('settings/paymentFacts',{disabledMethods:['pix']});
+  try{
+    const before=docs.size;
+    const denied=await call(input({}));
+    assert.equal(denied.status,409);assert.equal(denied.body.error,'PAYMENT_DISABLED');assert.equal(docs.size,before);
+  }finally{docs.delete('settings/paymentFacts');}
+  assert.equal((await call(input({}))).status,201);
+});
+await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada aceita',async()=>{
    docs.set('settings/loja',{mode:'platforms_pickup_only'});
    try{
      for(const auth of [false,true])for(const scheduled of [false,true]){
@@ -353,6 +410,23 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
      const before=docs.size,jobs=actions.after.length;const r=await call(input({scheduled:true,deliveryMode}),auth);
      assert.equal(r.status,409);assert.equal(r.body.error,'STORE_MAINTENANCE');assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
    }}finally{docs.set('settings/loja',{mode:'force_open'});}
+ });
+ await check('Combo: retirada por lanche entra no pedido; escolha inexistente ou recado divergente recusados',async()=>{
+  docs.set('CatalogoProdutos/lanche-unit',{name:'Jatobá',price:12,category:'tradicionais',description:'pão, hambúrguer e cebola',detailsItems:['pão','hambúrguer','cebola'],removableIngredients:[{id:'cebola',label:'Cebola'}],disponivel:true,image:''});
+  docs.set('CatalogoProdutos/combo-unit',{name:'Dupla',price:20,category:'combos',description:'2 lanches',bundleItems:[{productId:'lanche-unit',quantity:2}],disponivel:true,image:''});
+  const combo=(observation,unitRemovals)=>{const p=input();p.order.itens=[{id:'combo-unit',quantity:1,selectedAddons:[],observation,unitRemovals}];return p;};
+  const done=await call(combo('Lanche 2 (Jatobá): sem cebola. Capricha',[{unit:2,removed:['cebola']}]));
+  assert.equal(done.status,201,JSON.stringify(done.body));
+  const item=docs.get('Pedidos/'+done.body.id).itens[0];checkFirestoreValue(item);
+  assert.deepEqual(item.unitRemovals,[{unit:2,removed:['cebola'],productId:'lanche-unit'}]);
+  assert.equal(item.price,20,'retirada não mexe no preço');
+  for(const [note,choices] of [['Lanche 2 (Jatobá): sem cebola',[{unit:3,removed:['cebola']}]],['Lanche 1 (Jatobá): sem cebola',[{unit:2,removed:['cebola']}]],['',[{unit:1,removed:['bacon']}]]]){
+   const before=docs.size;const refused=await call(combo(note,choices));assert.equal(refused.status>=400,true,note);assert.equal(docs.size,before);
+  }
+  // Catálogo vivo: item do combo pausado pelo Gestor recusa o pedido, sem gravar nada.
+  docs.set('CatalogoProdutos/lanche-unit',{...docs.get('CatalogoProdutos/lanche-unit'),disponivel:false});
+  const before=docs.size,paused=await call(combo('',[]));
+  assert.equal(paused.status,409,JSON.stringify(paused.body));assert.equal(docs.size,before);
  });
  console.log(`\nDFL SITE SALES CRITICAL R1+R2: ${ok} cenarios aprovados. REAL POST transpiled; ZERO production writes.`);
 })().catch((e)=>{console.error(e.stack||e);process.exitCode=1});

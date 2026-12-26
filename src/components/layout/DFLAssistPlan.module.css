@@ -1,0 +1,27 @@
+/* Seleção e comparação dentro da conversa. Usa os tokens do Bão (--bao-*); uma só ação amarela. */
+.card{display:grid;gap:10px;padding:4px 12px 12px;border:1px solid var(--bao-line);border-radius:18px;background:var(--bao-surface)}
+.rows{margin:0;padding:0;list-style:none;display:grid}
+.rows li+li{border-top:1px solid var(--bao-line)}
+.rows li[data-off="true"]{opacity:.55}
+.check{width:28px;height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer}
+.rows .warn{color:var(--bao-accent)}.rows .done{color:var(--ui-success)}
+.controls{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.units{font-size:13px;color:var(--bao-muted)}
+.link{composes:contextual from "../ui/bao/BaoControls.module.css"}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--bao-muted)}.total b{font-size:21px;color:var(--bao-text);letter-spacing:-.01em}
+.add{composes:primary from "../ui/bao/BaoControls.module.css"}
+
+.compare{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+@media(max-width:360px){.compare[data-count="3"]{grid-auto-flow:row}}
+.collection{min-width:0}
+.collection li{flex:0 0 136px;scroll-snap-align:start}
+.collection ul{display:flex;gap:8px;margin:0;padding:0 0 4px;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory}
+.collection>p{margin:4px 0 0;font-size:12px;color:var(--bao-muted)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.collection .filters button{min-height:44px;margin:0;padding:8px 16px;border:1px solid var(--bao-line);border-radius:999px;background:var(--bao-surface);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+
+.caveat{margin:0;color:var(--bao-muted);font-size:12px;line-height:1.45}
+.budget{font-size:13px;color:var(--bao-muted)}
+.budget summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--bao-accent)}
+.budget input{width:100%;min-height:44px;margin:0;accent-color:var(--bao-gold);touch-action:pan-y}
+.adjust{composes:secondary from "../ui/bao/BaoControls.module.css";justify-self:start}

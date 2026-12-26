@@ -1,8 +1,9 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const read=p=>fs.readFileSync(p,'utf8');
 const load=(p,imports={})=>{const m={exports:{}};new Function('require','module','exports',ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(k=>Object.hasOwn(imports,k)?imports[k]:require(k),m,m.exports);return m.exports;};
-const recovery=load('src/lib/catalogSearchRecovery.ts'),engine=load('src/lib/dflAssistRecommendations.ts',{'@/lib/catalogSearchRecovery':recovery});
+const recovery=load('src/lib/catalogSearchRecovery.ts'),engine=load('src/lib/dflAssistRecommendations.ts',{'@/lib/catalogLexicon':load('src/lib/catalogLexicon.ts'),'@/lib/catalogSearchRecovery':recovery});
 const p=(id,name,price,extra={})=>({id,name,price,description:'',category:'lanches',disponivel:true,image:'',...extra});
 const items=[p('b','Bacon',20),p('f','Frango',25),p('both','Frango e queijo',30),p('combo','Combo Família',45,{bundleItems:[{productId:'b',quantity:4}]}),p('paused','Frango e queijo',1,{disponivel:false})];
 assert.equal(engine.extractDFLIntent('combo para quatro até R$ 60').people,4);
@@ -10,13 +11,13 @@ assert.equal(engine.extractDFLIntent('combo para quatro até R$ 60').budget,60);
 assert(!engine.recommendDFLProducts(items,{query:'sem bacon'}).some(x=>['b','combo'].includes(x.product.id)));
 assert.deepEqual(engine.recommendDFLProducts(items,{query:'frango queijo'}).map(x=>x.product.id),['both']);
 assert(!engine.recommendDFLProducts(items,{query:'frango queijo',budget:25}).length);
-for(const path of ['src/components/ui/CartToast.tsx','src/components/ui/OrdersModal.tsx','src/components/ui/RewardsBoundary.tsx','src/components/ui/CheckoutModal.tsx','src/components/layout/DFLAssist.tsx','src/components/auth/GoogleMark.tsx','src/app/page.tsx']){const ast=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(ast.parseDiagnostics.length,0,path);}
+for(const path of ['src/components/ui/CartToast.tsx','src/components/ui/OrdersModal.tsx','src/components/ui/RewardsBoundary.tsx','src/components/ui/CheckoutModal.tsx','src/components/layout/DFLAssist.tsx','src/components/auth/GoogleMark.tsx','src/app/HomeView.tsx']){const ast=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(ast.parseDiagnostics.length,0,path);}
 const order=read('src/components/ui/OrdersModal.tsx'),checkout=read('src/components/ui/CheckoutModal.tsx');
 assert.match(order,/catalogById\.get\(item.id\)/);assert.match(order,/open=\{modalTarget\?\.orderId===order.id\}/);assert.match(order,/repeatTarget.plan!==plan.signature/);
 assert.match(checkout,/void finishOrder\(receiveWhatsappUpdates\)/);assert.doesNotMatch(checkout,/finishOrder\((true|false)\)/);assert.match(checkout,/orderEmailRequested: emailEligible&&receiveOrderEmail/);
 {const modalSrc=read('src/components/ui/ProductDetailsModal.tsx'),pageCss=read('src/app/page.module.css');
-assert.match(modalSrc,/cx02Breakdown/);assert.match(modalSrc,/\/ un\.<\/small>/);assert.match(modalSrc,/cx17Toggle/);assert.match(modalSrc,/aria-expanded=\{showIngredients\}/);assert.match(modalSrc,/Personalize seu \$\{product\.name\}/);assert.match(modalSrc,/aria-pressed=\{selected\}/);assert.doesNotMatch(modalSrc,/selectedAddons\.some\(item=>item\.id===addon\.id\)\)\s*\|\|\s*selectedAddons\.push/);
-assert.match(pageCss,/@media\(pointer:coarse\)\{\.offerControls\{display:none\}\}/);assert.match(read('src/app/page.tsx'),/aria-label=\{`Ver oferta \$\{i\+1\} de \$\{showcaseProducts\.length\}`\}/);}
+assert.match(modalSrc,/cx02Breakdown/);assert.match(modalSrc,/\/ un\.<\/small>/);assert.match(modalSrc,/cx17Toggle/);assert.match(modalSrc,/aria-expanded=\{showIngredients\}/);assert.match(modalSrc,/title=\{product\.bundleItems\?\.length \? "Personalize seu combo" : "Personalize seu pedido"\}[^>]*tone="light"/);assert.match(modalSrc,/<h3>\{product\.name\}<\/h3>/);assert.match(modalSrc,/aria-pressed=\{selected\}/);assert.doesNotMatch(modalSrc,/selectedAddons\.some\(item=>item\.id===addon\.id\)\)\s*\|\|\s*selectedAddons\.push/);
+assert.match(pageCss,/@media\(pointer:coarse\)\{\.offerControls\{display:none\}\}/);assert.match(read('src/app/HomeView.tsx'),/aria-label=\{`Ver oferta \$\{i\+1\} de \$\{showcaseProducts\.length\}`\}/);}
 console.log('CX FIRST IMPRESSION — local intent, exclusion through bundle components, budget, syntax, order identity and consent contracts PASS');
 
 const guidance=load('src/lib/dflAssistGuidance.ts');
@@ -42,7 +43,7 @@ for(const [file,min] of [['CheckoutModal',5],['ProductDetailsModal',1],['CartMod
 console.log('CX ONE DESIGN — native action migration and syntax coverage');
 
 // Guest history explains continuity progressively; no polling budget or repeat warning on every card.
-assert.match(order,/<details className=\{styles\.guestHelp\}>/);assert.match(order,/Até 20 pedidos ficam salvos neste aparelho/);assert.match(order,/Última informação salva neste aparelho/);assert.match(order,/Vamos conferir preços e disponibilidade no cardápio atual/);assert.match(order,/repeatTarget\.cart!==cartSignature/);assert.match(order,/Math\.min\(3,pending\.length\)/);assert.match(order,/trackingKey:order\.trackingKey/);assert(!order.includes('consultados em grupos de até três'));console.log('CX ORDERS — simplified guest history, unchanged bounded polling and repeat guards');
+/* Atualizado (22/12): a ajuda do convidado virou a linha "Pedidos deste aparelho" que expande (mesmo conteúdo, divulgação progressiva). */assert.match(order,/<details className=\{styles\.guestIntro\}>/);assert.match(order,/Pedidos deste aparelho/);assert.match(order,/Até 20 pedidos ficam salvos neste aparelho/);assert.match(order,/Última informação salva neste aparelho/);assert.match(order,/Vamos conferir preços e disponibilidade no cardápio atual/);assert.match(order,/repeatTarget\.cart!==cartSignature/);assert.match(order,/Math\.min\(3,pending\.length\)/);assert.match(order,/trackingKey:order\.trackingKey/);assert(!order.includes('consultados em grupos de até três'));console.log('CX ORDERS — simplified guest history, unchanged bounded polling and repeat guards');
 
 const ranked=[...Array.from({length:6},(_,i)=>p("rank"+i,"Frango "+i,40+i)),p("cheap","Especial",10,{description:"Frango"}),p("dear","Premium",99,{description:"Frango"})];
 const prepared=engine.prepareDFLRecommendationCatalog(ranked);
@@ -61,7 +62,7 @@ const evidence={uid:"alice",subtotal:40};assert(commercial.couponEvidenceMatches
 assert.match(checkout,/getDocFromServer\(doc\(db, "Cupons", code\)\)/);assert.match(checkout,/findCustomerRewardByCode\(currentUser.uid, code, true\)/);assert.match(checkout,/if\(couponChecking\|\|manualReviewNeeded\)/);
 console.log("CX COMMERCIAL EVIDENCE PASS — actual cart price, confirmed first order, scoped coupon evidence");
 
-const compositionLib=load("src/lib/catalogComposition.ts"),entitlementLib=load("src/lib/upsellEntitlement.ts"),smart=load("src/lib/smartCart.ts",{"@/lib/catalogComposition":compositionLib,"@/lib/upsellEntitlement":entitlementLib});
+const suggestLib=load("src/lib/comboSuggest.ts"),evidenceLib=load("src/lib/one/bundleEvidence.ts"),drinkLib=load("src/lib/comboDrinkCheck.ts",{"@/lib/one/bundleEvidence":evidenceLib}),compositionLib=load("src/lib/catalogComposition.ts",{"@/lib/comboSuggest":suggestLib}),entitlementLib=load("src/lib/upsellEntitlement.ts"),presenceLib=load("src/lib/one/catalogDrinkPresence.ts",{"@/lib/one/bundleEvidence":evidenceLib,"@/lib/comboDrinkCheck":drinkLib}),modifierLib=load("src/lib/catalogModifierGroups.ts",{"@/lib/catalogAddonPolicy":load("src/lib/catalogAddonPolicy.ts")}),smart=load("src/lib/smartCart.ts",{"@/lib/catalogModifierGroups":modifierLib,"@/lib/catalogComposition":compositionLib,"@/lib/one/bundleEvidence":evidenceLib,"@/lib/one/catalogDrinkPresence":presenceLib,"@/lib/upsellEntitlement":entitlementLib});
 const regular=(product,quantity=1,patch={})=>({...product,cartId:product.id+"-line",quantity,selectedAddons:[],observation:"",...patch});
 const main=p("main","Lanche",20),drink=p("drink","Refrigerante",8),combo=p("cb","Combo",32,{bundleItems:[{productId:"main",quantity:1},{productId:"main",quantity:1}]}),missing=p("missing","Combo ausente",1,{bundleItems:[{productId:"main",quantity:1},{productId:"ghost",quantity:1}]}),paused=p("paused","Pausado",5,{disponivel:false}),broken=p("broken","Combo pausado",1,{bundleItems:[{productId:"main",quantity:1},{productId:"paused",quantity:1,note:"Brinde"}]}),cycle=p("cycle","Combo circular",1,{bundleItems:[{productId:"cycle",quantity:1}]}),catalog=[main,drink,combo,missing,paused,broken,cycle];
 const suggest=(lines,products=catalog)=>smart.selectSmartCartSuggestions(lines,products,10);
@@ -80,15 +81,16 @@ assert(suggest([regular(source),regular(source,1,{cartId:"source-alt"}),regular(
 assert(!suggest([regular(source,1,{upsellSourceId:"other"})],[source,drink]).some(x=>x.kind==="upsell"));
 console.log("CX SMART CART PASS — quantities, actual subtotal, customizations, missing/paused/cyclic composition, nested drinks and shared upsell entitlement");
 
-const allocation=entitlementLib.allocateUpsellLines([{id:"main",quantity:2},{id:"drink",quantity:2,upsellSourceId:"main",observation:"A"},{id:"drink",quantity:2,upsellSourceId:"main",observation:"B"}]);assert.equal(allocation.filter(x=>x.upsellSourceId).reduce((n,x)=>n+x.quantity,0),2);assert.equal(allocation.length,2);const split=entitlementLib.allocateUpsellLines([{id:"main",quantity:3},{id:"drink",quantity:2,upsellSourceId:"main"},{id:"drink",quantity:2,upsellSourceId:"main"},{id:"drink",quantity:2,upsellSourceId:"absent"}]);assert.deepEqual(split.map(x=>x.quantity),[3,2,1]);assert.match(read("src/components/ui/CartModal.tsx"),/allocateUpsellLines\(compactedRaw\)/);
+const allocation=entitlementLib.allocateUpsellLines([{id:"main",quantity:2},{id:"drink",quantity:2,upsellSourceId:"main",observation:"A"},{id:"drink",quantity:2,upsellSourceId:"main",observation:"B"}]);assert.equal(allocation.filter(x=>x.upsellSourceId).reduce((n,x)=>n+x.quantity,0),2);assert.equal(allocation.length,2);const split=entitlementLib.allocateUpsellLines([{id:"main",quantity:3},{id:"drink",quantity:2,upsellSourceId:"main"},{id:"drink",quantity:2,upsellSourceId:"main"},{id:"drink",quantity:2,upsellSourceId:"absent"}]);assert.deepEqual(split.map(x=>x.quantity),[3,2,1]);// A reconciliação do carrinho passou para o módulo único cartCatalogReconciliation (autoridade compartilhada); o CartModal só a consome.
+assert.match(read("src/lib/cartCatalogReconciliation.ts"),/allocateUpsellLines\(compactedRaw\)/);assert.match(read("src/components/ui/CartModal.tsx"),/reconcileCartCatalog\(/);
 const promo=load("src/lib/publicPromotions.ts",{"firebase/firestore":{Timestamp:{fromMillis:n=>({toMillis:()=>n})}},"@/lib/coupons":{}});const timed={active:true,startsAt:{toMillis:()=>200},expiresAt:{toMillis:()=>300}};assert.equal(promo.nextPromotionBoundary([timed],500,100),200);assert.equal(promo.nextPromotionBoundary([timed],500,200),301);assert.equal(promo.nextPromotionBoundary([timed],500,301),500);assert.equal(promo.nextPromotionBoundary([timed],500,500),null);assert.equal(promo.nextPromotionBoundary([timed],150,100),150);console.log("MASTER 01/02 PASS — shared allocation and exact temporal boundaries");
 
 // Post-PR35: structural checks only; browser and physical gates remain mandatory.
-const postHome=read("src/app/page.tsx"),postProduct=read("src/components/ui/ProductDetailsModal.tsx"),postHeader=read("src/components/layout/Header.tsx");
-for(const file of ["src/app/page.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
+const postHome=read("src/app/HomeView.tsx"),postProduct=read("src/components/ui/ProductDetailsModal.tsx"),postHeader=read("src/components/layout/Header.tsx");
+for(const file of ["src/app/HomeView.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/product/ProductPublicPage.tsx","src/components/layout/Header.tsx","src/components/ui/CartModal.tsx"]){assert.equal(ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,file)}
 assert.match(postHome,/savedProducts.length===1\?"favorito":"favoritos"/);assert.doesNotMatch(postHome,/salvos? neste aparelho/);assert.match(postHome,/aria-label="Limpar todos os favoritos"/);
 assert(postHome.indexOf('data-maintenance=')<postHome.indexOf('<VisualCampaignBanner show='));
-assert.match(postHome,/data-dfl-favorites="true"/);assert.match(postHeader,/!footerNear&&!favoritesNear/);
-assert.match(postProduct,/styles.productMedia.*CatalogImage src=\{product.image\}/);assert.match(postProduct,/quantity===1\?"combo":"combos"/);
+assert.match(postHome,/data-dfl-favorites="true"/);assert.doesNotMatch(postHeader,/floatingAssist|createPortal/);
+assert.match(postProduct,/styles.productMedia.*CatalogThumb product=\{product\}/);assert.match(postProduct,/quantity === 1 \? "Total do pedido"/);assert.match(postProduct,/hasBundle \? "combos" : "unidades"/);
 assert.match(read("src/components/product/ProductPublicPage.tsx"),/height: "auto", objectFit: "contain"/);
 console.log("post-PR35 CX structural contracts PASS — browser fidelity pending");

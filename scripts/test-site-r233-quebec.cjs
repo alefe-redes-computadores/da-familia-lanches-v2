@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // R233: synthetic customer journey, no commercial orders, Firestore, API or network calls.
 const assert=require('node:assert/strict');
@@ -61,13 +62,14 @@ ok(picker.includes('catalog.source === "reference" && configured.length > 0'),'r
 ok(picker.includes('disponibilidade e taxa serão verificadas'),'no coverage promised for reference matches');
 ok(picker.includes('Selecione para confirmar o nome'),'select full neighborhood, no silent autocorrection');
 ok(picker.includes('onSelect(name)'),'explicit client selection preserved');
-ok(checkout.includes('“Quebec” → selecione “Jardim Quebec”'),'clear real-world example at address input');
+ok(checkout.includes('como “Quebec”, “América” ou “Nossa Senhora”, e escolher na lista'),'clear real-world example at address input');
 ok(checkout.includes('inspectDistrict(bairro, configuredDistricts)'),'checkout still enforces neighborhood confirmation');
 ok(checkout.includes('matchDeliveryRate(district, list)'),'real rate table remains authority');
 ok(checkout.includes('deliveryFeeRequestRef.current += 1'),'stale rate requests still invalidated');
 ok(checkout.includes('orderOutcomeUncertain'),'checkout idempotency safety preserved');
 ok(pickerCss.includes('.list button > span:first-child')&&pickerCss.includes('font-size:13px'),'mobile result typography corrected');
-ok(checkoutCss.includes('.addressForm .districtExample'),'helper mobile style exists');
+// Atualizado: a dica do bairro é a dica do campo compartilhado (DflField), legível (12px+) em qualquer largura.
+ok(require('fs').readFileSync('src/components/ui/form/DflForm.module.css','utf8').includes('.fieldHint,.fieldError{font-size:12px'),'helper mobile style exists');
 const api=rd('src/app/api/orders/route.ts');
 ok(api.includes('inspectDistrict(district, rates.map')&&api.includes('matchDeliveryRate(district, rates)'),'server controls rate and address validation');
 for(const source of [rd('src/lib/districtCatalog.ts'),picker]){

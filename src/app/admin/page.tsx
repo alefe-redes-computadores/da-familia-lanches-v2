@@ -1,34 +1,12 @@
 "use client";
+import { useDialogKeys } from "@/hooks/useDialogKeys";
+import { takeAdminFocus } from "@/lib/adminFocus";
 import { DflButton } from "@/components/ui/DflButton";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, Suspense } from "react";
-import {
-  Activity,
-  ArrowLeft,
-  Bell,
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  ChefHat,
-  ChevronRight,
-  ClipboardList,
-  Gift,
-  Settings,
-  History,
-  Images,
-  Megaphone,
-  MessageCircle,
-  Printer,
-  Search,
-  SlidersHorizontal,
-  Store,
-  Ticket,
-  TrendingUp,
-  Truck,
-  XCircle,
-} from "lucide-react";
+import { Activity, ArrowLeft, Bell, BookOpen, CalendarClock, CalendarDays, ChefHat, ChevronRight, ClipboardList, Gift, Settings, Settings2, History, Images, Megaphone, MessageCircle, Printer, Search, SlidersHorizontal, Store, Ticket, TrendingUp, Truck, XCircle, X } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
 import { useAdminOrders } from "@/hooks/useAdminOrders";
 import { OrderCard,type OrderInspectorTab } from "@/components/layout/OrderCard";
@@ -41,14 +19,27 @@ import { imprimirPedido, imprimirPedidoExemplo } from "@/lib/printOrder";
 import { adminOrderSearchText, compareOperationalOrders, ageLabel, operationalAttention, orderAgeMinutes, isAwaitingCommercialAcceptance } from "@/lib/adminOrders";
 import { orderMatchesStageFocus, stageFocusForTab, type StageFocus } from "@/lib/adminOrderStageFocus";
 import { isOverdueScheduledOrder } from "@/lib/scheduledOrderFocus";
+import { OrderPulse } from "@/components/admin/OrderPulse";
 import { ScheduledReminderSettings } from "@/components/admin/ScheduledReminderSettings";
 import styles from "./admin.module.css";
 import { haptic } from "@/lib/haptics";
+import { useHmlTestAdmin } from "@/hooks/useHmlTestAdmin";
 import { AdminAuthGate } from "@/components/admin/AdminAuthGate";
+import { BrandOpening } from "@/components/ui/BrandOpening";
 import { OperationHealthAdmin } from "@/components/admin/OperationHealthAdmin";
 import { PreferencesAdmin } from "@/components/admin/PreferencesAdmin";
 import { ManagementDirectory } from "@/components/admin/ManagementDirectory";
 import { StoreOperationAdmin } from "@/components/admin/StoreOperationAdmin";
+import { StoreProfileAdmin } from "@/components/admin/StoreProfileAdmin";
+import { PaymentFactsAdmin } from "@/components/admin/PaymentFactsAdmin";
+import { PixKeyAdmin } from "@/components/admin/PixKeyAdmin";
+import { ShiftClosingCard } from "@/components/admin/ShiftClosingCard";
+import { BaoGestorCard } from "@/components/admin/BaoGestorCard";
+import { BaoContextNote } from "@/components/admin/BaoContextNote";
+import { BaoNote } from "@/components/ui/BaoNote";
+import { baoPendingPix } from "@/lib/baoDomains";
+import { orderCreatedTimestamp } from "@/lib/adminOrders";
+import { isPixPaymentPending } from "@/lib/baoMoments";
 import { AdminSectionBoundary } from "@/components/admin/ui/AdminSectionBoundary";
 import { AdminNotificationCenter } from "@/components/admin/AdminNotificationCenter";
 import { AdminQuickSwitcher, type AdminQuickTarget } from "@/components/admin/AdminQuickSwitcher";
@@ -69,9 +60,9 @@ const CouponsAdmin = dynamic(() => import("@/components/admin/CouponsAdmin").the
 const CommercialLinksAdmin = dynamic(() => import("@/components/admin/CommercialLinksAdmin").then(mod => mod.CommercialLinksAdmin), {loading: AdminPanelLoading});
 const VisualCampaignsAdmin = dynamic(() => import("@/components/admin/VisualCampaignsAdmin").then(mod => mod.VisualCampaignsAdmin), {loading: AdminPanelLoading});
 const MediaCenterAdmin = dynamic(() => import("@/components/admin/MediaCenterAdmin").then(mod => mod.MediaCenterAdmin), {loading: AdminPanelLoading});
-const PublicPromotionsAdmin = dynamic(() => import("@/components/admin/PublicPromotionsAdmin").then((mod) => mod.PublicPromotionsAdmin), { loading: AdminPanelLoading });
 const FirestoreBudgetAdmin = dynamic(() => import("@/components/admin/FirestoreBudgetAdmin").then((mod) => mod.FirestoreBudgetAdmin), { loading: AdminPanelLoading });
 const CustomerExperienceAdmin = dynamic(() => import("@/components/admin/CustomerExperienceAdmin").then((mod) => mod.CustomerExperienceAdmin), { loading: AdminPanelLoading });
+const OfficialChannelsAdmin = dynamic(() => import("@/components/admin/OfficialChannelsAdmin").then((mod) => mod.OfficialChannelsAdmin), { loading: AdminPanelLoading });
 const FreeDeliveryAdmin = dynamic(() => import("@/components/admin/FreeDeliveryAdmin").then((mod) => mod.FreeDeliveryAdmin), { loading: AdminPanelLoading });
 const DeliveryRatesAdmin = dynamic(() => import("@/components/admin/DeliveryRatesAdmin").then((mod) => mod.DeliveryRatesAdmin), { loading: AdminPanelLoading });
 const MessagingCenterAdmin = dynamic(() => import("@/components/admin/MessagingCenterAdmin").then((mod) => mod.MessagingCenterAdmin), { loading: AdminPanelLoading });
@@ -85,7 +76,8 @@ const ADMINS = [
   "viniciusrdefreitas@gmail.com",
 ];
 
-type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao" | "relatorios";
+type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "canais" | "mensageria" | "gestao" | "relatorios";
+const MODULE_ICONS: Partial<Record<Tab, typeof Store>> = { operacao: Store, agendamentos: CalendarClock, frete: Truck, cupons: Ticket, campanhas: Megaphone, midia: Images, fidelidade: Gift, mensageria: MessageCircle, relatorios: TrendingUp, gestao: Activity, catalogo: BookOpen, preferencias: SlidersHorizontal };
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
 const normalizeSearch = (value: unknown) =>
@@ -127,6 +119,8 @@ function AdminPageContent() {
     if (typeof performance === "undefined") return;
     if (!performance.getEntriesByName("dfl-admin-mounted", "mark").length) performance.mark("dfl-admin-mounted");
   }, []);
+  const testAdmin = useHmlTestAdmin(currentUser, Boolean(currentUser?.email && ADMINS.includes(currentUser.email)));
+  const admins = useMemo(() => testAdmin ? [...ADMINS, testAdmin] : ADMINS, [testAdmin]);
   const {
     pedidos,
     loading,
@@ -144,9 +138,19 @@ function AdminPageContent() {
     pararAlarme,
     reconhecerPedido,
     desfazerReconhecimentoPedido,
-  } = useAdminOrders(currentUser, ADMINS);
+  } = useAdminOrders(currentUser, admins);
   const ordersReady = !loading && activeConfirmed;
   const [tab, setTab] = useState<Tab>("cozinha");
+  // Veio do Bão Gestor: leva até o cadastro pedido (que carrega aos poucos) e oferece a volta.
+  const [baoReturn, setBaoReturn] = useState(false);
+  useEffect(() => {
+    if (tab === "gestao") { setBaoReturn(false); return; }
+    if (tab !== "operacao") return;
+    const anchor = takeAdminFocus("anchor");
+    if (!anchor) return;
+    const timers = [200, 900, 1800].map((wait) => window.setTimeout(() => document.querySelector(`[data-admin-anchor="${anchor}"]`)?.scrollIntoView({ behavior: "auto", block: "start" }), wait));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [tab]);
   useEffect(() => {
     if (!authLoading && typeof performance !== "undefined" && !performance.getEntriesByName("dfl-admin-auth-ready", "mark").length) {
       performance.mark("dfl-admin-auth-ready");
@@ -157,7 +161,7 @@ function AdminPageContent() {
       performance.mark("dfl-admin-orders-ready");
     }
   }, [authLoading, currentUser, loading]);
-  const authorized = Boolean(currentUser?.email && ADMINS.includes(currentUser.email));
+  const authorized = Boolean(currentUser?.email && admins.includes(currentUser.email));
   const { settings: adminStoreSettings,ready:storeReady,error:storeError } = useAdminStoreSettings(authorized);
   const storeConfirmed=storeReady&&!storeError;
   const storeStatus = useMemo(() => evaluateStoreStatus(adminStoreSettings), [adminStoreSettings]);
@@ -195,7 +199,7 @@ function AdminPageContent() {
       }
     };
     window.addEventListener("keydown", onQuickShortcut);
-    return () => window.removeEventListener("keydown", onQuickShortcut);
+  return () => window.removeEventListener("keydown", onQuickShortcut);
   }, []);
 
   useEffect(() => {
@@ -229,7 +233,8 @@ function AdminPageContent() {
 
 
   useEffect(() => {
-    if (tab !== "concluidos" && tab !== "cancelados") return;
+    // Relatórios também precisam do histórico: sem ele, cancelados apareciam como 0.
+    if (tab !== "concluidos" && tab !== "cancelados" && tab !== "relatorios") return;
     void refreshHistory();
   }, [tab, refreshHistory]);
   useEffect(() => {
@@ -325,7 +330,7 @@ function AdminPageContent() {
       key: statusFeedbackKey,
       tone: "progress",
       title: "Atualizando pedido",
-      message: status === "Aceito" ? "Registrando aceite; preparo ainda nao iniciado…" : `Movendo o pedido para ${nextLabel}…`,
+      message: status === "Aceito" ? "Registrando aceite; preparo ainda não iniciado…" : `Movendo o pedido para ${nextLabel}…`,
     });
     // R101: a acao aparece imediatamente na fila; nunca anunciar sucesso
     // antes do commit. A mensagem de espera nao faz consultas extras.
@@ -334,7 +339,7 @@ function AdminPageContent() {
         key: statusFeedbackKey,
         tone: "progress",
         title: "Confirmando na nuvem",
-        message: "A etapa ja aparece na fila. Aguardando gravacao segura; nao toque novamente.",
+        message: "A etapa já aparece na fila. Aguardando gravação segura; não toque novamente.",
       });
     }, 1600);
     haptic("step");
@@ -563,15 +568,12 @@ function AdminPageContent() {
     if (!selectedOrder) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !updatingOrderId) setSelectedOrderId(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [selectedOrder, updatingOrderId]);
+  }, [selectedOrder]);
+  const inspectorRef = useRef<HTMLElement>(null);
+  useDialogKeys(inspectorRef, () => { if (!updatingOrderId) setSelectedOrderId(null); }, Boolean(selectedOrder));
 
   // O inspetor recebe foco ao abrir e devolve ao comando original ao fechar.
   // Hook antes dos retornos de auth/loading: ordem estavel em todas as renderizacoes.
@@ -589,11 +591,13 @@ function AdminPageContent() {
 
   // DFL-R71-AUTH-RESTORE: nao mostrar Google enquanto Firebase restaura a sessao.
   if (authLoading) {
-    return <div className={styles.statePage} role="status" aria-live="polite" aria-busy="true"><AdminLoadingState label="Restaurando sua sessão segura…" /></div>;
+    return <div className={styles.statePage}><BrandOpening label="Restaurando sua sessão segura…" /></div>;
   }
   if (!currentUser) {
     return <AdminAuthGate />;
   }
+
+  if (testAdmin === undefined) return null; // conferindo a liberação da conta de teste (só na homologação)
 
   if (!authorized) {
     return (
@@ -620,6 +624,7 @@ function AdminPageContent() {
     ["midia", "Central de mídia", null],
     ["fidelidade", "Fidelidade", null],
     ["mensageria", "Mensageria", null],
+    ["canais", "Canais oficiais", null],
     ["relatorios", "Relatórios", null],
   ];
 
@@ -650,13 +655,12 @@ function AdminPageContent() {
               : "Atendimento em andamento",
         }
       : { label: "Fechada", tone: "closed", detail: storeDetail };
-  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao","relatorios"].includes(tab);
+  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","canais","gestao","relatorios"].includes(tab);
   const activeOrders = counts.cozinha + counts.agendados + counts.expedicao;
 
   const queueContext = (() => {
     if (attentionOnly) {
       return {
-        eyebrow: "ATENÇÃO",
         title: "Pedidos que pedem ação",
         detail: counts.attention > 0
           ? `${counts.attention} ${counts.attention === 1 ? "pedido precisa" : "pedidos precisam"} de atenção agora.`
@@ -664,19 +668,12 @@ function AdminPageContent() {
       };
     }
 
-    if (tab === "cozinha") {
-      return {
-        eyebrow: "OPERAÇÃO",
-        title: "Cozinha",
-        detail: counts.cozinha > 0
-          ? `${counts.pendentes} novo(s) · ${counts.producao} em preparo`
-          : "",
-      };
-    }
+    // Cozinha e expedição: as contagens já estão no topo da fila; sem linha repetida.
+    if (tab === "cozinha") return { title: "Cozinha", detail: "" };
+    if (tab === "expedicao") return { title: "Expedição", detail: "" };
 
     if (tab === "agendados") {
       return {
-        eyebrow: "AGENDA",
         title: "Agendados",
         detail: counts.agendados > 0
           ? `${counts.agendados} ${counts.agendados === 1 ? "pedido programado" : "pedidos programados"}`
@@ -684,26 +681,14 @@ function AdminPageContent() {
       };
     }
 
-    if (tab === "expedicao") {
-      return {
-        eyebrow: "SAÍDA",
-        title: "Expedição",
-        detail: counts.expedicao > 0
-          ? `${counts.prontos} pronto(s) · ${counts.rota} em rota`
-          : "Nenhum pedido aguardando saída ou em rota.",
-      };
-    }
-
     if (tab === "concluidos") {
       return {
-        eyebrow: "HISTÓRICO",
         title: "Concluídos",
         detail: "Pedidos finalizados carregados no histórico.",
       };
     }
 
     return {
-      eyebrow: "HISTÓRICO",
       title: "Cancelados",
       detail: "Pedidos cancelados carregados no histórico.",
     };
@@ -714,11 +699,9 @@ function AdminPageContent() {
     day: "2-digit",
     month: "long",
   }).format(currentMoment).replace(".", "");
-  // Cabecalho do celular: data curta ("sex, 18/12") para nao cortar o horario.
+  // Cabecalho do celular: so dia e mes ("18/12") para o horario caber inteiro em 360 px.
   const mobileDate = (() => {
-    const parts = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).formatToParts(currentMoment);
-    const pick = (type: string) => parts.find((part) => part.type === type)?.value.replace(".", "") ?? "";
-    return `${pick("weekday")}, ${pick("day")}/${pick("month")}`;
+    return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(currentMoment);
   })();
   const desktopTime = new Intl.DateTimeFormat("pt-BR", {
     hour: "2-digit",
@@ -726,14 +709,16 @@ function AdminPageContent() {
   }).format(currentMoment);
   const adminInitial = String(currentUser.email || "A").trim().charAt(0).toUpperCase() || "A";
 
+  const openBaoCentral = () => { setTab("gestao"); window.setTimeout(() => document.getElementById("bao-gestor")?.scrollIntoView({ behavior: "auto", block: "start" }), 120); };
+
   return (
     <main className={styles.page}>
       <aside className={styles.desktopRail} aria-label="Navegação administrativa">
         <div className={styles.railBrand}>
           <div className={styles.railMark} aria-hidden="true" />
           <div>
-            <strong>DA FAMÍLIA</strong>
-            <span>LANCHES</span>
+            <strong>Da Família</strong>
+            <span>Lanches</span>
           </div>
         </div>
 
@@ -838,7 +823,7 @@ function AdminPageContent() {
         <header className={styles.mobileTopbar}>
           <div className={styles.mobileBrand}>
             <div className={styles.mobileBrandMark} aria-hidden="true" />
-            <span><strong>DA FAMÍLIA</strong><small>{mobileDate} · {desktopTime}</small></span>
+            <span><strong>Da Família</strong><small>{mobileDate} · {desktopTime}</small></span>
           </div>
           <div className={styles.mobileTopActions}>
             <button type="button" className={styles.quickJumpMobile} onClick={() => { haptic("step"); setQuickSwitcherOpen(true); }} aria-label="Buscar ferramentas do Admin"><Search size={18}/></button>
@@ -860,77 +845,24 @@ function AdminPageContent() {
 
         {/* O painel de gestao deve abrir diretamente nas ferramentas, sem repetir cards da cozinha. */}
         {isOrderTab && ordersReady && <>
-        <section
-          className={styles.operationHero}
-          data-tone={storeState.tone}
-          data-attention={counts.attention > 0}
-          data-idle={activeOrders === 0 && counts.attention === 0}
-        >
-          <div className={styles.operationHeroMain}>
-            <span className={styles.operationEyebrow}>
-              {counts.attention > 0 ? "ATENÇÃO AGORA" : activeOrders > 0 ? "OPERAÇÃO AGORA" : "OPERAÇÃO TRANQUILA"}
-            </span>
-
-            <div className={styles.operationHeroTitle}>
-              <strong>
-                {counts.attention > 0
-                  ? `${counts.attention} ${counts.attention === 1 ? "pedido precisa" : "pedidos precisam"} de ação`
-                  : activeOrders > 0
-                    ? `${activeOrders} ${activeOrders === 1 ? "pedido ativo" : "pedidos ativos"}`
-                    : "Fila zerada"}
-              </strong>
-            </div>
-
-            <small>
-              {counts.attention > 0 && priorityOrder
-                ? `${String(priorityOrder.userName || priorityOrder.nomeCliente || priorityOrder.customerName || "Pedido")} · ${ageLabel(priorityOrder)}`
-                : storeState.detail}
-            </small>
-
-            <button
-              type="button"
-              className={styles.operationHeroSignal}
-              data-attention={counts.attention > 0}
-              disabled={!priorityOrder}
-              onClick={() => {
-                if (!priorityOrder) return;
-                setAttentionOnly(true);
-                setSelectedOrderId(String(priorityOrder.id));
-              }}
-            >
-              <span>
-                {counts.attention > 0 ? "PRIORIDADE" : storeStatus.isOpen ? "FLUXO SOB CONTROLE" : "STATUS DA LOJA"}
-              </span>
-              <strong>
-                {counts.attention > 0
-                  ? "Abrir pedido que precisa de atenção"
-                  : activeOrders > 0
-                    ? `${counts.producao} preparando · ${counts.prontos} pronto(s) · ${counts.rota} em rota`
-                    : "Aguardando novos pedidos"}
-              </strong>
-            </button>
-          </div>
-
-          <div className={styles.operationHeroStats} aria-label="Distribuição da operação">
-            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("pendentes"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.pendentes}</b><span>Novos</span>
-            </button>
-            <button type="button" onClick={() => { setTab("cozinha"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("producao"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.producao}</b><span>Preparo</span>
-            </button>
-            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("prontos"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.prontos}</b><span>Prontos</span>
-            </button>
-            <button type="button" onClick={() => { setTab("expedicao"); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus("rota"); setSelectedOrderId(null); requestAnimationFrame(() => document.getElementById("dfl-admin-order-queue")?.scrollIntoView({behavior:"smooth",block:"start"})); }}>
-              <b>{counts.rota}</b><span>Em rota</span>
-            </button>
-          </div>
-        </section>
+        <OrderPulse
+          counts={{ pendentes: counts.pendentes, producao: counts.producao, prontos: counts.prontos, rota: counts.rota, attention: counts.attention }}
+          active={(tab === "cozinha" || tab === "expedicao") ? visibleStageFocus : "all"}
+          priority={priorityOrder ? { name: String(priorityOrder.userName || priorityOrder.nomeCliente || priorityOrder.customerName || "Pedido"), age: ageLabel(priorityOrder) } : null}
+          calm={storeState.detail}
+          onPriority={() => {
+            if (!priorityOrder) return;
+            setAttentionOnly(true);
+            setSelectedOrderId(String(priorityOrder.id));
+          }}
+          onStage={(target, focus) => { haptic("step"); setTab(target); setAttentionOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setScheduledOverdueOnly(false); setStageFocus(focus); setSelectedOrderId(null); }}
+        />
 
         {/* R21: painel montado em todas as abas para nao perder os avisos internos. */}
         <ScheduledReminderSettings alwaysShow={tab === "agendados"} orders={operationalPedidos} onOpenSchedules={() => {
           setTab("agendados"); setAttentionOnly(false); setScheduledOverdueOnly(false); setSearch(""); setSearchOpen(false); setServiceFilter("todos"); setStageFocus("all"); setSelectedOrderId(null);
         }} />
+        {tab === "cozinha" && (() => { const waiting = operationalPedidos.filter((p) => isPixPaymentPending(p) && now - (orderCreatedTimestamp(p) || now) > 30 * 60_000).sort((a, b) => (orderCreatedTimestamp(a) || 0) - (orderCreatedTimestamp(b) || 0)); const finding = baoPendingPix({ waiting: waiting.length }); return finding && <BaoNote headline={finding.title} action={{ label: finding.action!, onClick: () => setSelectedOrderId(String(waiting[0].id)) }}><p>{finding.text}</p></BaoNote>; })()}
         {overdueScheduledCount > 0 && (
           <section className={styles.scheduledPriorityBanner} role="status" aria-label="Agendamentos que chegaram ao horário">
             <div><strong>{overdueScheduledCount} {overdueScheduledCount === 1 ? "agendamento precisa de conferência" : "agendamentos precisam de conferência"}</strong><span>O horário previsto chegou. Confira a fila para iniciar o preparo quando apropriado.</span></div>
@@ -938,60 +870,6 @@ function AdminPageContent() {
               Ver agendamentos
             </button>
           </section>
-        )}
-        {counts.attention > 0 && (
-        <details className={styles.r55StatsDisclosure}>
-          <summary>{counts.attention === 1 ? "1 alerta · ver indicadores detalhados" : `${counts.attention} alertas · ver indicadores detalhados`}</summary>
-        <section className={styles.overviewGrid} aria-label="Visão geral da operação">
-          <button
-            type="button"
-            className={`${styles.metricCard} ${styles.metricLead}`}
-            onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}
-          >
-            <span className={styles.metricIcon}><AdminIcon name="orders" /></span>
-            <b>{activeOrders}</b>
-            <strong>Pedidos em andamento</strong>
-            <small data-attention={counts.attention > 0}>
-              {counts.attention > 0 ? `${counts.attention} precisam de atenção` : "Fila sob controle"}
-            </small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="history" /></span>
-            <b>{counts.pendentes}</b>
-            <strong>Novos</strong>
-            <small>{counts.pendentes > 0 ? "Aguardando aceite" : "Sem pendências"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("cozinha"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="kitchen" /></span>
-            <b>{counts.producao}</b>
-            <strong>Em preparo</strong>
-            <small>{counts.producao > 0 ? "Na cozinha" : "Sem pedidos"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("agendados"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="calendar" /></span>
-            <b>{ordersReady?counts.agendados:"—"}</b>
-            <strong>Agendados</strong>
-            <small>{counts.agendados > 0 ? "Pedidos futuros" : "Agenda livre"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="orders" /></span>
-            <b>{counts.prontos}</b>
-            <strong>Prontos</strong>
-            <small>{counts.prontos > 0 ? "Aguardando expedição" : "Sem pedidos"}</small>
-          </button>
-
-          <button type="button" className={styles.metricCard} onClick={() => { setTab("expedicao"); setAttentionOnly(false); }}>
-            <span className={styles.metricIcon}><AdminIcon name="dispatch" /></span>
-            <b>{counts.rota}</b>
-            <strong>Em rota</strong>
-            <small>{counts.rota > 0 ? "Com entregadores" : "Sem entregas"}</small>
-          </button>
-        </section>
-        </details>
         )}
         </>}
 
@@ -1050,7 +928,7 @@ function AdminPageContent() {
             </button>
           </nav>
 
-          {isOrderTab ? (
+          {isOrderTab && (
             <label className={styles.desktopSearch}>
               <AdminIcon name="search" />
               <input
@@ -1058,30 +936,22 @@ function AdminPageContent() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar pedido, cliente..."
               />
-              {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca">×</button>}
+              {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca"><X size={18} aria-hidden="true"/></button>}
             </label>
-          ) : (
-            <div className={styles.managementContext}>
-              <span>GESTÃO DA LOJA</span>
-              <b>{storeState.label}</b>
-            </div>
           )}
         </section>
 
         {managementActive && tab !== "diretorio" && (
           <section id="admin-management" className={styles.r64ManagementSwitch} aria-label="Gestão da loja">
-            <button type="button" className={styles.directoryBack} onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); }}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Gestão</span>
+            <button type="button" className={styles.directoryBack} aria-label="Voltar para Gestão" onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); }}>
+              <ArrowLeft size={20} aria-hidden="true" />
             </button>
-            <div className={styles.r64ManagementCurrent}>
-              <div className={styles.r64ManagementTitle}>
-                <span>GESTÃO DA LOJA</span>
-                <strong>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
-              </div>
-            </div>
+            <strong className={styles.r64ManagementTitle}>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "canais" ? "Canais oficiais" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
+            <span className={styles.moduleIcon} aria-hidden="true">{(() => { const Icon = MODULE_ICONS[tab] ?? Settings2; return <Icon size={22} />; })()}</span>
           </section>
         )}
+
+        {baoReturn && tab !== "gestao" && <button type="button" className={styles.baoReturn} onClick={() => { haptic("step"); openBaoCentral(); }}><ArrowLeft size={18} aria-hidden="true" />Voltar ao Bão Gestor</button>}
 
         {tab === "diretorio" ? (
           <ManagementDirectory
@@ -1092,8 +962,9 @@ function AdminPageContent() {
             onSelect={(key) => {
               setAttentionOnly(false);
               if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
-              setTab(key as Tab);
-              window.requestAnimationFrame(() => document.getElementById("admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
+              // O Bão Gestor abre no topo da tela de saúde, onde ele mora.
+              setTab(key === "bao" ? "gestao" : key as Tab);
+              window.requestAnimationFrame(() => document.getElementById(key === "bao" ? "bao-gestor" : "admin-management")?.scrollIntoView({behavior:"auto",block:"start"}));
             }}
           />
         ) : tab === "preferencias" ? (
@@ -1101,34 +972,38 @@ function AdminPageContent() {
             <PreferencesAdmin density={density} onOpenNotifications={() => setNotificationCenterOpen(true)} onDensity={(value) => { setDensity(value); try { localStorage.setItem("dfl-admin-density-v1", value); } catch { /* opcional */ } }} />
           </section>
         ) : tab === "catalogo" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>CATÁLOGO</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Catálogo</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Bão no cardápio" onBack={() => setTab("cozinha")}><BaoContextNote categories={["cardapio", "demanda"]} onOpen={openBaoCentral} /></AdminSectionBoundary><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
         ) : tab === "operacao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>FUNCIONAMENTO</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="primary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Funcionamento</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Bão na loja" onBack={() => setTab("cozinha")}><BaoContextNote categories={["pagamentos", "loja"]} onOpen={openBaoCentral} /></AdminSectionBoundary><div data-admin-anchor="funcionamento"><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary></div><div data-admin-anchor="cadastro"><AdminSectionBoundary section="Cadastro da loja" onBack={() => setTab("cozinha")}><StoreProfileAdmin /></AdminSectionBoundary></div><div data-admin-anchor="pagamentos"><AdminSectionBoundary section="Formas de pagamento" onBack={() => setTab("cozinha")}><PaymentFactsAdmin /></AdminSectionBoundary></div><AdminSectionBoundary section="Chave Pix" onBack={() => setTab("cozinha")}><PixKeyAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="secondary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
         ) : tab === "agendamentos" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>AGENDAMENTOS</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Agendamentos</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
         ) : tab === "frete" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>ENTREGA & FRETE</span><h2>Taxas e benefícios de entrega</h2></div><p>Taxa padrão, bairros e regras de frete grátis em um único lugar.</p></div><AdminSectionBoundary section="Entrega e frete" onBack={() => setTab("cozinha")}><DeliveryRatesAdmin /><FreeDeliveryAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Entrega & frete</span><h2>Taxas e benefícios de entrega</h2></div><p>Taxa padrão, bairros e regras de frete grátis em um único lugar.</p></div><AdminSectionBoundary section="Entrega e frete" onBack={() => setTab("cozinha")}><DeliveryRatesAdmin /><FreeDeliveryAdmin /></AdminSectionBoundary></section>
         ) : tab === "cupons" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>CENTRAL DE PROMOÇÕES</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin /><PublicPromotionsAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Central de promoções</span><h2>Campanhas & cupons</h2></div><p>Crie descontos, defina pedido mínimo e período, pause campanhas e escolha quais ofertas podem aparecer ao cliente.</p></div><AdminSectionBoundary section="Cupons e promoções" onBack={() => setTab("cozinha")}><CouponsAdmin pedidos={ordersReady ? pedidos : null} /></AdminSectionBoundary></section>
         ) : tab === "campanhas" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>MARKETING & IDENTIDADE</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Links personalizados" onBack={() => setTab("cozinha")}><CommercialLinksAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Marketing & identidade</span><h2>Campanhas visuais</h2></div><p>Banners, cores, etiquetas e temas de datas especiais, sem alterar preços ou pedidos.</p></div><AdminSectionBoundary section="Campanhas visuais" onBack={() => setTab("cozinha")}><VisualCampaignsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Links personalizados" onBack={() => setTab("cozinha")}><CommercialLinksAdmin /></AdminSectionBoundary></section>
          ) : tab === "midia" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>INFRAESTRUTURA</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Infraestrutura</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "fidelidade" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>FIDELIDADE</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Fidelidade</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin pedidos={ordersReady ? pedidos : null} /></AdminSectionBoundary></section>
+        ) : tab === "canais" ? (
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Canais oficiais</h2></div><p>Os endereços que o cliente vê no site, nas mensagens e no Bão.</p></div><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary></section>
         ) : tab === "mensageria" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>COMUNICAÇÃO</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "gestao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>SAÚDE DA OPERAÇÃO</span><h2>Saúde da loja</h2></div><p>Alertas da operação, abertura da loja, consumo de leituras e indicadores, sem atualização em tempo real.</p></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><h2>Saúde da operação</h2></div></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
+            <AdminSectionBoundary section="Fechamento do turno" onBack={() => setTab("cozinha")}><ShiftClosingCard pedidos={operationalPedidos} ready={ordersReady} stale={Boolean(activeError)} onRetry={retryActive} storeMode={storeConfirmed?storeStatus.mode:undefined} onGo={(next) => { setAttentionOnly(false); setTab(next); }} /></AdminSectionBoundary>
+            <div id="bao-gestor" /><AdminSectionBoundary section="Bão Gestor" onBack={() => setTab("cozinha")}><BaoGestorCard pedidos={pedidos} ready={ordersReady} historyHasMore={historyHasMore} onGo={(target) => { setTab(target); setAttentionOnly(false); setBaoReturn(true); }} /></AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Experiência dos clientes"} onBack={() => setTab("cozinha")}><CustomerExperienceAdmin /></AdminSectionBoundary>
-            <AdminSectionBoundary
-                section={"Consumo do Firestore"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary>
+            <details className={styles.supportOnly}><summary>Diagnóstico para suporte</summary><AdminSectionBoundary
+                section={"Uso do banco de dados"} onBack={() => setTab("cozinha")}><FirestoreBudgetAdmin /></AdminSectionBoundary></details>
           </AdminSectionBoundary></section>
         ) : tab === "relatorios" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>DESEMPENHO</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Desempenho</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>
             <AdminSectionBoundary
                 section={"Relatórios"} onBack={() => setTab("cozinha")}>{ordersReady?<RelatoriosAdmin pedidos={pedidos} />:<p>Relatórios aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
           </section>
@@ -1138,7 +1013,6 @@ function AdminPageContent() {
           <>
             <div id="dfl-admin-order-queue" className={styles.queueHead}>
               <div>
-                <span>{queueContext.eyebrow}</span>
                 <h2>{queueContext.title}</h2>
                 {queueContext.detail && <p>{queueContext.detail}</p>}
               </div>
@@ -1152,26 +1026,6 @@ function AdminPageContent() {
                   onClick={() => { haptic("step"); setAttentionOnly(false); setScheduledOverdueOnly((value) => !value); }}>
                   {scheduledOverdueOnly ? "Ver todos" : "Ver somente esses"}
                 </button>
-              </div>
-            )}
-            {(tab === "cozinha" || tab === "expedicao") && (tab === "cozinha" ? counts.cozinha : counts.expedicao) > 0 && (
-              <div className={styles.stageFocusBar} role="group" aria-label="Filtrar pedidos por etapa">
-                {([
-                  ["all", "Todas", tab === "cozinha" ? counts.cozinha : counts.expedicao],
-                  ...(tab === "cozinha" ? [
-                    ["pendentes", "Novos", counts.pendentes],
-                    ["producao", "Em preparo", counts.producao],
-                  ] : [
-                    ["prontos", "Prontos", counts.prontos],
-                    ["rota", "Em rota", counts.rota],
-                  ]),
-                ] as Array<[StageFocus, string, number]>).map(([key, label, count]) => (
-                  <button type="button" key={key} aria-pressed={visibleStageFocus === key}
-                    data-active={visibleStageFocus === key}
-                    onClick={() => { haptic("step"); setStageFocus(key); }}>
-                    {label} <b>{count}</b>
-                  </button>
-                ))}
               </div>
             )}
             <div className={styles.queueTools}>
@@ -1212,7 +1066,7 @@ function AdminPageContent() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Cliente, telefone, pedido ou endereço"
                 />
-                <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Fechar busca">×</button>
+                <button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Fechar busca"><X size={18} aria-hidden="true"/></button>
               </label>
             )}
 
@@ -1247,7 +1101,7 @@ function AdminPageContent() {
                     ))
                   : <div className={styles.empty} data-tab={tab}>
                       <span className={styles.emptyIcon}><AdminIcon name={tab === "agendados" ? "calendar" : tab === "expedicao" ? "dispatch" : tab === "concluidos" ? "history" : "orders"} /></span>
-                      <strong>{search || attentionOnly || serviceFilter !== "todos" || visibleStageFocus !== "all" || (tab === "agendados" && scheduledOverdueOnly) ? "Nenhum resultado com estes filtros." : tab === "cozinha" ? "Cozinha zerada." : tab === "agendados" ? "Agenda sem pedidos." : tab === "expedicao" ? "Expedição limpa." : "Nenhum pedido carregado."}</strong>
+                      <strong>{search || attentionOnly || serviceFilter !== "todos" || visibleStageFocus !== "all" || (tab === "agendados" && scheduledOverdueOnly) ? "Nenhum resultado com estes filtros." : tab === "cozinha" ? "Cozinha zerada." : tab === "agendados" ? "Agenda sem pedidos." : tab === "expedicao" ? "Expedição limpa." : historyError ? "Histórico não carregado." : "Nenhum pedido carregado."}</strong>
                       <span>{search || attentionOnly || serviceFilter !== "todos" || visibleStageFocus !== "all" || (tab === "agendados" && scheduledOverdueOnly) ? "Limpe a busca ou ajuste os filtros para ampliar a fila." : tab === "cozinha" ? "Quando chegar um novo pedido ele aparece aqui imediatamente." : tab === "agendados" ? "Pedidos programados aparecem aqui ordenados por horário." : tab === "expedicao" ? "Pedidos prontos e em rota aparecem aqui." : "O histórico será exibido conforme os pedidos forem carregados."}</span>
                     </div>}
               </div>
@@ -1255,10 +1109,10 @@ function AdminPageContent() {
               {selectedOrder && (
                 <>
                   <button type="button" disabled={Boolean(updatingOrderId)} className={styles.sheetBackdrop} aria-label="Fechar detalhes" onClick={() => setSelectedOrderId(null)} />
-                  <aside className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
+                  <aside ref={inspectorRef} className={styles.orderInspector} role="dialog" aria-modal="true" aria-label="Detalhes do pedido">
                     <div className={styles.inspectorHead}>
-                      <div><span>PEDIDO SELECIONADO</span><strong>#{String(selectedOrder.id).slice(-8).toUpperCase()} · Detalhes e ações</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
-                      <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true">×</button>
+                      <div><strong>Detalhes do pedido</strong>{/* DFL-R70-ADMIN-ORDER-FOCUS */}</div>
+                      <button type="button" disabled={Boolean(updatingOrderId)} onClick={() => setSelectedOrderId(null)} aria-label="Fechar detalhes" data-admin-inspector-close="true"><X size={18} aria-hidden="true"/></button>
                     </div>
                     <OrderCard
                       key={String(selectedOrder.id)+":"+(inspectorSelection.id===String(selectedOrder.id)?inspectorSelection.request:0)}
@@ -1268,6 +1122,7 @@ function AdminPageContent() {
                       imprimirPedido={imprimirPedido}
                       forceExpanded
                       inspector
+                      history={pedidos}
                       updating={updatingOrderId === selectedOrder.id}
                     />
                   </aside>

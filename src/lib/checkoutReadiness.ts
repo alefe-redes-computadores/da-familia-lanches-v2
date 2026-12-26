@@ -40,7 +40,7 @@ export function inspectCheckoutReadiness(input: CheckoutReadinessInput): Checkou
   if (input.scheduleRequired) {
     items.push({ id: "schedule", title: "Agendamento", done: input.scheduleSelected, hint: "Escolha um horário disponível para o agendamento." });
   }
-  items.push({ id: "cart", title: "Carrinho", done: input.hasItems, hint: "Adicione pelo menos um produto ao carrinho." });
+  items.push({ id: "cart", title: "Sacola", done: input.hasItems, hint: "Adicione pelo menos um produto à sacola." });
   const done = items.filter(item => item.done).length;
   return { items, done, total: items.length, ready: done === items.length, next: items.find(item => !item.done) ?? null };
 }

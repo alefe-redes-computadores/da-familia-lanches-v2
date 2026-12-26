@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
 const component=fs.readFileSync('src/components/ui/StreetSuggestions.tsx','utf8');

@@ -7,6 +7,7 @@ const STATUS_PATH = '/api/integration/tracking/v1/status';
 const AUTO_ACCEPT_PATH = '/api/integration/tracking/v1/auto/accept';
 const AUTO_ISSUE_PATH = '/api/integration/tracking/v1/auto/issue';
 const AUTO_RECEIPT_PATH = '/api/integration/tracking/v1/auto/receipt';
+const REDELIVERY_SCOPE_PATH = '/api/integration/tracking/v1/redelivery-scope';
 const COOKIE_NAME = '__Secure-dfl-tracking-session';
 const TTL_SECONDS = 30 * 60;
 export const trackingCookieName = COOKIE_NAME;
@@ -49,7 +50,13 @@ export function isSafeTrackingRequest(request: NextRequest, write: boolean) {
   return true;
 }
 const sha = (raw: string) => createHash('sha256').update(raw, 'utf8').digest('hex');
-export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH | typeof AUTO_ACCEPT_PATH | typeof AUTO_ISSUE_PATH | typeof AUTO_RECEIPT_PATH, body: Record<string, unknown>) {
+/** O Entregas de homologação fica atrás do acesso da Vercel. O segredo só sai na homologação e para endereço da Vercel. */
+function upstreamAccess(origin: string): Record<string, string> {
+  const secret = process.env.DFL_ENTREGAS_HML_BYPASS_SECRET;
+  return secret && process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === '1' && new URL(origin).hostname.endsWith('.vercel.app')
+    ? { 'x-vercel-protection-bypass': secret } : {};
+}
+export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH | typeof AUTO_ACCEPT_PATH | typeof AUTO_ISSUE_PATH | typeof AUTO_RECEIPT_PATH | typeof REDELIVERY_SCOPE_PATH, body: Record<string, unknown>) {
   const conf = configuration();
   if (!conf) return { ok: false as const, status: 503, data: null };
   const raw = JSON.stringify(body);
@@ -66,11 +73,16 @@ export async function callEntregas(path: typeof ACCESS_PATH | typeof STATUS_PATH
         'x-dfl-tracking-nonce': nonce,
         'x-dfl-tracking-kid': conf.kid,
         'x-dfl-tracking-signature': signature,
+        ...upstreamAccess(conf.origin),
       },
       body: raw,
     });
-    if (!response.ok || !(response.headers.get('content-type') || '').includes('application/json'))
-      return { ok: false as const, status: response.status, data: null };
+    const json = (response.headers.get('content-type') || '').includes('application/json');
+    // 410 traz o motivo (link vencido ou desativado) para um token que confere; nada mais é lido em erro.
+    if (response.status === 410 && json) return { ok: false as const, status: 410, data: await response.json().catch(() => null) as unknown };
+    // Falha do servidor do Entregas é passageira: nunca vira "link inválido" nem apaga o acesso já aberto.
+    if (!response.ok || !json)
+      return { ok: false as const, status: response.status >= 500 || response.status === 429 ? 503 : response.status, data: null };
     const data: unknown = await response.json();
     return { ok: true as const, status: response.status, data };
   } catch {
@@ -146,7 +158,10 @@ export function validPublicProjection(value: unknown): value is PublicTracking {
       !['fresh','stale','reconciling','unknown'].includes(String(v.freshness)) ||
       !validDate(v.as_of) || typeof v.terminal !== 'boolean' ||
       v.terminal !== (v.status === 'delivered' || v.status === 'cancelled')) return false;
-  if (!shape(v.order, ['label','origin_label','fulfillment'])) return false;
+  // `scheduled_for` é opcional: o horário agendado só aparece quando o Entregas o informa.
+  const withSchedule = Boolean(v.order && typeof v.order === 'object' && 'scheduled_for' in v.order);
+  if (!shape(v.order, withSchedule ? ['label','origin_label','fulfillment','scheduled_for'] : ['label','origin_label','fulfillment'])) return false;
+  if (withSchedule && !validDate((v.order as Record<string, unknown>).scheduled_for)) return false;
   const order = v.order as Record<string, unknown>;
   if (typeof order.label !== 'string' || !order.label || order.label.length > 32 ||
       typeof order.origin_label !== 'string' || !order.origin_label || order.origin_label.length > 40 ||
@@ -183,7 +198,7 @@ function validDate(v: unknown) {
 }
 export type PublicTracking = {
   contract: 'dfl.tracking.public'; version: 1;
-  order: { label: string; origin_label: string; fulfillment: 'delivery' | 'pickup' };
+  order: { label: string; origin_label: string; fulfillment: 'delivery' | 'pickup'; scheduled_for?: string };
   status: 'received'|'scheduled'|'confirmed'|'preparing'|'ready'|'assigned'|'out_for_delivery'|'next_stop'|'delivered'|'delivery_issue'|'cancelled';
   as_of: string; freshness: 'fresh'|'stale'|'reconciling'|'unknown';
   timeline: {id:string;kind:string;title:string;at:string}[];

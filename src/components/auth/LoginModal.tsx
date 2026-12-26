@@ -1,4 +1,5 @@
 "use client";
+import { BaoNote } from "@/components/ui/BaoNote";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useState } from "react";
@@ -7,7 +8,10 @@ import { auth } from "@/lib/firebase";
 import { ensureUserBaseProfile } from "@/lib/userProfile";
 import { ModalBase } from "@/components/ui/ModalBase";
 import { useUIStore, type ModalType } from "@/store/ui";
+import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./LoginModal.module.css";
+import { Gift, Receipt } from "lucide-react";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type LoginData = { returnTo?: ModalType } | null;
 
@@ -48,21 +52,25 @@ export function LoginModal() {
   return (
     <ModalBase title="Entrar na Da Família" onClose={closeModal}>
       <div className={styles.wrap}>
-        <div className={styles.brand}>DFL</div>
+        <div className={styles.brand}><BrandMark /></div>
         <div className={styles.copy}>
-          <span>RÁPIDO E SEGURO</span>
           <h3>Seus pedidos e seu histórico em um só lugar.</h3>
-          <p>Use sua conta Google. Seu carrinho continua intacto e, ao entrar, você volta exatamente para a etapa que estava fazendo.</p>
+          <p>Use sua conta Google. Sua sacola continua intacta e, ao entrar, você volta exatamente para a etapa que estava fazendo.</p>
         </div>
 
-        {error && <div className={styles.error}>{error}</div>}
+        <ul className={styles.benefits} aria-label="Com a conta você tem">
+          <li><Receipt size={20} aria-hidden="true"/>Acompanhar e repetir pedidos em qualquer aparelho</li>
+          <li><Gift size={20} aria-hidden="true"/>Somar na fidelidade da família</li>
+        </ul>
+
+        {error && <DflNotice tone="error">{error}</DflNotice>}
 
         <button className={styles.google} type="button" onClick={handleGoogleLogin} disabled={loading}>
           <GoogleMark/>
           {loading ? "Conectando..." : "Continuar com Google"}
         </button>
 
-        <small>O cardápio continua livre para navegar sem login.</small>
+        <BaoNote tone="light" headline="Não precisa criar uma conta agora." action={{ label: "Continuar sem conta", onClick: closeModal }}><p>Você pode continuar escolhendo seu lanche e entrar depois, se preferir.</p></BaoNote>
       </div>
     </ModalBase>
   );

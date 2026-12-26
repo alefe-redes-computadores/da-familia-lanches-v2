@@ -51,6 +51,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   const st = terminal(order.status);
   const pixApproved=eventType==='order.payment_confirmed'&&sourceEventType==='order.payment_confirmed'&&env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true'&&order.sourceSystem==='dfl_site'&&terminal(order.metodoPagamento)==='pix'&&!/cancel|reembols|devolv/.test(st)&&(order.isPaid===true||order.pago===true||['paid','pago','approved','aprovado','confirmed','confirmado'].includes(terminal(order.paymentStatus||order.statusPagamento)))&&order.dflPixNotifyRequested===true;
   if(eventType==='order.payment_confirmed'&&!pixApproved)return 'pix_confirmation_off_or_invalid';
+  if(eventType==='order.pix_copied'&&(env.DFL_BOT_PIX_COPIED_ENABLED!=='true'||sourceEventType!=='order.pix_key_copied'||terminal(order.metodoPagamento)!=='pix'||order.isPaid===true||order.pago===true))return 'pix_copied_off_or_invalid';
   if ((st === 'cancelado' || st === 'finalizado') && (eventType === 'order.production' || eventType === 'order.ready')) return 'obsolete_commercial_stage';
   if (env.DFL_MESSAGING_R11_SITE_ENABLED !== 'true') return 'r11_site_gate_off';
   if (env.DFL_MESSAGING_R11_KILL_SWITCH !== 'false') return 'r11_kill_switch';
@@ -73,6 +74,11 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
   const cancellationExtraApproved = eventType === 'order.cancelled' &&
     sourceEventType === 'order.updated' && st === 'cancelado' &&
     env.DFL_MESSAGING_R11_CANCEL_ENABLED === 'true';
-  if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved) return 'template_event_not_enabled';
+  // Pix copiado: ja validado acima (flag propria, pix, nao pago). Segue o mesmo padrao do Pix confirmado:
+  // nao depende da lista sensivel APPROVED_EVENTS; consentimento, kill switch e piloto continuam valendo.
+  const pixCopiedApproved = eventType === 'order.pix_copied' && sourceEventType === 'order.pix_key_copied' && env.DFL_BOT_PIX_COPIED_ENABLED === 'true';
+  if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved && !pixCopiedApproved) return 'template_event_not_enabled';
+  // Aviso automático de entrega não concluída: desligado até a homologação (chave própria).
+  if (eventType === 'delivery.failed' && env.DFL_BOT_DELIVERY_FAILED_ENABLED !== 'true') return 'delivery_failed_off';
   return null;
 }

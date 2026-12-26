@@ -1,0 +1,20 @@
+const fs=require('fs'),path=require('path'),os=require('os');const {execSync}=require('child_process');
+const panel=fs.readFileSync('src/components/admin/CatalogQualityPanel.tsx','utf8');
+if(!/comboDrinkGaps\(product,products\)/.test(panel)) throw new Error('Qualidade do cardapio nao usa o verificador de bebida do combo');
+const ts=require('typescript');
+const src=ts.transpileModule(fs.readFileSync('src/lib/comboDrinkCheck.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const load=(f,req)=>{const mm={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(mm,mm.exports,req);return mm.exports};
+// comboDrinkCheck passou a consumir a evidência de combo do módulo único (one/bundleEvidence): carregado de verdade, sem dublê.
+const evidence=load('src/lib/one/bundleEvidence.ts',require);
+const m={exports:{}};new Function('module','exports','require',src)(m,m.exports,n=>n==='@/lib/one/bundleEvidence'?evidence:require(n));
+const {comboDrinkGaps}=m.exports;
+const cat=[{id:'trem',name:'Trem',category:'tradicionais'},{id:'fanta-1l',name:'Fanta 1L',category:'bebidas'},{id:'kuat-2l',name:'Kuat Guaraná 2L',category:'bebidas'}];
+const eq=(a,b,msg)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(msg+': '+JSON.stringify(a))};
+eq(comboDrinkGaps({id:'a',name:'3 Trem + 1 Fanta 1L',detailsItems:['3 Burgers Trem','1 Fanta 1L'],bundleItems:[{productId:'trem',quantity:3}]},cat),['fanta 1l'],'falta Fanta deve ser acusado');
+eq(comboDrinkGaps({id:'b',name:'Combo',detailsItems:['4 Trem','1 Kuat 2L'],bundleItems:[{productId:'trem',quantity:4},{productId:'kuat-2l',quantity:1}]},cat),[],'Kuat presente (nome Kuat Guarana 2L) nao e falha');
+eq(comboDrinkGaps({id:'c',name:'4 Trem',detailsItems:['4 Trem']},cat),[],'sem composicao nao e analisado');
+eq(comboDrinkGaps({id:'d',name:'2 Uai + 1 Coca-Cola 600ml',detailsItems:[],bundleItems:[{productId:'trem',quantity:2}]},cat),['coca 600ml'],'Coca-Cola citada deve ser acusada');
+console.log('Qualidade do cardapio: bebida citada fora da composicao do combo OK');
+const audit=require('fs').readFileSync('src/lib/catalogIntegrityAudit.ts','utf8');
+if(!/comboDrinkGaps\(product, products\)/.test(audit)||!/warn\("drink"/.test(audit)) throw new Error('"Conferir composicao dos combos" nao inclui bebida fora da composicao');
+console.log('Conferir composicao dos combos: inclui bebida fora da composicao OK');

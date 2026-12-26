@@ -1,14 +1,14 @@
 /* DFL ONE DESIGN — native, opt-in, semantic actions. */
-.button[data-dfl-action]{--action-bg:#252725;--action-border:#454840;--action-text:#f3f3ee;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;min-height:44px;min-width:0;padding:10px 14px;border:1px solid var(--action-border);border-radius:10px;background:var(--action-bg);color:var(--action-text);font-family:inherit;font-size:13px;font-weight:750;line-height:1.3;letter-spacing:0;text-align:center;text-transform:none;box-shadow:none;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;transition:background-color .14s,border-color .14s,transform .14s}
+.button[data-dfl-action]{--action-bg:#252725;--action-border:#454840;--action-text:#f3f3ee;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;min-height:44px;min-width:0;padding:10px 14px;border:1px solid var(--action-border);border-radius:12px;background:var(--action-bg);color:var(--action-text);font-family:inherit;font-size:13px;font-weight:var(--fw-strong);line-height:1.3;letter-spacing:0;text-align:center;text-transform:none;box-shadow:none;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;transition:background-color .14s,border-color .14s,transform .14s}
 .button[data-dfl-surface=light]{--action-bg:#fff;--action-border:#d9d3c7;--action-text:#30291d}
-.button[data-dfl-action=primary]{--action-bg:#ffca28;--action-border:#e8b41a;--action-text:#211a0e}
+.button[data-dfl-action=primary]{--action-bg:#ffcc24;--action-border:#e8b41a;--action-text:#211a0e}
 .button[data-dfl-action=success]{--action-bg:#1c422e;--action-border:#377b51;--action-text:#b9f3cd}
 .button[data-dfl-action=route]{--action-bg:#203d4c;--action-border:#416b7e;--action-text:#c5edff}
 .button[data-dfl-action=danger]{--action-bg:#302124;--action-border:#70454a;--action-text:#ffc1c6}
 .button[data-dfl-action=icon]{flex:none;width:44px;height:44px;padding:0;--action-bg:transparent;--action-border:transparent}
 .button[data-dfl-surface=gold][data-dfl-action=icon]{--action-bg:#ffdc75;--action-text:#211a0e}
 .button[data-dfl-action] svg{flex-shrink:0}
-.button[data-dfl-action]:focus-visible{outline:3px solid #ffca28;outline-offset:2px}
+.button[data-dfl-action]:focus-visible{outline:3px solid #ffcc24;outline-offset:2px}
 .button[data-dfl-surface=gold]:focus-visible,.button[data-dfl-surface=light]:focus-visible{outline-color:#73570f}
 .button[data-dfl-action]:disabled{opacity:.55;cursor:not-allowed}
 .button[data-dfl-action]:active:not(:disabled){transform:translateY(1px)}

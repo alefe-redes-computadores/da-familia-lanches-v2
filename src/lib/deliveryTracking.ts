@@ -1,4 +1,5 @@
 import { normalizarStatus } from "@/lib/orderUtils";
+import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
 
 type OrderLike = Record<string, unknown>;
 export type DeliveryTrackingPresentation = {
@@ -8,10 +9,14 @@ export type DeliveryTrackingPresentation = {
 };
 const n=(v:unknown)=>Number.isInteger(v)&&Number(v)>=0?Number(v):null;
 const s=(v:unknown)=>typeof v==="string"?v.trim():"";
+/** Só o que está registrado como pago conta: comprovante enviado ou chave copiada não bastam. */
+export function isOrderPaid(order:OrderLike){
+  const status=s(order.paymentStatus||order.statusPagamento).toLowerCase();
+  return order.isPaid===true||order.pago===true||order.pixConfirmed===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(status);
+}
 export function paymentGuidance(order:OrderLike){
   const raw=s(order.metodoPagamento).toLowerCase();
-  const paymentStatus=s(order.paymentStatus||order.statusPagamento).toLowerCase();
-  const paid=order.isPaid===true||order.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(paymentStatus);
+  const paid=isOrderPaid(order);
   if(paid||raw.includes("pix")) return null;
   if(raw.includes("dinheiro")){
     const troco=Number(String(order.trocoPara??"").replace(",","."));
@@ -20,6 +25,13 @@ export function paymentGuidance(order:OrderLike){
   if(raw.includes("debito")||raw.includes("débito")) return "Pagamento no débito · deixe o cartão preparado.";
   if(raw.includes("credito")||raw.includes("crédito")||raw.includes("cartao")||raw.includes("cartão")) return "Pagamento no cartão · deixe o cartão preparado.";
   return null; // Unknown internal payment strings are not public guidance.
+}
+/** Pagamento e, quando o Site sabe, a taxa da nova tentativa: quem vai receber precisa saber o que separar. */
+function resumedDetail(order:OrderLike){
+  const fee=typeof order.resumedFeeCents==="number"?order.resumedFeeCents:resumedRedeliveryCharge(order);
+  const settled=order.resumedFeePaid===true||resumedRedeliveryPaid(order);
+  const note=fee===null?"":settled&&fee>0?"Taxa da nova tentativa já paga.":fee>0?`Taxa da nova tentativa: ${(fee/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, a pagar na entrega.`:"Nova tentativa sem cobrança adicional.";
+  return [paymentGuidance(order),note].filter(Boolean).join(" ")||null;
 }
 export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPresentation{
   const status=normalizarStatus(typeof order.status === 'string' ? order.status : undefined);
@@ -30,14 +42,21 @@ export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPr
   // R36: assigned != departed. Never display the customer as next from a
   // missing/contradictory stop position; only a started-route event can prove it.
   const departed=event==="delivery.out_for_delivery"||event==="delivery.position_changed"||event==="delivery.next_stop";
-  const positionVerified=departed&&totalStops!==null&&totalStops>0&&stopsAhead!==null&&stopsAhead<totalStops;
-  const eventProvesNext=event==="delivery.next_stop"&&(stopsAhead===null||stopsAhead===0);
+  const nextContradiction=order.deliveryIsNextStop===true&&stopsAhead!==null&&stopsAhead!==0;
+  const positionVerified=departed&&!nextContradiction&&totalStops!==null&&totalStops>0&&stopsAhead!==null&&stopsAhead<totalStops;
+  // Preserve legacy explicit next-stop with zero/absent count, but reject contradictory actual evidence.
+  const eventProvesNext=event==="delivery.next_stop"&&!nextContradiction&&(totalStops===null||totalStops>0)&&(stopsAhead===null||stopsAhead===0);
   const isNext=!operationalCompleted&&status!=="Finalizado"&&(eventProvesNext||(positionVerified&&stopsAhead===0));
   const validStopsAhead=positionVerified?stopsAhead:null;
-  if(pickup||status==="Cancelado"||(status==="Finalizado"&&!operationalCompleted)||(!event&&!operationalCompleted)) return {visible:false,terminal:false,tone:"route",eyebrow:"",title:"",description:"",detail:null,stopsAhead,totalStops,isNext:false};
-  if(operationalCompleted) return {visible:true,terminal:true,tone:"done",eyebrow:"ENTREGA CONCLUÍDA",title:"Pedido entregue ✓",description:"A operação marcou esta entrega como concluída.",detail:null,stopsAhead,totalStops,isNext:false};
-  if(event==="delivery.failed") return {visible:true,terminal:false,tone:"issue",eyebrow:"ATENÇÃO NA ENTREGA",title:"A entrega precisa de atenção",description:"A equipe registrou uma ocorrência na entrega.",detail:null,stopsAhead,totalStops,isNext:false};
+  if(pickup||status==="Cancelado"||(status==="Finalizado"&&!operationalCompleted)||(!event&&!operationalCompleted)) return {visible:false,terminal:false,tone:"route",eyebrow:"",title:"",description:"",detail:null,stopsAhead:null,totalStops:null,isNext:false};
+  if(!operationalCompleted&&order.deliveryTrackingPositionState==="unassigned"&&event!=="delivery.failed")return {visible:true,terminal:false,tone:"route",eyebrow:"ENTREGA EM ORGANIZAÇÃO",title:"Aguardando rota",description:"A equipe está organizando a entrega. Ainda não há posição de rota confirmada.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
+  if(operationalCompleted) return {visible:true,terminal:true,tone:"done",eyebrow:"ENTREGA CONCLUÍDA",title:"Pedido entregue ✓",description:"A operação marcou esta entrega como concluída.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
+  if(event==="delivery.failed") return {visible:true,terminal:false,tone:"issue",eyebrow:"ENTREGA NÃO CONCLUÍDA",title:"Precisamos da sua ajuda",description:order.deliveryRedeliveryContract==="redelivery_request_v1"?"Não conseguimos concluir a entrega. Peça uma nova tentativa abaixo; nada muda sem a confirmação da loja.":"Não conseguimos concluir a entrega. Fale com a loja para combinar uma nova tentativa; nada muda sem a confirmação dela.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
+  if(event==="route.completed")return {visible:true,terminal:false,tone:"issue",eyebrow:"ROTA ENCERRADA",title:"Situação da entrega a confirmar",description:"A rota foi encerrada, mas a conclusão deste pedido ainda não foi confirmada.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(isNext) return {visible:true,terminal:false,tone:"next",eyebrow:"VOCÊ É O PRÓXIMO",title:"Prepare-se para receber seu pedido",description:"Sua parada é a próxima pendente na rota de entrega.",detail:paymentGuidance(order),stopsAhead,totalStops,isNext:true};
+  // Depois de uma ocorrência, só o despacho confirmado pelo Entregas diz que voltou para a rua.
+  const resumed=Boolean(s(order.deliveryResumedAttemptId))||order.deliveryResumed===true;
+  if(resumed&&validStopsAhead===null) return {visible:true,terminal:false,tone:"route",eyebrow:"NOVA TENTATIVA",title:"A caminho de novo",description:"A loja confirmou uma nova tentativa de entrega.",detail:resumedDetail(order),stopsAhead:null,totalStops:null,isNext:false};
   if(validStopsAhead!==null) return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:validStopsAhead===1?"1 parada antes da sua":`${validStopsAhead} paradas antes da sua`,description:"A posição considera paradas físicas pendentes, não a quantidade de pedidos.",detail:paymentGuidance(order),stopsAhead:validStopsAhead,totalStops,isNext:false};
-  return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:"Sua entrega já está na operação",description:"A equipe de entregas já recebeu seu pedido e o acompanhamento atualiza automaticamente.",detail:null,stopsAhead,totalStops,isNext:false};
+  return {visible:true,terminal:false,tone:"route",eyebrow:"PEDIDO NA ROTA",title:"Sua entrega já está na operação",description:"A equipe de entregas já recebeu seu pedido e o acompanhamento atualiza automaticamente.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
 }

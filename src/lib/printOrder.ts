@@ -4,7 +4,7 @@ import { buildThermalReceiptHtml, type ThermalPaperProfile } from "./thermalRece
 export const imprimirPedido = (pedido: unknown, example = false) => {
   const janela = window.open("", "_blank", "width=480,height=850");
   if (!janela) {
-    window.alert("O navegador bloqueou a prévia. Permita pop-ups para imprimir o pedido.");
+    void import("@/components/ui/confirmAction").then(({ confirmAction }) => confirmAction({ title: "Prévia bloqueada", text: "O navegador bloqueou a prévia. Permita pop-ups para imprimir o pedido.", confirm: "Entendi", cancel: null }));
     return;
   }
   // Não há impressão ou fechamento temporizado: quem opera confere e imprime.

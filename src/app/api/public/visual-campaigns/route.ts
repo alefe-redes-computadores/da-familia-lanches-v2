@@ -1,14 +1,7 @@
-import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
-import { adminDb } from "@/lib/integration/server/admin";
-import { DEFAULT_VISUAL_CAMPAIGNS, normalizeCampaignList } from "@/lib/visualCampaigns";
+import { readPublicVisualCampaigns as read } from "@/lib/integration/server/visualCampaignsRead";
 
 export const runtime = "nodejs";
-const read = unstable_cache(async () => {
-  const snap = await adminDb.doc("settings/visualCampaigns").get();
-  return snap.exists ? normalizeCampaignList(snap.data()?.items) : DEFAULT_VISUAL_CAMPAIGNS;
-}, ["dfl-visual-campaigns-v1"], { revalidate: 120, tags: ["dfl-visual-campaigns"] });
-
 export async function GET() {
   try {
     const items = await read();

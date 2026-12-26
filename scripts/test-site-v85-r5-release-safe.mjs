@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -8,7 +9,7 @@ const codeFiles = [
   'scripts/test-images-commerce-v52.mjs',
   'src/app/admin/page.tsx',
   'src/app/page.module.css',
-  'src/app/page.tsx',
+  'src/app/HomeView.tsx',
   'src/components/admin/CatalogAdmin.module.css',
   'src/components/admin/CatalogAdmin.tsx',
   'src/components/admin/StoreOperationAdmin.module.css',
