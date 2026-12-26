@@ -36,8 +36,6 @@ export function r24MessageStateGuard(
     if (cancelled) return 'r24_delivery_after_cancellation';
     return sourceEventType === 'delivery.completed' ? null : 'r24_not_authoritative_delivery_completion';
   }
-  // A taxa da nova tentativa é baixada na própria entrega: a confirmação chega com o pedido já entregue.
-  if (eventType === 'delivery.redelivery_fee_settled') return cancelled ? 'r24_delivery_after_cancellation' : null;
   if (terminal || delivered) return 'r24_obsolete_after_terminal';
   if (eventType === 'order.production' && status !== 'em producao') return 'r24_obsolete_production_stage';
   if (eventType === 'order.ready' && status !== 'pronto') return 'r24_obsolete_ready_stage';
