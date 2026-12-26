@@ -52,6 +52,8 @@ import {
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
   baoCompositionAnswer, baoListAnswer, baoDiscoveryFollowUps, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion, isBaoRanked, isBaoWhy,
 } from "@/lib/baoConversation";
+import { DFLAssistMine } from "./DFLAssistMine";
+import { parseBaoMine, type BaoMine } from "@/lib/baoMine";
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
 import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoModeStatement, isBaoPerPersonQuestion, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
@@ -80,9 +82,9 @@ type Turn = {
   query?: string;
   /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
   next?: string[];
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback" | "mode";
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback" | "mode" | "mine";
   mode?: "pickup" | "delivery";
-  help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string]; feedback?: BaoFeedbackKind;
+  help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string]; feedback?: BaoFeedbackKind; mine?: BaoMine;
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */
   plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: BaoAsk;
   price?: { productId: string; extra: string[]; options?: string[] };
@@ -296,6 +298,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
     // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
     const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
+    // Perguntas sobre a própria pessoa ou a agenda publicada vêm antes de preço e busca.
+    const mine = forced ? null : parseBaoMine(typed);
+    if (mine) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "mine", mine }); }
     if (!forced && catalogReady && !PLAN_STEPS_ASIDE.has(classifyBaoService(value) ?? "") && !parseBaoOrderQuestion(value)) {
       const read = readBaoPlanTurn(lastPlan, value, products, shownProducts().map((product) => product.id), ["plan", "compare", "price"].includes(turns[turns.length - 1]?.kind ?? ""));
       if (read.intent === "price" && read.price) {
@@ -794,6 +799,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
           {turn.kind === "coupon" && renderCoupon()}
           {turn.kind === "mode" && turn.mode && renderMode(turn.mode)}
+          {turn.kind === "mine" && turn.mine && <DFLAssistMine kind={turn.mine} text={turn.text} products={listed} catalogReady={catalogReady} onOpen={openProduct} />}
           {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast)}
           {turn.kind === "price" && turn.price && renderPrice(turn.price)}
           {turn.kind === "fee" && renderFee(turn.text)}

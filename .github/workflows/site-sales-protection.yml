@@ -392,6 +392,8 @@ jobs:
         run: node scripts/test-site-bao-criterios.cjs
       - name: "Bão: perguntas básicas"
         run: node scripts/test-site-bao-perguntas-basicas.cjs
+      - name: Bão com os dados do próprio cliente e datas publicadas
+        run: node scripts/test-site-bao-proprio.cjs
       - name: Cadastro dinâmico de pagamentos
         run: node scripts/test-site-pagamentos-config.cjs
       - name: Configuração privada da loja
