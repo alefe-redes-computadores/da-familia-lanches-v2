@@ -52,7 +52,7 @@ ok(!card.includes('Number(pedido.deliveryStopsAhead)'),'no unsafe null to zero c
 ok(card.includes('Abrir no Entregas')&&card.includes('handleOpenDflEntregas'),'Entregas action preserved');
 ok(card.includes('Cancelar')&&card.includes('Despachar'),'business actions preserved');
 ok([...css.matchAll(/font-size:\s*([0-9.]+)px/g)].length>0&&[...css.matchAll(/font-size:\s*([0-9.]+)px/g)].every(m=>Number(m[1])>=12),'card typography: nunca abaixo de 12px');
-ok(adminCss.includes('R36 — Hierarquia da fila')&&adminCss.includes('overflow-x:auto!important'),'mobile filters scroll');
+ok(/\.filters\{[^}]*min-width:0;overflow-x:auto/.test(adminCss),'mobile filters scroll');
 const pulse=read('src/components/admin/OrderPulse.tsx');
 ok(adminCss.includes('primaryNav')&&pulse.includes('data-stage={key}')&&pulse.includes('aria-pressed={active === key}'),'navigation and stage filters kept');
 ok(schedule.includes('data-pending={pending > 0}'),'0 schedules stops looking urgent');

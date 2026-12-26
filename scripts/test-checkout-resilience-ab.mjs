@@ -54,7 +54,7 @@ ok(
 );
 
 ok(
-  login.includes("Seu carrinho continua intacto"),
+  login.includes("Sua sacola continua intacta"),
   "login comunica continuidade do pedido",
 );
 

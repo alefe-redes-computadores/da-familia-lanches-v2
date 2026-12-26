@@ -18,7 +18,9 @@ check(inspect({...base,remoteState:'attention',outboxBacklog:1,quarantined:0}).f
 check(inspect({...base,remoteState:'quarantine',outboxBacklog:0,quarantined:1}).filter(x=>x.level==='review').length===2,'quarentena exibida');
 check(inspect({...base,remoteState:'healthy',outboxBacklog:0,quarantined:0,remoteError:true}).filter(x=>x.level==='unknown').length===2,'consulta falha nunca indica normalidade');
 const admin=read('src/components/admin/OperationHealthAdmin.tsx'),css=read('src/components/admin/OperationHealthAdmin.module.css');
-for(const tok of ['inspectPreopenChecklist','DFL-R39-PREOPEN','preopen.map(item','remoteError:Boolean(remoteError)','remote?.integration.backlog??null','Fila operacional','checkIntegration','histórico carregado'])check(admin.includes(tok),'admin: '+tok);
+for(const tok of ['inspectPreopenChecklist','DFL-R39-PREOPEN','preopen.map(item','remoteError:Boolean(remoteError)','remote?.integration.backlog??null','Fila operacional','checkIntegration'])check(admin.includes(tok),'admin: '+tok);
+// 26/12: o sinal de histórico passou para operationShiftReadiness, consumido pela mesma tela.
+check(read('src/lib/operationShiftReadiness.ts').includes('Histórico carregado até o fim.')&&admin.includes('historyHasMore'),'admin: histórico parcial nunca vira completo');
 check(css.includes('.r39PreopenChecks')&&css.includes('@media(max-width:450px)'),'mobile administrativo');
 check(!/firebase|fetch\(|getDoc|setDoc\(|addDoc\(|createCustomerOrder/.test(read(core)),'motor de triagem sem IO');
 for(const p of [core,'src/components/admin/OperationHealthAdmin.tsx']){

@@ -57,9 +57,9 @@ ok(inspect({...clean,historyHasMore:true}).level==='unknown','historico parcial 
 ok(inspect({...clean,activeOrders:1}).level==='review','revisao tem prioridade sobre desconhecido');
 ok(inspect({...clean,activeOrders:1,humanInboxChecked:false}).reviews===1,'revisoes separadas de verificacoes pendentes');
 ok(!get({...clean,humanInboxChecked:false},'destination').detail.includes('confirmada automaticamente'),'texto de destino nao afirma automacao');
-ok(get(clean,'transport').detail.includes('não comprova entrada'),'transporte sem backlog nao prova destino');
+ok(get(clean,'transport').detail.includes('não confirma que o pedido entrou'),'transporte sem backlog nao prova destino');
 const report=format(clean,inspected);
-ok(report.includes('DFL SITE | CONFERENCIA OPERACIONAL R41'),'relatorio tem titulo');
+ok(report.includes('DFL Site | Conferência de abertura'),'relatorio tem titulo');
 ok(report.includes('[OK]'),'relatorio lista estado');
 ok(report.includes('2026-10-28T14:00:00.000Z'),'relatorio inclui horario');
 ok(report.includes('não contém pedidos nem dados pessoais'),'relatorio avisa limites de dados');
@@ -72,8 +72,8 @@ for(const [label,token] of [
  ['consulta sob demanda','onClick={()=>void checkIntegration()}'],['sem polling remoto','window.setInterval(()=>setClockMs(Date.now()),60_000)'],
  ['timeout da API','controller.abort(),10000'],['haptics','haptic("success")'],['copiar clipboard','navigator.clipboard.writeText'],
  ['sinaliza erro de copia','Não foi possível copiar'],['classificacao visual','data-level={shiftReadiness.level}'],
- ['apoio a mobile','styles.r41Shift'],['texto de garantia','Fila sem pendências não significa entrega confirmada.'],
- ['marcador release','ABERTURA DA LOJA'],
+ ['apoio a mobile','styles.r41Shift'],['texto de garantia','Fila sem pendências não prova que o pedido chegou ao Entregas.'],
+ ['marcador release','Abertura da loja e transporte'],
 ])ok(admin.includes(token),label);
 for(const [label,token] of [['estilo card','.r41Shift{'],['estilo eixos','.r41ShiftChecks'],['controle de revisao','[data-level="review"]'],['tela pequena','@media(max-width:450px)'],['botao minimo','min-height:44px'],['contraste','.r41ShiftHead'],['itens de turno','.r41ManualTasks']])ok(css.includes(token),label);
 ok(!/fetch\(|addDoc\(|setDoc\(|createCustomerOrder\(|runTransaction\(/.test(read(source)),'motor nao consulta nem escreve no Firestore');
