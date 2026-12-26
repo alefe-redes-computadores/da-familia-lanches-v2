@@ -106,6 +106,16 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  return <SettledContext.Provider value={settled}><DateContext.Provider value={today}><VisualCampaignContext.Provider value={active}>{children}</VisualCampaignContext.Provider></DateContext.Provider></SettledContext.Provider>;
 }
 export { useVisualCampaign };
+
+export type CampaignSeed = { items: VisualCampaign[]; today: string; clock: string };
+/** Campanha lida pelo servidor junto com o cardápio: a vitrine já nasce no HTML, sem esperar o navegador consultar.
+ * Assim que o provedor confirma a leitura do próprio navegador, é ele que vale. */
+export function SeededVisualCampaign({ seed, children }: { seed: CampaignSeed | null; children: ReactNode }) {
+  const active = useVisualCampaign(), settled = useContext(SettledContext), date = useContext(DateContext);
+  const seeded = useMemo(() => seed ? campaignForDisplay(chooseVisualCampaign(normalizeCampaignList(seed.items), seed.today, seed.clock)) : null, [seed]);
+  const useSeed = !settled && Boolean(seed);
+  return <SettledContext.Provider value={settled || useSeed}><DateContext.Provider value={useSeed ? seed!.today : date}><VisualCampaignContext.Provider value={useSeed ? seeded : active}>{children}</VisualCampaignContext.Provider></DateContext.Provider></SettledContext.Provider>;
+}
 export function useVisualCampaignSettled(){return useContext(SettledContext);}
 export function useVisualCampaignDate(){return useContext(DateContext)||brazilDate();}
 

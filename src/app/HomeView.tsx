@@ -25,6 +25,7 @@ import { useCatalog } from "@/hooks/useCatalog";
 import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { compareCatalogProducts } from "@/lib/catalog";
 import { useShopStatus } from "@/hooks/useShopStatus";
+import type { ShopStatus } from "@/lib/shopStatus";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import dynamic from "next/dynamic";
@@ -66,7 +67,7 @@ function normalize(value: string) {
 // Texto fixo: a antiga animação redesenhava a vitrine inteira várias vezes por segundo.
 const SEARCH_PLACEHOLDER = "O que vamos pedir hoje?";
 
-export default function Home() {
+export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | null }) {
   const campaign = useVisualCampaign();
   const campaignDate = useVisualCampaignDate();
   const campaignSettled = useVisualCampaignSettled();
@@ -82,16 +83,18 @@ export default function Home() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const { activeOrders: baoActiveOrders } = useCustomerOrders(currentUser);
   const shopStatus = useShopStatus();
+  // Até o navegador confirmar, o aviso e o Modo Plataforma seguem o que o servidor leu.
+  const noticeStatus = shopStatus.confirmed === true ? shopStatus : seedStatus ?? shopStatus;
   const storeProfile = useStoreProfile();
   const [operationNow,setOperationNow]=useState(()=>Date.now());
   useEffect(()=>{
     const sync=()=>{if(document.visibilityState==="visible")setOperationNow(Date.now())};
     sync();const timer=window.setInterval(sync,15000);
-    const boundaryTimers=[shopStatus.operationalNotice?.startsAt,shopStatus.operationalNotice?.expiresAt].filter((value):value is number=>typeof value==="number"&&value>Date.now()).map(value=>window.setTimeout(sync,Math.min(2147483647,value-Date.now())));
+    const boundaryTimers=[noticeStatus.operationalNotice?.startsAt,noticeStatus.operationalNotice?.expiresAt].filter((value):value is number=>typeof value==="number"&&value>Date.now()).map(value=>window.setTimeout(sync,Math.min(2147483647,value-Date.now())));
     document.addEventListener("visibilitychange",sync);
     return()=>{window.clearInterval(timer);boundaryTimers.forEach(id=>window.clearTimeout(id));document.removeEventListener("visibilitychange",sync)}
-  },[shopStatus.operationalNotice]);
-  const operationalNotice=resolveOperationalNotice(shopStatus,operationNow);
+  },[noticeStatus.operationalNotice]);
+  const operationalNotice=resolveOperationalNotice(noticeStatus,operationNow);
   const [schedulingAvailable,setSchedulingAvailable]=useState(false);
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
   // O índice de relações (ingredientes, "sem cebola") só é montado quando a busca pede; não pesa na abertura.
@@ -360,7 +363,7 @@ export default function Home() {
     const pct=validDiscount?Math.round((1-product.price/product.oldPrice!)*100):0;
     return <button type="button" key={`offer-${product.id}`} className={`${styles.r104OfferCard} ${expanded?styles.r104OfferCardExpanded:styles.r104OfferCardPreview}`} data-dfl-theme-surface="true"
       onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}>
-      <div className={styles.r104OfferImage}><CatalogThumb product={expanded?product:{image:product.image}} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 88vw, 420px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
+      <div className={styles.r104OfferImage}><CatalogThumb product={expanded?product:{image:product.image}} override={variant?.image} alt={product.name} sizes={expanded?"(max-width: 699px) 100px, 140px":"(max-width: 699px) 40vw, 280px"} quality={70} priority={promoIndex === 0&&!bannerEligible}/></div>
       <div className={styles.r104OfferContent}>
         <span className={styles.r104OfferBadge} data-dfl-campaign-badge="true"><Tag size={13} strokeWidth={2} aria-hidden="true"/>{pct>0?`${pct}% de desconto`:"Oferta"}</span>
         <strong className={styles.r104OfferName} data-dfl-theme-text="true">{product.name}</strong>{variant?.title&&<span className={styles.editorialTitle}>{variant.title}</span>}{variant?.subtitle&&<span className={styles.editorialText}>{variant.subtitle}</span>}
@@ -484,8 +487,8 @@ export default function Home() {
         {!search.trim() && activeCategory === "todos" && <OriginWelcome />}
         {!isOnline && <div className={styles.connectionNotice} role="status"><div><strong>Você está offline</strong><span>O que já carregou continua disponível. Para atualizar o cardápio ou enviar um pedido, reconecte.</span></div></div>}
         {catalogError && <div className={styles.catalogNotice} role="status"><div><strong>{catalogRefreshing?"Atualizando o cardápio…":"Não foi possível atualizar o cardápio"}</strong><span>Exibimos apenas o último cardápio confirmado, se disponível. Os valores e a disponibilidade precisam de nova confirmação.</span></div><DflButton variant="secondary" surface="light" disabled={catalogRefreshing} onClick={() => void reloadCatalog()}>{catalogRefreshing?"Atualizando…":"Tentar atualizar"}</DflButton></div>}
-        {shopStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={shopStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
-        {shopStatus.confirmed !== true && !noticeReserveExpired && isOnline && !search.trim() && activeCategory === "todos" && <div className={styles.noticeReserve} aria-hidden="true" data-testid="operational-notice-reserve" />}
+        {noticeStatus.mode === "platforms_pickup_only" && !search.trim() && activeCategory === "todos" && <div className={styles.platformSeasonalSlot}><PlatformPickupNotice compact initiallyCollapsed isOpen={noticeStatus.isOpen} schedulingAvailable={schedulingAvailable}/></div>}
+        {!seedStatus && shopStatus.confirmed !== true && !noticeReserveExpired && isOnline && !search.trim() && activeCategory === "todos" && <div className={styles.noticeReserve} aria-hidden="true" data-testid="operational-notice-reserve" />}
         {isOnline&&operationalNotice&&!search.trim()&&activeCategory==="todos"&&<section className={styles.operationalNotice} role="status" data-dfl-operational-notice="true" data-kind={operationalNotice.kind}>{operationalNotice.image&&<OperationalNoticeArt key={operationalNotice.image} source={operationalNotice.image}/>}<div><strong>{operationalNotice.title}</strong><span>{operationalNotice.description}</span>{operationalNotice.support&&<small>{operationalNotice.support}</small>}</div></section>}
         {!bannerEligible && !search.trim() && activeCategory === "todos" && (catalogLoading || !campaignSettled) && <div className={styles.campaignReserve} aria-hidden="true" data-testid="campaign-banner-reserve" />}
         <VisualCampaignBanner show={bannerEligible} />

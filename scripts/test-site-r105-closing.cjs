@@ -5,7 +5,8 @@ const read=p=>fs.readFileSync(p,'utf8');
 const home=read('src/app/HomeView.tsx');
 const banner=read('src/components/layout/VisualCampaignBanner.tsx');
 const provider=read('src/components/layout/VisualCampaignProvider.tsx');
-const api=read('src/app/api/public/visual-campaigns/route.ts');
+// A leitura em cache passou a um módulo usado pela rota e pela vitrine do servidor; as garantias valem sobre os dois.
+const api=read('src/lib/integration/server/visualCampaignsRead.ts')+read('src/app/api/public/visual-campaigns/route.ts');
 const adminApi=read('src/app/api/admin/visual-campaigns/route.ts');
 const globals=read('src/app/globals.css');
 const checkout=read('src/components/ui/CheckoutModal.tsx');

@@ -45,7 +45,8 @@ check('Variação por ID, calendário, prioridade, preço e expiração exclusiv
 const read=p=>fs.readFileSync(p,'utf8');
 const admin=read('src/app/api/admin/visual-campaigns/route.ts');
 const upload=read('src/app/api/admin/visual-campaign-image/route.ts');
-const publicRoute=read('src/app/api/public/visual-campaigns/route.ts');
+// A leitura em cache passou a um módulo usado pela rota e pela vitrine do servidor; as garantias valem sobre os dois.
+const publicRoute=read('src/lib/integration/server/visualCampaignsRead.ts')+read('src/app/api/public/visual-campaigns/route.ts');
 const home=read('src/app/HomeView.tsx');
 const shell=read('src/components/layout/AppShell.tsx');
 const nudge=read('src/components/layout/DFLAssistFloatingNudge.tsx');
