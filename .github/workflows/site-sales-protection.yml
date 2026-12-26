@@ -437,6 +437,8 @@ jobs:
         run: node scripts/test-site-verdade-operacional.cjs
       - name: Links de ação nunca saem da homologação para o real
         run: node scripts/test-hml-links-reais.cjs
+      - name: Gate permanente de isolamento da homologação
+        run: node scripts/test-site-hml-isolamento-externo.cjs
       - name: Bão com vários critérios na mesma fala
         run: node scripts/test-site-bao-criterios.cjs
       - name: "Bão: simulação, troca e retomada"

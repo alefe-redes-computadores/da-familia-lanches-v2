@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IS_HML } from "@/lib/buildInfo";
-import { HML_BLOCKED_MESSAGE, isExternalDestination } from "@/lib/hmlExternalGuard";
+import { HML_BLOCKED_MESSAGE, isExternalDestination, mayShareInHml } from "@/lib/hmlExternalGuard";
 import styles from "./HmlEnvironmentStrip.module.css";
 
 /** Última barreira da homologação: clique ou window.open para fora do Site não sai. Nada faz fora do build HML. */
@@ -25,10 +25,19 @@ export function HmlExternalGuard() {
       if (url && String(url) !== "" && isExternalDestination(String(url), origin)) { warn(); return null; }
       return nativeOpen.call(window, url, target, features);
     }) as typeof window.open;
+    const nativeShare = navigator.share;
+    if (typeof nativeShare === "function") {
+      navigator.share = (data?: ShareData) => {
+        if (mayShareInHml(data, origin)) return nativeShare.call(navigator, data);
+        warn();
+        return Promise.resolve();
+      };
+    }
     document.addEventListener("click", onClick, true);
     document.addEventListener("auxclick", onClick, true);
     return () => {
       window.open = nativeOpen;
+      if (typeof nativeShare === "function") navigator.share = nativeShare;
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("auxclick", onClick, true);
     };

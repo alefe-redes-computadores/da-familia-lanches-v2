@@ -25,8 +25,11 @@ export const BUSINESS_CONTACT = IS_HML
 // O WhatsApp e o Instagram publicados são os da Central de canais; o valor fixo acima só vale até ela ser lida.
 const live: { whatsappUrl: string; instagramUrl: string } = { whatsappUrl: "", instagramUrl: "" };
 export function setLiveContact(urls: Partial<typeof live>): void {
-  live.whatsappUrl = urls.whatsappUrl || "";
-  live.instagramUrl = urls.instagramUrl || "";
+  // Na homologação, nem um endereço real digitado na Central de canais substitui o fictício:
+  // há caminhos que navegam por código (depois do pedido) e não passam pela barreira de cliques.
+  const safe = (url?: string) => url && (!IS_HML || /^https:\/\/[a-z0-9.-]+\.invalid(\/|\?|$)/i.test(url)) ? url : "";
+  live.whatsappUrl = safe(urls.whatsappUrl);
+  live.instagramUrl = safe(urls.instagramUrl);
 }
 export const currentInstagramUrl = () => live.instagramUrl || BUSINESS_CONTACT.instagramUrl;
 

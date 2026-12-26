@@ -1,17 +1,21 @@
 importScripts("https://www.gstatic.com/firebasejs/12.7.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/12.7.0/firebase-messaging-compat.js");
 
-firebase.initializeApp({
+// Homologação nunca usa o Firebase de produção: a configuração de teste vem do registro; sem ela, sem avisos.
+const HML_HOST = /^dfl-site-tracking-[a-z0-9-]+\.vercel\.app$/.test(self.location.hostname);
+const query = new URL(self.location.href).searchParams;
+const hmlConfig = {apiKey:query.get("apiKey"),authDomain:query.get("authDomain"),projectId:query.get("projectId"),messagingSenderId:query.get("messagingSenderId"),appId:query.get("appId")};
+const firebaseConfig = !HML_HOST ? {
   apiKey:"AIzaSyATQBcbYuzKpKlSwNlbpRiAM1XyHqhGeak",
   authDomain:"da-familia-lanches.firebaseapp.com",
   projectId:"da-familia-lanches",
   storageBucket:"da-familia-lanches.appspot.com",
   messagingSenderId:"106857147317",
   appId:"1:106857147317:web:769c98aed26bb8fc9e87fc",
-});
-
-const messaging = firebase.messaging();
-const CACHE = "dfl-admin-v33";
+} : hmlConfig.projectId === "dfl-finance" && Object.values(hmlConfig).every(Boolean) ? hmlConfig : null;
+if (firebaseConfig) firebase.initializeApp(firebaseConfig);
+const messaging = firebaseConfig ? firebase.messaging() : null;
+const CACHE = "dfl-admin-v34";
 const SHELL = ["/admin", "/admin-manifest.webmanifest", "/admin-icon-192x192.png", "/admin-icon-512x512.png", "/admin-notification-badge.png", "/command-notification-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -48,7 +52,7 @@ async function showAdminNotification(payload){
     data:{url:data.url||"/admin",orderId:data.orderId||null,type:data.type||"admin.operation"},
   });
 }
-messaging.onBackgroundMessage((payload)=>showAdminNotification(payload?.data||{}));
+if (messaging) messaging.onBackgroundMessage((payload)=>showAdminNotification(payload?.data||{}));
 self.addEventListener("message",(event)=>{
   if(event.data?.type==="DFL_ADMIN_ACK_ORDER"){
     const id=String(event.data.orderId||"");

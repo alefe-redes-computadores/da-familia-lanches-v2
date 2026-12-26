@@ -210,6 +210,11 @@ Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
 - Git: desenvolver na branch designada da sessão; PR e deploy só quando o dono pedir.
 - Homologação (HML): ao término de cada engenharia ONE, reutilizar o Centro de Homologação (`/hml` no `dfl-site-tracking-hml`, ver `docs/DFL-HML-SEED-MUSE-20261221.md`). A homologação independente do Muse antecede a homologação final do dono. Publicar na HML só com `[hml]` no commit.
 
+## Isolamento integral da homologação (determinação permanente do dono — Guardian, "HML Isolation & Order Authority Closure", 26/12/2026)
+- Nenhuma operação originada na homologação pode direcionar dados sintéticos para produção: cliques, janelas, compartilhamento, navegação por código, abertura de app, avisos, chamadas do servidor, banco, mensageria, pagamento e acompanhamento.
+- Autoridades: `src/lib/environmentLinks.ts` (destinos por ambiente), `src/lib/hmlExternalGuard.ts` (navegador), `src/lib/hmlEgress.ts` com `src/instrumentation.ts` (servidor, só permite o que está na lista), `businessContact.ts` e `channelRedirect.ts` (canais).
+- Ponto novo de comunicação nasce dentro dessas autoridades; liberar um destino na homologação exige teste. Gate de regressão: `scripts/test-site-hml-isolamento-externo.cjs` e `scripts/test-hml-links-reais.cjs`. Em produção o comportamento não muda.
+
 ## Hierarquia de autoridade e governança de testes (determinação permanente V2 — 22/12/2026)
 Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integridade de dados e contratos operacionais legítimos; 3) Design DNA ONE e referências aprovadas; 4) arquitetura e implementações evolutivas vigentes; 5) testes compatíveis com os contratos e padrões atuais; 6) estruturas e expectativas legadas. Expectativa visual legada nunca impede evolução autorizada.
 - **Testes protegem qualidade e contratos; não congelam implementações legadas.** Se uma evolução autorizada torna obsoleta uma expectativa, o executor atualiza o teste na mesma entrega, preservando ou fortalecendo a cobertura funcional e semântica, e registra a justificativa (commit/docs). Nunca devolver ao dono a decisão de "mexer em testes".
