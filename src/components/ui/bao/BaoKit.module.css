@@ -42,7 +42,7 @@
 .ok{color:var(--ui-success)}
 .lead strong{color:var(--bao-text);font-weight:var(--fw-title)}
 .resume{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.check{margin:0;font-size:13px;color:var(--bao-muted)}
+.check{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--bao-muted)}
 
 
 .secondary{composes:secondary from "./BaoControls.module.css";justify-self:start}
