@@ -7,6 +7,9 @@
   `git diff --stat e127a8b <sha-publicado> -- src public package.json package-lock.json next.config.ts vercel.json` deve sair vazio.
 - **Versão anterior na HML:** `e2f60b7` (código da `da4f1e7`), `dpl_6kF8T7Pq3EBv2Dnyks5tog2r7XZn`. Só é substituída depois do
   encerramento confirmado da rodada do Muse.
+- **Condições para publicar (dono, 26/12/2026):** encerramento ou suspensão formal da rodada anterior confirmado pelo Muse;
+  cota disponível na Vercel, sem contorno; mesmo conteúdo funcional e verificações verdes no SHA publicado.
+- **Pendente:** confirmação do Muse (não há canal direto dele com o executor do Site).
 - **Preservado:** mesmas contas, sessão, segredo de acesso e dados sintéticos. Sem seed nem reset. Mensagens e recibos desligados.
 
 ## A. Novo desde a versão que está na HML (conferir na tela)
