@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
@@ -150,7 +151,7 @@ export function MobileDrawerMenu() {
           ) : (
             <button type="button" className={styles.row} onClick={() => modal("account")}><GoogleMark size={20}/><span><b>Entrar com Google</b><small>{guestSummary.firstName ? `Olá, ${guestSummary.firstName}. ` : ""}Você pode pedir sem criar conta</small></span><ChevronRight size={18} aria-hidden="true" /></button>
           )}
-          {!currentUser && guestSummary.count > 0 && <small className={styles.guestLocalHint}>{guestSummary.count} pedido(s) salvo(s) neste aparelho. Entre para sincronizar em outros dispositivos.</small>}
+          {!currentUser && guestSummary.count > 0 && <small className={styles.guestLocalHint}>{plural(guestSummary.count, "pedido salvo", "pedidos salvos")} neste aparelho. Entre para sincronizar em outros dispositivos.</small>}
           {!currentUser && (guestSummary.count > 0 || guestSummary.firstName) && <button type="button" className={styles.forget} onClick={async()=>{if(await confirmAction({title:"Limpar dados?",text:"Limpar os dados salvos neste aparelho?",confirm:"Limpar"})){clearGuestContinuity();closeModal()}}}>Limpar dados deste aparelho</button>}
         </section>
 

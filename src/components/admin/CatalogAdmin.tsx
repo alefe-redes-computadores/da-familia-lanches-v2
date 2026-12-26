@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
@@ -364,7 +365,7 @@ export function CatalogAdmin() {
     if(!product.upsellProductId&&data.upsellProductId)changes.push("lanche do Turbine");
     return {id:product.id,name:product.name,data,changes};
   }).filter(item=>item.changes.length);
-  const previewStandardization=()=>{const preview=buildStandardizationPreview();setStandardizePreview(preview);setMessage(preview.length?`${preview.length} produto(s) podem ser padronizados. Revise a prévia antes de aplicar.`:"O catálogo já está no padrão.");};
+  const previewStandardization=()=>{const preview=buildStandardizationPreview();setStandardizePreview(preview);setMessage(preview.length?`${plural(preview.length, "produto pode ser padronizado", "produtos podem ser padronizados")}. Revise a prévia antes de aplicar.`:"O catálogo já está no padrão.");};
   const applyStandardization=async()=>{if(!standardizePreview?.length)return;setBusy("standardize");try{const result=await mutateCatalog({action:"standardizeProducts",items:standardizePreview.map(({id,data})=>({id,data}))});const backupId=typeof result?.backupId==="string"?result.backupId:"";setCatalogBackupId(backupId);setStandardizePreview(null);setMessage(backupId?`Catálogo padronizado. Backup de segurança: ${backupId}.`:"Catálogo padronizado com backup de segurança.");}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível padronizar o catálogo.");}finally{setBusy("");}};
   const restoreCatalogBackup=async()=>{if(!catalogBackupId||!restoreConfirm)return;setBusy("restore-backup");try{const result=await mutateCatalog({action:"restoreCatalogBackup",backupId:catalogBackupId});setRestoreConfirm(false);setMessage(`Backup ${catalogBackupId} restaurado${typeof result?.restoredCount==="number"?` em ${result.restoredCount} ${result.restoredCount===1?"produto":"produtos"}`:``}.${result?.keptCount?` ${result.keptCount} ${result.keptCount===1?"produto foi editado depois e ficou como está":"produtos foram editados depois e ficaram como estão"}.`:""}`);}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível restaurar o backup.");}finally{setBusy("");}};
 
@@ -680,7 +681,7 @@ export function CatalogAdmin() {
   };
 
   const removeCategory = async (category: CatalogCategory) => {
-    const count=productsInCategory(category.id).length; if(count>0){setCategoryDeleteConfirm(null);return setMessage(`Não dá para excluir "${category.label}": existem ${count} produto(s) nela. Mova os produtos primeiro.`);} if(categoryDeleteConfirm!==category.id){setCategoryDeleteConfirm(category.id);return setMessage(`Toque novamente em excluir para confirmar "${category.label}".`);}
+    const count=productsInCategory(category.id).length; if(count>0){setCategoryDeleteConfirm(null);return setMessage(`Não dá para excluir "${category.label}": há ${plural(count, "produto", "produtos")} nela. Mova os produtos primeiro.`);} if(categoryDeleteConfirm!==category.id){setCategoryDeleteConfirm(category.id);return setMessage(`Toque novamente em excluir para confirmar "${category.label}".`);}
     setBusy(`category-delete-${category.id}`); try{await mutateCatalog({ action: "deleteCategory", id: category.id });setCategoryDeleteConfirm(null);setMessage("Categoria vazia excluída.");}catch(error){console.error(error);setMessage(error instanceof Error ? error.message : "Não foi possível excluir a categoria.");}finally{setBusy("");}
   };
 
@@ -845,7 +846,7 @@ export function CatalogAdmin() {
 
     {pauseReview.length > 0 && (
       <section className={styles.sectionBar} aria-label="Produtos para revisar após cancelamento">
-        <div><span>Revisão após cancelamento</span><strong>{pauseReview.length} produto(s) selecionado(s)</strong><small>Confira cada item abaixo. Nenhum produto foi pausado automaticamente.</small>
+        <div><span>Revisão após cancelamento</span><strong>{plural(pauseReview.length, "produto selecionado", "produtos selecionados")}</strong><small>Confira cada item abaixo. Nenhum produto foi pausado automaticamente.</small>
           <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>{pauseReview.map(item => <button key={item.id} type="button" onClick={() => {setSearch(item.id);setCategoryFilter("all");setAvailabilityFilter("all");}}>{item.name}</button>)}</div>
         </div>
         <button type="button" onClick={() => {setPauseReview([]);setSearch("");}}>Concluir revisão</button>
@@ -967,7 +968,7 @@ export function CatalogAdmin() {
     <ToolFold title="Revisão e qualidade" hint={commercialIssueIds.size||bundleAudit.length?"Há itens para olhar":"Tudo certo por enquanto"}>
     <section className={styles.r91CommercialPanel} aria-label="Saúde comercial do catálogo">
       <div className={styles.r91CommercialHeader}>
-        <div><span>Revisão comercial</span><strong>{commercialOfferCount} produto(s) com desconto válido</strong><small>{commercialIssueIds.size ? `${commercialIssueIds.size} produto(s) merecem conferência` : "Nenhuma inconsistência comercial detectada pelos critérios básicos."}</small></div>
+        <div><span>Revisão comercial</span><strong>{plural(commercialOfferCount, "produto", "produtos")} com desconto válido</strong><small>{commercialIssueIds.size ? plural(commercialIssueIds.size, "produto merece conferência", "produtos merecem conferência") : "Nenhuma inconsistência comercial detectada pelos critérios básicos."}</small></div>
         {commercialIssueIds.size > 0 && <button type="button" onClick={() => { jumpToCatalog("produtos"); setReviewFilter("commercial"); setOpenAllGroups(true); }}>Conferir produtos</button>}
       </div>
       {commercialAudit.length > 0 && <div className={styles.r91CommercialIssues}>
@@ -1006,7 +1007,7 @@ export function CatalogAdmin() {
     {standardizePreview && <div className={styles.overlay} onMouseDown={(event)=>{if(event.target===event.currentTarget&&busy!=="standardize")setStandardizePreview(null);}}>
       <section className={`${styles.editor} ${styles.standardizeEditor}`}>
         <div className={styles.editorHead}><div><span>Padronização do catálogo</span><h3>Revisar antes de aplicar</h3></div><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}><X size={18} aria-hidden="true"/></button></div>
-        <div className={styles.standardizeSummary}><strong>{standardizePreview.length} produto(s)</strong><span>Nenhum preço de Turbine será inventado. O combo pode vincular o lanche-base; o preço especial continua pendente até ser configurado.</span></div>
+        <div className={styles.standardizeSummary}><strong>{plural(standardizePreview.length, "produto", "produtos")}</strong><span>Nenhum preço de Turbine será inventado. O combo pode vincular o lanche-base; o preço especial continua pendente até ser configurado.</span></div>
         <div className={styles.standardizeList}>{standardizePreview.map(item=><article key={item.id}><div><strong>{item.name}</strong><small>{item.id}</small></div><p>{item.changes.join(" · ")}</p></article>)}</div>
         <div className={styles.editorActions}><button onClick={()=>setStandardizePreview(null)} disabled={busy==="standardize"}>Cancelar</button><button className={styles.save} onClick={applyStandardization} disabled={busy==="standardize"}>{busy==="standardize"?"Aplicando...":"Aplicar padronização"}</button></div>
       </section>
@@ -1149,11 +1150,11 @@ export function CatalogAdmin() {
           <span>{productDraft.disponivel ? "Disponível" : "Pausado"} · {productDraft.showInOffers ? "Em ofertas" : "Sem destaque em ofertas"} · {productDraft.category === "bebidas" ? "Sem adicionais" : `${productDraft.addonIds === undefined ? "Todos" : productDraft.addonIds.length} adicionais permitidos`}</span>
           <span>{productDraft.bundleItems.length ? `${productDraft.bundleItems.length} componentes cadastrados no combo` : "Sem componentes de combo vinculados"}</span>
         </div>
-        <div className={styles.r97Review} role="status" aria-live="polite"><strong>Revisão do cadastro</strong><span>{productDraft.disponivel ? "Será disponibilizado no cardápio" : "Permanecerá pausado"} · {productDraft.showInOffers ? "Em destaque nas ofertas" : "Sem destaque em ofertas"}</span><small>{productDraft.bundleItems.length} componente(s) vinculado(s) · {productDraft.addonIds === undefined ? "Adicionais permitidos conforme regras atuais" : `${productDraft.addonIds.length} adicionais selecionados`}. O servidor validará tudo ao salvar.</small></div>
+        <div className={styles.r97Review} role="status" aria-live="polite"><strong>Revisão do cadastro</strong><span>{productDraft.disponivel ? "Será disponibilizado no cardápio" : "Permanecerá pausado"} · {productDraft.showInOffers ? "Em destaque nas ofertas" : "Sem destaque em ofertas"}</span><small>{plural(productDraft.bundleItems.length, "componente vinculado", "componentes vinculados")} · {productDraft.addonIds === undefined ? "Adicionais permitidos conforme regras atuais" : `${productDraft.addonIds.length} adicionais selecionados`}. O servidor validará tudo ao salvar.</small></div>
         </details>
         {/* DFL-R98-MACRO-FINAL: impacto da disponibilidade para produtos vinculados. */}
         {!productDraft.disponivel && products.some((item) => item.id !== productDraft.id && item.bundleItems?.some((component) => component.productId === productDraft.id)) &&
-          <p className={styles.r98DependencyNotice} role="status">Atenção: este produto aparece na composição de {products.filter((item) => item.id !== productDraft.id && item.bundleItems?.some((component) => component.productId === productDraft.id)).length} combo(s). Pausar pode afetar a oferta desses combos.</p>}
+          <p className={styles.r98DependencyNotice} role="status">Atenção: este produto aparece na composição de {products.filter((item) => item.id !== productDraft.id && item.bundleItems?.some((component) => component.productId === productDraft.id)).length === 1 ? "1 combo" : `${products.filter((item) => item.id !== productDraft.id && item.bundleItems?.some((component) => component.productId === productDraft.id)).length} combos`}. Pausar pode afetar a oferta desses combos.</p>}
         </div>
         <div className={styles.editorActionsV86} data-step={productStep}>
           <button type="button" className={styles.backAction} onClick={() => { haptic("step"); if (productStep === "essencial") { void closeProductEditor(); } else setProductStep(productStep === "conteudo" ? "essencial" : productStep === "venda" ? "conteudo" : "venda"); }}>{productStep === "essencial" ? "Cancelar" : "Voltar"}</button>

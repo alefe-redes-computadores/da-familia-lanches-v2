@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
 import {useDeferredValue,useMemo,useState} from "react";
@@ -53,7 +54,7 @@ export function CatalogLaunchCenter({products,addons,categories,source,onEdit}:P
    <div className={styles.toolbar}><div className={styles.filters} role="group" aria-label="Filtrar alertas">
     {([['all','Todos'],['critical','Críticos'],['warning','Atenção'],['opportunity','Melhorias']] as const).map(([id,name])=><button type="button" key={id} data-active={filter===id} onClick={()=>{setFilter(id);setShowMore(false);}}>{name}</button>)}
    </div><label className={styles.search}><Search size={16}/><input type="search" value={term} onChange={event=>{setTerm(event.target.value);setShowMore(false);}} placeholder="Produto ou problema" aria-label="Pesquisar alertas" /></label></div>
-   <div className={styles.count}>{filtered.length} alerta(s) no filtro · {report.affected} produto(s) precisam de revisão</div>
+   <div className={styles.count}>{plural(filtered.length, "alerta", "alertas")} no filtro · {plural(report.affected, "produto precisa", "produtos precisam")} de revisão</div>
    <div className={styles.list}>{visible.map(issue=><article key={issue.id} className={styles.issue} data-severity={issue.severity}>
     <div className={styles.issueMain}><span className={styles.chip}>{label[issue.severity]}</span><div><strong>{issue.title}</strong><small>{issue.productName} · {issue.productId}</small><p>{issue.detail}</p></div></div>
     <button type="button" onClick={()=>{const product=byId.get(issue.productId);if(product)onEdit(product);}} disabled={!byId.has(issue.productId)} aria-label={`Editar ${issue.productName}`}>Revisar produto</button>

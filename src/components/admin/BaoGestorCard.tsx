@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Heart, Lightbulb, MessageCircleWarning, AlertTriangle, ArrowLeft, ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronDown, ChevronRight, CreditCard, Ellipsis, ListFilter, MapPin, Pencil, Search, ShieldCheck, ShoppingBag, Sparkles, Store, UtensilsCrossed, WholeWord } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -391,12 +392,12 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     </ul>
 
     {pairs.length > 0 && <AdminSection title="Saem juntos" hint="Nos pedidos carregados. Se fizer sentido uma oferta, o preço é você que decide.">
-      <ul className={styles.asks}>{pairs.map((pair) => <li key={pair.names.join()}><span>{pair.names.join(" + ")}</span><b>{pair.orders} pedidos</b></li>)}</ul>
+      <ul className={styles.asks}>{pairs.map((pair) => <li key={pair.names.join()}><span>{pair.names.join(" + ")}</span><b>{plural(pair.orders, "pedido", "pedidos")}</b></li>)}</ul>
     </AdminSection>}
     <AdminSection title="O que os clientes têm pedido"
       hint={!ready ? "Pedidos ainda não confirmados." : `Recados repetidos em ${demand.considered === 1 ? "1 pedido carregado" : `${demand.considered} pedidos carregados`}${historyHasMore ? " (há mais no histórico)" : ""}.`}>
       {ready && (demand.asks.length > 0
-        ? <ul className={styles.asks}>{demand.asks.map((ask) => <li key={ask.text}><span>{ask.text}</span><b>{ask.orders} pedidos</b></li>)}</ul>
+        ? <ul className={styles.asks}>{demand.asks.map((ask) => <li key={ask.text}><span>{ask.text}</span><b>{plural(ask.orders, "pedido", "pedidos")}</b></li>)}</ul>
         : <p className={styles.note}>Nenhum recado se repetiu nesses pedidos.</p>)}
     </AdminSection>
   </div>;

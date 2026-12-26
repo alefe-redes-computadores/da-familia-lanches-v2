@@ -44,7 +44,7 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
   </form>
   {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
   {data&&<div className={styles.report} role="status">
-   <p className={styles.summary}><b>{data.records.length}</b> registro(s) encontrado(s){data.sampleLimited?' (amostra limitada)':''} · {data.source==='manual'?'Pedido manual':data.source==='site'?'Pedido do Site':'Evento do Entregas'}</p>
+   <p className={styles.summary}><b>{data.records.length}</b> {data.records.length===1?"registro encontrado":"registros encontrados"}{data.sampleLimited?' (amostra limitada)':''} · {data.source==='manual'?'Pedido manual':data.source==='site'?'Pedido do Site':'Evento do Entregas'}</p>
    {data.records.length? <div className={styles.rows}>{data.records.map((m,i)=><div className={styles.entry} key={`${m.fingerprint}-${i}`}>
     <div><strong>{m.eventType}</strong><span className={styles.status} data-state={m.state}>{m.state==='sent'&&!m.providerAccepted?'Envio registrado · aceite não verificado':titles[m.state]||'A verificar'}</span></div>
     <small>Evento #{m.fingerprint} · {m.createdAt?new Date(m.createdAt).toLocaleString('pt-BR'):'Data indisponível'}</small>

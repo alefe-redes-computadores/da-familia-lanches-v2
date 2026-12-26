@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import { DflQuantity } from "@/components/ui/form/DflQuantity";
 import { ingredientName, removalLabels, removedPortions, withRemovedPortions } from "@/lib/catalogRemovableIngredients";
 import { DflButton } from "@/components/ui/DflButton";
@@ -192,7 +193,7 @@ export function ProductDetailsModal() {
     }
     if(selectedAddons.length>=limits.max){setAddonNotice(`Limite de ${limits.max} adicional(is) atingido.`);return;}
     const currentGroup=product.addonGroups?.find(group=>group.addonIds.includes(addon.id));
-    if(currentGroup&&selectedAddons.filter(item=>currentGroup.addonIds.includes(item.id)).length>=currentGroup.max){setAddonNotice(`${currentGroup.title}: máximo de ${currentGroup.max} escolha(s).`);return;}
+    if(currentGroup&&selectedAddons.filter(item=>currentGroup.addonIds.includes(item.id)).length>=currentGroup.max){setAddonNotice(`${currentGroup.title}: máximo de ${plural(currentGroup.max, "escolha", "escolhas")}.`);return;}
     setSelectedAddons(current=>current.some(item=>item.id===addon.id)?current:[...current,addon]);
   };
 
@@ -298,7 +299,7 @@ export function ProductDetailsModal() {
           <section className={styles.comboUpsell}>
             <div className={styles.comboUpsellCopy}>
               <span>Turbine seu pedido</span><strong>+ {upsellProduct.name} com preço especial</strong>
-              <p>{upsellRemaining > 0 ? `${upsellRemaining} unidade(s) disponíveis com este preço especial na sua sacola.` : `O preço especial vale para quem leva ${product.name}.`}</p>
+              <p>{upsellRemaining > 0 ? `${plural(upsellRemaining, "unidade disponível", "unidades disponíveis")} com este preço especial na sua sacola.` : `O preço especial vale para quem leva ${product.name}.`}</p>
               <div><s>{money(upsellProduct.price)}</s><b>{money(product.upsellUnitPrice)}</b><em>Economize {money(upsellSaving)}</em></div>
             </div>
             {upsellRemaining > 0 ? <DflButton variant="primary" surface="light" onClick={handleUpsell}>Adicionar oferta +</DflButton> : <span className={styles.comboUpsellLocked} role="status">Libera depois de adicionar este combo</span>}

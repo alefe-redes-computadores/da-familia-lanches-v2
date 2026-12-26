@@ -4,6 +4,7 @@
  * Ao conectar no futuro, exigir homologacao de regras comerciais, Site, Entregas e cozinha.
  * NUNCA usar este componente como etapa de checkout ou fonte de preco.
  */
+import { plural } from "@/lib/plural";
 import {useMemo,useState,type ChangeEvent} from "react";
 import type {ComboBlueprint,ComboUnitCapabilities,ComboUnitPlanV2,ComboScope} from "@/lib/comboUnitPlan";
 import type {ComboUnitCommercialDraft} from "@/lib/comboUnitCommercial";
@@ -87,7 +88,7 @@ export function ComboUnitConfiguratorDraft({
       const ingredientIds=capabilities.removableIdsByProduct[group.productId]??[];
       const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(key=>keys.includes(key));
       return <section className={styles.group} key={group.index} aria-label={`Grupo ${group.index+1}`}>
-        <div className={styles.groupTitle}><div><strong>{label(labels.products,group.productId)}</strong><small>{group.units.length} unidade(s) neste combo</small></div><span>{group.index+1}</span></div>
+        <div className={styles.groupTitle}><div><strong>{label(labels.products,group.productId)}</strong><small>{plural(group.units.length, "unidade", "unidades")} neste combo</small></div><span>{group.index+1}</span></div>
         <div className={styles.selectModes} role="group" aria-label={`Aplicar em quais unidades de ${label(labels.products,group.productId)}?`}>
           {(["one","selected","all"] as const).map(mode=><button key={mode} type="button" aria-pressed={selected.mode===mode}
             onClick={()=>choose(group.index,{mode,keys:mode==="one"?[selected.keys[0]??keys[0]]:mode==="selected"?selected.keys.length?selected.keys:[keys[0]]:[]})}>
@@ -141,7 +142,7 @@ export function ComboUnitConfiguratorDraft({
     {error&&<p className={styles.error} role="alert">{error}</p>}
     <div className={styles.summary} aria-live="polite">
       <strong>Resumo da simulação</strong>
-      <p>{summary?`${summary.customizedUnitsPerCombo} unidade(s) personalizada(s) por combo${comboQuantity>1?` · mesmo padrão nos ${comboQuantity} combos`:""}.`:"Confira a composição: o rascunho está inválido."}</p>
+      <p>{summary?`${plural(summary.customizedUnitsPerCombo, "unidade personalizada", "unidades personalizadas")} por combo${comboQuantity>1?` · mesmo padrão nos ${comboQuantity} combos`:""}.`:"Confira a composição: o rascunho está inválido."}</p>
       <span>{summary?.amountStatus==="preview_only"&&summary.amountCents!==null?`Total ilustrativo: ${formatCents(summary.amountCents)}`:"Preço indisponível até aprovação da política comercial."}</span>
       <small>Valores, quando calculados, são demonstrativos e não autorizam cobrança.</small>
       <div className={styles.footer}><button type="button" onClick={reset}>Limpar simulação</button><button type="button" disabled aria-disabled="true">Adicionar ao carrinho (indisponível)</button></div>

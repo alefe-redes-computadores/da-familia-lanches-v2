@@ -1,4 +1,5 @@
 'use client';
+import { plural } from "@/lib/plural";
 import { BaoNote } from "@/components/ui/BaoNote";
 import { baoMessaging } from "@/lib/baoDomains";
 import { DflNotice } from "@/components/ui/DflNotice";
@@ -331,7 +332,7 @@ export function MessagingCenterAdmin() {
         {rows.map(item => <article key={item.id} className={styles.item} data-state={item.status}>
           <div className={styles.itemTop}><div><span className={styles.origin}>{item.source === 'site' ? 'SITE' : 'ENTREGAS'}</span><strong>{eventLabels[item.event] || item.event}</strong></div><span className={styles.state}>{statusLabels[item.status]}</span></div>
           <div className={styles.person}><strong>{item.customerName}</strong><span>{item.orderLabel} · {item.phoneMasked}</span></div>
-          <div className={styles.meta}><span>{niceDate(item.createdAt)}</span><span>{item.attempts} tentativa(s)</span>{item.errorClass && <span className={styles.warning}>Falha: {item.errorClass.replace(/_/g, ' ')}</span>}{item.reason && <span className={styles.warning}>Motivo: {item.reason.replace(/_/g, ' ')}</span>}</div>
+          <div className={styles.meta}><span>{niceDate(item.createdAt)}</span><span>{plural(item.attempts, "tentativa", "tentativas")}</span>{item.errorClass && <span className={styles.warning}>Falha: {item.errorClass.replace(/_/g, ' ')}</span>}{item.reason && <span className={styles.warning}>Motivo: {item.reason.replace(/_/g, ' ')}</span>}</div>
           {item.status === 'failed' && <div className={styles.retryCard}>
             <div className={styles.retryCause}>
               <AlertCircle size={16}/><span><strong>Motivo: {item.retry.explanation}</strong>

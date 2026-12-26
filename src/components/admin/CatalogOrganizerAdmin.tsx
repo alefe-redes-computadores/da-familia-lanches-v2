@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { confirmAction } from "@/components/ui/confirmAction";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
@@ -79,7 +80,7 @@ export function CatalogOrganizerAdmin() {
     const remoteIds = new Set((readPublicCatalog().payload?.products ?? []).map(item => String(item.id ?? "")));
     const unpublished = plan.filter(item => !remoteIds.has(item.id));
     if (unpublished.length > 0) {
-      setMessage(`${unpublished.length} produto(s) ainda não estão no catálogo remoto. Salve esses produtos no editor antes de reorganizar; nenhuma alteração foi enviada.`);
+      setMessage(`${plural(unpublished.length, "produto ainda não está", "produtos ainda não estão")} no catálogo remoto. Salve esses produtos no editor antes de reorganizar; nenhuma alteração foi enviada.`);
       return;
     }
     if (plan.length > 200) {
@@ -124,7 +125,7 @@ export function CatalogOrganizerAdmin() {
       </div>
       <div className={styles.orderFeedback} data-dirty={dirty} role="status">
         <span>{dirty ? "Alterações ainda não publicadas" : "Vitrine sincronizada com a ordem atual"}</span>
-        <strong>{rows.length} item(ns) · {paused.length} pausado(s)</strong>
+        <strong>{plural(rows.length, "item", "itens")} · {plural(paused.length, "pausado", "pausados")}</strong>
       </div>
       <div className={styles.list} aria-label="Prévia da sequência dos produtos">
         {rows.map((item, index) => <article key={item.id}>

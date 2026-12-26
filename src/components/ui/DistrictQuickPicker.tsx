@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useMemo, useState } from "react";
 import { searchDistrictCatalogComplete } from "@/lib/districtCatalog";
 import { DflNotice } from "@/components/ui/DflNotice";
@@ -65,7 +66,7 @@ export function DistrictQuickPicker({ query, configured, onSelect, onOpen }: {
               ? "Nome encontrado na referência da cidade, não na tabela carregada. Confirme seu bairro; disponibilidade e taxa serão verificadas na finalização."
               : "Não foi possível obter a lista cadastrada. Estes nomes são apenas sugestões; a loja confirmará a entrega e a taxa."}
         </p>
-        <small className={styles.counter}>{query.trim() ? "Resultados para o que você digitou" : "Escolha um bairro ou digite para filtrar"} · {catalog.total} encontrado(s)</small>
+        <small className={styles.counter}>{query.trim() ? "Resultados para o que você digitou" : "Escolha um bairro ou digite para filtrar"} · {plural(catalog.total, "encontrado", "encontrados")}</small>
         {catalog.results.length > 0 ? <div className={styles.list} aria-label="Bairros sugeridos">
           {catalog.matches.map(({ name, source }) => <button type="button" key={name} data-source={source} data-selected={selectedInConfigured && normalized(name) === normalized(query)} onClick={() => {
             onSelect(name);

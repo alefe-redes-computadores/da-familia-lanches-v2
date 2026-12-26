@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Bell, Database, MessageCircle, RefreshCw, ShieldCheck, ShoppingBag, Store, Truck, TriangleAlert, Wrench } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -170,7 +171,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     </div>
     <details className={styles.fold} open={preopenNeedsReview>0}><summary>Checklist pré-abertura<small>{preopenNeedsReview===0?"sem alertas":`${preopenNeedsReview} para revisar`}</small></summary>
     <section className={styles.r39Preopen} aria-label="Conferência operacional pré-abertura">
-      <header><div><strong>Checklist pré-abertura</strong><small>Conferência de fila e integração. Dados de clientes não são exibidos.</small></div><b>{preopenNeedsReview===0?"Sem alertas consultados":`${preopenNeedsReview} ponto(s) para conferir`}</b></header>
+      <header><div><strong>Checklist pré-abertura</strong><small>Conferência de fila e integração. Dados de clientes não são exibidos.</small></div><b>{preopenNeedsReview===0?"Sem alertas consultados":`${plural(preopenNeedsReview, "ponto", "pontos")} para conferir`}</b></header>
       <div className={styles.r39PreopenChecks}>{preopen.map(item=><article key={item.id} data-level={item.level}>
         <strong>{item.level==="ok"?"✓":item.level==="review"?"!":"?"} {item.title}</strong><small>{item.detail}</small>
       </article>)}</div>
