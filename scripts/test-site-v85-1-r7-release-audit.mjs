@@ -17,7 +17,7 @@ const print=read('src/lib/printOrder.ts');
 check(admin.includes('AdminSectionBoundary') && file('src/components/admin/ui/AdminSectionBoundary.tsx'),'gestao protegida por isolamento de erros');
 check(admin.includes('filterSummary') && admin.includes('orderInspector'),'filtros e inspetor preservados');
 check((orders.match(/onSnapshot\s*\(/g)||[]).length===1,'admin mantem um listener realtime de pedidos');
-check(publicPage.includes('className={styles.searchSummary}') && publicPage.includes('cardActionArea'),'busca global e card acessivel preservados');
+check(publicPage.includes('className={styles.searchSummary}') && publicPage.includes('aria-label={`Ver opções de ${product.name}`}'),'busca global e card acessivel preservados');
 check(checkout.includes('clientRequestId'),'checkout continua usando chave de idempotencia');
 check(orderApi.includes('buildOrderCreatedEvent'),'API comercial continua criando evento de integracao');
 check(orderRepo.includes('buildOrderUpdatedEvent') && orderRepo.includes('Cancelado'),'edicao e cancelamento continuam publicando eventos');

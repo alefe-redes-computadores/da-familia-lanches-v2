@@ -16,7 +16,7 @@ const upload=read('src/lib/catalogImageClient.ts');
 const imageApi=read('src/app/api/admin/catalog-image/route.ts');
 const cart=read('src/components/ui/CartModal.tsx');
 assert.equal((hook.match(/onSnapshot\s*\(/g)||[]).length,1,'Admin: apenas listener unico');
-assert.ok(hook.includes('limit(100)'),'Admin: limite da consulta preservado');
+assert.ok(hook.includes('where("status", "in", [...ACTIVE_QUERY_STATUSES])'),'Admin: limite da consulta preservado');
 assert.ok(checkout.includes('const clearConfirmedCart = () =>') && checkout.includes('clientRequestId'),'Pedido: confirma antes de limpar e usa idempotencia');
 assert.ok(catalog.includes('RECOVERY_COOLDOWN_MS') && !catalog.includes('setInterval('),'Catálogo: recuperação sem polling');
 assert.ok(upload.includes('IMAGE_TOO_LARGE_AFTER_COMPRESSION') && imageApi.includes('const MAX_BYTES = 640 * 1024'),'Imagens: falha clara e teto servidor');

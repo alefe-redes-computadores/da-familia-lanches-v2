@@ -44,7 +44,7 @@ ok('nunca retry apos crash ou timeout',agent.includes('if(seen(job.id))')&&!agen
 ok('Renderer isolado e sem JS',agent.includes('nodeIntegration:false,contextIsolation:true,sandbox:true,javascript:false'));
 ok('impressao silenciosa so em modo armado',agent.includes('if(inFlight||!armed)return;')&&agent.includes('silent:true'));
 const classic=read('src/lib/printOrder.ts');
-ok('manual continua com clique',classic.includes('buildThermalReceiptHtml(pedido, "58")')&&classic.includes('window.open'));
+ok('manual continua com clique',classic.includes('buildThermalReceiptHtml(pedido, paper')&&classic.includes('window.open'));
 console.log(`R291: ${n} contratos hermeticos aprovados. ZERO rede/Firebase/papel.`);
 
 // Contract execution with an in-memory Firestore transaction: no real calls.

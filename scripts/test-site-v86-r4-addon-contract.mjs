@@ -47,7 +47,7 @@ const legacyCompatFiles=[
 ];
 ok(legacyCompatFiles.every(path=>fs.existsSync(path)),"V85 R5: 17 arquivos de release ainda existem");
 const hook=read("src/hooks/useAdminOrders.ts");
-ok((hook.match(/onSnapshot\s*\(/g)||[]).length===1 && hook.includes("limit(100)"),"V85 R5: listener operacional único com limite 100");
+ok((hook.match(/onSnapshot\s*\(/g)||[]).length===1 && hook.includes('where("status", "in", [...ACTIVE_QUERY_STATUSES])'),"V85 R5: listener operacional único, limitado aos status ativos");
 ok(checkout.includes("clientRequestId")&&checkout.includes("clearConfirmedCart")&&checkout.includes("createCustomerOrder")&&checkout.includes("clearCheckoutDraft(null)"),"V85 R5: pedido idempotente e carrinho limpo após confirmação");
 ok(cart.includes('catalogError || catalogSource !== "hybrid"') && cart.includes('applyCatalogReview'),"V85 R5: fallback não sobrescreve carrinho e revisão explícita");
 const imageCode=read("src/lib/catalogImageClient.ts"),imageApi=read("src/app/api/admin/catalog-image/route.ts");

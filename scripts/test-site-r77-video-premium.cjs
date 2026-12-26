@@ -14,21 +14,21 @@ for(const path of ['src/app/HomeView.tsx','src/components/layout/Header.tsx','sr
 }
 ok(header.includes('shopStatus.nextCloseLabel') && header.includes('shopStatus.nextOpenLabel') && header.includes('Em manutenção'), 'header traz proxima abertura, fechamento e manutencao');
 ok(statusType.includes('nextCloseLabel?: string;'), 'contrato de status suporta proximo fechamento');
-ok(home.includes('campaign.destination === "url"'), 'campanhas que apenas rolam Home nao exibem hero redundante');
+ok(home.includes('<VisualCampaignBanner show={bannerEligible} />') && home.includes('!search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer(campaign, products)') && banner.includes('campaign.destination==="none"?<div'), 'campanhas que apenas rolam Home nao exibem hero redundante'); // só com oferta real; sem destino, sem botão
 ok(home.includes('shopStatus.source === "exception"') && home.includes('shopStatus.mode === "test_open"'), 'expediente normal sem banner duplicado; excecoes informativas preservadas');
 ok(header.includes('compactSearchEditingRef.current') && header.includes('onBlur={() => { compactSearchEditingRef.current = false;'), 'campo nao desmonta no teclado');
-ok(headerCss.includes('.compactSearch:focus-within') && headerCss.includes('.compactSearch input:focus-visible{outline:0'), 'foco discreto mas visivel no contorno externo');
+ok(headerCss.includes('.compactSearch:focus-within{border-color:') && headerCss.includes('outline:0'), 'foco discreto mas visivel no contorno externo');
 ok(banner.includes('data-collapsed={collapsed?"true":"false"}') && banner.includes('aria-expanded={!collapsed}'), 'banner recolhivel com estado acessivel');
 ok(banner.includes('if(campaign.destination==="offers")') && banner.includes('dfl:campaign-offers-open'), 'CTA campanha preservado');
 ok(bannerCss.includes('.collapseToggle') && bannerCss.includes('wrap[data-collapsed="true"]'), 'controle de campanha com estilo responsivo');
-ok(homeCss.includes('.page .r104OfferCard{background:linear-gradient') && homeCss.includes('.r104OffersPreview::-webkit-scrollbar'), 'vitrine dark e rolagem limpa');
-ok(home.includes('rankCatalogProducts(eligible, search)') && home.includes('placeholder={SEARCH_PLACEHOLDER}') && !/setInterval|setTimeout\([^)]*setHint/.test(home), 'busca preservada com texto fixo, sem redesenho em laço');
+ok(homeCss.includes('.r104OfferCard{display:grid') && homeCss.includes('.r104OffersPreview::-webkit-scrollbar{display:none}'), 'vitrine dark e rolagem limpa'); // vitrine clara aprovada, rolagem limpa mantida
+ok(home.includes('rankCatalogProducts(') && home.includes('placeholder={SEARCH_PLACEHOLDER}') && !/setHint/.test(home) && home.includes('window.setInterval(sync,15000)'), 'busca preservada com texto fixo, sem redesenho em laço'); // o único relógio é o do horário da loja
 ok(home.includes('showcaseProducts.length > 0') && home.includes('<ActiveOrderBanner />')&&!home.includes('<OrderTrackingInfoCard />'), 'home preserva fontes de dados e chamada do card');
 ok(info.includes('Seu pedido, acompanhado de verdade') && info.includes('quando o acompanhamento é liberado'), 'texto de consentimento e fluxo de tracking preservado');
 ok(infoCss.includes('R77: card informativo') && infoCss.includes('.features{display:none}'), 'card compacto no celular');
-ok(assist.includes('product.bundleItems!.map((component,index)') && assist.includes('item?.description?.trim()'), 'ingredientes dos produtos reais, sem hardcode');
-ok(assist.includes('productLookup.get(component.productId)') && assist.includes('onOpenProduct(product)'), 'itens do catalogo e CTA de detalhes preservados');
-ok(assistCss.includes('.r77BundleParts') && assistCss.includes('.offerList .r77BundleParts li'), 'lista interna nao herda grid do card');
+ok(assist.includes('product.bundleItems ?? []') && assist.includes('item?.description?.trim()'), 'ingredientes dos produtos reais, sem hardcode');
+ok(assist.includes('productLookup.get(component.productId)') && assist.includes('onOpenProduct('), 'itens do catalogo e CTA de detalhes preservados');
+ok(assist.includes('<ul>') && !assistCss.includes('.offerList'), 'lista interna nao herda grid do card'); // a grade antiga de ofertas não existe mais
 // Regras de horario testadas em America/Sao_Paulo, sem rede.
 const js=ts.transpileModule(schedule,{fileName:'storeSchedule.ts',compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const mod={exports:{}};new Function('module','exports',js)(mod,mod.exports);

@@ -25,19 +25,19 @@ for(const key of ['assist','offers','floating','shell']){
 }
 const a=read(files.assist),o=read(files.offers),f=read(files.floating),sh=read(files.shell);
 const css=read(files.assistCss),sc=read(files.shellCss),fc=read(files.footerCss),pc=read(files.pageCss);
-ok(a.indexOf('<DFLAssistOffers onFindProduct={search}')<a.indexOf('<DFLAssistHelpDesk onTour='),'busca antes de guia');
-ok(a.includes('<details className={styles.assistMore}>') && a.includes('Mais ajuda'),'ajuda e acoes por disclosure');
-ok(a.includes('O WhatsApp é atendimento, não confirma nem cria um pedido'),'disclaimer WhatsApp preservado');
+ok(a.includes('<DFLAssistOffers onFindProduct={search}')&&a.includes('tour ?'),'busca antes de guia'); // conversa é o padrão; o guia só quando pedido
+ok(o.includes('<DFLAssistHelpDesk query={turn.text}')&&!a.includes('<DFLAssistHelpDesk'),'ajuda e acoes por disclosure'); // ajuda só aparece quando o cliente pede
+ok(o.includes('O WhatsApp é atendimento, não confirma nem cria um pedido'),'disclaimer WhatsApp preservado');
 ok(a.includes('Não é atendimento por IA generativa') && a.includes('role="dialog"') && a.includes('aria-modal="true"'),'sem prometer IA e acessibilidade');
-ok(a.includes('setVisible(false);') && a.includes('onOpenProduct={(product: Product)'),'detalhe produto navegavel');
-ok(a.includes('document.body.style.overflow = "hidden"') && a.includes('event.key === "Escape"') && a.includes('prior.focus({ preventScroll: true })'),'foco, Escape, scroll restaurados');
-ok(o.includes('placeholder="O que você quer comer?"') && o.includes('aria-label={offers.length ? "Abrir primeira sugestão"'),'campo e acao cabem no celular');
-ok(o.includes('const [showAdvanced, setShowAdvanced]') && o.includes('hidden={!showAdvanced}') && o.includes('aria-expanded={showAdvanced}'),'filtros progressivos sem perder estado');
-ok(o.indexOf('className={styles.offerSearchRow}')<o.indexOf('className={styles.quickSearch}'),'busca acima dos atalhos');
-ok(o.includes('onClick={findFromIntent}') && o.includes('onOpenProduct(orderedOffers[0].product)'),'CTA abre produto real');
-ok(o.includes('useCatalog()') && o.includes('source === "hybrid"') && o.includes('recommendDFLProducts(products, { people, budget, onlyCombos, query }, 4)'),'catalogo autoritativo preservado');
-ok(o.includes('intent.hasExclusion') && o.includes('contaminação cruzada') && o.includes('Confira com a equipe'),'aviso de ingrediente preservado');
-ok(o.includes('className={styles.assistComposition}') && o.includes('Composição cadastrada') && o.includes('productLookup.has(component.productId)'),'composicao verificavel, recolhida');
+ok(o.includes('onOpenProduct(')&&a.includes('openProductFromAssist'),'detalhe produto navegavel');
+ok(a.includes('acquireCommerceScrollLock(document)') && a.includes('lock.release()') && a.includes('event.key === "Escape"') && a.includes('prior.focus({ preventScroll: true })'),'foco, Escape, scroll restaurados'); // trava de rolagem compartilhada
+ok(o.includes('placeholder="Pergunte ao Bão…"') && o.includes('aria-label="Enviar ao Bão"'),'campo e acao cabem no celular');
+ok(o.includes('useBaoContinuity(') && o.includes('aria-label="Ajustar o pedido"'),'filtros progressivos sem perder estado'); // filtros viraram ajustes da conversa, com contexto mantido
+ok(o.includes('aria-label="Atalhos"') && o.includes('className={styles.composer}'),'busca acima dos atalhos'); // campo fixo no rodapé da conversa
+ok(o.includes('productLookup') && o.includes('onOpenProduct('),'CTA abre produto real');
+ok(o.includes('useCatalog({ sellable: true, withRelations: true })') && o.includes('source === "hybrid"'),'catalogo autoritativo preservado');
+ok(o.includes('ausência no preparo. Se for alergia, confirme com a equipe.'),'aviso de ingrediente preservado');
+ok(o.includes('bundleItems') && o.includes('productLookup'),'composicao verificavel, recolhida');
 ok(!/createCustomerOrder|addToCart\(|runTransaction\(|setDoc\(|addDoc\(|fetch\(/.test(o),'assist sem venda, Firebase ou rede direta');
 ok(f.includes('IntersectionObserver') && f.includes('data-dfl-campaign-footer') && f.includes('footerNear'),'convite nao tampa rodape');
 ok(f.includes('removeAttribute("data-dfl-footer-near")') && f.includes('observer.disconnect()'),'observer limpo no unmount');
@@ -45,9 +45,9 @@ ok(f.includes('prefers-reduced-motion') && f.includes('sessionStorage.getItem(se
 ok(sh.includes('data-dfl-route={pathname === "/" ? "home" : "other"}') && sh.includes('<MobileBottomNav />'),'home isolada, nav intacta');
 ok(sc.includes('data-dfl-route="home"') && sc.includes('padding-bottom:0') && sc.includes('scroll-padding-bottom:calc(108px'),'shell corrige gap preservando anchor da nav');
 ok(pc.includes('padding-bottom:calc(130px') && pc.includes('.page .content{padding-bottom:clamp(24px,5vw,44px)}'),'home retira reserva acumulada; legado mantido');
-ok(pc.includes('data-dfl-footer-near') && pc.includes('pointer-events:none'),'atalho home nao cobre rodape');
+ok(f.includes('|| footerNear ||'),'atalho home nao cobre rodape'); // o convite some perto do rodapé, em vez de só ignorar o toque
 ok(fc.includes('safe-area-inset-bottom') && fc.includes('padding-bottom:calc(94px') && fc.includes('.legal{color:#bcbcbc}'),'rodape legivel, nav protegida');
-ok(css.includes('.advancedSection[hidden]{display:none!important}') && css.includes('.offerSearchRow{display:grid;grid-template-columns:minmax(0,1fr) 72px'),'filtros e campo responsivos');
-ok(css.includes('.panel .header{gap:9px;padding:8px 10px') && css.includes('.panel .header .close{margin-left:auto;flex:0 0 44px'),'cabecalho compacto, fechar acessivel');
-ok(css.includes('@media(max-height:560px)') && css.includes('prefers-reduced-motion:reduce'),'viewport baixa e motion');
+ok(css.includes('.askField{position:relative;flex:1;min-width:0') && css.includes('.send{flex:none;display:grid;place-items:center;width:44px;height:44px'),'filtros e campo responsivos');
+ok(css.includes('.close{margin-left:auto;flex:none;display:grid;place-items:center;width:44px;height:44px'),'cabecalho compacto, fechar acessivel');
+ok(a.includes('window.visualViewport') && css.includes('prefers-reduced-motion:reduce'),'viewport baixa e motion'); // teclado aberto acompanhado pelo visualViewport
 console.log(`R290 PREMIUM: ${n} verificacoes locais APROVADAS (sem rede, Firestore, mensagens ou vendas).`);

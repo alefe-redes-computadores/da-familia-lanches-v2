@@ -43,8 +43,8 @@ ok(api.includes('productGroupConfiguration(product)')&&api.includes('inspectProd
 ok(api.includes('ADDON_GROUP_SELECTION_INVALID')&&api.includes('ADDON_GROUP_INVALID'),'erros específicos reconhecidos');
 ok(catalog.includes('parseAddonGroups(raw.addonGroups)'),'catálogo público conhece grupos');
 const detail=read('src/components/ui/ProductDetailsModal.tsx'),cart=read('src/components/ui/CartModal.tsx'),checkout=read('src/components/ui/CheckoutModal.tsx');
-ok(detail.includes('AddonGroupsChoices')&&detail.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id))'),'produto separa visual e valida seleção');
-ok(cart.includes('inspectProductSelections(product,(item.selectedAddons??[]).map(a=>a.id))'),'carrinho recusa personalização antiga incompatível');
+ok(detail.includes('AddonGroupsChoices')&&detail.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode})'),'produto separa visual e valida seleção');
+ok(cart.includes('inspectProductSelections(product,(item.selectedAddons??[]).map(a=>a.id),{allowRepeat:clientAddonQuantityEnabled()})'),'carrinho recusa personalização antiga incompatível');
 ok(checkout.includes('ADDON_GROUP_SELECTION_INVALID')&&checkout.includes('code === "ADDON_GROUP_INVALID"'),'contingência não burla regras novas');
 ok(read('src/components/admin/CatalogQualityPanel.tsx').includes('productGroupConfiguration(product)'),'qualidade do catálogo verifica grupos sem consultas novas');
 ok(!read('src/lib/catalogModifierGroups.ts').includes('firestore'),'política pura, sem dependência de banco');

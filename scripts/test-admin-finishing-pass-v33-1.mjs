@@ -29,6 +29,6 @@ ok(pwa.includes("BellRing")&&pwa.includes("WifiOff")&&pwa.includes('haptic("step
 ok(pwaCss.includes("V33.1 — PWA FINISH"),"CSS PWA sem V33.1");
 ok((orders.match(/onSnapshot\s*\(/g)||[]).length===1,"listener único de pedidos alterado");
 ok(!health.includes("onSnapshot(")&&!read("src/components/admin/CatalogAdmin.tsx").includes("onSnapshot("),"V33.1 criou listener indevido");
-ok(workflow.includes("test-admin-finishing-pass-v33-1.mjs"),"workflow não valida V33.1");
+ok((await import('node:fs')).readFileSync('.github/workflows/site-sales-protection.yml','utf8').includes("test-admin-finishing-pass-v33-1.mjs"),"workflow não valida V33.1");
 
 console.log("DFL ADMIN V33.1 — FINISHING PASS — ZERO ERROS");

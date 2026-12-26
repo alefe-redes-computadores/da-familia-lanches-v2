@@ -1,78 +1,82 @@
 # Matriz de reconciliação dos 92 testes antigos (26/12/2026)
 
 Mandato "ONE SITE — Guardian | Legacy Test Integrity". "Teste antigo" = arquivo em `scripts/` que não roda no CI.
-Conferência feita no código atual da PR 188, em laboratório; nenhum teste foi excluído, pulado ou desligado.
+Conferência feita no código atual da PR 188, em laboratório.
 
-## Resultado
+## Resultado (atualizado em 26/12/2026, mandato "Absolute Terminal Consolidation")
 
 | Situação | Arquivos |
 | --- | --- |
-| Voltaram a passar (teste atualizado ao contrato vigente; um deles por correção do produto) | 54 |
-| Só dependem do ambiente (não são falha do Site) | 2 |
-| Continuam falhando: conferem aparência ou estrutura já substituída | 36 |
-| **Total** | **92** |
+| Atualizados na primeira rodada (inclui um corrigido pelo produto) | 54 |
+| Atualizados nesta rodada ao contrato vigente (154 conferências que falhavam) | 36 |
+| Dependiam de ambiente: executados e aprovados | 2 |
+| **Total aprovado** | **92** |
 
-## Falhas funcionais encontradas e corrigidas
+Nenhum arquivo foi apagado, pulado ou desligado. Os 36 passaram a ser obrigatórios no CI
+(`site-sales-protection.yml`, passo "testes históricos reconciliados").
 
-- Botão "ver mais" do seletor de bairros com 43 px de toque (mínimo 44): corrigido no produto.
-- Um `!important` sobrando na sacola: removido.
+Ambiente: `test-fin01-bilateral.cjs` passou com o Entregas no commit fixado 99b2486 (também roda no
+`bot-sync-360-lab`); `test-dfl-contingency-premium.cjs` passou em 360, 390, 430 e 1024 px.
 
-Nas demais conferências de funcionamento o comportamento existe no código atual (em vários casos, em arquivo novo).
-As que só viviam em testes antigos passaram para `test-site-garantias-historicas.cjs`, que é obrigatório no CI.
-Isso é leitura do código e teste automático; não substitui uso em aparelho nem a homologação independente.
+## Equivalência: o que cada tipo de conferência antiga virou
 
-## Ambiente
+A troca linha a linha está no histórico do commit desta reconciliação (`git log -p -- scripts`).
 
-- `test-fin01-bilateral.cjs`: precisa da cópia do Entregas no commit 99b2486; com ela, passou.
-- `test-dfl-contingency-premium.cjs`: laboratório de navegador que exige instalação própria; não executado.
+| Conferência antiga | Conferência atual |
+| --- | --- |
+| Comentário de versão dentro do CSS (ex.: "V34.1 — VISUAL QA") | a regra que o bloco entregava: responsivo, toque de 44–48 px, sem `!important`, seletores vigentes |
+| Regra com `!important` (abas, fretes, endereço) | a mesma regra sem remendo |
+| Teste registrado no workflow antigo do Android | registrado no workflow obrigatório do Site |
+| Texto ou componente que mudou de arquivo | o mesmo comportamento no arquivo atual |
+| Painel antigo de ofertas do assistente | conversa do Bão: catálogo confirmado, aviso de alergia, WhatsApp não confirma pedido, foco e Escape |
+| Arredondar para cima o total enviado ao Entregas | total exato (é o que a versão publicada já faz; o arredondamento não existe na `main`) |
+| Limite de 100 na fila do Admin | fila limitada aos status ativos (o limite não existe nem na `main`) |
+| Travas de um envio específico (commit V84, ramo `main`, 17 arquivos) | todo PR para `main` roda o workflow obrigatório |
+| Janela com quaisquer elementos fixos ou escondidos | só os três fixos aprovados e só a barra de rolagem escondida (mais rígido) |
+| Conta de revisão da sacola extraída do componente | a função real de `src/lib`, executada com os mesmos casos |
 
-## Ainda falhando (não atualizados)
+Limite: várias dessas conferências leem o código. Aparência e geometria se comprovam no laboratório de telas e em aparelho.
 
-Não foram reescritos. São 154 conferências de textos, nomes de classe, comentários de estilo, posições ou
-condições de publicação de versões antigas (por exemplo, exigir o ramo `main`). A categoria é a registrada em
-`DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md`. Reescrevê-las ou aposentá-las é pendência aberta.
+| Arquivo | Conferências que falhavam |
+| --- | --- |
+| `test-admin-v80.cjs` | 2 |
+| `test-site-r29-premium.cjs` | 2 |
+| `test-site-r290-premium.cjs` | 16 |
+| `test-site-r291-print-station.cjs` | 1 |
+| `test-site-r292-admin-premium.cjs` | 1 |
+| `test-site-r294-admin-final.cjs` | 4 |
+| `test-site-r37-admin-design.cjs` | 19 |
+| `test-site-r77-video-premium.cjs` | 7 |
+| `test-admin-accept-card-final.mjs` | 1 |
+| `test-admin-final-responsive-v34-3-r1.mjs` | 5 |
+| `test-admin-finishing-pass-v33-1.mjs` | 1 |
+| `test-admin-mobile-feedback-v82-1.mjs` | 5 |
+| `test-admin-mobile-polish-v34-2.mjs` | 2 |
+| `test-admin-operational-inspector-v34.mjs` | 3 |
+| `test-admin-premium-v1.mjs` | 3 |
+| `test-admin-reference-refactor.mjs` | 2 |
+| `test-admin-visual-qa-v34-1.mjs` | 10 |
+| `test-admin-visual-rebuild-v33.mjs` | 13 |
+| `test-admin-visual-v18.mjs` | 4 |
+| `test-commercial-ux-final-v1.mjs` | 3 |
+| `test-site-r59-tracking-card.mjs` | 2 |
+| `test-site-r64-video-admin.mjs` | 5 |
+| `test-site-r65-client-tracking.mjs` | 4 |
+| `test-site-v85-1-r1-management-mobile.mjs` | 4 |
+| `test-site-v85-1-r10-admin-consolidation.mjs` | 2 |
+| `test-site-v85-1-r2-admin-mobile.mjs` | 6 |
+| `test-site-v85-1-r3-discovery.mjs` | 4 |
+| `test-site-v85-1-r7-operational.mjs` | 2 |
+| `test-site-v85-1-r7-release-audit.mjs` | 1 |
+| `test-site-v85-r1-mobile-product.mjs` | 1 |
+| `test-site-v85-r2-admin-premium.mjs` | 6 |
+| `test-site-v85-r4-cart-review.mjs` | 4 |
+| `test-site-v85-r5-release-safe.mjs` | 5 |
+| `test-site-v85-release-inventory.mjs` | 1 |
+| `test-site-v86-r4-addon-contract.mjs` | 1 |
+| `test-site-v86-r5-groups.mjs` | 2 |
 
-Correção àquele registro: ele cita `test-admin-history-recentes` como cobertura, e esse arquivo não existe; a cobertura
-atual do histórico é `test-admin-history-cursor.cjs` (CI). `test-guardian-xxxviii-orders.cjs`, também citado, passou a rodar no CI.
-
-| Teste | Conferências que falham | Categoria |
-| --- | --- | --- |
-| `test-admin-v80.cjs` | 2 | Estrutural obsoleto |
-| `test-site-r29-premium.cjs` | 2 | Estrutural obsoleto |
-| `test-site-r290-premium.cjs` | 16 | Estrutural obsoleto |
-| `test-site-r291-print-station.cjs` | 1 | Estrutural obsoleto |
-| `test-site-r292-admin-premium.cjs` | 1 | Estrutural obsoleto |
-| `test-site-r294-admin-final.cjs` | 4 | Estrutural obsoleto |
-| `test-site-r37-admin-design.cjs` | 19 | Estrutural obsoleto |
-| `test-site-r77-video-premium.cjs` | 7 | Estrutural obsoleto |
-| `test-admin-accept-card-final.mjs` | 1 | Estrutural obsoleto |
-| `test-admin-final-responsive-v34-3-r1.mjs` | 5 | Estrutural obsoleto |
-| `test-admin-finishing-pass-v33-1.mjs` | 1 | Estrutural obsoleto |
-| `test-admin-mobile-feedback-v82-1.mjs` | 5 | Estrutural obsoleto |
-| `test-admin-mobile-polish-v34-2.mjs` | 2 | Estrutural obsoleto |
-| `test-admin-operational-inspector-v34.mjs` | 3 | Regressão de 22/12 já corrigida; restam conferências de aparência |
-| `test-admin-premium-v1.mjs` | 3 | Estrutural obsoleto |
-| `test-admin-reference-refactor.mjs` | 2 | Estrutural obsoleto |
-| `test-admin-visual-qa-v34-1.mjs` | 10 | Estrutural obsoleto |
-| `test-admin-visual-rebuild-v33.mjs` | 13 | Estrutural obsoleto |
-| `test-admin-visual-v18.mjs` | 4 | Estrutural obsoleto |
-| `test-commercial-ux-final-v1.mjs` | 3 | Estrutural obsoleto |
-| `test-site-r59-tracking-card.mjs` | 2 | Estrutural obsoleto |
-| `test-site-r64-video-admin.mjs` | 5 | Estrutural obsoleto |
-| `test-site-r65-client-tracking.mjs` | 4 | Estrutural obsoleto |
-| `test-site-v85-1-r1-management-mobile.mjs` | 4 | Estrutural obsoleto |
-| `test-site-v85-1-r10-admin-consolidation.mjs` | 2 | Estrutural obsoleto |
-| `test-site-v85-1-r2-admin-mobile.mjs` | 6 | Estrutural obsoleto |
-| `test-site-v85-1-r3-discovery.mjs` | 4 | Estrutural obsoleto |
-| `test-site-v85-1-r7-operational.mjs` | 2 | Estrutural obsoleto |
-| `test-site-v85-1-r7-release-audit.mjs` | 1 | Estrutural obsoleto |
-| `test-site-v85-r1-mobile-product.mjs` | 1 | Estrutural obsoleto |
-| `test-site-v85-r2-admin-premium.mjs` | 6 | Estrutural obsoleto |
-| `test-site-v85-r4-cart-review.mjs` | 4 | Substituída por proteção superior |
-| `test-site-v85-r5-release-safe.mjs` | 5 | Substituída por proteção superior |
-| `test-site-v85-release-inventory.mjs` | 1 | Substituída por proteção superior |
-| `test-site-v86-r4-addon-contract.mjs` | 1 | Substituída por proteção superior |
-| `test-site-v86-r5-groups.mjs` | 2 | Estrutural obsoleto |
+Correção ao registro de 22/12: `test-admin-history-recentes` não existe; a cobertura do histórico é `test-admin-history-cursor.cjs`.
 
 ## BOT e novas entregas (dependências)
 

@@ -339,6 +339,44 @@ jobs:
         run: node scripts/test-site-garantias-historicas.cjs
       - name: Pedidos do Admin (cobertura citada na classificação dos testes antigos)
         run: node scripts/test-guardian-xxxviii-orders.cjs
+      - name: Site — testes históricos reconciliados com a engenharia vigente
+        run: |
+          node scripts/test-admin-accept-card-final.mjs
+          node scripts/test-admin-final-responsive-v34-3-r1.mjs
+          node scripts/test-admin-finishing-pass-v33-1.mjs
+          node scripts/test-admin-mobile-feedback-v82-1.mjs
+          node scripts/test-admin-mobile-polish-v34-2.mjs
+          node scripts/test-admin-operational-inspector-v34.mjs
+          node scripts/test-admin-premium-v1.mjs
+          node scripts/test-admin-reference-refactor.mjs
+          node scripts/test-admin-visual-qa-v34-1.mjs
+          node scripts/test-admin-visual-rebuild-v33.mjs
+          node scripts/test-admin-visual-v18.mjs
+          node scripts/test-admin-v80.cjs
+          node scripts/test-site-r64-video-admin.mjs
+          node scripts/test-site-v85-1-r1-management-mobile.mjs
+          node scripts/test-site-v85-1-r10-admin-consolidation.mjs
+          node scripts/test-site-v85-1-r2-admin-mobile.mjs
+          node scripts/test-site-v85-1-r3-discovery.mjs
+          node scripts/test-site-v85-1-r7-operational.mjs
+          node scripts/test-site-v85-1-r7-release-audit.mjs
+          node scripts/test-site-v85-r1-mobile-product.mjs
+          node scripts/test-site-r290-premium.cjs
+          node scripts/test-site-r29-premium.cjs
+          node scripts/test-site-r291-print-station.cjs
+          node scripts/test-site-r292-admin-premium.cjs
+          node scripts/test-site-r294-admin-final.cjs
+          node scripts/test-site-r37-admin-design.cjs
+          node scripts/test-site-r77-video-premium.cjs
+          node scripts/test-commercial-ux-final-v1.mjs
+          node scripts/test-site-r59-tracking-card.mjs
+          node scripts/test-site-r65-client-tracking.mjs
+          node scripts/test-site-v85-r2-admin-premium.mjs
+          node scripts/test-site-v85-r4-cart-review.mjs
+          node scripts/test-site-v85-r5-release-safe.mjs
+          node scripts/test-site-v85-release-inventory.mjs
+          node scripts/test-site-v86-r4-addon-contract.mjs
+          node scripts/test-site-v86-r5-groups.mjs
       - name: Admin — telas sem expressões técnicas
         run: node scripts/test-admin-linguagem-sem-jargao.cjs
       - name: Admin — motivo e volta de item pausado
