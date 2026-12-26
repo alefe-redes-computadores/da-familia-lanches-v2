@@ -54,7 +54,8 @@ import {
 } from "@/lib/baoConversation";
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
-import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
+import { EMPTY_BAO_PLAN, plainSpeech, quoteBaoPlan, baoBuildOptions, readBaoBudget, readBaoMode, readBaoModeStatement, isBaoPerPersonQuestion, readBaoPeople, readBaoPlanTurn, type BaoAsk, type BaoPlan, type BaoPlanIntent } from "@/lib/baoPlan";
+import { setPreferredDeliveryMode } from "@/lib/checkoutDraft";
 import { BaoCollection, BaoCompareCards, BaoPlanCard } from "./DFLAssistPlan";
 import { useBaoDistrictRates } from "@/hooks/useBaoDistrictRates";
 import { matchDeliveryRate, normalizeDistrict } from "@/lib/addressIntelligence";
@@ -79,7 +80,8 @@ type Turn = {
   query?: string;
   /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
   next?: string[];
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback";
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback" | "mode";
+  mode?: "pickup" | "delivery";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string]; feedback?: BaoFeedbackKind;
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */
   plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: BaoAsk;
@@ -234,7 +236,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   /** Conversa guardada não congela fatos: preço, pagamento, horário e endereço são relidos das autoridades de agora. */
   // Só quando há um único pedido aberto já lido: a resposta e a equipe recebem o contexto sem o cliente repetir.
   // Pedido pelo número ou cancelado mora no histórico: carrega só quando é perguntado.
-  const needsHistory = turns.some((turn) => Boolean(turn.order?.code || turn.order?.cancelled));
+  const needsHistory = turns.some((turn) => Boolean(turn.order?.code || turn.order?.cancelled || turn.order?.kind === "details"));
   const { loadMore, historyReady } = customerOrders;
   useEffect(() => { if (needsHistory && user && !historyReady) void loadMore(); }, [needsHistory, user, historyReady, loadMore]);
   const openOrder = customerOrders.activeOrders.length === 1 ? customerOrders.activeOrders[0] : null;
@@ -307,6 +309,22 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         sendBaoOutcome("answered");
         return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous });
       }
+    }
+    // "Quanto fica por pessoa?" depois de uma sugestão (sem pedido montado): divide o primeiro item mostrado.
+    if (!forced && isBaoPerPersonQuestion(value)) {
+      const first = shownProducts()[0];
+      if (first) {
+        sendBaoOutcome("answered");
+        return lastCtx.people && lastCtx.people > 1
+          ? guide(`Considerando o ${first.name}, de ${currency(first.price)}: cerca de ${currency(first.price / lastCtx.people)} por pessoa, para ${lastCtx.people}. Antes de adicionais e da taxa de entrega.`, ["Ver lanches", "Combos"])
+          : guide(`Para dividir o ${first.name}, de ${currency(first.price)}, me diga quantas pessoas são.`, ["Somos 2 pessoas", "Somos 3 pessoas", "Somos 4 pessoas"]);
+      }
+    }
+    // "Esquece a entrega, vou buscar": mudança de modalidade, não busca. Nada muda sem o toque do cliente (ER11).
+    const switched = forced ? null : readBaoModeStatement(value);
+    if (switched && !(switched === "delivery" && shopStatus.confirmed === true && shopStatus.mode === "platforms_pickup_only")) {
+      sendBaoOutcome("answered");
+      return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "mode", mode: switched });
     }
     // Elogio, sugestão ou reclamação: responde como gente e conta só o tipo (ER24/25).
     const heard = forced ? null : classifyBaoFeedback(typed, products.map((product) => product.name));
@@ -509,6 +527,16 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     {answer.openId && <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => { const product = productLookup.get(answer.openId!); if (product) openProduct(product, answer.openLabel === "Deixar observação" ? intentOf(turn, false) : undefined); }}>{answer.openLabel ?? "Ver ingredientes"}</button></div>}
     {answer.allergyNote && showNote && <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p>}
   </div>; };
+
+  const renderMode = (mode: "pickup" | "delivery") => { const pickup = mode === "pickup";
+    return <div className={styles.say} role="status">
+      <p className={styles.lead}>{pickup ? "Tudo certo! Você prefere retirar seu pedido na loja." : "Combinado: você prefere receber em casa."}</p>
+      <div className={`${styles.pick} ${styles.modeCard}`}>
+        <span className={styles.pickCopy}><b>{pickup ? "Retirada na loja" : "Entrega"}</b><small>{pickup ? "Sem taxa de entrega" : "A taxa depende do bairro e entra ao finalizar"}</small></span>
+        <button type="button" className={styles.pickBtn} onClick={() => { setPreferredDeliveryMode(mode); if (cartUnits > 0) onOpenCart?.(); else onClose?.(); }}>{cartUnits > 0 ? `Continuar com ${pickup ? "retirada" : "entrega"}` : "Ver o cardápio"}</button>
+      </div>
+      <p className={styles.fineprint}>Nada muda em pedido já enviado: isso é com a equipe. A escolha vale quando você confirmar o próximo.</p>
+    </div>; };
 
   const renderOrder = (question: BaoOrderQuestion, seed: number) => {
     const past = Boolean(question.code || question.cancelled || question.kind === "details");
@@ -753,11 +781,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
           {turn.kind === "help" && isLast && <div className={styles.helped} role="group" aria-label="Avaliar a resposta">{rated === turn.id ? <span>Obrigado por avisar!</span> : <><span>Isso ajudou?</span><button type="button" onClick={() => rate(turn.id, "helped")}>Sim</button><button type="button" onClick={() => rate(turn.id, "not_helped")}>Não</button></>}</div>}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
-          {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order, turn.id) : <p className={styles.why}>Acompanhamento de pedido: a situação mais recente está na última pergunta sobre pedido.</p>)}
+          {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order, turn.id) : <p className={styles.why}>A situação atualizada do pedido está mais abaixo.</p>)}
           {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
           {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p></div>}
           {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
           {turn.kind === "coupon" && renderCoupon()}
+          {turn.kind === "mode" && turn.mode && renderMode(turn.mode)}
           {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast)}
           {turn.kind === "price" && turn.price && renderPrice(turn.price)}
           {turn.kind === "fee" && renderFee(turn.text)}

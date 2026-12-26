@@ -384,6 +384,8 @@ jobs:
         run: node scripts/test-site-redelivery-avisos.cjs
       - name: Abertura da vitrine pelo servidor
         run: node scripts/test-site-abertura-servidor.cjs
+      - name: Conversa conferida contra as pranchas
+        run: node scripts/test-site-bao-pranchas.cjs
       - name: Cadastro dinâmico de pagamentos
         run: node scripts/test-site-pagamentos-config.cjs
       - name: Configuração privada da loja

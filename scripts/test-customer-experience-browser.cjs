@@ -59,14 +59,12 @@ const fixtures={
  await page.waitForFunction(()=>!document.body.textContent.includes('Chamada contextual'));
  const mainSearch=page.locator('input[aria-keyshortcuts="Control+K Meta+K"]');
  await mainSearch.fill('Trem');
- await page.locator('#dfl-search-preview').getByRole('button',{name:/Trem especial/}).click();
+ await page.locator('article').filter({hasText:'Trem especial'}).locator('a').first().click();
  assert.equal(await page.evaluate(()=>globalThis.opened?.product?.id),'p8');
  assert.equal(await mainSearch.inputValue(),'Trem');
  // ONE C08: explicit relation query in existing Home, both preview and full result.
  await mainSearch.click();await mainSearch.fill('lanche com ovo');
- const relationPreview=page.locator('#dfl-search-preview');
- await relationPreview.getByRole('button',{name:/Trem especial/}).waitFor();
- await relationPreview.getByText('Já faz parte',{exact:true}).waitFor();
+ await page.locator('article').filter({hasText:'Trem especial'}).getByText('Já faz parte',{exact:true}).waitFor();
  await mainSearch.press('Enter');
  await page.locator('article').filter({hasText:'Trem especial'}).getByText('Já faz parte',{exact:true}).waitFor();
  await page.screenshot({path:'platform-browser-evidence/one-c08-relation-'+width+'.png'});

@@ -165,25 +165,13 @@
 
 /* DFL R62 — Busca com previsao local e navegacao direta, sem rede nem overlays. */
 .searchUi{width:100%;max-width:620px;min-width:0}
-.searchPreview{margin-top:8px;padding:10px;border:1px solid rgba(245,195,75,.32);border-radius:16px;background:var(--ui-surface);color:var(--ui-text);box-shadow:0 12px 32px rgba(0,0,0,.18);display:grid;gap:3px}
-.searchPreviewTitle{display:grid;gap:2px;padding:3px 5px 8px;border-bottom:1px solid var(--ui-line)}
-.searchPreviewTitle strong{font-size:12px;font-weight:var(--fw-title);color:var(--ui-text)}
-.searchPreviewTitle span{font-size:12px;color:var(--ui-text-3);line-height:1.35}
-.searchPreviewChoice{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--ui-text);font:inherit;cursor:pointer}
-.searchPreviewChoice>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:var(--fw-strong)}
-.searchPreviewChoice>b{flex:0 0 auto;color:var(--ui-accent);font-size:12px;font-variant-numeric:tabular-nums}
-.searchPreviewChoice:active,.searchPreviewChoice:focus-visible{background:var(--ui-accent-fill)}
-.searchPreviewAll{width:100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding:9px 12px;border:0;border-radius:12px;background:#201d19;color:#fff;font:inherit;font-size:12px;font-weight:var(--fw-title);cursor:pointer}
-.searchPreviewAll:focus-visible,.searchPreviewChoice:focus-visible{outline:3px solid #d8a127;outline-offset:1px}
 /* A campanha tem seu proprio banner: diferenciar vitrine sem alterar ofertas, precos nem badges. */
-@media(prefers-reduced-motion:reduce){.searchPreview,.searchPreviewChoice{transition:none!important}}
 
 /* DFL R63 — Home editorial e ofertas primeiro */
 .page .orderSlot{margin-bottom:8px}
 
 /* R77 — vitrine escura aprovada como identidade DFL, sem alterar produtos/precos. */
 /* Busca: nao criar nova animacao; a digitacao progressiva ja existe no React. */
-.page .searchPreview{max-height:min(44dvh,330px);overflow-y:auto;overscroll-behavior:contain}
 /* Expediente compacto; manter agendamento e mensagem real do servidor. */
 .page .closedNotice{display:flex;align-items:center;justify-content:space-between;gap:7px 14px;flex-wrap:wrap;box-shadow:none}
 .page .closedNotice strong{font-size:12px;line-height:1.35}
@@ -242,7 +230,6 @@
 /* Selo "Sugestao da casa": cabe inteiro dentro da foto, sem encostar na borda. */
 /* Em telas estreitas o selo quebra em duas linhas em vez de ser cortado pela borda da foto. */
 /* ONE: evidência breve de composição apenas durante pesquisa relacional. */
-.relationPreview{display:block;font-size:12px;line-height:1.35;font-weight:500;opacity:.85}
 
 /* Reserva de ofertas pulsa como esqueleto (sinaliza carregamento sem exibir dados provisórios). */
 
@@ -405,3 +392,4 @@
 .peoplePaths b{font-size:15px;font-weight:var(--fw-strong)}
 .peoplePaths small{font-size:13px;color:var(--ui-text-2)}
 @media(max-width:359px){.r104OfferBadge{padding-inline:5px;gap:3px;white-space:nowrap;letter-spacing:-.01em}.r104OfferBadge svg{display:none}}
+.page .searchSummary{margin-top:14px}

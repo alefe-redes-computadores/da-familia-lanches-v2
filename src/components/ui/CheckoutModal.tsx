@@ -60,6 +60,7 @@ import {
   clearCheckoutDraft,
   migrateGuestCheckoutDraft,
   readCheckoutDraft,
+  takePreferredDeliveryMode,
   saveCheckoutDraft,
   checkoutDraftAgeMinutes,
   type CheckoutDraft,
@@ -378,9 +379,10 @@ function CheckoutScoped() {
     }
     draftHydratedRef.current = true;
 
-    if (!draft || items.length === 0) return;
-
-    hydrateDraft(draft);
+    if (draft && items.length > 0) hydrateDraft(draft);
+    // Retirada ou entrega escolhida na conversa com o Bão vale sobre o rascunho; a etapa volta ao começo se mudou.
+    const preferred = takePreferredDeliveryMode();
+    if (preferred) { setDeliveryMode(preferred); if (preferred !== draft?.deliveryMode) setStep(1); }
   // O draft deve ser hidratado uma única vez por abertura.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.uid]);

@@ -74,3 +74,7 @@ Dependem de fora: ensaio Site × Entregas nas duas HML (publicação na Vercel);
 - Corrigido: "+" de quantidade cortado no editor de combo; seção "O que vem no combo" sem caixa externa; botão "Alterar" da sacola com 44 px; editores de produto, categoria e adicional agora são janelas com Esc, foco preso e devolução do foco.
 - Varredura de cortes a 320 px: telas do Admin, formulários do Cardápio e jornada do cliente sem controle cortado.
 - Não reconferido prancha a prancha nesta rodada: as demais linhas, que seguem como B (sem homologação independente nem aparelho físico). G04 e G06 seguem P.
+
+## Conferência das pranchas ER (26/12, laboratório com cliente logado)
+
+Corrigido nesta rodada: "o que eu pedi mesmo?" ficava preso em "Conferindo seus pedidos" (histórico não era carregado); "esquece entrega, vou buscar" não era entendido (agora cartão de retirada, aplicado no checkout só ao toque do cliente); "quanto fica por pessoa?" depois de uma sugestão não respondia; "combo para quatro pessoas" perguntava qual combo em vez de sugerir; a busca tinha uma lista suspensa que cobria e repetia os resultados (ER09 pede uma superfície só).

@@ -136,3 +136,16 @@ export function checkoutDraftAgeMinutes(draft: { updatedAt?: number } | null | u
   if (!Number.isFinite(updatedAt) || updatedAt <= 0) return null;
   return Math.max(0, Math.floor((Date.now() - updatedAt) / 60000));
 }
+
+const PREFERRED_MODE_KEY = "dfl:modo-preferido";
+/** Escolha feita na conversa com o Bão: o checkout aplica uma vez, ao abrir. */
+export function setPreferredDeliveryMode(mode: "pickup" | "delivery") {
+  try { window.sessionStorage.setItem(PREFERRED_MODE_KEY, mode); } catch { /* sem armazenamento */ }
+}
+export function takePreferredDeliveryMode(): "pickup" | "delivery" | null {
+  try {
+    const value = window.sessionStorage.getItem(PREFERRED_MODE_KEY);
+    window.sessionStorage.removeItem(PREFERRED_MODE_KEY);
+    return value === "pickup" || value === "delivery" ? value : null;
+  } catch { return null; }
+}

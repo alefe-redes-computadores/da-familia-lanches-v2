@@ -79,7 +79,6 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
   const [catalogSearchFocused, setCatalogSearchFocused] = useState(false);
   // A reserva do aviso evita pulo de layout enquanto o horário é confirmado; se a confirmação demora, o espaço é devolvido (um pequeno ajuste é melhor que um buraco fixo no cardápio).
   const [noticeReserveExpired, setNoticeReserveExpired] = useState(false);
-  const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const currentUser = useAuthStore((s) => s.currentUser);
   const { activeOrders: baoActiveOrders } = useCustomerOrders(currentUser);
   const shopStatus = useShopStatus();
@@ -206,7 +205,6 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
   const liveRelationQuery=isCatalogRelationQuery(search)&&!searchByIntent(products, search);
   if((relationQuery||liveRelationQuery)&&!needsRelations)setNeedsRelations(true);
   const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
-  const liveRelationHits=useMemo(()=>liveRelationQuery?new Map(searchCatalogRelations(relationIndex??[],search).map(h=>[h.id,h])):new Map(),[relationIndex,liveRelationQuery,search]);
   // "sem X": quando nada está confirmado como completo, mostra o que não traz o item e o que deixa retirar.
   const restriction = useMemo(() => !deferredSearch.trim() || phraseSearch || relationHits.size ? null
     : restrictionSearch(products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), deferredSearch), [deferredSearch, phraseSearch, relationHits, products, visibleCategoryIds]);
@@ -238,15 +236,6 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
   }, [catalogLoading, relationQuery, filtered.length, deferredSearch]);
 
   // R62: sugestoes derivadas somente do catalogo local ja carregado.
-  const liveSearchMatches = useMemo(() => {
-    if (search.trim().length < 2) return [];
-    const eligible = products.filter(product => product.disponivel !== false && visibleCategoryIds.has(product.category));
-    if(liveRelationQuery){const byId=new Map(eligible.map(p=>[p.id,p]));return Array.from(liveRelationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
-    const understood = searchByIntent(eligible, search);
-    const restricted = !understood && !liveRelationHits.size ? restrictionSearch(eligible, search) : null;
-    if (restricted) return [...restricted.free, ...restricted.removable];
-    return understood ? understood.results.map(r => r.product) : rankCatalogProducts(eligible, applyAliases(search, knowledge));
-  }, [products, visibleCategoryIds, search,liveRelationQuery,liveRelationHits,knowledge]);
   // Mesma compreensão do Bão na busca: sugere a grafia e avisa quando o item pedido está pausado.
   const available = useMemo(() => products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), [products, visibleCategoryIds]);
   const suggestion = useMemo(() => !catalogLoading && !relationQuery && !intentSearch && deferredSearch.trim() ? didYouMean(available, applyAliases(deferredSearch, knowledge)) : null, [catalogLoading, relationQuery, intentSearch, available, deferredSearch, knowledge]);
@@ -256,7 +245,6 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
     if (!term) return;
     if (selected) setSearch(term);
     setActiveCategory("todos");
-    setSearchSuggestionsOpen(false);
     searchScrollPending.current = true;
     setSearchSubmitSeq(value => value + 1);
     searchInputRef.current?.blur();
@@ -436,30 +424,13 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
                 <div className={styles.heroInner}>
           <div className={styles.heroLead}><h1 className={styles.srOnly}>O que vamos pedir hoje?</h1></div>
 
-          <div className={styles.searchUi} onFocusCapture={() => setSearchSuggestionsOpen(true)} onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSearchSuggestionsOpen(false);
-          }}>
+          {/* Uma superfície de busca só: os resultados aparecem logo abaixo, ao vivo, sem lista suspensa que os cubra e repita. */}
+          <div className={styles.searchUi}>
           <label className={styles.searchBox}>
             <span aria-hidden="true"><Search size={19}/></span>
-            <input ref={searchInputRef} role="combobox" aria-keyshortcuts="Control+K Meta+K" value={search} onFocus={() => setCatalogSearchFocused(true)} onBlur={() => setCatalogSearchFocused(false)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submitCatalogSearch(); } else if (event.key === "Escape") setSearchSuggestionsOpen(false); }} onChange={(event) => { setSearch(event.target.value); if (event.target.value.trim()) setActiveCategory("todos"); }} aria-autocomplete="list" aria-controls="dfl-search-preview" aria-expanded={searchSuggestionsOpen && search.trim().length >= 2} placeholder={SEARCH_PLACEHOLDER} aria-label="Buscar no cardápio" /><kbd className={styles.searchShortcut} aria-hidden="true">Ctrl K</kbd>
+            <input ref={searchInputRef} role="searchbox" enterKeyHint="search" aria-keyshortcuts="Control+K Meta+K" value={search} onFocus={() => setCatalogSearchFocused(true)} onBlur={() => setCatalogSearchFocused(false)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submitCatalogSearch(); } else if (event.key === "Escape") setSearch(""); }} onChange={(event) => { setSearch(event.target.value); if (event.target.value.trim()) setActiveCategory("todos"); }} aria-controls="dfl-search-results" placeholder={SEARCH_PLACEHOLDER} aria-label="Buscar no cardápio" /><kbd className={styles.searchShortcut} aria-hidden="true">Ctrl K</kbd>
             {search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca"><X size={17} aria-hidden="true"/></button>}
           </label>
-          {searchSuggestionsOpen && search.trim().length >= 2 && (catalogLoading || liveSearchMatches.length > 0) && (
-            <section className={styles.searchPreview} id="dfl-search-preview" aria-label="Sugestões do cardápio">
-              <div className={styles.searchPreviewTitle} role="status" aria-live="polite">
-                <strong>{liveSearchMatches.length} {liveSearchMatches.length === 1 ? "produto encontrado" : "produtos encontrados"}</strong>
-                <span>{liveSearchMatches.length ? "Toque em um produto ou veja todos os resultados" : "Tente outro nome ou ingrediente"}</span>
-              </div>
-              {liveSearchMatches.slice(0, 4).map(product => (
-                <button className={styles.searchPreviewChoice} type="button" key={product.id} onClick={() => { setSearchSuggestionsOpen(false); searchInputRef.current?.blur(); openProduct(product); }}>
-                  <span>{product.name}{liveRelationHits.has(product.id)&&<small className={styles.relationPreview}>{catalogRelationLabel(liveRelationHits.get(product.id)!).title}</small>}</span><b>{money(product.price)}</b>
-                </button>
-              ))}
-              <button className={styles.searchPreviewAll} type="button" onClick={() => submitCatalogSearch()}>
-                Ver resultados da pesquisa <span aria-hidden="true">↓</span>
-              </button>
-            </section>
-          )}
           </div>
         </div>
       </section>

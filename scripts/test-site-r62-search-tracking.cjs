@@ -20,16 +20,17 @@ ok(!eligible({...accepted,DFL_SITE_TRACKING_AUTO_ROLLOUT_APPROVED:'false'},other
 ok(eligible(accepted,'+553499999999'),'telefone BR de oito digitos valido pelo contrato');
 for(const p of ['',undefined,'5534999999999','+55349999999','+55349999999990',null,{},'abc'])ok(!eligible(accepted,p),'telefone invalido bloqueado');
 for(const scope of ['*','all','', 'authorized_clients'])if(scope)ok(!eligible({...accepted,DFL_SITE_TRACKING_AUTO_SCOPE:scope},other),'escopo estranho bloqueado');
-ok(home.includes('aria-controls="dfl-search-preview"')&&home.includes('aria-autocomplete="list"'),'busca com sugestoes acessiveis');
-ok(home.includes('rankCatalogProducts(eligible, search)')&&home.includes('liveSearchMatches.slice(0, 4)'),'sugestoes do catalogo local');
-ok(home.includes('onKeyDown={(event) => { if (event.key === "Enter")')&&home.includes('submitCatalogSearch(product.name)'),'enter e toque acionam pesquisa');
+// A prancha pede uma superfície de busca só (26/12): sem lista suspensa; os resultados abaixo são a sugestão.
+ok(!home.includes('dfl-search-preview')&&home.includes('role="searchbox"')&&home.includes('aria-controls="dfl-search-results"'),'busca unica e acessivel');
+ok(home.includes('rankCatalogProducts('),'resultados do catalogo local');
+ok(home.includes('onKeyDown={(event) => { if (event.key === "Enter")')&&home.includes('submitCatalogSearch()'),'enter leva aos resultados');
 ok(home.includes('id="dfl-search-results"')&&home.includes('target.scrollIntoView'),'navegacao vai aos resultados');
 ok(home.includes('setSearchSubmitSeq(value => value + 1)') && home.includes('[catalogLoading, deferredSearch, search, searchSubmitSeq]'),'Enter rola mesmo ao repetir busca existente');
 ok(home.includes('!search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer'),'banner nao esconde resultados');
 ok(home.includes('!search.trim() && activeCategory === "todos" && (\n        <div className={styles.orderSlot}>'),'card de pedido nao compete com busca');
-ok(css.includes('scroll-margin-top:calc(142px')&&css.includes('.searchPreviewChoice:focus-visible'),'offset sticky e acessibilidade');
+ok(css.includes('scroll-margin-top:calc(142px'),'offset sticky');
 ok(!/\bonSnapshot\(|\bgetDocs\(|\bgetDoc\(|\bfetch\(/.test(guard),'guard sem dados novos');
-ok(home.includes('type="button" className={styles.cardActionArea} onClick={() => openProduct(product)}'),'botao produto nativo mantém ativacao por teclado');
+ok(home.includes('onClick={()=>openProduct(product)} aria-label={`Ver e personalizar ${product.name}`}'),'botao produto nativo mantém ativacao por teclado');
 const acceptance=read('src/lib/tracking/automaticAcceptancePolicy.ts'),delivery=read('src/lib/tracking/r27AutomaticDelivery.ts');
 ok(acceptance.includes('whatsappNotificationsConsent !== true')&&acceptance.includes("checkout_r12_explicit"),'consentimento explicito obrigatorio');
 ok(delivery.includes('r41TrackingPilotRecipient(process.env,customer.phoneE164)'),'mesma guarda antes do grant');

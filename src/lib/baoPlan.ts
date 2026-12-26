@@ -104,6 +104,14 @@ export function readBaoMode(text: string): BaoPlanMode {
   return pickup ? "pickup" : delivery ? "delivery" : null;
 }
 
+/** Frase que só troca retirada/entrega ("esquece a entrega, vou buscar"), sem item, preço nem pergunta. */
+export function readBaoModeStatement(text: string): BaoPlanMode {
+  const said = plainSpeech(text);
+  if (!/\b(esquece|prefiro|quero|vou|melhor|vai ser|sem entrega|nao quero|retiro|busco)\b/.test(said)) return null;
+  const rest = said.replace(/\b(esquece|entao|na verdade|melhor|prefiro|quero|vou|vai|ser|eu|mesmo|la|ai|na loja|no balcao|sem|nao|cancela|entrega|entregar|delivery|retirar|retirada|retiro|buscar|busco|pegar|para|pra|viagem|em casa|receber|o pedido|meu|por favor|a|o|e)\b/g, " ").replace(/[^a-z0-9]+/g, "");
+  return rest ? null : readBaoMode(text);
+}
+
 export function readBaoBudget(text: string): number | null {
   const said = plainSpeech(text);
   const match = /\b(?:ate|no maximo|menos de|abaixo de|tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
@@ -138,6 +146,7 @@ const COMPARE = /\b(diferenca|compar\w*|versus|vs|qual (?:e )?(?:o )?(?:melhor|m
 const QUOTE = /\b(quanto (?:que )?(?:fica|ficam|sai|saem|da|deu|custa|custam|e|vai dar|ficou)|quero|queria|vou querer|me ve|me manda|manda|coloca|separa|poe|preciso de|pedir|total de)\b/;
 const CORRECTION = /^(?:nao |ah |opa )?(?:corrig\w*|na verdade|alias|melhor|muda\w*|troca para|troca pra|so (?=\d|um\b|uma\b|dois\b|duas\b)|agora|em vez disso|ao inves)/;
 const PER_PERSON = /\b(por pessoa|pra cada|para cada|cada um paga|dividindo|dividido)\b/;
+export const isBaoPerPersonQuestion = (text: string) => PER_PERSON.test(plainSpeech(text));
 const SELECTION = /\b(quanto (?:ficou|deu|ta|esta) tudo|tudo junto|o que (?:eu )?(?:escolhi|separei|pedi ate agora)|minha selecao|fecha a conta)\b/;
 // Somar só com pedido claro; o "e" no meio de uma lista não soma ao que já havia.
 const ADD_MORE = /\b(mais|tambem|junto|acrescenta\w*|adiciona\w*|inclui\w*)\b|^e\b/;
@@ -179,6 +188,8 @@ function looseAsks(products: readonly Product[], words: string[], mentions: BaoM
     if ((drink || food) && mentions.some((mention) => mention.start === at + 1)) return;
     // "um lanche para 3 pessoas" é pedido de sugestão; só vira item a escolher quando há outros itens junto.
     if (drink ? counted === null && !(composite && ["e", "mais"].includes(words[at - 1])) : food ? counted === null || !composite : counted === null) return;
+    // "um combo para quatro pessoas" é pedido de sugestão, não um item a escolher.
+    if (food && !mentions.length && words.includes("pessoas")) return;
     // "quero um …" sozinho continua sendo busca ou sugestão.
     if (!drink && !food && (categories.has(word) || (counted === 1 && !composite))) return;
     if (!drink && !food && (NOT_ITEM.has(word) || word.length < 3 || numberOf(word) !== null || /^\d/.test(word))) return;
