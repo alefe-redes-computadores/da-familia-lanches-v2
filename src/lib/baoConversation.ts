@@ -34,7 +34,7 @@ const CONVERSATION_WORDS = new Set([
   "sao", "estao", "vcs", "compartilhar", "dividir", "galera", "familia", "lanche", "lanches",
   "artesanal", "artesanais", "tradicional", "tradicionais", "sanduiche", "sanduiches",
   // Pedir conselho, explicação ou mudar o limite também é conversa.
-  "venha", "vem", "vir", "indica", "indique", "sugere", "sugira", "recomende", "levar", "leva", "gastando", "gastar", "dar", "algum", "alguma", "mim",
+  "indicam", "indicaria", "recomendam", "recomendaria", "recomendo", "sugerem", "sugeriria", "escolhe", "escolho", "escolheria", "escolheriam", "escolheu", "deles", "delas", "desses", "dessas", "destes", "destas", "dos", "das", "venha", "vem", "vir", "indica", "indique", "sugere", "sugira", "recomende", "levar", "leva", "gastando", "gastar", "dar", "algum", "alguma", "mim",
   "explica", "explique", "explicar", "porque", "por", "cada", "cabeca", "pessoa", "motivo", "subir", "sobe", "aumentar", "aumenta", "baixar", "baixa", "entao", "maximo", "minimo",
   "tanto", "faz", "precisa", "esquece", "esquecer", "compensa", "vale", "pena", "abaixo", "acima", "menos",
 ]);

@@ -18,12 +18,18 @@ export const useBaoMemoryStore = create<BaoMemory>((set) => ({
 
 const KEY = "dfl:bao-conversa:v1";
 const OFF_KEY = "dfl:bao-conversa:nao-guardar";
+const SIMULATION_KEY = "dfl:bao-simulacao:v1";
+/** A última simulação fica guardada à parte (mais dias que a conversa), só se o cliente guarda a conversa. */
+export function readBaoSimulationRaw(): string | null { try { return baoKeepsHistory() ? window.localStorage.getItem(SIMULATION_KEY) : null; } catch { return null; } }
+export function writeBaoSimulationRaw(raw: string | null): void {
+  try { if (raw && baoKeepsHistory()) window.localStorage.setItem(SIMULATION_KEY, raw); else window.localStorage.removeItem(SIMULATION_KEY); } catch { /* sem armazenamento */ }
+}
 /** Escolha do cliente neste aparelho: guardar a conversa (padrão) ou esquecê-la ao fechar a página. */
 export function baoKeepsHistory(): boolean { try { return window.localStorage.getItem(OFF_KEY) !== "1"; } catch { return false; } }
 export function setBaoKeepsHistory(keep: boolean): void {
   try {
     if (keep) window.localStorage.removeItem(OFF_KEY);
-    else { window.localStorage.setItem(OFF_KEY, "1"); window.localStorage.removeItem(KEY); }
+    else { window.localStorage.setItem(OFF_KEY, "1"); window.localStorage.removeItem(KEY); window.localStorage.removeItem(SIMULATION_KEY); }
   } catch { /* sem armazenamento: nada fica guardado de qualquer forma */ }
 }
 
@@ -41,7 +47,7 @@ if (typeof window !== "undefined") {
     } else if (owner !== "guest") {
       // Quem entra depois de conversar como visitante continua; sair ou trocar de conta não leva nada.
       useBaoMemoryStore.getState().reset();
-      try { window.localStorage.removeItem(KEY); } catch { /* idem */ }
+      try { window.localStorage.removeItem(KEY); window.localStorage.removeItem(SIMULATION_KEY); } catch { /* idem */ }
     }
     owner = next;
   };

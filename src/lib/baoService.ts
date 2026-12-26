@@ -131,7 +131,11 @@ function fromFacts(text: string, kind: BaoServiceKind | null, facts: PaymentFact
 /** `facts`: cadastro vigente; null = não foi possível conferir agora. */
 export function resolveBaoService(text: string, store?: { address: string; reference?: string; pickupOnly?: boolean; platforms?: readonly { name: string; url: string; label?: string }[] }, facts?: PaymentFacts | null): DFLHelpAnswer | null {
   if (store?.pickupOnly && asksHomeDelivery(text)) return homeDelivery(store.platforms ?? []);
-  const raw = resolveService(text, store, facts);
+  const direct = resolveService(text, store, facts);
+  // "Vocês aceitam Pix?" começa pela resposta: sim, e como.
+  const asked = /\b(?:aceit\w+|(?:pode|posso|da pra|da para) pagar (?:com|no|em))\s+(?:o )?(pix|dinheiro|cartao)\b/.exec(plain(text))?.[1];
+  const raw = asked && direct?.title === "Formas de pagamento" && plain(direct.guidance).includes(asked)
+    ? { ...direct, title: "Aceitamos, sim!", methods: (["pix", "card", "cash"] as const).filter((method) => plain(direct.guidance).includes(method === "card" ? "cartao" : method === "cash" ? "dinheiro" : "pix")) } : direct;
   // Sem motoboy próprio nada se paga "na entrega" pelo Site.
   const answer = raw && store?.pickupOnly ? { ...raw, guidance: raw.guidance.split("na entrega").join("na retirada") } : raw;
   if (!answer) return answer;

@@ -159,6 +159,32 @@ Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
 - **Generalização (Guardian R13, "Absolute Global Response Maturity", 26/12/2026):** exemplo do dono ou do Guardian é manifestação de exigência global: corrigir a origem e propagar a todas as ocorrências equivalentes, sem resposta fixa para frase conhecida nem formatação especial só para o caso mostrado. Certificar com perguntas inéditas, paráfrases, erros de digitação e sequências, em 320–430 px e computador, com teclado aberto e fonte ampliada. Caderno novo enviado pelo dono não é sugestão.
 - Vale para todas as superfícies (cliente, Bão, cardápio, sacola, checkout, conta, acompanhamento, Admin, Gestor, campanhas, relatórios), corrigindo na fundação compartilhada, com comparação lado a lado e evidência de antes e depois.
 
+## Sistema de experiência e arquitetura de componentes (determinação permanente do dono — Guardian, "Absolute Experience System & Component Architecture" AX01–AX15, "Adaptive Interaction" BC12–BC17 e "Contextual Intelligence" BC01–BC11, 26/12/2026)
+- Os protótipos GOLD aprovados são a régua mínima, inclusive para o que ainda não foi desenhado. Decompor em fundações, componentes e contratos compartilhados; nunca uma implementação por pergunta demonstrada.
+- Camadas separadas: intenção, contexto, resolução comercial, cálculo (centavos), composição (`src/lib/baoResponse.ts`, `baoSuggestions.ts`, `baoSimulation.ts`), desenho (`src/components/ui/bao/`) e ação. Preço, produto e estado nunca são extraídos de texto formatado.
+- Cada resposta usa só o que pede: conclusão antes dos detalhes, uma ação principal, alternativa com menos peso, divulgação progressiva; pergunta simples responde simples.
+- Sugestões saem do estado (produtos, orçamento, sobra, pessoas, personalização, restrições, disponibilidade, histórico), executam a ação, recalculam e não se repetem; podem não existir. Nada de botão decorativo; sacola e pedido só mudam com confirmação.
+- Uma autoridade de simulação para texto, botões, comparações e personalização. Simulação não é sacola nem pedido. Contexto visível, editável e reiniciável; retomada revalida preço e disponibilidade; nada passa de um cliente a outro; preferência pontual não vira permanente; alergia tratada com cautela.
+- Levar os mesmos fundamentos ao Bão Gestor, Admin e demais superfícies. Certificar com perguntas inéditas, sequências, cadastros novos, estados excepcionais, teclado, fonte ampliada e temas.
+
+## Composição, paridade entre cenários e relevância (determinação permanente do dono — Guardian, "Preventive Gold Refinement" PR01–PR03, "Cross-Scenario Editorial Fidelity" AX16–AX21 e "Composition Fidelity" AX22–AX27, 26/12/2026)
+- Ter os elementos do desenho não é fidelidade: vale a composição inteira — cabeçalho compacto, um foco editorial por contexto (sem saudação competindo), explicação breve sem repetir o resumo, agrupamento por significado, hierarquia monetária, detalhe expansível, ações proporcionais, campo de conversa compacto.
+- Comercial, institucional, operacional, financeiro, atendimento e exceções têm a mesma maturidade, pela mesma fundação (`BaoResponse` + `components/ui/bao`), com destaque semântico vindo da composição. Pergunta simples segue simples.
+- Sugestões são do assunto atual (pagamento, horário, entrega, escolha); atendimento não empurra cardápio.
+- Diferença de valor sempre com referência: antes, o que mudou, novo total, sobra e por pessoa quando couber. Valor histórico não se confunde com valor conferido. Levar a mesma régua às demais superfícies do Site e Admin.
+
+## Fundação visual do Bão por construção (determinação permanente do dono — Guardian, "Gold Component System & Continuous Experience Parity" AX28–AX36 e "Visual Foundation Reconstruction" AX45–AX52, 26/12/2026)
+- Capacidade nova do Bão só está concluída com a apresentação integrada à fundação: contrato semântico (`baoResponse`) + `components/ui/bao`. Não inserir elementos em estrutura inferior nem criar apresentação paralela.
+- Produto tem uma autoridade (`BaoProduct`): principal (dominante), alternativa (subordinada, sem moldura, menor) e linha compacta; o peso vem da intenção. Comparação equivalente pode ter peso igual.
+- Medidas de referência: avatar 40–44; foto principal 80–88; secundária 48–56; título 18–22; nome principal 16–18; preço principal 22–24, secundário 15–17; corpo 14–16; metadado 12–13; ação ≥44; espaços 4/8/12/16/24. Fonte mantida: Plus Jakarta Sans.
+- Momentos de decisão (escolhas, quantidades, avaliação) têm a mesma maturidade das respostas: nada com cara de formulário; orçamento com barra em qualquer caminho que o tenha.
+- Certificar com captura real e medidas, em cenários inéditos; os protótipos determinam a composição inteira.
+
+## Engenharia direta sobre o aprovado (determinação permanente do dono — Guardian, "Direct Engineering & Approved Design Authority" DE01–DE06, 26/12/2026; vale para todos os projetos ONE)
+- Padrão GOLD aprovado é decisão tomada: implementar direto, adaptado à arquitetura real; não explorar de novo nem criar alternativas visuais quando a composição já está determinada.
+- Investigação e experimento só onde há evidência técnica a obter: inteligência e generalização, integridade, segurança, desempenho, concorrência, sincronização, compatibilidade, exceções e causas de falha.
+- Validar fidelidade, responsividade, acessibilidade, temas, estabilidade, comportamento e desempenho. Cortar retrabalho e documentação redundante, nunca requisito, verificação válida ou função.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

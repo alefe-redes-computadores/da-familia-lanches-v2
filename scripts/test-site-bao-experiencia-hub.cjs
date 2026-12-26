@@ -20,9 +20,12 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/
 for(const [fg,bg] of [['text','bg'],['text','surface'],['muted','bg'],['muted','surface'],['accent','surface'],['gold-ink','gold']])assert(ratio(tok(fg),tok(bg))>=4.5,'contraste AA '+fg+' sobre '+bg+': '+ratio(tok(fg),tok(bg)).toFixed(2));
 // conversa orientada por intenção, com motores preservados
 for(const k of ['mergeBaoTurn','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','recommendDFLProducts','prepareDFLRecommendationCatalog','resolveDFLAssistHelp','resolveBusinessHelp','selectSmartCartSuggestions','confirmedProducts','businessWhatsAppUrl','suggestCatalogQueries'])assert(conv.includes(k),'motor preservado: '+k);
-assert(/data-photo=/.test(conv)&&!/>DFL<\/span>/.test(conv),'sem foto não há quadro vazio nem sigla no lugar');
+// AX48: a foto passou à autoridade única de produto; sem foto não sobra quadro.
+const card=r('src/components/ui/bao/BaoProduct.tsx');
+assert(/media \? <span/.test(card)&&/data-media=/.test(card)&&!/UtensilsCrossed/.test(card)&&!/>DFL<\/span>/.test(conv),'sem foto não há quadro vazio nem sigla no lugar');
 // A abertura da resposta passou a sair de lib/baoTone (voz configurável, ER22); a redação padrão é a mesma.
-assert(/baoPhrase\(people && people > 1 \? "foundGroup" : "found"/.test(conv)&&/Separei uma opção pra vocês!/.test(r('src/lib/baoTone.ts'))&&/Separei uma opção pra você!/.test(r('src/lib/baoTone.ts'))&&/Quer refinar sua escolha\?/.test(conv)&&/Sua sacola/.test(conv)&&/Quer completar seu pedido\?/.test(conv),'resposta, refino e continuidade do carrinho');
+// Protótipos "Experience Gold": o título responde com o nome do item, no tom escolhido no Admin (não há mais abertura genérica).
+assert(/baoHeadline\(ctx, first, knowledge\?\.voice\?\.tone/.test(conv)&&/Dá para pedir/.test(r('src/lib/baoOffers.ts'))&&/suggestBaoNext/.test(conv)/* BC12: os próximos passos saem do estado da conversa, não de uma lista fixa */&&/Sua sacola/.test(conv)&&/Quer completar seu pedido\?/.test(conv),'resposta, refino e continuidade do carrinho');
 assert(/kind !== "upsell"/.test(conv),'complemento não promete preço de oferta que o carrinho não reproduz');
 // divulgação progressiva: sem formulário de filtros, 1 recomendação + "ver mais"
 assert(/helpOpen/.test(conv)&&/styles\.helpMenu/.test(conv)&&/Nova conversa/.test(conv)&&/Falar com a equipe pelo WhatsApp/.test(conv),'ajuda, WhatsApp e reinício agrupados discretamente; aviso institucional só quando a ajuda é aberta');

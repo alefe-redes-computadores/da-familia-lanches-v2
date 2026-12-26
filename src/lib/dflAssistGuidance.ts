@@ -4,6 +4,8 @@ export type DFLHelpAction = "orders" | "cart" | "tour" | "human" | "catalog" | "
 export type DFLHelpAnswer = {
   /** Escrita pelo administrador em Conhecimento do Bão. */
   taught?: boolean;
+  /** Formas de pagamento aceitas, para mostrar com ícone. */
+  methods?: ("pix" | "card" | "cash")[];
   /** Ações diretas: abrir canal ou mapa, copiar uma informação, e um segundo caminho. */
   links?: { label: string; href: string }[];
   copy?: { label: string; value: string };

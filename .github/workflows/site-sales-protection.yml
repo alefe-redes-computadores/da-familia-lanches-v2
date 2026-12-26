@@ -390,6 +390,8 @@ jobs:
         run: node scripts/test-site-verdade-operacional.cjs
       - name: Bão com vários critérios na mesma fala
         run: node scripts/test-site-bao-criterios.cjs
+      - name: "Bão: simulação, troca e retomada"
+        run: node scripts/test-site-bao-simulacao.cjs
       - name: "Bão: perguntas básicas"
         run: node scripts/test-site-bao-perguntas-basicas.cjs
       - name: Bão com os dados do próprio cliente e datas publicadas

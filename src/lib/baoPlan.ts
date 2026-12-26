@@ -286,6 +286,21 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
     }
   }
 
+  // "E se trocar o Cadim pelo Trem?": sai um, entra o outro na mesma quantidade.
+  const swap = active ? /\btroc\w+ (?:o |a |os |as )?(.+?) (?:pelo|pela|por) (?:um |uma |o |a )?(.+)$/.exec(said) : null;
+  if (swap) {
+    const only = (side: string) => { const found = findBaoMentions(products, side)[0]; return found?.candidates.length === 1 ? found.candidates[0].id : null; };
+    const from = only(swap[1]), to = only(swap[2]);
+    const out = next.lines.find((line) => line.productId === from);
+    if (out && to && from !== to) {
+      const same = next.lines.find((line) => line.productId === to);
+      if (same) { same.quantity = clampUnits(same.quantity + out.quantity); next.lines = next.lines.filter((line) => line !== out); }
+      else { out.productId = to; out.without = []; delete out.extra; }
+      changed.push("items");
+      return { plan: next, intent: "correction", changed };
+    }
+  }
+
   const words = said.split(" ");
   if (COMPARE.test(said)) {
     const sure = [...new Set(mentions.filter((mention) => mention.candidates.length === 1).map((mention) => mention.candidates[0].id))];
@@ -400,13 +415,16 @@ export type BaoQuoteRow = { product: Product; quantity: number; without: string[
   /** O item exige escolha (grupo obrigatório): entra pela tela do produto, não direto. */
   needsChoice: boolean;
   /** Retiradas que o cardápio autoriza neste item e as que precisam ser conferidas. */
-  removable: string[]; unconfirmed: string[] };
+  removable: string[]; unconfirmed: string[];
+  /** Adicionais do cadastro já somados ao preço unitário. */
+  addons: { id: string; name: string; price: number }[] };
 export type BaoQuote = { rows: BaoQuoteRow[]; missing: number; units: number; subtotal: number; perPerson: number | null; overBudget: number | null; underBudget: number | null };
 
 export const needsProductChoice = (product: Product) => (product.minAddonSelections ?? 0) > 0 || Boolean(product.addonGroups?.some((group) => (group.min ?? 0) > 0));
 
 /** A conta é sempre refeita com o cardápio de agora; nada de preço guardado na conversa. */
-export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[]): BaoQuote {
+export type BaoAddonsFor = (product: Product) => readonly { id: string; name: string; price: number; disponivel?: boolean; sortOrder?: number }[];
+export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addonsFor?: BaoAddonsFor): BaoQuote {
   const byId = new Map(products.map((product) => [product.id, product]));
   let missing = 0;
   const rows = plan.lines.flatMap((line) => {
@@ -418,7 +436,14 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[]): BaoQu
       const hit = allowed.find((item) => item.words.some((word) => word === term || word === `${term}s`));
       if (hit) removable.push(hit.label.toLowerCase()); else unconfirmed.push(term);
     }
-    return [{ product, quantity: line.quantity, without: line.without, extra: line.extra ?? [], unit: product.price, total: Math.round(product.price * 100) * line.quantity / 100, needsChoice: needsProductChoice(product), removable, unconfirmed }];
+    // Adicional pedido que existe no cadastro entra na conta; o que não casa continua para escolher na tela do item.
+    const addons: BaoQuoteRow["addons"] = [], extra: string[] = [];
+    for (const term of line.extra ?? []) {
+      const hit = addonsFor?.(product).find((addon) => addon.disponivel !== false && ` ${plainSpeech(addon.name)} `.includes(` ${plainSpeech(term)} `));
+      if (hit) addons.push({ id: hit.id, name: hit.name, price: hit.price }); else extra.push(term);
+    }
+    const unitCents = Math.round(product.price * 100) + addons.reduce((sum, addon) => sum + Math.round(addon.price * 100), 0);
+    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product), removable, unconfirmed }];
   });
   const cents = rows.reduce((sum, row) => sum + Math.round(row.total * 100), 0);
   const subtotal = cents / 100, budget = plan.budget;

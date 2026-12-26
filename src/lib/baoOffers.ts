@@ -123,22 +123,34 @@ export function baoAlternative(ctx: BaoContext, offers: readonly BaoOffer[], loo
   return { offer: second, note };
 }
 
-/** Resposta direta, em frase de gente: o que é, o que já vem, o que dá para tirar e a conta que importa. */
-export function baoAnswerLine(ctx: BaoContext, offer: BaoOffer): string {
-  const { product, estimatedServings: servings, estimatedProductTotal: total, suggestedQuantity: quantity } = offer;
-  const name = product.name, people = ctx.people ?? 0;
-  const off = offer.remove?.length ? `pode ir sem ${listed(offer.remove.map((label) => label.toLocaleLowerCase("pt-BR")))}` : "";
+export type BaoSpeaker = "formal" | "natural" | "descontraido";
+const PICK: Record<BaoSpeaker, (name: string) => string> = { formal: (name) => `Sugiro o ${name}.`, natural: (name) => `Vai de ${name}!`, descontraido: (name) => `Bora de ${name}!` };
+
+/** O título responde: qual é a escolha e, quando o cliente pediu ordem, por que ela. */
+export function baoHeadline(ctx: BaoContext, offer: BaoOffer, tone: BaoSpeaker = "natural"): string {
+  const name = offer.product.name, people = ctx.people ?? 0;
+  if (ctx.perPerson && offer.estimatedServings) return people > 1 ? `O ${name} é o que sai mais em conta para ${people}.` : `O ${name} tem o menor custo por lanche.`;
+  if (people > 1 && offer.suggestedQuantity > 1) return `Dá para pedir ${offer.suggestedQuantity} ${name} para ${people}.`;
+  const rank = ctx.sort === "cheapest" ? " É o mais em conta." : ctx.sort === "expensive" ? " É o mais caro da lista." : "";
+  return `${PICK[tone](name)}${rank}`;
+}
+
+/** Uma ou duas frases: o que já vem, o que dá para tirar e a conta que importa. Valores só dos produtos, sem a entrega. */
+export function baoLead(ctx: BaoContext, offer: BaoOffer): string {
+  const { product, estimatedServings: servings, estimatedProductTotal: total } = offer;
+  const people = ctx.people ?? 0;
+  const off = offer.remove?.length ? listed(offer.remove.map((label) => label.toLocaleLowerCase("pt-BR"))) : "";
   if (ctx.perPerson && servings) {
-    const each = `O ${name} sai a ${money(perSandwich(offer))} por lanche${servings > 1 ? ` (${money(product.price)} com ${servings})` : ""}.`;
-    if (people > 1) return `O ${name} é o que sai mais em conta para ${people}: ${money(total)}, ${money(total / people)} por pessoa.`;
+    if (people > 1) return `Fica ${money(total)} no total, ${money(total / people)} por pessoa.${off ? ` Pode ir sem ${off}.` : ""}`;
+    const each = `Sai a ${money(perSandwich(offer))} por lanche${servings > 1 ? ` (${money(product.price)} com ${servings})` : ""}.${off ? ` Pode ir sem ${off}.` : ""}`;
     return servings > 1 ? `${each} Quantas pessoas vão comer? Aí eu calculo por pessoa.` : each;
   }
-  const having = ctx.terms.length ? ` com ${listed(ctx.terms)}` : "";
-  const ranked = ctx.sort === "cheapest" ? "mais barata" : ctx.sort === "expensive" ? "mais cara" : "";
-  const lead = ranked ? `O ${name} é a opção ${ranked}${having}.` : off ? "" : ctx.terms.length ? `O ${name} já vem${having}.` : `O ${name} combina com o que você pediu.`;
-  const more = off ? `${ranked ? "Ele" : `O ${name}`} ${off}.` : "";
-  const group = quantity > 1 && people > 1 ? `São ${quantity} para ${people} pessoas: ${money(total)}.` : "";
-  return [lead, more, group].filter(Boolean).join(" ");
+  const having = ctx.terms.length ? `já vem com ${listed(ctx.terms)}` : "";
+  const price = people > 1 && offer.suggestedQuantity > 1 ? `os ${offer.suggestedQuantity} ficam em ${money(total)}` : `custa ${money(product.price)}`;
+  const first = `${having ? `Ele ${having} e ${price}` : `Ele ${price}`}.${off ? ` Pode ir sem ${off}, sem pagar a mais.` : ""}`;
+  const left = ctx.budget === null ? null : Math.round(ctx.budget * 100) - Math.round(total * 100);
+  const budget = left === null || left < 0 ? "" : left === 0 ? " Fecha certinho no seu orçamento, sem a entrega." : ` Ainda sobram ${money(left / 100)} do seu orçamento, sem a entrega.`;
+  return `${first}${budget}`;
 }
 
 /** A conta contra o limite dito pelo cliente. Só produtos: entrega e adicionais ficam para a sacola. */

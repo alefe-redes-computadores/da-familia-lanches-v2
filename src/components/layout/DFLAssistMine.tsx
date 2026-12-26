@@ -11,6 +11,12 @@ import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
 import { useLoyaltyRule } from "@/hooks/useLoyaltyRule";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { readSavedProductIds } from "@/lib/savedProductIds";
+import { composeBaoDate } from "@/lib/baoResponse";
+import { BaoProduct } from "@/components/ui/bao/BaoProduct";
+import { BaoResponseView } from "@/components/ui/bao/BaoResponseView";
+import { weeklyHoursSentence } from "@/lib/channelReplies";
+import { businessWhatsAppUrl } from "@/lib/businessContact";
+import type { StoreSettings } from "@/lib/storeSchedule";
 import { baoDateAnswer, baoRewardAnswer, specialDate, type BaoMine } from "@/lib/baoMine";
 import styles from "./DFLAssist.module.css";
 
@@ -57,7 +63,10 @@ function SpecialDate({ text }: { text: string }) {
   const shop = useShopStatus();
   const asked = specialDate(text, new Date(), shop.publicSchedule?.timezone);
   if (!asked) return <Say text="Me diga o dia que você quer conferir." />;
-  return <Say text={baoDateAnswer(asked, shop.publicSchedule ? { confirmed: shop.publicFactsConfirmed === true, ...shop.publicSchedule } : null)} />;
+  const facts = shop.publicSchedule ? { confirmed: shop.publicFactsConfirmed === true, ...shop.publicSchedule } : null;
+  if (!shop.publicSchedule || !facts?.confirmed) return <Say text={baoDateAnswer(asked, facts)} />;
+  const found = shop.publicSchedule.exceptions.find((item) => item.date === asked.date);
+  return <BaoResponseView response={composeBaoDate(asked, found, weeklyHoursSentence({ schedule: shop.publicSchedule.schedule } as StoreSettings), `${businessWhatsAppUrl().split("?")[0]}?text=${encodeURIComponent(`Olá! Vocês abrem ${asked.name}?`)}`)} />;
 }
 
 function Items({ kind, products, catalogReady, onOpen }: Props) {
@@ -69,10 +78,8 @@ function Items({ kind, products, catalogReady, onOpen }: Props) {
   if (!found.length) return <Say text={favorites ? "Não há favoritos salvos neste aparelho. Toque no coração na página de um item para guardar." : "Nada do cardápio está marcado como em falta agora."} />;
   return <div className={styles.others}>
     <p className={styles.why}>{favorites ? "Salvos neste aparelho:" : "Em falta agora:"}</p>
-    {found.slice(0, 8).map((product) => <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={product.id}>
-      <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
-      <div className={styles.pickCopy}><strong>{product.name}</strong><b>{currency(product.price)}</b>{favorites && product.disponivel === false && <small>Indisponível agora</small>}</div>
-      {favorites && product.disponivel !== false && <button type="button" className={styles.pickBtn} onClick={() => onOpen(product)} aria-label={`Abrir ${product.name}`}>Ver<ChevronRight size={16} aria-hidden="true" /></button>}
-    </div>)}
+    {found.slice(0, 8).map((product) => <BaoProduct key={product.id} variant="row" media={product.image ? <CatalogThumb product={product} alt={product.name} sizes="52px" /> : undefined} title={product.name} price={currency(product.price)}
+      notes={favorites && product.disponivel === false ? <small>Indisponível agora</small> : null}
+      action={favorites && product.disponivel !== false ? { label: "Ver", onClick: () => onOpen(product), aria: `Abrir ${product.name}` } : undefined} />)}
   </div>;
 }
