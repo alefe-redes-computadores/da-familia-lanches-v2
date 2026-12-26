@@ -25,3 +25,15 @@ A candidata de código é **da4f1e7** (CI 9/9). O commit que traz este registro 
 | SQL recebido (`10_hml_fix_seed_context_dfl_personal.sql`): correção de dados fictícios de contexto na homologação do **DFL Finance**, não do Site; tem trava que aborta fora daquele ambiente; depende da tabela de guarda e das tabelas de contas, lançamentos, cartões e faturas. Não executado | identificado |
 | Certificação de Cancelados e Notificações no Admin | pendente |
 | Reconciliação das dependências do BOT e das retentativas | pendente |
+
+## Depois do registro (26/12/2026)
+
+A HML recebeu o código de da4f1e7 (commit e2f60b7). O que vem abaixo é posterior e **não está na HML**.
+
+| Item | Estado |
+| --- | --- |
+| GOLD 191 (combo suspenso explicado no Admin) | implementado, aguardando certificação |
+| Cancelados e Notificações no Admin | conferidos em laboratório a 320, 360 e 1280 px; falta aparelho físico e homologação independente |
+| Testes antigos | ver `DFL-ONE-TESTES-ANTIGOS-MATRIZ-20261226.md` |
+| Dependências do BOT e das retentativas | mapeadas na mesma matriz; chaves desligadas por padrão |
+| SQL do DFL Finance | não executado |

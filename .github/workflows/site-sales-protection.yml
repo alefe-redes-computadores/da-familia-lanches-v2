@@ -337,6 +337,8 @@ jobs:
         run: node scripts/test-admin-adicional-preco-parecido.cjs
       - name: Site — garantias dos testes antigos seguem valendo
         run: node scripts/test-site-garantias-historicas.cjs
+      - name: Pedidos do Admin (cobertura citada na classificação dos testes antigos)
+        run: node scripts/test-guardian-xxxviii-orders.cjs
       - name: Admin — telas sem expressões técnicas
         run: node scripts/test-admin-linguagem-sem-jargao.cjs
       - name: Admin — motivo e volta de item pausado
