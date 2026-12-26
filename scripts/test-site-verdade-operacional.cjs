@@ -31,3 +31,14 @@ assert.doesNotMatch(cancellationDisplay({}).text, /equipe|Infelizmente/);
 assert.match(read("src/app/admin/page.tsx"), /historyError \? "Histórico não carregado\."/);
 assert.match(read("src/components/layout/RelatoriosAdmin.tsx"), /Não é o dinheiro já recebido/);
 console.log("OK verdade operacional");
+
+// Totais do pedido aberto: só valores gravados, e só quando fecham.
+{
+  const assert = require("node:assert/strict");
+  const { orderTotalLines } = require("./lib/ts-module-loader.cjs").loadTs("src/lib/orderTotals.ts");
+  assert.deepEqual(orderTotalLines({ subtotal: 33.99, taxaEntrega: 5, total: 38.99 }).map((l) => [l.label, l.value]), [["Itens", 33.99], ["Entrega", 5], ["Total", 38.99]]);
+  assert.deepEqual(orderTotalLines({ subtotal: 40, taxaEntrega: 0, desconto: 4, total: 36 }).map((l) => l.label), ["Itens", "Desconto", "Total"]);
+  assert.deepEqual(orderTotalLines({ subtotal: 40, total: 65.97 }), [{ label: "Total", value: 65.97 }], "conta que não fecha não é completada");
+  assert.deepEqual(orderTotalLines({ subtotal: 40 }), []);
+  console.log("OK totais do pedido");
+}

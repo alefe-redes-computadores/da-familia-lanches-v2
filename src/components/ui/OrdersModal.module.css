@@ -91,3 +91,5 @@
 .timeline .step span{white-space:nowrap;font-size:12px}
 .list article>div[data-tone="light"]{margin-top:14px}
 .season{margin:0;padding-left:12px;border-left:3px solid var(--ui-action);font-size:14px;line-height:1.5}
+
+.totals{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--ui-line);display:grid;gap:4px}.totals div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ui-text-2)}.totals dd{margin:0;font-variant-numeric:tabular-nums}.totals [data-total]{font-size:16px;font-weight:var(--fw-title);color:var(--ui-text)}
