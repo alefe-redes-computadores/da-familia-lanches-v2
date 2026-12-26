@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { adminDb } from "./admin";
 import { buildIntegrationEvent, buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
+import { queueRedeliveryNotice } from "./redeliveryNotices";
 import { drainIntegrationOutboxEvent } from "./relay";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
 import { acceptRedeliveryFee, applyRedeliveryDecision, applyRedeliveryFeeSettlement, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
@@ -32,6 +33,7 @@ export async function customerRedelivery(orderId: string, request: RedeliveryAct
     tx.update(orderRef, { redelivery: next });
     tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-${request.action}`), { ...next, at: now });
     tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(id)), buildOutboxRecord(event, now));
+    queueRedeliveryNotice(tx, { eventType: type, eventId: id, orderId, order, next, at: now });
     return id;
   });
   // O pedido está gravado; falha de transporte fica para o reenvio da fila.
@@ -58,6 +60,7 @@ export async function consumeRedeliveryDecision(event: IntegrationEventEnvelope)
     const now = new Date().toISOString();
     if (next) {
       tx.update(orderRef, { redelivery: next });
+      queueRedeliveryNotice(tx, { eventType: event.event_type, eventId: event.event_id, orderId, order, next, at: event.occurred_at });
       // A decisão da loja entra no mesmo histórico das solicitações, sem segunda autoridade.
       tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-${settlement ? "settled" : "decision"}-${createHash("sha256").update(event.event_id).digest("hex").slice(0, 16)}`), { ...next, at: event.occurred_at, source: "dfl_entregas" });
     }

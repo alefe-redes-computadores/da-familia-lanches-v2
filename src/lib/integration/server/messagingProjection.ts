@@ -25,6 +25,8 @@ type Projection = {
 };
 type ClaimedRaw = { docId: string; data: Record<string, unknown> };
 
+import { redeliveryNoticeIsStale, type RedeliveryNotice } from "@/lib/redeliveryNotice";
+import { currentRedelivery } from "@/lib/redelivery";
 const COLLECTION = "integration_notification_intents";
 const BURST_COLLECTION = "integration_notification_bursts";
 const COMMERCIAL_BURST_MS = 60 * 1000;
@@ -425,6 +427,8 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
   if (!phone) return null;
   if(eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,text(data.source_event_occurred_at)))return null;
   if(eventType==="order.pix_copied"&&(!isPixOrder(order)||pixPaid(order)||order.pixKeyCopiedAt!==text(data.source_event_occurred_at)))return null;
+  // Nova tentativa: aviso de uma versão que já mudou não sai.
+  if(data.redelivery_notice&&redeliveryNoticeIsStale(data.redelivery_notice as RedeliveryNotice,currentRedelivery(order)))return null;
   // Revalidar a autoridade após o claim: uma correção de contato ocorrida
   // entre as leituras não pode redirecionar ou liberar intent antigo.
   if (r85ContactIntentIsStale(data,order) || r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
@@ -446,6 +450,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       ...(data.site_recovery_v1===true?{site_recovery_v1:true,site_consent_revision:text(data.site_consent_revision),recovery_stage_at:text(data.recovery_stage_at)}:{}),
       source_event_type:text(data.source_event_type)||null,
       ...(data.campaign_message?{campaign_message:data.campaign_message}:{}),
+      ...(data.redelivery_notice?{redelivery_notice:data.redelivery_notice}:{}),
       source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,

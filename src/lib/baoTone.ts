@@ -34,3 +34,34 @@ export function baoStatusKey(status: string, pickup: boolean): BaoPhrase | null 
   if (status === "Pronto") return pickup ? "readyPickup" : "readyDelivery";
   return status === "Saiu para Entrega" && !pickup ? "onTheWay" : null;
 }
+
+/** ER22 em todas as famílias de resposta: o tom muda a moldura (abertura curta e tratamento), nunca o fato.
+ * "Natural" é a redação escrita. Aviso crítico (pagamento, falha, indisponibilidade, alergia) não passa por aqui. */
+export type BaoFamily = "options" | "answer" | "price" | "compare" | "delivery" | "help" | "coupon" | "clarify";
+const OPENERS: Record<BaoFamily, Record<Exclude<BaoTone, "natural">, readonly string[]>> = {
+  options: { formal: ["Consultei o cardápio.", "Estas são as opções."], descontraido: ["Espia só!", "Olha esse trem!"] },
+  answer: { formal: ["Conferi no cardápio.", "Segue a informação."], descontraido: ["Ó só!", "Conferi aqui!"] },
+  price: { formal: ["Segue o valor.", "Fiz a conta."], descontraido: ["Olha a conta!", "Fiz a continha!"] },
+  compare: { formal: ["Comparando os dois.", "Segue a comparação."], descontraido: ["Bora comparar!", "Dá uma olhada nos dois!"] },
+  delivery: { formal: ["Sobre a entrega.", "Quanto à entrega."], descontraido: ["Da entrega é o seguinte!", "Bora ver a entrega!"] },
+  help: { formal: ["Posso informar o seguinte.", "Segue a orientação."], descontraido: ["Deixa comigo!", "Ó só!"] },
+  coupon: { formal: ["Sobre os descontos.", "Conferi os cupons."], descontraido: ["Olha o desconto aí!", "Bora ver o cupom!"] },
+  clarify: { formal: ["Para continuar, preciso de um detalhe.", "Só mais um detalhe, por gentileza."], descontraido: ["Me conta mais!", "Só falta um trem!"] },
+};
+export function baoOpener(family: BaoFamily, style: BaoVoiceStyle = DEFAULT_BAO_VOICE, seed = 0) {
+  if (style.tone === "natural") return "";
+  const list = OPENERS[family][style.tone];
+  return list[style.vary ? Math.abs(Math.trunc(seed)) % list.length : 0];
+}
+/** Frase do Bão no tom escolhido. No formal, o coloquial da redação vira tratamento formal; números e nomes ficam. */
+export function baoFrame(family: BaoFamily, text: string, style: BaoVoiceStyle = DEFAULT_BAO_VOICE, seed = 0) {
+  if (style.tone === "natural" || !text) return text;
+  const body = style.tone === "formal" ? text.replace(/^Dá sim! /, "Sim. ").replace(/\bpra\b/g, "para").replace(/\bPra\b/g, "Para") : text;
+  return `${baoOpener(family, style, seed)} ${body}`;
+}
+/** Cumprimento e agradecimento no tom escolhido. */
+export function baoSmallTalk(kind: "hello" | "thanks", style: BaoVoiceStyle = DEFAULT_BAO_VOICE): readonly [string, string] {
+  const ask = "Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.";
+  if (kind === "thanks") return style.tone === "formal" ? ["De nada.", "Permaneço à disposição."] : style.tone === "descontraido" ? ["Nada, uai!", "Precisando, é só gritar."] : ["Por nada!", "Precisando, é só chamar."];
+  return style.tone === "formal" ? ["Olá! É um prazer receber você.", ask] : style.tone === "descontraido" ? ["Ô, chega mais!", ask] : ["Oi! Que bão ter você por aqui.", ask];
+}

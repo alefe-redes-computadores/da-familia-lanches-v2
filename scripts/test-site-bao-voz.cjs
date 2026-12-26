@@ -28,3 +28,15 @@ assert.match(plain.lines[0], /A cozinha já está preparando seu pedido\./);
 assert.match(formal.lines[0], /Seu pedido está em preparação\./);
 assert.equal(formal.card.payment.title, plain.card.payment.title);
 console.log("Bão voz: tom configurável sem alterar fatos.");
+
+// Todas as famílias: o tom muda a moldura e preserva o fato; "natural" é a redação original.
+for (const family of ["options","answer","price","compare","delivery","help","coupon","clarify"]) {
+  const fato = "O Uai sai por R$ 13,00 pra retirar.";
+  assert.equal(tone.baoFrame(family, fato, { tone: "natural", vary: true }, 3), fato);
+  const formal = tone.baoFrame(family, fato, { tone: "formal", vary: true }, 3), solto = tone.baoFrame(family, fato, { tone: "descontraido", vary: true }, 3);
+  assert.ok(formal.endsWith("O Uai sai por R$ 13,00 para retirar.") && formal !== fato, family);
+  assert.ok(solto.endsWith(fato) && solto !== fato, family);
+}
+assert.equal(tone.baoFrame("answer", "Dá sim! Pode tirar.", { tone: "formal", vary: false }, 0), "Conferi no cardápio. Sim. Pode tirar.");
+assert.equal(tone.baoSmallTalk("thanks", { tone: "formal", vary: true })[0], "De nada.");
+console.log("OK voz em todas as famílias");

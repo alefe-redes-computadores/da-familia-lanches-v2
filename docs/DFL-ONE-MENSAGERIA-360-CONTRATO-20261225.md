@@ -50,7 +50,7 @@ Os estados saem de `src/lib/redelivery.ts` (mesma autoridade das telas). Nenhuma
 | Aceite registrado | `order.redelivery_fee_accepted` (Site) | taxa | "aceita" não é "paga" | pedido e versão |
 | Taxa paga | `delivery.redelivery_fee_settled` (Entregas) | taxa | somente após o evento de baixa | pedido e versão |
 
-Nova saída continua sendo `delivery.started`. Os textos precisam da aprovação do dono; envio automático só depois de homologação independente; o Site ainda **não** grava intenção de mensagem para esses momentos (implementar junto com os modelos, sem criar aviso que ninguém envia).
+Nova saída continua sendo `delivery.started`. Os textos precisam da aprovação do dono; envio automático só depois de homologação independente; no Site a intenção de mensagem está **preparada e desligada** (`DFL_REDELIVERY_NOTICES=1` liga; ver "Lado do Site").
 
 ## Campo sazonal (novo, opcional)
 ```json
@@ -67,6 +67,17 @@ Nova saída continua sendo `delivery.started`. Os textos precisam da aprovação
 - Uma mensagem por evento e pedido (`msg-v2__<evento>__<pedido>`); duplicata devolve sucesso sem reenviar.
 - Site: até 6 tentativas de entregar ao `ingest`. Robô: até 5 envios, espera de `min(60, 2^n)` minutos, depois `dead_letter`.
 - Produção e pronto: avisos iguais ao mesmo telefone em 60 s são agrupados pelo Site.
+
+## Lado do Site (preparado em 26/12, nada ativado)
+- Retentativa: `src/lib/redeliveryNotice.ts` + `integration/server/redeliveryNotices.ts`. Uma intenção por momento, pedido e versão, na mesma transação da mudança; o `payload.redelivery_notice` leva `{moment, version, attempt_id, fee_cents}`. Aviso de versão antiga não sai. Desligado enquanto `DFL_REDELIVERY_NOTICES` não for `1`.
+- Sazonal: `campaign_message` já é gravado nos avisos (campo opcional).
+- Recuperação de avisos: reenvio manual `site_recovery_v1` já existe no Painel e não mudou.
+
+## Dependências do robô antes de ligar
+1. Modelos para os seis momentos de retentativa e textos aprovados pelo dono.
+2. O `ingest` precisa aceitar `order.redelivery_requested`, `order.redelivery_fee_accepted`, `delivery.redelivery_decided` e `delivery.redelivery_fee_settled` (não conferido nas funções publicadas).
+3. Acrescentar `campaign_message.text` (item 1 abaixo).
+4. Laboratório com envio simulado e canário autorizado (ver critérios).
 
 ## O que falta implementar
 1. **Robô (worker):** depois de montar o texto, acrescentar ao fim `payload.campaign_message.text` quando for string de até 280 caracteres. Não alterar valores, número, pagamento ou instruções; ignorar quando ausente; não acrescentar em cancelamento, falha ou Pix.

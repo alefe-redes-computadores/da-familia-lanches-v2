@@ -39,7 +39,7 @@ import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
 import { BAO_FEEDBACK_REPLY, classifyBaoFeedback, feedbackKey, type BaoFeedbackKind } from "@/lib/baoFeedback";
-import { baoPhrase, DEFAULT_BAO_VOICE } from "@/lib/baoTone";
+import { baoFrame, baoOpener, baoPhrase, baoSmallTalk, DEFAULT_BAO_VOICE, type BaoFamily } from "@/lib/baoTone";
 import { baoOffers } from "@/lib/baoOffers";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
@@ -484,13 +484,17 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     if (question.polarity === "sem") return { observation: `Sem ${question.term}` };
     return personalize ? { addonTerm: question.term } : undefined;
   };
+  // ER22: o tom escolhido no Admin vale para todas as famílias; sem família (aviso ou "não achei"), a redação fica neutra.
+  const framed = (family: BaoFamily | null, text: string, seed = 0) => family ? baoFrame(family, text, knowledge?.voice, seed) : text;
+  const opener = (family: BaoFamily, seed = 0) => { const line = baoOpener(family, knowledge?.voice, seed); return line ? <p className={styles.why}>{line}</p> : null; };
+
   const renderIngredient = (turn: Turn, showNote: boolean) => { const answer = liveIngredient(turn)!;
     const latest = turns[turns.length - 1]?.id === turn.id;
     const found = answer.collection ? answer.rows.flatMap((row) => productLookup.get(row.id) ?? []) : [];
     // ER33: na descoberta por ingrediente, do mais em conta ao mais caro, com os próximos passos daquele assunto.
     const follow = answer.contains ? baoDiscoveryFollowUps(answer.contains, found.map((item) => ({ name: item.name, price: item.price, ingredients: baoIngredientList(item) }))) : null;
     return <div className={styles.say} role="status">
-    <p className={styles.lead}>{follow?.lead ? `${answer.text.replace(/:$/, ".")} ${follow.lead}` : answer.text}</p>
+    <p className={styles.lead}>{framed(answer.rows.length && !answer.allergyNote ? (answer.collection ? "options" : "answer") : null, follow?.lead ? `${answer.text.replace(/:$/, ".")} ${follow.lead}` : answer.text, turn.id)}</p>
     {answer.collection && <BaoCollection contains={answer.contains} products={follow ? [...found].sort((a, b) => a.price - b.price) : found} onOpen={openProduct} onAsk={latest && !follow ? (question) => addTurn(question) : undefined} />}
     {latest && follow && <div className={styles.refine}><span>Quer refinar sua escolha?</span><div className={styles.chips}>{follow.chips.map((chip) => <button type="button" className={styles.chip} key={chip.label} onClick={() => addTurn(chip.ask)}>{chip.label}</button>)}</div></div>}
     {!answer.collection && (expandedAnswers.has(turn.id) ? answer.rows : answer.rows.slice(0, 3)).map((row) => { const product = productLookup.get(row.id); if (!product) return null; const combo = Boolean(product.bundleItems?.length);
@@ -526,7 +530,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   const renderPlan = (turn: Turn, isLast: boolean) => {
     const plan = turn.plan!;
     const ask = turn.ambiguous && <div className={styles.say} role="status">
-      <p className={styles.lead}>{turn.ambiguous.unknown ? `Não achei “${turn.ambiguous.said}” no cardápio. Qual destes você quer?` : turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?"}</p>
+      <p className={styles.lead}>{framed(turn.ambiguous.unknown ? null : "clarify", turn.ambiguous.unknown ? `Não achei “${turn.ambiguous.said}” no cardápio. Qual destes você quer?` : turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?", turn.id)}</p>
       {isLast && <div className={styles.chips}>{turn.ambiguous.options.map((optionId) => productLookup.get(optionId)).filter((product): product is Product => Boolean(product))
         .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(plan.pending?.length ? product.name : `${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
     </div>;
@@ -539,9 +543,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const mode = plan.mode === "pickup" ? "Retirada, sem taxa de entrega." : plan.mode === "delivery" ? "A taxa de entrega depende do bairro e entra ao finalizar." : "Antes de taxa de entrega, adicionais e descontos.";
     return <>
       <div className={styles.say} role="status">
-        <p className={styles.lead}>{turn.planIntent === "per_person"
+        <p className={styles.lead}>{framed("price", turn.planIntent === "per_person"
           ? quote.perPerson !== null ? `Dá ${currency(quote.perPerson)} por pessoa, para ${plan.people}.` : "Para dividir, me diga quantas pessoas são."
-          : turn.planIntent === "correction" ? `Ajustei: ${currency(quote.subtotal)}.` : turn.planIntent === "selection" ? "Este é o que separamos:" : turn.ambiguous ? `Até agora, ${currency(quote.subtotal)}. Falta escolher ${turn.ambiguous.said ? `qual “${turn.ambiguous.said}”` : "um item"}.` : `Fica ${currency(quote.subtotal)}.`}</p>
+          : turn.planIntent === "correction" ? `Ajustei: ${currency(quote.subtotal)}.` : turn.planIntent === "selection" ? "Este é o que separamos:" : turn.ambiguous ? `Até agora, ${currency(quote.subtotal)}. Falta escolher ${turn.ambiguous.said ? `qual “${turn.ambiguous.said}”` : "um item"}.` : `Fica ${currency(quote.subtotal)}.`, turn.id)}</p>
         {quote.overBudget !== null && <p className={styles.why}>Passa {currency(quote.overBudget)} do limite de {currency(plan.budget!)}.</p>}
         {quote.underBudget !== null && <p className={styles.why}>Dentro do limite de {currency(plan.budget!)}{quote.underBudget > 0 ? `, sobram ${currency(quote.underBudget)}` : ""}.</p>}
         {turn.planIntent !== "per_person" && quote.perPerson !== null && <p className={styles.why}>{currency(quote.perPerson)} por pessoa, para {plan.people}.</p>}
@@ -559,7 +563,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const inside = plainSpeech(`${product.name} ${product.description} ${(product.detailsItems ?? []).join(" ")}`);
     const options = availableAddonsForProduct(product, addons).filter((addon) => addon.disponivel === true);
     return <>
-      <div className={styles.say} role="status"><p className={styles.lead}>{product.name} sai por {currency(product.price)}.</p>
+      <div className={styles.say} role="status"><p className={styles.lead}>{framed("price", `${product.name} sai por ${currency(product.price)}.`, product.price)}</p>
         {price.extra.map((term) => {
           const addon = options.find((item) => plainSpeech(item.name).includes(plainSpeech(term)));
           return <p className={styles.why} key={term}>{inside.includes(plainSpeech(term)) ? `Já vem com ${term}.${addon ? ` Para reforçar: + ${currency(addon.price)}.` : ""}`
@@ -578,12 +582,12 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Nome incompleto ("Centro"): mostra os bairros da tabela que contêm o que foi dito, sem escolher por conta própria.
     const word = /\b(?:pro|pra|para o|para a|para|no|na|do|da|ao)\s+([a-z0-9]{4,}(?: [a-z0-9]+)?)\b/.exec(said)?.[1];
     const close = !rate && word ? districtRates.rates.filter((item) => ` ${normalizeDistrict(item.nome)} `.includes(` ${word} `) && Number.isFinite(Number(item.taxa))).slice(0, 5) : [];
-    if (close.length) return <div className={styles.say} role="status"><p className={styles.lead}>Na tabela encontrei:</p>
+    if (close.length) return <div className={styles.say} role="status"><p className={styles.lead}>{framed("delivery", "Na tabela encontrei:", text.length)}</p>
       {close.map((item) => <p className={styles.why} key={item.nome}>{item.nome}: {Number(item.taxa) === 0 ? "sem taxa" : currency(Number(item.taxa))}</p>)}
       <p className={styles.why}>O checkout confere de novo com o seu endereço.</p></div>;
-    if (!rate || !Number.isFinite(fee) || fee < 0) return <div className={styles.say} role="status"><p className={styles.lead}>A taxa depende do bairro.</p>
+    if (!rate || !Number.isFinite(fee) || fee < 0) return <div className={styles.say} role="status"><p className={styles.lead}>{framed("delivery", "A taxa depende do bairro.", text.length)}</p>
       <p className={styles.why}>{districtRates.failed ? "Não consegui ler a tabela agora." : "Não achei esse bairro na tabela."} O valor aparece ao informar o endereço, antes de confirmar.</p></div>;
-    return <div className={styles.say} role="status"><p className={styles.lead}>{fee === 0 ? `Entrega sem taxa para ${rate.nome}.` : `A taxa para ${rate.nome} é ${currency(fee)}.`}</p>
+    return <div className={styles.say} role="status"><p className={styles.lead}>{framed("delivery", fee === 0 ? `Entrega sem taxa para ${rate.nome}.` : `A taxa para ${rate.nome} é ${currency(fee)}.`, text.length)}</p>
       <p className={styles.why}>Vale a tabela de agora; o checkout confere de novo com o seu endereço.</p></div>;
   };
 
@@ -593,7 +597,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const comparison = baoCompareProducts(a, b);
     const summary = baoCompareSummary(a, b);
     return <div className={styles.say} role="status">
-      <p className={styles.lead}>{summary.lead}</p>
+      <p className={styles.lead}>{framed("compare", summary.lead, a.price + b.price)}</p>
       {excluded.length > 0 && <p className={styles.why}>{[a, b].map((product) => {
         const removable = excluded.filter((term) => baoRemovableFor([product], [term]).length);
         return removable.length === excluded.length ? `${product.name}: dá para tirar ${excluded.join(" e ")}.` : `${product.name}: confirme com a equipe se dá para tirar ${excluded.join(" e ")}.`;
@@ -610,13 +614,13 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
 
   const renderCoupon = () => <div className={styles.say} role="status">
     {welcome === undefined ? <div className={styles.skeletonLine} aria-label="Conferindo cupons" /> : welcome
-      ? <><strong>Na primeira compra tem o {welcome.code}.</strong><p>{welcome.sentence}</p><p className={styles.why}>O campo “Cupom ou benefício” fica no segundo passo da finalização; o valor é conferido antes de confirmar.</p></>
+      ? <>{opener("coupon")}<strong>Na primeira compra tem o {welcome.code}.</strong><p>{welcome.sentence}</p><p className={styles.why}>O campo “Cupom ou benefício” fica no segundo passo da finalização; o valor é conferido antes de confirmar.</p></>
       : <><strong>Não vi cupom público valendo agora.</strong><p>Se você recebeu um, digite em “Cupom ou benefício”, no segundo passo da finalização.</p></>}
     <div className={styles.chips}><button type="button" className={styles.chip} onClick={onOpenCart}>Ver sacola</button></div>
   </div>;
 
   const renderDelivery = (econ: BaoEconomy) => <div className={styles.say} role="status">
-    <strong>{econ.headline}</strong>
+    {opener("delivery")}<strong>{econ.headline}</strong>
     <p>{econ.summary}</p>
     <BaoProgress econ={econ} />
     {econ.lines.map((line) => <p className={styles.why} key={line}>{line}</p>)}
@@ -650,7 +654,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     const why = describeBaoContext(ctx);
     // Falas antigas ficam como resumo: avisos de catálogo e alternativas valem só para a pergunta atual.
     if (!isLast && (!catalogReady || !first)) return <p className={styles.why}>{hasBaoConstraint(ctx) ? `${why}.` : "Sem filtros ainda."}</p>;
-    if (!hasBaoConstraint(ctx)) return <div className={styles.say}><strong>Me conta um pouco mais.</strong><p>Quantas pessoas vão comer, quanto quer gastar ou um ingrediente que você gosta.</p></div>;
+    if (!hasBaoConstraint(ctx)) return <div className={styles.say}>{opener("clarify")}<strong>Me conta um pouco mais.</strong><p>Quantas pessoas vão comer, quanto quer gastar ou um ingrediente que você gosta.</p></div>;
     if (!catalogReady) return loading
       ? <div className={styles.say} role="status" aria-label="Carregando sugestões do cardápio"><div className={styles.skeletonLine} /><div className={styles.skeletonLine} style={{ width: "70%" }} /></div>
       : !error && source === "hybrid" && !products.length
@@ -745,6 +749,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
         return <div className={styles.turn} key={turn.id} ref={isLast ? lastRef : undefined}>
           {turn.kind !== "bag" && <div className={styles.you}>{turn.text}</div>}
           {turn.note && turn.kind !== "bag" && <p className={turn.kind === "greeting" || turn.kind === "feedback" ? styles.lead : styles.why}>{turn.note}</p>}
+          {turn.kind === "help" && !/pix|pag|cancel|problema|erro|não achei|não entendi|alerg/i.test(liveHelp(turn)?.title ?? "erro") && opener("help", turn.id)}
           {turn.kind === "help" && <DFLAssistHelpDesk query={turn.text} answer={liveHelp(turn)} orderCode={knownOrderCode} {...callbacks} />}
           {turn.kind === "help" && isLast && <div className={styles.helped} role="group" aria-label="Avaliar a resposta">{rated === turn.id ? <span>Obrigado por avisar!</span> : <><span>Isso ajudou?</span><button type="button" onClick={() => rate(turn.id, "helped")}>Sim</button><button type="button" onClick={() => rate(turn.id, "not_helped")}>Não</button></>}</div>}
           {turn.kind === "channels" && <DFLAssistHelpDesk query={turn.text} voice={turn.voice} {...callbacks} />}
@@ -761,7 +766,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
             <button type="button" className={styles.chip} onClick={onOpenOrders}>Abrir Meus Pedidos</button>
             <a className={styles.chip} href={businessWhatsAppUrl("Olá! Quero falar sobre um pedido da Da Família Lanches.")} target="_blank" rel="noopener noreferrer">Falar com a equipe</a>
           </div>}</div>}
-          {turn.kind === "greeting" && <div className={styles.say} role="status">{turn.note ? null : isBaoThanks(turn.text) ? <><strong>Por nada!</strong><p>Precisando, é só chamar.</p></> : <><strong>Oi! Que bão ter você por aqui.</strong><p>Me diga quantas pessoas vão comer, quanto quer gastar ou um ingrediente.</p></>}</div>}
+          {turn.kind === "greeting" && <div className={styles.say} role="status">{turn.note ? null : (([title, body]) => <><strong>{title}</strong><p>{body}</p></>)(baoSmallTalk(isBaoThanks(turn.text) ? "thanks" : "hello", knowledge?.voice))}</div>}
           {turn.kind === "ask" && renderAsk(turn, results[index] ?? [], isLast)}
           {isLast && nextSteps(turn).length > 0 && <div className={styles.chips} role="group" aria-label="Para continuar">{nextSteps(turn).map((step) => <button type="button" className={styles.chip} key={step} onClick={() => addTurn(step)}>{step}</button>)}</div>}
         </div>;

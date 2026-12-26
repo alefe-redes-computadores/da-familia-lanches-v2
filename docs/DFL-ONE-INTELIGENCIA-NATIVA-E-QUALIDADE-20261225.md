@@ -28,7 +28,7 @@ Exemplos representam capacidades gerais. Design tem o mesmo peso de segurança, 
 | Cupom recusado no rascunho; retirada exibida como "a caminho" | implementado, aguardando certificação |
 | Retirada de ingrediente por lanche no combo (ER04/18): escolha estruturada conferida pelo servidor; Entregas recebe o mesmo recado | implementado, aguardando certificação; falta ensaio com o Entregas |
 | Adicional por lanche no combo | implementado e conferido pelo servidor, aguardando certificação; falta ensaio com o Entregas |
-| Voz configurável do Bão no Admin (ER22) | implementado, aguardando certificação: tom, variação, prévia, salvar e desfazer; vale nas respostas de busca e de acompanhamento (demais frases seguem em redação única) |
+| Voz configurável do Bão no Admin (ER22) | implementado, aguardando certificação: tom, variação, prévia, salvar e desfazer; vale em todas as famílias de resposta (opções, resposta direta, preço, comparação, entrega, ajuda, cupom, pergunta de volta, cumprimentos, busca e acompanhamento); avisos críticos e "não achei" ficam neutros |
 | Diagnóstico causal e Escuta do cliente no Gestor (ER23–25) | implementado, aguardando certificação: elogio, sugestão, reclamação e causa da lacuna; guarda só tipo e item, nunca a frase (divergência da prancha, por privacidade) |
 | Resposta do pedido em cartão com abas Andamento, Detalhes e Pagamento (ER12) | implementado, aguardando certificação |
 | Consulta ao Entregas pela conversa | implementado, aguardando certificação: o Bão responde paradas, próximo, ocorrência e nova tentativa com o acompanhamento que o Entregas grava no pedido; falta ensaio integrado |
@@ -117,3 +117,4 @@ Terminal Continuity (25/12): cabeçalho conforme ER08, rodapé conferido com a p
 Candidata consolidada após o Terminal Continuity: código de 7c66d00 (9/9 checagens verdes). Referência anterior preservada: d00c153, implantação dpl_76Kp341phtF4TB2SLfQMQQnMiRbP. Sem merge, produção, campanha ativada ou mensagem real.
 
 Parecer do Guardian (25/12, capturas): atalhos acompanham a descoberta por ingrediente; comparação com frase de abertura, composição nos cartões, economia e ingredientes recolhidos; personalização de combo (CX17) com abas em uma linha, resumo por lanche separando o que entra do que sai e verbos "Retirar/Adicionar/Desfazer". Aguardando certificação.
+Contrato Site × Entregas conferido em 26/12 no laboratório: os eventos reais de um pedido simples e de um combo com personalização por lanche foram lidos pelo código do Entregas (commit 6855bef2), com mesmo identificador, valor, itens, bebida do combo e janela "não confirmado". A HML publicada do Entregas ainda não tem essa leitura.

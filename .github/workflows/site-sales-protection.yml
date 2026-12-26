@@ -380,6 +380,8 @@ jobs:
         run: node scripts/test-site-enderecos-salvos.cjs
       - name: Nova tentativa de entrega
         run: node scripts/test-site-redelivery.cjs
+      - name: Avisos de nova tentativa preparados e desligados
+        run: node scripts/test-site-redelivery-avisos.cjs
       - name: Cadastro dinâmico de pagamentos
         run: node scripts/test-site-pagamentos-config.cjs
       - name: Configuração privada da loja
