@@ -2,7 +2,7 @@
  * Item sem vínculo no cadastro não bloqueia (é pendência de cadastro, não falta). Nada é substituído: só se avisa. */
 import type { Product } from "@/data/products";
 
-export function pausedComponents(product: Product, lookup: ReadonlyMap<string, Product>): string[] {
+export function pausedComponents(product: Pick<Product, "bundleItems">, lookup: ReadonlyMap<string, Product>): string[] {
   const names = (product.bundleItems ?? []).flatMap((item) => {
     const part = lookup.get(item.productId);
     return part && part.disponivel === false ? [part.name] : [];

@@ -5,6 +5,7 @@ import { plural } from "@/lib/plural";
 import { Search, SlidersHorizontal, ChevronDown, EllipsisVertical, Pencil, Pause, Play, Copy } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { pauseNoteLine } from "@/lib/pauseNote";
+import { pausedComponents, pausedReason } from "@/lib/comboAvailability";
 import styles from "@/components/admin/CatalogAdmin.module.css";
 import { AdminChoiceSelect as ChoicePicker } from "@/components/admin/ui/AdminChoiceSelect";
 import { displayComposition } from "@/lib/catalogComposition";
@@ -14,6 +15,8 @@ import type { useCatalogSheets } from "@/components/admin/catalog/useCatalogShee
 
 export function CatalogProductsPanel({ model }: { model: ReturnType<typeof useCatalogSheets> }) {
   const { products, pauseNotes, busy, setMessage, search, setSearch, pauseReview, setPauseReview, categoryFilter, setCategoryFilter, availabilityFilter, setAvailabilityFilter, reviewFilter, setReviewFilter, listSort, setListSort, openAllGroups, setOpenAllGroups, filtersOpen, setFiltersOpen, rowMenuId, setRowMenuId, view, setCatalogBackupId, productsWithBundleIssues, commercialIssueIds, activeFilterCount, filteredProducts, groupedProducts, missingPhotos, missingDescriptions, missingIngredientCount, toConfirmCount, missingRemovalCount, categoryOptions, openSimilarProduct, openEditProduct, toggleProduct } = model;
+  // Combo com componente pausado não é vendido no cardápio: o Gestor vê o motivo e resolve no item; nada muda sozinho.
+  const byId = new Map(products.map((product) => [product.id, product]));
   return <>
       {view === "produtos" && <>
     <CatalogCompletenessPanel products={products}
@@ -78,19 +81,21 @@ export function CatalogProductsPanel({ model }: { model: ReturnType<typeof useCa
     </div>}
     <div className={styles.productGroups}>
       {groupedProducts.map((group) => <details className={styles.productGroup} key={group.categoryId} open={Boolean(search || categoryFilter !== "all" || availabilityFilter !== "all" || reviewFilter !== "all" || openAllGroups)}>
-        <summary><div><span>Categoria</span><strong>{group.label}</strong></div><b>{group.items.some(item=>item.disponivel===false)?`${group.items.filter(item=>item.disponivel!==false).length} de ${group.items.length} à venda`:`${group.items.length} produto${group.items.length===1?"":"s"}`}</b><ChevronDown size={16}/></summary>
+        <summary><div><span>Categoria</span><strong>{group.label}</strong></div><b>{group.items.some(item=>item.disponivel===false||pausedComponents(item,byId).length>0)?`${group.items.filter(item=>item.disponivel!==false&&!pausedComponents(item,byId).length).length} de ${group.items.length} à venda`:`${group.items.length} produto${group.items.length===1?"":"s"}`}</b><ChevronDown size={16}/></summary>
         <ul className={styles.ad04List}>
           {group.items.map((product) => {
             const hasOld = typeof product.oldPrice === "number" && product.oldPrice > product.price;
             const menuOpen = rowMenuId === product.id;
-            return <li className={styles.ad04Row} key={product.id} data-off={!product.disponivel}>
+            const missing = pausedComponents(product, byId);
+            const blocking = (product.bundleItems ?? []).map((item) => byId.get(item.productId)).filter((part, index, all) => part && part.disponivel === false && all.indexOf(part) === index);
+            return <li className={styles.ad04Row} key={product.id} data-off={!product.disponivel || missing.length > 0} data-blocked={missing.length > 0}>
               <button type="button" className={styles.ad04Main} onClick={() => { setRowMenuId(null); openEditProduct(product); }} aria-label={`Editar ${product.name}`}>
                 <span className={styles.ad04Thumb}><CatalogThumb product={product} alt="" sizes="68px" quality={72} /></span>
                 <span className={styles.ad04Text}>
                   <strong>{product.name}</strong>
                   {Boolean(product.bundleItems?.length) && <span className={styles.ad04Inside}>{displayComposition(product, products).map((part) => `${part.quantity}× ${part.product?.name || part.label}${part.key.startsWith("name-") ? " (falta vincular)" : ""}`).join(" · ")}</span>}
                   <span className={styles.ad04Price}>{hasOld && <s aria-label="Preço anterior">{money(product.oldPrice as number)}</s>}<b>{money(product.price)}</b>{hasOld && <em>-{Math.round((((product.oldPrice as number) - product.price) / (product.oldPrice as number)) * 100)}%</em>}</span>
-                  <span className={styles.ad04State} data-active={Boolean(product.disponivel)}>{product.disponivel ? "Disponível" : "Pausado"}</span>
+                  <span className={styles.ad04State} data-active={Boolean(product.disponivel) && !missing.length}>{!product.disponivel ? "Pausado" : missing.length ? "Fora de venda" : "Disponível"}</span>
                   {!product.disponivel && pauseNotes[product.id] && <span className={styles.pauseLine}>{pauseNoteLine(pauseNotes[product.id], new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }))}</span>}
                   {(product.isSuggestion || product.promoPlacement === "home_showcase") && <span className={styles.ad04Tags}>{product.isSuggestion && <i>Sugestão da casa</i>}{(product.promoPlacement === "home_showcase" || (product.promoPlacement == null && product.isSuggestion && hasOld)) && <i>Ofertas da Família</i>}</span>}
                 </span>
@@ -106,6 +111,10 @@ export function CatalogProductsPanel({ model }: { model: ReturnType<typeof useCa
                   </div>
                 </>}
               </div>
+              {missing.length > 0 && <div className={styles.ad04Blocked}>
+                <p>Não é vendido {pausedReason({ pausedComponents: missing })}. Reative o item quando houver, ou ajuste o combo.</p>
+                {blocking.map((part) => <button type="button" key={part!.id} onClick={() => { setRowMenuId(null); openEditProduct(part!); }}>Abrir {part!.name}</button>)}
+              </div>}
             </li>;
           })}
         </ul>

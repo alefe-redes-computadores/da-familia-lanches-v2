@@ -19,8 +19,11 @@ import { haptic } from "@/lib/haptics";
 import { ProductEditorStep, promoMetrics, money, parseMoneyInput, slugify, moneyTyping, moneyDraft } from "@/components/admin/catalog/catalogShared";
 import type { useCatalogSheets } from "@/components/admin/catalog/useCatalogSheets";
 
+import { pausedComponents, pausedReason } from "@/lib/comboAvailability";
+
 export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCatalogSheets> }) {
   const { products, addons, categories, productDraft, setProductDraft, productMode, busy, imageUploading, advancedProduct, setAdvancedProduct, showAddonChoices, setShowAddonChoices, productStep, setProductStep, saveProductBusy, productPhotoInputRef, productBaseline, categoryOptions, closeProductEditor, uploadProductImage, saveProduct, productSheetRef } = model;
+  const suspended = productDraft ? pausedComponents(productDraft, new Map(products.map((item) => [item.id, item]))) : [];
   return <>
       {productDraft && productMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductEditor(); }}>
       <section ref={productSheetRef} className={styles.editor} data-product-step={productStep} role="dialog" aria-modal="true" aria-label={productMode === "create" ? "Novo produto" : "Editar produto"}>
@@ -50,6 +53,7 @@ export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCa
             </div>
           </div>
         </div>
+        {suspended.length > 0 && <div className={styles.ad04Blocked} role="status"><p>Este combo não é vendido {pausedReason({ pausedComponents: suspended })}. Salve ou feche e reative o item na lista de produtos.</p></div>}
         {/* DFL-R88-CATALOG-CHECK: apenas conferência local; API mantém validações. */}
         {!(Boolean(productDraft.name.trim()) && Boolean(productDraft.description.trim()) && Boolean(productDraft.image.trim()) && parseMoneyInput(productDraft.price) !== null && (parseMoneyInput(productDraft.price) ?? -1) >= 0) && <section className={styles.r88Readiness} aria-label="Conferência antes de salvar">
           <div className={styles.r88ReadinessHead}><strong>Conferência do cadastro</strong><span>{[

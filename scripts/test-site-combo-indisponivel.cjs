@@ -44,4 +44,9 @@ assert(/pausedComponents\(product/.test(fs.readFileSync("src/app/api/orders/rout
 for (const file of ["src/app/HomeView.tsx", "src/components/ui/CartModal.tsx", "src/components/ui/ProductDetailsModal.tsx", "src/components/layout/bao-chat/useBaoSources.ts"])
   assert(/useCatalog\(\{[^}]*sellable/.test(fs.readFileSync(file, "utf8")), `${file}: visão de venda`);
 assert(!/sellable/.test(fs.readFileSync("src/components/admin/catalog/useCatalogState.ts", "utf8")), "Admin vê o cadastro");
+// GOLD 191: o Admin explica a suspensão e leva ao item; não altera disponibilidade sozinho.
+const list = fs.readFileSync("src/components/admin/catalog/CatalogProductsPanel.tsx", "utf8");
+assert(/Fora de venda/.test(list) && /pausedReason\(/.test(list) && /openEditProduct\(part!\)/.test(list), "Admin mostra o componente e leva a ele");
+assert(!/toggleProduct\(part/.test(list), "sem reativação automática");
+assert(/pausedReason\(/.test(fs.readFileSync("src/components/admin/catalog/CatalogProductEditor.tsx", "utf8")), "editor do combo avisa");
 console.log("ok combo-indisponivel");
