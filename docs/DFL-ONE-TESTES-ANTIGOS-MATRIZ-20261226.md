@@ -80,11 +80,15 @@ Correção ao registro de 22/12: `test-admin-history-recentes` não existe; a co
 
 ## BOT e novas entregas (dependências)
 
-Todas as chaves abaixo vêm desligadas por padrão no código. O valor configurado em cada ambiente não foi conferido nesta rodada.
+Todas as chaves abaixo vêm desligadas por padrão no código.
+
+Configuração por ambiente, conferida em 26/12/2026 só pelos nomes (nenhum valor foi lido):
+- **HML do Site:** nenhuma chave `DFL_BOT_*`, `DFL_MESSAGING_*`, `DFL_MANUAL_*` ou `DFL_REDELIVERY_NOTICES`. Nada envia. Existem os acessos ao Entregas de homologação.
+- **Produção:** existem `DFL_BOT_ACCEPTANCE_SYNC`, `_MARKETPLACE_KITCHEN`, `_PIX_CONFIRMATION_V2`, `_PIX_COPIED`, `_PIX_SYNC`, `_RECOVERY`, `_SITE_PICKUP_COMPLETION` e a mensageria já em uso; se estão ligadas não foi conferido. Não existem `DFL_REDELIVERY_NOTICES` nem `DFL_BOT_DELIVERY_FAILED_ENABLED`: esses avisos estão desligados.
 
 | Chave | Libera | Depende de |
 | --- | --- | --- |
-| `DFL_REDELIVERY_NOTICES` | avisos de nova entrega | modelos aprovados no robô e eventos do Entregas |
+| `DFL_REDELIVERY_NOTICES` | avisos de nova entrega | publicar o robô candidato e a trava (`docs/integration/redelivery-bot/LEIA-ME.md`) |
 | `DFL_BOT_RECOVERY_ENABLED` | reenvio assistido de avisos | consentimento do cliente, mensageria manual e, na cozinha de marketplace, `DFL_BOT_MARKETPLACE_KITCHEN_ENABLED` |
 | `DFL_BOT_PIX_CONFIRMATION_V2_ENABLED` | aviso de Pix confirmado | confirmação real do pagamento e modelo no robô |
 | `DFL_BOT_PIX_SYNC_ENABLED` | levar a confirmação do Pix ao Entregas | contrato com o Entregas |
@@ -94,3 +98,13 @@ Todas as chaves abaixo vêm desligadas por padrão no código. O valor configura
 | `DFL_BOT_SITE_PICKUP_COMPLETION_ENABLED` | aviso de retirada concluída | modelo próprio de retirada |
 
 Contratos: `DFL-ONE-MENSAGERIA-360-CONTRATO-20261225.md` e `DFL-ONE-RETENTATIVAS-HERANCA-20261224.md`. Nada foi ligado nem disparado.
+
+### Situação das determinações de integração
+| Frente | Estado |
+| --- | --- |
+| Retentativa: avisos com os seis textos aprovados | implementado, desligado e não publicado; laboratório com envio simulado, 12 cenários (`scripts/lab-site-redelivery-bot.cjs`) |
+| Resposta do cliente, recusa, taxa e aceite | implementado; falta o ensaio com as duas HML publicadas |
+| Idempotência e identidade | coberto no laboratório (repetição, duas tentativas, valor alterado, dois robôs) |
+| Confirmação remota | o robô registra só o aceite do provedor; entregue e lido não são registrados |
+| Combinado com o cliente | lado do Site pronto; o cartão do Entregas (código da PR 33) mostra o horário como "não confirmado"; falta o ensaio publicado |
+| Desistência e encerramento sem entregar | sem evento no contrato: sem aviso automático |
