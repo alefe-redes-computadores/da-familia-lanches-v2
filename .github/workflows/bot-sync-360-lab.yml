@@ -86,6 +86,7 @@ jobs:
           git -C "$peer" fetch --depth=1 https://github.com/alefe-redes-computadores/dfl-entregas.git 520124e9fabff905b4addd60caf72e63c700d21a
           git -C "$peer" checkout -q --detach FETCH_HEAD
           node scripts/lab-site-entregas-bot.cjs "$peer"
+          node scripts/lab-site-link-isolation.cjs "$peer"
         env:
           PGHOST: 127.0.0.1
           PGPORT: '5432'

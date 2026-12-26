@@ -29,6 +29,10 @@ falha do provedor e recibo. Real: regras e gravações do Site, módulos do Entr
 Simulado: Firestore (memória), ações do operador de devolução e nova saída, WhatsApp e a publicação nas duas HML.
 Não substitui a homologação física.
 
+## Isolamento do link
+`scripts/lab-site-link-isolation.cjs` (código real do Entregas): outra loja não abre, não consulta e não revoga; a sessão enxerga só o
+próprio pedido; revogar um pedido não afeta o outro.
+
 ## 36 arquivos de teste reconciliados
-Rodaram no passo "testes históricos reconciliados" do check obrigatório no SHA b5bbea2. Os dois que dependem de ambiente:
+Rodaram no passo "testes históricos reconciliados" do check obrigatório nos SHA b5bbea2 e e127a8b (36 de 36, sem falha). Os dois que dependem de ambiente:
 `test-fin01-bilateral.cjs` (job `handler-regression`, com cópia do Entregas) e `test-dfl-contingency-premium.cjs` (job `independent-package`).
