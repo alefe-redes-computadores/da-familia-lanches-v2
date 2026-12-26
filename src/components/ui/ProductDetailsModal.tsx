@@ -1,4 +1,5 @@
 "use client";
+import { pausedReason } from "@/lib/comboAvailability";
 import { plural } from "@/lib/plural";
 import { DflQuantity } from "@/components/ui/form/DflQuantity";
 import { ingredientName, removalLabels, removedPortions, withRemovedPortions } from "@/lib/catalogRemovableIngredients";
@@ -65,7 +66,7 @@ export function ProductDetailsModal() {
   const restoreItem = useCartStore((s) => s.restoreItem);
   const replaceItems = useCartStore((s) => s.replaceItems);
   const cartItems = useCartStore((s) => s.items);
-  const { addons, products, loading, error, source } = useCatalog();
+  const { addons, products, loading, error, source } = useCatalog({ sellable: true });
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
   const intent = useUIStore.getState().productIntent;
@@ -253,6 +254,7 @@ export function ProductDetailsModal() {
     <ModalBase title={product.bundleItems?.length ? "Personalize seu combo" : "Personalize seu pedido"} onClose={closeModal} compactTitle tone="light">
       <div className={styles.wrap}>
         {!verified&&<DflNotice tone="warning">Últimos dados disponíveis; valores e disponibilidade ainda não confirmados.</DflNotice>}
+        {product.pausedComponents?.length ? <DflNotice tone="warning">Este combo não está disponível agora, {pausedReason(product)}. Você pode escolher outro combo ou pedir os itens separados no cardápio.</DflNotice> : null}
         {staleSelection&&<DflNotice tone="warning">Há adicional não confirmado. <button type="button" onClick={()=>setSelectedAddons(current=>current.filter(item=>addons.some(a=>a.id===item.id&&a.disponivel===true)))}>Retirar adicionais indisponíveis</button></DflNotice>}
         <div className={styles.product} data-compact={hasBundle}>
           <div className={styles.productMedia}><CatalogThumb product={product} alt={product.name} sizes="(max-width: 560px) 100vw, 520px" priority quality={72} /></div>

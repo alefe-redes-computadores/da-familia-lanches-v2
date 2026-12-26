@@ -17,7 +17,7 @@ assert(/economy: \["budget", "promotion", "saving"\]/.test(icons)&&/payment: \["
 assert(!/economy: \[[^\]]*"(pix|card|cash)"/.test(icons),"pagamento não indica aprovação");
 for(const f of ["BaoSelect","BaoProduct"])assert(!/\bb\{[^}]*ui-success/.test(read(`src/components/ui/bao/${f}.module.css`)),`${f}: preço comum não é verde`);
 // AX81/AX86 e gates de dívida: folhas do Bão sem remendo, sem cor literal própria, sem classe órfã.
-const sheets=[...fs.readdirSync("src/components/ui/bao").map(f=>path.join("src/components/ui/bao",f)),...fs.readdirSync("src/components/layout").filter(f=>/DFLAssist(Plan|HelpDesk|Order)?\.module\.css$/.test(f)).map(f=>path.join("src/components/layout",f))].filter(f=>f.endsWith(".module.css"));
+const sheets=[...fs.readdirSync("src/components/ui/bao").map(f=>path.join("src/components/ui/bao",f)),...fs.readdirSync("src/components/layout").filter(f=>/DFLAssist(Plan|HelpDesk|Order|Invitation|FloatingNudge)?\.module\.css$/.test(f)).map(f=>path.join("src/components/layout",f))].filter(f=>f.endsWith(".module.css"));
 const code=[...files,...dir("src/components/ui/bao")].map(read).join("\n");
 const orphans=[];
 for(const f of sheets){const css=read(f).replace(/\/\*[\s\S]*?\*\//g,"");

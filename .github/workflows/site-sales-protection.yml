@@ -43,6 +43,8 @@ jobs:
         run: node scripts/test-site-sales-r5-ui-recovery.cjs
       - name: R6 - Integridade da protecao de vendas
         run: node scripts/test-site-sales-r6-guard.cjs
+      - name: Combo com item em falta (cardapio, Bao e servidor)
+        run: node scripts/test-site-combo-indisponivel.cjs
       - name: Governanca de estilos e modulos (prioridade forcada, declaracao morta, ciclos)
         run: node scripts/test-site-css-governanca.cjs
       - name: R102 pre-abertura, Assist e invariantes de pedidos

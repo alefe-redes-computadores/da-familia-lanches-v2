@@ -29,7 +29,7 @@ assert.deepEqual(recommendDFLProducts(products,{query:'franguinho'}).map(x=>x.pr
 assert.equal(recommendDFLProducts(products,{query:'ate R$ 20'}).length,0);
 assert(!/fetch\(|addDoc\(|setDoc\(|createCustomerOrder/.test(engine));
 // Atualizado (22/12/2026): o Bão lê só o catálogo CONFIRMADO (confirmedProducts) com relações.
-assert(offers.includes('useCatalog({ withRelations: true })')&&offers.includes('confirmedProducts: products'));
+assert(offers.includes('useCatalog({ sellable: true, withRelations: true })')&&offers.includes('confirmedProducts: products'));
 assert(offers.includes('source === "hybrid"'));
 assert(offers.includes('onFindProduct(name)'));
 assert(offers.includes('id="dfl-assist-ingredients"'));

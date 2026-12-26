@@ -27,7 +27,7 @@ import { readSavedProductIds, toggleSavedProductId } from "@/lib/savedProductIds
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export function ProductPublicPage({ section, slug, productId }: { section: string; slug: string; productId?: string }) {
-  const { products, loading,error,source } = useCatalog();
+  const { products, loading,error,source } = useCatalog({ sellable: true });
   const { activeCategories } = useCatalogCategories();
   const campaign = useVisualCampaign();
   const openModal = useUIStore((state) => state.openModal);

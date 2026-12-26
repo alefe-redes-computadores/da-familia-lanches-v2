@@ -24,7 +24,7 @@ const snapshot={ready:true,error:'',payload:{generatedAt:new Date().toISOString(
 ],addons:[]}};
 const hook=load('src/hooks/useCatalog.ts',{
  react:{useContext:()=>null,useEffect:()=>{},useMemo:run=>run(),useState:initial=>[typeof initial==='function'?initial():initial]},
- '@/lib/catalogSeedContext':{CatalogSeedContext:null},
+ '@/lib/catalogSeedContext':{CatalogSeedContext:null},'@/lib/comboAvailability':load('src/lib/comboAvailability.ts'),
  '@/lib/catalog':{publishedProducts:rows=>rows.filter(x=>x.id===x.data.id&&rows.filter(y=>y.data.id===x.data.id).length===1).map(x=>({...x.data,disponivel:x.data.disponivel===true})),publishedAddons:()=>[]},
  '@/lib/publicCatalogClient':{seededPublicCatalog:()=>snapshot},
  '@/lib/one/catalogKnowledgeAdapter':{},'@/lib/one/catalogKnowledge':{},'@/lib/catalogAddonPolicy':{},'@/lib/catalogModifierGroups':{}

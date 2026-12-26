@@ -11,7 +11,7 @@ import { availableAddonsForProduct } from "@/lib/catalog";
 import type { useBaoAnswers } from "@/components/layout/bao-chat/useBaoAnswers";
 
 export function useBaoContinuity(m: ReturnType<typeof useBaoAnswers>) {
-  const { addons, products, user, authLoading, turns, setTurns, setHelpOpen, catalogReady } = m;
+  const { listed, addons, products, user, authLoading, turns, setTurns, setHelpOpen, catalogReady } = m;
   // Simulação de outro dia: lida uma vez por abertura; a gravação acompanha a conversa atual.
   const owner = user?.uid ?? "guest";
   const [saved, setSaved] = useState<BaoSimulationSnapshot | null>(null);
@@ -27,7 +27,7 @@ export function useBaoContinuity(m: ReturnType<typeof useBaoAnswers>) {
   const forgetSimulation = () => { writeBaoSimulationRaw(null); setSaved(null); };
   const resume = (ask?: string) => {
     if (!saved) return;
-    const back: BaoRevalidation = revalidateBaoSimulation(saved, products, addonsFor);
+    const back: BaoRevalidation = revalidateBaoSimulation(saved, listed, addonsFor);
     setTurns([{ id: 1, text: "Continuar minha simulação", ctx: { ...EMPTY_BAO_CONTEXT, people: saved.people, budget: saved.budget }, voice: "", kind: "plan", plan: back.plan, planIntent: "selection",
       resumed: { changes: back.changes, offerId: back.offer?.product.id, regular: back.offer?.regular, saving: back.offer?.saving } }]);
     setSaved(null);

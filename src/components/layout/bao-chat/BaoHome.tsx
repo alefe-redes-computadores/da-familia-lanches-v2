@@ -13,12 +13,12 @@ import { BAO_INTENTS, currency, BaoProgress } from "@/components/layout/bao-chat
 import type { useBaoPlanCards } from "@/components/layout/bao-chat/useBaoPlanCards";
 
 export function BaoHome({ model }: { model: ReturnType<typeof useBaoPlanCards> }) {
-  const { campaign, products, openProduct, turns, setDraft, inputRef, catalogReady, complements, economy, proactive, saved, openedAt, forgetSimulation, resume, addonsFor, addTurn } = model;
+  const { listed, campaign, products, openProduct, turns, setDraft, inputRef, catalogReady, complements, economy, proactive, saved, openedAt, forgetSimulation, resume, addonsFor, addTurn } = model;
   return <>
       {turns.length === 0 && <>
         {/* Havendo o que retomar, a retomada é o único foco: sem saudação competindo. */}
         {saved && catalogReady ? (() => {
-          const now = revalidateBaoSimulation(saved, products, addonsFor), quote = quoteBaoPlan(now.plan, products, addonsFor);
+          const now = revalidateBaoSimulation(saved, listed, addonsFor), quote = quoteBaoPlan(now.plan, products, addonsFor);
           return <BaoResume age={baoSimulationAge(saved.savedAt, openedAt)} people={saved.people} budget={saved.budget} total={quote.subtotal} units={quote.units} changes={now.changes}
             before={saved.lines.reduce((sum, line) => sum + Math.round(line.unit * 100) * line.quantity, 0) / 100}
             onResume={() => resume()} onDrink={() => resume("acrescentar uma bebida")} onDelivery={() => resume("quanto fica a entrega?")} onPayment={() => resume("quais as formas de pagamento?")} onDiscard={forgetSimulation} />;

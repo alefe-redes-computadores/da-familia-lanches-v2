@@ -1,6 +1,7 @@
 "use client";
 
 /** Entender a mensagem e acrescentar a resposta à conversa. */
+import { baoBlockedCombo } from "@/lib/baoBlocked";
 import { isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoResponse";
 import { readBaoCustomize } from "@/lib/baoSuggestions";
 import { composeBaoGroupPlan } from "@/lib/baoSimulation";
@@ -27,7 +28,7 @@ import { Turn, PLAN_STEPS_ASIDE, currency } from "@/components/layout/bao-chat/b
 import type { useBaoContinuity } from "@/components/layout/bao-chat/useBaoContinuity";
 
 export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
-  const { campaign, products, shopStatus, paymentFacts, knowledge, cartUnits, user, authLoading, setOrdersAsked, turns, setTurns, setDraft, setShowAll, setHelpOpen, inputRef, catalogReady, productLookup, benefit, lastCtx, computeResults, economy, ingredientFor, factualAnswer, guidedAnswer, shownProducts, setSaved, addonsFor, needsNoChoice, ask, onAsked } = m;
+  const { listed, campaign, products, shopStatus, paymentFacts, knowledge, cartUnits, user, authLoading, setOrdersAsked, turns, setTurns, setDraft, setShowAll, setHelpOpen, inputRef, catalogReady, productLookup, benefit, lastCtx, computeResults, economy, ingredientFor, factualAnswer, guidedAnswer, shownProducts, setSaved, addonsFor, needsNoChoice, ask, onAsked } = m;
   const addTurn = (text: string, forced?: BaoContext) => {
     const typed = text.trim().slice(0, 240);
     if (!typed) return;
@@ -46,6 +47,9 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     // Perguntas sobre a própria pessoa ou a agenda publicada vêm antes de preço e busca.
     const mine = forced ? null : parseBaoMine(typed);
     if (mine) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "mine", mine }); }
+    // Combo pedido pelo nome e fora por falta de um item: explica e mostra saídas, antes de qualquer outra leitura.
+    const blocked = !forced && catalogReady ? baoBlockedCombo(value, listed, readBaoBudget(value) ?? lastPlan.budget ?? lastCtx.budget) : null;
+    if (blocked) { sendBaoOutcome("answered"); return view(blocked.rows, blocked.text); }
     if (!forced && catalogReady) {
       // "Qual desses vale mais a pena?": compara o que está na tela, com critérios que a pessoa troca.
       if (isBaoWorthQuestion(value)) {

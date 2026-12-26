@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, HelpCircle, MapPin, Search, ShoppingBasket } from "lucide-react";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
+import { BaoIconTile } from "@/components/ui/bao/BaoIcon";
 import styles from "./DFLAssist.module.css";
 
 const tourSteps = [
@@ -47,14 +48,14 @@ export function DFLAssistWalkthrough({ onDone, onSkip }: { onDone: () => void; o
   return (
     <section className={styles.tour} aria-label="Apresentação do Bão" aria-live="polite">
       <div className={styles.tourTop}>
-        <span className={styles.tourEyebrow}>GUIA RÁPIDO · {step + 1} DE {tourSteps.length}</span>
+        <span className={styles.tourStep}>Guia rápido · passo {step + 1} de {tourSteps.length}</span>
         <button type="button" className={styles.tourSkip} onClick={onSkip}>Pular apresentação</button>
       </div>
       <div className={styles.tourProgress} aria-label={`Etapa ${step + 1} de ${tourSteps.length}`}>
         {tourSteps.map((item, index) => <span key={item.title} data-current={index === step} data-complete={index < step} />)}
       </div>
       <div className={styles.tourHero}>
-        <span className={styles.tourIcon}><Icon size={27} strokeWidth={1.8} aria-hidden="true" /></span>
+        <BaoIconTile icon={Icon} tone="identity" size={24} />
         <h2>{current.title}</h2>
         <p>{current.body}</p>
         <small>{current.example}</small>

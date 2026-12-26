@@ -157,6 +157,7 @@ const fakeModules={
 const deep=(file)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>n.startsWith('@/lib/')?deep('src/lib/'+n.slice(6)+'.ts'):n.startsWith('./')?deep('src/lib/'+n.slice(2)+'.ts'):{products:[],ADDONS:[]});return m.exports;};
 fakeModules['@/lib/orderCatalogAuthority']=real('src/lib/orderCatalogAuthority.ts',{'@/lib/catalog':deep('src/lib/catalog.ts')});
 const composition=real('src/lib/catalogComposition.ts',{}),drinks=real('src/lib/comboDrinkCheck.ts',{'@/lib/catalogComposition':composition});
+fakeModules['@/lib/comboAvailability']=real('src/lib/comboAvailability.ts',{});
 fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real('src/lib/integration/orderEvents.ts',{'@/lib/catalogComposition':composition,'@/lib/comboDrinkCheck':drinks,'@/data/products':{products:[]}}).snapshotOrderBundleComponents;}
 // Cadastro de pagamento real: sem registro os três meios valem; meio desligado é recusado.
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}

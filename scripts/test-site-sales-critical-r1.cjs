@@ -155,6 +155,7 @@ const fakeModules={
 const deep=(file)=>{const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,n=>n.startsWith('@/lib/')?deep('src/lib/'+n.slice(6)+'.ts'):n.startsWith('./')?deep('src/lib/'+n.slice(2)+'.ts'):{products:[],ADDONS:[]});return m.exports;};
 fakeModules['@/lib/orderCatalogAuthority']=real('src/lib/orderCatalogAuthority.ts',{'@/lib/catalog':deep('src/lib/catalog.ts')});
 const composition=real('src/lib/catalogComposition.ts',{'@/lib/comboSuggest':loadTsModule('src/lib/comboSuggest.ts')}),drinks=real('src/lib/comboDrinkCheck.ts',{'@/lib/catalogComposition':composition,'@/lib/one/bundleEvidence':loadTsModule('src/lib/one/bundleEvidence.ts')});
+fakeModules['@/lib/comboAvailability']=real('src/lib/comboAvailability.ts',{});
 fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real('src/lib/integration/orderEvents.ts',{'@/lib/catalogComposition':composition,'@/lib/comboDrinkCheck':drinks,'@/data/products':{products:[]}}).snapshotOrderBundleComponents;}
 // Cadastro de pagamento real: sem registro os três meios valem; meio desligado é recusado.
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}
@@ -422,6 +423,10 @@ await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada 
   for(const [note,choices] of [['Lanche 2 (Jatobá): sem cebola',[{unit:3,removed:['cebola']}]],['Lanche 1 (Jatobá): sem cebola',[{unit:2,removed:['cebola']}]],['',[{unit:1,removed:['bacon']}]]]){
    const before=docs.size;const refused=await call(combo(note,choices));assert.equal(refused.status>=400,true,note);assert.equal(docs.size,before);
   }
+  // Catálogo vivo: item do combo pausado pelo Gestor recusa o pedido, sem gravar nada.
+  docs.set('CatalogoProdutos/lanche-unit',{...docs.get('CatalogoProdutos/lanche-unit'),disponivel:false});
+  const before=docs.size,paused=await call(combo('',[]));
+  assert.equal(paused.status,409,JSON.stringify(paused.body));assert.equal(docs.size,before);
  });
  console.log(`\nDFL SITE SALES CRITICAL R1+R2: ${ok} cenarios aprovados. REAL POST transpiled; ZERO production writes.`);
 })().catch((e)=>{console.error(e.stack||e);process.exitCode=1});

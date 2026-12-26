@@ -29,7 +29,7 @@ export function useBaoSources(props: Props) {
   const { onFindProduct, onOpenProduct, onOpenCart, onOpenOrders, onTour, onClose, ask, onAsked } = props;
   const campaign = useVisualCampaign();
   // Somente produtos confirmados pelo servidor: o catálogo local de reserva nunca é recomendado como se fosse atual.
-  const { addons, confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ withRelations: true });
+  const { addons, confirmedProducts: products, products: listed, loading, error, source, relationIndex } = useCatalog({ sellable: true, withRelations: true });
   const shopStatus = useShopStatus();
   const paymentFacts = usePaymentFacts();
   const loyaltyRule = useLoyaltyRule();

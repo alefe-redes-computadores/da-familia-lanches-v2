@@ -14,6 +14,8 @@ export type Product = {
   thumbImage?: string;
   category: ProductCategory;
   disponivel: boolean;
+  /** Só no lado público: itens do combo que o Gestor pausou (ver comboAvailability). */
+  pausedComponents?: string[];
   isSuggestion?: boolean;
   promoPlacement?: "home_showcase" | "none";
   sortOrder?: number;

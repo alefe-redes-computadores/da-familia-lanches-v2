@@ -2,7 +2,7 @@
 /* ONE · Bão — experiência única do assistente (clara, direta, conversa orientada por intenção).
    Tokens de cor/espaço vivem aqui; ajuda e guia herdam. Fonte mínima 12px. */
 .backdrop{position:fixed;inset:0;z-index:10020;background:rgba(31,27,20,.5);display:flex;align-items:flex-end;justify-content:center;padding:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-.panel{--bao-bg:var(--ui-surface);--bao-surface:var(--ui-surface);--bao-surface-2:var(--ui-fill);--bao-line:var(--ui-line);--bao-text:var(--ui-text);--bao-muted:var(--ui-text-2);--bao-gold:var(--ui-action);--bao-gold-ink:var(--ui-text);--bao-accent:var(--ui-accent);
+.panel{composes:scope from "../ui/bao/BaoControls.module.css";
   width:min(100%,440px);height:min(92dvh,820px);max-height:100%;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:22px;border:1px solid var(--bao-line);background:var(--bao-bg);color:var(--bao-text);box-shadow:0 24px 70px #1f1b1440}
 /* AX66: mesma espessura de traço em toda a conversa; a marca de seleção usa traço cheio. */
 .panel :global(svg.lucide:not([stroke-width="3"])){stroke-width:1.75}
@@ -54,14 +54,14 @@
 /* guia rápido */
 .tour{display:grid;gap:14px;min-width:0}
 .tourTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tourEyebrow{font-size:12px;font-weight:var(--fw-strong);color:var(--bao-accent)}
+.tourStep{composes:tagIdentity from "../ui/bao/BaoControls.module.css"}
+.tourTop>*{white-space:nowrap}
 .tourSkip{composes:contextual from "../ui/bao/BaoControls.module.css"}
 .tourBack{composes:contextual from "../ui/bao/BaoControls.module.css"}
 .tourProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;height:5px}.tourProgress span{border-radius:3px;background:var(--bao-line)}
 .tourProgress span[data-complete=true]{background:var(--bao-accent)}.tourProgress span[data-current=true]{background:var(--bao-gold)}
-.tourHero{display:grid;justify-items:start;gap:12px;padding:20px 18px;border:1px solid var(--bao-line);border-radius:16px;background:var(--bao-surface)}
+.tourHero{display:grid;justify-items:start;gap:12px;padding:24px 16px;border-radius:16px;background:var(--bao-surface-2)}
 .tourHero h2{margin:0;font-size:19px;line-height:1.25}.tourHero p{margin:0;font-size:14px;line-height:1.55;color:var(--bao-text)}.tourHero small{font-size:12px;line-height:1.5;color:var(--bao-muted)}
-.tourIcon{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--bao-gold);color:var(--bao-gold-ink)}
 .tourActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tourNext{composes:primary from "../ui/bao/BaoControls.module.css"}
 .tourActions .tourNext{width:auto;margin-left:auto}

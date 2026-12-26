@@ -32,7 +32,8 @@ assert(floatCss.includes('env(safe-area-inset-bottom') && floatCss.includes('pre
 assert(help.includes('getDFLHelpAnswer') && help.includes('role="status"'), 'orientacao deterministica');
 assert(help.includes('onOpenOrders') && help.includes('onOpenCart') && help.includes('onTour'), 'acoes utilitarias reais');
 assert(help.includes('businessWhatsAppUrl(') && help.includes('rel="noopener noreferrer"'), 'fallback humano seguro');
-assert(helpCss.includes('focus-visible') && helpCss.includes('prefers-reduced-motion'), 'acessibilidade');
+// O foco visível é do painel do Bão (uma autoridade); a folha da ajuda só precisa reduzir movimento se tiver movimento.
+assert(read('src/components/layout/DFLAssist.module.css').includes(':focus-visible{outline:3px solid') && (!/transition:|animation:/.test(helpCss) || helpCss.includes('prefers-reduced-motion')), 'acessibilidade');
 assert(assist.includes('<DFLAssistHelpDesk onTour='), 'assistente integra suporte inteligente');
 assert(assist.includes('<DFLAssistOffers onFindProduct={search}') && assist.includes('Não é atendimento por IA generativa'), 'catalogo existente preservado');
 assert(shell.includes('<DFLAssistFloatingNudge />') && shell.includes('<DFLAssistInvitation />'), 'nao remove convite da R250');

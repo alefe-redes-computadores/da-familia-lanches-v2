@@ -57,7 +57,7 @@ export function CartModal() {
   useEffect(()=>{void refreshShopStatus();},[]);
   const [checkingOperation,setCheckingOperation]=useState(false);
   const orderStats = useCustomerOrderStats();
-  const { products, allAddons, loading: catalogLoading, error: catalogError, source: catalogSource, refreshing:catalogRefreshing, reload:reloadCatalog } = useCatalog();
+  const { products, allAddons, loading: catalogLoading, error: catalogError, source: catalogSource, refreshing:catalogRefreshing, reload:reloadCatalog } = useCatalog({ sellable: true });
   const { items, increaseQtd, decreaseQtd, removeItem, restoreItem, clearCart, replaceItems, getCartTotal } = useCartStore();
   // R239: dados experimentais no storage não podem perder escolhas no checkout v1.
   const comboDraftSafety = inspectLegacyCartForUnitDraft(items);

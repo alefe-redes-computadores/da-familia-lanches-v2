@@ -1,6 +1,7 @@
 "use client";
 
 /** Respostas de conta, comparação, preço, taxa, cupom e busca. */
+import { pausedReason } from "@/lib/comboAvailability";
 import { composeBaoDrinks, composeBaoFee, baoHighlights } from "@/lib/baoResponse";
 import { BaoProduct } from "@/components/ui/bao/BaoProduct";
 import { BaoResponseView } from "@/components/ui/bao/BaoResponseView";
@@ -25,7 +26,7 @@ import { Turn, currency, BaoProgress } from "@/components/layout/bao-chat/baoCha
 import type { useBaoCards } from "@/components/layout/bao-chat/useBaoCards";
 
 export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
-  const { addons, products, loading, error, source, knowledge, openProduct, profile, turns, setTurns, setDraft, showAll, setShowAll, welcome, inputRef, catalogReady, productLookup, computeResults, queued, setQueued, addonsFor, addTurn, runSuggestion, suggestionRow, productCard, framed, opener, onFindProduct, onOpenCart, onClose } = m;
+  const { listed, addons, products, loading, error, source, knowledge, openProduct, profile, turns, setTurns, setDraft, showAll, setShowAll, welcome, inputRef, catalogReady, productLookup, computeResults, queued, setQueued, addonsFor, addTurn, runSuggestion, suggestionRow, productCard, framed, opener, onFindProduct, onOpenCart, onClose } = m;
   const setPlanQuantity = (turnId: number, index: number, quantity: number) => setTurns((current) => current.map((turn) => turn.id !== turnId || !turn.plan ? turn
     : { ...turn, plan: { ...turn.plan, lines: turn.plan.lines.map((line, at) => at === index ? { ...line, quantity } : line) } }));
   const setPlan = (turnId: number, change: Partial<BaoPlan>) => setTurns((current) => current.map((turn) => turn.id !== turnId || !turn.plan ? turn : { ...turn, plan: { ...turn.plan, ...change } }));
@@ -37,12 +38,13 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
   }, [queued, turns.length]);
   const unavailableNotice = (turnId: Turn["id"], plan: BaoPlan, quote: ReturnType<typeof quoteBaoPlan>) => {
     if (!quote.missing) return null;
-    const gone = plan.lines.map((line, index) => ({ line, index, product: productLookup.get(line.productId) })).filter((item) => !item.product || item.product.disponivel === false);
+    // O cadastro inteiro dá nome (e motivo) ao que saiu; a troca continua sendo escolha do cliente.
+    const gone = plan.lines.map((line, index) => ({ line, index, product: productLookup.get(line.productId) ?? listed.find((item) => item.id === line.productId) })).filter((item) => !item.product || item.product.disponivel === false);
     const first = gone[0];
     const swaps = first?.product ? products.filter((product) => product.disponivel !== false && product.category === first.product!.category && !product.bundleItems?.length && !plan.lines.some((line) => line.productId === product.id))
       .sort((a, b) => Math.abs(a.price - first.product!.price) - Math.abs(b.price - first.product!.price)).slice(0, 2) : [];
     return <div className={styles.say} role="status" data-bao-unavailable>
-      <p className={styles.why}><strong>{quote.unavailable.join(", ") || "Um item"}</strong> {quote.unavailable.length > 1 ? "ficaram indisponíveis e saíram" : "ficou indisponível e saiu"} da conta.</p>
+      <p className={styles.why}><strong>{gone.flatMap((item) => item.product?.name ?? []).join(", ") || "Um item"}</strong> {gone.length > 1 ? "ficaram indisponíveis e saíram" : "ficou indisponível e saiu"} da conta{first?.product && pausedReason(first.product) ? `, ${pausedReason(first.product)}` : ""}.</p>
       {swaps.length > 0 && <div className={styles.chips}>{swaps.map((product) => <button type="button" className={styles.chip} key={product.id}
         onClick={() => setPlan(turnId, { lines: plan.lines.map((line, index) => index === first.index ? { productId: product.id, quantity: line.quantity, without: [] } : line) })}>Trocar por {product.name} · {currency(product.price)}</button>)}</div>}
     </div>;

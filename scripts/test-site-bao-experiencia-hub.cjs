@@ -3,7 +3,7 @@ require("./lib/feature-source.cjs");
 // mesmos motores (intenção, recomendação, ajuda, fatos da loja, carrinho) e mesmas proteções.
 const fs=require('fs'),assert=require('assert');
 const r=p=>fs.readFileSync(p,'utf8');
-const shell=r('src/components/layout/DFLAssist.tsx'),conv=r('src/components/layout/DFLAssistOffers.tsx'),css=r('src/components/layout/DFLAssist.module.css'),help=r('src/components/layout/DFLAssistHelpDesk.tsx');
+const shell=r('src/components/layout/DFLAssist.tsx'),conv=r('src/components/layout/DFLAssistOffers.tsx'),css=r('src/components/layout/DFLAssist.module.css')+r('src/components/ui/bao/BaoControls.module.css'),help=r('src/components/layout/DFLAssistHelpDesk.tsx');
 // identidade única: só "Bão" visível, sem repetir "DFL Assist" na casca
 assert(/<strong>Bão<\/strong>/.test(shell)&&/Seu assistente de compras/.test(shell)&&/O que tá dando vontade hoje\?/.test(conv)&&/Sparkles/.test(shell),'cabeçalho do Bão (Lucide)');
 assert(!/>DFL Assist</.test(shell)&&!/<Bot /.test(shell),'sem identidade duplicada nem ícone legado');

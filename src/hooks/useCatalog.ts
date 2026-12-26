@@ -12,6 +12,7 @@ import {
   reloadPublicCatalog,
   subscribePublicCatalog,
 } from "@/lib/publicCatalogClient";
+import { withComboAvailability } from "@/lib/comboAvailability";
 import { CatalogSeedContext } from "@/lib/catalogSeedContext";
 import type { Product } from "@/data/products";
 import type { Addon } from "@/data/addons";
@@ -22,7 +23,7 @@ import { productGroupConfiguration, inspectProductSelections } from "@/lib/catal
 
 export const reloadCatalog = reloadPublicCatalog;
 
-export function useCatalog(options:{withRelations?:boolean} = {}) {
+export function useCatalog(options:{withRelations?:boolean;sellable?:boolean} = {}) {
   const seed = useContext(CatalogSeedContext);
   const [snapshot, setSnapshot] = useState(() => seededPublicCatalog(seed));
 
@@ -35,7 +36,8 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
   const verified=Boolean(snapshot.ready&&!snapshot.stale&&!snapshot.error&&records?.generatedAt&&Number.isFinite(Date.parse(records.generatedAt)));
   // Never promote static seed prices, missing products or stale snapshots to
   // current offers. Last-confirmed cart/order snapshots are handled separately.
-  const products=remoteProducts;
+  // Lado público: combo com item pausado não está à venda. O Admin continua vendo o cadastro como foi salvo.
+  const products=useMemo(()=>options.sellable?withComboAvailability(remoteProducts):remoteProducts,[options.sellable,remoteProducts]);
   const allAddons=remoteAddons;
   const addons=useMemo(()=>allAddons.filter(a=>a.disponivel===true),[allAddons]);
   const confirmedProducts=useMemo(()=>verified?products.filter(product=>product.disponivel===true):[],[products,verified]);
@@ -46,16 +48,16 @@ export function useCatalog(options:{withRelations?:boolean} = {}) {
   const relationIndex = useMemo(() => {
     const revision=records?.generatedAt;
     if(!options.withRelations || !snapshot.ready || snapshot.stale || snapshot.error || !revision) return [];
-    return buildCatalogKnowledgeIndex(adaptCatalogKnowledge(remoteProducts,remoteAddons,revision,{
+    return buildCatalogKnowledgeIndex(adaptCatalogKnowledge(products,remoteAddons,revision,{
       eligibleAddons:(p,a)=>{
         const overall=addonPolicy(p),config=productGroupConfiguration(p);
         return eligibleAddonsWithWitness(availableAddonsForProduct(p,[...a]),{valid:overall.valid&&config.valid,min:overall.min,max:overall.max,groups:config.groups},ids=>inspectProductSelections(p,ids).valid);
       },
       permittedRemovals:p=>p.removableIngredients??[],
       // Só o que o dono declarou como lista completa; nunca inferido.
-      completeCompositionIds:new Set(remoteProducts.filter(p=>p.ingredientsComplete&&p.detailsItems?.length).map(p=>p.id)),
+      completeCompositionIds:new Set(products.filter(p=>p.ingredientsComplete&&p.detailsItems?.length).map(p=>p.id)),
     }));
-  },[options.withRelations,snapshot.ready,snapshot.stale,snapshot.error,records?.generatedAt,remoteProducts,remoteAddons]);
+  },[options.withRelations,snapshot.ready,snapshot.stale,snapshot.error,records?.generatedAt,products,remoteAddons]);
   return {
     relationIndex,
     confirmedProducts,

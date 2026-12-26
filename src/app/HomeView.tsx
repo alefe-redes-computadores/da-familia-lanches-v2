@@ -1,5 +1,6 @@
 "use client";
 
+import { pausedReason } from "@/lib/comboAvailability";
 import { searchPreferences } from "@/lib/searchPreferences";
 import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
@@ -98,7 +99,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
   useEffect(()=>{let alive=true;setSchedulingAvailable(false);if(shopStatus.mode==="platforms_pickup_only"&&!shopStatus.isOpen){void getOrderScheduleSlots().then(slots=>{if(alive)setSchedulingAvailable(slots.some(s=>!s.disabled));}).catch(()=>{});}return()=>{alive=false};},[shopStatus.mode,shopStatus.isOpen]);
   // O índice de relações (ingredientes, "sem cebola") só é montado quando a busca pede; não pesa na abertura.
   const [needsRelations,setNeedsRelations]=useState(false);
-  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, stale: catalogStale, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:needsRelations});
+  const { products: catalogProducts, source: catalogSource, loading: catalogLoading, stale: catalogStale, error: catalogError, refreshing:catalogRefreshing, reload: reloadCatalog, relationIndex } = useCatalog({withRelations:needsRelations,sellable:true});
   // Autoridade dos dados: sem cardápio confirmado nem guardado, o catálogo local de reserva NÃO é exibido
   // (preços/ofertas/contagens provisórios mudavam depois do carregamento): só o esqueleto aparece.
   // Com o último cardápio confirmado guardado (`catalogStale`), a vitrine mantém a continuidade visual enquanto o
@@ -624,7 +625,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
                 <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Me ajude a escolher outro lanche</button>
               </div>
             </div>}
-            {paused && <BaoNote tone="light" headline={`${paused.name} está indisponível agora`} action={available.some(p => p.category === paused.category) ? { label: "Ver alternativas", onClick: () => { setSearch(""); setActiveCategory(paused.category); } } : undefined}><p>Posso ajudar a encontrar outro parecido.</p></BaoNote>}
+            {paused && <BaoNote tone="light" headline={`${paused.name} está indisponível agora${pausedReason(paused) ? `, ${pausedReason(paused)}` : ""}`} action={available.some(p => p.category === paused.category) ? { label: "Ver alternativas", onClick: () => { setSearch(""); setActiveCategory(paused.category); } } : undefined}><p>Posso ajudar a encontrar outro parecido.</p></BaoNote>}
             {catalogRecovery.length > 0 && <div className={styles.catalogRecoverySuggestions} aria-label="Buscas alternativas do cardápio">
               <small>Parecidos no cardápio</small>
               <div>{catalogRecovery.map(name => <button type="button" key={name} onClick={() => { setSearch(name); setActiveCategory("todos"); }}>{name}</button>)}</div>

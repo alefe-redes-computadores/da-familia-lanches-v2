@@ -36,7 +36,7 @@ function LastOrderScoped() {
     !activeLoading && activeOrders.length === 0 && !activeStale,
   );
 
-  const { products, addons, source, loading:catalogLoading, error:catalogError, reload:reloadCatalog } = useCatalog();
+  const { products, addons, source, loading:catalogLoading, error:catalogError, reload:reloadCatalog } = useCatalog({ sellable: true });
   const catalogReady=!catalogLoading&&!catalogError&&source==="hybrid";
   const catalogRef=useRef({products,addons,catalogReady});catalogRef.current={products,addons,catalogReady};
   const orderRef=useRef(order?.id);orderRef.current=order?.id;

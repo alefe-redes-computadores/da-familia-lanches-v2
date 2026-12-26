@@ -29,6 +29,6 @@ assert(!/text-decoration:\s*underline/.test(css),'sem links sublinhados no Bão'
 assert(/from "lucide-react"/.test(ui),'ícones Lucide');
 // Autoridade única: o Bão não tem cadastro paralelo de ingredientes/regras; lê o mesmo catálogo publicado (e a mesma regra de retirada do Admin) que a vitrine.
 const hook=fs.readFileSync('src/hooks/useCatalog.ts','utf8');
-assert(/useCatalog\(\{ withRelations: true \}\)/.test(ui)&&/permittedRemovals:p=>p\.removableIngredients/.test(hook),'Bão consulta o catálogo compartilhado e a retirada cadastrada no Admin');
+assert(/useCatalog\(\{ sellable: true, withRelations: true \}\)/.test(ui)&&/permittedRemovals:p=>p\.removableIngredients/.test(hook),'Bão consulta o catálogo compartilhado e a retirada cadastrada no Admin');
 assert(!/\b(?:INGREDIENTS|INGREDIENTES|REMOVABLE|removiveis)\s*[:=]\s*[\[{]/i.test(ui+conv),'sem tabela própria de ingredientes no Bão');
 console.log('OK Bão: linguagem humana, aviso único, ação contextual e tipografia protegidos');

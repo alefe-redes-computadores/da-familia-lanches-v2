@@ -61,7 +61,7 @@ export function OrdersModal(){
 }
 function OrdersScoped(){
  const campaign=useVisualCampaign();
- const {closeModal,openModal,modalData}=useUIStore(); const {currentUser}=useAuthStore(); const {items:cartItems,replaceItems}=useCartStore(); const {products,addons,source:catalogSource,loading:catalogLoading,error:catalogError,reload:reloadCatalog}=useCatalog();
+ const {closeModal,openModal,modalData}=useUIStore(); const {currentUser}=useAuthStore(); const {items:cartItems,replaceItems}=useCartStore(); const {products,addons,source:catalogSource,loading:catalogLoading,error:catalogError,reload:reloadCatalog}=useCatalog({ sellable: true });
  const seasonal=campaignMessage(campaign,"confirmation",{nome:currentUser?.displayName});
  const catalogReady=!catalogLoading&&!catalogError&&catalogSource==="hybrid";
  const modalTarget=(modalData&&typeof modalData==="object"&&!Array.isArray(modalData)?modalData:null) as {orderId?:string;tab?:"active"|"history"}|null;

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Sparkles, X } from "lucide-react";
 import { useUIStore } from "@/store/ui";
 import styles from "./DFLAssistInvitation.module.css";
+import { BaoIconTile } from "@/components/ui/bao/BaoIcon";
 import { useAutomaticAssistPresence } from "@/hooks/useAutomaticAssistPresence";
 
 const inviteKey = "dfl:assist-invite-dismissed-v1";
@@ -41,7 +42,7 @@ export function DFLAssistInvitation() {
   return (
     <aside className={styles.invite} aria-label="Ajuda para fazer seu pedido">
       <button type="button" className={styles.close} onClick={dismiss} aria-label="Dispensar dica de ajuda"><X size={15}/></button>
-      <div className={styles.title}><Sparkles size={17} aria-hidden="true"/><strong>Primeira vez por aqui?</strong></div>
+      <div className={styles.title}><BaoIconTile icon={Sparkles} tone="identity" size={18} /><strong>Primeira vez por aqui?</strong></div>
       <p>Quer ajuda para escolher e finalizar seu pedido?</p>
       <button type="button" className={styles.launch} onClick={launch}>Ver guia de compra</button>
     </aside>

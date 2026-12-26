@@ -1,4 +1,5 @@
 import { buildOrderAgreement, normalizeAgreementChoice } from "@/lib/orderAgreement";
+import { pausedComponents } from "@/lib/comboAvailability";
 import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
 import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { PAYMENT_FACTS_DOC, normalizePaymentFacts } from "@/lib/paymentFacts";
@@ -242,6 +243,8 @@ export async function POST(request: NextRequest) {
         const remote = remoteProducts.get(line.id);
         const product = remote ? remoteProduct(line.id, remote) : null;
         if (!product || product.disponivel === false) throw new Error("PRODUCT_UNAVAILABLE");
+        // Catálogo vivo: combo com item pausado pelo Gestor não vira pedido.
+        if (pausedComponents(product, new Map(componentCatalog.map((part) => [part.id, part]))).length) throw new Error("PRODUCT_UNAVAILABLE");
         if (!addonPolicy(product).valid) throw new Error("ADDON_POLICY_INVALID");
         if (!validAddonSelection(product,line.selectedAddons.length)) throw new Error("ADDON_SELECTION_INVALID");
         if (!productGroupConfiguration(product).valid) throw new Error("ADDON_GROUP_INVALID");

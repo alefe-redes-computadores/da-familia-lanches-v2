@@ -1,6 +1,7 @@
 /** Simulação da compra no Bão: a mesma conta do pedido da conversa (BaoPlan), com orçamento, retomada em outro dia
  * e revalidação contra o cardápio de agora. Puro, em centavos; não grava sacola nem pedido. */
 import type { Product } from "@/data/products";
+import { pausedReason } from "@/lib/comboAvailability";
 import { quoteBaoPlan, EMPTY_BAO_PLAN, type BaoPlan, type BaoAddonsFor } from "@/lib/baoPlan";
 
 export const BAO_SIMULATION_DAYS = 7;
@@ -68,7 +69,7 @@ export function revalidateBaoSimulation(saved: BaoSimulationSnapshot, products: 
   const changes: string[] = [];
   const kept = saved.lines.filter((line) => {
     const product = byId.get(line.productId);
-    if (!product || product.disponivel === false) { changes.push(`${product?.name ?? "Um item"} não está disponível agora.`); return false; }
+    if (!product || product.disponivel === false) { changes.push(`${product?.name ?? "Um item"} não está disponível agora${product && pausedReason(product) ? `, ${pausedReason(product)}` : ""}.`); return false; }
     // O preço visto inclui os adicionais: compara a mesma composição.
     const unit = quoteBaoPlan({ ...EMPTY_BAO_PLAN, lines: [{ productId: line.productId, quantity: 1, without: line.without, ...(line.extra ? { extra: line.extra } : {}) }] }, products, addonsFor).rows[0]?.unit ?? product.price;
     if (cents(unit) !== cents(line.unit)) changes.push(`${product.name} passou de ${money(line.unit)} para ${money(unit)}.`);
