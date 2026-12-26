@@ -82,7 +82,7 @@
 }
 
 /* DFL-R32-CART-RECOVERY */
-.clear[data-armed="true"]{border-width:2px!important;outline-offset:2px}
+.clear[data-armed="true"]{border-width:2px;outline-offset:2px}
 .clear:focus-visible,.cancelClear:focus-visible{outline:3px solid #bb851d;outline-offset:3px}
 
 /* DFL-R43-MOBILE-CART-FIX */

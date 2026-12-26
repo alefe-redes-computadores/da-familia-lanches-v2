@@ -8,7 +8,7 @@ ok(c.includes("image/jpeg")&&c.includes("image/png")&&c.includes("image/webp"),"
 ok(s.includes("const MAX_BYTES = 640 * 1024"),"servidor bloqueia mídia acima da tolerância");
 ok(s.includes('new Set(["image/webp"])'),"servidor aceita somente WebP");
 ok(s.includes('createHash("sha256")')&&s.includes("existing.ok"),"hash versiona e deduplica");
-ok(h.includes("useCatalogCategories()")&&(h.match(/categories\.map/g)||[]).length>=2,"categorias são dinâmicas na Home");
+ok(h.includes("useCatalogCategories()")&&h.includes("categories.map((category) => category.id)"),"categorias são dinâmicas na Home");
 ok(a.includes('action: "saveCategory"'),"Admin cria categoria sem release");
 const bad=[];for(const f of fs.readdirSync("public/img",{withFileTypes:true})){if(!f.isFile())continue;const z=fs.statSync(path.join("public/img",f.name)).size;if(/\.(png|jpe?g|webp)$/i.test(f.name)&&z>640*1024)bad.push(f.name)}
 ok(!bad.length,`sem mídia local pesada regressiva${bad.length?": "+bad.join(", "):""}`);

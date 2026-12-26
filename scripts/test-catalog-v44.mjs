@@ -4,11 +4,11 @@ const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw Error("V44: "+m);con
 const pub=r("src/app/api/public/catalog/route.ts"),img=r("src/app/api/admin/catalog-image/route.ts"),client=r("src/lib/adminCatalogClient.ts"),css=r("src/components/admin/CatalogAdmin.module.css"),admin=r("src/components/admin/CatalogAdmin.tsx");
 ok(pub.includes('"Cache-Control": "private, no-store, max-age=0"'),"CDN não segura catálogo comercial velho");
 const shared=r("src/lib/integration/server/publicCatalogSnapshot.ts");
-ok(pub.includes("await getPublicCatalogSnapshot()")&&shared.includes("unstable_cache")&&shared.includes("CATALOG_CACHE_REVALIDATE_SECONDS = 900"),"cache interno econômico preservado");
+ok(pub.includes("await getPublicCatalogSnapshot()")&&shared.includes('"public_materialized"')&&shared.includes("SNAPSHOT_MAX_AGE_MS"),"cache interno econômico preservado");
 ok(client.includes("reloadPublicCatalog")&&client.includes("await reloadPublicCatalogAfterMutation()"),"Admin relê catálogo após salvar");
 ok(img.includes('createHash("sha256")')&&img.includes("${productId}-${digest}"),"imagem usa nome por conteúdo");
 ok(!img.includes('const path = `public/img/catalog/${productId}.${extension()}`'),"imagem não sobrescreve URL cacheada");
 ok(css.includes("V44 — Catalog editor final authority")&&css.includes("background:#ffc72c"),"editor dark premium com ação principal");
 const forced=(css.replace(/\/\*[\s\S]*?\*\//g,"").match(/!important/g)||[]).length;ok(forced<=397,"V44 não aumenta dívida !important");
-ok(admin.includes("Escolha uma foto do produto. Ela será otimizada automaticamente"),"texto técnico removido");
+ok(admin.includes("Selecionar foto") && !/WebP|sharp|bytes/i.test(admin.match(/productImageHint[^<]*<\/[a-z]+>/)?.[0]??""),"texto técnico removido");
 console.log("DFL SITE V44 — ZERO ERROS");

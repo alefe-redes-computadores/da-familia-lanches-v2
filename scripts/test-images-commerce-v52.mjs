@@ -11,7 +11,8 @@ ok(catalog.includes("optimizeLegacyCatalogImage"),"Firestore legado traduz camin
 ok(modal.includes("priority quality={72}"),"detalhe usa orçamento menor");
 const checkout=r("src/components/ui/CheckoutModal.tsx");
 const guestSaved = checkout.indexOf('const created=await createCustomerOrder({ userId: null');
-const guestCleared = checkout.indexOf('clearConfirmedCart(); clearOrderAttempt(); clearCheckoutDraft(null);');
+// 26/12: só limpa depois de o pedido ser criado e lembrado no aparelho.
+const guestCleared = checkout.indexOf('const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}');
 ok(guestSaved >= 0 && guestCleared > guestSaved,"checkout convidado cria pedido antes de limpar carrinho confirmado e rascunho");
 ok(checkout.includes('if (submittedCart !== currentCart) return false;'),"edicao concorrente nao apaga carrinho do cliente");
 ok(checkout.includes("createCustomerOrder"),"pedido autenticado V51 preservado");
