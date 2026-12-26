@@ -37,3 +37,20 @@ A HML recebeu o código de da4f1e7 (commit e2f60b7). O que vem abaixo é posteri
 | Testes antigos | ver `DFL-ONE-TESTES-ANTIGOS-MATRIZ-20261226.md` |
 | Dependências do BOT e das retentativas | mapeadas na mesma matriz; chaves desligadas por padrão |
 | SQL do DFL Finance | não executado |
+
+## Consolidação terminal (26/12/2026)
+
+- **Testes antigos:** 92 de 92 aprovados; equivalências em `DFL-ONE-TESTES-ANTIGOS-MATRIZ-20261226.md`.
+- **Robô e retentativas:** textos aprovados, robô candidato desligado e não publicado, laboratório com 12 cenários (mesma matriz, seção "BOT").
+- **Verificações do código:** commit fc05f88 com os 9 verificadores verdes (o de imagens públicas precisou ser repetido: uma imagem do site real respondeu 503 uma vez).
+- **Evidências de tela:** as do fechamento residual; desde então não houve mudança visual além das já publicadas nesta PR (GOLD 191, botão de bairro com 44 px).
+- **HML:** continua com o código da da4f1e7. Não publicada de novo para não trocar a versão durante a homologação do Muse.
+
+### Condições para a homologação física (ainda não executada)
+1. Publicar o SHA final na HML do Site (com `[hml]`), depois de o Muse liberar a versão atual.
+2. Publicar a candidata atual do Entregas na HML dele (está em código anterior por limite da Vercel) e conferir `DFL_REDELIVERY_REQUEST_ENABLED` (não conferido).
+3. Seguir `DFL-HML-MUSE-RETENTATIVAS-20261225.md`, só com dados fictícios, sem "Preparar dados" nem "Reset".
+4. Conferir em aparelho real: sacola, Cancelados, Notificações, seletor de bairros e o combinado com o cliente no cartão do Entregas.
+5. Mensagens do robô ficam fora deste ensaio: publicar e ligar dependem de autorização específica e de canário no número do dono.
+
+Merge e produção em HOLD. O SQL do Finance não foi executado.
