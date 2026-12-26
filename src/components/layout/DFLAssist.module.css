@@ -63,7 +63,8 @@
 .tourHero h2{margin:0;font-size:19px;line-height:1.25}.tourHero p{margin:0;font-size:14px;line-height:1.55;color:var(--bao-text)}.tourHero small{font-size:12px;line-height:1.5;color:var(--bao-muted)}
 .tourIcon{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--bao-gold);color:var(--bao-gold-ink)}
 .tourActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tourNext{composes:primary from "../ui/bao/BaoControls.module.css";width:auto;margin-left:auto}
+.tourNext{composes:primary from "../ui/bao/BaoControls.module.css"}
+.tourActions .tourNext{width:auto;margin-left:auto}
 .tourLegal{margin:0;font-size:12px;line-height:1.5;color:var(--bao-muted)}
 .tourWhatsApp{composes:secondary from "../ui/bao/BaoControls.module.css"}
 @media(prefers-reduced-motion:reduce){.skeletonLine{animation:none}}

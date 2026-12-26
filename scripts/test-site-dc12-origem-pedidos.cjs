@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DC12: origem do pedido por link — registro local, saneamento no servidor, relatorio honesto. Sem rede. */
 const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');

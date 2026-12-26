@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs');const ts=require('typescript');
 const load=(f)=>{const src=ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;const m={exports:{}};new Function('module','exports','require',src)(m,m.exports,require);return m.exports;};
 const {suggestComboComponents,missingSuggestions,isBaseProduct}=load('src/lib/comboSuggest.ts');

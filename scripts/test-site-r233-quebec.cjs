@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // R233: synthetic customer journey, no commercial orders, Firestore, API or network calls.
 const assert=require('node:assert/strict');

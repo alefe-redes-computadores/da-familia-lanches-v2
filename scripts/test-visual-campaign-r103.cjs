@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* R103 campaign rules run locally. No Firebase, HTTP or real orders. */
 const assert=require('node:assert/strict');

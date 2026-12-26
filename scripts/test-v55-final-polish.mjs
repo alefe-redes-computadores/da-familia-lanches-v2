@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw Error("V55 FINAL POLISH: "+m);console.log("OK:",m)};
 const login=r("src/components/auth/LoginIntentModal.tsx"),pc=r("src/components/ui/ProductDetailsModal.module.css"),cc=r("src/components/ui/CheckoutModal.module.css"),cart=r("src/components/ui/CartModal.module.css"),draft=r("src/lib/checkoutDraft.ts"),admin=r("src/components/admin/CatalogAdmin.tsx");

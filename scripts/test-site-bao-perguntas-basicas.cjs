@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // Perguntas que o Bão não pode errar (parecer de 23/12): cupom, comparação de dois lanches, "barato" e conversa que não vira ingrediente.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');

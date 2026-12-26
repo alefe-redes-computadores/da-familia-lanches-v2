@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /**
  * DFL SITE P0 Sales Gate R1.

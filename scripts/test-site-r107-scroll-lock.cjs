@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // Regressao de estabilidade visual: somente leitura; nao cria pedidos e nao altera dados.
 const fs = require('node:fs');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("typescript");
 const rows=new Map();let blocked=false;

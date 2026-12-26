@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { loadTs } = require("./lib/ts-module-loader.cjs");

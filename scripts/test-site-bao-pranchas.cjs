@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Falhas achadas na conferência das pranchas: "o que eu pedi?" travado, "vou buscar" e "por pessoa".
 const fs = require("fs"), assert = require("assert"), ts = require("typescript"), Module = require("module"), path = require("path");
 const read = (file) => fs.readFileSync(file, "utf8");

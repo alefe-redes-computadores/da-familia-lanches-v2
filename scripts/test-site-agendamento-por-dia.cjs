@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 // Agendamento por dia: um dia aberto por vez, sem criar nem presumir horário; rodapé separa subtotal de total.
 const assert=require("node:assert/strict"),fs=require("node:fs");

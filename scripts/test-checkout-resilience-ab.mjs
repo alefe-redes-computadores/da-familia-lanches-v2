@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 
 function read(path) {

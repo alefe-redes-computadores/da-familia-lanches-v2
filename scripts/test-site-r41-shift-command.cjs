@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R41: contratos do painel de abertura. Nao faz requests nem escreve pedidos. */
 const assert=require('node:assert/strict');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R239 — strict cart/checkout draft + fail-closed integration contracts. Zero network/writes/orders. */
 const assert=require('node:assert/strict');

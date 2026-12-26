@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const read = (p) => fs.readFileSync(p, "utf8");

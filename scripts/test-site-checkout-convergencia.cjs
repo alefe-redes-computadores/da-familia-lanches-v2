@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 // Convergência seletiva (cherry-pick manual de trechos) da engenharia GPT para o checkout + Design DNA do checkout.
 const assert=require("node:assert/strict"),fs=require("node:fs");

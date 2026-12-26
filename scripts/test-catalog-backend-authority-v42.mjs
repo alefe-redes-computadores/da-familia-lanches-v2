@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from"node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V42: ${m}`);console.log("OK:",m)};
 const admin=r("src/components/admin/CatalogAdmin.tsx"),org=r("src/components/admin/CatalogOrganizerAdmin.tsx"),api=r("src/app/api/admin/catalog/route.ts"),client=r("src/lib/adminCatalogClient.ts"),pub=r("src/app/api/public/catalog/route.ts");

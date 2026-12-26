@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R106: regressao read-only. Nao cria pedido nem chama Firebase. */
 const fs=require('node:fs');

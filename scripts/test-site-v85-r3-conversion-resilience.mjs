@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const read = (path) => fs.readFileSync(path, "utf8");
 const check = (condition, label) => {if (!condition) throw new Error("V85 R3: " + label); console.log("✓", label);};

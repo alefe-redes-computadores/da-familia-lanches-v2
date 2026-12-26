@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R245 joint contract rehearsal. Reads Entregas R242 source from sibling repo.
  * NO Firestore, API, order creation, payments, print or relay. */

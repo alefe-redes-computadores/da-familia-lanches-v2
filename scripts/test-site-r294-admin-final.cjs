@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R294: testes hermeticos da hierarquia e do comportamento comercial preservado. */
 const fs = require('node:fs');

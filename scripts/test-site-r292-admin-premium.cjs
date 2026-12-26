@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R292: regressao isolada da hierarquia do Admin. Nao grava dados nem faz rede. */
 const fs=require('node:fs');

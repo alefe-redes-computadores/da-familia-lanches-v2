@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs'),ts=require('typescript');
 const mods={};
 const load=(f)=>{if(mods[f])return mods[f].exports;const src=ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;const m={exports:{}};mods[f]=m;new Function('module','exports','require',src)(m,m.exports,(p)=>p.startsWith('@/')?load('src/'+p.slice(2)+'.ts'):require(p));return m.exports};

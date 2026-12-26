@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const s=require('fs').readFileSync('src/components/ui/CheckoutModal.tsx','utf8');
 if(!s.includes('isPickup ? "Seus dados para retirada" : "Seus dados de entrega"')) throw new Error('na retirada o formulario nao pode dizer "dados de entrega"');
 console.log('Checkout: titulo dos dados acompanha retirada/entrega OK');

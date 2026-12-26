@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from"node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw Error("V44: "+m);console.log("OK:",m)};
 const pub=r("src/app/api/public/catalog/route.ts"),img=r("src/app/api/admin/catalog-image/route.ts"),client=r("src/lib/adminCatalogClient.ts"),css=r("src/components/admin/CatalogAdmin.module.css"),admin=r("src/components/admin/CatalogAdmin.tsx");

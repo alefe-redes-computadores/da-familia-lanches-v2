@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /**
  * PC01–PC12 — motor único de personalização: unidades de adicional = porções, atalho "em todos",

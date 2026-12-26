@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* DFL R104: valida configuracao, identidade opt-in, CTA e checkout sem rede. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* Teste de codigo-fonte / AST; nunca acessa clientes, pagamentos ou WhatsApp. */
 const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');let n=0;

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript");
 const read=p=>fs.readFileSync(p,"utf8");
 function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read(p),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;vm.runInNewContext(js,{module:mod,exports:mod.exports,require:id=>{assert.ok(id in modules,id);return modules[id]},Date,console,Buffer,process:{env:{DFL_MEDIA_RETIREMENT_ENABLED:"true"}},...(modules.window?{window:modules.window}:{})});return mod.exports;}

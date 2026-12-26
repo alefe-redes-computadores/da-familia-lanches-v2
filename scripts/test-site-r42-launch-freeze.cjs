@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 /** R42: certificacao offline do fechamento de abertura; sem chamadas remotas. */
 const fs = require("node:fs");

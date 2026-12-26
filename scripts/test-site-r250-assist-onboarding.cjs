@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs = require('node:fs');
 const assert = require('node:assert/strict');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Bão — continuidade da conversa: o que o cliente já disse continua valendo nas perguntas seguintes, de ponta a ponta
 // (memória da conversa + motor de recomendação real + catálogo fictício), e a entrega grátis responde só com o benefício calculado.
 'use strict';
@@ -186,5 +187,6 @@ const done=os.describeBaoOrders({kind:'status',asksEta:false},{...base,orders:[{
 }
 // 11) a interface usa esse mesmo módulo e o motor de decisão ONE
 const ui=fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8');
-for(const k of ['mergeBaoTurnWithKind','diagnoseBaoEmpty','baoDeliveryEconomy','baoRecommendationRequest','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','dropFromBaoContext'])assert(ui.includes(k),'interface usa '+k);
+for(const k of ['mergeBaoTurnWithKind','diagnoseBaoEmpty','baoDeliveryEconomy','baoOffers(','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','dropFromBaoContext'])assert(ui.includes(k),'interface usa '+k);
 console.log('OK Bão: continuidade entre perguntas validada com motor real');
+assert(require('node:fs').readFileSync('src/lib/baoOffers.ts','utf8').includes('recommendDFLProducts(menu, baoRecommendationRequest(ctx)'),'ofertas usam o mesmo motor e o mesmo pedido');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R249: production boundary and isolated V3 commercial candidate, never writes orders. */
 const assert=require('node:assert/strict');

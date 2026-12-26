@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs');const s=fs.readFileSync('src/components/admin/CatalogAdmin.tsx','utf8');let n=0;
 const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.log('OK DV10:',l)};
 ok('4 etapas e prévia ao vivo preservadas',s.includes('Etapas do produto')&&s.includes('Como o cliente verá'));

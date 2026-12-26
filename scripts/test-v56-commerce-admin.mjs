@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw Error("V56: "+m);console.log("OK:",m)};
 const c=r("src/components/admin/CatalogAdmin.tsx"),d=r("src/lib/checkoutDraft.ts"),o=r("src/app/api/orders/route.ts"),p=r("src/components/admin/PublicPromotionsAdmin.tsx"),f=r("src/components/admin/FreeDeliveryAdmin.tsx");
 ok(c.includes("validateBundleItems")&&c.includes("Fonte operacional do pedido"),"composição é autoridade");

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Combinado com o cliente (contrato v1 com o Entregas): fatos tipados, pedido ≠ compromisso, nada duplicado.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript');
 const read=(p)=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');

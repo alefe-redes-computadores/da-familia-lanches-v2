@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Bão — proteção permanente de linguagem e composição: texto de gente, sem termos internos, aviso de alergia uma vez, tipografia mínima.
 // Evita que futuras engenharias reintroduzam o tom de auditoria ("composição publicada", "sem confirmação no cardápio", "não prova que…").
 'use strict';

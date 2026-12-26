@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Completude do cardápio: estados por produto, resumo, candidatos por ingrediente e lote de retiradas (sem inventar permissão).
 const assert=require('assert'),fs=require('fs'),ts=require('typescript'),Module=require('module'),path=require('path');
 function load(file){const src=fs.readFileSync(file,'utf8');const out=ts.transpileModule(src,{compilerOptions:{module:'commonjs',target:'es2020',esModuleInterop:true}}).outputText;const m=new Module(file);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m.require=(r)=>r.startsWith('./')?load(path.join(path.dirname(file),r+'.ts')):require(r);m._compile(out,file);return m.exports}

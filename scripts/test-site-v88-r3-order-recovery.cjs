@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const source=fs.readFileSync('src/lib/orderOutcomeRecovery.ts','utf8');

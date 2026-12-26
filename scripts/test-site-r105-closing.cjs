@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DFL SITE R105 — gate final de estabilidade, somente leitura, sem pedidos reais. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');

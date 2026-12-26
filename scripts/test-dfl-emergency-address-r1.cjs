@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const ts = require(require.resolve('typescript', { paths: [process.cwd()] }));

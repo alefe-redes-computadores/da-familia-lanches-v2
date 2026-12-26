@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Autoridade única de cupom: paridade com o cálculo antigo, BEMVINDO10 (primeira compra, não cumulativo, itens elegíveis).
 const fs=require('fs'),assert=require('assert'),ts=require('typescript'),vm=require('vm');
 const P=require('./lib/ts-module-loader.cjs').loadTs('src/lib/couponPolicy.ts');

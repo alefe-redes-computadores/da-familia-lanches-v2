@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Trava as correções visuais do painel (celular): Ordem sem estouro, Ferramentas do catálogo enxutas,
 // oferta vinculada empilhada, campanha encerrada explicada e cartão da loja em largura total.
 const fs=require('fs'),assert=require('assert');

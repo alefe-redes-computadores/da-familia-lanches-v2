@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const read=p=>fs.readFileSync(p,"utf8"), ok=(v,m)=>{if(!v)throw new Error("V56.1: "+m);console.log("OK:",m)};
 const checkout=read("src/components/ui/CheckoutModal.tsx"), api=read("src/app/api/orders/route.ts"), home=read("src/app/HomeView.tsx"), guest=read("src/lib/guestContinuity.ts");

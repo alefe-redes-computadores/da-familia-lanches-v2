@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 // Proteções que só existiam em testes antigos (presos ao desenho anterior), agora verificadas contra o código atual.
 const assert=require("node:assert/strict"),fs=require("node:fs");

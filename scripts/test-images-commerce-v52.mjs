@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs"; import path from "node:path";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V52: ${m}`);console.log("OK:",m)};
 const files=fs.readdirSync("public/img"),webps=files.filter(f=>f.endsWith(".webp")),legacy=files.filter(f=>/\.(png|jpe?g)$/i.test(f));

@@ -1,7 +1,7 @@
 // Gate arquitetural (AX61–AX69): capacidades novas do Bão herdam a fundação em vez de criar apresentação paralela.
 const fs=require("fs"),path=require("path"),assert=require("assert/strict");
 const read=f=>fs.readFileSync(f,"utf8"),dir=d=>fs.readdirSync(d).filter(f=>/\.tsx?$/.test(f)).map(f=>path.join(d,f));
-const files=[...dir("src/components/ui/bao"),...dir("src/components/layout").filter(f=>/DFLAssist/.test(f))];
+const files=[...dir("src/components/ui/bao"),...dir("src/components/layout").filter(f=>/DFLAssist/.test(f)),...dir("src/components/layout/bao-chat")];
 for(const f of files){const s=read(f);
   if(!f.endsWith("BaoSelect.tsx"))assert(!/type=(\{[^}]*)?"(radio|checkbox)"/.test(s),`${f}: escolha deve usar BaoSelect`);
   if(!f.endsWith("BaoKit.tsx"))assert(!/<progress[\s>]/.test(s),`${f}: barra deve usar BaoMeter/BaoLeftover`);
@@ -35,4 +35,11 @@ for(const f of sheets){const css=read(f).replace(/\/\*[\s\S]*?\*\//g,"");
 assert.deepEqual(orphans,[],`classes órfãs: ${orphans.join(" ")}`);
 for(const [f,sel] of [["src/components/ui/bao/BaoKit.module.css","primary"],["src/components/ui/bao/BaoProduct.module.css","action"],["src/components/layout/DFLAssistPlan.module.css","add"],["src/components/layout/DFLAssistHelpDesk.module.css","primary"]])
   assert(new RegExp(`\\.${sel}\\{composes:(primary|secondary) from "[^"]*BaoControls\\.module\\.css"`).test(read(f)),`${f}: .${sel} deve compor o controle compartilhado`);
+// Quem compõe um controle não redeclara o que a base já define: entre folhas a ordem é indefinida (o conflito some na origem).
+const controls=read("src/components/ui/bao/BaoControls.module.css");
+const propsOf=(name)=>{const body=controls.match(new RegExp(`(?:^|\\n)\\.${name}\\{([^}]*)\\}`))?.[1]??"";const own=body.split(";").map(d=>d.split(":")[0].trim()).filter(p=>p&&p!=="composes");const base=body.match(/composes:(\w+)/)?.[1];return [...own,...(base?propsOf(base):[])];};
+for(const f of sheets)for(const m of read(f).matchAll(/\.([\w-]+)\{composes:(\w+) from "[^"]*BaoControls\.module\.css";?([^}]*)\}/g)){
+  const again=m[3].split(";").map(d=>d.split(":")[0].trim()).filter(p=>p&&propsOf(m[2]).includes(p));
+  assert.deepEqual(again,[],`${f}: .${m[1]} redeclara ${again.join(", ")} do controle ${m[2]}`);
+}
 console.log("ok bao-fundacao");

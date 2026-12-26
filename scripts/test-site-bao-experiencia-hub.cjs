@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Bão — experiência definitiva evoluída SOBRE o assistente existente: um único assistente, conversa orientada por intenção,
 // mesmos motores (intenção, recomendação, ajuda, fatos da loja, carrinho) e mesmas proteções.
 const fs=require('fs'),assert=require('assert');
@@ -19,7 +20,7 @@ const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=
 const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
 for(const [fg,bg] of [['text','bg'],['text','surface'],['muted','bg'],['muted','surface'],['accent','surface'],['gold-ink','gold']])assert(ratio(tok(fg),tok(bg))>=4.5,'contraste AA '+fg+' sobre '+bg+': '+ratio(tok(fg),tok(bg)).toFixed(2));
 // conversa orientada por intenção, com motores preservados
-for(const k of ['mergeBaoTurn','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','recommendDFLProducts','prepareDFLRecommendationCatalog','resolveDFLAssistHelp','resolveBusinessHelp','selectSmartCartSuggestions','confirmedProducts','businessWhatsAppUrl','suggestCatalogQueries'])assert(conv.includes(k),'motor preservado: '+k);
+for(const k of ['mergeBaoTurn','selectContextDecision','projectDeliveryBenefit','catalogDrinkPresence','baoVoice','baoOffers(','prepareDFLRecommendationCatalog','resolveDFLAssistHelp','resolveBusinessHelp','selectSmartCartSuggestions','confirmedProducts','businessWhatsAppUrl','suggestCatalogQueries'])assert(conv.includes(k),'motor preservado: '+k);
 // AX48: a foto passou à autoridade única de produto; sem foto não sobra quadro.
 const card=r('src/components/ui/bao/BaoProduct.tsx');
 assert(/media \? <span/.test(card)&&/data-media=/.test(card)&&!/UtensilsCrossed/.test(card)&&!/>DFL<\/span>/.test(conv),'sem foto não há quadro vazio nem sigla no lugar');

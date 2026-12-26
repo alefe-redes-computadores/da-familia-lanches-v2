@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 // Proteção estrutural (22/12/2026): formulários e acompanhamento nascem de fontes compartilhadas, sem CSS morto nem camadas de remendo.
 const assert=require("node:assert/strict"),fs=require("node:fs");

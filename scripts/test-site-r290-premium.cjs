@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* R290: visual read-only, assertions of actual source; no network/Firestore/order creation */
 const fs=require('node:fs');

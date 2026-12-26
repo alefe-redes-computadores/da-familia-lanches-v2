@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 import path from "node:path";
 const r=p=>fs.readFileSync(p,"utf8");

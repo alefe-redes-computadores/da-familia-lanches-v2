@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R236: homologacao de contratos reais, SEM rede, Firebase, API, pedidos ou alteracoes de estado. */
 const assert = require('node:assert/strict');

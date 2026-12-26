@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Continuidade Bão → item → sacola: o cliente volta para a mesma conversa e o pedido dele segue para o item.
 const assert=require('assert'),fs=require('fs'),ts=require('typescript'),Module=require('module'),path=require('path');
 function load(file){const src=fs.readFileSync(file,'utf8');const out=ts.transpileModule(src,{compilerOptions:{module:'commonjs',target:'es2020',esModuleInterop:true,jsx:'preserve'}}).outputText;const m=new Module(file);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m.require=(r)=>{if(r.startsWith('@/'))return load(path.resolve('src',r.slice(2))+'.ts');return require(r)};m._compile(out,file);return m.exports}

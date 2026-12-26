@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw Error("V55 FINAL: "+m);console.log("OK:",m)};
 const api=r("src/app/api/orders/route.ts"),repo=r("src/lib/orderRepository.ts"),ev=r("src/lib/integration/orderEvents.ts"),co=r("src/components/ui/CheckoutModal.tsx"),pd=r("src/components/ui/ProductDetailsModal.tsx"),li=r("src/components/auth/LoginIntentModal.tsx"),draft=r("src/lib/checkoutDraft.ts");

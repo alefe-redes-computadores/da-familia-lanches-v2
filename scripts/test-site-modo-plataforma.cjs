@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // Modo Plataforma (sem motoboy próprio): retirada no Site, casa só por quem tem logística própria, e nada fica preso quando o modo desliga.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');

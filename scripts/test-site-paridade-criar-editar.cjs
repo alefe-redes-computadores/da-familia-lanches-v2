@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Criar e editar a mesma entidade seguem as mesmas regras.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

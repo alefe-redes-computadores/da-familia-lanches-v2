@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 /** DFL SITE R40: gate de pre-abertura sem I/O remoto ou pedido ficticio. */
 const fs=require('node:fs');

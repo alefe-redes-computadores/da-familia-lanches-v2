@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 /** DFL SITE R37: verifica integridade estrutural e preserva autoridade do servidor. */
 const fs=require("node:fs");

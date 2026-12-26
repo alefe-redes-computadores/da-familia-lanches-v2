@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // R233-R2: synthetic street preservation, no commercial orders or database calls.
 const fs=require('node:fs');

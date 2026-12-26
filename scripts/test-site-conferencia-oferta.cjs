@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // Conferência de oferta no Admin (Bão): equivalentes, soma dos avulsos, preço anterior e itens pausados. Pura, sem gravação.
 const fs=require('fs'),assert=require('assert'),ts=require('typescript');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R241: versioned Entregas compatibility audit. No network, orders, Firestore or relay. */
 const assert=require('node:assert/strict');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // R235: offline/read-only source and real store schedule tests. Zero requests, Firebase or sales writes.
 const assert=require('node:assert/strict');

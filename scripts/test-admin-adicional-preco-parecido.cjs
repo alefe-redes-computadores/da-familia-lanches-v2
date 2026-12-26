@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 // Aviso informativo de preço diferente entre adicionais parecidos.
 const assert=require("node:assert/strict"),fs=require("node:fs");

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("typescript");
 const load=(file,imports)=>{const m={exports:{}};new Function("module","exports","require","process",ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,k=>{assert.ok(Object.hasOwn(imports,k),k);return imports[k]},{env:{}});return m.exports};

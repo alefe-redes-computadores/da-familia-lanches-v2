@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** Miniatura opcional: campo, leitura com reserva, aposentadoria e uso nos cards. Sem thumbImage nada muda. */
 const fs = require('node:fs');

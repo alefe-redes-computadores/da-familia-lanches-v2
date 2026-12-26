@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R234: real local neighborhood matcher + accessible mobile UI; no network/orders. */
 const assert=require('node:assert/strict');

@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(p,'utf8');
 const must=(ok,msg)=>{if(!ok)throw new Error('V56.3: '+msg);console.log('OK:',msg)};

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Design DNA ONE: checkout sem aviso prematuro, sem ação duplicada e sem caixa dentro de caixa.
 const fs=require('fs'),assert=require('assert');
 const c=fs.readFileSync('src/components/ui/CheckoutModal.tsx','utf8'),css=fs.readFileSync('src/components/ui/CheckoutModal.module.css','utf8');

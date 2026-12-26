@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+require("./lib/feature-source.cjs");
 'use strict';
 /** R35 — client consent is an affirmative action, not an inferred phone or default tick. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // R55 lightweight hermetic checks: no Firebase, provider, API, checkout, payment or external network.
 const fs=require('node:fs');
