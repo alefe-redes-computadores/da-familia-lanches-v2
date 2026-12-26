@@ -5,7 +5,8 @@
 .profileHint[data-loaded="true"]{border-color:#cfe4d4;background:var(--ui-page)}
 .profileHint div{min-width:0}.profileHint strong,.profileHint span{display:block}.profileHint strong{font-size:13px}.profileHint span{margin-top:3px;color:var(--ui-text-3);font-size:13px;line-height:1.4}.profileHint b{flex:0 0 auto;color:var(--ui-accent);font-size:13px}
 
-/* DFL-V30-CHECKOUT */ .couponError{display:block;margin-top:8px;padding:9px 11px;border:1px solid #fecaca;border-radius:12px;background:var(--ui-page);color:var(--ui-danger);font-size:13px;font-weight:var(--fw-title)}@media(max-width:520px){.inline{gap:7px}.inline>*{min-width:0}.card,.totalCard{border-radius:16px}}
+/* DFL-V30-CHECKOUT */ .couponError{display:block;margin-top:8px;padding:9px 11px;border:1px solid #fecaca;border-radius:12px;background:var(--ui-page);color:var(--ui-danger);font-size:13px;font-weight:var(--fw-title)}@media(max-width:520px){.inline{gap:7px}.inline>*{min-width:0}
+.inline>.yellowButton{flex:none}.card,.totalCard{border-radius:16px}}
 
 /* V34 SCHEDULING */
 .scheduleCard{display:grid;gap:10px;padding:13px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-fill)}.scheduleCard>div span{display:block;font-size:13px;letter-spacing:0;color:var(--ui-accent);font-weight:var(--fw-title)}.scheduleCard>div strong{display:block;margin-top:3px;font-size:13px}.scheduleCard>div small{display:block;margin-top:4px;color:var(--ui-text-2);font-size:13px;line-height:1.45}.scheduleCard select{width:100%;min-height:44px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);padding:0 11px;font-size:13px;font-weight:var(--fw-title)}.scheduleCard p{margin:0;color:var(--ui-text-2);font-size:13px}
