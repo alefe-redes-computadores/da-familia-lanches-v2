@@ -17,9 +17,10 @@ export function useDialogKeys(ref: RefObject<HTMLElement | null>, onClose: () =>
     open.push(dialog);
     if (!dialog.contains(document.activeElement)) { dialog.tabIndex = -1; dialog.focus({ preventScroll: true }); }
     const onKey = (event: KeyboardEvent) => {
-      if (open.at(-1) !== dialog) return;
+      // Uma folha de escolha aberta sobre a janela já tratou a tecla.
+      if (event.defaultPrevented || open.at(-1) !== dialog) return;
       const other = document.activeElement?.closest('[aria-modal="true"]');
-      if (other && other !== dialog && !dialog.contains(other)) return;
+      if (other && other !== dialog) return;
       if (event.key === "Escape") { event.preventDefault(); close.current(); return; }
       if (event.key !== "Tab") return;
       const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0);

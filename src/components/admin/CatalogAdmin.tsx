@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { takeAdminFocus } from "@/lib/adminFocus";
@@ -713,6 +714,10 @@ export function CatalogAdmin() {
     setAddonDraft(null);
     setAddonMode(null);
   };
+  const categorySheetRef = useRef<HTMLElement>(null), productSheetRef = useRef<HTMLElement>(null), addonSheetRef = useRef<HTMLElement>(null);
+  useDialogKeys(categorySheetRef, () => setCategoryDraft(null), Boolean(categoryDraft));
+  useDialogKeys(productSheetRef, () => { void closeProductEditor(); }, Boolean(productDraft && productMode));
+  useDialogKeys(addonSheetRef, () => { void closeAddonEditor(); }, Boolean(addonDraft && addonMode));
 
   const saveAddon = async () => {
     if (!addonDraft || !addonMode) return;
@@ -984,7 +989,7 @@ export function CatalogAdmin() {
     </details>
 
     {categoryDraft && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) setCategoryDraft(null); }}>
-      <section className={styles.smallEditor}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}><X size={18} aria-hidden="true"/></button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus data-field="category-label" value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
+      <section ref={categorySheetRef} className={styles.smallEditor} role="dialog" aria-modal="true" aria-label={categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}><div className={styles.editorHead}><div><span>{categoryDraft.mode === "create" ? "Nova categoria" : "Editar categoria"}</span><h3>{categoryDraft.mode === "create" ? "Criar seção do cardápio" : categoryDraft.label}</h3></div><button onClick={() => setCategoryDraft(null)}><X size={18} aria-hidden="true"/></button></div>{categoryDraft.mode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{categoryDraft.id}</strong></div>}<label>Nome<input autoFocus data-field="category-label" value={categoryDraft.label} onChange={(e) => setCategoryDraft({ ...categoryDraft, label: e.target.value })} placeholder="Ex.: Porções" /></label><p className={styles.categoryHint}>O ID é permanente: renomear não quebra os produtos vinculados.</p><div className={styles.editorActions}><button onClick={() => setCategoryDraft(null)}>Cancelar</button><button className={styles.save} onClick={saveCategory} disabled={busy.startsWith("category-")}>{busy.startsWith("category-") ? "Salvando..." : "Salvar categoria"}</button></div></section>
     </div>}
 
     {view === "produtos" && <div className={styles.standardizeBar}><button type="button" className={styles.standardizeButton} onClick={previewStandardization} disabled={busy==="standardize"||busy==="restore-backup"}>Padronizar catálogo</button><small>Antes de mudar os produtos, o sistema guarda uma cópia para você poder desfazer.</small>{catalogBackupId && <><small>Backup desta sessão: <strong>{catalogBackupId}</strong></small><button type="button" onClick={()=>setRestoreConfirm(true)} disabled={Boolean(busy)}>Restaurar último backup</button></>}</div>}
@@ -1008,7 +1013,7 @@ export function CatalogAdmin() {
     </div>}
 
     {productDraft && productMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductEditor(); }}>
-      <section className={styles.editor} data-product-step={productStep}>
+      <section ref={productSheetRef} className={styles.editor} data-product-step={productStep} role="dialog" aria-modal="true" aria-label={productMode === "create" ? "Novo produto" : "Editar produto"}>
         <div className={styles.editorHead}><div><span>{productMode === "create" ? "Novo produto" : "Editar produto"}</span><h3>{productMode === "create" ? "Cadastrar item" : productDraft.name}</h3>{JSON.stringify(productDraft) !== productBaseline.current && <small className={styles.draftStatus} role="status">Alterações não salvas</small>}</div><button type="button" aria-label="Fechar editor" onClick={() => { haptic("step"); void closeProductEditor(); }}><X size={18} aria-hidden="true"/></button></div>
         {/* DFL-R95-MACRO: orientacao de progresso sem ignorar validacoes. */}
         <div className={styles.r95EditorProgress} role="status" aria-live="polite">
@@ -1163,7 +1168,7 @@ export function CatalogAdmin() {
     {comboLabId && <ComboUnitPremiumLabAdmin key={comboLabId} comboId={comboLabId} products={products} addons={addons} onClose={() => setComboLabId(null)} />}
 
     {addonDraft && addonMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeAddonEditor(); }}>
-      <section className={styles.smallEditor}>
+      <section className={styles.smallEditor} ref={addonSheetRef} role="dialog" aria-modal="true" aria-label={addonMode === "create" ? "Novo adicional" : "Editar adicional"}>
         <div className={styles.editorHead}><div><span>{addonMode === "create" ? "Novo adicional" : "Editar adicional"}</span><h3>{addonMode === "create" ? "Cadastrar adicional" : addonDraft.name}</h3></div><button type="button" aria-label="Fechar editor do adicional" onClick={() => { void closeAddonEditor(); }}><X size={18} aria-hidden="true"/></button>{JSON.stringify(addonDraft) !== addonBaseline.current && <small className={styles.r91UnsavedAddon}>Alterações não salvas</small>}</div>
         {addonMode === "edit" && <div className={styles.idBox}><span>Código permanente do produto</span><strong>{addonDraft.id}</strong></div>}
         <label>Nome<input data-field="addon-name" value={addonDraft.name} onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })} /></label>

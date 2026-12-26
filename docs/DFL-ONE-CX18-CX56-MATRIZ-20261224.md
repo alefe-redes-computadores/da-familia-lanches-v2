@@ -68,3 +68,9 @@ Dependem de fora: ensaio Site × Entregas nas duas HML (publicação na Vercel);
 - Comparação lado a lado (laboratório, 360 px): CX37 (etapas do produto viraram abas de texto com traço), CX38 (conforme), CX39 (filtros sem caixa, escolhido em pílula neutra).
 - Densidade do Admin: cabeçalho e resumo do Cardápio mais baixos; abas em uma linha.
 - Continua valendo: falta homologação independente e em aparelho físico. G04 depende das duas publicações em HML; G06 (telas sem desenho) segue pelas matrizes anteriores.
+
+## Rodada de 26/12/2026 (laboratório)
+- Reconferido com captura atual: cabeçalho normal e compacto, carrossel, navegação inferior, rodapé (320 e 360 px), editor de produto (CX31, 360 px), retiradas de combo (CX17) e coleções do Bão (ER33).
+- Corrigido: "+" de quantidade cortado no editor de combo; seção "O que vem no combo" sem caixa externa; botão "Alterar" da sacola com 44 px; editores de produto, categoria e adicional agora são janelas com Esc, foco preso e devolução do foco.
+- Varredura de cortes a 320 px: telas do Admin, formulários do Cardápio e jornada do cliente sem controle cortado.
+- Não reconferido prancha a prancha nesta rodada: as demais linhas, que seguem como B (sem homologação independente nem aparelho físico). G04 e G06 seguem P.
