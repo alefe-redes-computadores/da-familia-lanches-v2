@@ -35,7 +35,7 @@ Pedidos lançados à mão no Entregas vão direto do Entregas ao `ingest` (`sour
 "Pedido confirmado" não tem evento próprio: não foi criado.
 
 ## Retentativa de entrega (D01–D05)
-Pedido de nova tentativa, taxa, aceite e nova saída já existem no Site e no Entregas como estados do acompanhamento (`delivery.redelivery_decided`, `delivery.redelivery_fee_settled`). **Não há modelo de mensagem no robô** para: solicitação recebida, taxa informada, aceite e nova saída. A decisão do dono (23/12) é automático só depois de homologação independente; até lá, envio manual. Criar esses modelos é trabalho no robô e precisa dos textos aprovados.
+Pedido de nova tentativa, taxa, aceite e nova saída já existem no Site e no Entregas como estados do acompanhamento (`delivery.redelivery_decided`, `delivery.redelivery_fee_settled`). **O robô publicado ainda não envia** as mensagens de: solicitação recebida, taxa informada, aceite e nova saída. A decisão do dono (23/12) é automático só depois de homologação independente; até lá, envio manual. Criar esses modelos é trabalho no robô e precisa dos textos aprovados.
 
 ### Proposta de contrato para o robô (nada ativado)
 Os estados saem de `src/lib/redelivery.ts` (mesma autoridade das telas). Nenhuma regra nova de cobrança.
@@ -50,7 +50,7 @@ Os estados saem de `src/lib/redelivery.ts` (mesma autoridade das telas). Nenhuma
 | Aceite registrado | `order.redelivery_fee_accepted` (Site) | taxa | "aceita" não é "paga" | pedido e versão |
 | Taxa paga | `delivery.redelivery_fee_settled` (Entregas) | taxa | somente após o evento de baixa | pedido e versão |
 
-Nova saída continua sendo `delivery.started`. Os textos precisam da aprovação do dono; envio automático só depois de homologação independente; no Site a intenção de mensagem está **preparada e desligada** (`DFL_REDELIVERY_NOTICES=1` liga; ver "Lado do Site").
+Nova saída continua sendo `delivery.started`. Textos aprovados pelo dono em 26/12; envio automático só depois de homologação independente; no Site a intenção de mensagem está **preparada e desligada** (`DFL_REDELIVERY_NOTICES=1` liga; ver "Lado do Site").
 
 ## Campo sazonal (novo, opcional)
 ```json
@@ -73,15 +73,19 @@ Nova saída continua sendo `delivery.started`. Os textos precisam da aprovação
 - Sazonal: `campaign_message` já é gravado nos avisos (campo opcional).
 - Recuperação de avisos: reenvio manual `site_recovery_v1` já existe no Painel e não mudou.
 
-## Dependências do robô antes de ligar
-1. Modelos para os seis momentos de retentativa e textos aprovados pelo dono.
-2. O `ingest` precisa aceitar `order.redelivery_requested`, `order.redelivery_fee_accepted`, `delivery.redelivery_decided` e `delivery.redelivery_fee_settled` (não conferido nas funções publicadas).
-3. Acrescentar `campaign_message.text` (item 1 abaixo).
-4. Laboratório com envio simulado e canário autorizado (ver critérios).
+## Textos aprovados e o que o robô precisa fazer (26/12/2026)
+O dono aprovou os seis textos. O Site já os monta (`src/lib/redeliveryNotice.ts`) e envia em `payload.redelivery_notice.text`, como no campo sazonal. Nada foi publicado no robô e o envio segue desligado.
+
+1. `ingest`: aceitar `order.redelivery_requested`, `order.redelivery_fee_accepted`, `delivery.redelivery_decided` e `delivery.redelivery_fee_settled`, **sem** deduplicar por pedido (usar o `source_event_id` recebido: cada versão é um aviso).
+2. `worker`: nesses quatro eventos enviar `payload.redelivery_notice.text` (texto, até 400 caracteres); sem o texto, não enviar.
+3. `worker`: tratá-los como sensíveis a cancelamento; em retirada no balcão não enviar; depois de `delivery.completed` só sai o de taxa paga.
+4. `worker`: na conferência com o Site, mandar também `redeliveryNotice` (`moment`, `version`, `attempt_id`); o Site bloqueia versão antiga.
+5. Site, antes de ligar: `DFL_REDELIVERY_NOTICES=1` e os quatro eventos em `DFL_MESSAGING_R11_APPROVED_EVENTS`.
+6. Laboratório do robô com envio simulado e canário autorizado (ver critérios).
 
 ## O que falta implementar
 1. **Robô (worker):** depois de montar o texto, acrescentar ao fim `payload.campaign_message.text` quando for string de até 280 caracteres. Não alterar valores, número, pagamento ou instruções; ignorar quando ausente; não acrescentar em cancelamento, falha ou Pix.
-2. **Robô:** modelos das etapas de retentativa, com textos aprovados pelo dono.
+2. **Robô:** os passos 1 a 4 da seção acima.
 3. **Entregas (opcional):** para pedidos manuais receberem a mensagem sazonal, o Entregas precisa consultar o texto vigente no Site. Não há essa consulta hoje.
 
 ## Critérios de certificação

@@ -17,4 +17,24 @@ assert.equal(n.redeliveryNoticeIsStale(aviso, { ...base, feeState: "proposed" })
 assert.equal(n.redeliveryNoticeIsStale(aviso, { ...base, version: 3 }), true);
 assert.equal(n.redeliveryNoticeIsStale(aviso, { ...base, feeState: "accepted" }), true);
 assert.match(fs.readFileSync("src/lib/integration/server/redeliveryNotices.ts", "utf8"), /if \(!redeliveryNoticesEnabled\(process\.env\)\) return;/);
-console.log("OK avisos de nova tentativa preparados e desligados");
+// D03: textos aprovados pelo dono, palavra por palavra.
+const texto = (moment, fee_cents = null) => n.redeliveryNoticeText({ moment, fee_cents, version: 2, attempt_id: "a1" }, "pedido-ficticio-ab12cd34");
+assert.equal(texto("requested"), "Olá! Recebemos sua solicitação de nova entrega do pedido #AB12CD34. Vamos conferir e avisaremos por aqui assim que tivermos uma resposta.");
+assert.equal(texto("fee_informed", 500), "Podemos realizar uma nova entrega do seu pedido #AB12CD34 com uma taxa de R$ 5,00. Acesse Meus pedidos para conferir e aceitar a proposta.");
+assert.equal(texto("confirmed_free"), "Tudo certo! A nova entrega do seu pedido #AB12CD34 foi aprovada sem custo adicional. Avisaremos quando sair para entrega. ❤️");
+assert.equal(texto("declined"), "No momento, não conseguimos aprovar uma nova entrega do pedido #AB12CD34. Caso precise de ajuda, fale com nossa equipe de atendimento.");
+assert.equal(texto("fee_accepted", 500), "Recebemos seu aceite da taxa de R$ 5,00 para a nova entrega do pedido #AB12CD34.");
+assert.equal(texto("fee_paid", 500), "Pagamento da taxa de R$ 5,00 confirmado para a nova entrega do pedido #AB12CD34. Obrigado!");
+for (const moment of ["fee_informed", "fee_accepted", "fee_paid"]) assert.equal(texto(moment, null), null, "sem valor não há aviso de taxa");
+// Conferências do próprio Site na hora do envio.
+const guard = { exports: {} };
+new Function("module", "exports", ts.transpileModule(fs.readFileSync("src/lib/integration/server/r24MessageStateGuard.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(guard, guard.exports);
+const r24 = guard.exports.r24MessageStateGuard, entregue = { tipoEntrega: "delivery", status: "Finalizado", deliveryOperationalCompleted: true };
+assert.equal(r24("delivery.redelivery_fee_settled", entregue), null, "a baixa da taxa chega com o pedido entregue");
+assert.equal(r24("delivery.redelivery_decided", entregue), "r24_obsolete_after_terminal");
+assert.equal(r24("delivery.redelivery_fee_settled", { tipoEntrega: "delivery", status: "Cancelado" }), "r24_delivery_after_cancellation");
+const route = fs.readFileSync("src/app/api/integration/messaging-recipient-check/route.ts", "utf8");
+for (const evento of ["order.redelivery_requested", "order.redelivery_fee_accepted", "delivery.redelivery_decided", "delivery.redelivery_fee_settled"]) assert.ok(route.includes(`"${evento}"`), evento);
+assert.match(route, /redeliveryNoticeIsStale\(notice,currentRedelivery\(order\)\)/);
+assert.match(fs.readFileSync("src/lib/integration/server/messagingProjection.ts", "utf8"), /text:redeliveryNoticeText\(/);
+console.log("OK avisos de nova tentativa: textos aprovados, conferências do Site e envio desligado");

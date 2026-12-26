@@ -11,7 +11,8 @@ import { r24MessageStateGuard } from "./r24MessageStateGuard";
 export type DflMessagingEventType =
   | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed" | "order.payment_confirmed" | "order.pix_copied"
   | "delivery.started" | "delivery.next_stop" | "delivery.position_changed"
-  | "delivery.completed" | "delivery.failed";
+  | "delivery.completed" | "delivery.failed"
+  | "order.redelivery_requested" | "order.redelivery_fee_accepted" | "delivery.redelivery_decided" | "delivery.redelivery_fee_settled";
 
 type Projection = {
   intent_id: string;
@@ -25,7 +26,7 @@ type Projection = {
 };
 type ClaimedRaw = { docId: string; data: Record<string, unknown> };
 
-import { redeliveryNoticeIsStale, type RedeliveryNotice } from "@/lib/redeliveryNotice";
+import { redeliveryNoticeIsStale, redeliveryNoticeText, type RedeliveryNotice } from "@/lib/redeliveryNotice";
 import { currentRedelivery } from "@/lib/redelivery";
 const COLLECTION = "integration_notification_intents";
 const BURST_COLLECTION = "integration_notification_bursts";
@@ -450,7 +451,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       ...(data.site_recovery_v1===true?{site_recovery_v1:true,site_consent_revision:text(data.site_consent_revision),recovery_stage_at:text(data.recovery_stage_at)}:{}),
       source_event_type:text(data.source_event_type)||null,
       ...(data.campaign_message?{campaign_message:data.campaign_message}:{}),
-      ...(data.redelivery_notice?{redelivery_notice:data.redelivery_notice}:{}),
+      ...(data.redelivery_notice?{redelivery_notice:{...(data.redelivery_notice as RedeliveryNotice),text:redeliveryNoticeText(data.redelivery_notice as RedeliveryNotice,orderId)}}:{}),
       source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,
