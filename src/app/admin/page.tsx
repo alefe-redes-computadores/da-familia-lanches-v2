@@ -76,7 +76,7 @@ const ADMINS = [
   "viniciusrdefreitas@gmail.com",
 ];
 
-type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "mensageria" | "gestao" | "relatorios";
+type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "canais" | "mensageria" | "gestao" | "relatorios";
 const MODULE_ICONS: Partial<Record<Tab, typeof Store>> = { operacao: Store, agendamentos: CalendarClock, frete: Truck, cupons: Ticket, campanhas: Megaphone, midia: Images, fidelidade: Gift, mensageria: MessageCircle, relatorios: TrendingUp, gestao: Activity, catalogo: BookOpen, preferencias: SlidersHorizontal };
 type ServiceFilter = "todos" | "delivery" | "pickup";
 
@@ -624,6 +624,7 @@ function AdminPageContent() {
     ["midia", "Central de mídia", null],
     ["fidelidade", "Fidelidade", null],
     ["mensageria", "Mensageria", null],
+    ["canais", "Canais oficiais", null],
     ["relatorios", "Relatórios", null],
   ];
 
@@ -654,7 +655,7 @@ function AdminPageContent() {
               : "Atendimento em andamento",
         }
       : { label: "Fechada", tone: "closed", detail: storeDetail };
-  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","gestao","relatorios"].includes(tab);
+  const managementActive = ["diretorio","preferencias","cancelados","catalogo","operacao","agendamentos","frete","cupons","campanhas","midia","fidelidade","mensageria","canais","gestao","relatorios"].includes(tab);
   const activeOrders = counts.cozinha + counts.agendados + counts.expedicao;
 
   const queueContext = (() => {
@@ -945,7 +946,7 @@ function AdminPageContent() {
             <button type="button" className={styles.directoryBack} aria-label="Voltar para Gestão" onClick={() => { haptic("step"); setTab("diretorio"); setAttentionOnly(false); }}>
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
-            <strong className={styles.r64ManagementTitle}>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
+            <strong className={styles.r64ManagementTitle}>{tab === "operacao" ? "Loja e horários" : tab === "frete" ? "Entrega e taxas" : tab === "catalogo" ? "Cardápio" : tab === "campanhas" ? "Campanhas visuais" : tab === "mensageria" ? "Mensageria" : tab === "canais" ? "Canais oficiais" : tab === "preferencias" ? "Preferências" : tab === "gestao" ? "Saúde da operação" : tab === "relatorios" ? "Relatórios" : tabItems.find(([key]) => key === tab)?.[1] || "Ferramentas"}</strong>
             <span className={styles.moduleIcon} aria-hidden="true">{(() => { const Icon = MODULE_ICONS[tab] ?? Settings2; return <Icon size={22} />; })()}</span>
           </section>
         )}
@@ -973,7 +974,7 @@ function AdminPageContent() {
         ) : tab === "catalogo" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Catálogo</span><h2>Cardápio da loja</h2></div><p>Edite o catálogo remoto sem alterar pedidos já realizados.</p></div><AdminSectionBoundary section="Bão no cardápio" onBack={() => setTab("cozinha")}><BaoContextNote categories={["cardapio", "demanda"]} onOpen={openBaoCentral} /></AdminSectionBoundary><AdminSectionBoundary section="Cardápio" onBack={() => setTab("cozinha")}><CatalogAdmin /></AdminSectionBoundary></section>
         ) : tab === "operacao" ? (
-          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Funcionamento</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Bão na loja" onBack={() => setTab("cozinha")}><BaoContextNote categories={["pagamentos", "loja"]} onOpen={openBaoCentral} /></AdminSectionBoundary><div data-admin-anchor="funcionamento"><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary></div><div data-admin-anchor="cadastro"><AdminSectionBoundary section="Cadastro da loja" onBack={() => setTab("cozinha")}><StoreProfileAdmin /></AdminSectionBoundary></div><div data-admin-anchor="pagamentos"><AdminSectionBoundary section="Formas de pagamento" onBack={() => setTab("cozinha")}><PaymentFactsAdmin /></AdminSectionBoundary></div><AdminSectionBoundary section="Chave Pix" onBack={() => setTab("cozinha")}><PixKeyAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="secondary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Funcionamento</span><h2>Loja agora & horários</h2></div><p>Abertura automática, forçada, modo de teste e agenda semanal.</p></div><AdminSectionBoundary section="Bão na loja" onBack={() => setTab("cozinha")}><BaoContextNote categories={["pagamentos", "loja"]} onOpen={openBaoCentral} /></AdminSectionBoundary><div data-admin-anchor="funcionamento"><AdminSectionBoundary section="Funcionamento" onBack={() => setTab("cozinha")}><StoreOperationAdmin /></AdminSectionBoundary></div><div data-admin-anchor="cadastro"><AdminSectionBoundary section="Cadastro da loja" onBack={() => setTab("cozinha")}><StoreProfileAdmin /></AdminSectionBoundary></div><div data-admin-anchor="pagamentos"><AdminSectionBoundary section="Formas de pagamento" onBack={() => setTab("cozinha")}><PaymentFactsAdmin /></AdminSectionBoundary></div><AdminSectionBoundary section="Chave Pix" onBack={() => setTab("cozinha")}><PixKeyAdmin /></AdminSectionBoundary><AdminSectionBoundary section="Impressão" onBack={() => setTab("cozinha")}><section className={styles.printTools} aria-label="Impressão"><div><Printer size={22} aria-hidden="true"/><div><h3>Impressão</h3><p>Teste sua impressora com um pedido fictício. Escolha 58 ou 80 mm na prévia.</p></div></div><DflButton variant="secondary" onClick={imprimirPedidoExemplo}><Printer size={17} aria-hidden="true"/> Testar impressora</DflButton></section></AdminSectionBoundary></section>
         ) : tab === "agendamentos" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Agendamentos</span><h2>Pedidos futuros</h2></div><p>Intervalo, antecedência, horários disponíveis e capacidade por faixa.</p></div><AdminSectionBoundary section="Agendamentos" onBack={() => setTab("cozinha")}><SchedulingAdmin /></AdminSectionBoundary></section>
         ) : tab === "frete" ? (
@@ -986,6 +987,8 @@ function AdminPageContent() {
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Infraestrutura</span><h2>Central de mídia</h2></div><p>Armazenamento, espelhos e revisão segura de imagens públicas.</p></div><AdminSectionBoundary section="Central de mídia" onBack={() => setTab("cozinha")}><MediaCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "fidelidade" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Fidelidade</span><h2>Campanha de recompensas</h2></div><p>Configure benefícios reais. Apenas pedidos finalizados contam.</p></div><AdminSectionBoundary section="Fidelidade" onBack={() => setTab("cozinha")}><RewardsAdmin pedidos={ordersReady ? pedidos : null} /></AdminSectionBoundary></section>
+        ) : tab === "canais" ? (
+          <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Canais oficiais</h2></div><p>Os endereços que o cliente vê no site, nas mensagens e no Bão.</p></div><AdminSectionBoundary section="Canais oficiais" onBack={() => setTab("cozinha")}><OfficialChannelsAdmin /></AdminSectionBoundary></section>
         ) : tab === "mensageria" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Comunicação</span><h2>Central de mensageria</h2></div><p>Histórico recente, filas e diagnósticos sem envio automático.</p></div><AdminSectionBoundary section="Mensageria" onBack={() => setTab("cozinha")}><MessagingCenterAdmin /></AdminSectionBoundary></section>
         ) : tab === "gestao" ? (

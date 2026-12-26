@@ -49,6 +49,8 @@ for(const f of ['src/components/layout/Footer.tsx','src/components/home/NossaFam
  const after=groupPlatforms(two);assert.equal(after.some(g=>g.name==='Keeta'),false,'desativada não aparece');
  assert.equal(after.find(g=>g.name==='99Food').stores.filter(s=>!s.paused).length,1,'pausada não conta como acesso válido');}
 assert(/OfficialChannelsAdmin/.test(r('src/app/admin/page.tsx')),'Admin monta a central');
+// A central tem entrada própria (antes ficava no fim de "Loja e horários" e não era encontrada).
+assert(/tab === "canais"/.test(r('src/app/admin/page.tsx'))&&/\["canais", "Canais oficiais"/.test(r('src/components/admin/ManagementDirectory.tsx'))&&/target:"canais"/.test(r('src/components/admin/AdminQuickSwitcher.tsx')),'central encontrável pela Gestão e pelo acesso rápido');
 assert(/settings", "officialChannels"/.test(r('src/hooks/useOfficialChannels.ts'))&&/settings", "officialChannels"/.test(r('src/components/admin/OfficialChannelsAdmin.tsx')),'mesmo documento de configuração');
 assert(/channelSentence/.test(r('src/components/layout/DFLAssistHelpDesk.tsx')),'Bão responde com os canais configurados');
 assert(/match \/settings\/\{documentId\} \{ allow read: if true; allow write: if isAdmin\(\)/.test(r('firestore.rules')),'regras: leitura pública, escrita só admin');

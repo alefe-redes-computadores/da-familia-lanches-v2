@@ -11,7 +11,7 @@ import type { AdminOrder } from "@/lib/adminOrders";
 export type AdminQuickTarget =
   | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados"
   | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons"
-  | "fidelidade" | "mensageria" | "gestao" | "relatorios";
+  | "fidelidade" | "mensageria" | "canais" | "gestao" | "relatorios";
 
 type QuickAction = "attention" | "notifications" | "store";
 type Entry = {
@@ -39,6 +39,7 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"frete", name:"Entrega e frete", hint:"Bairros, taxas e frete grátis", group:"Loja e catálogo", terms:"preço taxa bairros delivery", target:"frete" },
   { id:"cupons", name:"Cupons e promoções", hint:"Campanhas e descontos", group:"Ferramentas", terms:"cupom promoção oferta campanhas", target:"cupons" },
   { id:"fidelidade", name:"Fidelidade", hint:"Recompensas dos clientes", group:"Ferramentas", terms:"pontos vantagens recompensas", target:"fidelidade" },
+  { id:"canais", name:"Canais oficiais", hint:"WhatsApp, redes e plataformas de pedido", group:"Loja e catálogo", terms:"central de canais whatsapp instagram facebook ifood keeta 99food link loja plataforma", target:"canais" },
   { id:"mensageria", name:"Central de mensageria", hint:"Fila, histórico e falhas (somente leitura)", group:"Ferramentas", terms:"whatsapp mensagens envio cliente status notificações erro", target:"mensageria" },
   { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
