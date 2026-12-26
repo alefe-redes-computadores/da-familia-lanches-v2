@@ -72,7 +72,20 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Retentativa integrada com envio simulado (D03)
-        run: node scripts/lab-site-redelivery-bot.cjs
+        run: node scripts/lab-site-redelivery-bot.cjs && node scripts/lab-site-delivery-receipts.cjs
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGPASSWORD: fixture-only
+          PGDATABASE: bot_sync_lab
+      - name: Ensaio integrado Site × Entregas × BOT (dados fictícios, envio simulado)
+        run: |
+          peer="$RUNNER_TEMP/retentativa-entregas-peer"
+          git init -q "$peer"
+          git -C "$peer" fetch --depth=1 https://github.com/alefe-redes-computadores/dfl-entregas.git 520124e9fabff905b4addd60caf72e63c700d21a
+          git -C "$peer" checkout -q --detach FETCH_HEAD
+          node scripts/lab-site-entregas-bot.cjs "$peer"
         env:
           PGHOST: 127.0.0.1
           PGPORT: '5432'

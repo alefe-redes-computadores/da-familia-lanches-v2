@@ -62,8 +62,10 @@ ok(!policy.r25ValidIssueReply({...issued,opaque_token:'c'.repeat(43),one_time_on
 const reuse={...issued,one_time_only:false,access_policy:'reusable_v1',expires_at:new Date(now+48*3600_000).toISOString()};
 ok(policy.r25ValidIssueReply(reuse),'reusable accepted when declared');
 ok(!policy.r25ValidIssueReply({...reuse,one_time_only:true}),'contradictory policy denied');
+const days=(n)=>new Date(now+n*24*3600_000).toISOString();
+ok(policy.r25ValidIssueReply({...reuse,expires_at:days(30)}),'o Entregas emite com 30 dias');
+ok(!policy.r25ValidIssueReply({...reuse,expires_at:days(31)}),'acima de 30 dias recusado');
 ok(!policy.r25ValidIssueReply({...reuse,access_policy:'forever'}),'unknown policy denied');
-ok(!policy.r25ValidIssueReply({...reuse,expires_at:new Date(now+30*24*3600_000).toISOString()}),'unbounded reusable TTL denied');
 ok(policy.r25EphemeralLink('b'.repeat(43)).startsWith('https://dafamilialanches.com.br/acompanhar#t='),'fragment-only URL');
 const receipt={result:'accepted_by_provider',provider_event_id:'provider-12345678'};
 ok(policy.r25ValidReceipt(receipt),'provider receipt valid');

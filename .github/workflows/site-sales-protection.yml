@@ -339,6 +339,9 @@ jobs:
         run: node scripts/test-site-garantias-historicas.cjs
       - name: Pedidos do Admin (cobertura citada na classificação dos testes antigos)
         run: node scripts/test-guardian-xxxviii-orders.cjs
+      - name: Site — estados de comunicação comprováveis
+        run: node scripts/test-site-mensagens-estados.cjs
+
       - name: Site — testes históricos reconciliados com a engenharia vigente
         run: |
           node scripts/test-admin-accept-card-final.mjs

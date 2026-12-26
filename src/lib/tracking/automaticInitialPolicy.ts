@@ -52,7 +52,8 @@ export function r25ValidIssueReply(v:unknown,now=Date.now()):v is {
   if(typeof v.grant_id!=='string'||!/^[a-f0-9]{64}$/.test(v.grant_id))return false;
   if(typeof v.opaque_token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(v.opaque_token))return false;
   const expiration=Date.parse(txt(v.expires_at));
-  return Number.isFinite(expiration)&&expiration>now&&expiration<=now+(reusable?9*24*3600_000:91*60_000);
+  // Reutilizável vale no máximo 30 dias (decisão D05); o minuto extra cobre diferença de relógio.
+  return Number.isFinite(expiration)&&expiration>now&&expiration<=now+(reusable?30*24*3600_000+60_000:91*60_000);
 }
 
 export function r25ValidReceipt(v:unknown):v is R25ProviderReceipt {
