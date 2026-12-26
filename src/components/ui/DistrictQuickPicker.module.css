@@ -1,6 +1,6 @@
 /* DFL SITE R38 — seletor compacto, mobile-first e sem frete simulado. */
 .picker{display:grid;gap:8px;min-width:0;margin:0 0 10px}
-.toggle{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 13px;border-radius:12px;border:1px solid var(--ui-line-strong);background:var(--ui-page);color:var(--ui-text-2);text-align:left;cursor:pointer;touch-action:manipulation}
+.toggle{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;min-height:48px;color:var(--ui-text-2);text-align:left;cursor:pointer;touch-action:manipulation}
 .toggle>span:first-child{display:grid;gap:3px;min-width:0}
 .toggle strong{font-size:12px;line-height:1.4;font-weight:var(--fw-title)}
 .toggle small{font-size:12px;line-height:1.4;opacity:.78}
@@ -8,8 +8,8 @@
 .results{min-width:0;display:grid;gap:10px;padding:12px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-page)}
 .notice{margin:0;color:var(--ui-text-2);font-size:12px;line-height:1.55}
 .counter{display:block;font-size:12px;font-weight:var(--fw-strong);color:var(--ui-text-2)}
-.list{display:grid;gap:6px;max-height:244px;overflow-y:auto;overscroll-behavior:contain}
-.list button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--ui-line);background:var(--ui-surface);border-radius:12px;color:var(--ui-text);font-size:12px;font-weight:var(--fw-strong);text-align:left;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+.list{display:grid;gap:6px;max-height:244px}
+.list button{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid var(--ui-line);background:var(--ui-surface);border-radius:12px;color:var(--ui-text);font-size:12px;font-weight:var(--fw-strong);text-align:left;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
 .list button span{font-size:20px;color:var(--ui-text-3)}
 .list button[data-selected="true"]{border-color:#b18b4c;background:var(--ui-accent-fill)}
 .empty{margin:0;color:var(--ui-text-2);font-size:12px;line-height:1.6}

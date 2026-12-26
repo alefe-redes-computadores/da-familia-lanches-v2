@@ -49,7 +49,7 @@
   box-shadow:inset 0 1px rgba(255,255,255,.025);transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease
 }
 [data-admin-ui] textarea{padding-block:12px;line-height:1.5;resize:vertical}
-[data-admin-ui] select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,#84909c 50%),linear-gradient(135deg,#84909c 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+[data-admin-ui] select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,#84909c 50%),linear-gradient(135deg,#84909c 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%}
 [data-admin-ui] input::placeholder,[data-admin-ui] textarea::placeholder{color:#5f6a75;opacity:1}
 [data-admin-ui] input:focus,[data-admin-ui] select:focus,[data-admin-ui] textarea:focus{border-color:rgba(255,204,36,.66);background-color:#10171e;box-shadow:0 0 0 4px rgba(255,204,36,.09)}
 /* Busca com ícone é um campo só: o contorno é do conjunto, não do texto dentro dele. */

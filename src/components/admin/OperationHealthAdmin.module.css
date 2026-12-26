@@ -1,4 +1,4 @@
-.root{margin-bottom:18px;padding:16px;border:1px solid rgba(148,163,184,.14);border-radius:22px;background:linear-gradient(145deg,#0f161d,#0b1015);box-shadow:0 16px 38px rgba(0,0,0,.22)}.root[data-attention=true]{border-color:rgba(244,184,92,.24)}
+.root{margin-bottom:18px;border-radius:22px}.root[data-attention=true]{border-color:rgba(244,184,92,.24)}
 .root header{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:11px}.healthIcon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:rgba(54,216,135,.09);color:#5edc9d}.root[data-attention=true] .healthIcon{background:rgba(244,184,92,.10);color:#f2bd6c}.headCopy span{display:block;color:#78d5a8;font-size:12px;font-weight:var(--fw-title);letter-spacing:.14em}.root[data-attention=true] .headCopy span{color:#edbd76}.headCopy strong{display:block;margin-top:3px;font-size:17px}.headCopy small{display:block;margin-top:3px;color:#b4bdc7;font-size:13px;line-height:1.4}.activeCount{min-width:44px;height:38px;display:grid;place-items:center;border-radius:12px;background:#171f26;font-size:16px}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}.metrics>div{padding:10px;border:1px solid rgba(148,163,184,.10);border-radius:12px;background:#10171e}.metrics b{display:block;font-size:15px}.metrics small{display:block;margin-top:2px;color:#b4bdc7;font-size:13px}
 .integration{margin-top:9px;padding:11px;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid rgba(148,163,184,.10);border-radius:16px;background:#10171e}.integrationIcon{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:#182129;color:#b4bdc7}.integration strong{display:block;font-size:12px}.integration small{display:block;margin-top:2px;color:#b4bdc7;font-size:13px}.integration small[data-error=true]{color:#ff838d}.integration em{display:block;margin-top:3px;color:#b4bdc7;font-size:12px;font-style:normal;line-height:1.4}.integration button{min-height:38px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(148,163,184,.13);border-radius:12px;background:#171f26;color:#d7dde2;font-size:12px}.spin{animation:v331spin .9s linear infinite}@keyframes v331spin{to{transform:rotate(360deg)}}
@@ -62,7 +62,7 @@
 .fold[open]{padding-bottom:12px}
 
 /* UX03i — Saúde da operação como no desenho 20: o botão de verificar vem logo no topo e os detalhes ficam em linhas recolhíveis */
-.root{display:flex;flex-direction:column;gap:12px}
+.root{display:flex;flex-direction:column}
 .root>header{order:0}
 .root>.integration{order:1;margin-top:0;padding:14px;border-radius:16px;background:#101820;border-color:rgba(148,163,184,.14)}
 .root>.integration button{background:#ffcc24;color:#171309;border:0;font-weight:var(--fw-title);min-height:48px;border-radius:16px}
@@ -76,7 +76,7 @@
 .root>.fold[open]>summary::after{transform:rotate(45deg)}
 
 /* UX03s — Saúde da operação como o desenho 20: verificação, seis serviços, detalhes avançados. */
-.root{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;gap:12px}
+.root{padding:0;border:0!important;background:transparent;box-shadow:none;gap:12px}
 .servicesBlock{display:grid;gap:4px;min-width:0;padding:0 4px}
 .servicesHead{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:64px}
 .servicesHead>svg{color:#ffcc24}

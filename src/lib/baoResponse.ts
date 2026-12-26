@@ -1,3 +1,4 @@
+import type { BaoIconName } from "@/components/ui/bao/baoIcons";
 /**
  * Contrato semântico das respostas do Bão: a resolução comercial devolve dados estruturados (conclusão, comparação,
  * conta, avisos e ações); quem desenha é `components/ui/bao/BaoResponseView`. Nenhum preço é lido de texto.
@@ -8,10 +9,10 @@ import { plainSpeech, quoteBaoPlan, type BaoPlan, type BaoAddonsFor } from "@/li
 import { baoDrinkChoices, type BaoSuggestion } from "@/lib/baoSuggestions";
 
 export type BaoComparisonItem = { productId: string; name: string; note: string; price: number; /** Sobra (ou falta, se negativa) do orçamento. */ leftover: number | null; tag?: string };
-export type BaoCriterion = { key: string; label: string; verdict: string; items: BaoComparisonItem[] };
+export type BaoCriterion = { hint?: string; key: string; label: string; verdict: string; items: BaoComparisonItem[] };
 /** Texto com destaque semântico: o que orienta a decisão vem marcado pela composição, não por palavra fixa na tela. */
 export type BaoText = (string | { strong: string })[];
-export type BaoInfoRow = { icon: "pix" | "card" | "cash" | "calendar" | "pin" | "bag" | "check"; title: string; detail?: string; value?: string; ok?: boolean };
+export type BaoInfoRow = { icon: BaoIconName; title: string; detail?: string; value?: string; ok?: boolean };
 export type BaoOption = { productId?: string; key: string; label: string; detail: string; price: number | null; plan: BaoPlan };
 export type BaoResponse = {
   /** Escolha feita dentro da própria resposta; cada opção leva a simulação já calculada. */
@@ -21,6 +22,8 @@ export type BaoResponse = {
   explanation?: string | BaoText;
   /** Lista informativa com ícone (formas de pagamento, horário, endereço). */
   info?: BaoInfoRow[];
+  /** Nome da decisão para o seletor. */
+  optionsLabel?: string;
   /** Ressalva do próprio assunto, junto da lista. */
   caveat?: string;
   /** Ação principal da resposta; `href` abre um canal oficial. */
@@ -75,13 +78,13 @@ export function composeBaoWorth(products: readonly Product[], options: { budget:
   const byPrice = [...list].sort((a, b) => a.price - b.price || a.name.localeCompare(b.name, "pt-BR"));
   const cheap = byPrice[0];
   const tie = cents(byPrice[1].price) === cents(cheap.price);
-  const criteria: BaoCriterion[] = [{ key: "economy", label: "Economia",
+  const criteria: BaoCriterion[] = [{ key: "economy", label: "Economia", hint: "Priorizar o menor preço",
     verdict: tie ? `${cheap.name} e ${byPrice[1].name} saem pelo mesmo preço.` : options.budget === null ? `O ${cheap.name} é o mais em conta.` : `O ${cheap.name} deixa mais dinheiro disponível no seu orçamento.`,
     items: byPrice.map((product, index) => ({ ...item(product), ...(index === 0 && !tie ? { tag: "Mais econômico" } : {}) })) }];
   for (const [key, value] of distinct.slice(0, 2)) {
     const have = byPrice.filter((product) => ingredientsOf(product).some((label) => plainSpeech(label) === key));
     const label = value.label.toLocaleLowerCase("pt-BR");
-    criteria.push({ key, label: `Com ${label}`, verdict: have.length === 1 ? `Destas opções, só o ${have[0].name} leva ${label}.` : `Com ${label}, o ${have[0].name} é o mais em conta.`, items: have.map(item) });
+    criteria.push({ key, label: `Com ${label}`, hint: `Ver quais levam ${label}`, verdict: have.length === 1 ? `Destas opções, só o ${have[0].name} leva ${label}.` : `Com ${label}, o ${have[0].name} é o mais em conta.`, items: have.map(item) });
   }
   // Recomendação com motivo: o mais em conta em destaque e o que se ganha pagando um pouco mais.
   const base = new Set(baoHighlights(cheap));
@@ -100,26 +103,32 @@ export function composeBaoWorth(products: readonly Product[], options: { budget:
 export const isBaoWorthQuestion = (text: string) => /\bqual (?:dess[ea]s|del[ea]s|das (?:duas|opcoes)|dos (?:dois|tres)|deles)?.*\b(?:vale(?: mais)? a pena|compensa|e melhor|escolho|voce escolheria)\b|\bqual (?:vale|compensa) mais\b/.test(plainSpeech(text));
 
 /** "E se acrescentar uma bebida?": as escolhas ficam na própria resposta, com a conta antes e depois. */
-export function composeBaoDrinks(base: BaoPlan, products: readonly Product[], addonsFor: BaoAddonsFor, choice?: string): BaoResponse {
+export function composeBaoDrinks(base: BaoPlan, products: readonly Product[], addonsFor: BaoAddonsFor, choice?: string, /** Produto da bebida já escolhida. */ picked?: string): BaoResponse {
   const before = quoteBaoPlan(base, products, addonsFor).subtotal, budget = base.budget ?? 0;
   const drinks = baoDrinkChoices(base, products, addonsFor).map((item): BaoOption => {
     const plan = item.plan!, added = plan.lines[plan.lines.length - 1], product = products.find((entry) => entry.id === added.productId)!;
-    return { key: item.key, label: item.label.startsWith("Acrescentar ") ? "Uma bebida" : item.label,
-      productId: product.id, detail: added.quantity > 1 ? `${added.quantity}× ${product.name}` : product.name, price: cents(product.price) * added.quantity / 100, plan };
+    return { key: item.key, label: item.key === "share" ? "Para compartilhar" : item.key === "each" ? "Uma para cada" : "Uma bebida",
+      productId: product.id, detail: `${added.quantity} × ${product.name}`, price: cents(product.price) * added.quantity / 100, plan };
   }).sort((a, b) => Number(b.key === "share") - Number(a.key === "share"));
-  if (!drinks.length) return { conclusion: "Nenhuma bebida cabe no que sobrou.", explanation: `Ainda há ${money(Math.max(0, budget - before))} disponíveis.`, actions: [] };
-  const options: BaoOption[] = [...drinks, { key: "none", label: "Manter sem bebida", detail: "", price: null, plan: base }];
-  const current = options.find((item) => item.key === choice) ?? options[0];
+  // A escolha feita nunca é trocada em silêncio: se saiu do cardápio, avisa e espera o cliente decidir.
+  const chosen = picked ? products.find((entry) => entry.id === picked) : undefined;
+  const lost = picked && !drinks.some((item) => item.productId === picked)
+    ? chosen && chosen.disponivel !== false ? `${chosen.name} não cabe mais nessa conta.` : `${chosen?.name ?? "A bebida escolhida"} não está disponível agora.` : "";
+  if (!drinks.length) return { conclusion: lost || "Nenhuma bebida cabe no que sobrou.", explanation: `Ainda há ${money(Math.max(0, budget - before))} disponíveis.`, actions: [] };
+  const options: BaoOption[] = [...drinks, { key: "none", label: "Manter somente os lanches", detail: "", price: null, plan: base }];
+  const current = lost ? options[options.length - 1] : options.find((item) => picked && item.productId === picked) ?? options.find((item) => item.key === choice) ?? options[0];
   const total = quoteBaoPlan(current.plan, products, addonsFor).subtotal, left = (cents(budget) - cents(total)) / 100;
+  const same = drinks.length > 1 && drinks.every((item) => item.price === drinks[0].price);
   return {
-    conclusion: "Dá para incluir bebida e manter o orçamento.",
-    options, selected: current.key,
+    conclusion: lost ? `${lost} Escolha outra ou siga sem.` : "Que tal completar com uma bebida?",
+    explanation: same ? [`As duas opções custam `, { strong: money(drinks[0].price!) }, ". Escolha a que combina mais com vocês."] : "Cabe no seu orçamento. Escolha a que combina mais.",
+    optionsLabel: "Escolha a bebida", options, selected: current.key,
     money: {
       lines: current.price === null ? [{ label: "Total", value: total, strong: true }]
         : [{ label: "Simulação anterior", value: before }, { label: "Bebida acrescentada", value: current.price }, { label: "Novo total", value: total, strong: true }],
       leftover: { label: "Ainda disponível", value: left, used: budget > 0 ? total / budget : 0 },
     },
-    notice: `${base.people && base.people > 1 ? `${money(Math.round(cents(total) / base.people) / 100)} por pessoa. ` : ""}Valores dos produtos, sem entrega.`,
+    notice: `${base.people && base.people > 1 ? `${money(Math.round(cents(total) / base.people) / 100)} por pessoa · ` : ""}Sem entrega`,
     actions: [{ key: "review", label: "Revisar e adicionar à sacola" }],
   };
 }
@@ -162,7 +171,7 @@ export function composeBaoFee(found: { district: string; fee: number; saved: boo
   return {
     conclusion: "Depende do seu bairro.",
     explanation: [options.failed ? "Não consegui ler a tabela agora. " : options.named ? "Não achei esse bairro na tabela. " : "", "Para calcular o valor certo, preciso saber ", { strong: "onde você quer receber o pedido" }, "."].filter(Boolean),
-    info: [{ icon: "pin", title: "Endereço de entrega", detail: "Informe o bairro aqui na conversa." }],
+    info: [{ icon: "address", title: "Endereço de entrega", detail: "Informe o bairro aqui na conversa." }],
     primaryAction: { key: "district", label: "Informar meu bairro", quiet: true },
     actions: [pickup],
   };
@@ -189,7 +198,7 @@ export function composeBaoPixHow(): BaoResponse {
     conclusion: "Pix em três passos.",
     explanation: ["Escolha Pix ao finalizar. O pedido fica recebido, e ", { strong: "o pagamento é confirmado pela equipe" }, "."],
     info: [
-      { icon: "check", title: "Confirme o pedido", detail: "A próxima tela mostra o valor e a chave Pix." },
+      { icon: "ok", title: "Confirme o pedido", detail: "A próxima tela mostra o valor e a chave Pix." },
       { icon: "pix", title: "Copie a chave e pague", detail: "No aplicativo do seu banco." },
       { icon: "cash", title: "Envie o comprovante", detail: "Pelo WhatsApp, no botão da mesma tela." },
     ],
@@ -201,7 +210,7 @@ export function composeBaoPickup(address: string): BaoResponse {
   return {
     conclusion: "Pode, sim!",
     explanation: ["Ao finalizar, escolha Retirada. ", { strong: "Não tem taxa de entrega" }, "."],
-    info: address ? [{ icon: "pin", title: "Onde retirar", detail: address }] : undefined,
+    info: address ? [{ icon: "address", title: "Onde retirar", detail: address }] : undefined,
     actions: [{ key: "schedule", label: "Qual o horário de vocês?" }],
   };
 }

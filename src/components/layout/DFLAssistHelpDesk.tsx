@@ -66,7 +66,7 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
       {channelLines.length > 0 ? <>
         <strong>{voice ? `${voice}: canais oficiais` : "Canais oficiais"}</strong>
         {channelLines.map(line => <p key={line}>{line}</p>)}
-        <div className={styles.links}>{channelLinks(channels.filter((c) => c.kind !== "platform")).map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
+        <div className={styles.links}>{channelLinks(channels.filter((c) => c.kind !== "platform")).map(link => <a className={styles.action} key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
         <PlatformChannels groups={groupPlatforms(channels)} />
       </> : answer && <>
         {!answer.quietTitle && <strong>{answer.title}</strong>}
@@ -78,16 +78,16 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
           <span><b>{card.label}</b><small>{card.hint}</small></span><ExternalLink size={16} aria-hidden="true" />
         </a>)}
         {(answer.links?.length || answer.copy) ? <div className={styles.links}>
-          {answer.links?.map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{/mapa/i.test(link.label) ? <MapPin size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}{link.label}</a>)}
-          {answer.copy && <button type="button" onClick={() => copy(answer.copy!.value)}><Copy size={16} aria-hidden="true" />{copied ? "Copiado" : answer.copy.label}</button>}
+          {answer.links?.map(link => <a className={styles.action} key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{/mapa/i.test(link.label) ? <MapPin size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}{link.label}</a>)}
+          {answer.copy && <button type="button" className={styles.action} onClick={() => copy(answer.copy!.value)}><Copy size={16} aria-hidden="true" />{copied ? "Copiado" : answer.copy.label}</button>}
         </div> : null}
         {answer.box && <div className={styles.box}><span><CreditCard size={18} aria-hidden="true" />{answer.box.title}</span><p>{answer.box.text}</p></div>}
         {answer.after && <p>{answer.after}</p>}
         {coupon && <p>{coupon}</p>}
         {answer.caution && <small className={styles.caution}>{answer.caution}</small>}
-        {answer.action === "orders" && <button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />{answer.actionLabel}</button>}
-        {answer.action === "cart" && <button type="button" onClick={onOpenCart}><ShoppingBag size={16} aria-hidden="true" />{answer.actionLabel}</button>}
-        {answer.action === "tour" && <div className={styles.row}><button type="button" onClick={onTour}><BookOpen size={16} aria-hidden="true" />{answer.actionLabel}</button><button type="button" onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Conferir Meus Pedidos</button></div>}
+        {answer.action === "orders" && <button type="button" className={styles.action} onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />{answer.actionLabel}</button>}
+        {answer.action === "cart" && <button type="button" className={styles.action} onClick={onOpenCart}><ShoppingBag size={16} aria-hidden="true" />{answer.actionLabel}</button>}
+        {answer.action === "tour" && <div className={styles.row}><button type="button" className={styles.action} onClick={onTour}><BookOpen size={16} aria-hidden="true" />{answer.actionLabel}</button><button type="button" className={styles.action} onClick={onOpenOrders}><ClipboardList size={16} aria-hidden="true" />Conferir Meus Pedidos</button></div>}
         {answer.action === "human" && whatsappState === "unavailable" && <small>{whatsapp?.note || "O WhatsApp está indisponível por enquanto."}</small>}
         {answer.action === "human" && whatsappState === "enabled" && <a href={message(answer.whatsappText ?? "Olá! Preciso de ajuda para realizar um pedido no site da Da Família Lanches.")} rel="noopener noreferrer" target="_blank" className={styles.primary}><MessageCircle size={16} />{answer.actionLabel}</a>}
         {answer.action === "orders" && answer.whatsappText && whatsappState === "enabled" && <a href={message(answer.whatsappText)} rel="noopener noreferrer" target="_blank" className={styles.primary}><MessageCircle size={16} aria-hidden="true" />Falar com a equipe</a>}

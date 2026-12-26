@@ -1,41 +1,39 @@
-.wrap{margin:0 0 15px;min-width:0;border-radius:22px;overflow:hidden;background:#121214;box-shadow:0 14px 36px rgba(0,0,0,.16);color:#FAFAFA;scroll-margin-top:92px}
+.wrap{margin:0 0 15px;min-width:0;overflow:hidden;background:#121214;color:#FAFAFA;scroll-margin-top:92px}
 .media{display:block;width:100%;padding:0;border:0;background:#0b0b0d;cursor:pointer;line-height:0;text-align:left;overflow:hidden}
 .media picture,.media img{display:block;width:100%;height:auto;max-height:460px;object-fit:contain}
-.media:focus-visible{outline:3px solid var(--dfl-campaign-accent,#facc15);outline-offset:-3px}
-.caption{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 15px;background:var(--dfl-campaign-surface,#18181b)}
+.caption{display:flex;align-items:center;justify-content:space-between;background:var(--dfl-campaign-surface,#18181b)}
 .caption>div{min-width:0;display:grid;gap:3px}.caption span{display:inline-flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#facc15);font-size:12px;font-weight:var(--fw-title)}.caption strong{font-size:12px;line-height:1.4;color:var(--dfl-campaign-text,#fafafa);overflow-wrap:anywhere}
-.caption button{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:9px 14px;border:0;border-radius:12px;background:var(--dfl-campaign-button,var(--ui-action));color:var(--dfl-campaign-buttonText,var(--ui-text));font-size:12px;font-weight:var(--fw-title);cursor:pointer}
-@media(max-width:620px){.wrap{margin:0 -2px 14px;border-radius:16px}.media img{max-height:none;object-fit:contain}.caption{flex-direction:column;align-items:stretch;gap:9px;padding:12px}.caption span{font-size:12px}.caption strong{font-size:12px}.caption button{width:100%;min-height:46px}.media picture{max-height:none}}
+.caption button{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;border:0;border-radius:12px;background:var(--dfl-campaign-button,var(--ui-action));color:var(--dfl-campaign-buttonText,var(--ui-text));font-size:12px;font-weight:var(--fw-title);cursor:pointer}
+@media(max-width:620px){.wrap{margin:0 -2px 14px}.media img{max-height:none;object-fit:contain}.caption strong{font-size:12px}.media picture{max-height:none}}
 @media(prefers-reduced-motion:reduce){.media,.caption button{transition:none}}
 
 /* DFL R63 — campanha sem competir com ofertas */
 .wrap{margin-bottom:10px;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.075)}
-.caption{padding:8px 12px;gap:10px}
+.caption{padding:8px 12px}
 .caption button{min-height:42px;padding:7px 11px}
 @media(max-width:620px){
  .wrap{margin-bottom:10px;border-radius:16px}
- .caption{flex-direction:row;align-items:center;gap:6px;padding:8px 10px}
+ .caption{flex-direction:row;align-items:center;gap:6px}
  .caption span{font-size:12px;line-height:1.3}
  .caption button{width:auto;min-width:0;min-height:42px;font-size:12px;flex-shrink:0}
 }
 
 /* R77: campanha sazonal recolhivel, sem mexer nas regras da administracao. */
 .caption .captionActions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-.caption .captionActions .collapseToggle{min-height:40px;min-width:0;padding:7px 10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#eee8df;font-size:12px;box-shadow:none}
+.caption .captionActions .collapseToggle{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#eee8df;font-size:12px;box-shadow:none}
 .wrap[data-collapsed="true"] .caption{min-height:51px}
 @media(max-width:620px){.caption .captionActions{gap:5px}.caption .captionActions .collapseToggle{min-height:38px;padding:7px 8px;font-size:12px}.caption .captionActions>button:not(.collapseToggle){min-height:38px;padding:7px 9px}.wrap[data-collapsed="true"]{margin-bottom:7px}}
-@media(max-width:360px){.caption{flex-wrap:wrap}.caption .captionActions{width:100%;justify-content:space-between}}
+@media(max-width:360px){.caption{flex-wrap:wrap}}
 
 /* Natal premium: arte editorial responsiva em HTML/CSS, sem fontes ou requests extras. */
 .festive{position:relative;isolation:isolate;display:flex;align-items:center;min-height:166px;overflow:hidden;padding:clamp(18px,3vw,36px);text-align:left;line-height:1.25;color:var(--dfl-campaign-text,#fff8ed);background:var(--dfl-campaign-background,#103b2d)}
-.festive[data-christmas=true]{background:radial-gradient(ellipse at 91% 24%,#30634b 0,transparent 47%),linear-gradient(125deg,#0a291f,#123e2e 73%,#173e2e);color:#fff8ed}
+.festive[data-christmas=true]{color:#fff8ed}
 .festiveCopy{position:relative;z-index:1;max-width:75%;display:grid;gap:8px;min-width:0}
 .eyebrow{display:flex;align-items:center;gap:6px;color:var(--dfl-campaign-accent,#e9c46a);font-size:12px;letter-spacing:.12em;font-weight:var(--fw-strong)}
 .festiveCopy>strong{font-size:clamp(24px,4.2vw,45px);line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere}
 .festiveCopy p{margin:0;font-size:clamp(12px,1.5vw,15px);line-height:1.4;color:var(--dfl-campaign-muted,#d8e6d9)}
 .festiveArt{position:absolute;right:3%;bottom:0;width:28%;height:100%;display:grid;place-items:center;color:#e9c46a;pointer-events:none}
-.festiveArt>svg{width:75%;height:75%;max-width:140px;max-height:150px;opacity:.75}
-.festiveArt .tree{width:100%;height:88%;opacity:.55}.festiveArt .gift{position:absolute;width:38%;height:35%;right:0;bottom:10%;color:#f4d89b;opacity:1}.festiveArt .stars{position:absolute;width:35%;height:35%;top:6%;left:0;opacity:.85}
+.festiveArt>svg{width:75%;height:75%;max-width:140px;max-height:150px;opacity:.75}.festiveArt .gift{position:absolute;color:#f4d89b;opacity:1}.festiveArt .stars{position:absolute;opacity:.85}
 .caption{flex-wrap:wrap;gap:8px}.caption>div:first-child{flex:1 1 130px}.caption .captionActions{flex:0 0 auto}.caption .captionActions .collapseToggle{min-height:44px;min-width:44px;padding:0}.caption .captionActions>button:not(.collapseToggle){min-height:44px;max-width:100%;white-space:normal}.media:focus-visible,.caption button:focus-visible{outline:2px solid var(--dfl-campaign-accent,#e9c46a);outline-offset:-3px}
 @media(max-width:620px){.festive{min-height:150px;padding:19px 15px}.festiveCopy{max-width:76%}.festiveCopy>strong{font-size:clamp(24px,6.5vw,33px)}.festiveArt{right:1%;width:29%}.caption{padding:8px 10px}.caption .captionActions{margin-left:auto}}
 @media(max-width:360px){.caption .captionActions{width:auto;justify-content:flex-end}.caption>div:first-child{flex-basis:100%}}

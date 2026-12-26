@@ -4,6 +4,8 @@
 .backdrop{position:fixed;inset:0;z-index:10020;background:rgba(31,27,20,.5);display:flex;align-items:flex-end;justify-content:center;padding:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .panel{--bao-bg:var(--ui-surface);--bao-surface:var(--ui-surface);--bao-surface-2:var(--ui-fill);--bao-line:var(--ui-line);--bao-text:var(--ui-text);--bao-muted:var(--ui-text-2);--bao-gold:var(--ui-action);--bao-gold-ink:var(--ui-text);--bao-accent:var(--ui-accent);
   width:min(100%,440px);height:min(92dvh,820px);max-height:100%;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:22px;border:1px solid var(--bao-line);background:var(--bao-bg);color:var(--bao-text);box-shadow:0 24px 70px #1f1b1440}
+/* AX66: mesma espessura de traço em toda a conversa; a marca de seleção usa traço cheio. */
+.panel :global(svg.lucide:not([stroke-width="3"])){stroke-width:1.75}
 .panel :is(button,a,input,summary):focus-visible{outline:3px solid var(--bao-gold);outline-offset:2px}
 .header{flex:none;display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--bao-line)}
 .avatar{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--bao-gold);color:var(--bao-gold-ink)}
@@ -11,7 +13,7 @@
 .close{margin-left:auto;flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--bao-text);cursor:pointer}
 .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:12px 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
 .composerWrap{flex:none;display:grid;gap:4px;padding:6px 14px max(6px,env(safe-area-inset-bottom));background:var(--bao-bg)}
-.composer{display:flex;gap:2px;align-items:flex-end;padding:2px;border:1px solid var(--bao-line);border-radius:26px;background:var(--bao-surface)}.composer:focus-within{border-color:var(--bao-muted)}
+.composer{display:flex;gap:2px;align-items:flex-end;padding:2px;border:1px solid var(--bao-line);border-radius:26px;background:var(--bao-surface)}.composer:focus-within{border-color:color-mix(in srgb,var(--bao-muted) 45%,var(--bao-line))}
 .askField{position:relative;flex:1;min-width:0}
 .askField textarea{display:block;width:100%;box-sizing:border-box;min-height:44px;max-height:112px;padding:11px 4px;border:0;outline:0;background:transparent;color:var(--bao-text);font:inherit;font-size:16px;line-height:22px;resize:none;overflow-y:auto}
 .askField textarea::placeholder{color:var(--bao-muted);opacity:1}
@@ -23,8 +25,8 @@
 /* conversa */
 .say{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.say strong{font-size:16px;line-height:1.3}.say p{margin:0;font-size:14px;line-height:1.5;color:var(--bao-muted)}
 .you{justify-self:end;max-width:88%;padding:9px 14px;border-radius:16px 16px 4px 16px;background:var(--bao-surface-2);color:var(--bao-text);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
-.chips{display:flex;flex-wrap:wrap;gap:6px 8px}
-.chip{min-height:44px;padding:6px 14px;border:1px solid var(--bao-line);border-radius:999px;background:transparent;color:var(--bao-text);font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+.chips{composes:chipRow from "../ui/bao/BaoControls.module.css"}
+.chip{composes:chip from "../ui/bao/BaoControls.module.css"}
 .chip[aria-pressed="true"]{background:var(--bao-gold);color:var(--bao-gold-ink);border-color:transparent}
 .refine{display:grid;gap:8px}.refine>span{font-size:14px;font-weight:var(--fw-strong)}
 .why{margin:0;font-size:14px;line-height:1.5;color:var(--bao-muted)}
@@ -33,11 +35,9 @@
 .composition{font-size:12px;color:var(--bao-muted)}
 .composition summary{min-height:32px;display:flex;align-items:center;cursor:pointer;color:var(--bao-text);font-weight:var(--fw-strong);font-size:13px}
 .composition ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}.composition li{display:grid;gap:1px}.composition li strong{font-size:13px;color:var(--bao-text)}
-.more{justify-self:start;min-height:44px;padding:8px 4px;border:0;background:transparent;color:var(--bao-accent);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.more{composes:contextual from "../ui/bao/BaoControls.module.css";justify-self:start}
 .others{display:grid;gap:8px}
 .progress{display:grid;gap:4px}
-.progress progress{width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;appearance:none;-webkit-appearance:none;background:var(--bao-surface-2)}
-.progress progress::-webkit-progress-bar{background:var(--bao-surface-2);border-radius:4px}.progress progress::-webkit-progress-value{background:var(--bao-gold);border-radius:4px}.progress progress::-moz-progress-bar{background:var(--bao-gold);border-radius:4px}
 .progressLabels{display:flex;justify-content:space-between;font-size:12px;color:var(--bao-muted)}
 .insight{padding:8px 12px;border-radius:16px;background:var(--bao-surface);font-size:13px;color:var(--bao-muted)}
 .insight summary{min-height:44px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;cursor:pointer;list-style:none;color:var(--bao-text)}
@@ -55,18 +55,19 @@
 .tour{display:grid;gap:14px;min-width:0}
 .tourTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tourEyebrow{font-size:12px;font-weight:var(--fw-strong);color:var(--bao-accent)}
-.tourSkip,.tourBack{min-height:44px;padding:6px 12px;border:1px solid var(--bao-line);border-radius:12px;background:var(--bao-surface-2);color:var(--bao-text);font:inherit;font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
+.tourSkip{composes:contextual from "../ui/bao/BaoControls.module.css"}
+.tourBack{composes:contextual from "../ui/bao/BaoControls.module.css"}
 .tourProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;height:5px}.tourProgress span{border-radius:3px;background:var(--bao-line)}
-.tourProgress span[data-complete=true]{background:#c89510}.tourProgress span[data-current=true]{background:var(--bao-gold)}
+.tourProgress span[data-complete=true]{background:var(--bao-accent)}.tourProgress span[data-current=true]{background:var(--bao-gold)}
 .tourHero{display:grid;justify-items:start;gap:12px;padding:20px 18px;border:1px solid var(--bao-line);border-radius:16px;background:var(--bao-surface)}
 .tourHero h2{margin:0;font-size:19px;line-height:1.25}.tourHero p{margin:0;font-size:14px;line-height:1.55;color:var(--bao-text)}.tourHero small{font-size:12px;line-height:1.5;color:var(--bao-muted)}
 .tourIcon{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--bao-gold);color:var(--bao-gold-ink)}
 .tourActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tourNext{margin-left:auto;min-height:46px;padding:8px 16px;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;background:var(--bao-gold);color:var(--bao-gold-ink);font:inherit;font-size:14px;font-weight:var(--fw-title);cursor:pointer}
+.tourNext{composes:primary from "../ui/bao/BaoControls.module.css";width:auto;margin-left:auto}
 .tourLegal{margin:0;font-size:12px;line-height:1.5;color:var(--bao-muted)}
-.tourWhatsApp{min-height:46px;display:flex;justify-content:center;align-items:center;padding:10px;border:1px solid var(--bao-line);border-radius:12px;color:var(--bao-text);background:var(--bao-surface-2);text-decoration:none;font-size:14px;font-weight:var(--fw-title)}
+.tourWhatsApp{composes:secondary from "../ui/bao/BaoControls.module.css"}
 @media(prefers-reduced-motion:reduce){.skeletonLine{animation:none}}
-a.chip{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:360px){.intents{gap:8px}.intent{padding:12px}}
 .lead{margin:0;font-size:15px;line-height:1.55;color:var(--bao-text)}.fineprint{margin:0;font-size:12px;line-height:1.3;color:var(--bao-muted)}
 /* Linha compacta de produto (respostas sobre ingredientes): mesma linguagem do card, sem ocupar a conversa inteira */
 /* Desenho B04: a ação do produto é verde, na largura do cartão. */
@@ -84,9 +85,6 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .intents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .intent{display:grid;justify-items:start;align-content:start;gap:4px;padding:14px;border:1px solid var(--bao-line);border-radius:18px;background:var(--bao-surface);color:var(--bao-text);font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 .intent>span{display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px;border-radius:12px;background:var(--ui-accent-fill);color:var(--ui-accent)}
-.intent[data-tone="green"]>span{background:var(--ui-success-fill);color:var(--ui-success)}
-.intent[data-tone="violet"]>span{background:#f2effa;color:#6246a3}
-.intent[data-tone="blue"]>span{background:var(--ui-info-fill);color:var(--ui-info)}
 .intent strong{font-size:15px;line-height:1.3;font-weight:var(--fw-strong)}.intent small{font-size:13px;line-height:1.4;color:var(--bao-muted)}
 .intent:active{background:var(--bao-surface-2)}
 .source{margin:0;font-size:12px;text-align:center;color:var(--ui-text-3)}

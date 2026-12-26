@@ -53,7 +53,7 @@
 .noticeFilters button[aria-pressed="true"]{border-color:#facc15;background:#3a311d;color:#fff}
 .noticeFilters b{margin-left:4px;color:#facc15}
 .noticeItems{list-style:none;margin:0;padding:0;display:grid;max-height:min(46dvh,420px);overflow-y:auto;overscroll-behavior:contain}
-.noticeItems button{width:100%;min-height:64px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;border:0;border-top:1px solid #222a32;border-radius:0;background:transparent;color:#e9eef2;font:inherit;cursor:pointer}
+.noticeItems button{width:100%;min-height:64px;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;border:0;border-top:1px solid #222a32;border-radius:0;background:transparent;color:#e9eef2;font:inherit;cursor:pointer}
 .noticeItems button:disabled{cursor:default;opacity:.7}
 .noticeItems em{grid-column:1/-1;font-style:normal;font-size:12px;font-weight:var(--fw-strong);color:#9fb0ba}
 .noticeItems button[data-kind="atrasado"] em{color:#f0848f}

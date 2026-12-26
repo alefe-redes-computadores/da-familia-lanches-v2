@@ -13,19 +13,18 @@
 .sheet header button{min-width:44px;padding:0;display:grid;place-items:center}
 .sheet>p{margin:0;font-size:13px;line-height:1.5;color:#c3cbd4}.warn{color:#f3c77a}
 .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain;align-content:start}
-.list label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 10px;min-height:52px;padding:8px 12px;border:1px solid #2f343a;border-radius:12px;background:#1a1d21;cursor:pointer}
-.list label[data-on="true"]{border-color:#f9d06e;background:rgba(249,208,110,.09)}.list input{grid-row:span 2;width:20px;height:20px;accent-color:#f9d06e}
+.list label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 10px;min-height:52px;padding:8px 12px;border:1px solid #2f343a;cursor:pointer}.list input{grid-row:span 2;width:20px;height:20px;accent-color:#f9d06e}
 .list span{font-size:14px;font-weight:var(--fw-strong);line-height:1.25;overflow-wrap:anywhere}.list small{font-size:13px;color:#9aa1ab}
 .more{justify-self:start}
 .reviewList{display:grid;gap:6px;overflow:auto;overscroll-behavior:contain;align-content:start}.reviewList article{display:grid;gap:2px;padding:9px 12px;border-radius:12px;background:#1a1d21}.reviewList strong{font-size:14px}.reviewList span{font-size:12px;color:#c3cbd4;line-height:1.4}
 .sheet footer{display:flex;align-items:center;justify-content:space-between;gap:10px}.sheet footer span{font-size:13px;color:#c3cbd4}
 @media(max-width:560px){.meters{grid-template-columns:1fr}}
-@media(max-width:420px){.list{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}.row strong{grid-column:1/-1}}
+@media(max-width:420px){.list{grid-template-columns:1fr}.row strong{grid-column:1/-1}}
 @media(min-width:700px){.overlay{place-items:center}.sheet{border-radius:22px}}
-.rows{display:grid;gap:8px;overflow:auto;overscroll-behavior:contain;align-content:start}
-.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;padding:8px 10px;border:1px solid #2f343a;border-radius:12px;background:#1a1d21}
+.rows{display:grid;overflow:auto;overscroll-behavior:contain;align-content:start}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);align-items:center}
 .row strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
-.row label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid #2f343a;border-radius:12px;cursor:pointer;font-size:13px}.row label[data-on="true"]{border-color:#f9d06e;background:rgba(249,208,110,.09)}.row input{width:20px;height:20px;accent-color:#f9d06e}.row label:has(input:disabled){opacity:.6;cursor:default}
+.row label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}.row label[data-on="true"]{border-color:#f9d06e}.row input{width:20px;height:20px;accent-color:#f9d06e}.row label:has(input:disabled){opacity:.6;cursor:default}
 .sheet footer{flex-wrap:wrap}
 
 /* ONE: lista plana (sem caixa por linha), caixas de marcação próprias e linhas separadas só por filete. */

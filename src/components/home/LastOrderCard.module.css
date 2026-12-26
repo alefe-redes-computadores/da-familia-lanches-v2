@@ -44,37 +44,23 @@
   letter-spacing:.08em;
 }
 
-.body{
-  min-width:0;
-}
-
 .eyebrow{
   display:block;
   margin-bottom:4px;
   color:#a47600;
-  font-size:12px;
   font-weight:var(--fw-title);
-  letter-spacing:0;
 }
 
 .title{
   display:block;
-  overflow:hidden;
   color:#171717;
   font-size:15px;
-  line-height:1.25;
-  text-overflow:ellipsis;
-  white-space:nowrap;
 }
 
 .body p{
   margin:5px 0 0;
-  overflow:hidden;
   color:#777;
-  font-size:12px;
   line-height:1.4;
-  text-overflow:ellipsis;
-  white-space:nowrap;
 }
 
 .actions{
@@ -84,10 +70,8 @@
 }
 
 .actions button{
-  min-height:42px;
   border-radius:12px;
   padding:0 13px;
-  font-size:12px;
   font-weight:var(--fw-title);
   cursor:pointer;
 }
@@ -107,7 +91,6 @@
 @media(max-width:640px){
   .card{
     grid-template-columns:auto minmax(0,1fr);
-    gap:11px;
     padding:12px;
   }
 
@@ -128,14 +111,6 @@
     margin-left:-27px;
   }
 
-  .title{
-    font-size:13px;
-  }
-
-  .body p{
-    font-size:12px;
-  }
-
   .actions{
     grid-column:1/-1;
     display:grid;
@@ -148,7 +123,7 @@
   }
 }
 
-.error{display:block;margin-top:6px;color:#9f2f25;font-size:12px;line-height:1.35}
+.error{display:block;margin-top:6px;color:#9f2f25}
 
 
 /* DFL V84 R3 — LAST ORDER MOBILE FINISH

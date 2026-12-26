@@ -43,6 +43,8 @@ jobs:
         run: node scripts/test-site-sales-r5-ui-recovery.cjs
       - name: R6 - Integridade da protecao de vendas
         run: node scripts/test-site-sales-r6-guard.cjs
+      - name: Governanca de estilos e modulos (prioridade forcada, declaracao morta, ciclos)
+        run: node scripts/test-site-css-governanca.cjs
       - name: R102 pre-abertura, Assist e invariantes de pedidos
         run: node scripts/test-site-r102-preopening.cjs
       - name: Contrato de quantidade por adicional v1 (ligado por padrao; false desliga)
@@ -392,6 +394,8 @@ jobs:
         run: node scripts/test-site-bao-criterios.cjs
       - name: "Bão: simulação, troca e retomada"
         run: node scripts/test-site-bao-simulacao.cjs
+      - name: Bão — fundação compartilhada (componentes e ícones)
+        run: node scripts/test-site-bao-fundacao.cjs
       - name: "Bão: perguntas básicas"
         run: node scripts/test-site-bao-perguntas-basicas.cjs
       - name: Bão com os dados do próprio cliente e datas publicadas

@@ -1,7 +1,8 @@
 /** Aprendizado e maturidade do Bão: regras puras sobre contagens e cadastros que o Admin já leu. Sem consulta, sem
  * gravação e sem modelo generativo. Nada aqui vira fato comercial: só liga um jeito de falar ao que já existe. */
 import type { Product } from "@/data/products";
-import { applyAliases, type BaoItem, type BaoKnowledge } from "@/lib/baoKnowledge";
+import { applyAliases } from "@/lib/baoAliases";
+import type { BaoItem, BaoKnowledge } from "@/lib/baoKnowledge";
 import type { BaoSignalSummary, BaoQuality } from "@/lib/baoSignals";
 import { catalogVocabulary, correctQuery, singularWord } from "@/lib/catalogLexicon";
 import { rankCatalogProducts } from "@/lib/catalogSearch";

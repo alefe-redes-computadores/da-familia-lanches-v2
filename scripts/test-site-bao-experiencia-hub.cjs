@@ -29,7 +29,7 @@ assert(/baoHeadline\(ctx, first, knowledge\?\.voice\?\.tone/.test(conv)&&/Dá pa
 assert(/kind !== "upsell"/.test(conv),'complemento não promete preço de oferta que o carrinho não reproduz');
 // divulgação progressiva: sem formulário de filtros, 1 recomendação + "ver mais"
 assert(/helpOpen/.test(conv)&&/styles\.helpMenu/.test(conv)&&/Nova conversa/.test(conv)&&/Falar com a equipe pelo WhatsApp/.test(conv),'ajuda, WhatsApp e reinício agrupados discretamente; aviso institucional só quando a ajuda é aberta');
-assert(/<progress max=\{100\}/.test(conv)&&/diagnoseBaoEmpty/.test(conv)&&/baoContinuityNote/.test(conv)&&/baoDeliveryEconomy/.test(conv),'progresso real, diagnóstico e transparência de intenção nova');
+assert(/<BaoMeter tone="goal"/.test(conv)&&/<progress[^>]*max=\{100\}/.test(r('src/components/ui/bao/BaoKit.tsx'))&&/diagnoseBaoEmpty/.test(conv)&&/baoContinuityNote/.test(conv)&&/baoDeliveryEconomy/.test(conv),'progresso real, diagnóstico e transparência de intenção nova');
 assert(!/text-decoration:underline/.test(css),'sem links sublinhados');
 assert(!/peopleStepper|Orçamento \(R\$\)|Refinar minha escolha|advancedSection|type="checkbox"/.test(conv),'sem formulário de filtros');
 // A segunda opção aparece em uma linha ("Outra opção"); o restante continua sob demanda.

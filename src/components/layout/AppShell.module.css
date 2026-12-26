@@ -1,4 +1,4 @@
-.shell{min-height:100dvh;background:var(--ui-page);display:flex;flex-direction:column}.main{flex:1;width:100%;padding:84px 0 0;margin:0}@media(max-width:760px){.main{padding-top:76px;padding-bottom:86px}.shell{padding-bottom:env(safe-area-inset-bottom)}}
+.shell{min-height:100dvh;background:var(--ui-page);display:flex;flex-direction:column}.main{flex:1;width:100%;padding:84px 0 0;margin:0}@media(max-width:760px){.main{padding-bottom:86px}.shell{padding-bottom:env(safe-area-inset-bottom)}}
 
 /* R235: ultimo conteudo nao fica sob a navegacao fixa e a area de gestos Android. */
 @media(max-width:760px){

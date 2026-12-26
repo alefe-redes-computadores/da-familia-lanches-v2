@@ -180,6 +180,22 @@ Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
 - Momentos de decisão (escolhas, quantidades, avaliação) têm a mesma maturidade das respostas: nada com cara de formulário; orçamento com barra em qualquer caminho que o tenha.
 - Certificar com captura real e medidas, em cenários inéditos; os protótipos determinam a composição inteira.
 
+## Catálogo vivo, fundação de interação e iconografia (determinação permanente do dono — Guardian, "Interaction & Live Catalog Fidelity" AX53–AX58, "Component Coverage" AX59–AX64 e "Semantic Iconography" AX65–AX70, 26/12/2026)
+- Catálogo vivo governa tudo: nada indisponível aparece como comprável (recomendação, comparação, simulação, retomada, personalização); escolha que saiu é avisada pelo nome, com alternativa, nunca trocada em silêncio; preço e disponibilidade revalidados; pedido histórico preservado.
+- Uma peça por responsabilidade em `src/components/ui/bao`: `BaoProduct`/`BaoTile` (produto), `BaoSelect` (escolha exclusiva ou múltipla, área inteira, GOLD 51/58), `BaoMoney`/`BaoLeftover`/`BaoMeter` (valores e barras), `BaoChoices` e chips (ações). Capacidade nova consome estas peças; gate: `scripts/test-site-bao-fundacao.cjs`.
+- Ícones: Lucide, pelo registro semântico `components/ui/bao/baoIcons.ts` (mesmo assunto, mesmo símbolo); foto real para produto, símbolo por categoria sem foto; marcas oficiais preservadas; nunca emoji como ícone; traço 1,75–2, tamanhos 14–16/18–20/22–24, apoio 36–48. Ícone só quando acrescenta significado. Vale também para Bão Gestor e Admin ao passar por eles.
+- Cor por significado (AX71–AX74, GOLD 69/70): amarelo = identidade/ação principal; verde = economia e saldo reais; azul = entrega, endereço, pedido; lilás = pagamento (nunca indica aprovação); laranja = atenção e indisponível; vermelho = erro, impedimento e exclusão; neutro = horário e atendimento normais, ação auxiliar e preço comum (GOLD 72). O estado real prevalece sobre a cor da categoria; cor nunca é o único sinal; marcas mantêm a própria. O catálogo de ícones é aberto: assunto novo entra no registro (`baoTone`) e todas as telas herdam.
+
+## Autonomia e qualidade por construção (determinação permanente do dono — Guardian, AX75–AX80, 26/12/2026)
+- Nenhuma estrutura visual é intocável: evoluir, substituir ou eliminar o que for inferior, sem pedir de novo decisão técnica já delegada; preservar dados, capacidades, contratos, identidade e segurança.
+- Achou deficiência: corrigir a causa e todos os consumidores, sem esperar novo print. Certificar junto fidelidade visual, inteligência, dinheiro, catálogo vivo, acessibilidade, desempenho, cobertura e regressões. Homologação independente e autorização de produção continuam obrigatórias.
+
+## Primitivas visuais e completude arquitetural (determinação permanente do dono — Guardian, AX81–AX88, 26/12/2026)
+- Uma autoridade por responsabilidade: botões, ações, etiquetas e chips em `components/ui/bao/BaoControls.module.css` (outras folhas compõem, não redefinem); ícones e cor por assunto em `baoIcons.ts`; valores em `BaoMoney`/`BaoLeftover` (verde só com saldo; orçamento completo é neutro; ultrapassado é atenção; desconhecido não se mostra).
+- Receita GOLD 98–99: ação 44–48, raio 12, peso 600; secundária com a mesma geometria; contextual sem caixa; etiqueta 12–13; escala 4/8/12/16/24; cartão só quando agrupa.
+- Gates de dívida (proporcionais, em `test-site-bao-fundacao.cjs`): sem `!important` como remendo, sem cor literal própria, sem classe órfã, sem controle redefinido. Refatorar na ordem: identificar autoridade e consumidores, consolidar, migrar, remover o legado, preservar contratos, certificar. Sem limite arbitrário de linhas: o critério é coesão, manutenção e desempenho.
+- Certificar o compositor com geometria real: último conteúdo alcançável, teclado, área segura, campo expandido e respostas longas.
+
 ## Engenharia direta sobre o aprovado (determinação permanente do dono — Guardian, "Direct Engineering & Approved Design Authority" DE01–DE06, 26/12/2026; vale para todos os projetos ONE)
 - Padrão GOLD aprovado é decisão tomada: implementar direto, adaptado à arquitetura real; não explorar de novo nem criar alternativas visuais quando a composição já está determinada.
 - Investigação e experimento só onde há evidência técnica a obter: inteligência e generalização, integridade, segurança, desempenho, concorrência, sincronização, compatibilidade, exceções e causas de falha.

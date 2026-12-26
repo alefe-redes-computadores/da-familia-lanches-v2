@@ -1,7 +1,7 @@
 .wrap{display:grid;gap:7px;margin-block:4px 10px}
 .wrap small{font-size:12px;color:var(--ui-text-2);line-height:1.45}
-.suggestions{display:grid;gap:6px;padding:10px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-page)}
-.suggestions button{width:100%;min-height:44px;text-align:left;border:1px solid var(--ui-line);border-radius:12px;background:white;color:var(--ui-text);font:inherit;font-size:13px;font-weight:var(--fw-strong);padding:10px 12px;cursor:pointer;overflow-wrap:anywhere}
+.suggestions{display:grid;padding:10px;border:1px solid var(--ui-line);background:var(--ui-page)}
+.suggestions button{width:100%;text-align:left;border:1px solid var(--ui-line);border-radius:12px;background:white;color:var(--ui-text);font:inherit;font-size:13px;font-weight:var(--fw-strong);padding:10px 12px;cursor:pointer;overflow-wrap:anywhere}
 .suggestions button:focus-visible{outline:3px solid #bd8c21;outline-offset:2px}
 
 

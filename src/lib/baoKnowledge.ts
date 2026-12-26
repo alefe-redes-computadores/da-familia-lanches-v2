@@ -6,6 +6,8 @@ import type { Product } from "@/data/products";
 import type { BaoGap } from "@/lib/baoGestor";
 import { isDefaultBaoVoice, normalizeBaoVoiceStyle, type BaoVoiceStyle } from "@/lib/baoTone";
 import { relevantSingle } from "@/lib/baoLearning";
+import { applyAliases, has, plainTerm } from "@/lib/baoAliases";
+export { applyAliases, plainTerm };
 import type { BaoSignalSummary } from "@/lib/baoSignals";
 import { canonicalSearchQuery, rankCatalogProducts } from "@/lib/catalogSearch";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -22,9 +24,7 @@ const traced = (item: Record<string, unknown>) => ({ ...(item.origin === "demand
 export type BaoKnowledge = { aliases: BaoAlias[]; answers: BaoAnswer[]; voice?: BaoVoiceStyle };
 export const EMPTY_BAO_KNOWLEDGE: BaoKnowledge = { aliases: [], answers: [] };
 
-export const plainTerm = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[<>\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
-const has = (text: string, term: string) => Boolean(term) && ` ${text} `.includes(` ${term} `);
 
 const PAYMENT_WORDS = /\b(pix|cartao|dinheiro|pagamento|pagar|vale|vr|va|bandeira|credito|debito|visa|master|mastercard|elo|hipercard|amex|alelo|sodexo|ticket|pluxee|ben|flash|caju|cupom|desconto)\b/;
 const STORE_WORDS = /\b(horario|horas|abre|abrem|aberto|fecha|fechado|domingo|feriado|estacionamento|estacionar|wifi|mesa|mesas|banheiro|reserva|reservar|acessivel|acessibilidade|telefone|whatsapp|endereco|onde)\b/;
@@ -76,15 +76,6 @@ export const knowledgeHasPersonalData = (knowledge: BaoKnowledge) =>
   [...knowledge.aliases.flatMap((item) => [item.term, item.target]), ...knowledge.answers.flatMap((item) => [item.term, item.answer])].some(hasPersonalData);
 
 /** Troca o apelido pelo nome do cadastro; sem apelido no texto, devolve o texto como veio. */
-export function applyAliases(text: string, knowledge: BaoKnowledge | null | undefined): string {
-  let said = plainTerm(text), changed = false;
-  for (const alias of knowledge?.aliases ?? []) {
-    if (!alias.active || !has(said, alias.term)) continue;
-    said = ` ${said} `.replace(` ${alias.term} `, ` ${plainTerm(alias.target)} `).trim();
-    changed = true;
-  }
-  return changed ? said : text;
-}
 
 export function findAnswer(text: string, knowledge: BaoKnowledge | null | undefined): BaoAnswer | null {
   const said = plainTerm(text);

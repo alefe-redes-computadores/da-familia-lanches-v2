@@ -1,11 +1,11 @@
-.root{display:grid;gap:14px;min-width:0;color:#e9eef2}
+.root{display:grid;color:#e9eef2}
 .root *{box-sizing:border-box}
 .hero{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #393721;border-radius:16px;background:linear-gradient(110deg,#161c20,#282315)}
 .heroIcon{flex:0 0 52px;width:52px;height:52px;border-radius:16px;background:#3a311d;color:#facc15;display:grid;place-items:center}.hero>div:last-child{min-width:0}
 .hero span,.editHead span{display:block;font-size:12px;letter-spacing:.13em;font-weight:var(--fw-title);color:#e2bc5a}
 .hero h3{margin:3px 0;font-size:24px;letter-spacing:-.045em;color:#fff}.hero p{margin:5px 0 0;font-size:13px;line-height:1.5;color:#b8c5cb}
 .statusBar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1px solid #28323b;border-radius:12px;background:#11191d;color:#a6b4be;font-size:12px}.statusBar strong{color:#f2cf77}
-.listHead,.editHead,.previewHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.listHead>strong{font-size:14px}.listHead button,.editHead button{display:inline-flex;align-items:center;gap:7px;min-height:43px;border:1px solid #625630;border-radius:12px;padding:9px 12px;background:#2c281f;color:#f6dc99;font-weight:var(--fw-title);font-size:12px;cursor:pointer}
+.listHead,.editHead,.previewHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.listHead>strong{font-size:14px}.listHead button,.editHead button{display:inline-flex;align-items:center;gap:7px;border:1px solid #625630;border-radius:12px;padding:9px 12px;background:#2c281f;color:#f6dc99;font-weight:var(--fw-title);font-size:12px;cursor:pointer}
 .campaignList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.campaignList button{min-width:0;display:grid;gap:6px;text-align:left;min-height:74px;padding:12px;border:1px solid #37414a;border-radius:12px;background:#171e25;color:#e9eff4;cursor:pointer}.campaignList button[data-active=true]{border-color:#facc15;background:#282717;box-shadow:inset 0 0 0 1px #c8aa38}.campaignList strong{font-size:12px;overflow-wrap:anywhere}.campaignList small{font-size:13px;line-height:1.4;color:#b3bec6}
 .editHead{margin-top:8px;padding:12px 0;border-top:1px solid #343b42}.editHead h4{margin:3px 0;font-size:18px;color:#fff}
 .statusChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.statusChoices button{min-height:44px;border:1px solid #3d4a53;border-radius:12px;background:#1a2329;color:#b9c8d0;font-size:12px;font-weight:var(--fw-title);cursor:pointer}.statusChoices button[data-active=true]{background:#3e3215;border-color:#d5b14c;color:#ffe09b}
@@ -107,7 +107,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .listHead button,.editHead button{min-height:44px}
 
 /* UX03h — Central de Campanhas como no desenho 23: cartão "em exibição", lista compacta, datas lado a lado */
-.root .liveCard{display:grid;gap:6px;padding:16px;border-radius:22px;border:1px solid rgba(54,216,135,.45);background:rgba(54,216,135,.08)}
+.root .liveCard{display:grid;gap:6px;border-radius:22px;border:1px solid rgba(54,216,135,.45);background:rgba(54,216,135,.08)}
 .root .liveCard[data-live="false"]{border-color:rgba(148,163,184,.2);background:#101820}
 .root .liveTag{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:var(--fw-strong);letter-spacing:.08em;color:#62dda0}
 .root .liveCard[data-live="false"] .liveTag{color:#9aa4b0}
@@ -147,7 +147,7 @@ details.section[open]>.foldSummary{margin-bottom:4px}
 .root.root .statusChoices button{min-height:46px;border:0;border-radius:12px;background:transparent;color:#c3cbd4;font-size:14px;font-weight:var(--fw-strong)}
 .root.root .statusChoices button[data-active=true]{background:#222b35;border-color:transparent;color:#f4f5f7;box-shadow:none}
 .root.root .stepTabs{padding:5px;border-radius:16px;background:#0f161d;border:1px solid rgba(148,163,184,.14)}
-.root.root .stepTabs button{min-height:46px;border-radius:12px;font-size:14px}
+.root.root .stepTabs button{min-height:46px;border-radius:12px}
 .root.root .formGrid label,.root.root .dateField{color:#9aa4b0;font-size:13px;font-weight:var(--fw-strong)}
 .root.root .formGrid :is(input,textarea){min-height:50px;padding:0 14px;border-radius:16px;background:#0b1117;border:1px solid rgba(148,163,184,.18);color:#f4f5f7}
 .root.root .formGrid textarea{padding:12px 14px}

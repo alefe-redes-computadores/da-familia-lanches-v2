@@ -36,7 +36,7 @@ assert.equal(p.normalizePaymentFacts({ disabledMethods: ["pix", "cartao", "dinhe
 
 const read = (file) => fs.readFileSync(file, "utf8");
 assert.match(read("src/app/api/orders/route.ts"), /disabledMethods\.includes[\s\S]{0,80}PAYMENT_DISABLED/, "o servidor recusa o meio desligado");
-assert.match(read("src/components/layout/DFLAssistOffers.tsx"), /answer=\{liveHelp\(turn\)\}/, "conversa recuperada relê as autoridades");
+assert.match(read("src/components/layout/DFLAssistOffers.tsx"), /const helpFor = \(turn: Turn\) => \{ const answer = liveHelp\(turn\);[\s\S]*const answer = helpFor\(turn\);/, "conversa recuperada relê as autoridades");
 const { baoGaps } = loadTs("src/lib/baoGestor.ts");
 const gaps = (cardOff) => baoGaps({ hoursPublished: true, catalog: null, payments: { brands: 1, vouchers: 1, cardOff, acceptedCards: 1 } }).map((gap) => gap.key);
 assert.deepEqual(gaps(true), ["contradicao"]);

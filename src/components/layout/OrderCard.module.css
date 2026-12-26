@@ -111,7 +111,7 @@
 .queuePreview li > b { flex: none; min-width: 24px; font-variant-numeric: tabular-nums; }
 .queuePreview li > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .queuePreview li small { display: inline-flex; align-items: center; gap: 4px; color: #b7c1ca; font-size: 12px; }
-.card .notePreview, .card .moreItems, .card .generalNote { border: 0; background: transparent; padding: 0; color: inherit; text-align: left; }
+.card .notePreview, .card .moreItems, .card .generalNote { border: 0; background: transparent; padding: 0; text-align: left; }
 .card .notePreview { display: flex; align-items: flex-start; gap: 6px; min-height: 28px; padding: 3px 0; color: #f4c86a; font-size: 13px; line-height: 1.35; }
 .notePreview svg { flex: none; margin-top: 2px; }
 .notePreview span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }

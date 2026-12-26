@@ -418,7 +418,7 @@ export type BaoQuoteRow = { product: Product; quantity: number; without: string[
   removable: string[]; unconfirmed: string[];
   /** Adicionais do cadastro já somados ao preço unitário. */
   addons: { id: string; name: string; price: number }[] };
-export type BaoQuote = { rows: BaoQuoteRow[]; missing: number; units: number; subtotal: number; perPerson: number | null; overBudget: number | null; underBudget: number | null };
+export type BaoQuote = { unavailable: string[]; rows: BaoQuoteRow[]; missing: number; units: number; subtotal: number; perPerson: number | null; overBudget: number | null; underBudget: number | null };
 
 export const needsProductChoice = (product: Product) => (product.minAddonSelections ?? 0) > 0 || Boolean(product.addonGroups?.some((group) => (group.min ?? 0) > 0));
 
@@ -427,9 +427,10 @@ export type BaoAddonsFor = (product: Product) => readonly { id: string; name: st
 export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addonsFor?: BaoAddonsFor): BaoQuote {
   const byId = new Map(products.map((product) => [product.id, product]));
   let missing = 0;
+  const unavailable: string[] = [];
   const rows = plan.lines.flatMap((line) => {
     const product = byId.get(line.productId);
-    if (!product || product.disponivel === false || !Number.isFinite(product.price)) { missing++; return []; }
+    if (!product || product.disponivel === false || !Number.isFinite(product.price)) { missing++; if (product) unavailable.push(product.name); return []; }
     const allowed = (product.removableIngredients ?? []).map((item) => ({ label: item.label, words: plainSpeech(item.label).split(" ") }));
     const removable: string[] = [], unconfirmed: string[] = [];
     for (const term of line.without) {
@@ -447,7 +448,7 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
   });
   const cents = rows.reduce((sum, row) => sum + Math.round(row.total * 100), 0);
   const subtotal = cents / 100, budget = plan.budget;
-  return { rows, missing, units: rows.reduce((sum, row) => sum + row.quantity, 0), subtotal,
+  return { rows, missing, /** Nomes do que saiu, para dizer ao cliente o que mudou. */ unavailable, units: rows.reduce((sum, row) => sum + row.quantity, 0), subtotal,
     perPerson: plan.people && rows.length ? Math.ceil(cents / plan.people) / 100 : null,
     overBudget: budget !== null && cents > Math.round(budget * 100) ? (cents - Math.round(budget * 100)) / 100 : null,
     underBudget: budget !== null && cents <= Math.round(budget * 100) ? (Math.round(budget * 100) - cents) / 100 : null };

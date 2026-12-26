@@ -84,3 +84,19 @@ const base={lines:[{productId:"uai",quantity:1,without:[]},{productId:"trem",qua
 for(const [choice,total] of [[undefined,36],["each",35],["none",27]]){const d=r.composeBaoDrinks(base,menu,addonsFor,choice);
   assert.equal(d.money.lines.at(-1).value,total);assert.equal(d.money.leftover.value,40-total);assert.equal(p.quoteBaoPlan(d.options.find(o=>o.key===d.selected).plan,menu,addonsFor).subtotal,total);}
 console.log("ok bao-bebida");
+
+// AX54–AX56: catálogo vivo — pausa, troca de preço, reativação e continuidade monetária.
+const vivo=[P("bao","Bão",11),P("uai","Uai",13),P("trem","Trem",14),P("fanta","Fanta 1L",8,{category:"bebidas"}),P("coca","Coca-Cola 200ml",4,{category:"bebidas"})];
+const par={lines:[{productId:"bao",quantity:1,without:[]},{productId:"uai",quantity:1,without:[]}],mode:null,budget:40,people:2};
+const trocado={...par,lines:[par.lines[0],{productId:"trem",quantity:1,without:[]}]};
+assert.equal(p.quoteBaoPlan(par,vivo,addonsFor).subtotal,24);
+assert.equal(r.composeBaoDrinks(trocado,vivo,addonsFor).money.lines[0].value,25,"a bebida parte do total depois da troca");
+const pausa=(id,mud={disponivel:false})=>vivo.map(x=>x.id===id?{...x,...mud}:x);
+assert(!r.composeBaoDrinks(par,pausa("coca"),addonsFor).options.some(o=>o.productId==="coca"),"pausada antes: não oferece");
+const perdeu=r.composeBaoDrinks(par,pausa("fanta"),addonsFor,"share","fanta");
+assert.equal(perdeu.selected,"none","não substitui a escolha em silêncio");assert(perdeu.conclusion.startsWith("Fanta 1L não está disponível"));
+assert.equal(r.composeBaoDrinks(par,vivo,addonsFor,"share","fanta").selected,"share","reativada volta a valer");
+assert.equal(r.composeBaoDrinks(par,pausa("fanta",{price:9}),addonsFor,"share","fanta").money.lines.at(-1).value,33,"preço novo entra na conta");
+const semUai=p.quoteBaoPlan(par,pausa("uai"),addonsFor);
+assert.deepEqual([semUai.subtotal,semUai.unavailable],[11,["Uai"]]);
+console.log("ok bao-catalogo-vivo");

@@ -5,11 +5,11 @@
 .primary,.secondary{width:100%;border-radius:12px;padding:14px 16px;font-weight:var(--fw-strong);cursor:pointer}.primary{border:0;background:#111;color:#fff}.secondary{border:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-text-2)}.wrap small{text-align:center;color:var(--ui-text-3,#6b6861);font-size:12px}
 
 /* V55 FINAL */
-.brand{width:58px;height:42px;display:grid;place-items:center;border-radius:16px;background:#111;color:#ffcc24;font:var(--fw-title) 18px Arial,sans-serif;letter-spacing:.12em}.primary{display:flex;align-items:center;justify-content:center;gap:9px}.googleMark{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:var(--ui-surface);color:#4285f4;font:var(--fw-title) 15px Arial,sans-serif}
+.brand{width:58px;height:42px;display:grid;place-items:center;border-radius:16px;font:var(--fw-title) 18px Arial,sans-serif;letter-spacing:.12em}.primary{display:flex;align-items:center;justify-content:center;gap:9px}.googleMark{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:#4285f4;font:var(--fw-title) 15px Arial,sans-serif}
 
 /* V55 FINAL POLISH */
 .googleMark{background:var(--ui-surface);border:1px solid var(--ui-line);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .googleMark svg{width:17px;height:17px;display:block}
-.brand{background:linear-gradient(145deg,#151515,#050505);box-shadow:0 10px 24px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,204,36,.16)}
+.brand{box-shadow:0 10px 24px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,204,36,.16)}
 .brand svg{display:block;width:70%;max-width:64px;height:auto;margin:auto}
 .brand{background:#12151a;color:#f5f3ed}

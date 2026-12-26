@@ -36,8 +36,6 @@
   place-items: center;
   border: 1px solid #303239;
   border-radius: 16px;
-  background: #111;
-  color: #ffd447;
   font-size: 16px;
   font-weight: var(--fw-title);
   letter-spacing: 0.08em;

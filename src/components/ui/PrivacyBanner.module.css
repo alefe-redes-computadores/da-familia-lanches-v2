@@ -1,24 +1,18 @@
 .banner{
-  position:fixed;
   left:max(12px,env(safe-area-inset-left,0px));
   right:max(12px,env(safe-area-inset-right,0px));
   bottom:max(18px,env(safe-area-inset-bottom,0px));
-  z-index:1200;
-  width:auto;
-  max-width:620px;
   margin-inline:auto;
   padding:15px 16px;
   border:1px solid #303030;
   border-radius:16px;
   background:rgba(17,17,17,.97);
   color:#fff;
-  box-shadow:0 22px 55px rgba(0,0,0,.34);
   backdrop-filter:blur(16px);
   display:flex;
   align-items:center;
   gap:16px;
-  overflow:hidden;
-  animation:privacyIn .28s ease-out
+  overflow:hidden
 }
 .banner>div:first-child{flex:1;min-width:0}
 .banner strong{display:block;font-size:12px}

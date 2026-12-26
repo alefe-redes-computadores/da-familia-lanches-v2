@@ -7,7 +7,7 @@ const n=(s.match(/<details data-dfl-fold=""/g)||[]).length;
 a(n>=3,"as seções dobráveis de Gestão precisam da marca global (achou "+n+")");
 a(/details\[data-dfl-fold\]>summary\{display:flex/.test(f),"regra global das dobráveis");
 a(/summary::marker\{content:""\}/.test(f),"sem triângulo solto");
-a(/summary>div>span/.test(f)&&/summary>div\{[^}]*display:grid/.test(f),"título e texto em linhas separadas");
+a(/summary>div>span/.test(f)&&/summary>div\{[^}]*(display:grid|display:flex;flex-direction:column)/.test(f),"título e texto em linhas separadas");
 a(/\.createCoupon\{[^}]*flex:none/.test(c)&&!c.includes("!important"),"Criar cupom não encolhe e o estilo dos cupons não usa !important");
 console.log("test-admin-ux03c: 5 contratos OK");
 const t=fs.readFileSync("src/components/admin/CouponsAdmin.tsx","utf8");
@@ -88,7 +88,7 @@ const sc=fs.readFileSync("src/components/admin/SchedulingAdmin.module.css","utf8
 a(/\.slots\{display:grid;grid-template-columns:repeat\(3/.test(sc)&&/\.slots button\[aria-pressed="true"\]\{[^}]*#ffcc24/.test(sc),"agendamentos: três colunas de horários, disponível em amarelo");
 console.log("test-admin-ux03t: 1 contrato OK");
 const am=fs.readFileSync("src/app/admin/admin.module.css","utf8");
-a(/UX03u[\s\S]*\.workspace \.queueTools \.filters button\{width:auto!important;flex:1 1 auto!important/.test(am),"filas de pedidos: filtros Todos/Entrega/Retirada/Atenção cabem na tela");
+a(/UX03u[\s\S]*\.workspace \.queueTools \.filters button\{width:auto(!important)?;flex:1 1 auto(!important)?/.test(am),"filas de pedidos: filtros Todos/Entrega/Retirada/Atenção cabem na tela");
 console.log("test-admin-ux03u: 1 contrato OK");
 const pf=fs.readFileSync("src/components/admin/PreferencesAdmin.tsx","utf8"),pgp=fs.readFileSync("src/app/admin/page.tsx","utf8");
 a(pf.includes("Confortável")&&pf.includes("Compacto")&&pf.includes('role="radiogroup"')&&pf.includes("Atualizar o painel")&&pf.includes('key.startsWith("dfl-admin-")'),"preferências: densidade em cartões e botão Atualizar o painel (só limpa o cache do app)");
