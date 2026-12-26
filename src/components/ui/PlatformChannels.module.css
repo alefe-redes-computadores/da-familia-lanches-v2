@@ -11,11 +11,11 @@
 .mark[data-platform="ifood"]{background:var(--dfl-brand-ifood,#ea1d2c)}
 .mark[data-platform="food99"]{background:var(--dfl-brand-food99,var(--ui-action));color:var(--ui-text);font-size:22px}
 .mark[data-platform="keeta"]{background:var(--dfl-brand-keeta,#ffd100);color:var(--ui-text)}
-.sheet{display:grid;gap:14px;padding:4px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet{display:grid;gap:14px;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .head{display:flex;align-items:center;gap:14px}
 .head .mark{width:56px;height:56px;border-radius:16px}
 .sheet .head p{margin:0;font-size:14px;color:var(--ui-text-2)}
-.sheet ul{display:grid;margin:0;padding:0;list-style:none}
+.sheet ul{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none}
 .sheet li+li{border-top:1px solid var(--ui-line)}
 .store{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:72px;padding:10px 0;color:var(--ui-text);text-decoration:none}
 .store i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--ui-accent-fill);color:var(--ui-text-2)}

@@ -34,4 +34,4 @@
 .footer .facts a[data-brand]{border:0;background:none;padding:0;color:#f6c638}
 .footer .facts a[data-brand] svg{color:#f6c638}
 /* Prancha CX31: as três plataformas lado a lado em qualquer largura. */
-.apps ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.apps ul[data-tone]{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

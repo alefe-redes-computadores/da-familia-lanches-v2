@@ -21,4 +21,6 @@ const orders = read("src/components/ui/OrdersModal.tsx");
 assert.match(orders, /\/pronto\/i\.test\(t\)\?"Pronto":/, "rótulo curto na retirada: não encavala com 'Retirado'");
 assert.match(orders, /status!=="Pronto"&&!\(status==="Saiu para Entrega"&&!routeFresh\)&&<div className=\{styles\.next\}>/, "sem aviso repetido");
 assert.match(read("src/components/layout/DFLAssist.module.css"), /\.turn\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "conversa nunca anda de lado em 320 px");
+assert.doesNotMatch(read("src/components/layout/Footer.module.css"), /\.apps ul\{/, "rodapé não impõe colunas ao seletor de lojas (CX32)");
+assert.match(read("src/components/ui/PlatformChannels.module.css"), /\.sheet ul\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "uma loja por linha");
 console.log("OK conversa das pranchas");

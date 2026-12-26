@@ -13,7 +13,7 @@ Estados: A = implementado e certificado · B = implementado aguardando certifica
 | 27, 28 | Conta e formulários | B |
 | 29, 30 | Endereços (lista e cadastro) | B |
 | 31 | Rodapé | B |
-| 32 | Canais oficiais | B |
+| 32 | Canais oficiais | B | corrigido em 26/12: o rodapé espremia as lojas lado a lado |
 | 33 | Busca sem resultado | B |
 | 34 | Conversa do Bão | B |
 | 35 | Entrega não concluída / nova tentativa | B | ícone, endereço do pedido, valores e "Falar com a loja"; conferido no laboratório com pedido sintético |
