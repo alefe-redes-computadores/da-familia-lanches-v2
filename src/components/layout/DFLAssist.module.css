@@ -107,3 +107,24 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
 .season{margin-top:8px;padding-left:12px;border-left:3px solid var(--ui-action)}
 .savingNote{display:flex;align-items:flex-start;gap:10px;margin-top:4px;padding:12px;border-radius:16px;background:var(--bao-surface-2);font-size:14px;line-height:1.5}.savingNote svg{flex:0 0 auto;color:var(--ui-success)}.savingNote span{display:grid}.savingNote strong{font-size:14px}
 .compareMore summary{display:inline-flex;align-items:center;min-height:44px;color:var(--bao-accent);font-size:14px;font-weight:var(--fw-strong);cursor:pointer;list-style:none}
+
+/* Resposta de recomendação: produto em destaque, motivo quando pedido e a outra opção em uma linha. */
+.pick[data-hero]{grid-template-columns:112px minmax(0,1fr);align-items:start;gap:12px 14px}
+.pick[data-hero][data-photo="false"]{grid-template-columns:minmax(0,1fr)}
+.pick[data-hero] .pickImage{width:112px;height:112px;grid-row:auto}
+.pick[data-hero] .pickCopy{gap:4px}
+.pick[data-hero] .pickCopy strong{font-size:18px}
+.pick[data-hero] .pickCopy b{font-size:24px;color:var(--ui-success)}
+.pickCopy .pickOff{color:var(--bao-text);font-weight:var(--fw-strong)}
+.pickCopy .fits{display:flex;align-items:flex-start;gap:5px;color:var(--ui-success)}
+.pickCopy .fits svg{flex:none;margin-top:1px}
+.pickCopy .fits[data-over]{color:var(--bao-accent)}
+.reason{display:grid;gap:4px}
+.reason h4{margin:0;font-size:15px;font-weight:var(--fw-title)}
+.reason p{margin:0;font-size:14px;line-height:1.5;color:var(--bao-muted)}
+.other{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:56px;padding:12px 2px 4px;border:0;border-top:1px solid var(--bao-line);background:transparent;color:var(--bao-text);font:inherit;text-align:left;cursor:pointer}
+.other strong{font-size:14px;font-weight:var(--fw-title)}
+.other b{font-size:15px;font-variant-numeric:tabular-nums}
+.other span{grid-column:1/-1;font-size:13px;line-height:1.45;color:var(--bao-muted)}
+.say p[data-bao-answer]{font-size:15px;color:var(--bao-text)}
+.say p[data-bao-answer] strong{font-size:inherit}

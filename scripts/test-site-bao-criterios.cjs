@@ -26,9 +26,10 @@ const ids=(...lines)=>offers(...lines).map(x=>x.product.id);
 const asked="Quero o lanche mais barato com bacon, até R$ 15. Qual é e por quê?";
 assert.deepEqual(talk(asked).terms,["bacon"]);assert.equal(talk(asked).budget,15);assert.equal(talk(asked).sort,"cheapest");
 assert.deepEqual(ids(asked),["trem","bao"]);assert(c.isBaoWhy(asked));
-const why=o.explainBaoChoice(talk(asked),offers(asked),lookup);
-assert(why.includes("Trem")&&why.includes("o menor preço")&&why.includes("ter bacon")&&why.includes("R$")&&why.includes("Vem com pão"),why);
-assert(why.includes("A seguinte é Sô"),why);
+const why=o.baoReason(talk(asked),offers(asked)).replace(/\u00a0/g," ");
+assert.equal(why,"É o lanche com bacon de menor preço dentro de R$ 15,00 entre as opções encontradas.");
+assert.equal(o.baoAlternative(talk(asked),offers(asked),lookup).offer.product.id,"bao");
+assert.match(o.baoContents(lookup.get("trem"),lookup),/^Hambúrguer, bacon/);
 assert.equal(plan.readBaoPlanTurn(plan.EMPTY_BAO_PLAN,asked,products).intent,null,"pedido de escolha não vira conta");
 // Continuidade: acrescentar, mudar o limite e desfazer sem repetir o resto.
 assert.deepEqual(ids(asked,"e sem ovo?"),["bao"]);
@@ -44,11 +45,11 @@ const g2="somos 3, o que dá pra levar gastando no máximo 70?";
 assert.deepEqual([talk(g2).terms,talk(g2).people,talk(g2).budget],[[],3,70]);assert(offers(g2).length&&offers(g2).every(x=>x.estimatedProductTotal<=70));
 const h1="qual combo sai mais barato por pessoa e por que?";
 assert.deepEqual([talk(h1).terms,talk(h1).comboOnly,talk(h1).perPerson],[[],true,true]);assert.equal(ids(h1)[0],"turma");
-assert(o.explainBaoChoice(talk(h1),offers(h1),lookup).includes("por lanche"));
+assert(o.baoReason(talk(h1),offers(h1)).includes("por lanche"));
 assert.equal(ids("qual o lanche mais caro com frango?")[0],"frango","o lanche é o avulso, não o combo");
 const h3="tem algum com ovo e bacon abaixo de 30 pra duas pessoas? explica a diferença";
 assert.deepEqual([talk(h3).terms.sort(),talk(h3).people,talk(h3).budget],[["bacon","ovo"],2,30]);assert.deepEqual(ids(h3),["trem"]);
-assert(o.explainBaoChoice(talk(h3),offers(h3),lookup).includes("2 unidades"));
+assert(o.baoAnswerLine(talk(h3),offers(h3)[0]).includes("São 2 para 2 pessoas"));
 // Ingrediente que não existe continua sendo ingrediente: nada é inventado nem ignorado.
 assert.deepEqual(ids("lanche com picanha até 30"),[]);
 assert(talk("tem lanche com picanha?").terms.includes("picanha"));
@@ -57,4 +58,32 @@ assert.deepEqual(ids("lanche com bacon mais barato","por quê?"),ids("lanche com
 // Conta em andamento continua sendo conta.
 const conta=plan.readBaoPlanTurn(plan.EMPTY_BAO_PLAN,"quanto fica 2 Trem e 1 Fanta?",products);
 assert.equal(conta.plan.lines.length,2);
+// Retirada liberada pela loja faz o item atender; sem liberação, a descrição nunca vira permissão.
+{
+  const menu=products.map(p=>p.id==="trem"?{...p,removableIngredients:[{id:"tomate",label:"Tomate"}]}:p);
+  const look=new Map(menu.map(p=>[p.id,p]));
+  const ask=talk("o lanche mais barato com bacon e sem tomate, tenho 20 reais");
+  const found=o.baoOffers(ask,menu,look);
+  assert.equal(found[0].product.id,"trem");assert.deepEqual(found[0].remove,["Tomate"]);
+  assert.equal(found[0].product,look.get("trem"),"o item devolvido é o do cardápio, sem cópia alterada");
+  assert.match(o.baoAnswerLine(ask,found[0]),/O Trem é a opção mais barata com bacon\. Ele pode ir sem tomate\./);
+  assert.match(o.baoBudgetLine(ask,found[0]).replace(/\u00a0/g," "),/R\$ 6,00 abaixo do seu limite/);
+  assert.equal(o.baoOffers(ask,products,lookup)[0].product.id,"bao","sem liberação, só o que não leva tomate");
+  // "Molho de tomate" continua sendo tomate quando só a fatia foi liberada.
+  const sauce=menu.map(p=>p.id==="trem"?{...p,description:"Bacon, ovo, tomate e molho de tomate"}:p);
+  assert(!o.baoOffers(ask,sauce,new Map(sauce.map(p=>[p.id,p]))).some(x=>x.product.id==="trem"));
+}
+// Sete lanches não são sete pessoas: por lanche, e a pergunta de quantos vão comer; com pessoas ditas, vale o total do grupo.
+{
+  const open=talk(h1);assert.match(o.baoAnswerLine(open,offers(h1)[0]),/por lanche.*Quantas pessoas vão comer/s);
+  const group=talk("somos 2, qual combo sai mais barato por pessoa?");
+  const best=o.baoOffers(group,products,lookup);
+  assert(best.every((x,i)=>!i||x.estimatedProductTotal>=best[i-1].estimatedProductTotal));
+  assert.match(o.baoAnswerLine(group,best[0]),/por pessoa/);
+}
+// Mudança de assunto sem linguagem de máquina.
+assert.equal(c.baoContinuityNote(talk("lanche sem cebola"),c.EMPTY_BAO_CONTEXT),"Agora não estou mais tirando cebola. Se ainda quiser sem, é só falar.");
+assert.equal(c.baoContinuityNote(talk("lanche mais barato"),c.EMPTY_BAO_CONTEXT),undefined);
+assert.equal(plan.readBaoPlanTurn(plan.EMPTY_BAO_PLAN,"quero um lanche com frango até 40",products).intent,null,"tipo com critério é sugestão");
+assert(c.isBaoRanked("qual combo sai mais barato por pessoa?")&&!c.isBaoRanked("quanto fica por pessoa?"));
 console.log("OK Bão critérios compostos");

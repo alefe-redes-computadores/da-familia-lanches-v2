@@ -26,10 +26,11 @@ assert(/baoPhrase\(people && people > 1 \? "foundGroup" : "found"/.test(conv)&&/
 assert(/kind !== "upsell"/.test(conv),'complemento não promete preço de oferta que o carrinho não reproduz');
 // divulgação progressiva: sem formulário de filtros, 1 recomendação + "ver mais"
 assert(/helpOpen/.test(conv)&&/styles\.helpMenu/.test(conv)&&/Nova conversa/.test(conv)&&/Falar com a equipe pelo WhatsApp/.test(conv),'ajuda, WhatsApp e reinício agrupados discretamente; aviso institucional só quando a ajuda é aberta');
-assert(/<progress max=\{100\}/.test(conv)&&/diagnoseBaoEmpty/.test(conv)&&/describeDroppedBaoContext/.test(conv)&&/baoDeliveryEconomy/.test(conv),'progresso real, diagnóstico e transparência de intenção nova');
+assert(/<progress max=\{100\}/.test(conv)&&/diagnoseBaoEmpty/.test(conv)&&/baoContinuityNote/.test(conv)&&/baoDeliveryEconomy/.test(conv),'progresso real, diagnóstico e transparência de intenção nova');
 assert(!/text-decoration:underline/.test(css),'sem links sublinhados');
 assert(!/peopleStepper|Orçamento \(R\$\)|Refinar minha escolha|advancedSection|type="checkbox"/.test(conv),'sem formulário de filtros');
-assert(/rest\.length > 0 && !showAll/.test(conv)&&/offers\s*\)?[^;]*6/.test(conv)||/recommendDFLProducts\(products, \{ query, sort \}, 6/.test(conv),'uma recomendação principal e o restante sob demanda');
+// A segunda opção aparece em uma linha ("Outra opção"); o restante continua sob demanda.
+assert(/rest\.length > 1 && !showAll/.test(conv)&&/baoAlternative/.test(conv)&&/offers\s*\)?[^;]*6/.test(conv)||/recommendDFLProducts\(products, \{ query, sort \}, 6/.test(conv),'uma recomendação principal e o restante sob demanda');
 // proteções
 assert(/não confirma nem cria um pedido/.test(conv)&&/NÃO garante ausência no preparo/.test(conv),'WhatsApp só atendimento; aviso de restrição alimentar');
 assert(/channelSentence/.test(help)&&/voice/.test(help)&&/baoVoice/.test(conv)&&/whatsappState/.test(help),'canais oficiais, voz do Bão e estado do WhatsApp preservados');

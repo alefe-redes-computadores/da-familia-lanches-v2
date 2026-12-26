@@ -3,7 +3,7 @@
  * nada que o cardápio não informe. Serve a qualquer produto cadastrado: nenhum nome, preço ou frase é fixo aqui. */
 import type { Product } from "@/data/products";
 import { SEARCH_ALIASES, singularWord, typoDistance } from "@/lib/catalogLexicon";
-import { isBaoDiscovery } from "@/lib/baoConversation";
+import { isBaoDiscovery, isBaoGenericAsk } from "@/lib/baoConversation";
 
 export type BaoPlanLine = { productId: string; quantity: number; without: string[];
   /** Adicional pedido junto ("com bacon"): é escolhido na tela do produto, onde o preço aparece. */
@@ -244,6 +244,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   const mentions = findBaoMentions(products, text);
   // "O mais barato com bacon, até R$ 15" é pedido de escolha: não vira conta nem pergunta de item.
   if (!previous.pending?.length && isBaoDiscovery(text) && !mentions.some((mention) => mention.quantity !== null)) return none;
+  if (!previous.pending?.length && isBaoGenericAsk(text)) return none;
   const mode = readBaoMode(text), budget = readBaoBudget(text), people = readBaoPeople(text);
   const active = previous.lines.length > 0;
   const correcting = CORRECTION.test(said);

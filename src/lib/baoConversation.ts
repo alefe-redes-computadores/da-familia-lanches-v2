@@ -46,6 +46,8 @@ const PER_HEAD = /\b(por pessoa|por cabeca|pra cada|para cada|por lanche)\b/;
 export const isBaoWhy = (text: string) => /\b(por ?que|pq|explic\w*|qual o motivo|diferenca)\b/.test(plain(text));
 /** Pedido de escolha ("o mais barato…", "me indica…", "o que dá pra levar…"): é descoberta, não soma de pedido. */
 export const isBaoDiscovery = (text: string) => /\b(mais (?:barat[oa]s?|baratinho|car[oa]s?|em conta)|me indic\w+|indica um|recomend\w+|me sugere|o que (?:da|dá) (?:pra|para)|tem algum\w*|qual compensa)\b/.test(plain(text));
+/** "Um lanche com frango até 40": o tipo com um critério é pedido de sugestão, não um item chamado "lanche". */
+export const isBaoGenericAsk = (text: string) => /\b(um|uma|algum|alguma) (lanche|hamburguer|burger|sanduiche|combo|opcao)\b.*\b(com|sem|ate|barat\w+|para|pra)\b/.test(plain(text));
 /** "O hambúrguer mais em conta": o assunto é o lanche, não um ingrediente. */
 const AS_SUBJECT = /\b(?:o|um|qual|que|algum) (?:hamburguer|burger)\b/;
 /** A frase pede escolha (preço, valor ou pessoas), não só "o que tem ingrediente tal": todas as condições têm de valer juntas. */
@@ -150,6 +152,14 @@ export function describeDroppedBaoContext(previous: BaoContext, next: BaoContext
   if (previous.line && !next.line) dropped.push(`“só ${previous.line}”`);
   if (previous.sort !== "relevance" && next.sort === "relevance") dropped.push("a ordem por preço");
   return dropped;
+}
+
+/** Só o que muda a escolha é dito, e do jeito que se fala: um limite ou uma retirada que deixou de valer. */
+export function baoContinuityNote(previous: BaoContext, next: BaoContext): string | undefined {
+  const lines: string[] = [];
+  if (previous.excluded.length && !next.excluded.length) lines.push(`Agora não estou mais tirando ${previous.excluded.join(" e ")}. Se ainda quiser sem, é só falar.`);
+  if (previous.budget !== null && next.budget === null) lines.push(`Desta vez sem o limite de ${money(previous.budget)}.`);
+  return lines.join(" ") || undefined;
 }
 
 /** Retira um item do contexto (usado para relaxar uma busca sem resultado). */

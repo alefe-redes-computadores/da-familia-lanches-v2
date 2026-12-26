@@ -149,6 +149,16 @@ Sem aparência genérica de biblioteca, sem caixas aninhadas, bordas e alertas d
 - Toda certificação separa e comprova três dimensões: funcional, visual e experiencial. Sem as três, não há aprovação.
 - "Design-to-Code Fidelity" (mesma data): prioridade às pranchas ER03, ER04, ER08, ER09, ER13, ER15, ER18 e ER29–36; consolidar primitivas compartilhadas (janela, cabeçalho, rodapé de compra, escopo, quantidade, linha de ingrediente, resumo, campos, vazios, avisos, Bão); no combo, separar porções, lanches afetados e combos, explicar o escopo uma vez, resumo recolhível e escolhas preservadas; comparar lado a lado em 320, 360, 390, 430 px e computador.
 
+## Convergência de inteligência e apresentação (determinação permanente do dono — Guardian R13, "Intelligence & Presentation Convergence", 26/12/2026)
+Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
+- Inteligência, linguagem, apresentação, interação e desempenho evoluem juntos. Resposta correta mas mal apresentada não está concluída. Desenhos aprovados são a régua mínima.
+- O Bão compõe a resposta conforme a intenção: recomendação (frase curta, produto em destaque com foto, preço e conta contra o limite, "Por que escolhi esse?" quando perguntado, "Outra opção" em uma linha), comparação lado a lado, conta do pedido, retiradas e montagens, indisponibilidade, pedido, horários. Nunca parágrafo seguido de cartão genérico.
+- Sem linguagem de processamento, filtros enfileirados ou aviso mecânico de mudança de busca. Só se avisa quando um limite ou uma retirada deixa de valer.
+- Antes de dizer que não há, considerar retiradas liberadas pela loja, adicionais e montagens; sem solução dentro do limite, mostrar o mais em conta que atende, sem pedir para abrir mão da restrição. Descrição nunca é permissão de retirada.
+- Preço por lanche não é preço por pessoa; sem o número de pessoas, perguntar.
+- **Generalização (Guardian R13, "Absolute Global Response Maturity", 26/12/2026):** exemplo do dono ou do Guardian é manifestação de exigência global: corrigir a origem e propagar a todas as ocorrências equivalentes, sem resposta fixa para frase conhecida nem formatação especial só para o caso mostrado. Certificar com perguntas inéditas, paráfrases, erros de digitação e sequências, em 320–430 px e computador, com teclado aberto e fonte ampliada. Caderno novo enviado pelo dono não é sugestão.
+- Vale para todas as superfícies (cliente, Bão, cardápio, sacola, checkout, conta, acompanhamento, Admin, Gestor, campanhas, relatórios), corrigindo na fundação compartilhada, com comparação lado a lado e evidência de antes e depois.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.
