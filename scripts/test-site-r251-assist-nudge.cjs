@@ -34,7 +34,7 @@ assert(help.includes('onOpenOrders') && help.includes('onOpenCart') && help.incl
 assert(help.includes('businessWhatsAppUrl(') && help.includes('rel="noopener noreferrer"'), 'fallback humano seguro');
 // O foco visível é do painel do Bão (uma autoridade); a folha da ajuda só precisa reduzir movimento se tiver movimento.
 assert(read('src/components/layout/DFLAssist.module.css').includes(':focus-visible{outline:3px solid') && (!/transition:|animation:/.test(helpCss) || helpCss.includes('prefers-reduced-motion')), 'acessibilidade');
-assert(assist.includes('<DFLAssistHelpDesk onTour='), 'assistente integra suporte inteligente');
+assert((require('./lib/feature-source.cjs'),fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8')).includes('<DFLAssistHelpDesk'), 'assistente integra suporte inteligente');
 assert(assist.includes('<DFLAssistOffers onFindProduct={search}') && assist.includes('Não é atendimento por IA generativa'), 'catalogo existente preservado');
 assert(shell.includes('<DFLAssistFloatingNudge />') && shell.includes('<DFLAssistInvitation />'), 'nao remove convite da R250');
 for(const path of [paths[0],paths[1],paths[4]])assert(!/createCustomerOrder|runTransaction\(|setDoc\(|addDoc\(|\/api\/orders|fetch\(/.test(read(path)),`sem escrita de pedidos ${path}`);

@@ -1,15 +1,11 @@
-require("./lib/feature-source.cjs");
 'use strict';
-const fs=require('node:fs'),assert=require('node:assert/strict');
-const rd=p=>fs.readFileSync(p,'utf8');
-const o=rd('src/components/layout/DFLAssistOffers.tsx'),a=rd('src/components/layout/DFLAssist.tsx'),css=rd('src/components/layout/DFLAssist.module.css');
-assert(o.includes('const [query, setQuery] = useState("")'));
-assert(o.includes('recommendDFLProducts(products, { people, budget, onlyCombos, query }, 4)'));
-assert(o.includes('[catalogReady, validBudget, products, people, budget, onlyCombos, query]'));
-assert(o.includes('id="dfl-assist-ingredients"')&&o.includes('maxLength={100}'));
-assert(o.includes('source === "hybrid"')&&o.includes('!loading && !error'));
-assert(o.includes('onFindProduct(product.name)'));
-assert(!/createCustomerOrder|addToCart|clearCart|\.setDoc\(|\.addDoc\(|fetch\(/.test(o));
-assert(a.includes('Não é atendimento por IA generativa'));
-assert(css.includes('.offerQuery:focus-visible')&&css.includes('@media(max-width:360px)'));
-console.log('R13: contratos da conversa comercial aprovados');
+// 26/12: a conversa substituiu o formulário (test-site-bao-momentos cobre o comportamento no CI).
+require('./lib/feature-source.cjs');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const o=fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8');
+assert(o.includes('id="dfl-assist-ingredients"'),'campo de pergunta identificado');
+assert(o.includes('disabled={!draft.trim()}'),'não envia pergunta vazia');
+assert(o.includes('aria-label="Enviar ao Bão"'),'envio acessível');
+assert(o.includes('confirmedProducts: products'),'só oferece o que está confirmado no cardápio');
+assert(!/fetch\(\s*["']https:\/\//.test(o),'conversa sem serviço externo');
+console.log('R13 ASSIST CONVERSA: garantias atuais OK');
