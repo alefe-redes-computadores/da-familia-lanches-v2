@@ -81,3 +81,12 @@ Na HML publicada, "Abrir no Entregas" (Admin), o aviso de pedido novo e os dois 
 - A divergência observada na HML (R$ 65,97 × R$ 38,99) **não foi reproduzida e a causa segue sem prova**. O banco da HML não foi lido. Para fechar: as duas telas no mesmo minuto, com itens, total, situação e a conta usada.
 
 **F2.** O arquivo `Parecer cumulativo b6f29aa.md` não foi localizado. Segue pendente, sem presumir resolução.
+
+## Checkpoint de sucessão (26/12/2026)
+
+- **Publicada na HML:** `969a189` (`dpl_AAVrsarvXh1NG1cmtvvSYyh3956t`, a mais recente pronta). Conferido na Vercel.
+- **Homologação em andamento na `969a189`:** não confirmada. O executor não tem canal com o Muse. Nenhuma chamada ao servidor da HML nos 55 minutos anteriores à consulta, o que não prova que não há rodada aberta.
+- **Próxima candidata:** código da `86df9ed` (commits posteriores só de documentos). Não publicada.
+- **Parecer original da `b6f29aa`:** recebido do dono (`Parecer_cumulativo_b6f29aa.md`). Traz F1, F3, F4, F5, F6, F7, F8 e F9. **Não há item F2 no arquivo**: segue pendente de recuperação. Substitui a linha "F2 não foi localizado o arquivo" acima.
+- **F7:** o parecer registra também "histórico Admin 0 vs cliente". O defeito do histórico zerado sem aviso está corrigido na `86df9ed`; a divergência de status e total não foi reproduzida.
+- **Critério do parecer para promoção:** F1, F7, F3, F4, F5, F8 e F9 corrigidos e revalidados na tela. Nenhum está homologado.
