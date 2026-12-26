@@ -21,7 +21,10 @@ assert.deepEqual(bao.baoRemovableFor([x,{price:1,removableIngredients:[{label:'T
 assert.deepEqual(bao.baoRemovableFor([x],['cebola','ovo']),[]);
 const ui=fs.readFileSync('src/components/layout/DFLAssistOffers.tsx','utf8');
 assert(ui.includes('currentWelcomeCoupon(')&&!/BEMVINDO10/.test(ui),'cupom vem do cadastro, sem texto fixo');
-assert(ui.includes('ctx.excluded.length && !ctx.terms.length'),'"sem X" não responde com bebida');
+// Comportamento, não trecho de código: a escolha mora em baoOffers.
+const offers=require('./lib/ts-module-loader.cjs').loadTs('src/lib/baoOffers.ts');
+const menu=[{id:'t',name:'Trem',price:14,category:'tradicionais',disponivel:true,description:'Pão',detailsItems:['Pão','Hambúrguer']},{id:'f',name:'Fanta 1L',price:8,category:'bebidas',disponivel:true,description:''}];
+assert.deepEqual(offers.baoOffers(bao.mergeBaoTurn(bao.EMPTY_BAO_CONTEXT,'lanche sem cebola'),menu,new Map(menu.map(p=>[p.id,p]))).map(x=>x.product.id),['t'],'"sem X" não responde com bebida');
 // Bateria de 24/12: composição, agradecimento, troca de ingrediente, tipo pausado e fala que a busca entende.
 assert.equal(bao.parseBaoCompositionQuestion('o que vem no apruma?'),'apruma');assert.equal(bao.parseBaoCompositionQuestion('ingredientes do Trem'),'trem');
 assert.equal(bao.parseBaoCompositionQuestion('o Uai leva o quê?'),'uai');assert.equal(bao.parseBaoCompositionQuestion('quanto custa o uai'),null);

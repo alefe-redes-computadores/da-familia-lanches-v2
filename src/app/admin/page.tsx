@@ -1098,7 +1098,7 @@ function AdminPageContent() {
                     ))
                   : <div className={styles.empty} data-tab={tab}>
                       <span className={styles.emptyIcon}><AdminIcon name={tab === "agendados" ? "calendar" : tab === "expedicao" ? "dispatch" : tab === "concluidos" ? "history" : "orders"} /></span>
-                      <strong>{search || attentionOnly || serviceFilter !== "todos" || visibleStageFocus !== "all" || (tab === "agendados" && scheduledOverdueOnly) ? "Nenhum resultado com estes filtros." : tab === "cozinha" ? "Cozinha zerada." : tab === "agendados" ? "Agenda sem pedidos." : tab === "expedicao" ? "Expedição limpa." : "Nenhum pedido carregado."}</strong>
+                      <strong>{search || attentionOnly || serviceFilter !== "todos" || visibleStageFocus !== "all" || (tab === "agendados" && scheduledOverdueOnly) ? "Nenhum resultado com estes filtros." : tab === "cozinha" ? "Cozinha zerada." : tab === "agendados" ? "Agenda sem pedidos." : tab === "expedicao" ? "Expedição limpa." : historyError ? "Histórico não carregado." : "Nenhum pedido carregado."}</strong>
                       <span>{search || attentionOnly || serviceFilter !== "todos" || visibleStageFocus !== "all" || (tab === "agendados" && scheduledOverdueOnly) ? "Limpe a busca ou ajuste os filtros para ampliar a fila." : tab === "cozinha" ? "Quando chegar um novo pedido ele aparece aqui imediatamente." : tab === "agendados" ? "Pedidos programados aparecem aqui ordenados por horário." : tab === "expedicao" ? "Pedidos prontos e em rota aparecem aqui." : "O histórico será exibido conforme os pedidos forem carregados."}</span>
                     </div>}
               </div>

@@ -21,7 +21,8 @@ const noDrinkOrSide=list=>assert(list.length&&!list.some(id=>["coca","fanta","fr
 // categoria + preço
 noDrinkOrSide(ids("quais são os lanches mais baratos?"));assert.equal(ids("quais são os lanches mais baratos?")[0],"uai");
 assert.equal(ids("qual a bebida mais barata?")[0],"coca");
-assert.equal(ids("qual o lanche mais caro?")[0],"fam");
+// "O lanche" de uma pessoa é o avulso (R13): o combo não ocupa o lugar dele; com mais gente, o combo volta a valer.
+assert.equal(ids("qual o lanche mais caro?")[0],"peleja");assert(ids("lanche mais caro para 4 pessoas").includes("fam"));
 // categoria + linha + preço
 assert.deepEqual(ids("lanche artesanal mais barato"),["prosa","peleja"]);
 // categoria + ingrediente + preço + limite

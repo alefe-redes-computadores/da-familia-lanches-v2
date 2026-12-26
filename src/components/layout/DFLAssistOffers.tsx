@@ -40,7 +40,7 @@ import { storeAddressLine } from "@/lib/storeProfile";
 import { catalogVocabulary, correctQuery } from "@/lib/catalogLexicon";
 import { BAO_FEEDBACK_REPLY, classifyBaoFeedback, feedbackKey, type BaoFeedbackKind } from "@/lib/baoFeedback";
 import { baoFrame, baoOpener, baoPhrase, baoSmallTalk, DEFAULT_BAO_VOICE, type BaoFamily } from "@/lib/baoTone";
-import { baoOffers } from "@/lib/baoOffers";
+import { baoOffers, explainBaoChoice } from "@/lib/baoOffers";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import { loadFirestore } from "@/lib/firestoreClient";
@@ -50,7 +50,7 @@ import {
   EMPTY_BAO_CONTEXT, baoDeliveryAnswer, baoDeliveryEconomy, baoRecommendationRequest, describeBaoContext, describeBaoDiagnosis,
   describeDroppedBaoContext, diagnoseBaoEmpty, dropFromBaoContext, hasBaoConstraint, isBaoDeliveryQuestion, isBaoGreeting,
   mergeBaoTurnWithKind, parseBaoIngredientQuestion, parseBaoQuantityRequest, baoQuantityAnswer, parseBaoPriceQuestion, baoPriceAnswer, baoRelationQuery, baoSubjectProducts, baoIngredientAnswer, baoIngredientList, BAO_ALLERGY_NOTE, type BaoContext, type BaoEconomy, type BaoIngredientAnswer,
-  baoCompositionAnswer, baoListAnswer, baoDiscoveryFollowUps, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion, isBaoRanked,
+  baoCompositionAnswer, baoListAnswer, baoDiscoveryFollowUps, isBaoThanks, parseBaoCompositionQuestion, parseBaoListQuestion, isBaoRanked, isBaoWhy,
 } from "@/lib/baoConversation";
 import { useVisualCampaign } from "@/components/layout/visualCampaignContext";
 import { campaignMessage } from "@/lib/campaignMessages";
@@ -437,7 +437,9 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
     else if (!forced && (isBaoGreeting(value) || isBaoThanks(value))) turn = { ...base, kind: "greeting" };
     else {
-      const merged = forced ? { ctx: forced, kind: "change" as const } : mergeBaoTurnWithKind(lastCtx, value);
+      const words = catalogReady ? catalogVocabulary(products) : null;
+      const inMenu = words ? (word: string) => words.has(word) || words.has(word.replace(/s$/, "")) || correctQuery(word, products).changed : undefined;
+      const merged = forced ? { ctx: forced, kind: "change" as const } : mergeBaoTurnWithKind(lastCtx, value, inMenu);
       const dropped = merged.kind === "new" ? describeDroppedBaoContext(lastCtx, merged.ctx) : [];
       const note = dropped.length ? `Comecei uma busca nova e deixei de lado ${dropped.join(", ")}.${merged.ctx.people ? ` Mantive ${merged.ctx.people} ${merged.ctx.people === 1 ? "pessoa" : "pessoas"}.` : ""}` : undefined;
       turn = { ...base, ctx: merged.ctx, kind: "ask", voice: baoVoice("economy", "success", browserVoiceMemory(), Math.random, eventId), note };
@@ -666,12 +668,14 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
   /** "Dá para montar assim": o item que atende se acrescentar ou retirar algo, com o preço já somado. */
   const renderBuilds = (ctx: BaoContext) => {
     const builds = baoBuildOptions(products, (product) => availableAddonsForProduct(product, addons), ctx.terms, ctx.excluded)
-      .filter((build) => ctx.budget === null || build.total <= ctx.budget);
+      // Para um grupo, o limite vale para todos juntos, um lanche por pessoa.
+      .filter((build) => ctx.budget === null || Math.round(build.total * 100) * (ctx.people ?? 1) <= Math.round(ctx.budget * 100));
     if (!builds.length) return null;
+    const group = ctx.people && ctx.people > 1 ? ctx.people : 0;
     return <div className={styles.others}><p className={styles.why}>Dá para montar assim:</p>
       {builds.map(({ product, add, remove, total }) => <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={product.id}>
         <div className={styles.pickImage}>{product.image ? <CatalogThumb product={product} alt={product.name} sizes="56px" /> : <span className={styles.pickIcon} aria-hidden="true"><UtensilsCrossed size={26} /></span>}</div>
-        <div className={styles.pickCopy}><strong>{product.name}</strong><small>{[...add.map((item) => `com ${item.name.toLocaleLowerCase("pt-BR")} (+ ${currency(item.price)})`), ...remove.map((label) => `sem ${label.toLocaleLowerCase("pt-BR")}`)].join(" · ")}</small><b>{currency(total)}</b></div>
+        <div className={styles.pickCopy}><strong>{product.name}</strong><small>{[...add.map((item) => `com ${item.name.toLocaleLowerCase("pt-BR")} (+ ${currency(item.price)})`), ...remove.map((label) => `sem ${label.toLocaleLowerCase("pt-BR")}`)].join(" · ")}</small><b>{currency(total)}{group ? ` cada · ${currency(Math.round(total * 100) * group / 100)} para ${group}` : ""}</b></div>
         <button type="button" className={styles.pickBtn} onClick={() => openProduct(product, { ...(remove.length ? { removed: remove } : {}), ...(add[0] ? { addonTerm: add[0].name } : {}) })} aria-label={`Personalizar ${product.name}`}><SlidersHorizontal size={16} aria-hidden="true" />Montar</button>
       </div>)}
     </div>;
@@ -689,7 +693,10 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
       ? <div className={styles.say} role="status"><strong>O cardápio está sem itens publicados agora.</strong><p>Assim que voltar, eu separo as opções. Se precisar, fale com a equipe.</p></div>
       : <div className={styles.say} role="status"><strong>Não consegui atualizar o cardápio agora.</strong><p>Você pode pesquisar direto no cardápio ou falar com a equipe.</p></div>;
     if (!first) {
-      const removable = !ctx.terms.length && ctx.budget === null && !ctx.comboOnly ? baoRemovableFor(products, ctx.excluded) : [];
+      // O que atenderia o pedido se não fosse o ingrediente, e a loja deixa retirar: é resposta, não lista vazia.
+      const open = !ctx.terms.length && ctx.budget === null && !ctx.comboOnly;
+      const removable = ctx.excluded.length && !ctx.comboOnly ? baoRemovableFor(open ? products : computeResults(dropFromBaoContext(ctx, "excluded")).map((offer) => offer.product)
+        .filter((product) => !product.bundleItems?.length && (ctx.budget === null || Math.round(product.price * 100) * (ctx.people ?? 1) <= Math.round(ctx.budget * 100))), ctx.excluded) : [];
       if (removable.length) return <div className={styles.say} role="status"><strong>Dá pra tirar {ctx.excluded.join(" e ")} {removable.length === 1 ? "deste" : "destes"}.</strong>
         <p className={styles.why}>Escolha o lanche e o pedido de retirada já vai como observação.</p>
         {removable.map((product) => <div className={`${styles.pick} ${styles.pickRow}`} data-photo="true" key={product.id}>
@@ -713,7 +720,7 @@ export function DFLAssistOffers({ onFindProduct, onOpenProduct, onOpenCart, onOp
     // Pergunta aberta pelo cardápio já abre a coleção; pedido com critério mostra primeiro a melhor opção.
     const listing = /\b(quais|card[aá]pio|o que (voc[eê]s )?t[eê]m)\b/i.test(turn.text) && offers.length > 2;
     return <>
-      <div className={styles.say} role="status"><strong>{baoPhrase(people && people > 1 ? "foundGroup" : "found", knowledge?.voice, turn.id)}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p></div>
+      <div className={styles.say} role="status"><strong>{baoPhrase(people && people > 1 ? "foundGroup" : "found", knowledge?.voice, turn.id)}</strong><p className={styles.why}>{why}.{ctx.budget !== null ? " Valores dos produtos, sem entrega ou adicionais." : ""}</p>{isBaoWhy(turn.text) && <p className={styles.why} data-bao-why style={{ whiteSpace: "pre-line" }}>{explainBaoChoice(ctx, offers, productLookup)}</p>}</div>
       {isLast ? productCard(first.product, turn.voice) : <p className={styles.why}><strong>{first.product.name}</strong> · {currency(first.product.price)}</p>}
       {isLast && ctx.excluded.length > 0 && !ctx.drinksOnly && <p className={styles.safety}>Deixei de fora o que tem {ctx.excluded.join(", ")}. Isso NÃO garante ausência no preparo nem contaminação cruzada. Confira com a equipe se for alergia.</p>}
       {isLast && rest.length > 0 && !showAll && !listing && <button type="button" className={styles.more} aria-expanded="false" onClick={() => setShowAll(true)}>Ver mais {rest.length} {rest.length === 1 ? "opção" : "opções"}</button>}

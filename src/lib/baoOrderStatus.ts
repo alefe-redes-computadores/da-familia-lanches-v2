@@ -4,7 +4,7 @@ import { statusTitle, statusDescription, nextCustomerMessage } from "@/lib/order
 import { normalizarStatus } from "@/lib/orderUtils";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { paymentLabel } from "@/lib/orderCompat";
-import { cancellationPublicMessage } from "@/lib/orderCancellation";
+import { cancellationDisplay } from "@/lib/orderCancellation";
 
 /** Acompanhamento de pedido e pagamento dentro da conversa do Bão.
  * Usa SOMENTE os pedidos da própria conta logada, já confirmados pelo servidor. Nunca inventa estado de pagamento, confirmação
@@ -101,7 +101,7 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
     if (found.length !== 1) return { state: "empty", showOrders: true, lines: [], title: question.code ? `Não achei o pedido ${question.code.toUpperCase()}` : "Não encontrei pedido cancelado",
       text: "Procurei nos pedidos carregados da sua conta. Confira o número em Meus Pedidos e se entrou com a mesma conta." };
     const order = found[0], pickup = order.tipoEntrega === "pickup", status = normalizarStatus(order.status);
-    const reason = typeof order.cancelPublicMessage === "string" && order.cancelPublicMessage.trim() ? order.cancelPublicMessage.trim() : cancellationPublicMessage(order.cancelReasonCode);
+    const reason = cancellationDisplay(order).text;
     const track = pickup || status === "Cancelado" ? null : deliveryTrackingPresentation(order);
     if (track?.visible) return { state: "found", showOrders: true, title: `Pedido ${String(order.id).slice(-8).toUpperCase()}: ${track.title.replace(/ ✓$/, "").toLowerCase()}`,
       text: [track.description, track.detail].filter(Boolean).join(" "), lines: [baoOrderPaymentLine(order)], card: baoOrderCard(order) };

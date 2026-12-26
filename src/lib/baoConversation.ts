@@ -15,6 +15,8 @@ export type BaoContext = {
   line?: BaoLine;
   /** O cliente pediu só bebida ("tem refrigerante?"). */
   drinksOnly?: boolean;
+  /** Comparar pelo preço de cada lanche, não pelo total ("o que sai mais barato por pessoa?"). */
+  perPerson?: boolean;
 };
 export const EMPTY_BAO_CONTEXT: BaoContext = { people: null, budget: null, comboOnly: false, withDrink: false, terms: [], excluded: [], sort: "relevance" };
 export type BaoLine = "artesanais" | "tradicionais";
@@ -31,10 +33,21 @@ const CONVERSATION_WORDS = new Set([
   // "quais são os mais baratos", "um combo para compartilhar": verbos e ligações, nunca ingrediente.
   "sao", "estao", "vcs", "compartilhar", "dividir", "galera", "familia", "lanche", "lanches",
   "artesanal", "artesanais", "tradicional", "tradicionais", "sanduiche", "sanduiches",
+  // Pedir conselho, explicação ou mudar o limite também é conversa.
+  "venha", "vem", "vir", "indica", "indique", "sugere", "sugira", "recomende", "levar", "leva", "gastando", "gastar", "dar", "algum", "alguma", "mim",
+  "explica", "explique", "explicar", "porque", "por", "cada", "cabeca", "pessoa", "motivo", "subir", "sobe", "aumentar", "aumenta", "baixar", "baixa", "entao", "maximo", "minimo",
+  "tanto", "faz", "precisa", "esquece", "esquecer", "compensa", "vale", "pena", "abaixo", "acima", "menos",
 ]);
 const SANDWICH = /\b(lanches?|sanduiches?|artesana(?:l|is)|hamburgueres|burgers)\b|^(?:(?:quero|queria|tem|um|uma|o|qual|quais|me ve) )*(?:hamburguer|burger)\b/;
 const CHEAP = /\b(barat[oa]s?|baratinho|menor preco|mais em conta|economic[oa]s?)\b/;
 const PRICEY = /\bmais car[oa]s?\b|\bmaior preco\b/;
+const PER_HEAD = /\b(por pessoa|por cabeca|pra cada|para cada|por lanche)\b/;
+/** O cliente quer saber o motivo da escolha ou a diferença entre as opções. */
+export const isBaoWhy = (text: string) => /\b(por ?que|pq|explic\w*|qual o motivo|diferenca)\b/.test(plain(text));
+/** Pedido de escolha ("o mais barato…", "me indica…", "o que dá pra levar…"): é descoberta, não soma de pedido. */
+export const isBaoDiscovery = (text: string) => /\b(mais (?:barat[oa]s?|baratinho|car[oa]s?|em conta)|me indic\w+|indica um|recomend\w+|me sugere|o que (?:da|dá) (?:pra|para)|tem algum\w*|qual compensa)\b/.test(plain(text));
+/** "O hambúrguer mais em conta": o assunto é o lanche, não um ingrediente. */
+const AS_SUBJECT = /\b(?:o|um|qual|que|algum) (?:hamburguer|burger)\b/;
 /** A frase pede escolha (preço, valor ou pessoas), não só "o que tem ingrediente tal": todas as condições têm de valer juntas. */
 export function isBaoRanked(text: string): boolean {
   const said = plain(String(text ?? "").slice(0, 240));
@@ -52,11 +65,22 @@ const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSAT
 const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
 
 /** Distingue o que o cliente fez: recomeçou, trouxe uma intenção nova, refinou o pedido ou mudou algo que já tinha dito. */
-export function classifyBaoTurn(previous: BaoContext, text: string): BaoTurnKind {
+/** Ingredientes pedidos de verdade. Numa frase que já traz outro critério, palavra que o cardápio não conhece e que
+ * não veio depois de "com" é jeito de falar, não filtro. */
+function wantedTerms(text: string, known?: (word: string) => boolean): string[] {
+  const said = plain(text), intent = extractDFLIntent(text);
+  let terms = stripConversation(intent.terms);
+  if (AS_SUBJECT.test(said)) terms = terms.filter((word) => !/^(?:hamburguer|burger)$/.test(word));
+  const qualified = CHEAP.test(said) || PRICEY.test(said) || PER_HEAD.test(said) || isBaoWhy(said) || intent.budget !== null || intent.people !== null || intent.hasExclusion;
+  if (!known || !qualified) return terms;
+  return terms.filter((word) => known(word) || new RegExp(`\\bcom (?:o |a |muito |bastante )?${word}`).test(said));
+}
+
+export function classifyBaoTurn(previous: BaoContext, text: string, known?: (word: string) => boolean): BaoTurnKind {
   if (isBaoRestart(text)) return "restart";
   if (!hasBaoConstraint(previous)) return "new";
   const raw = String(text ?? "").slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
-  const terms = stripConversation(intent.terms);
+  const terms = wantedTerms(raw, known);
   // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
   if (terms.some((word) => !previous.excluded.includes(word)) && !CONTINUES.test(said)) return "new";
   const changesValue = (intent.people !== null && previous.people !== null && intent.people !== previous.people)
@@ -68,8 +92,8 @@ export function classifyBaoTurn(previous: BaoContext, text: string): BaoTurnKind
 
 /** Junta a nova fala ao que já foi dito e informa que tipo de fala foi. Pessoas e orçamento são substituídos quando repetidos;
  * restrições se acumulam; uma intenção nova começa limpa (só a quantidade de pessoas é mantida); "pode ter X" desfaz "sem X". */
-export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx: BaoContext; kind: BaoTurnKind } {
-  const kind = classifyBaoTurn(previous, text);
+export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?: (word: string) => boolean): { ctx: BaoContext; kind: BaoTurnKind } {
+  const kind = classifyBaoTurn(previous, text, known);
   // "Outra coisa" troca o que se procura, mas quantas pessoas vão comer continua valendo.
   if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT, people: /\b(comecar|esquece|limpar)/.test(plain(text)) ? null : previous.people }, kind };
   const raw = String(text ?? "").slice(0, 240);
@@ -85,11 +109,16 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx:
   else if (/\blanches?\b/.test(said) && !/\b(combos?|promoc)/.test(said)) next.comboOnly = false;
   if (/\bsem (?:a |uma |nenhuma )?(?:bebidas?|refrigerantes?|refri)\b/.test(said)) next.withDrink = false;
   else if (/\b(?:com|e|incluindo|inclui|incluida|mais uma|tambem)\s+(?:uma |a |um |o )?(?:bebidas?|refrigerantes?|refri|sucos?)\b|\bbebida (?:incluida|junto)\b/.test(said)) next.withDrink = true;
-  if (CHEAP.test(said)) next.sort = "cheapest";
-  else if (PRICEY.test(said)) next.sort = "expensive";
+  if (CHEAP.test(said)) { next.sort = "cheapest"; delete next.perPerson; }
+  else if (PRICEY.test(said)) { next.sort = "expensive"; delete next.perPerson; }
+  if (PER_HEAD.test(said)) { next.perPerson = true; if (next.sort === "relevance") next.sort = "cheapest"; }
   const excluded = intent.excludedTerms.filter((word) => !/^combos?$/.test(word) && !/^bebidas?$/.test(word) && !CONVERSATION_WORDS.has(word));
   next.excluded = [...new Set([...next.excluded, ...excluded])];
-  let terms = stripConversation(intent.terms);
+  let terms = wantedTerms(raw, known);
+  // "tira o bacon" derruba o pedido anterior de bacon; "tanto faz o bacon" só deixa de exigir.
+  const indifferent = [...said.matchAll(/\b(?:esquece|tanto faz|nao precisa (?:de |ter )?)\s*(?:o |a |os |as )?([a-z]{3,})/g)].map((match) => match[1]);
+  next.terms = next.terms.filter((word) => !next.excluded.includes(word) && !indifferent.includes(word));
+  terms = terms.filter((word) => !indifferent.includes(word) && !excluded.includes(word));
   // "com bacon" / "pode ter bacon": a preferência mudou, então a restrição antiga sai.
   const allowed = terms.filter((word) => next.excluded.includes(word));
   if (allowed.length) { next.excluded = next.excluded.filter((word) => !allowed.includes(word)); if (/\b(pode ter|aceito)\b/.test(said)) terms = terms.filter((word) => !allowed.includes(word)); }
@@ -102,7 +131,7 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string): { ctx:
   // O assunto e a linha valem até o cliente trocar de assunto (bebida) ou recomeçar.
   if (next.drinksOnly) { delete next.sandwichOnly; delete next.line; }
   else {
-    if (SANDWICH.test(said)) next.sandwichOnly = true;
+    if (SANDWICH.test(said) || AS_SUBJECT.test(said)) next.sandwichOnly = true;
     const line: BaoLine | null = /\bartesana(l|is)\b/.test(said) ? "artesanais" : /\btradiciona(l|is)\b/.test(said) ? "tradicionais" : null;
     if (line) next.line = line;
   }
@@ -148,7 +177,7 @@ export function describeBaoContext(ctx: BaoContext): string {
     ctx.withDrink ? "com bebida" : "",
     ctx.terms.length ? `com ${ctx.terms.join(", ")}` : "",
     ctx.excluded.length && !ctx.drinksOnly ? `sem ${ctx.excluded.join(", ")}` : "",
-    ctx.drinksOnly ? "" : ctx.sort === "cheapest" ? "do mais barato" : ctx.sort === "expensive" ? "do mais caro" : "",
+    ctx.drinksOnly ? "" : ctx.perPerson ? "menor preço por lanche" : ctx.sort === "cheapest" ? "do mais barato" : ctx.sort === "expensive" ? "do mais caro" : "",
     ctx.budget !== null ? `até ${money(ctx.budget)}` : "",
   ].filter(Boolean).join(" · ");
 }

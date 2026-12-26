@@ -39,7 +39,7 @@ export function extractDFLIntent(query: string): {
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
-  const budgetMatch = raw.match(/(?:até|ate|no máximo|no maximo|menos de|abaixo de|tenho|gastar|orçamento de|orcamento de)\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
+  const budgetMatch = raw.match(/(?:até|ate|no máximo|no maximo|menos de|abaixo de|tenho|gastar|orçamento de|orcamento de|(?:subir|sobe|aumentar|aumenta|baixar|baixa|diminui|diminuir)(?:\s+o (?:limite|valor|orçamento|orcamento))?\s+(?:pra|para))\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\bR\$\s*(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\b(\d{1,4}(?:[.,]\d{1,2})?)\s*reais\b/i);
   const people = peopleMatch ? Number(peopleMatch[1]) : null;
@@ -47,7 +47,8 @@ export function extractDFLIntent(query: string): {
   const budget = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : null;
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
-  const exclusionPattern = /\b(?:sem|n[aã]o quer|n[aã]o gosta de|retirar|tirar)\s+([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  // "tira o bacon", "que não tenha tomate", "não venha com cebola": a mesma restrição dita de outro jeito.
+  const exclusionPattern = /\b(?:sem|n[aã]o quero|n[aã]o quer|n[aã]o gosta de|n[aã]o gosto de|n[aã]o tenha|n[aã]o venha com|n[aã]o venha|n[aã]o leve|n[aã]o pode ter|retirar|tirar|tira|tire)\s+(?:(?:o|a|os|as|nenhum|nenhuma)\s+)?([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos|tenho|somos|mas|qual|quais|que|por|até|abaixo|explica)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
   const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
     .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];

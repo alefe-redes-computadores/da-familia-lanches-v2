@@ -386,6 +386,12 @@ jobs:
         run: node scripts/test-site-abertura-servidor.cjs
       - name: Conversa conferida contra as pranchas
         run: node scripts/test-site-bao-pranchas.cjs
+      - name: Verdade operacional (relatórios, cancelamentos, histórico)
+        run: node scripts/test-site-verdade-operacional.cjs
+      - name: Bão com vários critérios na mesma fala
+        run: node scripts/test-site-bao-criterios.cjs
+      - name: "Bão: perguntas básicas"
+        run: node scripts/test-site-bao-perguntas-basicas.cjs
       - name: Cadastro dinâmico de pagamentos
         run: node scripts/test-site-pagamentos-config.cjs
       - name: Configuração privada da loja
