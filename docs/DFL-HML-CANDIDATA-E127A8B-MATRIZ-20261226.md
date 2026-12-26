@@ -71,3 +71,13 @@ Só com a HML do Entregas em `520124e9` ou posterior (hoje serve `f06c706e`):
 ## Depois da publicação de `969a189`
 
 Na HML publicada, "Abrir no Entregas" (Admin), o aviso de pedido novo e os dois botões de compartilhar ainda apontam para o app, o painel e o site reais. Corrigido no commit seguinte (autoridade única em `src/lib/environmentLinks.ts`), **ainda não publicado**: no teste atual, não usar "Abrir no Entregas".
+
+## Isolamento e autoridade do pedido (mandato "HML Isolation & Order Authority Closure", 26/12/2026)
+
+**Isolamento.** Já existiam a barreira de cliques e janelas (23/12) e os destinos por ambiente. Foram fechados: saída do servidor (só a lista permitida; provado com o site de teste rodando), compartilhamento, contato real salvo na Central de canais, Firebase de produção no serviço de avisos do Admin e login de qualquer `firebaseapp.com`. Gate permanente no `AGENTS.md`. Não exercitado na HML publicada.
+
+**F7 / HML-1001.** Laboratório `tools/lab-pedido/equivalencia.cjs` (emulador, pedidos sintéticos da semente, app compilado): Cliente, Admin e banco mostraram o mesmo valor e situação na criação, em preparo, após revisão para R$ 65,97, após recarregar, em sessões novas, com o cliente sem rede (mantém o último confirmado e avisa) e nos dois históricos.
+- Defeito comprovado e corrigido: com a consulta do histórico fora do ar, o Admin mostrava contagem zero sem aviso. Agora mostra "—" e "Não foi possível carregar o histórico".
+- A divergência observada na HML (R$ 65,97 × R$ 38,99) **não foi reproduzida e a causa segue sem prova**. O banco da HML não foi lido. Para fechar: as duas telas no mesmo minuto, com itens, total, situação e a conta usada.
+
+**F2.** O arquivo `Parecer cumulativo b6f29aa.md` não foi localizado. Segue pendente, sem presumir resolução.

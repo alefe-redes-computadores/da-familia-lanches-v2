@@ -9,7 +9,7 @@ type Item = [key: string, label: string, Icon: ComponentType<{ size?: number; "a
 
 export function ManagementDirectory({ storeState, canceledCount, attentionCount, onStore, onSelect }: {
   storeState: { tone: string; label: string; detail: string };
-  canceledCount: number;
+  canceledCount: number | null;
   attentionCount: number;
   onStore: () => void;
   onSelect: (key: string) => void;

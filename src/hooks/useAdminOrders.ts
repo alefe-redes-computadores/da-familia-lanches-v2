@@ -85,6 +85,8 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyHasMore, setHistoryHasMore] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  // Zero só depois de o histórico ter sido lido: sem leitura, a contagem é desconhecida.
+  const [historyReady, setHistoryReady] = useState(false);
   const [historySearchLoading, setHistorySearchLoading] = useState(false);
   const [alarmeAtivo, setAlarmeAtivo] = useState(false);
 
@@ -329,6 +331,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       realtimeOrdersRef.current = new Map();
       historyCursorRef.current = null;
       setHistoryHasMore(false);
+      setHistoryReady(false);
       setLoading(true);
     }
 
@@ -369,6 +372,8 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
         if (!reconnecting) {
           historyCursorRef.current = typeof payload.historyCursor === "string" ? payload.historyCursor : null;
           setHistoryHasMore(payload.historyHasMore === true);
+          setHistoryReady(true);
+          setHistoryError(null);
         }
 
         if (!serverSnapshotSeen) {
@@ -397,6 +402,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
 
         if (subscriptionActive && !cancelledRef.current) {
           if(!serverSnapshotSeen){setConfirmedUid(null);setActiveError('Não foi possível confirmar os pedidos.');}
+          if (!reconnecting) setHistoryError("Não foi possível carregar o histórico.");
           setLoading(false);
         }
       }
@@ -569,6 +575,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
       for (const order of page.orders) authoritativeOrdersRef.current.set(String(order.id), order);
       historyCursorRef.current = page.cursor;
       setHistoryHasMore(page.hasMore);
+      setHistoryReady(true);
       publish();
     } catch (error) {
       console.error("[admin/orders] refresh histórico:", error);
@@ -630,6 +637,7 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
     historyLoading,
     historyHasMore,
     historyError,
+    historyReady,
     historySearchLoading,
     refreshHistory,
     loadMoreHistory,

@@ -130,6 +130,7 @@ function AdminPageContent() {
     historyLoading,
     historyHasMore,
     historyError,
+    historyReady,
     historySearchLoading,
     refreshHistory,
     loadMoreHistory,
@@ -613,8 +614,8 @@ function AdminPageContent() {
     ["cozinha", "Cozinha", counts.cozinha],
     ["agendados", "Agendados", counts.agendados],
     ["expedicao", "Expedição", counts.expedicao],
-    ["concluidos", "Concluídos", counts.concluidos],
-    ["cancelados", "Cancelados", counts.cancelados],
+    ["concluidos", "Concluídos", historyReady ? counts.concluidos : null],
+    ["cancelados", "Cancelados", historyReady ? counts.cancelados : null],
     ["catalogo", "Cardápio", null],
     ["operacao", "Funcionamento", null],
     ["agendamentos", "Agendamentos", null],
@@ -911,7 +912,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="history" />
               <span>Histórico</span>
-              <b>{!ordersReady?"—":counts.concluidos}</b>
+              <b>{!ordersReady||!historyReady?"—":counts.concluidos}</b>
             </button>
             <button
               type="button"
@@ -956,7 +957,7 @@ function AdminPageContent() {
         {tab === "diretorio" ? (
           <ManagementDirectory
             storeState={storeState}
-            canceledCount={counts.cancelados}
+            canceledCount={historyReady ? counts.cancelados : null}
             attentionCount={counts.attention}
             onStore={() => setStoreQuickOpen(true)}
             onSelect={(key) => {
