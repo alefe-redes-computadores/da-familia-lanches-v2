@@ -43,7 +43,8 @@
 [data-admin-ui] button{min-height:var(--admin-touch);border-radius:var(--admin-radius-sm);font-weight:var(--fw-strong);letter-spacing:-.012em;transition:transform .14s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
 [data-admin-ui] button:active:not(:disabled){transform:scale(.985)}
 [data-admin-ui] button:disabled,[data-admin-ui] input:disabled,[data-admin-ui] select:disabled,[data-admin-ui] textarea:disabled{cursor:not-allowed;opacity:.5}
-[data-admin-ui] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),[data-admin-ui] select,[data-admin-ui] textarea{
+/* data-bare: valor dentro de uma moldura composta (ex.: "R$"), que já é o campo. */
+[data-admin-ui] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([data-bare]),[data-admin-ui] select,[data-admin-ui] textarea{
   min-width:0;min-height:var(--admin-control-h);border:1px solid var(--admin-line);border-radius:14px;
   background:linear-gradient(180deg,#0d1319,#0a0f14);color:var(--admin-text);padding-inline:14px;font-size:16px;font-weight:560;outline:none;
   box-shadow:inset 0 1px rgba(255,255,255,.025);transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease
