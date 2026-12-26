@@ -66,3 +66,16 @@ jobs:
           persist-credentials: false
       - run: bash scripts/test-bot-sync-fence-postgres.sh
       - run: bash scripts/test-gold-pix-fence-postgres.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Retentativa integrada com envio simulado (D03)
+        run: node scripts/lab-site-redelivery-bot.cjs
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGPASSWORD: fixture-only
+          PGDATABASE: bot_sync_lab

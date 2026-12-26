@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { adminDb } from "./admin";
 import { buildIntegrationEvent, buildOutboxRecord, type IntegrationEventEnvelope } from "../contracts";
-import { queueRedeliveryNotice } from "./redeliveryNotices";
+import { queueRedeliveryNotice, sendRedeliveryNotice } from "./redeliveryNotices";
 import { drainIntegrationOutboxEvent } from "./relay";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
 import { acceptRedeliveryFee, applyRedeliveryDecision, applyRedeliveryFeeSettlement, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
@@ -14,6 +14,7 @@ export type RedeliveryAction = { action: "request"; input: RedeliveryInput } | {
 /** A autorização (dono do pedido) já foi conferida pela rota. Gravação e saída para o Entregas na mesma transação. */
 export async function customerRedelivery(orderId: string, request: RedeliveryAction) {
   const orderRef = adminDb.collection("Pedidos").doc(orderId);
+  let notice: string | null = null;
   const eventId = await adminDb.runTransaction(async (tx) => {
     const snap = await tx.get(orderRef);
     if (!snap.exists) throw Error("REDELIVERY_UNAVAILABLE");
@@ -33,11 +34,12 @@ export async function customerRedelivery(orderId: string, request: RedeliveryAct
     tx.update(orderRef, { redelivery: next });
     tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-${request.action}`), { ...next, at: now });
     tx.create(adminDb.collection("integration_outbox").doc(encodeURIComponent(id)), buildOutboxRecord(event, now));
-    queueRedeliveryNotice(tx, { eventType: type, eventId: id, orderId, order, next, at: now });
+    notice = queueRedeliveryNotice(tx, { eventType: type, eventId: id, orderId, order, next, at: now });
     return id;
   });
   // O pedido está gravado; falha de transporte fica para o reenvio da fila.
   if (eventId) await drainIntegrationOutboxEvent(eventId).catch(() => null);
+  if (eventId) await sendRedeliveryNotice(notice);
   const after = await orderRef.get();
   return redeliveryView(after.data() || {});
 }
@@ -50,7 +52,8 @@ export async function consumeRedeliveryDecision(event: IntegrationEventEnvelope)
   const orderRef = adminDb.collection("Pedidos").doc(orderId);
   const inbox = adminDb.collection("integration_inbox").doc(encodeURIComponent(event.event_id));
   const fingerprint = integrationEventFingerprint(event);
-  return adminDb.runTransaction(async (tx) => {
+  let notice: string | null = null;
+  const result = await adminDb.runTransaction(async (tx) => {
     const [seen, snap] = await Promise.all([tx.get(inbox), tx.get(orderRef)]);
     if (seen.exists) { assertIntegrationReceipt(event, seen.data(), "order", orderId, fingerprint); return { already_processed: true, applied: false }; }
     const order = snap.data() || {};
@@ -60,7 +63,7 @@ export async function consumeRedeliveryDecision(event: IntegrationEventEnvelope)
     const now = new Date().toISOString();
     if (next) {
       tx.update(orderRef, { redelivery: next });
-      queueRedeliveryNotice(tx, { eventType: event.event_type, eventId: event.event_id, orderId, order, next, at: event.occurred_at });
+      notice = queueRedeliveryNotice(tx, { eventType: event.event_type, eventId: event.event_id, orderId, order, next, at: event.occurred_at });
       // A decisão da loja entra no mesmo histórico das solicitações, sem segunda autoridade.
       tx.set(orderRef.collection("redelivery_history").doc(`${next.version}-${settlement ? "settled" : "decision"}-${createHash("sha256").update(event.event_id).digest("hex").slice(0, 16)}`), { ...next, at: event.occurred_at, source: "dfl_entregas" });
     }
@@ -69,4 +72,6 @@ export async function consumeRedeliveryDecision(event: IntegrationEventEnvelope)
       status: "processed", processing_outcome: next ? "applied" : "ignored_stale", received_at: now, processed_at: now, updated_at: now });
     return { already_processed: false, applied: Boolean(next) };
   });
+  if (result.applied) await sendRedeliveryNotice(notice);
+  return result;
 }
