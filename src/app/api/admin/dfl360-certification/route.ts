@@ -1,7 +1,7 @@
 /** R29 — on-demand owner/admin preflight. GET only, protected, never sends. */
 import {NextRequest,NextResponse} from 'next/server';
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import {adminAuth} from '@/lib/integration/server/adminAuth';
-import {isAdminEmail} from '@/lib/adminAuthorization';
 import {r29ReadCertification} from '@/lib/tracking/r29CertificationServer';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -12,7 +12,7 @@ export async function GET(request:NextRequest){
   if(!bearer)return reply({ok:false,code:'AUTH_REQUIRED'},401);
   try{
     const claims=await adminAuth.verifyIdToken(bearer,true);
-    if(!claims.email||!isAdminEmail(claims.email))return reply({ok:false,code:'FORBIDDEN'},403);
+    if(!claims.email||!(await isAdminReader(claims)))return reply({ok:false,code:'FORBIDDEN'},403);
   }catch{return reply({ok:false,code:'AUTH_REQUIRED'},401);}
   try{return reply(await r29ReadCertification(request.nextUrl.searchParams.get('probe')==='1'));}
   catch{return reply({ok:false,code:'PREFLIGHT_UNAVAILABLE'},503);}

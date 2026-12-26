@@ -1,8 +1,8 @@
 /* ONE DFL — texto legal legível, sem cor solta no código. */
-.body{padding:20px;font-size:14px;line-height:1.6;color:#2b2b2b}
-.updated{margin:0 0 15px;font-style:italic;color:#5c5c5c}
-.footer{margin-top:30px;padding-top:20px;border-top:1px solid #e5e1d8;text-align:center;font-size:12px;color:#5c5c5c}
+.body{padding:20px;font-size:14px;line-height:1.6;color:var(--ui-text)}
+.updated{margin:0 0 15px;font-style:italic;color:var(--ui-text-2)}
+.footer{margin-top:30px;padding-top:20px;border-top:1px solid var(--ui-line);text-align:center;font-size:12px;color:var(--ui-text-2)}
 .section{margin-bottom:20px}
-.heading{margin:0 0 8px;padding-left:10px;border-left:4px solid #ffca28;color:#111;font-size:16px;font-weight:800}
+.heading{margin:0 0 8px;padding-left:10px;border-left:4px solid #ffcc24;color:var(--ui-text);font-size:16px;font-weight:var(--fw-strong)}
 .list{margin:10px 0;padding-left:20px}
 .accept{width:100%;margin-top:20px}

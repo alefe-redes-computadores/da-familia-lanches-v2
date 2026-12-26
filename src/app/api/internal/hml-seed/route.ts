@@ -4,7 +4,10 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
+import { HML_ADMINS_COLLECTION, HML_REVOKED_COLLECTION, hmlAdminActive, hmlAdminEnvironment, hmlAdminIdentity, normalizeAdminEmail } from '@/lib/hmlAdmin';
 import { buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
+
+import { buildCatalogDocs, HML_CATALOG_COLLECTIONS, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from '@/lib/hmlSeed/catalog';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,18 +34,25 @@ export async function POST(req: NextRequest) {
   // 2) Administrador autenticado (token verificado no Firebase da credencial do servidor).
   const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || '';
   if (!bearer) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
-  let adminUid = '';
+  // Gate completo (Firebase identificado, nenhuma integração produtiva) calculado antes de qualquer leitura no banco.
+  const gate = hmlSeedGate(env(), adminProjectId());
+  let adminUid = '', readOnly = false;
   try {
-    const claims = await adminAuth.verifyIdToken(bearer);
-    if (!claims.email || !isAdminEmail(claims.email)) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+    const claims = await adminAuth.verifyIdToken(bearer,true);
+    if (!claims.email) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+    if (!isAdminEmail(claims.email)) {
+      // Conta de teste liberada pelo proprietário: só LÊ cenários e evidências; nunca prepara, apaga ou libera acesso.
+      if (!gate.allowed || !hmlAdminEnvironment(env(), adminProjectId()) || !hmlAdminIdentity(claims) || !hmlAdminActive((await adminDb.collection(HML_ADMINS_COLLECTION).doc(normalizeAdminEmail(claims.email)).get()).data()) || (await adminDb.collection(HML_REVOKED_COLLECTION).doc(claims.uid).get()).exists) return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+      readOnly = true;
+    }
     adminUid = claims.uid;
   } catch { return json({ ok: false, error: 'UNAUTHORIZED' }, 401); }
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const action = body?.action;
-  const actions = ['status', 'seed', 'reset', 'register-account'];
+  const actions = ['status', 'seed', 'seed-catalog', 'reset', 'register-account'];
   if (!body || typeof action !== 'string' || !actions.includes(action)) return json({ ok: false, error: 'INVALID_REQUEST' }, 400);
-  // 3) Gate completo: identificação positiva do Firebase + nenhuma integração produtiva.
-  const gate = hmlSeedGate(env(), adminProjectId());
+  if (readOnly && action !== 'status') return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
+  // 3) Sem o gate, só o proprietário recebe o motivo do bloqueio.
   const version = { sha: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 12), env: process.env.VERCEL_ENV || 'local', adminProject: adminProjectId() || null, clientProject: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || null };
   if (!gate.allowed) return action === 'status' ? json({ ok: true, ready: false, reason: gate.reason, version }) : json({ ok: false, error: 'BLOCKED', reason: gate.reason }, 403);
 
@@ -54,7 +64,21 @@ export async function POST(req: NextRequest) {
 
   if (action === 'status') {
     const scenarios = await Promise.all(SCENARIOS.map(async s => { const d = await adminDb.doc(s.path).get(); return { id: s.id, label: s.label, ready: d.exists && d.data()?.[HML_MARK] === true }; }));
-    return json({ ok: true, ready: true, version, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), synthetic: await countMarked(), foreign: await countForeign(), collections: (await adminDb.listCollections()).map(c => c.id).sort(), scenarios, tracking: { state: 'off', note: 'Acompanhamento desligado: depende de adaptador isolado (sem Supabase produtivo nem WhatsApp).' } });
+    const catalog = Object.fromEntries(await Promise.all(HML_CATALOG_COLLECTIONS.map(async c => [c, (await adminDb.collection(c).count().get()).data().count])));
+    const evidence = { ok: true, ready: true, readOnly, version, catalog, synthetic: await countMarked(), foreign: await countForeign(), scenarios, tracking: { state: 'off', note: 'Acompanhamento desligado: depende de adaptador isolado (sem Supabase produtivo nem WhatsApp).' } };
+    if (readOnly) return json(evidence);
+    return json({ ...evidence, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), collections: (await adminDb.listCollections()).map(c => c.id).sort() });
+  }
+  if (action === 'seed-catalog') {
+    // Só grava onde não há cadastro feito à mão: documento sem a marca sintética é preservado.
+    const docs = buildCatalogDocs(), current = await adminDb.getAll(...docs.map(d => adminDb.doc(d.path)));
+    const write = docs.filter((_, i) => !current[i].exists || current[i].data()?.[HML_MARK] === true);
+    const batch = adminDb.batch();
+    for (const d of write) batch.set(adminDb.doc(d.path), d.data);
+    batch.delete(adminDb.doc(HML_CATALOG_SNAPSHOT));
+    batch.set(adminDb.doc(HML_CATALOG_STATE), { cleared: false, [HML_MARK]: true });
+    await batch.commit();
+    return json({ ok: true, written: write.length, preserved: docs.length - write.length });
   }
   if (action === 'register-account') {
     const uid = body.customerUid;
@@ -80,6 +104,14 @@ export async function POST(req: NextRequest) {
     if (body.includeJourneyOrders === true && customerUid) {
       const snap = await adminDb.collection('Pedidos').where('userId', '==', uid).get();
       for (const d of snap.docs) { await d.ref.delete(); deleted++; }
+    }
+    if (body.reseed !== true) {
+      for (const c of HML_CATALOG_COLLECTIONS) {
+        const snap = await adminDb.collection(c).where(HML_MARK, '==', true).get();
+        for (const d of snap.docs) { await d.ref.delete(); deleted++; }
+      }
+      await adminDb.doc(HML_CATALOG_SNAPSHOT).delete();
+      await adminDb.doc(HML_CATALOG_STATE).set({ cleared: true, [HML_MARK]: true });
     }
     for (const p of RESET_DOC_PATHS) {
       const ref = adminDb.doc(p); const s = await ref.get();

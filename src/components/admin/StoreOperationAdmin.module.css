@@ -1,279 +1,79 @@
-.root{display:grid;gap:12px}
-/* DFL-R97-SCHEDULE: resumo somente leitura */
-.r97SchedulePulse{display:grid;gap:4px;padding:11px 13px;border:1px solid #343943;border-radius:13px;background:#171c23;min-width:0;color:#eef1f4}
-.r97SchedulePulse strong{font-size:12px;color:#ffd676}.r97SchedulePulse span{font-size:12px;font-weight:800}.r97SchedulePulse small{font-size:12px;line-height:1.4;color:#a7b2bf}.state{padding:30px;text-align:center}.current,.block{border:1px solid #2a2e33;border-radius:18px;background:#131517;padding:15px}.current{display:flex;align-items:center;justify-content:space-between;background:#131517}.current[data-open=true]{background:#eefbf2;color:#0b0c0d}.current span,.block header span{display:block;font-size:12px;font-weight:950;letter-spacing:.14em;color:#b4bdc7}.current strong{display:block;font-size:19px}.current small{color:#b4bdc7}.current>b{background:#0b0c0d;color:#e8eaec;border-radius:999px;padding:7px 9px;font-size:12px}.block header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}.block header strong{display:block;margin-top:2px}.block header p{margin:0;color:#b4bdc7;font-size:12px}.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.modes button{display:flex;align-items:center;gap:8px;border:1px solid #2a2e33;border-radius:12px;background:#17191c;padding:11px;text-align:left}.modes button>i{width:13px;height:13px;border:2px solid #bbb;border-radius:50%}.modes button[data-active=true]{background:#202328;border-color:#2a2e33}.modes button[data-active=true]>i{border:4px solid #0b0c0d;background:#f3f4f6;color:#0b0c0d}.modes strong,.modes small{display:block}.modes strong{font-size:12px}.modes small{font-size:12px;color:#b4bdc7}.week{display:grid;grid-template-columns:1fr 1fr;gap:7px}.day{border:1px solid #262a2e;border-radius:12px;padding:10px;background:#17191c}.toggle{display:flex;align-items:center;gap:7px}.toggle input{accent-color:#0b0c0d}.toggle strong{font-size:12px}.toggle b{margin-left:auto;font-size:12px;color:#b4bdc7}.times{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.times label,.exform label{font-size:12px;font-weight:900;color:#b4bdc7}.times input,.exform input{width:100%;height:38px;margin-top:3px;border:1px solid #30353a;border-radius:9px;background:#131517;padding:0 8px}.save,.exform>button{margin-top:11px;border:0;border-radius:11px;background:#e8eaec;color:#0b0c0d;padding:11px 14px;font-size:12px;font-weight:900}.exform{display:grid;grid-template-columns:140px 180px 1fr auto;align-items:end;gap:7px}.closed{display:flex;align-items:center;gap:6px;height:38px;border:1px solid #30353a;border-radius:9px;padding:0 8px;color:#d4d8dc}.closed input{width:auto;height:auto;margin:0}.exceptions{margin-top:10px}.exceptions>div{display:flex;align-items:center;gap:8px;border-top:1px solid #262a2e;padding:8px}.exceptions span{display:flex;flex:1;flex-direction:column}.exceptions small{color:#b4bdc7}.exceptions button,.msg button{border:0;border-radius:8px;width:28px;height:28px}.msg{position:sticky;bottom:10px;display:flex;justify-content:space-between;align-items:center;background:#0b0c0d;color:#e8eaec;border-radius:12px;padding:10px;font-size:12px}@media(max-width:680px){.modes,.week{grid-template-columns:1fr}.exform{grid-template-columns:1fr 1fr}.note,.exform>button{grid-column:1/-1}.block header{align-items:flex-start;flex-direction:column}}
-
- @media(max-width:600px){.grid,.days,.exceptions{grid-template-columns:1fr}.card,.panel{border-radius:15px}.actions{flex-wrap:wrap;gap:7px}.actions button{min-height:40px}}
-
-
-.root :global(select){appearance:none;-webkit-appearance:none;background-color:#131517;background-image:linear-gradient(45deg,transparent 50%,#8b9198 50%),linear-gradient(135deg,#8b9198 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 10px) 50%;background-size:4px 4px,4px 4px;background-repeat:no-repeat;padding-right:28px}
-.root :global(select:focus),.root :global(input:focus),.root :global(textarea:focus){outline:none;border-color:#2a2e33;box-shadow:0 0 0 3px rgba(232,234,236,0.12)}.root :global(button){touch-action:manipulation}.root :global(button:active){transform:scale(.985)}
-
-
-.root{gap:9px}.current,.block{border-color:#2a2e33;border-radius:16px;padding:12px;box-shadow:0 7px 22px rgba(20,17,12,.035)}.current{background:#17191c}.current[data-open=true]{background:#eef8f0;color:#0b0c0d}.current strong{font-size:16px}.block header{margin-bottom:9px}.modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.modes button{min-height:52px;padding:8px;border-radius:11px}.week{gap:5px}.day{padding:8px 9px;border-radius:10px;background:#17191c}.times{margin-top:6px}.times input,.exform input{height:36px}.msg{position:fixed;top:max(12px,calc(env(safe-area-inset-top) + 8px));bottom:auto;left:50%;transform:translateX(-50%);z-index:10050;width:min(92vw,500px);background:#131517;color:#e8eaec;box-shadow:0 16px 45px rgba(0,0,0,.22)}@media(max-width:680px){.modes{grid-template-columns:1fr 1fr}.week{grid-template-columns:1fr 1fr}.exform{gap:6px}}@media(max-width:430px){.week{grid-template-columns:1fr}.block{padding:10px}}
-
-/* V47 — Store Operation */
-.root{color:#e8eaec}.current,.block{border:1px solid #262a2e;background:#131517;box-shadow:none;border-radius:16px;padding:14px}.current{background:#18191b}.current[data-open=true]{background:#132019}.current span,.block header span{font-size:12px;color:#b4bdc7}.current strong{font-size:19px}.current small,.block header p{font-size:12px;color:#b4bdc7}.modes button{min-height:58px;border-color:#2d3237;background:#1a1d20;color:#e8eaec}.modes button[data-active=true]{border-color:#2a2e33;background:#202328}.modes button[data-active=true]>i{border-color:#f3f4f6;background:#f3f4f6;color:#0b0c0d}.modes strong{font-size:12px}.modes small{font-size:12px;color:#b4bdc7}.day{border-color:#262a2e;background:#17191c}.toggle strong{font-size:12px}.toggle b{font-size:12px;color:#b4bdc7}.toggle input{accent-color:#f3f4f6}.times label,.exform label{font-size:12px;color:#b4bdc7}.times input,.exform input,.root select,.root textarea{min-height:44px;border-color:#30353a;background:#0f1113;color:#e8eaec;font-size:16px}.save,.exform>button{min-height:44px;background:#f3f4f6;color:#0b0c0d;font-size:12px}.closed{height:44px;border-color:#30353a;color:#e8eaec}.exceptions>div{border-color:#262a2e}.exceptions small{color:#b4bdc7}.testAccess{margin-top:10px;padding:12px;border:1px solid #30353a;border-radius:12px;background:#17191c}.testTitle{margin-bottom:8px;font-size:12px;font-weight:900}.testForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}.testInput{min-width:0;height:44px;border:1px solid #30353a;border-radius:10px;padding:0 11px;background:#0f1113;color:#e8eaec;font-size:16px}.testAdd{min-height:44px;border:0;border-radius:10px;padding:0 14px;font-weight:900;background:#f3f4f6;color:#0b0c0d}.testList{display:grid;gap:6px;margin-top:9px}.testRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;background:#1a1d20;border-radius:9px;font-size:12px}.testEmail{overflow:hidden;text-overflow:ellipsis}.testRemove{min-height:38px;border:0;background:transparent;color:#ff8a8a;font-weight:900}.msg{border:1px solid #30353a;background:#1a1d20;color:#e8eaec;font-size:12px}
-@media(max-width:680px){.modes{grid-template-columns:1fr 1fr}.week{grid-template-columns:1fr}.testForm{grid-template-columns:1fr}.testAdd{width:100%}}
-
-/* DFL ADMIN V3.1 — STORE OPERATION */
-.root,.card,.panel,.section,.statusCard,.schedule,.exception,.day,.dayCard{color:#f5f5f7!important}
-.root [class*="card"],.root [class*="panel"],.root [class*="section"]{border-color:#292933!important;background:#111114!important}
-.root button{border-radius:12px}
-.root button[data-active="true"],.root button[data-on="true"]{background:rgba(255,202,40,.16)!important;border-color:rgba(255,202,40,.35)!important;color:#ffe082!important}
-.root input[type="time"],.root input[type="date"]{background:#111114!important;border-color:#292933!important;color:#f5f5f7!important}
-.root [class*="save"]{background:#ffca28!important;border-color:#ffca28!important;color:#fff!important}
-
-/* ADMIN DESIGN V5 — STORE OPERATION */
-.root{gap:9px!important}.current{border-radius:14px!important;padding:12px!important;background:#101216!important;border-color:#242830!important}.current strong{font-size:17px!important}.current small{font-size:12px!important}.block{padding:13px!important;border-radius:15px!important;background:#101216!important;border-color:#242830!important}.modes{gap:6px!important}.modes button{min-height:54px!important;padding:9px!important;border-radius:11px!important}.modes button strong{font-size:12px!important}.modes button small{font-size:12px!important}.schedule{gap:5px!important}.day{padding:8px 10px!important;border-radius:11px!important}.day:not(:has(input[type=checkbox]:checked)) input[type=time]{display:none!important}.exceptions{gap:7px!important}@media(max-width:560px){.modes{grid-template-columns:1fr 1fr!important}.day{padding:9px!important}.day input[type=time]{min-height:40px!important}}
-
-/* ==========================================================
-   DFL ADMIN B — POLISH GLOBAL
-   Somente apresentação: zero Firestore I/O.
-   ========================================================== */
-@media(max-width:760px){
-  :global(button),
-  :global(a){
-    -webkit-tap-highlight-color:transparent;
-  }
-}
-
-
-/* ADMIN PREMIUM V1 — STORE OPERATION */
-.root{gap:12px!important}.current{position:relative;overflow:hidden;border:1px solid #94a3b824!important;border-radius:18px!important;padding:15px!important;background:linear-gradient(145deg,#111820,#0c1116)!important;box-shadow:0 14px 34px #0003!important}.current:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#ff5f68;box-shadow:0 0 18px #ff5f6859}.current[data-open=true]:before{background:#36d887;box-shadow:0 0 18px #36d88759}.current strong{font-size:20px!important}.block{padding:15px!important;border:1px solid #94a3b821!important;border-radius:18px!important;background:linear-gradient(180deg,#0f151b,#0b1015)!important;box-shadow:0 16px 36px #0003!important}.modes{gap:8px!important}.modes button{min-height:64px!important;border:1px solid #94a3b821!important;border-radius:13px!important;background:#111820!important;color:#dce3ea!important}.modes button[data-active=true]{border-color:#ffc9286b!important;background:#ffc92816!important;color:#ffd44b!important}.day{border:1px solid #94a3b81a!important;background:#10161c!important;border-radius:12px!important}.save{min-height:44px!important;border-radius:12px!important}.msg{position:sticky!important;bottom:12px!important;border:1px solid #36d88740!important;border-radius:13px!important;background:#0d2b1ff5!important;color:#dffbed!important;box-shadow:0 16px 40px #0005!important}
-
-
-/* V33 — STORE OPERATION REBUILD */
-.root{gap:14px!important}.current,.block{border:1px solid rgba(148,163,184,.14)!important;border-radius:20px!important;background:linear-gradient(145deg,#0f161d,#0b1015)!important;box-shadow:0 16px 38px rgba(0,0,0,.24)!important;padding:16px!important}.current strong{font-size:22px!important}.modes{gap:8px!important}.modes button{min-height:72px!important;border-radius:15px!important;background:#101820!important;border-color:rgba(148,163,184,.13)!important}.modes button[data-active=true]{border-color:rgba(255,201,40,.38)!important;background:rgba(255,201,40,.08)!important}.week{gap:8px!important}.day{border-radius:15px!important;background:#10171e!important;border-color:rgba(148,163,184,.12)!important;padding:12px!important}.save,.exform>button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:46px!important}.exceptions>div{border-radius:12px!important;background:#10171e!important;border:1px solid rgba(148,163,184,.10)!important;margin-top:6px!important}.exceptions button{display:grid!important;place-items:center!important}@media(max-width:680px){.modes{grid-template-columns:1fr 1fr!important}.exform{grid-template-columns:1fr!important}.exform>*{grid-column:1!important}.save{width:100%!important}}@media(max-width:430px){.modes{grid-template-columns:1fr!important}}
-
-
-/* V34.1 — STORE VISUAL QA */
-.modes button{display:grid!important;grid-template-columns:38px minmax(0,1fr)!important;align-items:center!important;gap:10px!important;min-height:68px!important;padding:11px!important}.modes button>i{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:#182129!important;border:0!important;color:#b4bdc7!important}.modes button[data-active=true]>i{background:rgba(255,201,40,.13)!important;color:#ffd44a!important}.modes button>span{text-align:left!important}.modes button strong{font-size:12px!important}.modes button small{font-size:12px!important}
-.day{padding:10px!important}.toggle{min-height:38px!important}.times{grid-template-columns:1fr 1fr!important}.times label{gap:5px!important}.times input{min-height:48px!important;font-size:15px!important}.week{gap:7px!important}
-@media(max-width:520px){.modes{grid-template-columns:1fr 1fr!important}.modes button{grid-template-columns:32px minmax(0,1fr)!important;min-height:62px!important;padding:9px!important}.modes button>i{width:32px!important;height:32px!important}.day{padding:9px!important}.times input{font-size:16px!important}}
-@media(max-width:360px){.modes{grid-template-columns:1fr!important}}
-
-/* ============================================================
-   DFL ADMIN V37.1 R2 — STORE SCHEDULE STATE HIERARCHY
-   ============================================================ */
-.day{transition:border-color .14s ease,background .14s ease,opacity .14s ease!important}
-.day[data-enabled="true"]{border-color:rgba(54,216,135,.24)!important;background:linear-gradient(145deg,rgba(54,216,135,.055),rgba(16,23,30,.96))!important}
-.day[data-enabled="true"] .toggle b{padding:4px 8px!important;border:1px solid rgba(54,216,135,.18)!important;border-radius:999px!important;background:rgba(54,216,135,.07)!important;color:#6ee2a5!important;font-size:12px!important;font-weight:850!important}
-.day[data-enabled="false"]{min-height:58px!important;display:flex!important;align-items:center!important;border-color:rgba(148,163,184,.09)!important;background:#0d1318!important;opacity:.68!important}
-.day[data-enabled="false"] .toggle{width:100%!important}
-.day[data-enabled="false"] .toggle b{padding:4px 8px!important;border:1px solid rgba(148,163,184,.10)!important;border-radius:999px!important;background:rgba(148,163,184,.035)!important;color:#b4bdc7!important;font-size:12px!important;font-weight:750!important}
-.day[data-enabled="false"] .toggle strong{color:#c3cbd4!important}
-.day[data-enabled="true"] .toggle strong{color:#eef3f6!important}
-@media(max-width:680px){
-  .week{gap:7px!important}
-  .day[data-enabled="false"]{min-height:56px!important;padding:8px 10px!important}
-  .day[data-enabled="true"]{padding:10px!important}
-}
-
-/* DFL ADMIN V38 — STORE DENSITY POLISH */
-@media(max-width:680px){
-  .root{gap:10px!important}
-  .current,.block{padding:12px!important;border-radius:17px!important}
-  .block header{margin-bottom:8px!important}
-  .modes{gap:6px!important}
-  .modes button{min-height:58px!important;padding:8px!important}
-  .week{gap:6px!important}
-  .day[data-enabled="true"]{padding:9px!important}
-  .day[data-enabled="false"]{min-height:52px!important;padding:7px 9px!important}
-  .times{margin-top:7px!important}
-  .save{margin-top:9px!important}
-}
-
-/* DFL V82.1 — feedback local móvel normalizado.
-   Esta tela ainda usa .msg; o botão de fechar deve pertencer ao mesmo cartão. */
-.msg {
-  position: fixed !important;
-  z-index: 10020 !important;
-  inset: auto max(12px, env(safe-area-inset-right, 0px))
-    max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px))
-    max(12px, env(safe-area-inset-left, 0px)) !important;
-  box-sizing: border-box !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) 40px !important;
-  align-items: center !important;
-  gap: 10px !important;
-  width: min(420px, calc(100vw - 24px)) !important;
-  max-width: calc(100vw - 24px) !important;
-  min-height: 64px !important;
-  margin-inline: auto !important;
-  padding: 11px 11px 11px 15px !important;
-  overflow: hidden !important;
-  overflow-wrap: anywhere !important;
-  white-space: normal !important;
-  border: 1px solid rgba(52, 211, 153, .28) !important;
-  border-radius: 18px !important;
-  background: rgba(5, 46, 32, .97) !important;
-  color: #d1fae5 !important;
-  box-shadow: 0 18px 52px rgba(0, 0, 0, .48) !important;
-  backdrop-filter: blur(18px) !important;
-}
-
-.msg > button {
-  position: static !important;
-  grid-column: 2 !important;
-  box-sizing: border-box !important;
-  display: grid !important;
-  place-items: center !important;
-  align-self: center !important;
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 1px solid rgba(255, 255, 255, .12) !important;
-  border-radius: 12px !important;
-  background: rgba(255, 255, 255, .08) !important;
-  color: #ecfdf5 !important;
-  font: inherit !important;
-  line-height: 1 !important;
-}
-
-.msg > button:focus-visible {
-  outline: 2px solid #6ee7b7 !important;
-  outline-offset: 2px !important;
-}
-
-/* V85 R2 — agenda editada nao e estado efetivo da loja. */
-.scheduleNotice{margin:4px 0 12px;padding:10px 12px;border:1px solid rgba(255,202,40,.32);border-radius:12px;background:rgba(255,202,40,.09);color:#f5d878;font-size:12px;font-weight:750;line-height:1.45}
-.root .save:disabled{opacity:.52;cursor:default;box-shadow:none}
-
-/* DFL-R35-OPERATION-DRAFT */
-.r35DirtyNotice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #b78537;border-radius:15px;background:#2c2418;color:#ffeed3}
-.r35DirtyNotice>div{min-width:0;display:grid;gap:4px}.r35DirtyNotice strong{font-size:12px;line-height:1.4}.r35DirtyNotice small{font-size:12px;color:#e4cba9;line-height:1.45}
-.r35DirtyNotice button{flex-shrink:0;min-height:44px;padding:8px 13px;border:1px solid #d4ac69;border-radius:10px;background:#3a3022;color:#fff3dd;font-size:12px;font-weight:850;cursor:pointer}
-.r35DirtyNotice button:disabled{opacity:.5;cursor:not-allowed}.r35DirtyNotice button:focus-visible{outline:3px solid #ffca28;outline-offset:2px}
-@media(max-width:540px){.r35DirtyNotice{flex-direction:column;align-items:stretch}.r35DirtyNotice button{width:100%}}
-
-/* DFL-R69-ADMIN-DENSITY — cartões de horário equilibrados e acessíveis */
-@media(max-width:680px){
- .week{gap:7px!important}
- .day[data-enabled="true"]{padding:12px!important;border-radius:14px!important}
- .day[data-enabled="false"]{min-height:50px!important;padding:7px 11px!important}
- .day[data-enabled="false"] .toggle{min-height:35px!important}
- .times{gap:8px!important;margin-top:6px!important}
- .times label{font-size:12px!important;line-height:1.35!important}
- .times input{height:46px!important;min-height:46px!important;border-radius:11px!important;font-size:16px!important}
- .toggle{gap:10px!important}
- .toggle strong{font-size:13px!important}
- .save{min-height:48px!important}
- .exform{gap:9px!important}
-}
-@media(max-width:380px){.day[data-enabled="true"]{padding:10px!important}.times{gap:6px!important}}
-@media(prefers-reduced-motion:reduce){.day{transition:none!important}}
-
-/* DFL-R73-ADMIN-GESTAO */
-@media(max-width:650px){
-.root{min-width:0;gap:10px}
-.current,.block{min-width:0;padding:12px;border-radius:14px}
-.week{gap:7px}
-.day{min-width:0}
-.times{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.times input{width:100%;min-width:0;font-size:16px}
-.root :is(button,input,select):focus-visible{outline:3px solid #f5c84a;outline-offset:2px}
-}
-
-
-/* DFL-R94-MACRO-360 — agendamento e excecoes responsivos */
-.root .block{min-width:0}.root .block header{min-width:0}.root .block header>div{min-width:0}.root .block header strong{overflow-wrap:anywhere}
-.root .modes button{min-width:0;min-height:48px;touch-action:manipulation}
-.root .exform :is(input,button){min-width:0;max-width:100%}
-@media(max-width:440px){.root .exform{grid-template-columns:minmax(0,1fr)}.root .exform>*{grid-column:auto}.root .exceptions>div{flex-wrap:wrap;min-width:0}.root .exceptions b{overflow-wrap:anywhere}}
-
-/* DFL-R95-MACRO: distincao entre estado efetivo e edicao local */
-/* DFL-R98-MACRO-FINAL — horarios em lote locais */
-.r98ScheduleTools{display:grid;grid-template-columns:1fr auto;gap:5px 13px;align-items:center;border:1px solid #3c444a;border-radius:13px;padding:12px;background:#191f25;color:#f5f5f5}
-.r98ScheduleTools strong{font-size:13px}.r98ScheduleTools span{font-size:12px;line-height:1.45;color:#b8c1c9}
-.r98ScheduleTools button{grid-row:1/3;grid-column:2;min-height:42px;max-width:240px;padding:8px 11px;border:1px solid #d4b267;border-radius:11px;background:#392d17;color:#ffe4ac;font-size:12px;font-weight:850}
-.r98ScheduleTools button:disabled{opacity:.5}
-@media(max-width:580px){.r98ScheduleTools{grid-template-columns:1fr}.r98ScheduleTools button{grid-column:1;grid-row:auto;max-width:none}}
-
-/* DFL-R100-FINAL-POLISH: dia-fonte explicito, toque seguro. */
-.r98ScheduleTools select{grid-column:2;grid-row:1;min-width:150px;min-height:42px;padding:8px;border:1px solid #53606a;border-radius:10px;background:#151a1f;color:#fff;font-size:12px}
-.r98ScheduleTools button{grid-row:2;grid-column:2;max-width:240px}
-@media(max-width:580px){.r98ScheduleTools select,.r98ScheduleTools button{grid-column:1;grid-row:auto;width:100%;max-width:none}}
-
-/* DFL SITE R276 — seletor de dia alinhado ao dark premium sem trocar semantica nativa. */
-.r276DaySelect{appearance:none;min-height:46px;max-width:100%;min-width:0;padding:9px 38px 9px 13px;border:1px solid #53616e;border-radius:12px;background-color:#15202a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffd269' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;color:#f6f7f9;font-size:14px;font-weight:850}
-.r276DaySelect:focus-visible{outline:3px solid #ffca28;outline-offset:2px}
-.r276DaySelect:disabled{opacity:.5}
-@media(max-width:580px){.r276DaySelect{width:100%;font-size:16px}}
-
-/* DFL SITE R277 - ADMIN PREMIUM GLOBAL: agora, semana e excecoes */
-.root{min-width:0}.root .current,.root .block{min-width:0;border-radius:17px}
-.root .current strong,.root .block header strong{line-height:1.3;overflow-wrap:anywhere}
-.root .week{min-width:0;gap:9px}.root .day{min-width:0;border-radius:14px}
-.root .times{min-width:0;gap:8px}.root .times label{min-width:0;font-size:12px;line-height:1.4}
-.root .times :is(input,select){min-width:0;width:100%;min-height:46px;border-radius:11px;font-size:16px}
-.root .exceptions,.root .exform{min-width:0}.root .exceptions>div{min-width:0;overflow-wrap:anywhere}
-.root .r276DaySelect{min-height:48px}.root .save{min-height:50px;font-weight:950}
-@media(max-width:580px){.root .current,.root .block{padding:13px}.root .times{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:360px){.root .times{grid-template-columns:minmax(0,1fr)}}
-
-.platformBot{margin-top:14px;padding:14px;border:1px solid #29473b;border-radius:15px;background:#13241d;color:#e4f4ea;display:grid;gap:10px}.platformBotHead{display:flex;align-items:center;gap:10px}.platformBotHead>svg{color:#30b978;flex:none}.platformBotHead>div{flex:1;min-width:0}.platformBotHead strong,.platformBotHead small{display:block}.platformBotHead small,.platformBot>small{font-size:12px;line-height:1.45;color:#a4c5af}.platformBotHead button{width:46px;min-width:46px;height:28px;border-radius:999px;border:0;background:#85918a;padding:3px;display:flex;align-items:center;cursor:pointer}.platformBotHead button[data-on=true]{background:#30b978;justify-content:flex-end}.platformBotHead button i{display:block;background:#fff;width:22px;height:22px;border-radius:50%}.platformBot p{font-size:12px;line-height:1.5;margin:0}.platformBotSafety{display:flex;align-items:center;gap:6px}.platformBotSafety svg{flex:none;color:#30b978}
-
-.noticeEditor{display:grid;gap:12px}.noticeEditor label{display:grid;gap:6px;font-size:12px}.noticeEditor select{min-height:44px;border:1px solid #555;border-radius:10px;background:#191919;color:#fff;padding:8px}.noticePreview{display:grid;gap:5px;padding:12px;border:1px solid #555;border-radius:12px;overflow-wrap:anywhere}.noticePreview small{font-size:12px}.noticePreview span{font-size:12px;line-height:1.5}.noticeActions{display:flex;flex-wrap:wrap;gap:8px}.noticeActions button{min-height:44px;border-radius:9px;padding:8px 14px;background:#ffca28;color:#161616;font-weight:700}.noticeActions button:disabled{opacity:.45}
-
-.noticeEditor input:not([type=checkbox]){width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid #555;border-radius:10px;background:#191919;color:#fff;font-size:16px}.noticeEditor .noticeApproval{display:flex;gap:8px;align-items:flex-start;line-height:1.5}.noticeApproval input{width:20px;height:20px;flex:none}.noticePreview img{display:block;width:100%;max-width:320px;max-height:160px;object-fit:contain;border-radius:9px}
-/* Secoes recolhiveis: a pagina fica curta; o titulo continua visivel e o conteudo abre ao tocar. */
-.foldSummary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;position:relative;padding-right:30px}
-.foldSummary::-webkit-details-marker{display:none}
-.foldSummary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid #c3cbd4;border-bottom:2px solid #c3cbd4;transform:rotate(45deg);transition:transform .16s ease}
-details[open]>.foldSummary::after{transform:rotate(-135deg);margin-top:-2px}
-.foldSummary>div{min-width:0;display:grid;gap:3px}
-.foldSummary span{font-size:12px;font-weight:900;letter-spacing:.12em;color:#b4bdc7}
-.foldSummary strong{font-size:16px;line-height:1.3;color:#f4f5f6;overflow-wrap:anywhere}
-.foldSummary p{display:none}
-details[open]>.foldSummary p{display:block;margin:0;font-size:12px;line-height:1.45;color:#b4bdc7;max-width:46%}
-details[open]>.foldSummary{margin-bottom:10px}
-@media(max-width:640px){details[open]>.foldSummary{flex-wrap:wrap}details[open]>.foldSummary p{max-width:none;flex-basis:100%}}
-@media(prefers-reduced-motion:reduce){.foldSummary::after{transition:none}}
-
-/* DV03 — estado único */
-.publishedLine{display:block;margin-top:6px;font-size:12px;color:#43ce91;font-weight:700}
-.publishedLine[data-dirty="true"]{color:#f5c542}
-
-/* UX03l — cartão de estado como no desenho 25: ponto de cor, título legível, informações em linhas separadas */
-.root .current[data-open]{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;border-radius:22px!important;background:#0f161d!important;color:#f4f5f7!important}
-.root .current>div{min-width:0!important;display:grid!important;gap:6px!important}
-.root .current>div>span{font-size:12px!important;letter-spacing:.1em!important;color:#9aa4b0!important}
-.root .current>div>strong{display:flex!important;align-items:center!important;gap:10px!important;font-size:24px!important;line-height:1.2!important;color:#f4f5f7!important}
-.root .current>div>strong::before{content:""!important;flex:0 0 12px!important;width:12px!important;height:12px!important;border-radius:50%!important;background:#ef5a67!important}
-.root .current[data-open="true"]>div>strong::before{background:#43ce91!important}
-.root .current>div>small{display:block!important;font-size:14px!important;line-height:1.4!important;color:#b4bdc7!important}
-.root .current>div>small.publishedLine{margin-top:6px!important;padding-top:12px!important;border-top:1px solid rgba(148,163,184,.14)!important;color:#43ce91!important;font-weight:700!important}
-.root .current>div>small.publishedLine[data-dirty="true"]{color:#f5c542!important}
-.root .current>b{flex:0 0 auto!important;font-size:12px!important;font-weight:600!important;color:#9aa4b0!important;background:transparent!important;padding:0!important}
-
-/* UX03m — resumo da agenda semanal e próxima abertura (desenho 25) */
-.root .current .nextEvent{margin:6px 0 0!important;display:grid!important;gap:2px!important}
-.root .current .nextEvent span{font-size:13px!important;color:#9aa4b0!important}
-.root .current .nextEvent strong{font-size:26px!important;line-height:1.15!important;color:#f5c542!important;font-weight:700!important}
-.weekGlance{display:grid;gap:14px;padding:16px;border-radius:20px;border:1px solid rgba(148,163,184,.12);background:#0f161d}
-.weekGlanceHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.weekGlanceHead>div{display:grid;gap:2px;min-width:0}
-.weekGlanceHead strong{font-size:17px;color:#f4f5f7}
-.weekGlanceHead small{font-size:13px;color:#9aa4b0}
-.weekGlanceHead button{min-height:44px;padding:0 4px;border:0;background:transparent;color:#f5c542;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.weekChips{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.weekChips li{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#1a232b;color:#7e8995;font-size:15px;font-weight:700}
-.weekChips li[data-on="true"]{background:rgba(54,216,135,.16);color:#62dda0}
-
-/* Estado da loja: titulo proporcional, divisoria inteira e aviso de "nao confirmado" em amarelo (nao verde). */
-.root .current>div{width:100%;max-width:none}
-.root .current>div>strong{font-size:24px!important;line-height:1.15!important}
-.root .current .publishedLine[data-error="true"]{color:#f2b84b!important}
-.root .current .nextEvent{max-width:none!important;width:100%!important}
-
-/* Cartão "Estado efetivo": largura total, selo no canto e divisória inteira (antes ficava em 2/3 da largura). */
-.root .current[data-open]{display:block!important;position:relative!important}
-.root .current[data-open]>div{min-width:0;width:100%}
-.root .current[data-open]>div>span{display:block;padding-right:96px}
-.root .current[data-open]>b{position:absolute;top:18px;right:18px;font-size:12px;letter-spacing:.08em;color:#97a2ad}
-.root .current[data-open] strong{font-size:22px!important;line-height:1.2}
+/* Loja e horários — padrão aprovado: estado em um quadro, seções por linha, uma só agenda. */
+.root{display:grid;gap:22px;min-width:0;padding:4px 2px;color:#f4f5f7}
+.root button{font:inherit;cursor:pointer}
+.root button:disabled{opacity:.5;cursor:default}
+.root input:not([type="checkbox"]){box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 16px;border:1px solid rgba(148,163,184,.28);border-radius:999px;background:transparent;color:#f4f5f7;font-size:16px;color-scheme:dark}
+.root input[type="checkbox"]{width:20px;height:20px;flex:none;accent-color:#ffcc24}
+.state{padding:24px 4px;text-align:center;font-size:13px;color:#9aa4b0}
+.current{display:grid;gap:4px;padding:16px;border-radius:16px;background:#131b23}
+.current>strong{display:flex;align-items:center;gap:8px;font-size:22px}
+.current>strong::before{content:"";width:10px;height:10px;flex:none;border-radius:50%;background:#ff6670}
+.current[data-open="true"]>strong::before{background:#36d887}
+.current small{font-size:13px;line-height:1.45;color:#9aa4b0}
+.current .eyebrow{font-size:12px;font-weight:var(--fw-strong);color:#9aa4b0}
+.nextEvent{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:8px 0 0;padding-top:10px;border-top:1px solid rgba(148,163,184,.16);font-size:13px;color:#aab4be}
+.nextEvent strong{color:#ffcc24}
+.current .publishedLine{color:#76e6aa}
+.current .publishedLine[data-dirty="true"]{color:#ffc266}
+.current .publishedLine[data-error="true"]{color:#ff8e95}
+.r35DirtyNotice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:1px solid rgba(255,194,102,.45);border-radius:16px}
+.r35DirtyNotice>div{display:grid;gap:3px;min-width:0;flex:1 1 200px;font-size:13px}
+.r35DirtyNotice small{font-size:13px;line-height:1.45;color:#9aa4b0}
+.r35DirtyNotice button,.noticeActions button,.testAdd,.testRemove,.r98ScheduleTools button,.exform>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border:1px solid rgba(148,163,184,.34);border-radius:999px;background:transparent;color:#e8eaec;font-size:13px;font-weight:var(--fw-strong)}
+.modes{display:grid}
+.modes button{border-radius:0;display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 0;border:0;border-bottom:1px solid rgba(148,163,184,.14);background:transparent;color:#aab4be;text-align:left}
+.modes button>span{display:grid;gap:2px;flex:1;min-width:0}
+.modes strong{font-size:14px;color:#f4f5f7}
+.modes small{font-size:13px;color:#9aa4b0}
+.modes button[aria-pressed="true"]{color:#ffcc24;opacity:1}
+.testAccess{display:grid;gap:10px;min-width:0;padding:14px;border-radius:16px;background:#131b23;font-size:13px}
+.testAccess p{margin:0;font-size:13px;line-height:1.5;color:#9aa4b0}
+.testAccess small{font-size:13px;color:#9aa4b0}
+.testTitle{font-weight:var(--fw-strong)}
+.testForm{display:flex;flex-wrap:wrap;gap:8px}
+.testForm input{flex:1 1 180px}
+.testList{display:grid}
+.testRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid rgba(148,163,184,.14)}
+.testEmail{min-width:0;overflow-wrap:anywhere}
+.platformBot{display:grid;gap:10px;min-width:0;padding-top:12px;border-top:1px solid rgba(148,163,184,.16)}
+.platformBotHead{display:flex;align-items:center;gap:10px}
+.platformBotHead svg{flex:none;color:#76e6aa}
+.platformBotHead>div{display:grid;flex:1;min-width:0}
+.platformBotHead button{position:relative;flex:none;width:52px;height:44px;border:0;background:transparent}
+.platformBotHead button i{position:absolute;left:3px;top:9px;width:46px;height:26px;border-radius:99px;background:#343d47}
+.platformBotHead button i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#aeb7c2;transition:transform .16s}
+.platformBotHead button[data-on="true"] i{background:#ffcc24}
+.platformBotHead button[data-on="true"] i::after{transform:translateX(20px);background:#17150f}
+.platformBotSafety{display:flex;align-items:center;gap:6px}
+.week{display:grid}
+.day{display:grid;gap:8px;min-width:0;border-bottom:1px solid rgba(148,163,184,.14)}
+.day>button{border-bottom:0}
+.day[data-enabled="false"]{opacity:.72}
+.day[data-enabled="true"] .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-bottom:12px}
+.times label{display:grid;gap:6px;font-size:12px;color:#9aa4b0}
+.scheduleNotice{margin:0;font-size:13px;color:#ffc266}
+.block,.more{min-width:0}
+.more{border-top:0}
+.root .foldSummary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;cursor:pointer}
+.foldSummary>div{display:grid;gap:2px;min-width:0}
+.foldSummary strong{font-size:15px}
+.more .foldSummary{min-height:44px}
+.more .foldSummary strong{font-size:13px;color:#aab4be}
+.block>summary p,.more>summary p{margin:0;font-size:13px;line-height:1.45;color:#9aa4b0}
+.r98ScheduleTools,.noticeEditor,.exform{display:grid;gap:10px;min-width:0;padding:4px 0 14px;font-size:13px}
+.r98ScheduleTools>span{font-size:12px;line-height:1.45;color:#9aa4b0}
+.noticeEditor label,.exform label{display:grid;gap:6px;min-width:0;font-size:13px;color:#aab4be}
+.noticeEditor small{font-size:13px;line-height:1.45;color:#9aa4b0}
+.noticeEditor .noticeApproval,.exform .closed{display:flex;align-items:center;gap:10px;min-height:44px}
+.noticePreview{display:grid;gap:5px;min-width:0;padding:14px;border-radius:16px;background:#131b23;overflow-wrap:anywhere}
+.noticeActions{display:flex;flex-wrap:wrap;gap:8px}
+.exceptions{display:grid;padding-bottom:10px}
+.exceptions>div{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid rgba(148,163,184,.14)}
+.exceptions span{display:grid;flex:1;min-width:0}
+.exceptions small{font-size:13px;color:#9aa4b0;overflow-wrap:anywhere}
+.exceptions b{font-size:13px;white-space:nowrap}
+.exceptions button{display:grid;place-items:center;width:44px;height:44px;border:0;background:transparent;color:#ff8e95}
+.exceptions button.editException{color:#c3cbd4}
+.note input{width:100%}
+.root .save{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:#ffcc24;color:#17120a;font-weight:var(--fw-strong)}
+.root .save:disabled{background:#131b23;color:#9aa4b0;opacity:1}

@@ -12,6 +12,7 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
+import { BrandMark } from "@/components/ui/BrandMark";
 import styles from "./AdminAuthGate.module.css";
 
 type Props = {
@@ -152,7 +153,7 @@ export function AdminAuthGate({
       <section className={styles.card}>
         <header className={styles.brand}>
           <div className={styles.logo}>
-            DFL
+            <BrandMark />
           </div>
 
           <div>
@@ -194,10 +195,6 @@ export function AdminAuthGate({
           </>
         ) : (
           <>
-            <span className={styles.kicker}>
-              ACESSO RESTRITO
-            </span>
-
             <h1>
               Entre para abrir a operação
               da loja.
@@ -254,18 +251,6 @@ export function AdminAuthGate({
               )}
           </div>
         )}
-
-        <footer className={styles.host}>
-          <span>
-            Domínio
-          </span>
-
-          <strong>
-            {adminHost
-              ? "admin.dafamilialanches.com.br"
-              : "rota administrativa"}
-          </strong>
-        </footer>
       </section>
     </main>
   );

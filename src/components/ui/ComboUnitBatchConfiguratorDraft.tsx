@@ -1,5 +1,6 @@
 "use client";
 /** R244: staged catalog-backed component. NOT mounted in public checkout. */
+import { plural } from "@/lib/plural";
 import {useMemo,useState,type ChangeEvent} from "react";
 import type {Product} from "@/data/products";
 import type {Addon} from "@/data/addons";
@@ -82,7 +83,7 @@ function ComboBatchLabEditor({catalog,initialQuantity}:{catalog:ComboCatalogLab;
       const addons=catalog.capabilities.addonIdsByProduct[group.productId]??[];
       const removals=catalog.capabilities.removableIdsByProduct[group.productId]??[];
       return <div key={group.index} className={styles.group}>
-        <div className={styles.groupTitle}><strong>{catalog.labels.products[group.productId]??group.productId}</strong><small>{keys.length} unidade(s)</small></div>
+        <div className={styles.groupTitle}><strong>{catalog.labels.products[group.productId]??group.productId}</strong><small>{plural(keys.length, "unidade", "unidades")}</small></div>
         <div className={styles.mode} role="group" aria-label="Escolher unidades">
           {(["one","selected","all"] as const).map(m=><button type="button" key={m} aria-pressed={selected.mode===m} onClick={()=>setSelection(prev=>({...prev,[group.index]:{mode:m,keys:m==="all"?[]:selected.keys.length?selected.keys:[keys[0]]}}))}>{m==="one"?"Um":m==="selected"?"Vários":"Todos"}</button>)}
         </div>

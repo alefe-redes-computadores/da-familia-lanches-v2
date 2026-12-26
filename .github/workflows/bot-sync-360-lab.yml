@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   handler-regression:
-    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360' || github.head_ref == 'fix/pix-continuity-20261206' || github.head_ref == 'fix/pix-single-consent-20261206' || github.head_ref == 'lab/digital-presence-consolidated-20261206' || github.head_ref == 'lab/live-health-360-20261209' || github.head_ref == 'engineering/financial-closure-fin01'
+    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360' || github.head_ref == 'fix/pix-continuity-20261206' || github.head_ref == 'fix/pix-single-consent-20261206' || github.head_ref == 'lab/digital-presence-consolidated-20261206' || github.head_ref == 'lab/live-health-360-20261209' || github.head_ref == 'engineering/financial-closure-fin01' || github.head_ref == 'claude/dazzling-brown-nhjuyu'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -47,7 +47,7 @@ jobs:
           npx tsc --noEmit
           git diff --check origin/main...HEAD
   postgres-fence:
-    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360' || github.head_ref == 'fix/pix-continuity-20261206' || github.head_ref == 'fix/pix-single-consent-20261206' || github.head_ref == 'lab/digital-presence-consolidated-20261206' || github.head_ref == 'lab/live-health-360-20261209'
+    if: github.event_name != 'pull_request' || github.head_ref == 'lab/bot-sync-360-20261130' || github.head_ref == 'engineering/gold-pix-confirmation-360' || github.head_ref == 'fix/pix-continuity-20261206' || github.head_ref == 'fix/pix-single-consent-20261206' || github.head_ref == 'lab/digital-presence-consolidated-20261206' || github.head_ref == 'lab/live-health-360-20261209' || github.head_ref == 'claude/dazzling-brown-nhjuyu'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -66,3 +66,30 @@ jobs:
           persist-credentials: false
       - run: bash scripts/test-bot-sync-fence-postgres.sh
       - run: bash scripts/test-gold-pix-fence-postgres.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Retentativa integrada com envio simulado (D03)
+        run: node scripts/lab-site-redelivery-bot.cjs && node scripts/lab-site-delivery-receipts.cjs
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGPASSWORD: fixture-only
+          PGDATABASE: bot_sync_lab
+      - name: Ensaio integrado Site × Entregas × BOT (dados fictícios, envio simulado)
+        run: |
+          peer="$RUNNER_TEMP/retentativa-entregas-peer"
+          git init -q "$peer"
+          git -C "$peer" fetch --depth=1 https://github.com/alefe-redes-computadores/dfl-entregas.git 520124e9fabff905b4addd60caf72e63c700d21a
+          git -C "$peer" checkout -q --detach FETCH_HEAD
+          node scripts/lab-site-entregas-bot.cjs "$peer"
+          node scripts/lab-site-link-isolation.cjs "$peer"
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: postgres
+          PGPASSWORD: fixture-only
+          PGDATABASE: bot_sync_lab

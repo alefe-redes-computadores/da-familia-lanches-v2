@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DFL SITE R102: deterministic, read-only preopening release gate.
  * Never reaches Firebase or sends real orders.
@@ -6,7 +7,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const read = p => fs.readFileSync(p,'utf8');
 const check = (ok,msg)=>{assert(ok,msg);console.log('OK R102:',msg)};
-const home = read('src/app/page.tsx');
+const home = read('src/app/HomeView.tsx');
 const homeCss = read('src/app/page.module.css');
 const assist = read('src/components/layout/DFLAssist.tsx');
 const shell = read('src/components/layout/AppShell.tsx');
@@ -54,9 +55,9 @@ check(nudge.includes('window.scrollY >= 240') &&
   'atalho apos rolagem, com throttle, sessao, movimento reduzido e safe-area');
 check(assist.includes('pathname === "/"') && assist.includes('sessionStorage.removeItem("dfl:pending-catalog-search")') && assist.includes('sessionStorage.setItem("dfl:pending-catalog-search", term)'), 'buscas na Home nao ressurgem na proxima visita');
 check(assist.includes('CATALOG_SEARCH_EVENT') && assist.includes('router.push("/")'), 'busca entre paginas preservada');
-check(offers.includes('r98BudgetPresets') && offers.includes('([3000, 4000, 5000, 6000, 8000, 10000] as const)') && !offers.includes('Até R$ 40</button>') && !offers.includes('Até R$ 60</button>'), 'orcamentos preservados em uma unica faixa de presets, sem duplicidade');
-check(offers.includes('productLookup') && offers.includes('recommendDFLProducts') && offers.includes('catalogReady'), 'recomendacao somente catalogo confirmado, com indice local');
-check(offers.includes('onOpenProduct(orderedOffers[0].product)') && !offers.includes('createCustomerOrder'), 'Assist abre produto, nunca cria pedido');
+check(!offers.includes('r98BudgetPresets') && !offers.includes('type="checkbox"') && !offers.includes('Até R$ 40</button>') && !offers.includes('Até R$ 60</button>') && /Quer refinar sua escolha\?/.test(offers) && offers.includes('chips.slice(0, 3)'), 'orcamento agora conversacional (chip unico derivado do preco recomendado, sem faixa de presets nem formulario de filtros)');
+check(offers.includes('productLookup') && offers.includes('baoOffers(') && fs.readFileSync('src/lib/baoOffers.ts','utf8').includes('recommendDFLProducts(') && offers.includes('catalogReady'), 'recomendacao somente catalogo confirmado, com indice local');
+check(/onOpenProduct\(product(, intent)?\)/.test(offers) && !offers.includes('createCustomerOrder'), 'Assist abre produto, nunca cria pedido');
 check(assistCss.includes('DFL-R102-FECHAMENTO-TOTAL') && assistCss.includes('safe-area-inset-top') && assistCss.includes('overflow-y:auto'), 'modal Assist tem altura e rolagem seguras');
 check(admin.includes('actionLocksRef') && admin.includes('setOptimisticStatuses') && admin.includes('return false;') && admin.includes('return true;'), 'status Admin: lock, otimista e confirmacao real');
 check(card.includes('if (confirmed !== true) return;'), 'cancelamento nao fecha por falso sucesso');

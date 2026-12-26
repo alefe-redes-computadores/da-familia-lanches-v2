@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_HML } from "@/lib/buildInfo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BellRing, Download, WifiOff, X } from "lucide-react";
 import { haptic } from "@/lib/haptics";
@@ -49,6 +50,13 @@ async function syncRemotePush(registration:ServiceWorkerRegistration){
   return true;
 }
 
+/** Só na homologação: o serviço de avisos recebe a configuração do Firebase de teste (valores públicos do app). */
+function hmlWorkerQuery(){
+  if(!IS_HML)return "";
+  const {apiKey="",authDomain="",projectId="",messagingSenderId="",appId=""}=app.options;
+  return "&"+new URLSearchParams({apiKey,authDomain,projectId,messagingSenderId,appId}).toString();
+}
+
 export function AdminPwa(){
   const [online,setOnline]=useState(true);
   const [permission,setPermission]=useState<NotificationPermission|"unsupported">("unsupported");
@@ -70,7 +78,7 @@ export function AdminPwa(){
     const adminHost=window.location.hostname==="admin.dafamilialanches.com.br";
     const scope=adminHost?"/":"/admin/";
     if("serviceWorker" in navigator){
-      navigator.serviceWorker.register("/admin-sw.js?v=31",{scope}).then(async(registration)=>{
+      navigator.serviceWorker.register("/admin-sw.js?v=34"+hmlWorkerQuery(),{scope}).then(async(registration)=>{
         registrationRef.current=registration; await registration.update();
         if("Notification" in window&&Notification.permission==="granted"){
           // V29: a abertura da TWA sempre revalida o token web remoto.

@@ -4,7 +4,7 @@
 .item[data-leaving=true]{animation:toastOut .22s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
 .inlineHost{display:flex;flex-direction:column;gap:8px;width:100%;margin:0 0 8px;box-sizing:border-box}
 .inlineHost .item{width:100%}
-@media(max-width:760px){.host{top:calc(84px + env(safe-area-inset-top,0px));bottom:auto;flex-direction:column}}
+@media(max-width:760px){.host{top:calc(136px + env(safe-area-inset-top,0px));bottom:auto;flex-direction:column}}
 @keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateY(-8px) scale(.97)}}
 @media(prefers-reduced-motion:reduce){.item,.item[data-leaving=true]{animation:none}.item[data-leaving=true]{opacity:0}}

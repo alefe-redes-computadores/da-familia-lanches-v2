@@ -28,7 +28,7 @@ export const getColorByStatus = (status?: string) => {
   const s = normalizarStatus(status);
   if (s === "Agendado") return "#7e57c2";
   if (s === "Pendente") return "#ff9800";
-  if (s === "Em Produção") return "#ffca28";
+  if (s === "Em Produção") return "#ffcc24";
   if (s === "Pronto") return "#4caf50";
   if (s === "Saiu para Entrega") return "#2196f3";
   if (s === "Cancelado") return "#ef5350";

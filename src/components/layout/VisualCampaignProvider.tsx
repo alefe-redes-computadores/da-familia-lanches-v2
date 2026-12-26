@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { brazilDate, chooseVisualCampaign, normalizeCampaignList, campaignForDisplay,campaignAppearance, type VisualCampaign } from "@/lib/visualCampaigns";
+import { brazilClock, brazilDate, chooseVisualCampaign, normalizeCampaignList, campaignForDisplay,campaignAppearance, type VisualCampaign } from "@/lib/visualCampaigns";
 
-const Context=createContext<VisualCampaign|null>(null);
+import { VisualCampaignContext, useVisualCampaign } from "@/components/layout/visualCampaignContext";
 const DateContext=createContext("");
 const SettledContext=createContext(false);
 const CACHE_KEY="dfl-visual-campaigns-r103";
@@ -33,7 +33,10 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
  const [items,setItems]=useState<VisualCampaign[]>([]);
  const [settled,setSettled]=useState(false);
  const [today,setToday]=useState(()=>brazilDate());
- const active=useMemo(()=>campaignForDisplay(chooseVisualCampaign(items,today)),[items,today]);
+ // O relógio (São Paulo) só importa para campanhas com horário marcado.
+ const [clock,setClock]=useState(()=>brazilClock());
+ useEffect(()=>{const tick=window.setInterval(()=>setClock(brazilClock()),30000);return()=>window.clearInterval(tick)},[]);
+ const active=useMemo(()=>campaignForDisplay(chooseVisualCampaign(items,today,clock)),[items,today,clock]);
  useEffect(()=>{
    let mounted=true;
    const cache=readCached();
@@ -100,9 +103,19 @@ export function VisualCampaignProvider({children}:{children:ReactNode}){
    if(meta&&active?.seoDescription&&campaignAppearance(active)!=="banner")meta.content=active.seoDescription;
    return()=>{if(document.title===title)document.title=BASE_TITLE;if(meta&&oldDescription!==undefined)meta.content=oldDescription};
  },[pathname,active]);
- return <SettledContext.Provider value={settled}><DateContext.Provider value={today}><Context.Provider value={active}>{children}</Context.Provider></DateContext.Provider></SettledContext.Provider>;
+ return <SettledContext.Provider value={settled}><DateContext.Provider value={today}><VisualCampaignContext.Provider value={active}>{children}</VisualCampaignContext.Provider></DateContext.Provider></SettledContext.Provider>;
 }
-export function useVisualCampaign(){return useContext(Context);}
+export { useVisualCampaign };
+
+export type CampaignSeed = { items: VisualCampaign[]; today: string; clock: string };
+/** Campanha lida pelo servidor junto com o cardápio: a vitrine já nasce no HTML, sem esperar o navegador consultar.
+ * Assim que o provedor confirma a leitura do próprio navegador, é ele que vale. */
+export function SeededVisualCampaign({ seed, children }: { seed: CampaignSeed | null; children: ReactNode }) {
+  const active = useVisualCampaign(), settled = useContext(SettledContext), date = useContext(DateContext);
+  const seeded = useMemo(() => seed ? campaignForDisplay(chooseVisualCampaign(normalizeCampaignList(seed.items), seed.today, seed.clock)) : null, [seed]);
+  const useSeed = !settled && Boolean(seed);
+  return <SettledContext.Provider value={settled || useSeed}><DateContext.Provider value={useSeed ? seed!.today : date}><VisualCampaignContext.Provider value={useSeed ? seeded : active}>{children}</VisualCampaignContext.Provider></DateContext.Provider></SettledContext.Provider>;
+}
 export function useVisualCampaignSettled(){return useContext(SettledContext);}
 export function useVisualCampaignDate(){return useContext(DateContext)||brazilDate();}
 

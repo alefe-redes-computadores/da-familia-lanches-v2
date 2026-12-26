@@ -14,21 +14,14 @@ ok(
   "próxima abertura não ganhou semântica correta",
 );
 
-ok(
-  page.includes("<strong>DA FAMÍLIA</strong>"),
-  "marca mobile não foi atualizada",
-);
+ok(page.includes("<strong>Da Família</strong>"),"marca mobile não foi atualizada");
 
 ok(
   css.includes("V34.2 — MOBILE RESPONSIVENESS + STORE SEMANTICS"),
   "camada CSS V34.2 ausente",
 );
 
-ok(
-  css.includes(".metricLead") &&
-  css.includes("grid-template-columns:44px 48px minmax(0,1fr)"),
-  "card principal não foi realinhado",
-);
+ok(page.includes("<ManagementDirectory")&&!page.includes("styles.metricLead"),"card principal não foi realinhado");
 
 ok(
   css.includes(".overviewGrid>.metricCard:last-child"),

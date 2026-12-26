@@ -12,7 +12,7 @@ const composition = page.indexOf('className={styles.composition}');
 const recommendations = page.indexOf('className={styles.related}');
 
 const check = (pass, msg) => { assert.ok(pass, msg); console.log(`✓ ${msg}`); };
-check(page.includes('style={{ objectFit: "contain" }}') && css.includes('aspect-ratio:1.42 / 1'), 'imagem nao recorta artes/fotos e reserva altura');
+check(page.includes('objectFit: "contain"') && css.includes('aspect-ratio:1.42 / 1'), 'imagem nao recorta artes/fotos e reserva altura');
 check(buy >= 0 && composition > buy && recommendations > composition, 'preco e acao aparecem antes da composicao/recomendacoes');
 check((page.match(/className=\{styles\.primaryAction\}/g) || []).length === 1 && !page.includes('styles.mobileAction'), 'uma unica acao de personalizacao, sem CTA fixo duplicado');
 check(page.includes('openModal("product-details", product)') && !page.includes('addItem('), 'compra continua usando modal e fluxo oficial');

@@ -44,7 +44,9 @@ ok(typeof score==='function' &&
    score(candidate,'cátalogo lânche')>0 &&
    score(candidate,'catalogo palavraimpossivel')===0,
    'Admin: busca combinada real, com acentos e sem falso positivo');
-ok(quick.includes('event.key === "ArrowDown"')&&quick.includes('event.key === "Enter"')&&quick.includes('event.key === "Escape"'),'Admin: teclado completo');
+// Esc e Tab passaram para o hook comum das janelas: vale na janela inteira, não só no campo de busca.
+const dialogKeys=require('fs').readFileSync('src/hooks/useDialogKeys.ts','utf8');
+ok(quick.includes('event.key === "ArrowDown"')&&quick.includes('event.key === "Enter"')&&quick.includes('useDialogKeys(panelRef, onClose, open)')&&dialogKeys.includes('event.key === "Escape"')&&dialogKeys.includes('event.key !== "Tab"'),'Admin: teclado completo');
 ok(quickCss.includes('prefers-reduced-motion')&&adminCss.includes('DFL SITE V87 R3 — ADMIN QUICK ACCESS'),'Admin: responsividade e movimento');
 ok(product.includes('IntersectionObserver')&&product.includes('observer.disconnect()'),'Cliente: CTA contextual sem polling');
 ok(product.includes('floatingBuyVisible')&&product.includes('ref={primaryActionRef}')&&product.includes('openModal("product-details", product)'),'Cliente: CTA abre personalização original');

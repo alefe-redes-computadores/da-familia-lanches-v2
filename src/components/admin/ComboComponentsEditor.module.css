@@ -1,25 +1,23 @@
 /* Editor de componentes do combo: mobile primeiro (360px), alvos de toque >= 44px. */
-.root{display:grid;gap:12px;padding:16px;border:1px solid #2b3540;border-radius:18px;background:#12171d;min-width:0}
+/* Seção sem caixa, separada por linha (padrão aprovado): só cada item fica em quadro. */
+.root{display:grid;gap:12px;padding:16px 0 0;border-top:1px solid #2b3540;min-width:0}
 .head strong{display:block;font-size:16px;line-height:1.3;color:#f6f7f9}
 .head small{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:#9fadba}
-.suggest{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:14px;border:1px solid #6b5a2c;border-radius:14px;background:linear-gradient(135deg,#2a2412,#1c1a12);color:#f3e6bf}
+.suggest{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:14px;border:1px solid #6b5a2c;border-radius:16px;background:linear-gradient(135deg,#2a2412,#1c1a12);color:#f3e6bf}
 .suggest svg{color:#f2c94c;grid-row:1/3}
 .suggest p{margin:0;font-size:14px;line-height:1.5}
 .suggest b{color:#fff3c9}
-.suggest button{grid-column:2;justify-self:start;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#f7c948;color:#1a1608;font:inherit;font-weight:800;cursor:pointer}
+.suggest button{grid-column:2;justify-self:start;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#f7c948;color:#1a1608;font:inherit;font-weight:var(--fw-strong);cursor:pointer}
 .hint,.empty{margin:0;font-size:13px;line-height:1.5;color:#9fadba}
 .list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.row{display:grid;gap:10px;padding:12px;border:1px solid #2b3540;border-radius:14px;background:#171d24;min-width:0}
+.row{display:grid;gap:10px;padding:12px;border:1px solid #2b3540;border-radius:16px;background:#171d24;min-width:0}
 .row[data-problem=true]{border-color:#8a4b3d}
 .controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.stepper{display:inline-grid;grid-template-columns:44px 54px 44px;align-items:center;border:1px solid #38424c;border-radius:12px;background:#0d1218;overflow:hidden}
-.stepper button{min-height:44px;display:grid;place-items:center;border:0;background:#1d2630;color:#f7c948;cursor:pointer;touch-action:manipulation}
-.stepper button:disabled{opacity:.35;cursor:not-allowed}
-.stepper input{box-sizing:border-box;width:100%;min-height:44px;border:0;background:transparent;color:#f6f7f9;text-align:center;font:inherit;font-size:17px;font-weight:800}
-.remove{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #5d3a35;border-radius:12px;background:transparent;color:#ff9b8a;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+/* Três classes: o formulário do editor alarga todo input e empurrava o "+" para fora da tela. */
+.root .controls input.quantityInput{box-sizing:border-box;width:48px;min-height:44px;border:0;background:transparent;color:#f6f7f9;text-align:center;font:inherit;font-size:17px;font-weight:var(--fw-strong)}
+.remove{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #5d3a35;border-radius:12px;background:transparent;color:#ff9b8a;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .note{display:grid;gap:5px}
-.note span{font-size:12px;font-weight:700;letter-spacing:.04em;color:#9fadba;text-transform:uppercase}
+.note span{font-size:12px;font-weight:var(--fw-strong);color:#9fadba;}
 .note input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #38424c;border-radius:12px;background:#0d1218;color:#f6f7f9;padding:0 12px;font:inherit;font-size:15px}
 .problem{margin:0;font-size:13px;line-height:1.4;color:#ff9b8a}
-.add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px dashed #6b5a2c;border-radius:14px;background:transparent;color:#f7c948;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
-.stepper button:focus-visible,.remove:focus-visible,.add:focus-visible,.suggest button:focus-visible,.stepper input:focus-visible,.note input:focus-visible{outline:3px solid #ffd052;outline-offset:2px}
+.add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px dashed #6b5a2c;border-radius:16px;background:transparent;color:#f7c948;font:inherit;font-size:15px;font-weight:var(--fw-strong);cursor:pointer}

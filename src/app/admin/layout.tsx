@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./admin-ui.css";
 import { AdminPwa } from "@/components/admin/AdminPwa";
 import { AdminExperienceProvider } from "@/components/admin/ui/AdminExperienceProvider";
@@ -23,20 +23,20 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/admin-icon-192x192.png?v=54",
+        url: "/admin-icon-192x192.png?v=r06",
         sizes: "192x192",
         type: "image/png",
       },
       {
-        url: "/admin-icon-512x512.png?v=54",
+        url: "/admin-icon-512x512.png?v=r06",
         sizes: "512x512",
         type: "image/png",
       },
     ],
-    shortcut: "/admin-icon-192x192.png?v=54",
+    shortcut: "/admin-icon-192x192.png?v=r06",
     apple: [
       {
-        url: "/admin-apple-touch-icon.png?v=54",
+        url: "/admin-apple-touch-icon.png?v=r06",
         sizes: "180x180",
         type: "image/png",
       },

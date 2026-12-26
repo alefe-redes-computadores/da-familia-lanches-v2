@@ -4,11 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { BellRing, CalendarClock } from "lucide-react";
 import { useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
 import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
+import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
 import styles from "./ScheduledReminderSettings.module.css";
 import { DEFAULT, OPTIONS, dueScheduledReminder, type ReminderSettings, type ScheduleOrder } from "@/lib/scheduledReminderPolicy";
 
 const SETTINGS_KEY = "dfl:scheduled-reminders-r21-settings-v1";
 const SEEN_KEY = "dfl:scheduled-reminders-r21-seen-v1";
+/** Silêncio só de hoje: volta sozinho no dia seguinte. */
+const QUIET_KEY = "dfl:scheduled-reminders-quiet-day";
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 function readSettings(): ReminderSettings {
   try {
@@ -44,8 +48,9 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow 
   const [ready, setReady] = useState(false);
   const [nowMs, setNowMs] = useState(0);
   const seenThisSession = useRef(new Set<string>());
+  const [quietDay, setQuietDay] = useState("");
 
-  useEffect(() => { setSettings(readSettings()); setReady(true); setNowMs(Date.now()); }, []);
+  useEffect(() => { setSettings(readSettings()); try { setQuietDay(localStorage.getItem(QUIET_KEY) || ""); } catch { /* opcional */ } setReady(true); setNowMs(Date.now()); }, []);
   useEffect(() => {
     if (!ready) return;
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* opcional */ }
@@ -57,7 +62,7 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow 
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, []);
   useEffect(() => {
-    if (!ready || !nowMs || document.visibilityState !== "visible" || !settings.enabled) return;
+    if (!ready || !nowMs || document.visibilityState !== "visible" || !settings.enabled || quietDay === today()) return;
     const seen = seenReminders();
     const candidate = orders.find(order => {
       const phase = dueScheduledReminder(order, nowMs, settings);
@@ -80,21 +85,29 @@ export function ScheduledReminderSettings({ orders, onOpenSchedules, alwaysShow 
     // Notificacao do Android somente se a permissao ja existir. Nunca solicitar automaticamente.
     if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
       void navigator.serviceWorker.getRegistration().then(registration => {
-        if (registration) return registration.showNotification(title, { body: message, tag: `r21-schedule-${key}` });
+        if (registration) return registration.showNotification(title, { body: message, tag: `r21-schedule-${key}`, icon: "/command-notification-192.png?v=r06", badge: "/admin-notification-badge.png?v=30" });
       }).catch(() => {});
     }
-  }, [ready, nowMs, orders, settings, show, onOpenSchedules]);
+  }, [ready, nowMs, orders, settings, show, onOpenSchedules, quietDay]);
 
   const pending = orders.filter(o => String(o.status) === "Agendado").length;
   if (pending === 0 && !alwaysShow) return null;
+  const quiet = ready && quietDay === today();
+  const toggleQuiet = () => {
+    const next = quiet ? "" : today();
+    setQuietDay(next);
+    try { localStorage.setItem(QUIET_KEY, next); } catch { /* vale só enquanto a tela estiver aberta */ }
+  };
+  const summary = `${pending === 0 ? "Nenhum pedido agendado" : pending === 1 ? "1 pedido agendado" : `${pending} pedidos agendados`} · ${!settings.enabled ? "avisos desligados" : quiet ? "silenciado hoje" : `aviso ${settings.minutes} min antes`}`;
   return (
     <details className={styles.panel} data-pending={pending > 0}>
-      <summary><span className={styles.heading}><CalendarClock size={18} aria-hidden="true"/><strong>Lembretes de agendamentos</strong></span><small>{pending} agendado(s) · {settings.enabled ? `${settings.minutes} min antes` : "desativado"}</small></summary>
+      <summary><CalendarClock size={18} aria-hidden="true"/><span className={styles.heading}><strong>Lembretes de agendamentos</strong><small>{summary}</small></span></summary>
       <div className={styles.content}>
         <p>Configure avisos neste Admin. Eles funcionam enquanto o painel estiver aberto; não são uma promessa de notificação com o aplicativo fechado.</p>
-        <label className={styles.check}><input type="checkbox" checked={settings.enabled} onChange={event => setSettings(v => ({...v, enabled:event.target.checked}))}/><span>Ativar lembretes</span></label>
+        <AdminSwitch label="Ativar lembretes" checked={settings.enabled} onChange={enabled => setSettings(v => ({...v, enabled}))}/>
         <div className={styles.row}><AdminChoiceSelect label="Antecedência" value={String(settings.minutes)} disabled={!settings.enabled} onChange={(value:string)=>setSettings(v => ({...v,minutes:Number(value)}))} options={OPTIONS.map(value => ({value:String(value),label:`${value} minutos antes`}))}/></div>
-        <label className={styles.check}><input type="checkbox" checked={settings.repeatAtTime} disabled={!settings.enabled} onChange={event => setSettings(v => ({...v, repeatAtTime:event.target.checked}))}/><span>Reforçar no horário se ainda estiver agendado</span></label>
+        <AdminSwitch label="Avisar de novo na hora" checked={settings.repeatAtTime} disabled={!settings.enabled} onChange={repeatAtTime => setSettings(v => ({...v, repeatAtTime}))}/>
+        {settings.enabled && <button type="button" className={styles.snooze} aria-pressed={quiet} onClick={toggleQuiet}>{quiet ? "Voltar a avisar hoje" : "Silenciar até amanhã"}</button>}
         <div className={styles.foot}><BellRing size={15} aria-hidden="true"/> Nenhum lembrete inicia preparo, confirma pedido ou envia WhatsApp.</div>
       </div>
     </details>

@@ -1,4 +1,11 @@
+import { buildOrderAgreement, normalizeAgreementChoice } from "@/lib/orderAgreement";
+import { pausedComponents } from "@/lib/comboAvailability";
+import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
+import { campaignStamp } from "@/lib/integration/server/campaignStamp";
+import { PAYMENT_FACTS_DOC, normalizePaymentFacts } from "@/lib/paymentFacts";
+import type { CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { sanitizeCampaignOrigin } from "@/lib/commercialLinks";
+import { commitCouponUsage, evaluateCouponInTransaction, type CouponCartItem, type CouponUsagePlan } from "@/lib/server/couponTransaction";
 import { recordCustomerEmail,sendCustomerOrderEmail } from "@/lib/customerEmail/server";
 import { after, NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
@@ -8,13 +15,16 @@ import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/integration/server/admin";
 import { sendAdminNewOrderPush } from "@/lib/adminPush/server";
-import { products as fallbackProducts, type Product } from "@/data/products";
-import { ADDONS as fallbackAddons, type Addon } from "@/data/addons";
-import { buildOrderCreatedEvent } from "@/lib/integration/orderEvents";
+import { buildOrderCreatedEvent, snapshotOrderBundleComponents } from "@/lib/integration/orderEvents";
 import { buildOutboxRecord } from "@/lib/integration/contracts";
 import { INTEGRATION_COLLECTIONS } from "@/lib/integration/firestore";
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/lib/schedulingConfig";
 import { normalizeStoreSettings, evaluateStoreStatus, canPlaceImmediateTestOrder } from "@/lib/storeSchedule";
+import { BUSINESS_CONTACT } from "@/lib/businessContact";
+import { currentPixKey, PIX_KEY_DOC } from "@/lib/pixKey";
+import { REFUSAL_LABELS, refusalKey } from "@/lib/baoSignals";
+import { recordBaoSignal } from "@/lib/server/baoSignals";
+import { effectiveTestEmails, TEST_ACCESS_DOC } from "@/lib/testAccess";
 import { isScheduledValueAllowed } from "@/lib/orderSchedulePolicy";
 import { addonPolicy, validAddonSelection } from "@/lib/catalogAddonPolicy";
 import { productGroupConfiguration, inspectProductSelections } from "@/lib/catalogModifierGroups";
@@ -30,16 +40,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Raw = Record<string, unknown>;
-type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string };
+type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string; unitRemovals?: unknown; unitAdditions?: unknown };
 const MAX_BODY = 180_000;
-const cents = (value: number) => Math.round(value * 100);
+import { discountOnBase, roundMoney, toCents as cents } from "@/lib/money";
+import { comboUnits, describeUnitChoices, normalizeUnitRemovals, normalizeUnitAdditions } from "@/lib/comboRemovals";
 const text = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const object = (value: unknown): Raw => value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
-const finiteMoney = (value: unknown): number | null => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-};
-const bool = (value: unknown, fallback = true) => typeof value === "boolean" ? value : fallback;
 const timestampMillis = (value: unknown) => {
   if (value instanceof Timestamp) return value.toMillis();
   if (value && typeof value === "object" && "toMillis" in value && typeof (value as {toMillis?: unknown}).toMillis === "function") {
@@ -54,16 +60,6 @@ function fail(error: string, status = 400) {
 
 // DFL-INCIDENT-20261025: Firestore nao permite undefined em objetos de itens.
 // Preserva null, arrays, valores definidos e instancias especiais (Timestamp etc.).
-function stripUndefinedOrderFields(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripUndefinedOrderFields);
-  if (value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
-    return Object.fromEntries(Object.entries(value)
-      .filter(([, field]) => field !== undefined)
-      .map(([key, field]) => [key, stripUndefinedOrderFields(field)]));
-  }
-  return value;
-}
-
 function safeOrderFailureKind(error: unknown): string {
   const cause = error instanceof Error ? error.message : "";
   if (/undefined.*(?:firestore|value)|(?:firestore|value).*undefined|cannot use.*undefined/i.test(cause)) return "INVALID_UNDEFINED_FIELD";
@@ -76,34 +72,6 @@ function safeOrderFailureKind(error: unknown): string {
   return "UNCLASSIFIED_SERVER_EXCEPTION";
 }
 
-function remoteProduct(id: string, raw: Raw, fallback?: Product): Product | null {
-  const price = finiteMoney(raw.price ?? raw.preco ?? fallback?.price);
-  const name = text(raw.name ?? raw.nome ?? fallback?.name, 120);
-  const description = text(raw.description ?? raw.descricao ?? fallback?.description, 800);
-  const image = text(raw.image ?? raw.imagem ?? fallback?.image, 500);
-  const category = text(raw.category ?? raw.categoria ?? fallback?.category, 80);
-  if (!id || !name || price === null || !category) return null;
-  const ids = raw.addonIds ?? raw.adicionaisIds;
-  const addonIds = Array.isArray(ids) ? ids.map((v) => text(v, 100)).filter(Boolean) : fallback?.addonIds;
-  const upsellProductId=text(raw.upsellProductId ?? raw.upsellProdutoId ?? fallback?.upsellProductId,120)||undefined;
-  const upsellUnitPrice=finiteMoney(raw.upsellUnitPrice ?? raw.precoUpsell ?? fallback?.upsellUnitPrice);
-  const detailsTitle=text(raw.detailsTitle ?? fallback?.detailsTitle,180)||undefined;
-  const detailRaw=raw.detailsItems; const detailsItems=Array.isArray(detailRaw)?detailRaw.map(v=>text(v,180)).filter(Boolean):fallback?.detailsItems;
-  const bundleRaw=raw.bundleItems ?? raw.itensCombo; const bundleItems=Array.isArray(bundleRaw)?bundleRaw.flatMap(v=>{const x=object(v),productId=text(x.productId??x.id,120);return productId?[{productId,quantity:Math.max(1,Math.trunc(Number(x.quantity??x.qtd)||1)),...(text(x.note,180)?{note:text(x.note,180)}:{})}]:[]}):fallback?.bundleItems;
-  const includedExtras=text(raw.includedExtras ?? fallback?.includedExtras,600)||undefined;
-  return { ...(fallback ?? { id, name, description, image, category, price, disponivel: true }), id, name, description, image, category, price,
-    disponivel: bool(raw.disponivel ?? raw.available, fallback?.disponivel ?? true), ...(addonIds ? { addonIds } : {}),
-    minAddonSelections: raw.minAddonSelections == null ? fallback?.minAddonSelections : Number(raw.minAddonSelections),
-    maxAddonSelections: raw.maxAddonSelections == null ? fallback?.maxAddonSelections : Number(raw.maxAddonSelections),
-    addonGroups: (raw.addonGroups === undefined ? fallback?.addonGroups : raw.addonGroups) as Product["addonGroups"],
-    ...(detailsTitle?{detailsTitle}:{}), ...(detailsItems?{detailsItems}:{}), ...(bundleItems?{bundleItems}:{}), ...(includedExtras?{includedExtras}:{}), ...(upsellProductId?{upsellProductId}:{}), ...(upsellUnitPrice!==null?{upsellUnitPrice}:{}) };
-}
-function remoteAddon(id: string, raw: Raw, fallback?: Addon): Addon | null {
-  const price = finiteMoney(raw.price ?? raw.preco ?? fallback?.price);
-  const name = text(raw.name ?? raw.nome ?? fallback?.name, 120);
-  if (!id || !name || price === null) return null;
-  return { id, name, price, disponivel: bool(raw.disponivel ?? raw.available, fallback?.disponivel ?? true) };
-}
 function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
   if (!Array.isArray(value) || value.length < 1 || value.length > 40) throw new Error("CART_INVALID");
   return value.map((entry) => {
@@ -119,16 +87,8 @@ function parseLines(value: unknown, allowRepeatedAddons = false): CartLine[] {
     // addon-quantity v1: repetição = unidades; só aceita com a flag ON (caso contrário ADDON_DUPLICATE, como antes).
     if (!allowRepeatedAddons && new Set(selectedAddons.map((v) => v.id)).size !== selectedAddons.length) throw new Error("ADDON_DUPLICATE");
     const upsellSourceId=text(raw.upsellSourceId,120)||undefined;
-    return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}) };
+    return { id, quantity, selectedAddons, observation:text(raw.observation,300), ...(upsellSourceId?{upsellSourceId}:{}), ...(raw.unitRemovals === undefined ? {} : { unitRemovals: raw.unitRemovals }), ...(raw.unitAdditions === undefined ? {} : { unitAdditions: raw.unitAdditions }) };
   });
-}
-function couponData(code: string, raw: Raw) {
-  const type = raw.tipo === "percent" || raw.tipo === "porcentagem" || raw.type === "percent" ? "percent" : "fixed";
-  return { code, active: raw.ativo === true || raw.active === true, type, value: Math.max(0, Number(raw.valor ?? raw.percent) || 0),
-    minOrder: Math.max(0, Number(raw.minOrder ?? raw.pedidoMinimo) || 0), startsAt: timestampMillis(raw.startsAt ?? raw.inicio), expiresAt: timestampMillis(raw.expiresAt ?? raw.validade) };
-}
-function discountAmount(type: string, value: number, subtotal: number) {
-  return Math.min(subtotal, Math.max(0, type === "percent" ? subtotal * value / 100 : value));
 }
 
 export async function POST(request: NextRequest) {
@@ -155,6 +115,11 @@ export async function POST(request: NextRequest) {
         .update(actorId + ":" + clientRequestId)
         .digest("hex")
         .slice(0, 40);
+
+    const agreementChoice = normalizeAgreementChoice(incoming.agreement, {
+      delivery: incoming.tipoEntrega !== "pickup",
+      scheduled: incoming.isAgendamento === true,
+    });
 
     const requestFingerprint =
       createHash("sha256")
@@ -191,6 +156,8 @@ export async function POST(request: NextRequest) {
             total: Number(
               incoming.total,
             ),
+            // Ausente quando não há combinado: a identidade dos pedidos já existentes não muda.
+            agreement: agreementChoice ?? undefined,
           }),
         )
         .digest("hex");
@@ -201,6 +168,11 @@ export async function POST(request: NextRequest) {
 
     const occurredAt = new Date().toISOString();
 
+    // Texto sazonal fixado junto do aviso (CP03); leitura fora da transação e nunca bloqueia o pedido.
+    const season = await campaignStamp("order.created", {
+      nome: String((incoming.customerSnapshot as { name?: unknown } | undefined)?.name ?? incoming.userName ?? ""),
+      pedido: orderRef.id.slice(-8).toUpperCase(),
+    });
     const result = await adminDb.runTransaction(async (tx) => {
       const existingOrder = await tx.get(orderRef);
 
@@ -224,6 +196,8 @@ export async function POST(request: NextRequest) {
           id: orderRef.id,
           eventId: null,
           reused: true,
+          // A chave do pedido é a do dia em que ele nasceu, mesmo que o Admin troque depois.
+          pixKey: existing.metodoPagamento === "pix" ? text(existing.pixKeySnapshot, 120) || BUSINESS_CONTACT.pixKey : undefined,
           adminPush: null,
           emailRequested: false,
         };
@@ -234,6 +208,10 @@ export async function POST(request: NextRequest) {
       // um pedido ja gravado pode ser recuperado mesmo depois que a loja fecha.
       const storeSnap = await tx.get(adminDb.doc("settings/loja"));
       const authoritativeStore = normalizeStoreSettings(storeSnap.exists ? storeSnap.data() : {});
+      if (authoritativeStore.mode === "test_open") {
+        const testAccessSnap = await tx.get(adminDb.doc(TEST_ACCESS_DOC));
+        authoritativeStore.testAllowedEmails = effectiveTestEmails(testAccessSnap.exists ? testAccessSnap.data() : undefined, storeSnap.data());
+      }
       // Preserve idempotent recovery above; reject new orders before any commercial writes.
       if (authoritativeStore.mode === "test_open" && (incoming.isAgendamento === true || !canPlaceImmediateTestOrder(authoritativeStore, decoded?.email))) throw new Error("STORE_MAINTENANCE");
       if (authoritativeStore.mode === "platforms_pickup_only" && incoming.tipoEntrega !== "pickup") throw new Error("STORE_PICKUP_ONLY");
@@ -242,36 +220,47 @@ export async function POST(request: NextRequest) {
       if (incoming.isAgendamento !== true && !mayOrderImmediately) {
         throw new Error("SCHEDULE_REQUIRED");
       }
-      const productFallback = new Map(fallbackProducts.map((p) => [p.id, p]));
-      const addonFallback = new Map(fallbackAddons.map((a) => [a.id, a]));
       const productIds = [...new Set(lines.flatMap(line=>[line.id,line.upsellSourceId].filter(Boolean) as string[]))];
       const addonIds = [...new Set(lines.flatMap((line) => line.selectedAddons.map((a) => a.id)))];
       const productSnaps = await Promise.all(productIds.map((id) => tx.get(adminDb.collection("CatalogoProdutos").doc(id))));
       const addonSnaps = await Promise.all(addonIds.map((id) => tx.get(adminDb.collection("CatalogoAdicionais").doc(id))));
       const remoteProducts = new Map(productSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() as Raw]));
       const remoteAddons = new Map(addonSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() as Raw]));
+      // Resolve children of the actual selected products in the same transaction.
+      // The immutable composition is not accepted from the browser payload.
+      const readProduct=(id:string)=>{
+        const remote=remoteProducts.get(id);
+        return remote?remoteProduct(id,remote):null;
+      };
+      const componentIds=[...new Set(lines.flatMap(line=>(readProduct(line.id)?.bundleItems??[]).map(item=>item.productId)))];
+      const missingComponentIds=componentIds.filter(id=>!productIds.includes(id));
+      const componentSnaps=await Promise.all(missingComponentIds.map(id=>tx.get(adminDb.collection("CatalogoProdutos").doc(id))));
+      for(const snap of componentSnaps)if(snap.exists)remoteProducts.set(snap.id,snap.data() as Raw);
+      const componentCatalog=componentIds.flatMap(id=>{const product=readProduct(id);return product?[product]:[];});
+
 
       const canonicalItems = lines.map((line) => {
-        const fallback = productFallback.get(line.id);
         const remote = remoteProducts.get(line.id);
-        const product = remote ? remoteProduct(line.id, remote, fallback) : fallback;
+        const product = remote ? remoteProduct(line.id, remote) : null;
         if (!product || product.disponivel === false) throw new Error("PRODUCT_UNAVAILABLE");
+        // Catálogo vivo: combo com item pausado pelo Gestor não vira pedido.
+        if (pausedComponents(product, new Map(componentCatalog.map((part) => [part.id, part]))).length) throw new Error("PRODUCT_UNAVAILABLE");
         if (!addonPolicy(product).valid) throw new Error("ADDON_POLICY_INVALID");
         if (!validAddonSelection(product,line.selectedAddons.length)) throw new Error("ADDON_SELECTION_INVALID");
         if (!productGroupConfiguration(product).valid) throw new Error("ADDON_GROUP_INVALID");
         if (!inspectProductSelections(product,line.selectedAddons.map(item=>item.id),{allowRepeat:addonQuantityEnabled(process.env)}).valid) throw new Error("ADDON_GROUP_SELECTION_INVALID");
         const allowed = product.category === "bebidas" ? new Set<string>() : product.addonIds ? new Set(product.addonIds) : null;
         const selectedAddons = line.selectedAddons.map(({ id }) => {
-          const base = addonFallback.get(id); const remoteRaw = remoteAddons.get(id);
-          const addon = remoteRaw ? remoteAddon(id, remoteRaw, base) : base;
+          const remoteRaw = remoteAddons.get(id);
+          const addon = remoteRaw ? remoteAddon(id, remoteRaw) : null;
           if (!addon || addon.disponivel === false || (allowed && !allowed.has(id))) throw new Error("ADDON_UNAVAILABLE");
           return { id: addon.id, name: addon.name, price: addon.price };
         });
         let basePrice=product.price;
         if(line.upsellSourceId){
           if(selectedAddons.length) throw new Error("UPSELL_INVALID");
-          const sf=productFallback.get(line.upsellSourceId), sr=remoteProducts.get(line.upsellSourceId);
-          const source=sr?remoteProduct(line.upsellSourceId,sr,sf):sf;
+          const sr=remoteProducts.get(line.upsellSourceId);
+          const source=sr?remoteProduct(line.upsellSourceId,sr):null;
           const sourceQty=lines.filter(x=>x.id===line.upsellSourceId&&!x.upsellSourceId).reduce((n,x)=>n+x.quantity,0);
           const usedQty=lines.filter(x=>x.id===line.id&&x.upsellSourceId===line.upsellSourceId).reduce((n,x)=>n+x.quantity,0);
           if(!source||source.disponivel===false||source.upsellProductId!==product.id||source.upsellUnitPrice==null||source.upsellUnitPrice<0||source.upsellUnitPrice>=product.price||sourceQty<1||usedQty>sourceQty) throw new Error("UPSELL_CHANGED");
@@ -302,9 +291,24 @@ export async function POST(request: NextRequest) {
           ? `upsell:${line.upsellSourceId}`
           : "regular";
 
+        // Escolha por lanche: só o que existe no combo e foi cobrado, e o recado da cozinha tem de dizer o mesmo.
+        let unitRemovals: Array<{ unit: number; productId: string; removed: string[] }> | undefined;
+        let unitAdditions: Array<{ unit: number; productId: string; added: string[] }> | undefined;
+        if (line.unitRemovals !== undefined || line.unitAdditions !== undefined) {
+          const units = comboUnits(product, componentCatalog);
+          const choices = normalizeUnitRemovals(units, line.unitRemovals ?? []);
+          const placed = normalizeUnitAdditions(units, line.unitAdditions ?? [], selectedAddons);
+          if (!choices || !placed || !line.observation.startsWith(describeUnitChoices(units, choices, placed, selectedAddons))) throw new Error("CART_INVALID");
+          unitRemovals = choices.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
+          unitAdditions = placed.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
+        }
+
         return {
           ...product,
-          price: unitPrice,
+          ...(unitRemovals?.length ? { unitRemovals } : {}),
+          ...(unitAdditions?.length ? { unitAdditions } : {}),
+          ...snapshotOrderBundleComponents(product,componentCatalog,line.quantity),
+          price: roundMoney(unitPrice),
           quantity: line.quantity,
           selectedAddons,
           ...(addonUnitsHaveRepeats(selectedAddons) ? { addonSelections: groupAddonUnits(selectedAddons), addonContractVersion: ADDON_QUANTITY_CONTRACT_VERSION } : {}),
@@ -319,7 +323,7 @@ export async function POST(request: NextRequest) {
             `${line.observation}|${commercialKey}`,
         };
       });
-      const subtotal = canonicalItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const subtotal = roundMoney(canonicalItems.reduce((sum, item) => sum + item.price * item.quantity, 0));
       if (cents(subtotal) !== cents(Number(body.subtotal)) || cents(subtotal) !== cents(Number(incoming.subtotal))) throw new Error("PRICE_CHANGED");
 
       const deliveryMode: "pickup" | "delivery" = incoming.tipoEntrega === "pickup" ? "pickup" : "delivery";
@@ -330,6 +334,7 @@ export async function POST(request: NextRequest) {
         tx.get(adminDb.doc("TaxasDeEntrega/bairros/lista/tabela")), tx.get(adminDb.doc("settings/delivery")), tx.get(adminDb.doc("settings/commercial")),
       ]);
       let fee = 0;
+      let deliveryBaseFee=0, deliveryThreshold:number|null=null;
       if (deliveryMode === "delivery") {
         const configured = Number(deliverySettingsSnap.data()?.defaultFee);
         fee = Number.isFinite(configured) && configured >= 0 ? configured : 6;
@@ -340,15 +345,20 @@ export async function POST(request: NextRequest) {
         if (found && Number.isFinite(selected) && selected >= 0) fee = selected;
         const settings = normalizeCommercialSettings(commercialSnap.exists ? commercialSnap.data() as Raw : undefined);
         const threshold = freeDeliveryThreshold(settings, district);
+        deliveryBaseFee=fee;deliveryThreshold=threshold;
         if (threshold !== null && subtotal >= threshold) fee = 0;
       }
+      fee = roundMoney(fee);
       if (cents(fee) !== cents(Number(incoming.taxaEntrega))) throw new Error("DELIVERY_CHANGED");
 
       const discountInput = object(body.discount);
       const code = text(discountInput.code, 80).toUpperCase();
       const rewardId = text(discountInput.rewardId, 160);
       let discount = 0;
+      let discountTerms:{type:"percent"|"fixed";value:number;minOrder:number}|null=null;
       let rewardRef: FirebaseFirestore.DocumentReference | null = null;
+      let couponUsage: CouponUsagePlan | null = null;
+      let couponSnapshot: Raw | null = null;
       if (rewardId) {
         if (!decoded) throw new Error("REWARD_AUTH_REQUIRED");
         rewardRef = adminDb.doc(`Usuarios/${decoded.uid}/RecompensasRecebidas/${rewardId}`);
@@ -357,15 +367,16 @@ export async function POST(request: NextRequest) {
         if (text(reward.code).toUpperCase() !== code || reward.used === true) throw new Error("REWARD_INVALID");
         const expires = timestampMillis(reward.expiresAt); if (expires && expires < Date.now()) throw new Error("REWARD_EXPIRED");
         const minOrder = Math.max(0, Number(reward.minOrder) || 0); if (subtotal < minOrder) throw new Error("REWARD_CHANGED");
-        discount = discountAmount(reward.discountType === "percent" ? "percent" : "fixed", Math.max(0, Number(reward.discountValue) || 0), subtotal);
+        discountTerms={type:reward.discountType === "percent" ? "percent" : "fixed",value:Math.max(0, Number(reward.discountValue)||0),minOrder};
+        discount = discountOnBase(discountTerms.type,discountTerms.value,subtotal);
       } else if (code) {
-        const snap = await tx.get(adminDb.collection("Cupons").doc(code)); if (!snap.exists) throw new Error("COUPON_NOT_FOUND");
-        const coupon = couponData(code, snap.data() as Raw); const now = Date.now();
-        if (!coupon.active || coupon.value <= 0 || subtotal < coupon.minOrder || (coupon.startsAt && coupon.startsAt > now) || (coupon.expiresAt && coupon.expiresAt < now)) throw new Error("COUPON_CHANGED");
-        discount = discountAmount(coupon.type, coupon.value, subtotal);
+        // Autoridade única (couponPolicy + couponTransaction): elegibilidade, primeira compra, limites e itens elegíveis decididos AQUI, na transação.
+        const evaluation = await evaluateCouponInTransaction(tx, adminDb, { code, uid: decoded?.uid ?? null, items: canonicalItems as unknown as CouponCartItem[], subtotal, now: Date.now(), millis: v => timestampMillis(v) ?? null });
+        discount = evaluation.discount; couponSnapshot = evaluation.snapshot; couponUsage = evaluation.usage; discountTerms = evaluation.terms;
       }
       if (cents(discount) !== cents(Number(discountInput.expectedDiscount ?? incoming.desconto ?? 0))) throw new Error(code ? "COUPON_CHANGED" : "PRICE_CHANGED");
-      const total = Math.max(0, subtotal + fee - discount);
+      discount = roundMoney(discount);
+      const total = roundMoney(Math.max(0, subtotal + fee - discount));
       if (cents(total) !== cents(Number(incoming.total))) throw new Error("PRICE_CHANGED");
 
       const isScheduled = incoming.isAgendamento === true;
@@ -389,6 +400,14 @@ export async function POST(request: NextRequest) {
 
       const method = ["pix", "cartao", "dinheiro"].includes(String(incoming.metodoPagamento)) ? String(incoming.metodoPagamento) : "";
       if (!method) throw new Error("PAYMENT_INVALID");
+      const paymentSnap = await tx.get(adminDb.doc(`settings/${PAYMENT_FACTS_DOC}`));
+      if (normalizePaymentFacts(paymentSnap.exists ? paymentSnap.data() : null).disabledMethods.includes(method as CheckoutPaymentMethod)) throw new Error("PAYMENT_DISABLED");
+      let pixKey = "";
+      if (method === "pix") {
+        const pixSnap = await tx.get(adminDb.doc(PIX_KEY_DOC));
+        pixKey = currentPixKey(pixSnap.exists ? pixSnap.data() : undefined, BUSINESS_CONTACT.pixKey);
+        if (!pixKey) throw new Error("PAYMENT_UNAVAILABLE");
+      }
       const phoneE164 = phoneCanonicalE164BR(incoming.userPhone);
       if (!phoneE164) throw new Error("PHONE_INVALID");
       const phone = phoneE164.slice(3);
@@ -397,7 +416,7 @@ export async function POST(request: NextRequest) {
         userId: actorId,
         clientRequestId,
         requestFingerprint, userName: text(incoming.userName, 120) || text(decoded?.name, 120) || "Cliente", userEmail: decoded?.email || "", userPhone: phone,
-        itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, rewardId: rewardId || null, total,
+        itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, ...(couponSnapshot && discount > 0 ? { couponSnapshot } : {}), rewardId: rewardId || null, total,
         metodoPagamento: method, trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
         endereco: deliveryMode === "pickup" ? "RETIRADA NO LOCAL" : [
           [text(delivery.street, 180), text(delivery.number, 30)].filter(Boolean).join(", "),
@@ -409,6 +428,7 @@ export async function POST(request: NextRequest) {
         status: isScheduled ? "Agendado" : "Pendente",
         isAgendamento: isScheduled,
         pricingIntegrityVersion: 1,
+        commercialTerms:{version:1,mode:deliveryMode,district:deliveryMode==="pickup"?"":district,deliveryBaseFee,deliveryThreshold,discount:discountTerms},
         scheduledFor: isScheduled ? scheduledFor : null, scheduledLabel: isScheduled ? text(incoming.scheduledLabel, 100) : null,
         scheduleWindowMinutes: isScheduled ? 30 : null, sourceSystem: "dfl_site", orderSchemaVersion: 3,
         customerMode,
@@ -425,8 +445,14 @@ export async function POST(request: NextRequest) {
         deliverySnapshot: deliveryMode === "pickup" ? null : { cep: text(delivery.cep, 20), street: text(delivery.street, 180), number: text(delivery.number, 30), district, complement: text(delivery.complement, 180), reference: text(delivery.reference, 240) },
       };
       if (deliveryMode === "delivery" && (text(delivery.street).length < 4 || streetNeedsClarification(delivery.street) || !text(delivery.number) || !inspectDistrict(district).valid || ![0, 8].includes(text(delivery.cep).replace(/\D/g, "").length))) throw new Error("ADDRESS_INVALID");
+      const agreement = buildOrderAgreement(agreementChoice, { occurredAt, scheduledFor: isScheduled ? scheduledFor : null });
+      if (agreement) canonicalOrder.agreement = agreement;
       const event = buildOrderCreatedEvent({ orderId: orderRef.id, order: canonicalOrder, occurredAt });
+      // Referência histórica: a chave que valia quando este pedido nasceu (só no pedido, não no evento).
+      if (pixKey) canonicalOrder.pixKeySnapshot = pixKey;
       tx.create(orderRef, canonicalOrder);
+      // Uso do cupom gravado no MESMO commit do pedido (sem corrida: leituras acima bloqueiam o concorrente).
+      if (couponUsage && discount > 0) commitCouponUsage(tx, couponUsage, orderRef.id);
       if(decoded)recordCustomerEmail(tx,orderRef.id,decoded.uid,decoded.email,decoded.email_verified===true,canonicalOrder.orderEmailRequested===true);
       // R291: fila termica nasce atomicamente com o pedido, somente se TODOS os gates estiverem ON.
       // Checkout reusado e agendado nao criam jobs; nenhuma impressao ocorre nesta API.
@@ -454,6 +480,7 @@ export async function POST(request: NextRequest) {
         messaging_source: "site",
         messaging_consent_recorded: incoming.whatsappNotificationsConsent === true,
         messaging_eligible: true,
+        ...season,
         order_id: orderRef.id,
         customer_phone: `+55${phone.replace(/\D/g, "")}`,
         customer_name: text(customer.name, 120) || text(incoming.userName, 120) || "Cliente",
@@ -482,6 +509,7 @@ export async function POST(request: NextRequest) {
         eventId: event.event_id,
         reused: false,
         emailRequested: canonicalOrder.orderEmailRequested===true,
+        pixKey: pixKey || undefined,
         adminPush: {
           orderId: orderRef.id,
           customerName: text(customer.name, 120) || text(incoming.userName, 120) || "Cliente",
@@ -530,6 +558,7 @@ export async function POST(request: NextRequest) {
         id: result.id,
         integration,
         reused: result.reused,
+        pixKey: result.pixKey,
       },
       {
         status: result.reused ? 200 : 201,
@@ -540,13 +569,15 @@ export async function POST(request: NextRequest) {
     const rawCode = String((error && typeof error === "object" && "code" in error) ? (error as { code?: unknown }).code ?? "" : "").toLowerCase();
     const original = error instanceof Error ? error.message : "ORDER_FAILED";
     const message = rawCode.includes("resource-exhausted") || rawCode === "8" || /quota|resource exhausted/i.test(original) ? "SERVICE_BUSY" : rawCode.includes("permission-denied") || rawCode === "7" ? "SERVICE_CONFIG" : rawCode.includes("unavailable") || rawCode === "14" ? "SERVICE_UNAVAILABLE" : original;
-    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
+    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|PAYMENT_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
     if (!known) console.error("[orders/create] exception_category", {
       traceId: trace.id,
       failureKind: safeOrderFailureKind(error),
       exceptionName: error instanceof Error ? error.name : "unknown",
     });
     // Recusa de regra de negocio (endereco, cupom, loja fechada...) nao e falha do servidor: registra como aviso, sem alarme falso.
+    // O gestor vê quantas vezes cada recusa barrou um pedido (só a contagem).
+    if (known && REFUSAL_LABELS[refusalKey(message)]) after(() => recordBaoSignal("refusal", refusalKey(message)));
     finishRouteTrace(trace,known?"degraded":"error",{errorCode:errorCode(error),businessCode:known?message:"ORDER_FAILED",status:known?409:500,failureKind: known?"BUSINESS_REJECTION":safeOrderFailureKind(error)});
     return NextResponse.json({ok:false,error:known?message:"ORDER_FAILED"},{status:known?409:500,headers:{"x-dfl-trace-id":trace.id}});
   }

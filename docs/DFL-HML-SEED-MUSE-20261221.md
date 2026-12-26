@@ -29,3 +29,26 @@ Investigação: o acompanhamento do Site (`/acompanhar`) fala com o Entregas **H
 ## Identidade do Muse e liberação controlada (21/12)
 - O Site só tem login Google. A **identidade do Muse é uma conta Google dedicada a testes, criada pelo proprietário, sem dados pessoais**; ela é a "conta fictícia de cliente" (passos 3 e 5). Credenciais e o bypass da Vercel são entregues ao Muse por canal privado, nunca em chat ou documento.
 - Escopo liberado ao Muse nesta etapa: **somente o Site** (vitrine, carrinho, agendamento, benefícios, cupons, pedido fictício e painel de administrador não, pois exige a conta do proprietário). Acompanhamento do pedido segue **desligado** até o Centro do Acompanhamento do Entregas estar publicado (executor do Entregas) e `DFL_SITE_TRACKING_ENABLED=1`.
+
+## Candidata pós-parecer Muse (23/12/2026)
+
+Parecer da candidata ac8bafa: HOLD. Esta candidata trata os achados AUD-01 a AUD-13.
+
+- Catálogo fictício carrega sozinho quando a HML está vazia; pedidos sintéticos antigos com situação fora do padrão são corrigidos na primeira visita (só registros `hmlSynthetic`). Não é preciso repetir seed nem reset.
+- Identificação HML em cliente e Admin; canais, mensageria e pagamentos com destinos fictícios; `/hml` em modo leitura para conta de teste liberada.
+- Bloqueio imediato de testador: criar `hml_revoked_uids/{UID}` no Firestore `dfl-finance` (só o dono). `active:false` em `hml_admins/{e-mail}` continua valendo.
+- Regras: publicar somente a versão cumulativa `firestore.hml.rules` desta candidata (Site + Entregas). Nunca a versão anterior nem o bloco do Entregas sozinho. Produção (`firestore.rules`) inalterada.
+- "Revisar itens" fica indisponível, com aviso, enquanto o Entregas publicado não tiver a capacidade; nenhum pedido é alterado.
+- Publicação em produção (quando autorizada): o Site pode ir antes ou depois do Entregas. O evento de pedido novo do Site atual e do candidato foi aceito pelos validadores do Entregas atual e candidato em laboratório. "Revisar itens" liga sozinho depois que o Entregas novo estiver no ar. Voltar o Site à versão anterior não exige mudar o Entregas.
+- Limite conhecido: produtos cuja linha de detalhe começa com número (ex.: "2 presuntos") não permitem configurar ingrediente removível no Admin. Não alterado.
+
+Candidata consolidada enviada em 23/12/2026 para nova auditoria do Muse (PR #188). Sem merge nem produção.
+
+Publicada na HML: commit 8077f4a, deployment dpl_6nX9xCrGhJLk6rdoQEMyf4aBkB9v (READY), checks obrigatórios verdes. Enquanto a regra cumulativa não for publicada no dfl-finance, a conta de teste não abre o Admin (falha fechada).
+
+## Candidata cumulativa pós-ordem v2 (24/12/2026)
+
+Publicação autorizada pelo proprietário somente na homologação (sem merge nem produção). Parte da `ce24e94` da PR #188.
+`firestore.hml.rules` não mudou desde a 8077f4a: nada novo a publicar no `dfl-finance`. Não repetir seed/reset nem gerar outro
+segredo. A correção do cardápio fictício (cartaz sem contato real e preço do Bão) roda sozinha na primeira leitura.
+Estado de cada item: `docs/DFL-ONE-ADENDOS-23122026.md`.

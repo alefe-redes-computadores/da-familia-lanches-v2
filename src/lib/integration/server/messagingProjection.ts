@@ -1,5 +1,6 @@
 import "server-only";
 import { departureRouteContext } from "../departureRouteContext";
+import { campaignStamp } from "@/lib/integration/server/campaignStamp";
 import { createHash, randomUUID } from "node:crypto";
 import type { IntegrationEventEnvelope } from "../contracts";
 import { adminDb } from "./admin";
@@ -10,7 +11,8 @@ import { r24MessageStateGuard } from "./r24MessageStateGuard";
 export type DflMessagingEventType =
   | "order.created" | "order.production" | "order.ready" | "order.cancelled" | "order.pickup_completed" | "order.payment_confirmed" | "order.pix_copied"
   | "delivery.started" | "delivery.next_stop" | "delivery.position_changed"
-  | "delivery.completed" | "delivery.failed";
+  | "delivery.completed" | "delivery.failed"
+  | "order.redelivery_requested" | "order.redelivery_fee_accepted" | "delivery.redelivery_decided" | "delivery.redelivery_fee_settled";
 
 type Projection = {
   intent_id: string;
@@ -24,6 +26,7 @@ type Projection = {
 };
 type ClaimedRaw = { docId: string; data: Record<string, unknown> };
 
+import { isRedeliveryMessageEvent, redeliveryMessageBlock } from "@/lib/redeliveryNotice";
 const COLLECTION = "integration_notification_intents";
 const BURST_COLLECTION = "integration_notification_bursts";
 const COMMERCIAL_BURST_MS = 60 * 1000;
@@ -164,6 +167,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
     encodeURIComponent(`intent-msg-v1__${event.event_id}`)
   );
 
+  const season = await campaignStamp(eventType, {nome:text(customer.name), pedido:orderId.slice(-8).toUpperCase()});
   const burstRef = burstRefFor(eventType, phone);
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
@@ -265,7 +269,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         source_event_occurred_at:event.occurred_at,
         messaging_event_type:eventType,
         messaging_source:"site",
-        messaging_eligible:true,
+        messaging_eligible:true,...season,
         order_id:orderId,
         customer_phone:phone || null,
         customer_name:text(customer.name)||null,
@@ -365,7 +369,7 @@ export async function ensureCommercialMessagingIntent(event: IntegrationEventEnv
         source_event_occurred_at:event.occurred_at,
       messaging_event_type:eventType,
       messaging_source:"site",
-      messaging_eligible:true,
+      messaging_eligible:true,...season,
       order_id:orderId,
       customer_phone:phone || null,
       customer_name:text(customer.name)||null,
@@ -423,9 +427,11 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
   if (!phone) return null;
   if(eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,text(data.source_event_occurred_at)))return null;
   if(eventType==="order.pix_copied"&&(!isPixOrder(order)||pixPaid(order)||order.pixKeyCopiedAt!==text(data.source_event_occurred_at)))return null;
+  // Nova tentativa: aviso de uma versão que já mudou não sai.
+  if(isRedeliveryMessageEvent(eventType)&&redeliveryMessageBlock(order,data.redelivery_notice))return null;
   // Revalidar a autoridade após o claim: uma correção de contato ocorrida
   // entre as leituras não pode redirecionar ou liberar intent antigo.
-  if (r85ContactIntentIsStale(data,order) || r24MessageStateGuard(eventType, order, text(data.source_event_type)) ||
+  if (r85ContactIntentIsStale(data,order) || (!isRedeliveryMessageEvent(eventType) && r24MessageStateGuard(eventType, order, text(data.source_event_type))) ||
       r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env})) return null;
 
   const delivery = obj(order.deliverySnapshot);
@@ -443,6 +449,10 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
     payload:{
       ...(data.site_recovery_v1===true?{site_recovery_v1:true,site_consent_revision:text(data.site_consent_revision),recovery_stage_at:text(data.recovery_stage_at)}:{}),
       source_event_type:text(data.source_event_type)||null,
+      ...(data.campaign_message?{campaign_message:data.campaign_message}:{}),
+      ...(data.redelivery_notice?{redelivery_notice:data.redelivery_notice}:{}),
+      // Saída nova do mesmo pedido: o robô precisa distingui-la da primeira para não descartá-la como repetida.
+      ...(/^delivery\.(started|next_stop|failed)$/.test(eventType)&&text(order.deliveryResumedAttemptId)?{redelivery_attempt_id:text(order.deliveryResumedAttemptId)}:{}),
       source_event_occurred_at:text(data.source_event_occurred_at)||text(data.created_at)||null,
       customer_name:name,
       cancel_reason_code:text(order.cancelReasonCode)||null,
@@ -549,9 +559,10 @@ async function claimRawCandidate(docId:string, workerId:string):Promise<ClaimedR
     // R24 P0: o pedido autoritativo e revalidado DENTRO do claim transacional.
     // Mensagens antigas nao devem ser disparadas apos cancelamento, conclusao
     // ou avancos de etapa; nenhuma consulta de rede adicional e criada.
-    const r24Reason = orderSnapshot?.exists
-      ? r24MessageStateGuard(eventType, order, text(data.source_event_type))
-      : null;
+    // Retentativa tem autoridade própria: o aviso de pagamento continua válido após a entrega.
+    const r24Reason = !orderSnapshot?.exists ? null : isRedeliveryMessageEvent(eventType)
+      ? redeliveryMessageBlock(order, data.redelivery_notice)
+      : r24MessageStateGuard(eventType, order, text(data.source_event_type));
     const reason = r24Reason || r11SiteMessageGate({eventType,sourceEventType:text(data.source_event_type),phone,order,env:process.env}) || (r85ContactIntentIsStale(data,order)?'recipient_changed_review_required':null) || (eventType==="order.payment_confirmed"&&!pixMessageAuthority(order,text(data.source_event_occurred_at))?"pix_confirmation_not_current":null);
     if (reason === 'r11_site_gate_off' || reason === 'r11_kill_switch') return null;
     if (reason) {

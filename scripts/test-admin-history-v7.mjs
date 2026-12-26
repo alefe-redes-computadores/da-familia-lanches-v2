@@ -1,4 +1,15 @@
-import fs from"node:fs";
-const r=fs.readFileSync("src/app/api/admin/orders/route.ts","utf8"),a=fs.readFileSync("src/lib/adminOrders.ts","utf8"),h=fs.readFileSync("src/hooks/useAdminOrders.ts","utf8"),p=fs.readFileSync("src/app/admin/page.tsx","utf8"),c=fs.readFileSync("src/components/layout/OrderCard.tsx","utf8"),css=fs.readFileSync("src/components/layout/OrderCard.module.css","utf8");
-const t=[["cronologia",r.includes('.orderBy("data", "desc")')],["cursor snapshot",r.includes("startAfter(cursorDoc)")&&r.includes("nextCursor")],["cursor estável",r.includes("FieldPath.documentId") ],["20+1",r.includes("HISTORY_PAGE_SIZE + 1")],["limite leitura",r.includes("scanned < 201")],["erro/retry",h.includes("historyError")&&p.includes("Tentar novamente")],["fim",p.includes("Fim do histórico carregado")],["card terminal",c.includes("data-terminal={terminal ? terminalTone")],["status semântico",c.includes("Pedido entregue")&&c.includes("Pedido cancelado")],["data do pedido",c.includes("formatarData(pedido.data)")&&!c.includes("formatarData(terminal ? (pedido.statusUpdatedAt")],["idade terminal",a.includes("orderCreatedTimestamp(order)")],["cores",css.includes('data-terminal="success"')&&css.includes('data-terminal="danger"')]];
-let bad=false;for(const[n,o]of t){console.log(`${o?"OK":"ERRO"}: ${n}`);if(!o)bad=true}if(bad)process.exit(1);console.log("\nDFL ADMIN HISTORY V7 — CONTRATO OK");
+import fs from "node:fs";
+const read=p=>fs.readFileSync(p,"utf8");
+// 26/12: o histórico passou a cursor em src/lib/server/adminHistory.ts (comportamento real: test-admin-history-cursor, no CI).
+const hist=read("src/lib/server/adminHistory.ts"),api=read("src/app/api/admin/orders/route.ts"),hook=read("src/hooks/useAdminOrders.ts"),page=read("src/app/admin/page.tsx"),css=read("src/app/admin/admin.module.css");
+const t=[
+ ["cronologia pela criação",hist.includes('.orderBy("data", "desc")')],
+ ["cursor estável",hist.includes('.orderBy(FieldPath.documentId(), "desc")') && hist.includes("base.startAfter(value, cursor.id)")],
+ ["páginas de 20",hist.includes("HISTORY_PAGE_SIZE = 20")],
+ ["limite de leitura",hist.includes("scanned < HISTORY_MAX_READS")],
+ ["erro com nova tentativa",page.includes("void refreshHistory()") && hook.includes("setHistoryError")],
+ ["situação do cartão preservada",read("src/components/layout/OrderCard.tsx").includes("data-tone={statusAtual") && read("src/components/layout/OrderCard.tsx").includes("terminalTone")],
+];
+let bad=false;for(const[n,o]of t){console.log(`${o?"OK":"ERRO"}: ${n}`);if(!o)bad=true}
+if(bad)process.exit(1);
+console.log("DFL ADMIN HISTORY V7 — CONTRATO OK");

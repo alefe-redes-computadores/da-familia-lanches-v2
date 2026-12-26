@@ -11,7 +11,7 @@ export function ComboUnitV3AcceptancePanel({candidate}:{candidate:ComboOrderV3Ca
   return <section className={styles.root} aria-label="Homologação do contrato de combos versão 3" data-dfl-r249="blocked">
     <div className={styles.header}><div><span>✦ DFL · R249 · FECHAMENTO TÉCNICO</span>
       <h3>Contrato comercial por unidade</h3><p>O servidor confirmou as escolhas de cada lanche. A ativação continua protegida.</p></div>
-      <b className={styles.flag}>AGUARDANDO HOMOLOGAÇÃO</b></div>
+      <b className={styles.flag}>Aguardando homologação</b></div>
     <div className={styles.stats}>
       <div><small>Combos</small><strong>{candidate.comboCount}</strong></div>
       <div><small>Unidades</small><strong>{candidate.unitCount}</strong></div>

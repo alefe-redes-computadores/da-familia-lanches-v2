@@ -1,7 +1,7 @@
 /** R34 — Firebase-admin, one-shot, server-only proxy to read-only Supabase audit. */
 import {NextRequest,NextResponse} from 'next/server';
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import {adminAuth} from '@/lib/integration/server/adminAuth';
-import {isAdminEmail} from '@/lib/adminAuthorization';
 import {R34_AUDIT_URL,r34ValidQuery,r34ValidAuditReply,type R34Query} from '@/lib/messaging/r34AuditPolicy';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -12,7 +12,7 @@ export async function GET(req:NextRequest){
  if(!bearer)return reply({ok:false,code:'AUTH_REQUIRED'},401);
  try{
   const claims=await adminAuth.verifyIdToken(bearer,true);
-  if(!claims.email||!isAdminEmail(claims.email))return reply({ok:false,code:'FORBIDDEN'},403);
+  if(!claims.email||!(await isAdminReader(claims)))return reply({ok:false,code:'FORBIDDEN'},403);
  }catch{return reply({ok:false,code:'AUTH_REQUIRED'},401);}
  const q={source:req.nextUrl.searchParams.get('source'),orderId:req.nextUrl.searchParams.get('orderId'),eventType:req.nextUrl.searchParams.get('eventType')||'all'};
  if(!r34ValidQuery(q))return reply({ok:false,code:'INVALID_AUDIT_QUERY'},422);

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* DFL R104: valida configuracao, identidade opt-in, CTA e checkout sem rede. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
@@ -28,7 +29,7 @@ check('Pausa e fim do período restauram ausência de tema',()=>{
  assert.equal(chooseVisualCampaign([bf],'2026-12-01'),null);
  assert.equal(chooseVisualCampaign([{...bf,status:'paused'}],'2026-11-15'),null);
 });
-const home=rd('src/app/page.tsx'),css=rd('src/app/page.module.css');
+const home=rd('src/app/HomeView.tsx'),css=rd('src/app/page.module.css');
 const global=rd('src/app/globals.css'),banner=rd('src/components/layout/VisualCampaignBanner.tsx');
 const admin=rd('src/components/admin/VisualCampaignsAdmin.tsx');
 const checkout=rd('src/components/ui/CheckoutModal.tsx'),orderApi=rd('src/app/api/orders/route.ts');
@@ -50,7 +51,7 @@ check('Carrossel completo legíveis, sem duplicar carrossel e grid',()=>{
  assert(!home.includes('showAllOffers && <div className={styles.offerGrid}>'));assert(css.includes('.r104OfferName{display:-webkit-box'));
 });
 check('Vitrine mobile: uma coluna, imagem e texto com preço normal',()=>{
- assert(css.includes('.r104OffersExpanded{display:grid;grid-template-columns:1fr;'));assert(css.includes('@media(max-width:699px){.r104OffersExpanded{grid-template-columns:minmax(0,1fr)'));assert(css.includes('.r104OfferImage'));assert(css.includes('.r104OfferPrices b'));
+ assert(css.includes('.r104OffersExpanded{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));'));assert(css.includes('.r104OfferCardExpanded{width:100%}'));assert(/\.r104OfferContent>\.offerCta\{[^}]*width:44px;height:44px/.test(css));assert(css.includes('.r104OfferImage'));assert(css.includes('.r104OfferPrices b'));
 });
 check('Deduplicação depende de IDs reais, mas pesquisa mantém produtos',()=>{
  assert(home.includes('new Set(showcaseProducts.map(product=>product.id))'));
@@ -80,11 +81,11 @@ check('Action Android + proteção de vendas validam nova cirurgia',()=>{
  for(const p of ['.github/workflows/build-admin-android.yml','.github/workflows/site-sales-protection.yml'])assert(rd(p).includes('node scripts/test-visual-campaign-r104.cjs'));
 });
 check('Sem mudanças de preço, pedido, frete ou pagamento nos arquivos alterados',()=>{
- const altered=['src/app/page.tsx','src/app/globals.css','src/app/page.module.css','src/lib/visualCampaigns.ts','src/components/layout/VisualCampaignBanner.tsx','src/components/admin/VisualCampaignsAdmin.tsx'];
+ const altered=['src/app/HomeView.tsx','src/app/globals.css','src/app/page.module.css','src/lib/visualCampaigns.ts','src/components/layout/VisualCampaignBanner.tsx','src/components/admin/VisualCampaignsAdmin.tsx'];
  for(const p of altered)assert(!/\.collection\(['"]Pedidos|createCustomerOrder\(|runTransaction\(/.test(rd(p)),p);
 });
 check('Arquivos editados TypeScript/TSX sem erro de sintaxe',()=>{
- for(const p of ['src/lib/visualCampaigns.ts','src/components/layout/VisualCampaignBanner.tsx','src/components/admin/VisualCampaignsAdmin.tsx','src/app/page.tsx']){
+ for(const p of ['src/lib/visualCampaigns.ts','src/components/layout/VisualCampaignBanner.tsx','src/components/admin/VisualCampaignsAdmin.tsx','src/app/HomeView.tsx']){
   const ast=ts.createSourceFile(p,rd(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
   assert.equal(ast.parseDiagnostics.length,0,p);
  }

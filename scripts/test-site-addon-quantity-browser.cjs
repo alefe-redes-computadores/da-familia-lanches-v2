@@ -10,7 +10,7 @@ import {ProductDetailsModal} from "./src/components/ui/ProductDetailsModal";impo
 globalThis.cart=useCartStore;useUIStore.setState({modalData:${JSON.stringify(product)}});
 createRoot(document.getElementById("root")).render(<ProductDetailsModal/>);`;
 const mocks={
- "@/hooks/useCatalog":`export const useCatalog=()=>({addons:${JSON.stringify(addons)},products:[]});`,
+ "@/hooks/useCatalog":`export const useCatalog=()=>({addons:${JSON.stringify(addons)},products:[${JSON.stringify(product)}],source:"hybrid",loading:false,error:""});`,
  "@/hooks/useCatalogCategories":`export const useCatalogCategories=()=>({activeCategories:[]});`,
  "@/components/layout/VisualCampaignProvider":`export const useVisualCampaign=()=>null;`,
  "@/lib/visualCampaignProduct":`export const featuredCampaignProduct=()=>null;`,
@@ -30,13 +30,14 @@ const build=(flag)=>esbuild.build({absWorkingDir:process.cwd(),stdin:{contents:e
   const r=flag==="true"?on:off;const page=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});const errors=[];page.on("pageerror",e=>errors.push(String(e)));
   await page.route("**/*",rt=>rt.request().url()==="https://dafamilialanches.com.br/"?rt.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0}'+pick(r,".css")+'</style><div id="root"></div>'}):rt.abort());
   await page.goto("https://dafamilialanches.com.br/");await page.addScriptTag({content:pick(r,".js")});
-  await page.getByText("Turbine seu lanche").waitFor();
+  await page.getByText("Deixe ainda mais gostoso").waitFor();
   if(flag==="true"){
    const addEgg=page.getByRole("button",{name:"Adicionar uma unidade de Ovo"}),addBacon=page.getByRole("button",{name:"Adicionar uma unidade de Bacon"}),addOnion=page.getByRole("button",{name:"Adicionar uma unidade de Cebola"});
    assert.ok(await page.getByText("+ R$ 1,99 / un.").isVisible());assert.ok((await addEgg.boundingBox()).height>=44);
    await addEgg.click();await addEgg.click();await addBacon.click();
    assert.ok(await page.getByLabel("2 unidades de Ovo").isVisible());assert.ok(await page.getByText("3 de 3").first().isVisible()||await page.getByText("3 adicionados").first().isVisible());
-   const bd=page.getByLabel("Resumo do valor");assert.match(await bd.innerText(),/Adicionais\s*R\$\s*6,97/);assert.match(await bd.innerText(),/R\$\s*19,97/);
+   // O resumo fica recolhido até o cliente abrir (prancha ER04); os valores continuam os mesmos.
+   await page.getByText("Adicionais escolhidos").click();const bd=page.getByLabel("Resumo do valor");assert.match(await bd.innerText(),/Adicionais\s*R\$\s*6,97/);assert.match(await bd.innerText(),/R\$\s*19,97/);
    assert.equal(await addOnion.isDisabled(),true,"limite por soma de unidades");assert.equal(await addEgg.isDisabled(),true);
    await page.getByRole("button",{name:"Remover uma unidade de Ovo"}).click();assert.ok(await page.getByLabel("1 unidade de Ovo").isVisible());assert.equal(await addOnion.isDisabled(),false);
    await addEgg.click();

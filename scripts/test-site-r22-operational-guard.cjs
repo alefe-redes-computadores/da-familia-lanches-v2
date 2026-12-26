@@ -19,6 +19,7 @@ const orderDateToMillis=(value)=>{if(!value)return 0;const d=value?.toMillis?.()
 const mocks={'./orderCompat':{orderDateToMillis,normalizeText:s=>String(s).toLowerCase()},'./orderUtils':{normalizarStatus},'@/lib/orderUtils':{normalizarStatus}};
 function compile(path){const output=ts.transpileModule(read(path),{fileName:path,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2021}});
  const exp={};vm.runInNewContext(output.outputText,{exports:exp,require:(id)=>{if(id in mocks)return mocks[id];throw new Error('Modulo imprevisto '+id)},Date,Intl,Number,String,Math,Set}, {filename:path});return exp}
+mocks['@/lib/redelivery']=compile('src/lib/redelivery.ts');
 const admin=compile('src/lib/adminOrders.ts');
 const awaiting=admin.isAwaitingCommercialAcceptance;
 ok(awaiting({status:'Pendente'})===true,'pendente sem aceite toca alarme');

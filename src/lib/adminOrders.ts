@@ -150,8 +150,9 @@ export function compareOperationalOrders(a: AdminOrder, b: AdminOrder) {
     const bb = isAwaitingCommercialAcceptance(b);
     if (aa !== bb) return aa ? -1 : 1;
   }
-  const pa = priority[sa] ?? 99;
-  const pb = priority[sb] ?? 99;
+  // Agendado cuja hora já chegou passa a ser trabalho de agora, logo depois dos novos.
+  const pa = scheduledOrderUrgency(a) ? 1.5 : priority[sa] ?? 99;
+  const pb = scheduledOrderUrgency(b) ? 1.5 : priority[sb] ?? 99;
   if (pa !== pb) return pa - pb;
 
   if (sa === "Agendado" && sb === "Agendado") {

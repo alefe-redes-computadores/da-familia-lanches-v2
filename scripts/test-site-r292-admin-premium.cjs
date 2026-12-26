@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R292: regressao isolada da hierarquia do Admin. Nao grava dados nem faz rede. */
 const fs=require('node:fs');
@@ -26,7 +27,7 @@ check('safe area e motion reduzido',()=>assert(css.includes('safe-area-inset-bot
 const catalog=read('src/components/admin/CatalogAdmin.tsx'),styles=read('src/components/admin/CatalogAdmin.module.css');
 check('ordenacao customizada preserva quatro modos',()=>['"manual"','"name"','"priceAsc"','"priceDesc"'].forEach(x=>assert(catalog.includes(x))));
 check('categoria e filtro continuam ativos',()=>assert(catalog.includes('label="Categoria"')&&catalog.includes('label="Estado"')));
-check('combos preservam vinculacao por produto/quantidade',()=>assert(catalog.includes('label="Produto incluído no combo"')&&catalog.includes('next[index]={...next[index],productId}')&&catalog.includes('quantity:Math.max(1')));
+check('combos preservam vinculacao por produto/quantidade',()=>{const c=require('node:fs').readFileSync('src/components/admin/ComboComponentsEditor.tsx','utf8');assert(c.includes('<AdminChoiceSelect label="Produto" value={item.productId}')&&c.includes('update(index, { productId })')&&c.includes('Math.min(Math.max(Math.trunc(n) || 1, 1), MAX_QTY)'));});
 check('upsell nao perde condicao nem preco especial',()=>assert(catalog.includes('label="Produto adicional"')&&catalog.includes('upsellUnitPrice')&&catalog.includes('productDraft.upsellProductId')));
 check('preco comercial intacto',()=>assert(catalog.includes('promoMetrics(productDraft.price, productDraft.oldPrice)')&&catalog.includes('price: moneyTyping(e.target.value)')));
 check('editar e botao pleno na segunda linha',()=>assert(styles.includes('.root .product .actions .primary{grid-column:1/-1')));

@@ -7,6 +7,7 @@ import {
   consumeDflEntregasEvent,
 } from "@/lib/integration/server/reversePersistence";
 import { consumePixConfirmation } from "@/lib/integration/server/pixConfirmation";
+import { consumeRedeliveryDecision } from "@/lib/integration/server/redelivery";
 import { consumeContactCorrection } from "@/lib/integration/server/contactCorrection";
 import { projectEntregasNativeDeliveryEvent } from "@/lib/analytics/server/projector";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
@@ -44,7 +45,18 @@ export async function POST(request: NextRequest) {
     if(event.event_type==="delivery.contact_correction_requested"){
       const result=await consumeContactCorrection(event);
       finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
-      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store"}});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
+    }
+    if(event.event_type==="delivery.redelivery_decided"){
+      const result=await consumeRedeliveryDecision(event);
+      after(()=>notifyCustomerPickupReady(String(event.payload.externalOrderId)).catch(()=>console.warn("[customer-push] redelivery deferred")));
+      finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
+    }
+    if(event.event_type==="delivery.redelivery_fee_settled"){
+      const result=await consumeRedeliveryDecision(event);
+      finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
+      return NextResponse.json({ok:true,accepted:true,...result},{status:result.already_processed?200:201,headers:{"cache-control":"private, no-store","x-dfl-event-id":event.event_id}});
     }
     const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload) ? event.payload as Record<string, unknown> : {};
     if (event.source_system === "dfl_entregas" && event.entity_type === "delivery" && payload.analyticsNativeDelivery === true) {
@@ -54,15 +66,15 @@ export async function POST(request: NextRequest) {
     }
     assertReverseIntegrationEvent(event);
     const result = await consumeDflEntregasEvent(event);
-    after(()=>notifyCustomerPickupReady(event.payload.externalOrderId).catch(()=>console.warn("[customer-push] reverse deferred")));
+    if(event.event_type!=="delivery.preparation_review_acknowledged")after(()=>notifyCustomerPickupReady(event.payload.externalOrderId).catch(()=>console.warn("[customer-push] reverse deferred")));
     finishRouteTrace(trace,"ok",{eventType:event.event_type,alreadyProcessed:result.already_processed,status:result.already_processed?200:201});
     return NextResponse.json(
       { ok: true, accepted: true, ...result },
-      { status: result.already_processed ? 200 : 201,headers:{"x-dfl-trace-id":trace.id} },
+      { status: result.already_processed ? 200 : 201,headers:{"x-dfl-trace-id":trace.id,"x-dfl-event-id":event.event_id,"cache-control":"private, no-store"} },
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     finishRouteTrace(trace,"error",{errorCode:errorCode(error),authentication:/assinatura|timestamp|SIGNING_SECRET|Cabeçalhos/i.test(message)});
-    return failure(error, /assinatura|timestamp|SIGNING_SECRET|Cabeçalhos/i.test(message) ? 401 : 400);
+    return failure(error, message==="INTEGRATION_EVENT_CONFLICT"?409:/assinatura|timestamp|SIGNING_SECRET|Cabeçalhos/i.test(message) ? 401 : 400);
   }
 }

@@ -1,0 +1,73 @@
+# HML do Site: matriz MASTER cumulativa da candidata e127a8b (26/12/2026)
+
+## Identificação
+- **Código em homologação:** `e127a8bb713ae1034767f4f213e7d8870c5a89a4` (PR #188), CI 9/9.
+- **SHA publicado:** a HML só constrói commit com a marca de publicação; o commit publicado acrescenta apenas documentos,
+  testes e candidatas em `docs/`. A faixa da HML mostra o SHA publicado. Conferência do código idêntico:
+  `git diff --stat e127a8b <sha-publicado> -- src public package.json package-lock.json next.config.ts vercel.json` deve sair vazio.
+- **Versão substituída:** `e2f60b7` (código da `da4f1e7`), `dpl_6kF8T7Pq3EBv2Dnyks5tog2r7XZn`, guardada para retorno.
+- **Liberação (dono, 26/12/2026, relatando o Muse):** homologação da `e2f60b7` não iniciada; parecer da `b6f29aa` e achados F1–F9
+  preservados; substituição liberada.
+- **Preservado:** mesmas contas, sessão, segredo de acesso e dados sintéticos. Sem seed nem reset. Mensagens e recibos desligados.
+
+## Acesso e condições objetivas de homologação
+- **Endereço:** https://dfl-site-tracking-hml.vercel.app, com o mesmo acesso protegido da rodada anterior (o segredo não se repete aqui).
+- **Antes de começar:** anotar o SHA mostrado na faixa da HML e conferir que é o informado na entrega. SHA diferente: não homologar.
+- **Resultado por item:** aprovado, reprovado ou não exercitado, com largura de tela e evidência (captura). Não exercitado não é aprovado.
+- **Aprovação do Site individual:** A e B sem item reprovado. Problema de dados, preço, pagamento ou segurança reprova a candidata.
+- **Não fazer:** seed, reset, troca de segredo, envio real de mensagem ou qualquer ação em produção.
+- **Fora desta aprovação:** C (integrada, depois da HML do Entregas) e D (só laboratório).
+
+## Achados do parecer sobre a `b6f29aa` (preservados; reconferir na tela)
+Correções já presentes na candidata. Nenhuma está homologada: o resultado é do Muse. O texto original do parecer prevalece sobre este resumo.
+| Achado (como citado no mandato de reconciliação) | O que mudou | O que conferir |
+| --- | --- | --- |
+| F1 Bão com vários critérios na mesma fala | `716e69a` | "Quero o lanche mais barato com bacon, até R$ 15. Qual é e por quê?" e variações inéditas |
+| F2 | não citado no mandato de reconciliação | conferir direto no parecer |
+| F3 Bão com favoritos, endereços, fidelidade, datas e itens em falta | `8d7feb0` | perguntar estando logado e sem dados |
+| F4 e F8 histórico, miniaturas, cancelamento sem motivo, totais e relatórios | `716e69a`, `c8d3fc9` | cliente e Admin no mesmo pedido; relatório com pedidos entregues |
+| F5 checkout e meios de pagamento | `c433080` | bandeiras e vales só os cadastrados |
+| F6 sobreposições, concordância e rótulos | `19d1420`, `c62e285` | textos no singular e plural; faixa da HML sem cobrir ações |
+| F7 verdade operacional do pedido HML-1001 | totais só com parcelas que fecham (`c8d3fc9`) | **causa não comprovada.** Cliente e Admin leem o mesmo campo `total` de `Pedidos/HML-1001`, e a semente grava R$ 38,99. O "Admin batia com o banco" foi medido no banco de laboratório, não no da HML. Falta capturar, na mesma hora, as duas telas com itens, subtotal, taxa, total e situação |
+| F9 Central de Canais Oficiais e estados de mensagem | `697c3d6` e estados com prova | entrada própria no Admin; envio real continua fora |
+
+## A. Novo desde a versão que está na HML (conferir na tela)
+| # | Onde | O que conferir |
+| --- | --- | --- |
+| A1 | Admin › Cardápio › lista | Combo com item pausado aparece "Fora de venda", diz o motivo e tem "Abrir <item>"; a contagem da categoria não o conta à venda |
+| A2 | Admin › Cardápio › editor do combo | Aviso do motivo no topo; salvar não reativa nada sozinho |
+| A3 | Escolha de bairro | Botão de mais opções com toque confortável |
+| A4 | Sacola › limpar | A confirmação em dois toques continua visível |
+
+## B. Regressão cumulativa (refazer o essencial da rodada anterior)
+Combo com item pausado não pode ser comprado (cardápio, Bão, sacola antiga); cardápio e busca, Bão (recomendar, comparar, montar, orçamento, indisponível), personalização, sacola, checkout e Pix de
+homologação, conta, meus pedidos, acompanhamento, canais, Admin e Gestor. Larguras 320, 360, 390, 430 px e computador;
+teclado aberto e fonte ampliada.
+
+## C. Depende das duas homologações (não bloqueia o individual)
+Só com a HML do Entregas em `520124e9` ou posterior (hoje serve `f06c706e`):
+| # | Fluxo | Esperado |
+| --- | --- | --- |
+| C1 | Pedido de nova entrega pelo acompanhamento | loja confirma; nada prometido antes |
+| C2 | Taxa: proposta, aceite, recusa | sem saída antes do aceite; total original preservado |
+| C3 | Segunda saída e conclusão | taxa só aparece paga com o recebimento registrado |
+| C4 | Link de acompanhamento | reabre; só o próprio pedido; 48 h só consulta; revogado não abre |
+
+## D. Não exercitável na HML (certificado só em laboratório; continua não homologado)
+- Mensagens pelo WhatsApp e seus estados: a HML não tem o serviço de mensagens configurado.
+- Recibos de enviada, entregue e lida: preparados, não publicados (`integration/delivery-receipts/`).
+- Prazo de 30 dias do link: exige o tempo correr; conferido por teste com relógio simulado.
+
+## Confirmações da candidata `e127a8b`
+| Item | Evidência |
+| --- | --- |
+| 36 testes antigos reconciliados | registro do check obrigatório nesse SHA: 36 de 36 executados, sem falha |
+| Link reutilizável: validade, expiração, revogação | `test-d05-reusable-link.cjs` (Entregas `520124e9`) e `test-site-r25-p9-handoff.cjs` (30 dias aceito, 31 recusado) |
+| Link reutilizável: isolamento entre lojas e pedidos | `lab-site-link-isolation.cjs` (acrescentado depois; usa o código do Entregas `520124e9`) |
+| Site × Entregas × BOT | `lab-site-entregas-bot.cjs`, 12 cenários simulados |
+| Taxas, retentativas, repetição e concorrência | mesmo ensaio, `lab-site-redelivery-bot.cjs` e job `postgres-fence` |
+| Estados de comunicação só com prova | `test-site-mensagens-estados.cjs` |
+
+## Depois da publicação de `969a189`
+
+Na HML publicada, "Abrir no Entregas" (Admin), o aviso de pedido novo e os dois botões de compartilhar ainda apontam para o app, o painel e o site reais. Corrigido no commit seguinte (autoridade única em `src/lib/environmentLinks.ts`), **ainda não publicado**: no teste atual, não usar "Abrir no Entregas".

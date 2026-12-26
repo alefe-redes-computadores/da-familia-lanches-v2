@@ -7,6 +7,8 @@ import styles from "./AppShell.module.css";
 import { CustomerPwaRuntime } from "@/components/home/CustomerPwaRuntime";
 import { CustomerRewardIntent } from "@/components/home/CustomerRewardIntent";
 import { Header } from "@/components/layout/Header";
+import { HmlEnvironmentStrip } from "@/components/layout/HmlEnvironmentStrip";
+import { HmlExternalGuard } from "@/components/layout/HmlExternalGuard";
 import { MetaPixelRuntime } from "@/components/layout/MetaPixelRuntime";
 import { DFLAssist } from "@/components/layout/DFLAssistLazy";
 import { DFLAssistInvitation } from "@/components/layout/DFLAssistInvitation";
@@ -24,18 +26,22 @@ import { PrivacyBanner } from "@/components/ui/PrivacyBanner";
 
 import { CartToast } from "@/components/ui/CartToast";
 import { useUIStore } from "@/store/ui";
+import { useOverlayBackButton } from "@/hooks/useOverlayBackButton";
 import { useAuthStore } from "@/store/auth.store";
 import { auth } from "@/lib/firebaseAuth";
 import { onAuthStateChanged } from "firebase/auth";
 
-// Carregados somente ao abrir a respectiva tela.
+// Carregados somente ao abrir a respectiva tela. Produto e sacola são o caminho da compra: chegam quando o aparelho fica
+// ocioso, para que uma queda de conexão não deixe o toque sem resposta.
 const MobileDrawerMenu = dynamic(() => import("@/components/layout/MobileDrawerMenu").then(m => m.MobileDrawerMenu));
 const LoginModal = dynamic(() => import("@/components/auth/LoginModal").then(m => m.LoginModal));
 const LoginIntentModal = dynamic(() => import("@/components/auth/LoginIntentModal").then(m => m.LoginIntentModal));
 const TermsModal = dynamic(() => import("@/components/ui/TermsModal").then(m => m.TermsModal));
 const RewardsBoundary = dynamic(() => import("@/components/ui/RewardsBoundary").then(m => m.RewardsBoundary));
-const CartModal = dynamic(() => import("@/components/ui/CartModal").then(m => m.CartModal));
-const ProductDetailsModal = dynamic(() => import("@/components/ui/ProductDetailsModal").then(m => m.ProductDetailsModal));
+const loadCart = () => import("@/components/ui/CartModal").then(m => m.CartModal);
+const CartModal = dynamic(loadCart);
+const loadProduct = () => import("@/components/ui/ProductDetailsModal").then(m => m.ProductDetailsModal);
+const ProductDetailsModal = dynamic(loadProduct);
 const OrdersModal = dynamic(() => import("@/components/ui/OrdersModal").then(m => m.OrdersModal));
 const CheckoutModal = dynamic(() => import("@/components/ui/CheckoutModal").then(m => m.CheckoutModal));
 const OrderSuccessModal = dynamic(() => import("@/components/ui/OrderSuccessModal").then(m => m.OrderSuccessModal));
@@ -58,11 +64,21 @@ function CommerceShell({ children }: Props) {
 
   const routeIsAdmin =
     pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+    pathname.startsWith("/admin/") ||
+    pathname === "/hml"; // ferramenta interna: sem vitrine, rodapé nem aviso de cookies
 
   const isAdmin =
     routeIsAdmin ||
     adminHost;
+
+  useEffect(() => {
+    const warm = () => { void Promise.allSettled([loadProduct(), loadCart()]); };
+    const idle = window.requestIdleCallback?.(warm, { timeout: 4000 });
+    const timer = idle === undefined ? window.setTimeout(warm, 2500) : 0;
+    return () => { if (idle !== undefined) window.cancelIdleCallback(idle); else window.clearTimeout(timer); };
+  }, []);
+
+  useOverlayBackButton();
 
   const activeModal =
     useUIStore(
@@ -99,7 +115,7 @@ function CommerceShell({ children }: Props) {
   // A ordem de desmontagem não pode liberar uma janela ainda aberta.
 
   if (isAdmin) {
-    return <div className={`${styles.shell} ${styles.adminShell}`}><main className={`${styles.main} ${styles.adminMain}`}>{children}</main></div>;
+    return <div className={`${styles.shell} ${styles.adminShell}`}><HmlEnvironmentStrip /><HmlExternalGuard /><main className={`${styles.main} ${styles.adminMain}`}>{children}</main></div>;
   }
 
   const modal = (() => {
@@ -112,7 +128,7 @@ function CommerceShell({ children }: Props) {
       case "account": return <AccountModal />;
       case "checkout": return <CheckoutModal />;
       case "order-success": return <OrderSuccessModal />;
-      case "product-details": return <ProductDetailsModal />;
+      case "product-details": return <ProductDetailsModal key={(useUIStore.getState().modalData as { id?: string } | null)?.id ?? "product"} />;
       case "terms": return <TermsModal />;
       default: return null;
     }
@@ -123,6 +139,8 @@ function CommerceShell({ children }: Props) {
     <div className={styles.shell} data-dfl-site-shell="true" data-dfl-route={pathname === "/" ? "home" : "other"}>
       <CustomerPwaRuntime/>
       <MetaPixelRuntime />
+      <HmlEnvironmentStrip />
+      <HmlExternalGuard />
       <Header />
       <CustomerRewardIntent />
       {activeModal === "menu" && <MobileDrawerMenu />}

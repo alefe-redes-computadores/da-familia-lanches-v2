@@ -3,9 +3,9 @@ const ok=(l,v)=>{if(!v){console.error('FALHOU:',l);process.exit(1)}n++;console.l
 ok('botão Criar cupom no cabeçalho da lista',s.indexOf('styles.createCoupon')>s.indexOf('styles.listHeader'));
 ok('editor só aparece aberto',s.includes('{(editorOpen || Boolean(editor.originalCode)) && <section className={styles.editor}'));
 ok('linha compacta com situação, validade e mínimo só quando existe',s.includes('styles.statusPill')&&s.includes('Sem validade')&&s.includes('Mínimo {adminMoneyBRL(coupon.minOrder)}'));
-ok('ações em menu ⋮ (editar, pausar, excluir)',s.includes('styles.menuButton')&&s.includes('role="menu"')&&s.includes('Mais opções de'));
+ok('ações reunidas num único controle da linha (editar, pausar, excluir)',s.includes('styles.menuButton')&&s.includes('aria-expanded')&&s.includes('Ações de ')&&['Editar','Pausar','Excluir'].every(t=>s.includes(t)));
 ok('exclusão continua com confirmação',s.includes('confirmLabel: "Excluir cupom"'));
 ok('Escape fecha o menu',s.includes('event.key === "Escape"'));
 ok('alvo de toque 44px',/\.menuButton\{[^}]*min-height:44px/.test(c)&&/\.createCoupon\{[^}]*min-height:44px/.test(c));
-ok('dourado só no botão principal',(c.match(/#f5c542/g)||[]).length>=1);
+ok('dourado só no botão principal',(c.match(/#ffcc24/g)||[]).length>=1);
 console.log(`DV02 — ${n} contratos OK`);

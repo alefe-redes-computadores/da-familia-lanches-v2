@@ -14,6 +14,8 @@ import { integrationSignature } from "./signature";
 import { ensureCommercialMessagingIntent } from "./messagingProjection";
 import { drainMessagingIntentFastLane } from "./messagingFastLane";
 import { projectOrderEvent } from "@/lib/analytics/server/projector";
+import { isRedeliveryRefusal } from "../../redelivery";
+import { recordRedeliveryRefusal } from "./redeliveryRefusal";
 
 export interface RelayDrainResult {
   claimed: number;
@@ -68,6 +70,13 @@ async function responseFailure(response: Response) {
   return `Destino DFL Entregas respondeu HTTP ${response.status}${safe ? `: ${safe}` : "."}`;
 }
 
+/** A homologação do Entregas tem proteção de acesso: o segredo de automação só sai na HML e só para um endereço da Vercel. */
+export function hmlAccessHeaders(url: string, env: Record<string, string | undefined> = process.env): Record<string, string> {
+  const secret = env.DFL_ENTREGAS_HML_BYPASS_SECRET?.trim();
+  return env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" && secret && new URL(url).hostname.endsWith(".vercel.app")
+    ? { "x-vercel-protection-bypass": secret } : {};
+}
+
 async function sendEvent(targetUrl: string, signingSecret: string, event: IntegrationEventEnvelope, timeoutMs: number) {
   const body = JSON.stringify(event);
   const timestamp = new Date().toISOString();
@@ -75,9 +84,14 @@ async function sendEvent(targetUrl: string, signingSecret: string, event: Integr
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(canonicalEntregasEventsUrl(targetUrl), {
+    const url = canonicalEntregasEventsUrl(targetUrl);
+    const access = hmlAccessHeaders(url);
+    const response = await fetch(url, {
       method: "POST",
+      // Com o segredo de automação, redirecionamento é recusado.
+      ...(access["x-vercel-protection-bypass"] ? { redirect: "error" as const } : {}),
       headers: {
+        ...access,
         "content-type": "application/json",
         "x-dfl-event-id": event.event_id,
         "x-dfl-timestamp": timestamp,
@@ -88,18 +102,20 @@ async function sendEvent(targetUrl: string, signingSecret: string, event: Integr
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(await responseFailure(response));
+    const ack=await response.json().catch(()=>null);
     if(event.event_type==="order.payment_confirmed"&&event.payload?.cashToPixV1===true){
-      const ack=await response.json().catch(()=>null);
       if(ack?.ok!==true||ack?.accepted!==true||ack?.cash_to_pix_confirmed!==true||typeof ack?.already_processed!=="boolean"||
          response.headers.get("x-dfl-event-id")!==event.event_id)
         throw new Error("FIN01_CASH_PIX_ACK_UNCONFIRMED");
     }
     if(event.event_type==="order.contact_corrected"){
-      const ack=await response.json().catch(()=>null);
       if(ack?.ok!==true||ack?.accepted!==true||ack?.contact_revision!==event.causation_id||
          response.headers.get("x-dfl-event-id")!==event.event_id)
         throw new Error("Espelho de contato sem recibo autenticado compatível.");
     }
+    if(ack?.ok!==true || ack?.accepted!==true || typeof ack?.already_processed!=="boolean" ||
+       response.headers.get("x-dfl-event-id")!==event.event_id)
+      throw new Error("ONE_TRANSPORT_ACK_UNCONFIRMED");
     return response.status;
   } finally {
     clearTimeout(timer);
@@ -201,6 +217,9 @@ async function processClaimed(
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha desconhecida no relay.";
       await markOutboxFailed(item, config.workerId, message, config.maxAttempts);
+      if (String(item.record.event_type).startsWith("order.redelivery_") && isRedeliveryRefusal(message)) {
+        await recordRedeliveryRefusal(String(item.record.entity_id), (item.record.payload || {}) as Record<string, unknown>).catch(() => null);
+      }
       result.failed++;
       if (item.record.attempts >= config.maxAttempts) result.deadLetterCandidates++;
       result.results.push({ eventId, ok: false, error: message });

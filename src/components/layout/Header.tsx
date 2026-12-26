@@ -1,9 +1,11 @@
 "use client";
+
+import { confirmAction } from "@/components/ui/confirmAction";
+import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Menu, Search, ShoppingCart, UserRound, X, Bot } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound, X, Sparkles } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
 import { auth } from "@/lib/firebaseAuth";
@@ -14,12 +16,15 @@ import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartStore } from "@/store/cart.store";
 import styles from "./header.module.css";
-import assistStyles from "./DFLAssistFloatingNudge.module.css";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { CampaignDecor } from "@/components/ui/CampaignDecor";
+import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import { isCustomerNative } from "@/lib/customerPwaRuntime";
 import { AndroidUpdateNotice } from "@/components/updates/AndroidUpdateNotice";
 import { clearGuestContinuity, readGuestIdentity, readGuestOrders, type GuestIdentity } from "@/lib/guestContinuity";
 
 export function Header() {
+ const campaign=useVisualCampaign();
   const router = useRouter();
   const pathname = usePathname();
   const openModal = useUIStore((state) => state.openModal);
@@ -30,26 +35,13 @@ export function Header() {
   const { profile } = useUserProfile(currentUser);
   const [showMenu, setShowMenu] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [mobile,setMobile]=useState(false);
-  const [deepScroll,setDeepScroll]=useState(false);
-  const [editing,setEditing]=useState(false);
-  const [footerNear,setFooterNear]=useState(false);
-  const [favoritesNear,setFavoritesNear]=useState(false);
   const activeModal=useUIStore(state=>state.activeModal);
   const assistOpen=useUIStore(state=>state.assistOpen);
   const toast=useUIStore(state=>state.cartToasts[0]??null);
-  useEffect(()=>{const media=window.matchMedia("(max-width:760px)");const sync=()=>setMobile(media.matches);sync();media.addEventListener("change",sync);return()=>media.removeEventListener("change",sync);},[]);
-  useEffect(()=>{setFooterNear(false);if(pathname!=="/"||typeof IntersectionObserver==="undefined")return;const footer=document.querySelector("footer[data-dfl-campaign-footer=true]");if(!footer)return;const observer=new IntersectionObserver(([entry])=>setFooterNear(Boolean(entry?.isIntersecting)),{rootMargin:"0px 0px 130px 0px"});observer.observe(footer);return()=>observer.disconnect();},[pathname]);
-  // Single owner for the mobile handoff: header OR floating shortcut, never both.
 
   const [native,setNative]=useState(false);
   useEffect(()=>setNative(isCustomerNative()),[]);
   const [catalogSearch, setCatalogSearch] = useState("");
-  const floatingAssist=mobile&&pathname==="/"&&deepScroll&&!editing&&!catalogSearch.trim()&&!showMenu&&!activeModal&&!assistOpen&&!toast&&!footerNear&&!favoritesNear;
-  const [hintIndex,setHintIndex]=useState(0);
-  const [hintLength,setHintLength]=useState(6);
-  const hints=["Buscar lanche…","Buscar combo…","Buscar bebida…"];
-  useEffect(()=>{if(!compact||catalogSearch||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;const full=hints[hintIndex];const done=hintLength>=full.length;const id=window.setTimeout(()=>{if(done){setHintIndex(v=>(v+1)%3);setHintLength(6);}else setHintLength(v=>v+1);},done?1800:110);return()=>window.clearTimeout(id);},[compact,catalogSearch,hintIndex,hintLength]);
   const [guestIdentity, setGuestIdentity] = useState<GuestIdentity | null>(null);
   const [guestOrderCount,setGuestOrderCount]=useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -77,11 +69,8 @@ export function Header() {
     let lastCompact: boolean | null = null;
     const update = () => {
       frame = 0;
-      const next = window.scrollY > 120 || compactSearchEditingRef.current;
-      setDeepScroll(window.scrollY >= 240);
-      const favorites = document.querySelector<HTMLElement>("[data-dfl-favorites=true]");
-      const bounds = favorites?.getBoundingClientRect();
-      setFavoritesNear(Boolean(bounds && bounds.top < window.innerHeight && bounds.bottom > 0));
+      // Histerese: entra depois de 120px e só volta perto do topo, sem piscar na fronteira.
+      const next = window.scrollY > (lastCompact ? 72 : 120) || compactSearchEditingRef.current;
       if (next !== lastCompact) {
         lastCompact = next;
         setCompact(next);
@@ -131,7 +120,7 @@ export function Header() {
   const operationLabel=operationPending ? "Consultando horários" : shopStatus.mode==="test_open" ? "Em manutenção"
     : shopStatus.mode==="platforms_pickup_only" ? (shopStatus.isOpen ? "Aberto para retirada" : "Fechado")
     : shopStatus.mode==="force_closed" ? "Pausa temporária"
-    : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : "Aberto agora")
+    : shopStatus.isOpen ? (shopStatus.nextCloseLabel ? `Fecha ${shopStatus.nextCloseLabel}` : shopStatus.outsideHours ? "Aberto excepcionalmente" : "Aberto agora")
     : shopStatus.nextOpenLabel ? `Abre ${shopStatus.nextOpenLabel}`
     : shopStatus.source==="exception" ? "Fechado excepcionalmente" : "Fechado agora";
   const operationAccessible=operationPending ? "Horário de atendimento em confirmação" : shopStatus.mode==="test_open" ? "Loja em manutenção"
@@ -141,20 +130,24 @@ export function Header() {
 
   return (
     <>
-    <header className={styles.header} data-compact={compact} data-assist-floating={floatingAssist} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
+    <header className={styles.header} data-compact={compact} data-compact-search={compact && pathname === "/"} data-dfl-campaign-header="true" data-dfl-theme-surface="true">
       {native&&<AndroidUpdateNotice app="cliente" />}
+      {/* VF55: selo da marca, nome e horário à esquerda; Bão, conta e menu à direita. */}
       <button className={styles.brandBlock} type="button" onClick={goHome} aria-label="Ir para o início do cardápio">
-        <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong><strong className={styles.monogram} data-dfl-theme-text="true" aria-hidden="true">DFL</strong>
+        <span className={styles.mark} aria-hidden="true"><BrandMark /><CampaignDecor kind={campaign?.decoration} className={styles.decor} /></span>
+        <span className={styles.brandText}>
+        <strong className={styles.logo} data-dfl-theme-text="true">Da Família <span>Lanches</span></strong>
         <span className={styles.status} aria-label={operationAccessible}>
           <i className={operationPending ? styles.pending : shopStatus.mode==="test_open" ? styles.maintenance : shopStatus.isOpen ? styles.open : styles.closed} aria-hidden="true" />
-          <span>{operationLabel}</span><small className={styles.compactStatus} aria-hidden="true">{operationPending?"HORÁRIO":shopStatus.mode==="test_open"?"PAUSA":shopStatus.isOpen?(shopStatus.mode==="platforms_pickup_only"?"RETIRADA":"ABERTO"):"FECHADO"}</small>
+          <span>{operationLabel}</span>
+        </span>
         </span>
       </button>
 
       {compact && pathname === "/" && (
         <label className={styles.compactSearch}>
           <Search size={17} aria-hidden="true" />
-          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setEditing(true); setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setEditing(false); setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder={compact?(hintLength===6?"Buscar":hints[hintIndex].slice(0,hintLength)):"Buscar"} aria-label="Buscar no cardápio" />
+          <input data-dfl-compact-search="true" type="search" inputMode="search" value={catalogSearch} onFocus={() => { compactSearchEditingRef.current = true; setCompact(true); }} onBlur={() => { compactSearchEditingRef.current = false; setCompact(window.scrollY > 120); }} onChange={(event) => updateCatalogSearch(event.target.value)} placeholder="Buscar no cardápio" aria-label="Buscar no cardápio" />
           {catalogSearch && <button type="button" onClick={() => updateCatalogSearch("")} aria-label="Limpar busca"><X size={15}/></button>}
         </label>
       )}
@@ -179,30 +172,29 @@ export function Header() {
                 <button type="button" onClick={() => { openModal("account"); setShowMenu(false); }}>Minha conta</button>
                 <button type="button" onClick={() => { openModal("orders"); setShowMenu(false); }}>Meus pedidos</button>
                 <button type="button" onClick={() => { openModal("rewards"); setShowMenu(false); }}>Meu progresso</button>
-                <button className={styles.logout} type="button" onClick={() => auth.signOut()}>Sair da conta</button>
+                <button className={styles.logout} type="button" onClick={() => { const owner = auth.currentUser?.uid; void auth.signOut().then(() => { if (owner) cleanAfterSignOut(owner); }); }}>Sair da conta</button>
               </div>
             )}
           </div>
         ) : guestIdentity ? (
           <div className={styles.accountWrap} ref={menuRef}>
             <button className={styles.account} type="button" onClick={()=>setShowMenu(v=>!v)} aria-expanded={showMenu}><span className={styles.accountText}><b>{guestIdentity.name.split(" ")[0]}</b><small>{guestOrderCount} {guestOrderCount===1?"pedido":"pedidos"} · neste aparelho</small></span><span className={styles.avatar}>{guestIdentity.name.slice(0,1).toUpperCase()}</span></button>
-            {showMenu&&<div className={`${styles.accountMenu} ${styles.guestAccountMenu}`}><div className={styles.guestAccountIntro}><span className={styles.guestAccountCheck}>✓</span><div><strong>Dados salvos neste aparelho</strong><small>{guestOrderCount} {guestOrderCount===1?"pedido salvo":"pedidos salvos"} · seu próximo pedido fica mais rápido</small></div></div><button type="button" onClick={()=>{openModal("orders");setShowMenu(false)}}>Ver meus pedidos</button><button className={styles.googleSyncButton} type="button" onClick={()=>{openModal("login");setShowMenu(false)}}><GoogleMark/><span><b>Sincronizar com Google</b><small>Leve pedidos e dados para outros aparelhos</small></span></button><small className={styles.localAccountNote}>Sem Google, estes dados continuam somente neste navegador.</small><button className={styles.logout} type="button" onClick={()=>{if(window.confirm("Limpar os dados salvos neste aparelho?")){clearGuestContinuity();setShowMenu(false)}}}>Limpar dados deste aparelho</button></div>}
+            {showMenu&&<div className={`${styles.accountMenu} ${styles.guestAccountMenu}`}><div className={styles.guestAccountIntro}><span className={styles.guestAccountCheck}>✓</span><div><strong>Dados salvos neste aparelho</strong><small>{guestOrderCount} {guestOrderCount===1?"pedido salvo":"pedidos salvos"} · seu próximo pedido fica mais rápido</small></div></div><button type="button" onClick={()=>{openModal("orders");setShowMenu(false)}}>Ver meus pedidos</button><button className={styles.googleSyncButton} type="button" onClick={()=>{openModal("login");setShowMenu(false)}}><GoogleMark/><span><b>Sincronizar com Google</b><small>Leve pedidos e dados para outros aparelhos</small></span></button><small className={styles.localAccountNote}>Sem Google, estes dados continuam somente neste navegador.</small><button className={styles.logout} type="button" onClick={async()=>{if(await confirmAction({title:"Limpar dados?",text:"Limpar os dados salvos neste aparelho?",confirm:"Limpar"})){clearGuestContinuity();setShowMenu(false)}}}>Limpar dados deste aparelho</button></div>}
           </div>
         ) : (
-          <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={17}/><span>Entrar</span></button>
+          <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={22} aria-hidden="true"/><span>Entrar</span></button>
         )}
 
-        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir DFL Assist" title="DFL Assist"><Bot size={20} aria-hidden="true" /><small>Ajuda</small></button>
-        <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label={`Abrir carrinho, ${totalItems} ${totalItems===1?"item":"itens"}`}>
-          <ShoppingCart size={19} aria-hidden="true" />
+        <button className={`${styles.iconButton} ${styles.assistLauncher}`} type="button" onClick={() => window.dispatchEvent(new Event("dfl:assist-open"))} aria-label="Abrir o Bão" title="Bão, seu assistente de compras"><Sparkles size={18} aria-hidden="true" /><small>Bão</small></button>
+        <button className={`${styles.iconButton} ${styles.desktopCart}`} type="button" onClick={() => openModal("cart")} aria-label={`Abrir sacola, ${totalItems} ${totalItems===1?"item":"itens"}`}>
+          <ShoppingBag size={22} aria-hidden="true" />
           {totalItems > 0 && <b key={totalItems} className={styles.badge} data-added={toast?.kind==="add"} aria-hidden="true">{totalItems > 99 ? "99+" : totalItems}</b>}
         </button>
-        <button className={styles.iconButton} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu">
-          <Menu size={20} aria-hidden="true" />
+        <button className={`${styles.iconButton} ${styles.menuTrail}`} type="button" onClick={() => openModal("menu")} aria-label="Abrir menu">
+          <Menu size={22} aria-hidden="true" />
         </button>
       </div>
     </header>
-    {floatingAssist&&createPortal(<aside className={`${assistStyles.floating} ${assistStyles.mobileHandoff}`} aria-label="Ajuda para comprar"><button type="button" className={assistStyles.trigger} aria-label="Abrir DFL Assist para escolher ou finalizar o pedido" onClick={()=>window.dispatchEvent(new Event("dfl:assist-open"))}><span className={assistStyles.avatar}><Bot size={19} aria-hidden="true"/></span><span className={assistStyles.copy}>Ajuda</span></button></aside>,document.body)}
     </>
   );
 }

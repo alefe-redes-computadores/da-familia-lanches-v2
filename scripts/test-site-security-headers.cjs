@@ -17,7 +17,8 @@ const config = mod.exports.default;
   assert.equal(keys['Referrer-Policy'], 'strict-origin-when-cross-origin');
   assert.match(keys['Permissions-Policy'], /camera=\(\)/);
   assert.match(keys['Permissions-Policy'], /microphone=\(\)/);
-  assert.match(keys['Permissions-Policy'], /geolocation=\(\)/);
+  // Só o próprio site (envio opcional de localização na nova tentativa); nunca terceiros nem curinga.
+  assert.match(keys['Permissions-Policy'], /geolocation=\(self\)(,|$)/);
   // CSP: somente Report-Only. Nenhuma regra pode carregar o cabecalho que bloqueia.
   for (const rule of rules) for (const h of rule.headers) assert.notEqual(h.key.toLowerCase(), 'content-security-policy', 'CSP nao pode estar em modo de bloqueio');
   const cspRule = rules[1];

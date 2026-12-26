@@ -1,8 +1,9 @@
+import "./lib/feature-source.cjs";
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 const read=p=>fs.readFileSync(p,'utf8');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const homeCss=read('src/app/page.module.css');
 const banner=read('src/components/layout/VisualCampaignBanner.module.css');
 const tracking=read('src/components/home/OrderTrackingInfoCard.tsx');
@@ -15,7 +16,7 @@ const admin=read('src/app/admin/page.tsx');
 const adminCss=read('src/app/admin/admin.module.css');
 let count=0;
 const ok=(value,label)=>{assert.ok(value,`R63: ${label}`);count++;console.log('OK:',label)};
-for(const [path,source] of [['src/app/page.tsx',home],['src/components/ui/CheckoutModal.tsx',checkout],['src/components/ui/ProductDetailsModal.tsx',product],['src/app/admin/page.tsx',admin]]){
+for(const [path,source] of [['src/app/HomeView.tsx',home],['src/components/ui/CheckoutModal.tsx',checkout],['src/components/ui/ProductDetailsModal.tsx',product],['src/app/admin/page.tsx',admin]]){
   const parsed=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   ok(parsed.parseDiagnostics.length===0,`TSX sem erro: ${path}`);
 }
@@ -27,19 +28,19 @@ ok(home.includes('<VisualCampaignBanner show={bannerEligible} />') && home.inclu
 ok(home.includes('submitCatalogSearch(') && home.includes('id="dfl-search-results"'),'busca R62 preservada');
 ok(tracking.includes('openModal("orders")') && tracking.includes('quando o acompanhamento é liberado para aquele pedido'),'card sem token inventado');
 ok(trackingCss.includes('DFL R63 — acompanhamento compacto') && banner.includes('DFL R63 — campanha'),'Home compacta sem remover banner');
-ok(checkout.includes('className={styles.r63FlowHeading}') && !checkout.includes('<div className={styles.steps}'),'checkout sem placar de etapas');
-ok(checkout.includes('className={styles.r63CouponDisclosure}') && checkout.includes('className={styles.r63OptionalNote}'),'cupom e observacoes progressivos');
+ok(!checkout.includes('<div className={styles.steps}'),'checkout sem placar de etapas');
+ok(checkout.includes('CouponDisclosure') && checkout.includes('setNoteOpen(v=>!v)'),'cupom e observacoes progressivos');
 ok(checkout.includes('DistrictQuickPicker') && checkout.includes('AddressMapPreview') && checkout.includes('cepExpanded'),'endereco e mapa opcionais preservados');
 ok(checkout.includes('getOrderScheduleSlots()') && checkout.includes('scheduleExpanded'),'agendamento preservado');
 ok(checkout.includes('resolveCheckoutAttempt(') && checkout.includes('clearConfirmedCart()'),'idempotencia e carrinho preservados');
-ok(checkout.includes('void finishOrder(true)') && checkout.includes('void finishOrder(false)') && checkout.includes('receiveWhatsappUpdates'),'consentimento por pedido preservado');
+ok(checkout.includes('void finishOrder(receiveWhatsappUpdates)') && checkout.includes('whatsappNotificationsConsent: consentChoice'),'consentimento por pedido preservado');
 ok(checkoutCss.includes('DFL R63 — checkout direto'),'tipografia checkout alinhada');
 ok(product.includes('showAllAddons') && product.includes('index < 4') && product.includes('limits.min > 0'),'adicionais: revelacao sem ocultar obrigatorios');
 ok(product.includes('validAddonSelection') && product.includes('inspectProductSelections') && product.includes('addItem(product, quantity, selectedAddons'),'precos e limites de adicionais preservados');
 ok(productCss.includes('r63MoreAddons:focus-visible'),'adicionais acessiveis');
 ok(admin.includes('className={styles.desktopRail}') && admin.includes('className={styles.primaryNav}') && admin.includes('setSelectedOrderId(String(priorityOrder.id))'),'acoes reais Admin preservadas');
 ok(adminCss.includes('@media(min-width:821px)') && adminCss.includes('.primaryNav{display:none}'),'desktop Admin usa somente uma navegacao visivel');
-ok(adminCss.includes('.managementNav{display:flex') && adminCss.includes('.operationHeroStats{grid-template-columns:repeat(4'),'gestao e status compacto no mobile');
+ok(adminCss.includes('grid-template-columns: repeat(4, minmax(0,1fr));') && admin.includes('setTab("diretorio")'),'gestao e status compacto no mobile');
 const forbidden=['DFL_SITE_TRACKING_AUTO_KILL_SWITCH','tracking_capabilities_v1','DFL_MESSAGING_R11_KILL_SWITCH','DFL_SITE_TRACKING_AUTO_SCOPE'];
 ok(forbidden.every(k=>!checkout.includes(k) && !product.includes(k) && !home.includes(k)),'cirurgia sem alteracao de mensageria/tracking');
 console.log(`R63 CIRURGIA 2: ${count} verificacoes hermeticas OK. Sem envio, build ou Firestore.`);

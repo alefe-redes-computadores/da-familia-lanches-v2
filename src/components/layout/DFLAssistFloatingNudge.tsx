@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bot, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { useUIStore } from "@/store/ui";
 import { currentVisitorKind } from "@/lib/visitorProfile";
 import styles from "./DFLAssistFloatingNudge.module.css";
+import { useAutomaticAssistPresence } from "@/hooks/useAutomaticAssistPresence";
 
 const sessionKey = "dfl:assist-floating-intro-r251";
 const dismissKey = "dfl:assist-floating-dismissed-r61";
@@ -29,6 +30,7 @@ export function DFLAssistFloatingNudge() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [length, setLength] = useState(0);
   const started = useRef(false);
+  const ready = useAutomaticAssistPresence(pathname === "/" && pastThreshold && !activeModal && !assistOpen && !toast && !dismissed && !inputActive && !footerNear && !favoritesVisible && !mobile);
 
   useEffect(() => {
     // R61: usar o Assist ou concluir o guia nunca desabilita o atalho flutuante.
@@ -97,7 +99,7 @@ export function DFLAssistFloatingNudge() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!pastThreshold || pathname !== "/" || activeModal || dismissed || started.current) return;
+    if (!ready || started.current) return;
     const introFrame = window.requestAnimationFrame(() => {
       if (started.current) return;
       started.current = true;
@@ -109,25 +111,25 @@ export function DFLAssistFloatingNudge() {
       setPhase("typing");
     });
     return () => window.cancelAnimationFrame(introFrame);
-  }, [pastThreshold, pathname, activeModal, dismissed]);
+  }, [ready]);
 
   useEffect(() => {
-    if (phase !== "typing") return;
+    if (!ready || phase !== "typing") return;
     const timer = window.setTimeout(() => {
       if (length >= message.length) setPhase("hold");
       else setLength((value) => Math.min(message.length, value + 1));
     }, length >= message.length ? 0 : 90);
     return () => window.clearTimeout(timer);
-  }, [phase, length]);
+  }, [phase, length, ready]);
 
   useEffect(() => {
-    if (phase !== "hold") return;
+    if (!ready || phase !== "hold") return;
     try { sessionStorage.setItem(sessionKey, "1"); } catch { /* opcional */ }
     const timer = window.setTimeout(() => setPhase("compact"), 6000);
     return () => window.clearTimeout(timer);
-  }, [phase]);
+  }, [phase, ready]);
 
-  if (pathname !== "/" || !pastThreshold || Boolean(activeModal) || assistOpen || toast || dismissed || inputActive || footerNear || favoritesVisible || phase === "idle" || mobile) return null;
+  if (pathname !== "/" || !pastThreshold || Boolean(activeModal) || assistOpen || toast || dismissed || inputActive || footerNear || favoritesVisible || phase === "idle" || mobile || !ready) return null;
 
   const open = () => {
     try { sessionStorage.setItem(sessionKey, "1"); } catch { /* opcional */ }
@@ -136,10 +138,10 @@ export function DFLAssistFloatingNudge() {
   return (
     <aside className={styles.floating} aria-label="Ajuda para comprar">
       <button type="button" className={styles.trigger} data-glow={phase === "typing" || phase === "hold"} onClick={open}
-        aria-label="Abrir DFL Assist para escolher ou finalizar o pedido">
-        <span className={styles.avatar}><Bot size={19} aria-hidden="true" /></span>
+        aria-label="Abrir o Bão para escolher ou finalizar o pedido">
+        <span className={styles.avatar}><Sparkles size={19} aria-hidden="true" /></span>
         <span className={styles.copy} aria-hidden="true">
-          {phase === "compact" ? "Ajuda" : message.slice(0, length)}
+          {phase === "compact" ? "Bão" : message.slice(0, length)}
           {phase === "typing" && <span className={styles.caret} aria-hidden="true" />}
         </span>
       </button>

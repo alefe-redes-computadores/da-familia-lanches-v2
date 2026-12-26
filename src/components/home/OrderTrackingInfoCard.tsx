@@ -16,7 +16,7 @@ export function OrderTrackingInfoCard() {
     <section className={styles.card} aria-labelledby="dfl-tracking-benefit-title" data-dfl-tracking-benefit="v1">
       <span className={styles.mark} aria-hidden="true"><Route size={20} strokeWidth={1.8} /></span>
       <div className={styles.content}>
-        <p className={styles.eyebrow}>NOVIDADE DA FAMÍLIA</p>
+        <p className={styles.eyebrow}>Novidade da família</p>
         <h2 id="dfl-tracking-benefit-title">Seu pedido, acompanhado de verdade</h2>
         <p className={styles.description}>
           Veja o andamento em Meus pedidos. Quando disponível para sua entrega, você também pode

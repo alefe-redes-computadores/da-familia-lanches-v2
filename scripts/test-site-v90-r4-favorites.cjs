@@ -18,7 +18,7 @@ assert.equal(exp.toggleSavedProductId('combo-test'),true);
 deny=true;const oldEvents=events;
 assert.equal(exp.clearSavedProductIds(),false,'Storage bloqueado não gera falsa confirmação');
 assert.equal(events,oldEvents,'Falha não dispara atualização enganosa');
-const home=fs.readFileSync('src/app/page.tsx','utf8'),css=fs.readFileSync('src/app/page.module.css','utf8');
+const home=fs.readFileSync('src/app/HomeView.tsx','utf8'),css=fs.readFileSync('src/app/page.module.css','utf8');
 assert.ok(home.includes('clearFavoritesConfirm &&'),'Confirmação em duas etapas');
 assert.ok(home.includes('if (clearSavedProductIds()) setClearFavoritesConfirm(false);'),'Fecha confirmação somente em sucesso');
 assert.ok(css.includes('.savedConfirm button:focus-visible'),'Acessibilidade teclado');

@@ -42,7 +42,7 @@ ok(checks.find(x=>x.id==='customer').state==='unknown','WhatsApp receipt not ass
 ok(checks.find(x=>x.id==='kill').state==='off','kill switch missing is OFF and cannot authorize sending');
 ok(policy.r29NoSends.providerSend===false && policy.r29NoSends.tokenIssued===false && policy.r29NoSends.dbWrite===false,'no side effects contract');
 const route=read('src/app/api/admin/dfl360-certification/route.ts');
-ok(route.includes('verifyIdToken(bearer,true)')&&route.includes('isAdminEmail(claims.email)'),'admin Firebase revocation check');
+ok(route.includes('verifyIdToken(bearer,true)')&&route.includes('isAdminReader(claims)')&&!/export async function (POST|PUT|PATCH|DELETE)/.test(route),'admin Firebase revocation check');
 ok(route.includes('export async function GET')&&!route.includes('export async function POST'),'read-only GET admin');
 ok(route.includes("request.nextUrl.searchParams.get('probe')==='1'"),'explicit opt-in probe');
 ok(route.includes('no-store')&&route.includes('no-referrer'),'private no-store response');

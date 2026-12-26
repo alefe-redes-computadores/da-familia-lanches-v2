@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -8,9 +9,10 @@ import { auth } from "@/lib/firebase";
 import { useCatalog } from "@/hooks/useCatalog";
 import {
   COMMERCIAL_LINK_CODE, COMMERCIAL_LINK_STATE_LABEL, MAX_COMMERCIAL_LINKS, commercialLinkState, dayToEndISO, dayToStartISO,
-  endISOToDay, slugifyLinkCode, startISOToDay, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
+  endISOToDay, slugifyLinkCode, startISOToDay, sevenDaysLabel, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
 } from "@/lib/commercialLinks";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import styles from "./CommercialLinksAdmin.module.css";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -111,7 +113,7 @@ export function CommercialLinksAdmin() {
 
   return <section className={styles.root} aria-label="Links personalizados de campanha">
     <header className={styles.head}>
-      <div><span>LINKS PERSONALIZADOS</span><h3>Links privados para anúncios</h3>
+      <div><span>Links personalizados</span><h3>Links privados para anúncios</h3>
         <p>Cada link leva direto a uma oferta. Eles <b>não aparecem no site</b>: só quem recebe o endereço entra. Preço e o que vem no combo vêm sempre do cardápio.</p></div>
       <button type="button" onClick={add} disabled={!loaded || busy || items.length >= MAX_COMMERCIAL_LINKS}><Plus size={16} aria-hidden="true" /> Novo link</button>
     </header>
@@ -129,15 +131,13 @@ export function CommercialLinksAdmin() {
           {open && <div className={styles.body}>
             <label>Nome da oferta (aparece na faixa)<input value={l.label} maxLength={80} onChange={(e) => patch(l.code, { label: e.target.value })} /></label>
             <label>Endereço do link<span className={styles.prefix}>/p/<input value={l.code} maxLength={32} onChange={(e) => rename(l.code, e.target.value)} aria-label="Endereço do link" /></span></label>
-            <label>Produto do cardápio
-              <select value={l.productId} onChange={(e) => patch(l.code, { productId: e.target.value })}>
-                {!product && <option value={l.productId}>Produto não encontrado</option>}
-                {sortedProducts.map((p) => <option key={p.id} value={p.id}>{p.name} — {money(p.price)}</option>)}
-              </select></label>
+            <AdminChoiceSelect label="Produto do cardápio" searchable value={l.productId} onChange={(productId) => patch(l.code, { productId })}
+              options={[...(!product ? [{ value: l.productId, label: "Produto não encontrado" }] : []), ...sortedProducts.map((p) => ({ value: p.id, label: `${p.name} — ${money(p.price)}` }))]} />
             <div className={styles.results} aria-label="Resultados deste link">
               <strong>Resultados deste link</strong>
               {resultsFailed ? <small>Não consegui carregar os resultados agora.</small> : results[l.code] ? <dl>
                 <div><dt>Visitas ao link</dt><dd>{results[l.code].views}</dd></div>
+                {results[l.code].views7 && <div><dt>{sevenDaysLabel(results[l.code].views7!)}</dt><dd>{results[l.code].views7!.total}</dd></div>}
                 <div><dt>Conversas iniciadas no WhatsApp</dt><dd>{results[l.code].whatsapp}</dd></div>
                 <div><dt>Pedidos feitos</dt><dd>{results[l.code].orders}</dd></div>
                 <div><dt>Pedidos concluídos</dt><dd>{results[l.code].completed}</dd></div>
@@ -147,8 +147,8 @@ export function CommercialLinksAdmin() {
               <small>Contam só pedidos feitos neste site por quem abriu o link (nos últimos 7 dias antes de pedir). Pedidos cancelados ficam de fora e o valor só soma pedidos concluídos. Visitas e conversas no WhatsApp são aproximadas (cada aparelho conta uma vez a cada 30 minutos) e não são vendas.</small>
             </div>
             <div className={styles.dates}>
-              <label>Começa em<input type="date" value={startISOToDay(l.startsAt)} onChange={(e) => patch(l.code, { startsAt: dayToStartISO(e.target.value) })} /></label>
-              <label>Vale até (dia inteiro)<input type="date" value={endISOToDay(l.endsAt)} onChange={(e) => patch(l.code, { endsAt: dayToEndISO(e.target.value) })} /></label>
+              <label>Começa em<AdminDateField label="Começa em" value={startISOToDay(l.startsAt)} onChange={(v) => patch(l.code, { startsAt: dayToStartISO(v) })} /></label>
+              <label>Vale até (dia inteiro)<AdminDateField label="Vale até" value={endISOToDay(l.endsAt)} onChange={(v) => patch(l.code, { endsAt: dayToEndISO(v) })} /></label>
             </div>
             <small className={styles.muted}>Sem datas, o link vale sempre. Depois de encerrado, o cliente vê um aviso claro e um botão para o cardápio normal.</small>
             <div className={styles.actions}>

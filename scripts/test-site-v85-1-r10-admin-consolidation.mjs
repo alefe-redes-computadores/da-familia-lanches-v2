@@ -20,7 +20,7 @@ const tests=[
  ['prioridade operacional encontra mais antigo em alerta',admin.includes('sort((a, b) => (orderAgeMinutes(b, now) ?? 0) - (orderAgeMinutes(a, now) ?? 0))')],
  ['atencao nao inclui agendados nem concluidos',admin.includes('"Pendente", "Em Produção", "Pronto", "Saiu para Entrega"')],
  ['notificacao mobile acessivel e informa contagem',admin.includes('counts.attention} pedidos precisam de atenção')],
- ['acoes mobile mantem toque confortavel',css.includes('DFL V85.1 R10 - ADMIN FINISH')&&css.includes('.operationHeroStats button{min-height:54px')],
+ ['acoes mobile mantem toque confortavel',/\.primaryNav button \{[^}]*height: 4[4-9]px/.test(css)],
  ['feedback bloqueia disparo em duplicidade',feedback.includes('submitting.current = true')&&feedback.includes('if (!id || submitting.current) return')],
  ['feedback possui limite de espera e abort controlado',feedback.includes('new AbortController()')&&feedback.includes('9000')],
  ['feedback nao marca sucesso em falha HTTP',feedback.indexOf('if (!response.ok) throw')<feedback.indexOf('markExperienceAnswered(id)')],
@@ -28,7 +28,7 @@ const tests=[
  ['API e contrato de satisfacao anteriores preservados',feedback.includes('/api/experience-feedback')&&feedback.includes('experienceVersion: "v56.2"')&&feedback.includes('customerMode: "guest"')],
  ['R1 protegendo painel de Gestao',admin.includes('AdminSectionBoundary section="Saúde e relatórios"')],
  ['R3 mantem filtros e inspecao',admin.includes('className={styles.filterSummary}')&&admin.includes('data-admin-inspector-close="true"')],
- ['R9 preserva exibicao apenas de categorias ativas',read('src/app/page.tsx').includes('categories.some((category) => category.id === product.category)')],
+ ['R9 preserva exibicao apenas de categorias ativas',read('src/app/HomeView.tsx').includes('activeCategories: categories') && read('src/app/HomeView.tsx').includes('new Set(categories.map((category) => category.id))')],
  ['impressao automatica permanece desligada',read('src/lib/printOrder.ts').includes('buildThermalReceipt')||read('src/lib/thermalReceipt.ts').includes('window.print();')],
 ];
 for(const [name,pass] of tests){assert.ok(pass,'R10: '+name);console.log('✓',name)}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, HelpCircle, MapPin, Search, ShoppingBasket } from "lucide-react";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
+import { BaoIconTile } from "@/components/ui/bao/BaoIcon";
 import styles from "./DFLAssist.module.css";
 
 const tourSteps = [
@@ -14,13 +15,13 @@ const tourSteps = [
   },
   {
     title: "Escolha e personalize",
-    body: "Abra o produto para conferir os ingredientes. Se houver opções de adicionais ou remoções disponíveis, faça suas escolhas e ajuste a quantidade antes de colocar no carrinho.",
+    body: "Abra o produto para conferir os ingredientes. Se houver opções de adicionais ou remoções disponíveis, faça suas escolhas e ajuste a quantidade antes de colocar na sacola.",
     example: "Confira cada item antes de continuar.",
     icon: ShoppingBasket,
   },
   {
     title: "Informe como vai receber",
-    body: "No carrinho, toque em Continuar para finalizar. Escolha entrega ou retirada e preencha nome e WhatsApp. Para entrega, confira bairro, rua e número.",
+    body: "Na sacola, toque em Continuar pedido. Escolha entrega ou retirada e preencha nome e WhatsApp. Para entrega, confira bairro, rua e número.",
     example: "O CEP pode ajudar, mas não é obrigatório.",
     icon: MapPin,
   },
@@ -32,7 +33,7 @@ const tourSteps = [
   },
   {
     title: "Se precisar, estamos aqui",
-    body: "Você pode voltar ao assistente quando quiser ou falar diretamente com a equipe. O WhatsApp é atendimento; abrir a conversa não envia seu carrinho nem confirma uma compra.",
+    body: "Você pode voltar ao Bão quando quiser ou falar diretamente com a equipe. O WhatsApp é atendimento; abrir a conversa não envia sua sacola nem confirma uma compra.",
     example: "A equipe pode ajudar se alguma etapa estiver difícil.",
     icon: HelpCircle,
   },
@@ -45,16 +46,16 @@ export function DFLAssistWalkthrough({ onDone, onSkip }: { onDone: () => void; o
   const last = step === tourSteps.length - 1;
 
   return (
-    <section className={styles.tour} aria-label="Apresentação do DFL Assist" aria-live="polite">
+    <section className={styles.tour} aria-label="Apresentação do Bão" aria-live="polite">
       <div className={styles.tourTop}>
-        <span className={styles.tourEyebrow}>GUIA RÁPIDO · {step + 1} DE {tourSteps.length}</span>
+        <span className={styles.tourStep}>Guia rápido · passo {step + 1} de {tourSteps.length}</span>
         <button type="button" className={styles.tourSkip} onClick={onSkip}>Pular apresentação</button>
       </div>
       <div className={styles.tourProgress} aria-label={`Etapa ${step + 1} de ${tourSteps.length}`}>
         {tourSteps.map((item, index) => <span key={item.title} data-current={index === step} data-complete={index < step} />)}
       </div>
       <div className={styles.tourHero}>
-        <span className={styles.tourIcon}><Icon size={27} strokeWidth={1.8} aria-hidden="true" /></span>
+        <BaoIconTile icon={Icon} tone="identity" size={24} />
         <h2>{current.title}</h2>
         <p>{current.body}</p>
         <small>{current.example}</small>

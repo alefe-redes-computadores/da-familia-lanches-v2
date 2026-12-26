@@ -1,0 +1,26 @@
+.box{display:grid;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--ui-line);min-width:0}
+.box strong{font-size:16px;color:var(--ui-text)}
+.head{display:flex;gap:12px;align-items:flex-start}.head>span:last-child{display:grid;gap:3px;min-width:0}
+.icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--ui-fill);color:var(--ui-text-2)}
+.addressRow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-block:1px solid var(--ui-line);font-size:13px;color:var(--ui-text);overflow-wrap:anywhere}.addressRow>svg{flex:none;color:var(--ui-text-2);margin-top:2px}.addressRow span{display:grid;min-width:0}.addressRow small{font-size:12px;color:var(--ui-text-2)}
+.box p{margin:0;font-size:13px;line-height:1.5;color:var(--ui-text-2)}
+.box form{display:grid;gap:10px}
+.box label{display:grid;gap:4px;font-size:13px;color:var(--ui-text-2)}
+.box input,.box textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:16px;resize:vertical}
+.primary,.secondary{justify-self:stretch;min-height:48px;padding:0 16px;border-radius:16px;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.primary{border:0;background:var(--ui-action);color:var(--ui-text)}
+.secondary{border:1px solid var(--ui-line);background:transparent;color:var(--ui-text)}
+a.secondary{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.primary:disabled,.secondary:disabled{opacity:.6;cursor:default}
+.box .error{color:var(--ui-danger)}
+.box .sent{color:var(--ui-text)}
+.values{display:grid;gap:6px;margin:0;font-size:13px;color:var(--ui-text-2)}
+.values div{display:flex;justify-content:space-between;gap:12px}
+.values dd{margin:0;color:var(--ui-text);white-space:nowrap}
+.values [data-total]{padding-top:6px;border-top:1px solid var(--ui-line);font-size:15px;font-weight:var(--fw-strong);color:var(--ui-text)}
+.box .address{display:grid;color:var(--ui-text)}
+.address span{font-size:12px;color:var(--ui-text-2)}
+.box .keep{display:flex;align-items:center;gap:10px;min-height:44px}
+.box .keep input{width:20px;min-height:20px;flex:none;accent-color:#e2a500}
+
+.values div[data-paid="true"]{color:var(--ui-success);font-weight:var(--fw-strong)}

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /* Testa a funcao real do cliente e a invariancia pos-commit do checkout.
    Nunca chama rede, Firebase ou pedidos de producao. */

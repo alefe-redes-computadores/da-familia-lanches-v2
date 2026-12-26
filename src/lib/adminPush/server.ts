@@ -1,4 +1,5 @@
 import "server-only";
+import { LINKS } from "@/lib/environmentLinks";
 import { createHash, randomUUID } from "node:crypto";
 import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
 import { getMessaging, type MulticastMessage } from "firebase-admin/messaging";
@@ -139,7 +140,7 @@ export async function sendAdminNewOrderPush(input: AdminNewOrderPush) {
         orderId, tag:`new-order-${orderId}`,
         url:`/admin?stage=cozinha&order=${encodeURIComponent(orderId)}`,
       },
-      webpush:{headers:{Urgency:"high",TTL:"3600"},fcmOptions:{link:"https://admin.dafamilialanches.com.br/"}},
+      webpush:{headers:{Urgency:"high",TTL:"3600"},fcmOptions:{link:`${LINKS.admin}/`}},
     };
     let response: Awaited<ReturnType<ReturnType<typeof getMessaging>["sendEachForMulticast"]>> | null = null;
     let lastError: unknown;

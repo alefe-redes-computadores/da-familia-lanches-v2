@@ -12,15 +12,15 @@ const card = read("src/components/layout/OrderCard.tsx");
 const cardCss = read("src/components/layout/OrderCard.module.css");
 const ui = read("src/app/admin/admin-ui.css");
 
-ok(page.includes('tone: "progress"') && page.includes('data-tone={feedback.tone}'), "feedback possui progresso, sucesso, informação e erro");
+ok(page.includes('tone: "progress"')&&(await import('node:fs')).readFileSync('src/components/admin/ui/AdminExperienceProvider.tsx','utf8').includes('tone={item.tone}'),"feedback possui progresso, sucesso, informação e erro");
 ok(page.includes("unreadStages") && page.includes("data-unread={unreadStages.expedicao}"), "etapas possuem novidade não lida");
-ok(page.includes('event.key === "Escape"') && page.includes('document.body.style.overflow = "hidden"'), "inspetor fecha por Escape e bloqueia o fundo");
+ok(page.includes('useDialogKeys(inspectorRef')&&(await import('node:fs')).readFileSync('src/hooks/useDialogKeys.ts','utf8').includes('"Escape"')&&page.includes('document.body.style.overflow = "hidden"'),"inspetor fecha por Escape e bloqueia o fundo");
 ok(page.includes('role="dialog"') && page.includes('aria-modal="true"'), "detalhes possuem contrato acessível de modal");
 ok(card.includes("data-stage={stageTone}") && card.includes("Concluir entrega"), "card comunica etapa e próxima ação");
 ok(card.includes("stageTrack") && card.includes("updating ? \"Atualizando…\""), "detalhes exibem jornada e estado de processamento");
 ok(cardCss.includes('.card[data-stage="ready"]') && cardCss.includes('.card[data-stage="route"]'), "cores semânticas de pronto e rota");
-ok(ui.includes('button[data-tone="green"]') && ui.includes('button[data-tone="blue"]'), "ações verdes e azuis vencem o amarelo global");
-ok(pageCss.includes('.toast[data-tone="progress"]') && pageCss.includes("adminToastSpin"), "toast de andamento premium");
+ok(ui.includes('[data-admin-ui] [data-tone="green"]')&&ui.includes('[data-admin-ui] [data-tone="blue"]'),"ações verdes e azuis vencem o amarelo global");
+ok((await import('node:fs')).readFileSync('src/components/ui/DflToast.tsx','utf8').includes('tone==="progress"?LoaderCircle'),"toast de andamento premium");
 ok(pageCss.includes("SEMANTIC OPERATION + PREMIUM MOBILE") && pageCss.includes("inspectorIn"), "acabamento mobile e inspetor premium");
 
 for (const forbidden of [

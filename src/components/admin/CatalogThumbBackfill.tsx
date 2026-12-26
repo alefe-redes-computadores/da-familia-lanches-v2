@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/plural";
 import { DflButton } from "@/components/ui/DflButton";
 import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./CatalogThumbBackfill.module.css";
@@ -91,7 +92,7 @@ export function CatalogThumbBackfill({ products, source }: Props) {
   };
 
   return <section aria-label="Miniaturas dos produtos" className={styles.card}>
-    <div className={styles.head}><strong>Miniaturas dos produtos</strong><small>{candidates.length} produto(s) sem miniatura. A página fica mais leve para quem usa dados móveis; a foto grande não muda.</small></div>
+    <div className={styles.head}><strong>Miniaturas dos produtos</strong><small>{plural(candidates.length, "produto", "produtos")} sem miniatura. A página fica mais leve para quem usa dados móveis; a foto grande não muda.</small></div>
     {previews.length > 0 && <div className={styles.previews} aria-label="Prévia das miniaturas">{previews.map(item => <figure key={item.id} className={styles.thumb}><img src={item.url} alt={item.name} width={72} height={54} className={styles.thumbImg} /><figcaption>{kb(item.file.size)}</figcaption></figure>)}</div>}
     <div className={styles.actions}>
       <DflButton variant="secondary" disabled={Boolean(busy) || !candidates.length} onClick={() => void prepare()}>{previews.length ? "Preparar de novo" : "Preparar prévia"}</DflButton>

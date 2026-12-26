@@ -1,20 +1,20 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const read=p=>fs.readFileSync(p,'utf8');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const card=read('src/components/home/OrderTrackingInfoCard.tsx');
 const css=read('src/components/home/OrderTrackingInfoCard.module.css');
 const tracking=read('src/app/api/customer/tracking-capability/route.ts');
 const links=read('src/lib/tracking/client-link.ts');
 const checks=[
-  ['componente de acompanhamento na Home',home.includes('import { ActiveOrderBanner }')],
+  ['componente de acompanhamento na Home',home.includes('import("@/components/ui/ActiveOrderBanner")')&&home.includes('{currentUser && <ActiveOrderBanner />}')],
   ['Card apenas na vitrine sem busca/categoria filtrada',home.includes('!search.trim() && activeCategory === "todos"')&&home.includes('<ActiveOrderBanner />')],
   ['card apos estado da loja e antes das ofertas',home.indexOf('<ActiveOrderBanner />')>home.indexOf('<VisualCampaignBanner')&&home.indexOf('<ActiveOrderBanner />')<home.indexOf('id="dfl-family-offers"')],
   ['card antes da lista de categorias',home.indexOf('<ActiveOrderBanner />')<home.indexOf('className={styles.searchSummary}')],
   ['campanha e ofertas preservadas',home.includes('<VisualCampaignBanner show={bannerEligible} />')&&home.includes('showcaseProducts.length > 0')],
   ['fluxo de pedido existente intocado',home.includes('<ActiveOrderBanner />')&&home.includes('<LastOrderCard />')],
   ['card singular',home.split('<ActiveOrderBanner />').length===2&&!home.includes('<OrderTrackingInfoCard />')],
-  ['copy de design preservada',card.includes('Seu pedido, acompanhado de verdade')&&card.includes('NOVIDADE DA FAMÍLIA')],
+  ['copy de design preservada',card.includes('Seu pedido, acompanhado de verdade')&&!card.includes('NOVIDADE DA FAMÍLIA')], // sem chamada em caixa alta (direção aprovada)
   ['disclosure HTML funcional',card.includes('<details className={styles.disclosure}>')&&card.includes('<summary>Como funciona')],
   ['acesso real a Meus pedidos sob acao',card.includes('onClick={() => openModal("orders")}')],
   ['sem abrir modal ao montar',!card.includes('useEffect')&&!card.includes('useLayoutEffect')],

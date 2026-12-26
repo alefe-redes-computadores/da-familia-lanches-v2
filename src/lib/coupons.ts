@@ -1,5 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 
+import { discountOnBase } from "./money";
+
 export type CouponDiscountType = "fixed" | "percent";
 
 export type StoreCoupon = {
@@ -11,6 +13,11 @@ export type StoreCoupon = {
   startsAt: Timestamp | null;
   expiresAt: Timestamp | null;
   description: string;
+  /** Regras avançadas (couponPolicy). Ausentes = comportamento antigo. */
+  firstPurchaseOnly?: boolean;
+  stackWithPromotions?: boolean;
+  maxUses?: number | null;
+  perCustomerLimit?: number | null;
 };
 
 const clean = (value: unknown) => String(value ?? "").trim();
@@ -31,6 +38,10 @@ export function normalizeCoupon(code: string, data: unknown): StoreCoupon {
     startsAt: timestampOrNull(raw.startsAt ?? raw.inicio),
     expiresAt: timestampOrNull(raw.expiresAt ?? raw.validade),
     description: clean(raw.description ?? raw.descricao),
+    ...(raw.firstPurchaseOnly === true || raw.primeiraCompra === true ? { firstPurchaseOnly: true } : {}),
+    ...(typeof (raw.stackWithPromotions ?? raw.cumulativoComPromocoes) === "boolean" ? { stackWithPromotions: (raw.stackWithPromotions ?? raw.cumulativoComPromocoes) as boolean } : {}),
+    ...(finite(raw.maxUses ?? raw.limiteTotal, 0) > 0 ? { maxUses: Math.floor(finite(raw.maxUses ?? raw.limiteTotal, 0)) } : {}),
+    ...(finite(raw.perCustomerLimit ?? raw.limitePorCliente, 0) > 0 ? { perCustomerLimit: Math.floor(finite(raw.perCustomerLimit ?? raw.limitePorCliente, 0)) } : {}),
   };
 }
 
@@ -44,6 +55,5 @@ export function couponAvailability(coupon: StoreCoupon, subtotal: number, now = 
 }
 
 export function couponDiscount(coupon: StoreCoupon, subtotal: number) {
-  const raw = coupon.type === "percent" ? subtotal * coupon.value / 100 : coupon.value;
-  return Math.min(subtotal, Math.max(0, raw));
+  return discountOnBase(coupon.type, coupon.value, subtotal);
 }

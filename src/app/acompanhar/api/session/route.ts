@@ -30,11 +30,20 @@ export async function POST(request: NextRequest) {
       if(confirmed.ok&&validPublicProjection(confirmed.data))
         return NextResponse.json({ok:true,reused:true},{headers:trackingNoStoreHeaders});
       // Network uncertainty is not a reason to destroy a valid local cookie.
-      return confirmed.status===503?deny(503):denyAndClear();
+      if(confirmed.status===503)return deny(503);
+      // Sessão vencida: um link reutilizável abre outra; um de uso único é recusado na troca abaixo.
     }
     const remote = await callEntregas('/api/integration/tracking/v1/authorize', {
       contract:'dfl.tracking.access', version:1, action:'exchange', opaque_token:(input as {token:string}).token,
     });
+    // 410 só vem para um link que confere: já encerrou. Desconhecido continua 404.
+    if (remote.status === 410) {
+      const revoked = (remote.data as { error?: { code?: unknown } } | null)?.error?.code === 'TRACKING_REVOKED';
+      const reply = denyAndClear(410);
+      // Só o motivo, em uma palavra: a tela escolhe o texto.
+      return NextResponse.json({ ...trackingFailure, reason: revoked ? 'revoked' : 'expired' }, { status: 410, headers: reply.headers });
+    }
+    if (remote.status === 503) return deny(503);
     if (!remote.ok || !remote.data || typeof remote.data !== 'object') return denyAndClear();
     const data = remote.data as Record<string, unknown>;
     if (Object.keys(data).length !== 5 || data.contract !== 'dfl.tracking.access' || data.version !== 1 || data.authorized !== true ||

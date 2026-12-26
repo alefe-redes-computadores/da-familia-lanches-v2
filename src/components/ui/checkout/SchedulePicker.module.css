@@ -1,0 +1,18 @@
+.root{display:grid;gap:10px;min-width:0}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px;scroll-snap-type:x proximity}
+.days button{flex:1 0 76px;display:grid;justify-items:center;gap:2px;min-height:68px;padding:8px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-surface);color:var(--ui-text);font:inherit;cursor:pointer;scroll-snap-align:start}
+.days button b{font-size:20px;line-height:1.1}
+.days button span{font-size:12px;color:var(--ui-text-2)}
+.days button[aria-pressed="true"]{border-color:#e0a900;background:var(--ui-action)}
+.days button[aria-pressed="true"] span{color:var(--ui-text)}
+.days button[data-full="true"]{opacity:.55}
+.title{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin:0}
+.title strong{font-size:14px;color:var(--ui-text)}
+.title span{font-size:12px;color:var(--ui-text-2)}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slots button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:8px 4px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);font:inherit;cursor:pointer}
+.slots button strong{font-size:15px}
+.slots button span{font-size:12px;color:var(--ui-text-2)}
+.slots button[aria-pressed="true"]{border-color:#e0a900;background:var(--ui-accent-fill)}
+.slots button:disabled{opacity:.4;cursor:not-allowed}
+.days button:focus-visible,.slots button:focus-visible{outline:3px solid #9a7400;outline-offset:1px}

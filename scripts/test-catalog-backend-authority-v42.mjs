@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from"node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V42: ${m}`);console.log("OK:",m)};
 const admin=r("src/components/admin/CatalogAdmin.tsx"),org=r("src/components/admin/CatalogOrganizerAdmin.tsx"),api=r("src/app/api/admin/catalog/route.ts"),client=r("src/lib/adminCatalogClient.ts"),pub=r("src/app/api/public/catalog/route.ts");
@@ -10,8 +11,8 @@ ok(client.includes("user.getIdToken()"),"cliente envia token autenticado");
 ok(api.includes("isAdminEmail"),"API exige Admin");
 ok(api.includes("PRODUCT_INVALID")&&api.includes("PROMOTION_INVALID"),"preço/produto revalidados no servidor");
 ok(api.includes('where("category","==",id).limit(1)'),"categoria em uso protegida");
-ok(api.includes('revalidateTag("public-catalog","max")'),"mudança comercial invalida cache público");
-ok(api.includes('doc(SNAPSHOT_DOCUMENT).delete()'),"snapshot materializado é invalidado");
+ok(api.includes('revalidateTag("public-catalog",{expire:0})'),"mudança comercial invalida cache público");
+ok((api.match(/(?:tx|batch)\.delete\(catalogSnapshot\(\)\)/g)||[]).length>=8,"snapshot materializado é invalidado na mesma gravação de cada mudança");
 const shared=r("src/lib/integration/server/publicCatalogSnapshot.ts");
-ok(pub.includes("await getPublicCatalogSnapshot()")&&shared.includes('tags: ["public-catalog"]'),"tag pública permanece compatível");
+ok(pub.includes("await getPublicCatalogSnapshot()")&&shared.includes("runTransaction")&&!shared.includes("unstable_cache"),"leitura pública vem da materialização atômica, sem cache antigo de preço");
 console.log("DFL SITE V42 — BACKEND CATALOG AUTHORITY — ZERO ERROS");

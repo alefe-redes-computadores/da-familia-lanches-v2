@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
@@ -25,9 +26,9 @@ check(!org.includes('void persist(next)') && org.includes('onClick={() => void s
 check(org.includes('buildCatalogSortPlan(submitted, paused.map') && org.includes('action: "reorderProducts"'),"um batch idempotente com pausados ao final");
 check(org.includes('busyRef.current = true') && org.includes('busyRef.current = false'),"lock anti duplo clique");
 check(org.includes('readPublicCatalog().payload?.products') && org.includes('unpublished.length > 0'),"fallback não cria documentos incompletos no servidor");
-check(org.includes('Descartar a ordenação ainda não salva'),"troca de categoria não apaga mudanças sem aviso");
+check(org.includes('A ordenação ainda não salva será descartada'),"troca de categoria não apaga mudanças sem aviso");
 const admin=read("src/components/admin/CatalogAdmin.tsx"),css=read("src/components/admin/CatalogAdmin.module.css");
-check(admin.includes('editorLivePreview') && admin.includes('COMO O CLIENTE VERÁ'),"prévia comercial em todas as etapas");
+check(admin.includes('editorLivePreview') && admin.includes('Como o cliente verá'),"prévia comercial em todas as etapas");
 check(admin.includes('editorActionsV86') && admin.includes('onClick={() => void saveProduct()}'),"salvar sem precisar percorrer quatro telas");
 check(admin.includes('saveProductBusy.current = true') && admin.includes('saveProductBusy.current = false'),"salvar protegido contra reenvio simultâneo");
 check(admin.includes('Já existe um produto chamado') && admin.includes('Esta categoria está oculta'),"novo cadastro evita duplicidade e categoria oculta");

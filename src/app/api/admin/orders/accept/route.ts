@@ -22,7 +22,7 @@ export async function POST(req:NextRequest) {
   if (!bearer) return json({ok:false,error:'UNAUTHORIZED'},401);
   let uid='';
   try {
-    const claims=await adminAuth.verifyIdToken(bearer);
+    const claims=await adminAuth.verifyIdToken(bearer,true);
     if (!claims.email || !isAdminEmail(claims.email)) return json({ok:false,error:'UNAUTHORIZED'},401);
     uid=claims.uid;
   } catch {return json({ok:false,error:'UNAUTHORIZED'},401);}

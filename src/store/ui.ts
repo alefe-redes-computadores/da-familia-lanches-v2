@@ -40,12 +40,21 @@ interface UIStore {
   closeAssist: () => void;
   activeModal: ModalType;
   modalData: unknown;
-  openModal: (type: ModalType, data?: unknown) => void;
+  openModal: (type: ModalType, data?: unknown, intent?: ProductIntent) => void;
+  /** Produto aberto a partir do Bão: ao fechar, o cliente volta para a conversa, e o pedido dele (ex.: "sem cebola") já vem no item. */
+  openProductFromAssist: (product: unknown, intent?: ProductIntent) => void;
+  productIntent: ProductIntent | null;
+  returnToAssist: boolean;
   closeModal: () => void;
 }
 
 let toastSeq = 0;
 const MAX_TOASTS = 3;
+
+export type ProductIntent = { observation?: string; addonTerm?: string; quantity?: number; removed?: string[];
+  /** Alterar uma linha que já está na sacola: ao confirmar, ela é substituída. */
+  editCartId?: string; addonIds?: string[];
+  /** Combo na sacola: o que já saiu de cada lanche ("lanche:ingrediente"). */ unitKeys?: string[] };
 
 export const useUIStore = create<UIStore>((set,get) => ({
   cartToasts: [],
@@ -64,6 +73,11 @@ export const useUIStore = create<UIStore>((set,get) => ({
   closeAssist:()=>set({assistOpen:false}),
   activeModal: null,
   modalData: null,
-  openModal: (type, data = null) => set({ activeModal: type, modalData: data, assistOpen:false, isMobileMenuOpen:false }),
-  closeModal: () => set({ activeModal: null, modalData: null }),
+  openModal: (type, data = null, intent) => set({ activeModal: type, modalData: data, assistOpen:false, isMobileMenuOpen:false, productIntent: intent ?? null, returnToAssist: false }),
+  productIntent: null,
+  returnToAssist: false,
+  openProductFromAssist: (product, intent) => set({ activeModal: "product-details", modalData: product, assistOpen:false, isMobileMenuOpen:false, productIntent: intent ?? null, returnToAssist: true }),
+  closeModal: () => set((state) => state.returnToAssist && state.activeModal === "product-details"
+    ? { activeModal: null, modalData: null, productIntent: null, returnToAssist: false, assistOpen: true }
+    : { activeModal: null, modalData: null, productIntent: null, returnToAssist: false }),
 }));

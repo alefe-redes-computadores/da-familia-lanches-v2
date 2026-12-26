@@ -4,11 +4,11 @@ import { DflNotice } from "@/components/ui/DflNotice";
 import {useState} from 'react';
 import {Activity,Search,ShieldCheck} from 'lucide-react';
 import {auth} from '@/lib/firebase';
+import {communicationState} from '@/lib/messaging/communicationState';
 import {R34_EVENTS,r34ValidQuery,type R34AuditData,type R34Event,type R34Source} from '@/lib/messaging/r34AuditPolicy';
 import {AdminChoiceSelect} from '@/components/admin/ui/AdminChoiceSelect';
 import styles from './R34MessagingAuditCard.module.css';
-const types=[['all','Todos os eventos'],['order.created','Pedido cadastrado'],['order.payment_confirmed','Pix confirmado'],['order.production','Em produção'],['order.ready','Pronto'],['order.cancelled','Cancelamento'],['delivery.started','Saiu para entrega'],['delivery.next_stop','Próxima parada'],['delivery.position_changed','Posição atualizada'],['delivery.completed','Concluído'],['delivery.failed','Problema na entrega']] as const;
-const titles:Record<string,string>={pending:'Aguardando worker',processing:'Processando',sent:'Aceito pelo provedor',failed:'Falhou',dead_letter:'Revisão necessária',suppressed:'Suprimido',unknown:'A verificar'};
+const types=[['all','Todos os eventos'],['order.created','Pedido cadastrado'],['order.payment_confirmed','Pix confirmado'],['order.production','Em produção'],['order.ready','Pronto'],['order.cancelled','Cancelamento'],['order.redelivery_requested','Nova entrega pedida'],['delivery.redelivery_decided','Nova entrega: resposta da loja'],['order.redelivery_fee_accepted','Nova entrega: taxa aceita'],['delivery.redelivery_fee_settled','Nova entrega: taxa paga'],['delivery.started','Saiu para entrega'],['delivery.next_stop','Próxima parada'],['delivery.position_changed','Posição atualizada'],['delivery.completed','Concluído'],['delivery.failed','Problema na entrega']] as const;
 export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orderId:string}}={}){
  const [source,setSource]=useState<R34Source>(context?.source??'site');
  const [orderId,setOrderId]=useState(context?.orderId??'');
@@ -44,15 +44,15 @@ export function R34MessagingAuditCard({context}:{context?:{source:R34Source;orde
   </form>
   {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
   {data&&<div className={styles.report} role="status">
-   <p className={styles.summary}><b>{data.records.length}</b> registro(s) encontrado(s){data.sampleLimited?' (amostra limitada)':''} · {data.source==='manual'?'Pedido manual':data.source==='site'?'Pedido do Site':'Evento do Entregas'}</p>
+   <p className={styles.summary}><b>{data.records.length}</b> {data.records.length===1?"registro encontrado":"registros encontrados"}{data.sampleLimited?' (amostra limitada)':''} · {data.source==='manual'?'Pedido manual':data.source==='site'?'Pedido do Site':'Evento do Entregas'}</p>
    {data.records.length? <div className={styles.rows}>{data.records.map((m,i)=><div className={styles.entry} key={`${m.fingerprint}-${i}`}>
-    <div><strong>{m.eventType}</strong><span className={styles.status} data-state={m.state}>{m.state==='sent'&&!m.providerAccepted?'Envio registrado · aceite não verificado':titles[m.state]||'A verificar'}</span></div>
+    <div><strong>{m.eventType}</strong><span className={styles.status} data-state={communicationState(m).key}>{communicationState(m).label}</span></div>
     <small>Evento #{m.fingerprint} · {m.createdAt?new Date(m.createdAt).toLocaleString('pt-BR'):'Data indisponível'}</small>
     {m.failureCode&&<small>Motivo registrado: {m.failureCode}</small>}
-    {m.providerAccepted&&<small>Provedor retornou identificador de aceite (não é confirmação de recebimento).</small>}
-    <small>Entrega ao destinatário: não comprovada nesta auditoria.</small>
-   </div>)}</div>:<p className={styles.empty}>Nenhuma entrada encontrada nesta fila para o filtro escolhido. Confira a criação do evento e as supressões no Firestore/Entregas.</p>}
-   <p className={styles.foot}>Somente leitura · Nenhum telefone, conteúdo, token ou endereço exibido. “Enviado” significa API aceita; não comprova recebimento ou leitura.</p>
+    {communicationState(m).key==='accepted'&&<small>O serviço aceitou a mensagem; ainda não há prova de envio nem de entrega.</small>}
+    {!['delivered','read'].includes(communicationState(m).key)&&<small>Entrega ao cliente: sem comprovação.</small>}
+   </div>)}</div>:<p className={styles.empty}>Nenhuma entrada encontrada nesta fila para o filtro escolhido. Confira se o pedido chegou ao Entregas e se o cliente aceitou receber avisos.</p>}
+   <p className={styles.foot}>Nenhum telefone, texto ou endereço aparece aqui. “Enviada”, “Entregue” e “Lida” só aparecem com recibo do WhatsApp; sem leitura confirmada não quer dizer que o cliente não leu.</p>
   </div>}
   <small className={styles.footer}>Esta auditoria nunca executa ingest, worker, replay ou WhatsApp.</small>
  </section>;

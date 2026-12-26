@@ -14,6 +14,8 @@ export type Product = {
   thumbImage?: string;
   category: ProductCategory;
   disponivel: boolean;
+  /** Só no lado público: itens do combo que o Gestor pausou (ver comboAvailability). */
+  pausedComponents?: string[];
   isSuggestion?: boolean;
   promoPlacement?: "home_showcase" | "none";
   sortOrder?: number;
@@ -28,6 +30,10 @@ export type Product = {
   detailsItems?: string[];
   /** R246: somente ingredientes explicitamente autorizados pelo Admin; sem venda individual ativa. */
   removableIngredients?: import("@/lib/catalogRemovableIngredients").CatalogRemovableIngredient[];
+  /** Declarado pelo dono: a lista de ingredientes está completa (nunca é ligado automaticamente). */
+  ingredientsComplete?: boolean;
+  /** Declarado pelo dono: este item é preparado como está, sem retirada de ingredientes (diferente de "ainda não definido"). */
+  noRemovalsAllowed?: boolean;
   includedExtras?: string;
   bundleItems?: Array<{ productId: string; quantity: number; note?: string }>;
   /** Endereco publico opcional. Quando vazio, o site deriva um slug estavel do ID. */

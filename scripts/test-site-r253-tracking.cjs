@@ -33,3 +33,6 @@ const checks = [
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('OK:',label)}
 console.log(`R253: ${checks.length} local tracking contracts passed (not live penetration tests)`);
+
+// Falha do servidor do Entregas (5xx/429) é passageira: não pode virar "link inválido".
+require("node:assert/strict").match(require("node:fs").readFileSync("src/lib/tracking/server.ts", "utf8"), /status: response\.status >= 500 \|\| response\.status === 429 \? 503 : response\.status/);

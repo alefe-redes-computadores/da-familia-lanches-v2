@@ -43,12 +43,18 @@ jobs:
         run: node scripts/test-site-sales-r5-ui-recovery.cjs
       - name: R6 - Integridade da protecao de vendas
         run: node scripts/test-site-sales-r6-guard.cjs
+      - name: Combo com item em falta (cardapio, Bao e servidor)
+        run: node scripts/test-site-combo-indisponivel.cjs
+      - name: Governanca de estilos e modulos (prioridade forcada, declaracao morta, ciclos)
+        run: node scripts/test-site-css-governanca.cjs
       - name: R102 pre-abertura, Assist e invariantes de pedidos
         run: node scripts/test-site-r102-preopening.cjs
       - name: Contrato de quantidade por adicional v1 (ligado por padrao; false desliga)
         run: node scripts/test-site-addon-quantity-v1.cjs
       - name: Personalizacao PC01-PC12 (porcoes, atalho em todos, combos mistos)
         run: node scripts/test-site-pc-customization.cjs
+      - run: node scripts/test-site-retentativa-valores.cjs
+      - run: node scripts/test-site-horario-agendado.cjs
       - name: Mensageria BM10 Pix copiado (desligado por padrao; nunca confirma pagamento)
         run: node scripts/test-site-bm10-pix-copied.cjs
       - name: Cabecalhos de seguranca do site (CSP so em Report-Only; /acompanhar preservado)
@@ -197,6 +203,10 @@ jobs:
         run: node scripts/test-admin-dv10-produto-editor.cjs
       - name: Fidelidade - resumo da regra
         run: node scripts/test-admin-dv10-fidelidade-resumo.cjs
+      - name: Bão - inteligência por área
+        run: node scripts/test-site-bao-dominios.cjs
+      - name: Pesos tipográficos - escala única
+        run: node scripts/test-site-pesos-tipograficos.cjs
       - name: Saude da operacao - singular de eventos
         run: node scripts/test-admin-saude-plural-eventos.cjs
       - name: Combos Kuat/Fanta - bebida como componente real
@@ -233,6 +243,228 @@ jobs:
         run: node scripts/test-admin-painel-sem-estouro-e-ferramentas.cjs
       - name: Seed HML - gate e dados sinteticos
         run: node scripts/test-hml-seed-gate.cjs
+      - name: HML conformidade P0 (ambiente, versão, Centro, pedidos)
+        run: node scripts/test-hml-conformidade-p0.cjs
+      - name: Horario - autoridade unica configuravel
+        run: node scripts/test-site-horario-autoridade-unica.cjs
+      - name: Cupom - autoridade unica e BEMVINDO10
+        run: node scripts/test-site-cupom-autoridade-unica.cjs
+      - name: Canais oficiais - central unica
+        run: node scripts/test-site-canais-oficiais.cjs
+      - name: Busca inteligente - plurais, apelidos e negacao
+        run: node scripts/test-site-busca-inteligente.cjs
+      - name: Pagina 404 com recuperacao
+        run: node scripts/test-site-pagina-404.cjs
+      - name: Bao Voice - sem repeticao e neutra em mensagens criticas
+        run: node scripts/test-site-bao-voice.cjs
+      - name: Catalogo de reserva nao aparece durante o carregamento (autoridade dos dados)
+        run: node scripts/test-site-catalogo-autoridade-carregamento.cjs
+      - name: Aviso Ver carrinho nao se repete dentro do carrinho aberto
+        run: node scripts/test-site-aviso-carrinho-redundante.cjs
+      - name: Checkout simplificado (sem aviso prematuro, acao duplicada ou caixa aninhada)
+        run: node scripts/test-site-checkout-simplificado.cjs
+      - name: Bao - experiencia definitiva sobre o assistente unico
+        run: node scripts/test-site-bao-experiencia-hub.cjs
+      - name: Bão — linguagem humana, aviso único e ação contextual (proteção permanente)
+        run: node scripts/test-site-bao-linguagem.cjs
+      - name: Combo — retiradas por lanche conferidas pelo servidor (proteção permanente)
+        run: node scripts/test-site-combo-retiradas.cjs
+      - name: Bão — pedido da conversa, correções e contas sobre qualquer cardápio (proteção permanente)
+        run: node scripts/test-site-bao-pedido-conversa.cjs
+      - name: Campanhas sazonais (período, mensagens e arquivo)
+        run: node scripts/test-site-campanhas-sazonais.cjs
+      - name: Personalização — retirada parcial por fatias (ER03)
+        run: node scripts/test-site-retirada-parcial.cjs
+      - name: Bão — composição de categoria, preço, restrições e contexto
+        run: node scripts/test-site-bao-composicao.cjs
+      - name: Bão — voz configurável sem alterar fatos
+        run: node scripts/test-site-bao-voz.cjs
+      - name: Bão — entrega com o acompanhamento do Entregas
+        run: node scripts/test-site-bao-entrega.cjs
+      - name: Bão — escuta do cliente sem guardar a frase
+        run: node scripts/test-site-bao-escuta.cjs
+      - name: Combinado com o cliente — contrato tipado, pedido não vira compromisso
+        run: node scripts/test-site-combinado.cjs
+      - name: Bão — retorno do item para a mesma conversa e pedido levado ao item (proteção permanente)
+        run: node scripts/test-site-bao-retorno.cjs
+      - name: Bão — ajuda global, sacola e WhatsApp sem pedido (proteção permanente)
+        run: node scripts/test-site-r10-assist.cjs
+      - name: Testes antigos modernizados — endereço, checkout, Bão, carrinho e recuperação (proteção permanente)
+        run: |
+          node scripts/test-site-r14-bairro-first.cjs
+          node scripts/test-site-r235-mobile-conversion.cjs
+          node scripts/test-site-r250-assist-onboarding.cjs
+          node scripts/test-site-r27-premium.cjs
+          node scripts/test-site-r30-premium.cjs
+          node scripts/test-site-r34-checkout-care.cjs
+          node scripts/test-site-r35-conversion-care.cjs
+          node scripts/test-site-r36-commerce-release-audit.cjs
+          node scripts/test-site-r37-release-gate.cjs
+          node scripts/test-site-v88-r3-order-recovery.cjs
+      - name: Experiência global — rolagem, foco e menu acessíveis (proteção permanente)
+        run: node scripts/test-site-r28-global-ux.cjs
+      - name: Visitante — recuperação de sacola e busca sem resultado (proteção permanente)
+        run: node scripts/test-site-r32-guest-cart-recovery.cjs
+      - name: Compra fácil — toast, checkout e modo manutenção (proteção permanente)
+        run: node scripts/test-site-r55-compra-facil.cjs
+      - name: Sacola, menu e checkout — contrato de itens, consentimento e idempotência (proteção permanente)
+        run: node scripts/test-site-r77p2-cart-menu-checkout.cjs
+      - name: Laboratório operacional — cenários da loja determinísticos e só em emulador (proteção permanente)
+        run: node scripts/test-site-laboratorio-operacional.cjs
+      - name: Convergência do checkout com a engenharia GPT e Design DNA do checkout (proteção permanente)
+        run: node scripts/test-site-checkout-convergencia.cjs
+      - name: Estrutura compartilhada de formularios, checkout e Meus pedidos (protecao permanente)
+        run: node scripts/test-site-estrutura-compartilhada.cjs
+      - name: Bao momentos contextuais deterministicos - Pix pendente e convite em espera (protecao permanente)
+        run: node scripts/test-site-bao-momentos.cjs
+      - name: Retentativa - o Site só sai do aviso de falha por nova saída válida (protecao permanente)
+        run: node scripts/test-site-retentativa-retomada.cjs
+      - name: Bão — contas nas telas (busca por frase, por lanche, por litro, comparação e fidelidade)
+        run: node scripts/test-site-bao-contas.cjs
+      - name: Bão — erro de digitação, rascunho por produto e conta, religação da fila do Admin (proteção permanente)
+        run: node scripts/test-site-bao-busca-memoria.cjs
+      - name: Admin — histórico integral por cursor, sem omitir nem repetir
+        run: node scripts/test-admin-history-cursor.cjs
+      - name: Admin — acesso revogado é recusado em todas as rotas
+        run: node scripts/test-admin-acesso-revogado.cjs
+      - name: Admin — efeitos do cancelamento aparecem antes de confirmar
+        run: node scripts/test-admin-cancelamento-efeitos.cjs
+      - name: Admin — variação dos relatórios só com dias encerrados e sem causa presumida
+        run: node scripts/test-admin-relatorio-variacao.cjs
+      - name: Site — agendamento por dia e subtotal separado do total
+        run: node scripts/test-site-agendamento-por-dia.cjs
+      - name: Admin — adicional parecido com preço diferente é apontado
+        run: node scripts/test-admin-adicional-preco-parecido.cjs
+      - name: Site — garantias dos testes antigos seguem valendo
+        run: node scripts/test-site-garantias-historicas.cjs
+      - name: Pedidos do Admin (cobertura citada na classificação dos testes antigos)
+        run: node scripts/test-guardian-xxxviii-orders.cjs
+      - name: Site — estados de comunicação comprováveis
+        run: node scripts/test-site-mensagens-estados.cjs
+
+      - name: Site — testes históricos reconciliados com a engenharia vigente
+        run: |
+          node scripts/test-admin-accept-card-final.mjs
+          node scripts/test-admin-final-responsive-v34-3-r1.mjs
+          node scripts/test-admin-finishing-pass-v33-1.mjs
+          node scripts/test-admin-mobile-feedback-v82-1.mjs
+          node scripts/test-admin-mobile-polish-v34-2.mjs
+          node scripts/test-admin-operational-inspector-v34.mjs
+          node scripts/test-admin-premium-v1.mjs
+          node scripts/test-admin-reference-refactor.mjs
+          node scripts/test-admin-visual-qa-v34-1.mjs
+          node scripts/test-admin-visual-rebuild-v33.mjs
+          node scripts/test-admin-visual-v18.mjs
+          node scripts/test-admin-v80.cjs
+          node scripts/test-site-r64-video-admin.mjs
+          node scripts/test-site-v85-1-r1-management-mobile.mjs
+          node scripts/test-site-v85-1-r10-admin-consolidation.mjs
+          node scripts/test-site-v85-1-r2-admin-mobile.mjs
+          node scripts/test-site-v85-1-r3-discovery.mjs
+          node scripts/test-site-v85-1-r7-operational.mjs
+          node scripts/test-site-v85-1-r7-release-audit.mjs
+          node scripts/test-site-v85-r1-mobile-product.mjs
+          node scripts/test-site-r290-premium.cjs
+          node scripts/test-site-r29-premium.cjs
+          node scripts/test-site-r291-print-station.cjs
+          node scripts/test-site-r292-admin-premium.cjs
+          node scripts/test-site-r294-admin-final.cjs
+          node scripts/test-site-r37-admin-design.cjs
+          node scripts/test-site-r77-video-premium.cjs
+          node scripts/test-commercial-ux-final-v1.mjs
+          node scripts/test-site-r59-tracking-card.mjs
+          node scripts/test-site-r65-client-tracking.mjs
+          node scripts/test-site-v85-r2-admin-premium.mjs
+          node scripts/test-site-v85-r4-cart-review.mjs
+          node scripts/test-site-v85-r5-release-safe.mjs
+          node scripts/test-site-v85-release-inventory.mjs
+          node scripts/test-site-v86-r4-addon-contract.mjs
+          node scripts/test-site-v86-r5-groups.mjs
+      - name: Admin — telas sem expressões técnicas
+        run: node scripts/test-admin-linguagem-sem-jargao.cjs
+      - name: Admin — motivo e volta de item pausado
+        run: node scripts/test-admin-pausa-motivo.cjs
+      - name: Admin — rota do motivo de pausa só para o admin
+        run: node scripts/test-admin-pausa-rota.cjs
+      - name: Admin — datas brasileiras e interruptor único
+        run: node scripts/test-admin-controles-brasileiros.cjs
+      - name: Verificar vitrine de cupons contextual
+        run: node scripts/test-admin-vitrine-contextual.cjs
+      - name: Admin — desfazer a última mudança de cupom
+        run: node scripts/test-admin-cupom-desfazer.cjs
+      - name: Admin — fechamento do turno confere só o que já existe
+        run: node scripts/test-admin-fechamento-turno.cjs
+      - name: Testes antigos reativados (recomendação, cardápio, impressão térmica, rascunho do checkout e status da loja)
+        run: |
+          for t in r11-assist.cjs r33-commerce-discovery.cjs v85-1-r4-thermal.mjs v85-1-r5-usb-calibration.mjs v85-1-r6-dual-ticket.mjs v88-r2-draft.cjs v88-r4-status.cjs v90-r2-commerce.cjs v85-r3-conversion-resilience.mjs; do
+            node scripts/test-site-$t || exit 1
+          done
+      - name: Bão — identidade única, menu compacto e personalização do item (proteção permanente)
+        run: node scripts/test-site-bao-identidade.cjs
+      - name: Catálogo — servidor, lote só nos campos pertinentes, confirmações explícitas e restauração segura (proteção permanente)
+        run: node scripts/test-site-catalogo-retiradas-servidor.cjs
+      - name: Catálogo — completude de ingredientes e retiradas, lote com prévia e cópia (proteção permanente)
+        run: node scripts/test-site-catalogo-completude.cjs
+      - name: Bão — continuidade da conversa (memória de pessoas, orçamento, bebida e restrições)
+        run: node scripts/test-site-bao-continuidade.cjs
+      - name: Bão atendimento (compra e pós-venda)
+        run: node scripts/test-site-bao-atendimento.cjs
+      - name: Bão aprendizado e maturidade
+        run: node scripts/test-site-bao-aprendizado.cjs
+      - name: Sacola, alterar item
+        run: node scripts/test-site-sacola-alterar.cjs
+      - name: Dinheiro em centavos - uma so regra de arredondamento (protecao permanente)
+        run: node scripts/test-site-dinheiro-centavos.cjs
+      - name: Bao com acao onde se resolve (protecao permanente)
+        run: node scripts/test-site-bao-acoes.cjs
+      - name: Paridade criar x editar (protecao permanente)
+        run: node scripts/test-site-paridade-criar-editar.cjs
+      - name: Modo Plataforma
+        run: node scripts/test-site-modo-plataforma.cjs
+      - name: Bao Gestor
+        run: node scripts/test-site-bao-gestor.cjs
+      - name: Endereços salvos
+        run: node scripts/test-site-enderecos-salvos.cjs
+      - name: Nova tentativa de entrega
+        run: node scripts/test-site-redelivery.cjs
+      - name: Avisos de nova tentativa preparados e desligados
+        run: node scripts/test-site-redelivery-avisos.cjs
+      - name: Abertura da vitrine pelo servidor
+        run: node scripts/test-site-abertura-servidor.cjs
+      - name: Conversa conferida contra as pranchas
+        run: node scripts/test-site-bao-pranchas.cjs
+      - name: Verdade operacional (relatórios, cancelamentos, histórico)
+        run: node scripts/test-site-verdade-operacional.cjs
+      - name: Links de ação nunca saem da homologação para o real
+        run: node scripts/test-hml-links-reais.cjs
+      - name: Gate permanente de isolamento da homologação
+        run: node scripts/test-site-hml-isolamento-externo.cjs
+      - name: Bão com vários critérios na mesma fala
+        run: node scripts/test-site-bao-criterios.cjs
+      - name: "Bão: simulação, troca e retomada"
+        run: node scripts/test-site-bao-simulacao.cjs
+      - name: Bão — fundação compartilhada (componentes e ícones)
+        run: node scripts/test-site-bao-fundacao.cjs
+      - name: "Bão: perguntas básicas"
+        run: node scripts/test-site-bao-perguntas-basicas.cjs
+      - name: Bão com os dados do próprio cliente e datas publicadas
+        run: node scripts/test-site-bao-proprio.cjs
+      - name: Cadastro dinâmico de pagamentos
+        run: node scripts/test-site-pagamentos-config.cjs
+      - name: Configuração privada da loja
+        run: node scripts/test-site-config-privada.cjs
+      - name: Chave Pix protegida
+        run: node scripts/test-site-pix-chave.cjs
+      - name: Sinais do Bão Gestor
+        run: node scripts/test-site-bao-sinais.cjs
+      - name: Identidade visual R06
+        run: node scripts/test-site-identidade-r06.cjs
+      - name: Sacola com aparelho cheio, dado corrompido e sem conexão
+        run: node scripts/test-site-sacola-robusta.cjs
+      - name: Central de Conhecimento do Bão
+        run: node scripts/test-site-bao-conhecimento.cjs
+      - name: Conversas realistas do Bão
+        run: node scripts/test-site-bao-experiencia.cjs
       - name: Governanca Vercel (doc sem segredos)
         run: node scripts/test-governanca-vercel-doc.cjs
       - name: Certificacao de isolamento HML (doc e laboratorio de regras)
@@ -249,5 +481,22 @@ jobs:
         run: node scripts/test-site-busca-combobox-a11y.cjs
       - name: Topo compacto - selo inteiro
         run: node scripts/test-site-topo-compacto-selo-inteiro.cjs
+      - name: Convergencia GPT - revisao comercial, recibos, relay, composicao e Bao (protecao permanente)
+        run: |
+          node scripts/test-one-admin-order-revision.cjs
+          node scripts/test-one-order-roundtrip.cjs
+          node scripts/test-one-relay-recovery.cjs
+          node scripts/test-one-receipt-composition.cjs
+          node scripts/test-one-bao-commercial-context.cjs
+      - name: Canais - rotas proprias, origem, cupom e respostas prontas (protecao permanente)
+        run: node scripts/test-site-canais-origem.cjs
+      - name: HML - conta de teste no Admin isolada da producao (protecao permanente)
+        run: node scripts/test-hml-admin-teste.cjs
+      - name: Admin - conferencia de oferta antes de salvar (protecao permanente)
+        run: node scripts/test-site-conferencia-oferta.cjs
+      - name: Admin - ficha do cliente, simulacao de fidelidade e urgencia
+        run: node scripts/test-site-fichas-e-simulacao.cjs
+      - name: Admin - historico de alteracoes e reversao segura
+        run: node scripts/test-site-historico-alteracoes.cjs
       - name: Gates completos de regressao e TypeScript (sem build)
         run: node scripts/test-site-v88-v90-release-gate.cjs

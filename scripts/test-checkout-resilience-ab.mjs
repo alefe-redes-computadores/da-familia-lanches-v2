@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 
 function read(path) {
@@ -53,7 +54,7 @@ ok(
 );
 
 ok(
-  login.includes("Seu carrinho continua intacto"),
+  login.includes("Sua sacola continua intacta"),
   "login comunica continuidade do pedido",
 );
 

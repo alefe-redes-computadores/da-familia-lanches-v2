@@ -1,0 +1,25 @@
+/** Recibos em PostgreSQL descartável: o estado só avança. Requer PGHOST=127.0.0.1 e banco vazio. */
+const assert = require("assert"), { execFileSync } = require("child_process");
+if (process.env.PGHOST !== "127.0.0.1") throw Error("Somente banco descartável local (PGHOST=127.0.0.1).");
+const psql = (args, input) => execFileSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], { input, encoding: "utf8" }).trim();
+psql([], `drop schema public cascade; create schema public;
+do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
+create table public.dfl_messaging_semantic_fence_v1(order_id text, stage text, send_state text, provider_message_id text, primary key(order_id,stage));
+insert into public.dfl_messaging_semantic_fence_v1 values('site:p1','a','accepted_by_provider','3EB0FICTICIO1'),('site:p1','b','delivery_uncertain','3EB0FICTICIO2');`);
+const sql = "docs/integration/delivery-receipts/receipts.PROPOSAL.sql";
+psql(["-f", sql]); psql(["-f", sql]);
+const record = (id, state) => psql(["-At"], `select public.dfl_bot_record_receipt_v1('${id}','${state}');`) === "t";
+const state = () => psql(["-At"], "select receipt_state from public.dfl_messaging_semantic_fence_v1 where stage='a';");
+assert.equal(record("3EB0FICTICIO1", "delivered"), true);
+assert.equal(record("3EB0FICTICIO1", "delivered"), false, "repetido não conta");
+assert.equal(record("3EB0FICTICIO1", "server"), false, "fora de ordem não volta");
+assert.equal(record("3EB0FICTICIO1", "error"), false, "erro tardio não apaga a entrega");
+assert.equal(state(), "delivered");
+assert.equal(record("3EB0FICTICIO1", "read"), true);
+assert.equal(state(), "read");
+assert.equal(record("3EB0FICTICIO2", "read"), false, "envio sem aceite não recebe recibo");
+assert.equal(record("desconhecido-000", "read"), false);
+assert.equal(psql(["-At"], "select has_function_privilege('anon','public.dfl_bot_record_receipt_v1(text,text)','execute');"), "f");
+console.log("LABORATÓRIO DE RECIBOS: estado só avança, idempotente, sem acesso público.");

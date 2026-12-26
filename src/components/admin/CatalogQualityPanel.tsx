@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import { useMemo, useState } from "react";
 import type { Product } from "@/data/products";
 import { productGroupConfiguration } from "@/lib/catalogModifierGroups";
@@ -59,7 +60,7 @@ export function CatalogQualityPanel({products,categories}:{products:Product[];ca
  return <section className={styles.root} aria-label="Saúde do catálogo">
   <button type="button" className={styles.header} onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded}>
    <span className={styles.symbol}>{issues.length?<AlertTriangle size={19}/>:<ShieldCheck size={19}/>}</span>
-   <span className={styles.copy}><small>QUALIDADE DO CARDÁPIO</small><strong>{issues.length?`${issues.length} ${issues.length===1?"ponto":"pontos"} para revisar`:"Catálogo sem pendências detectadas"}</strong><em>{issues.length?`${attention} prioritários · só uma conferência, nada é alterado`:"Fotos, preços e vínculos básicos conferidos"}</em></span>
+   <span className={styles.copy}><small>Qualidade do cardápio</small><strong>{issues.length?`${issues.length} ${issues.length===1?"ponto":"pontos"} para revisar`:"Catálogo sem pendências detectadas"}</strong><em>{issues.length?`${attention} prioritários · só uma conferência, nada é alterado`:"Fotos, preços e vínculos básicos conferidos"}</em></span>
    <ChevronDown className={styles.chevron} size={18} aria-hidden="true"/>
   </button>
   {expanded&&<div className={styles.content}>
@@ -67,7 +68,7 @@ export function CatalogQualityPanel({products,categories}:{products:Product[];ca
    {issues.length>0&&<>
      <div className={styles.filters} role="group" aria-label="Filtrar pendências do catálogo">{([ ["all","Todos"], ["attention","Prioritários"], ["review","Revisar"] ] as const).map(([kind,label])=><button key={kind} type="button" aria-pressed={severity===kind} onClick={()=>{setSeverity(kind);setPageSize(25)}}>{label} <b>{kind==="all"?issues.length:kind==="attention"?attention:issues.length-attention}</b></button>)}</div>
      <label className={styles.searchLabel}>Buscar pendência<input value={query} onChange={event=>{setQuery(event.target.value);setPageSize(25)}} placeholder="Produto, categoria ou motivo" /></label>
-     <small className={styles.resultCount} role="status">{filtered.length} pendência(s) encontradas</small>
+     <small className={styles.resultCount} role="status">{plural(filtered.length, "pendência encontrada", "pendências encontradas")}</small>
    </>}
    {issues.length?<div className={styles.issues}>{visible.map((item,index)=><article key={`${item.id}-${index}`} data-severity={item.severity}>
     <span aria-hidden="true">{item.severity==="attention"?<AlertTriangle size={15}/>:<ImageIcon size={15}/>}</span>

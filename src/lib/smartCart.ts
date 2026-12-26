@@ -1,7 +1,9 @@
+import { inspectProductSelections } from "@/lib/catalogModifierGroups";
 import type { Product } from "@/data/products";
 import type { CartItem } from "@/store/cart.store";
-import { impliedNameItems, resolveBundleItems } from "@/lib/catalogComposition";
-import { drinksMentioned } from "@/lib/comboDrinkCheck";
+import { resolveBundleItems } from "@/lib/catalogComposition";
+import { bundleEvidence, type BundleEvidence } from "@/lib/one/bundleEvidence";
+import { isCatalogDrink, cartContainsCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 
 export type SmartCartSuggestion = {
@@ -18,12 +20,7 @@ export type SmartCartSuggestion = {
 const norm = (value: unknown) => String(value ?? "").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-const isDrink = (product: Product) => {
-  // DFL-R45-DRINK: combos com refrigerante nao sao bebidas avulsas.
-  if (product.bundleItems?.length) return false;
-  const text = norm(`${product.category} ${product.name} ${product.description ?? ""}`);
-  return /\b(bebida|bebidas|refrigerante|refri|kuat|coca|guarana|suco|agua|fanta|2l|2 l|1l|1 l|600ml|600 ml|lata)\b/.test(text);
-};
+const isDrink = isCatalogDrink;
 
 const isCombo = (product: Product) => Boolean(product.bundleItems?.length);
 
@@ -50,33 +47,6 @@ function commercialFamily(product: Product) {
   return norm(product.category) || "outro";
 }
 
-type BundleEvidence={ids:Set<string>;complete:boolean};
-/** Use only explicit catalog IDs. A missing, paused or cyclic component is
- * not evidence of an equivalent purchasable combination. */
-function bundleEvidence(root:Product,byId:ReadonlyMap<string,Product>):BundleEvidence{
- const ids=new Set<string>(),active=new Set<string>(),seen=new Set<string>();
- const stack:{product:Product;exit:boolean}[]=[{product:root,exit:false}];
- let work=0,complete=true;
- while(stack.length){
-  if(++work>4096){complete=false;break;}
-  const {product,exit}=stack.pop()!;
-  if(exit){active.delete(product.id);continue;}
-  if(active.has(product.id)){complete=false;continue;}
-  if(seen.has(product.id))continue;
-  seen.add(product.id);active.add(product.id);
-  if(product.disponivel===false)complete=false;
-  if(product.id!==root.id)ids.add(product.id);
-  stack.push({product,exit:true});
-  const children=product.bundleItems??[];
-  if(children.length>4096-stack.length){complete=false;break;}
-  for(const part of children){
-   const child=byId.get(part.productId);
-   if(!child||!Number.isSafeInteger(part.quantity)||part.quantity<1){complete=false;continue;}
-   stack.push({product:child,exit:false});
-  }
- }
- return {ids,complete};
-}
 function includedProductIds(items:CartItem[],byId:ReadonlyMap<string,Product>,evidence:(product:Product)=>BundleEvidence){
  const ids=new Set<string>();let complete=true;
  for(const item of items){
@@ -87,16 +57,6 @@ function includedProductIds(items:CartItem[],byId:ReadonlyMap<string,Product>,ev
   for(const id of bundle.ids)ids.add(id);
  }
  return {ids,complete};
-}
-function hasDrink(items:CartItem[],byId:ReadonlyMap<string,Product>,included:Set<string>,products:Product[]){
- // O nome do combo ("3 Trem + 1 Fanta 1L") tambem conta: bebida anunciada nao deve ser oferecida de novo.
- if(items.some(item=>{
-  const owner=byId.get(item.id);
-  if(!owner?.bundleItems?.length)return false;
-  return drinksMentioned(owner).length>0||impliedNameItems(owner,products).some(part=>part.product&&isDrink(part.product));
- }))return true;
- return items.some(item=>isDrink(byId.get(item.id)??item))||
-  [...included].some(id=>{const product=byId.get(id);return !!product&&isDrink(product)});
 }
 function matchingCombo(combo:Product,items:CartItem[],products:Product[],complete:boolean){
  if(!complete||!Number.isFinite(combo.price)||combo.price<0)return null;
@@ -168,7 +128,7 @@ export function selectSmartCartSuggestions(
     result.push({
       kind: "upsell",
       product: target,
-      eyebrow: "PREÇO ESPECIAL COM SEU COMBO",
+      eyebrow: "Preço especial com seu combo",
       title: `+1 ${target.name} por ${source.upsellUnitPrice.toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL",
@@ -192,7 +152,7 @@ export function selectSmartCartSuggestions(
     result.push({
       kind: "combo",
       product: combos[0].product,
-      eyebrow: "PODE COMPENSAR MAIS",
+      eyebrow: "Pode compensar mais",
       title: combos[0].product.name,
       description: "Confira a composição: substituir itens equivalentes por este combo pode reduzir o subtotal.",
       saving: combos[0].match.saving,
@@ -200,7 +160,7 @@ export function selectSmartCartSuggestions(
   }
 
   // 3. Bebida somente se nem o carrinho nem o conteúdo dos combos já tiver bebida.
-  if (composition.complete && !hasDrink(items,byId,included,products)) {
+  if (composition.complete && cartContainsCatalogDrink(items,byId)==="absent") {
     const drink = available
       .filter(product => isDrink(product) && Number.isFinite(product.price) && product.price > 0 && product.price <= Math.max(16, cartSubtotal * 0.8))
       .sort((a, b) =>
@@ -214,9 +174,9 @@ export function selectSmartCartSuggestions(
       result.push({
         kind: "drink",
         product: drink,
-        eyebrow: "FALTOU A BEBIDA?",
+        eyebrow: "Faltou a bebida?",
         title: drink.name,
-        description: "Seu pedido ainda não tem bebida. Esta opção combina com o carrinho.",
+        description: "Seu pedido ainda não tem bebida. Esta opção combina com a sacola.",
       });
     }
   }
@@ -269,7 +229,7 @@ export function selectSmartCartSuggestions(
       result.push({
         kind: "complement",
         product: extra,
-        eyebrow: "PARA COMPLETAR",
+        eyebrow: "Para completar",
         title: extra.name,
         description: cartFamilies.has(family)
           ? "Uma opção da casa que combina com o restante do pedido."
@@ -292,4 +252,19 @@ export function selectSmartCartSuggestions(
     )
     .sort((a, b) => priority[a.kind] - priority[b.kind])
     .slice(0, limit);
+}
+
+/** Exact ordinary complements for a benefit calculation. No alternative combos,
+ * replacements, inferred discounts or duplicate drinks are counted as additions. */
+export function selectBenefitTopUpProducts(items:CartItem[],products:Product[]):Product[]{
+ if(!items.length)return [];
+ const byId=new Map(products.map(p=>[p.id,p]));
+ const composition=includedProductIds(items,byId,p=>bundleEvidence(p,byId));
+ if(!composition.complete)return [];
+ const cartIds=new Set(items.map(i=>i.id));
+ const hasNoDrink=cartContainsCatalogDrink(items,byId)==="absent";
+ return products.filter(p=>p.disponivel===true&&Number.isFinite(p.price)&&p.price>0&&!isCombo(p)&&
+  !cartIds.has(p.id)&&!composition.ids.has(p.id)&&
+  (isDrink(p)?hasNoDrink:p.isSuggestion===true)&&bundleEvidence(p,byId).complete&&
+  inspectProductSelections(p,[],{allowRepeat:false}).valid);
 }

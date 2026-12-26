@@ -50,15 +50,15 @@ export function RewardsModal() {
           <div className={styles.empty}><strong>Entre para ver sua fidelidade</strong><p>Seus benefícios ficam vinculados à sua conta.</p></div>
         ) : (
           <>
-            {stats.loading||stats.error||!stats.initialized ? <section className={styles.pending}><strong>Histórico {stats.loading?"em consulta":"a confirmar"}</strong><p>{stats.error||"Estamos confirmando seus pedidos finalizados."}</p>{stats.error&&<DflButton variant="secondary" surface="light" onClick={stats.retry}>Atualizar histórico</DflButton>}</section> : <section className={styles.hero}><span>PEDIDOS FINALIZADOS</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>}
+            {stats.loading||stats.error||!stats.initialized ? <section className={styles.pending}><strong>Histórico {stats.loading?"em consulta":"a confirmar"}</strong><p>{stats.error||"Estamos confirmando seus pedidos finalizados."}</p>{stats.error&&<DflButton variant="secondary" surface="light" onClick={stats.retry}>Atualizar histórico</DflButton>}</section> : <section className={styles.hero}><span>Pedidos finalizados</span><strong>{stats.completed}</strong><p>Somente pedidos realmente concluídos entram na campanha.</p></section>}
 
             {rewards.configLoading||rewards.configError ? <section className={styles.pending}><strong>Campanha {rewards.configLoading?"em consulta":"a confirmar"}</strong><p>{rewards.configError||"Carregando as condições atuais."} Seus benefícios já recebidos continuam na carteira.</p>{rewards.configError&&<DflButton variant="secondary" surface="light" disabled={rewards.configLoading} onClick={rewards.retryConfig}>{rewards.configLoading?"Atualizando…":"Atualizar campanha"}</DflButton>}</section> : rewards.config.active ? (
-              <section className={styles.campaign}>
-                <div><span>CAMPANHA ATIVA</span><strong>{rewards.config.title}</strong><p>{rewards.config.description}</p></div>
-                {!stats.loading&&!stats.error&&stats.initialized?<><div className={styles.progress} role="progressbar" aria-label="Progresso até o próximo benefício" aria-valuemin={0} aria-valuemax={rewards.config.everyOrders} aria-valuenow={progress}><i style={{ width: `${progressPercent}%` }} /></div><small>{remaining} pedido{remaining === 1 ? "" : "s"} finalizado{remaining === 1 ? "" : "s"} até o próximo benefício.</small></>:<small>Progresso a confirmar.</small>}
+              <section key="campaign" className={styles.campaign}>
+                <div><span>Campanha ativa</span><strong>{rewards.config.title}</strong><p>{rewards.config.description}</p></div>
+                {!stats.loading&&!stats.error&&stats.initialized?<><div className={styles.progress} role="progressbar" aria-label="Progresso até o próximo benefício" aria-valuemin={0} aria-valuemax={rewards.config.everyOrders} aria-valuenow={progress}>{rewards.config.everyOrders>0&&rewards.config.everyOrders<=12?Array.from({length:rewards.config.everyOrders},(_,i)=><i key={i} data-done={i<progress}/>):<b style={{ width: `${progressPercent}%` }} />}</div><em className={styles.count}>{progress} de {rewards.config.everyOrders}</em><small>{remaining} pedido{remaining === 1 ? "" : "s"} finalizado{remaining === 1 ? "" : "s"} até o próximo benefício.</small></>:<small>Progresso a confirmar.</small>}
               </section>
             ) : (
-              <section className={styles.pending}><span>FIDELIDADE</span><strong>Nenhuma campanha ativa no momento</strong><p>Seus pedidos e benefícios continuam na sua conta.</p></section>
+              <section className={styles.pending}><span>Fidelidade</span><strong>Nenhuma campanha ativa no momento</strong><p>Seus pedidos e benefícios continuam na sua conta.</p></section>
             )}
 
             {rewards.walletLoading&&<section className={styles.pending} role="status" aria-busy="true"><strong>Carregando seus benefícios…</strong><p>Seu histórico e as condições da campanha podem ser consultados enquanto isso.</p></section>}
@@ -72,7 +72,7 @@ export function RewardsModal() {
                   {rewards.available.map((reward) => (
                     <article className={styles.rewardCard} key={reward.id}>
                       <div><span>{benefit(reward)}</span><strong>{reward.title}</strong><p>{reward.description}</p></div>
-                      <div className={styles.code}><small>BENEFÍCIO PESSOAL</small><b>{reward.code}</b></div>
+                      <div className={styles.code}><small>Benefício pessoal</small><b>{reward.code}</b></div>
                       <DflButton variant="primary" surface="light" type="button" className={styles.useBenefit} disabled={Boolean(rewards.error)} onClick={()=>choose(reward)}>{selection===reward.code?<Check size={16}/>:<Tag size={16}/>} {selection===reward.code?"Selecionado":"Usar benefício"}</DflButton>
                       <footer><span>{reward.expiresAt?`Válido até ${expiry(reward)}`:"Sem vencimento"}</span>{reward.minOrder > 0 && <span>Pedido mínimo {money(reward.minOrder)}</span>}</footer>
                     </article>
@@ -81,11 +81,11 @@ export function RewardsModal() {
               </section>
             )}
 
-            <div className={styles.stats}>
-              <div><strong>{stats.loading||stats.error||!stats.initialized?"—":stats.total}</strong><span>registrados</span></div>
-              <div><strong>{rewards.walletLoading||rewards.error?"—":rewards.used.length}</strong><span>benefícios usados</span></div>
-              <div><strong>{rewards.walletLoading||rewards.error?"—":rewards.expired.length}</strong><span>benefícios vencidos</span></div>
-            </div>
+            <details className={styles.info}><summary>Histórico de recompensas</summary><dl className={styles.stats}>
+              <div><dt>Pedidos pelo Site</dt><dd>{stats.loading||stats.error||!stats.initialized?"—":stats.total}</dd></div>
+              <div><dt>Benefícios usados</dt><dd>{rewards.walletLoading||rewards.error?"—":rewards.used.length}</dd></div>
+              <div><dt>Benefícios vencidos</dt><dd>{rewards.walletLoading||rewards.error?"—":rewards.expired.length}</dd></div>
+            </dl></details>
 
             <details className={styles.info}><summary>Como funciona</summary><p>Benefícios de frequência são liberados pelos pedidos finalizados. Ofertas de retorno recebidas por e-mail também ficam nesta carteira, vinculadas à sua conta. Escolha um benefício para usar no checkout; não são cumulativos.</p></details>
           </>

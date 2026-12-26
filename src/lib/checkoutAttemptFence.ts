@@ -23,3 +23,21 @@ export function reserveCheckoutFence(scope:string,key:string,cart:string,indepen
 export function releaseCheckoutFence(scope:string,key:string){persist(read().filter(e=>e.scope!==scope||e.key!==key))}
 export function existingCheckoutFence(scope:string){return listCheckoutFences(scope).at(-1)??null}
 export function createCheckoutAttemptKey(){if(typeof crypto.randomUUID==="function")return crypto.randomUUID();return Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,"0")).join("")}
+
+/** Consume only the cart actually tied to a recovered confirmed order.
+ * The digest, scope, fence and live snapshot are rechecked after the await.
+ * Legacy attempts without a matching digest never clear the current cart.
+ */
+export async function clearRecoveredCheckoutCart(scope:string,key:string,
+ readCart:()=>string|null,scopeMatches:()=>boolean,clearCart:()=>void):Promise<boolean>{
+ if(!scopeMatches())return false;
+ const before=readCart();
+ if(before===null)return false;
+ const fence=listCheckoutFences(scope).find(entry=>entry.key===key);
+ if(!fence)return false;
+ const digest=await checkoutCartDigest(before);
+ if(digest!==fence.cart||!scopeMatches()||readCart()!==before||
+    !listCheckoutFences(scope).some(entry=>entry.key===key&&entry.cart===digest))return false;
+ clearCart();
+ return true;
+}

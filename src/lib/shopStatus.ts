@@ -1,8 +1,8 @@
 import { loadFirestore } from "@/lib/firestoreClient";
 import {
   DEFAULT_STORE_SETTINGS,
-  canPlaceImmediateTestOrder,
   evaluateStoreStatus,
+  hasPublishedStoreAuthority,
   normalizeStoreSettings,
   type StoreSettings,
   type OperationalNotice,
@@ -12,11 +12,15 @@ export type ShopStatus = {
   isOpen: boolean;
   /** False until the server has supplied the effective schedule. */
   confirmed?: boolean;
+  /** Explicit public configuration exists, separate from legacy fallback. */
+  publicFactsConfirmed?:boolean;
   message: string;
   nextOpenLabel?: string;
   nextCloseLabel?: string;
   mode?: string;
   source?: string;
+  /** Aberta à mão num momento em que o horário habitual estaria fechado. */
+  outsideHours?: boolean;
   operationalNotice?:OperationalNotice|null;
   publicSchedule?: Pick<StoreSettings,"schedule"|"exceptions">&{timezone?:string};
 };
@@ -25,6 +29,7 @@ type StoreSnapshot = {
   at: number;
   settings: StoreSettings;
   verified?:boolean;
+  published?:boolean;
 };
 
 const CACHE_TTL = 20_000;
@@ -50,10 +55,11 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
     .then((snapshot) => {
       // getDoc can return cached data while offline; never certify it as a fresh authority.
       if (snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites) throw Error("STORE_STATUS_NOT_CONFIRMED");
+      const raw = snapshot.exists()?snapshot.data():null;
       const settings = snapshot.exists()
-        ? normalizeStoreSettings(snapshot.data())
+        ? normalizeStoreSettings(raw)
         : DEFAULT_STORE_SETTINGS;
-      const next = { at: Date.now(), settings, verified:true };
+      const next = { at: Date.now(), settings, verified:true, published:snapshot.exists()&&hasPublishedStoreAuthority(raw) };
       cache = next;
       return next;
     })
@@ -77,8 +83,8 @@ async function readStoreSettings(forceFresh = false): Promise<StoreSnapshot> {
 }
 
 export async function getEffectiveShopStatus(): Promise<ShopStatus> {
-  const { settings,verified } = await readStoreSettings(false);
-  return {...evaluateStoreStatus(settings),confirmed:verified===true,...(verified?{operationalNotice:settings.operationalNotice??null,publicSchedule:{timezone:settings.timezone,schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
+  const { settings,verified,published } = await readStoreSettings(false);
+  return {...evaluateStoreStatus(settings),confirmed:verified===true,publicFactsConfirmed:verified===true&&published===true,...(verified?{operationalNotice:settings.operationalNotice??null,publicSchedule:{timezone:settings.timezone,schedule:settings.schedule,exceptions:settings.exceptions.map(e=>({date:e.date,closed:e.closed,open:e.open,close:e.close}))}}:{})};
 }
 
 /**
@@ -96,8 +102,20 @@ export async function getCheckoutStoreAccess(
   if(forceFresh && verified!==true)throw Error("STORE_STATUS_NOT_CONFIRMED");
   return {
     status: evaluateStoreStatus(settings),
-    testAccess: canPlaceImmediateTestOrder(settings, email),
+    testAccess: await checkoutTestAccess(settings.mode, email),
   };
+}
+
+/** A lista de contas de teste é privada: o servidor responde só sobre a conta que está logada. */
+async function checkoutTestAccess(mode: string, email: string | null | undefined) {
+  if (mode !== "test_open" || !email) return false;
+  try {
+    const { auth } = await import("@/lib/firebase");
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return false;
+    const response = await fetch("/api/customer/test-access", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+    return response.ok && (await response.json()).allowed === true;
+  } catch { return false; }
 }
 
 export function invalidateShopStatusCache() {

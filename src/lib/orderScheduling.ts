@@ -81,6 +81,9 @@ export async function getOrderScheduleSlots(): Promise<OrderScheduleSlot[]> {
 }
 
 export function scheduleHumanLabel(value: string) {
+  // Horário em formato universal (Entregas) vira o horário da loja (Brasília, -03:00) antes de ser lido.
+  const utc = /(?:Z|\+00:00)$/.test(value) ? Date.parse(value) : NaN;
+  if (Number.isFinite(utc)) value = new Date(utc - 3 * 3600000).toISOString();
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   return match ? `${match[3]}/${match[2]} às ${match[4]}:${match[5]}` : value;
 }

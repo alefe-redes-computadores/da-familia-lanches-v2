@@ -1,9 +1,17 @@
 "use client";
+
+import { flagField } from "@/lib/fieldFeedback";
+import { inspectDistrict } from "@/lib/addressIntelligence";
+import { streetNeedsClarification } from "@/lib/streetNameSafety";
+import { duplicateAddresses, unifyAddresses } from "@/lib/savedAddresses";
+import { BaoNote } from "@/components/ui/BaoNote";
+import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { DflButton } from "@/components/ui/DflButton";
 import { CustomerEmailPreference } from "@/components/home/CustomerEmailPreference";
 
 import { useEffect, useRef, useState } from "react";
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
 import { ModalBase } from "./ModalBase";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
@@ -16,16 +24,23 @@ import {
   saveUserProfile,
   type SavedAddress,
 } from "@/lib/userProfile";
+import { ClipboardList, Gift, LogOut, Briefcase, Home, MapPin, PlusCircle, ShieldCheck, ChevronRight } from "lucide-react";
 import styles from "./AccountModal.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 const digits = (value: string) => value.replace(/\D/g, "");
+
+function addressKind(label:string){
+  const name=label.toLowerCase();
+  return /casa|lar/.test(name)?"home":/trabalho|serviço|empresa|loja/.test(name)?"work":"other";
+}
 
 export function AccountModal() {
   const closeModal = useUIStore((state) => state.closeModal);
   const openModal = useUIStore((state) => state.openModal);
   const currentUser = useAuthStore((state) => state.currentUser);
-  const { profile, loading: profileLoading } = useUserProfile(currentUser);
+  const { profile, loading: profileLoading, confirmed: profileConfirmed } = useUserProfile(currentUser);
   const hydratedRef = useRef("");
 
   const [name, setName] = useState("");
@@ -40,6 +55,8 @@ export function AccountModal() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState("");
+  // Os mesmos bairros cadastrados que o fechamento do pedido consulta.
+  const [configuredDistricts, setConfiguredDistricts] = useState<string[]>([]);
   const [addressLabel, setAddressLabel] = useState("Casa");
   const [saving, setSaving] = useState(false);
   const [searchingCep, setSearchingCep] = useState(false);
@@ -116,14 +133,20 @@ export function AccountModal() {
     }
   };
 
+  // G07: mostra o erro e leva ao campo, sem apagar o que foi digitado.
+  const fail = (text: string, field: string) => {
+    setError(text);
+    flagField(document.querySelector<HTMLInputElement>(field));
+  };
+
   const save = async () => {
     setError("");
     setMessage("");
     if (!currentUser) return;
-    if (!nameReady) return setError("Informe seu nome.");
-    if (!phoneReady) return setError("Informe um WhatsApp válido com DDD.");
-    if (!cepReady) return setError("Confira o CEP informado.");
-    if (!addressReady) return setError("Para salvar um endereço, preencha rua, número e bairro.");
+    if (!nameReady) return fail("Informe seu nome.", 'input[autocomplete="name"]');
+    if (!phoneReady) return fail("Informe um WhatsApp válido com DDD.", 'input[autocomplete="tel"]');
+    if (!cepReady) return fail("Confira o CEP informado.", 'input[data-field="cep"]');
+    if (!addressReady) return fail("Para salvar um endereço, preencha rua, número e bairro.", `input[data-field="${!street.trim() ? "street" : !number.trim() ? "number" : "district"}"]`);
 
     setSaving(true);
     try {
@@ -146,13 +169,20 @@ export function AccountModal() {
     }
   };
 
-  const openAddress = (a: SavedAddress) => { setEditingAddressId(a.id); setAddressLabel(a.label); setCep(a.cep); setStreet(a.street); setNumber(a.number); setDistrict(a.district); setComplement(a.complement); setReference(a.reference); setManualAddress(true); setAddressOpen(true); };
-  const startNewAddress = () => { if ((profile?.addresses?.length || 0) >= MAX_SAVED_ADDRESSES) return; setEditingAddressId(""); setAddressLabel((profile?.addresses?.length || 0) ? "Outro" : "Casa"); setCep(""); setStreet(""); setNumber(""); setDistrict(""); setComplement(""); setReference(""); setManualAddress(false); setAddressOpen(true); };
+  const loadDistricts = () => { void getDoc(doc(db, "TaxasDeEntrega", "bairros", "lista", "tabela")).then((snap) => setConfiguredDistricts((Array.isArray(snap.data()?.data) ? snap.data()!.data as { nome?: unknown }[] : []).map((item) => String(item.nome ?? "")).filter(Boolean))).catch(() => undefined); };
+  const openAddress = (a: SavedAddress) => { loadDistricts(); setEditingAddressId(a.id); setAddressLabel(a.label); setCep(a.cep); setStreet(a.street); setNumber(a.number); setDistrict(a.district); setComplement(a.complement); setReference(a.reference); setManualAddress(true); setAddressOpen(true); };
+  const startNewAddress = () => { if ((profile?.addresses?.length || 0) >= MAX_SAVED_ADDRESSES) return; loadDistricts(); setEditingAddressId(""); setAddressLabel((profile?.addresses?.length || 0) ? "Outro" : "Casa"); setCep(""); setStreet(""); setNumber(""); setDistrict(""); setComplement(""); setReference(""); setManualAddress(false); setAddressOpen(true); };
   const persistAddress = async () => {
-    if (!currentUser || !street.trim() || !number.trim() || !district.trim()) return setError("Preencha rua, número e bairro.");
+    if (!profileConfirmed) return setError("Ainda não li seus endereços. Feche e abra a Conta para tentar de novo.");
+    if (!currentUser || !street.trim() || !number.trim() || !district.trim()) return fail("Preencha rua, número e bairro.", `input[data-field="${!district.trim() ? "district" : !street.trim() ? "street" : "number"}"]`);
+    // Mesmas regras do fechamento do pedido: criar e editar endereço não aceitam o que o checkout recusa.
+    if (!inspectDistrict(district, configuredDistricts).valid) return setManualAddress(true), fail("Use o nome completo do bairro.", 'input[data-field="district"]');
+    if (street.trim().length < 4 || streetNeedsClarification(street)) return setManualAddress(true), fail("O nome da rua parece incompleto. Escreva o nome inteiro.", 'input[data-field="street"]');
+    if (cep.replace(/\D/g, "").length && cep.replace(/\D/g, "").length !== 8) return fail("Confira o CEP ou deixe em branco.", 'input[data-field="cep"]');
     const list=profile?.addresses || []; const old=list.find(a=>a.id===editingAddressId);
     if (!old && list.length>=MAX_SAVED_ADDRESSES) return setError("Limite de 3 endereços atingido.");
     const next: SavedAddress={id:editingAddressId||`address-${Date.now()}`,label:addressLabel.trim()||"Endereço",cep,street:street.trim(),number:number.trim(),district:district.trim(),complement:complement.trim(),reference:reference.trim(),isDefault:old?.isDefault ?? list.length===0};
+    setError("");
     setSaving(true); try { await saveUserAddresses(currentUser,old?list.map(a=>a.id===old.id?next:a):[...list,next]); setMessage("Endereço salvo."); setAddressOpen(false); } catch(e){console.error(e);setError("Não foi possível salvar o endereço.");} finally{setSaving(false);}
   };
   const makeDefault = async (id:string) => { if(currentUser&&profile?.addresses) await saveUserAddresses(currentUser,profile.addresses.map(a=>({...a,isDefault:a.id===id}))); };
@@ -160,7 +190,9 @@ export function AccountModal() {
 
   const logout = async () => {
     try {
+      const owner = auth.currentUser?.uid;
       await auth.signOut();
+      if (owner) cleanAfterSignOut(owner);
       closeModal();
     } catch (logoutError) {
       console.error("Erro ao sair", logoutError);
@@ -172,7 +204,7 @@ export function AccountModal() {
     return (
       <ModalBase title="Minha conta" onClose={closeModal}>
         <div className={styles.guest}>
-          <div className={styles.guestIcon}>DFL</div>
+          <div className={styles.guestIcon}><BrandMark /></div>
           <strong>Entre para cuidar da sua conta</strong>
           <p>Seus dados de entrega, pedidos e benefícios ficam vinculados ao seu login.</p>
           <DflButton variant="primary" surface="light" onClick={() => openModal("login", { returnTo: "account" })}>Entrar com Google</DflButton>
@@ -194,20 +226,21 @@ export function AccountModal() {
             <div className={styles.avatar}>{firstLetter}</div>
           )}
           <div className={styles.identityText}>
-            <span>CONTA DA FAMÍLIA</span>
+            <span>Conta da família</span>
             <strong>{displayName}</strong>
             <small>{currentUser.email}</small>
+            <em className={styles.connected}><ShieldCheck size={13} aria-hidden="true"/>Conta conectada</em>
           </div>
         </section>
 
-        <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><span>Pedidos</span><small>Acompanhar seus pedidos</small><b>›</b></button><button type="button" onClick={() => openModal("rewards")}><span>Recompensas</span><small>Cupons e fidelidade</small><b>›</b></button></nav>
+        <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><ClipboardList size={20} aria-hidden="true"/><span>Meus pedidos</span><small>Acompanhe seus pedidos e histórico</small><b>›</b></button><button type="button" onClick={() => openModal("rewards")}><Gift size={20} aria-hidden="true"/><span>Minhas recompensas</span><small>Cupons e fidelidade</small><b>›</b></button></nav>
 
-        {error && <DflNotice tone="error">{error}</DflNotice>}
+        {error && <div className={styles.stickyNotice}><DflNotice tone="error">{error}</DflNotice></div>}
         {message && <DflNotice tone="success">{message}</DflNotice>}
 
         <section className={styles.section}>
           <div className={styles.sectionHead}>
-            <div><span>SEUS DADOS</span><strong>Dados pessoais</strong></div>
+            <div><strong>Seus dados</strong></div>
             <button className={styles.textAction} type="button" onClick={() => setEditingProfile((value) => !value)}>
               {editingProfile ? "Fechar" : "Editar"}
             </button>
@@ -217,9 +250,9 @@ export function AccountModal() {
             <div className={styles.profileSummary}>
               <div><span>Nome</span><strong>{name || displayName}</strong></div>
               <div><span>WhatsApp</span><strong>{phone || "Não informado"}</strong></div>
-              <div className={styles.emailSummary}><span>E-mail</span><strong>{currentUser.email}</strong></div>
+              <div ><span>E-mail</span><strong>{currentUser.email}</strong></div>
               <small className={profile?.phoneVerified ? styles.verified : styles.unverified}>
-                {profile?.phoneVerified ? "WhatsApp verificado" : "WhatsApp informado · ainda não verificado"}
+                {!profile?.phone ? "Sem WhatsApp cadastrado" : profile.phoneVerified ? "WhatsApp verificado" : "WhatsApp ainda não verificado"}
               </small>
             </div>
           ) : (
@@ -244,13 +277,16 @@ export function AccountModal() {
         </section>
 
         <section className={styles.section}>
-          <div className={styles.sectionHead}><div><span>ENTREGA</span><strong>Meus endereços</strong></div><small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small></div>
-          <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon}>⌂</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Padrão</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar padrão</button>}</article>)}{(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><span><b>+</b><strong>Adicionar endereço</strong></span><small>Até 3</small></button>}</div>
-          {addressOpen&&<div className={styles.addressEditor}><div className={styles.editorTitle}><div><span>ENDEREÇO</span><strong>{editingAddressId?"Editar endereço":"Novo endereço"}</strong></div></div><label className={styles.label}>Nome<input value={addressLabel} onChange={e=>setAddressLabel(e.target.value)} placeholder="Casa, Trabalho, Mãe…"/></label><div className={styles.cepRow}><input value={cep} onChange={e=>setCep(formatCEPBR(e.target.value))} placeholder="CEP"/><button type="button" onClick={()=>void searchCep()} disabled={searchingCep}>{searchingCep?"Buscando…":"Buscar CEP"}</button></div><label className={styles.label}>Rua<input value={street} onChange={e=>setStreet(e.target.value)} readOnly={!manualAddress&&Boolean(street)} className={!manualAddress&&street?styles.readonly:""}/></label><div className={styles.twoColumns}><label className={styles.label}>Número<input value={number} onChange={e=>setNumber(e.target.value)}/></label><label className={styles.label}>Bairro<input value={district} onChange={e=>setDistrict(e.target.value)} readOnly={!manualAddress&&Boolean(district)} className={!manualAddress&&district?styles.readonly:""}/></label></div><label className={styles.label}>Complemento <span>(opcional)</span><input value={complement} onChange={e=>setComplement(e.target.value)}/></label><label className={styles.label}>Referência <span>(opcional)</span><input value={reference} onChange={e=>setReference(e.target.value)}/></label><div className={styles.addressEditorActions}><button className={styles.manualButton} type="button" onClick={()=>setManualAddress(v=>!v)}>{manualAddress?"Usar CEP":"Editar manualmente"}</button><DflButton variant="primary" surface="light" className={styles.save} type="button" onClick={()=>void persistAddress()} disabled={saving}>{saving?"Salvando…":"Salvar endereço"}</DflButton></div>{editingAddressId&&<DflButton variant="danger" surface="light" className={styles.deleteAddress} type="button" onClick={()=>void removeAddress(editingAddressId)}>Excluir este endereço</DflButton>}</div>}
+          <div className={styles.sectionHead}><div><strong>Meus endereços</strong></div>{profileConfirmed && <small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small>}</div>
+          {!profileConfirmed && <p className={styles.privacy} role="status">{profileLoading ? "Lendo seus endereços…" : "Não consegui ler seus endereços agora. Nada foi alterado; feche e abra a Conta para tentar de novo."}</p>}
+          {profileConfirmed && duplicateAddresses(profile?.addresses || []).length > 1 && <BaoNote tone="light" headline="Possível endereço repetido" action={{ label: "Unificar endereços", onClick: () => { if (currentUser) void saveUserAddresses(currentUser, unifyAddresses(profile?.addresses || [])).then(() => setMessage("Endereços unificados. CEP e referência foram preservados.")).catch(() => setError("Não foi possível unificar agora.")); } }}><p>{duplicateAddresses(profile?.addresses || []).map((a) => `${a.street}, ${a.number}`).join(" · ")}</p></BaoNote>}
+          <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon} data-kind={addressKind(a.label)} aria-hidden="true">{addressKind(a.label)==="home"?<Home size={20}/>:addressKind(a.label)==="work"?<Briefcase size={20}/>:<MapPin size={20}/>}</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Principal</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar principal</button>}</article>)}{profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><PlusCircle size={20} aria-hidden="true"/><strong>Adicionar endereço</strong></button>}</div>
+          {addressOpen&&<div className={styles.addressEditor}><div className={styles.editorTitle}><div><span>Endereço</span><strong>{editingAddressId?"Editar endereço":"Novo endereço"}</strong></div></div><label className={styles.label}>Nome<input value={addressLabel} onChange={e=>setAddressLabel(e.target.value)} placeholder="Casa, Trabalho, Mãe…"/></label><label className={styles.label}>CEP<div className={styles.cepRow}><input data-field="cep" value={cep} onChange={e=>setCep(formatCEPBR(e.target.value))} placeholder="00000-000" inputMode="numeric"/><button type="button" onClick={()=>void searchCep()} disabled={searchingCep}>{searchingCep?"Buscando…":"Buscar CEP"}</button></div></label><label className={styles.label}>Bairro<input data-field="district" value={district} onChange={e=>{setManualAddress(true);setDistrict(e.target.value)}} readOnly={!manualAddress&&Boolean(district)} className={!manualAddress&&district?styles.readonly:""}/></label><label className={styles.label}>Rua ou avenida<input data-field="street" value={street} onChange={e=>{setManualAddress(true);setStreet(e.target.value)}} readOnly={!manualAddress&&Boolean(street)} className={!manualAddress&&street?styles.readonly:""}/></label><div className={styles.twoColumns}><label className={styles.label}>Número<input data-field="number" value={number} onChange={e=>setNumber(e.target.value)} inputMode="numeric"/></label><label className={styles.label}>Complemento <span>(opcional)</span><input value={complement} onChange={e=>setComplement(e.target.value)}/></label></div><label className={styles.label}>Referência <span>(opcional)</span><input value={reference} onChange={e=>setReference(e.target.value)}/></label><div className={styles.addressEditorActions}><button className={styles.manualButton} type="button" onClick={()=>setManualAddress(v=>!v)}>{manualAddress?"Usar CEP":"Editar manualmente"}</button><DflButton variant="primary" surface="light" className={styles.save} type="button" onClick={()=>void persistAddress()} disabled={saving}>{saving?"Salvando…":"Salvar endereço"}</DflButton></div>{editingAddressId&&<DflButton variant="danger" surface="light" className={styles.deleteAddress} type="button" onClick={()=>void removeAddress(editingAddressId)}>Excluir este endereço</DflButton>}</div>}
         </section>
 
         <CustomerEmailPreference user={currentUser}/>
-        <DflButton variant="secondary" surface="light" className={styles.logout} type="button" onClick={() => void logout()} disabled={saving}>Sair da conta</DflButton>
+        <a className={styles.privacyLink} href="/privacidade"><ShieldCheck size={18} aria-hidden="true"/><span>Privacidade e segurança</span><ChevronRight size={18} aria-hidden="true"/></a>
+        <button className={styles.logout} type="button" onClick={() => void logout()} disabled={saving}><LogOut size={18} aria-hidden="true"/>Sair da conta</button>
         <p className={styles.privacy}>Seus dados salvos agilizam seus próximos pedidos.</p>
       </div>
     </ModalBase>
