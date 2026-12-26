@@ -17,4 +17,7 @@ for (const said of ["esquece entrega, vou buscar", "Esquece a entrega, vou busca
 assert.strictEqual(read1("melhor entregar"), "delivery");
 for (const said of ["tem entrega?", "quanto é a entrega", "quero 2 lanches pra retirar", "cadê minha entrega", "vou buscar um combo"]) assert.strictEqual(read1(said), null, said);
 assert.match(plan, /food && !mentions\.length && words\.includes\("pessoas"\)/, "combo para N pessoas é sugestão, não escolha de nome");
+const orders = read("src/components/ui/OrdersModal.tsx");
+assert.match(orders, /\/pronto\/i\.test\(t\)\?"Pronto":/, "rótulo curto na retirada: não encavala com 'Retirado'");
+assert.match(orders, /status!=="Pronto"&&!\(status==="Saiu para Entrega"&&!routeFresh\)&&<div className=\{styles\.next\}>/, "sem aviso repetido");
 console.log("OK conversa das pranchas");
