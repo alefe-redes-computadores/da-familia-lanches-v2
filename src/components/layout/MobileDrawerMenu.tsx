@@ -1,4 +1,5 @@
 "use client";
+import { LINKS } from "@/lib/environmentLinks";
 import { plural } from "@/lib/plural";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
@@ -118,7 +119,7 @@ export function MobileDrawerMenu() {
     else router.push("/");
   };
   const share = async () => {
-    const data = { title: "Da Família Lanches", text: "Veja o cardápio da Da Família Lanches", url: "https://dafamilialanches.com.br" };
+    const data = { title: "Da Família Lanches", text: "Veja o cardápio da Da Família Lanches", url: LINKS.site };
     try {
       if (navigator.share) {
         await navigator.share(data);

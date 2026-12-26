@@ -1,5 +1,6 @@
 "use client";
 
+import { LINKS } from "@/lib/environmentLinks";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogImage } from "@/components/ui/CatalogImage";
@@ -102,7 +103,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
   const hasComposition = bundle.length > 0 || Boolean(product.detailsItems?.length) || Boolean(product.includedExtras);
   const leadDescription = productLeadDescription(product);
   // URL canonica, independente de PWA, dominio alternativo ou parametros de navegacao.
-  const shareUrl = `https://dafamilialanches.com.br${productHref(product)}`;
+  const shareUrl = `${LINKS.site}${productHref(product)}`;
   const shareText = `Olha esse lanche da Da Família Lanches: ${product.name}`;
   const whatsappHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
   const nativeShareAvailable = typeof navigator !== "undefined" && typeof navigator.share === "function";

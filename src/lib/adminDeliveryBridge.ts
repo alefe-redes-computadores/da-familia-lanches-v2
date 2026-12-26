@@ -1,5 +1,7 @@
-const ENTREGAS_PACKAGE = "com.dfl.entregas";
-const ENTREGAS_SCHEME = "dflentregas";
+import { LINKS } from "@/lib/environmentLinks";
+
+const ENTREGAS_PACKAGE = LINKS.appPackage;
+const ENTREGAS_SCHEME = LINKS.appScheme;
 
 function cleanId(value: unknown) {
   return String(value ?? "")
@@ -17,7 +19,7 @@ export function dflEntregasIntentUrl(
 
   const order = cleanId(adminOrderId);
   const fallback =
-    `https://admin.dafamilialanches.com.br/admin?stage=expedicao${
+    `${LINKS.admin}/admin?stage=expedicao${
       order
         ? `&order=${encodeURIComponent(order)}`
         : ""

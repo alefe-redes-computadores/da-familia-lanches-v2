@@ -435,6 +435,8 @@ jobs:
         run: node scripts/test-site-bao-pranchas.cjs
       - name: Verdade operacional (relatórios, cancelamentos, histórico)
         run: node scripts/test-site-verdade-operacional.cjs
+      - name: Links de ação nunca saem da homologação para o real
+        run: node scripts/test-hml-links-reais.cjs
       - name: Bão com vários critérios na mesma fala
         run: node scripts/test-site-bao-criterios.cjs
       - name: "Bão: simulação, troca e retomada"

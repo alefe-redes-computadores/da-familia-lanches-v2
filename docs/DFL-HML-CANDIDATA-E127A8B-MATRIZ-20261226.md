@@ -28,7 +28,7 @@ Correções já presentes na candidata. Nenhuma está homologada: o resultado é
 | F4 e F8 histórico, miniaturas, cancelamento sem motivo, totais e relatórios | `716e69a`, `c8d3fc9` | cliente e Admin no mesmo pedido; relatório com pedidos entregues |
 | F5 checkout e meios de pagamento | `c433080` | bandeiras e vales só os cadastrados |
 | F6 sobreposições, concordância e rótulos | `19d1420`, `c62e285` | textos no singular e plural; faixa da HML sem cobrir ações |
-| F7 verdade operacional do pedido HML-1001 | totais só com parcelas que fecham (`c8d3fc9`) | **causa da divergência não comprovada:** os dados sintéticos não geram R$ 65,97 e o Admin batia com o banco; reproduzir o lado do cliente |
+| F7 verdade operacional do pedido HML-1001 | totais só com parcelas que fecham (`c8d3fc9`) | **causa não comprovada.** Cliente e Admin leem o mesmo campo `total` de `Pedidos/HML-1001`, e a semente grava R$ 38,99. O "Admin batia com o banco" foi medido no banco de laboratório, não no da HML. Falta capturar, na mesma hora, as duas telas com itens, subtotal, taxa, total e situação |
 | F9 Central de Canais Oficiais e estados de mensagem | `697c3d6` e estados com prova | entrada própria no Admin; envio real continua fora |
 
 ## A. Novo desde a versão que está na HML (conferir na tela)
@@ -67,3 +67,7 @@ Só com a HML do Entregas em `520124e9` ou posterior (hoje serve `f06c706e`):
 | Site × Entregas × BOT | `lab-site-entregas-bot.cjs`, 12 cenários simulados |
 | Taxas, retentativas, repetição e concorrência | mesmo ensaio, `lab-site-redelivery-bot.cjs` e job `postgres-fence` |
 | Estados de comunicação só com prova | `test-site-mensagens-estados.cjs` |
+
+## Depois da publicação de `969a189`
+
+Na HML publicada, "Abrir no Entregas" (Admin), o aviso de pedido novo e os dois botões de compartilhar ainda apontam para o app, o painel e o site reais. Corrigido no commit seguinte (autoridade única em `src/lib/environmentLinks.ts`), **ainda não publicado**: no teste atual, não usar "Abrir no Entregas".
