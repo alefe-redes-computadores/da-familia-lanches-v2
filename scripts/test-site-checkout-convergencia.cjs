@@ -14,7 +14,7 @@ assert(wf.includes("scripts/one-checkout-recovery.test.mjs"),"contrato de recupe
 // 2) formas de pagamento: lista única (contrato existente, sem novo meio)
 assert(/CHECKOUT_PAYMENT_METHODS=\["pix","cartao","dinheiro"\]/.test(methods),"mesmos 3 meios de pagamento");
 // A lista continua única; o que o administrador desligou sai dela (enabledMethods filtra a mesma constante).
-assert(checkout.includes("enabledMethods(usePaymentFacts())")&&checkout.includes("paymentOptions.map")&&checkout.includes("CHECKOUT_PAYMENT_LABELS[method]"),"checkout usa a lista única");
+assert(checkout.includes("const paymentFacts = usePaymentFacts();")&&checkout.includes("enabledMethods(paymentFacts)")&&checkout.includes('categorySentence(paymentFacts, "brand")')&&checkout.includes("paymentOptions.map")&&checkout.includes("CHECKOUT_PAYMENT_LABELS[method]"),"checkout usa a lista única");
 assert(!checkout.includes('(["pix", "cartao", "dinheiro"] as PaymentMethod[])'),"sem lista duplicada de pagamentos");
 // 3) cardápio/preço mudou: recarrega o catálogo público (autoridade única)
 assert(/PRICE_CHANGED[\s\S]{0,700}reloadPublicCatalog\(\)/.test(checkout),"preço mudou recarrega o catálogo");

@@ -4,7 +4,7 @@ import { addressKey } from "@/lib/savedAddresses";
 import { noteBaoOrder } from "@/lib/baoSignalClient";
 import { CHECKOUT_PAYMENT_LABELS,type CheckoutPaymentMethod } from "@/lib/checkoutPaymentMethods";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
-import { enabledMethods } from "@/lib/paymentFacts";
+import { categorySentence, enabledMethods } from "@/lib/paymentFacts";
 import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
 import { readCampaignOrigin } from "@/lib/commercialLinks";
 import { describeAddonUnits } from "@/lib/addonQuantity";
@@ -198,7 +198,10 @@ function CheckoutScoped() {
   const [configuredDistricts, setConfiguredDistricts] = useState<string[]>(() => deliveryTableCache?.list.map(item => String(item.nome ?? "")) ?? []); // DFL-R38-REACTIVE-DISTRICTS
   const [method, setMethod] = useState<PaymentMethod>("pix");
   // Meios ligados agora no Admin; se o escolhido foi desligado, passa para o primeiro disponível.
-  const paymentOptions = enabledMethods(usePaymentFacts());
+  const paymentFacts = usePaymentFacts();
+  const paymentOptions = enabledMethods(paymentFacts);
+  // Bandeiras e vales só aparecem como a loja cadastrou; sem cadastro, nada é prometido.
+  const cardAccepted = paymentFacts ? [categorySentence(paymentFacts, "brand"), categorySentence(paymentFacts, "voucher")].filter(Boolean).join(" ") : "";
   useEffect(() => { if (!paymentOptions.includes(method)) setMethod(paymentOptions[0]); }, [paymentOptions, method]);
   const [troco, setTroco] = useState("");
   const [orderObservation, setOrderObservation] = useState("");
@@ -1582,6 +1585,7 @@ function CheckoutScoped() {
               <div className={styles.payTiles} role="group" aria-label="Forma de pagamento">{paymentOptions.map((option) => <button type="button" key={option} data-active={method === option} aria-pressed={method === option} onClick={() => setMethod(option)}>{option === "pix" ? <QrCode aria-hidden="true"/> : option === "cartao" ? <CreditCard aria-hidden="true"/> : <Banknote aria-hidden="true"/>}<b>{option === "pix" ? "Pix" : option === "cartao" ? "Cartão" : "Dinheiro"}</b></button>)}</div>
             </DflSection>
             {method === "pix" && <p className={styles.payNote}>Primeiro registramos o pedido. Na tela seguinte você copia a chave, confere o valor e envia o comprovante.</p>}
+            {method === "cartao" && cardAccepted && <p className={styles.payNote}>{cardAccepted}</p>}
             {method === "dinheiro" && <DflField label="Troco para quanto?" aside={<span>opcional</span>}><input className={dflInput} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></DflField>}
 
             <CommunicationNotice context="checkout" enabled={receiveWhatsappUpdates}/>
