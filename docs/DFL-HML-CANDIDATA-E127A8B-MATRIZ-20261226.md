@@ -1,16 +1,35 @@
-# HML do Site: candidata congelada e matriz cumulativa (26/12/2026)
+# HML do Site: matriz MASTER cumulativa da candidata e127a8b (26/12/2026)
 
 ## Identificação
 - **Código em homologação:** `e127a8bb713ae1034767f4f213e7d8870c5a89a4` (PR #188), CI 9/9.
 - **SHA publicado:** a HML só constrói commit com a marca de publicação; o commit publicado acrescenta apenas documentos,
   testes e candidatas em `docs/`. A faixa da HML mostra o SHA publicado. Conferência do código idêntico:
   `git diff --stat e127a8b <sha-publicado> -- src public package.json package-lock.json next.config.ts vercel.json` deve sair vazio.
-- **Versão anterior na HML:** `e2f60b7` (código da `da4f1e7`), `dpl_6kF8T7Pq3EBv2Dnyks5tog2r7XZn`. Só é substituída depois do
-  encerramento confirmado da rodada do Muse.
-- **Condições para publicar (dono, 26/12/2026):** encerramento ou suspensão formal da rodada anterior confirmado pelo Muse;
-  cota disponível na Vercel, sem contorno; mesmo conteúdo funcional e verificações verdes no SHA publicado.
-- **Pendente:** confirmação do Muse (não há canal direto dele com o executor do Site).
+- **Versão substituída:** `e2f60b7` (código da `da4f1e7`), `dpl_6kF8T7Pq3EBv2Dnyks5tog2r7XZn`, guardada para retorno.
+- **Liberação (dono, 26/12/2026, relatando o Muse):** homologação da `e2f60b7` não iniciada; parecer da `b6f29aa` e achados F1–F9
+  preservados; substituição liberada.
 - **Preservado:** mesmas contas, sessão, segredo de acesso e dados sintéticos. Sem seed nem reset. Mensagens e recibos desligados.
+
+## Acesso e condições objetivas de homologação
+- **Endereço:** https://dfl-site-tracking-hml.vercel.app, com o mesmo acesso protegido da rodada anterior (o segredo não se repete aqui).
+- **Antes de começar:** anotar o SHA mostrado na faixa da HML e conferir que é o informado na entrega. SHA diferente: não homologar.
+- **Resultado por item:** aprovado, reprovado ou não exercitado, com largura de tela e evidência (captura). Não exercitado não é aprovado.
+- **Aprovação do Site individual:** A e B sem item reprovado. Problema de dados, preço, pagamento ou segurança reprova a candidata.
+- **Não fazer:** seed, reset, troca de segredo, envio real de mensagem ou qualquer ação em produção.
+- **Fora desta aprovação:** C (integrada, depois da HML do Entregas) e D (só laboratório).
+
+## Achados do parecer sobre a `b6f29aa` (preservados; reconferir na tela)
+Correções já presentes na candidata. Nenhuma está homologada: o resultado é do Muse. O texto original do parecer prevalece sobre este resumo.
+| Achado (como citado no mandato de reconciliação) | O que mudou | O que conferir |
+| --- | --- | --- |
+| F1 Bão com vários critérios na mesma fala | `716e69a` | "Quero o lanche mais barato com bacon, até R$ 15. Qual é e por quê?" e variações inéditas |
+| F2 | não citado no mandato de reconciliação | conferir direto no parecer |
+| F3 Bão com favoritos, endereços, fidelidade, datas e itens em falta | `8d7feb0` | perguntar estando logado e sem dados |
+| F4 e F8 histórico, miniaturas, cancelamento sem motivo, totais e relatórios | `716e69a`, `c8d3fc9` | cliente e Admin no mesmo pedido; relatório com pedidos entregues |
+| F5 checkout e meios de pagamento | `c433080` | bandeiras e vales só os cadastrados |
+| F6 sobreposições, concordância e rótulos | `19d1420`, `c62e285` | textos no singular e plural; faixa da HML sem cobrir ações |
+| F7 verdade operacional do pedido HML-1001 | totais só com parcelas que fecham (`c8d3fc9`) | **causa da divergência não comprovada:** os dados sintéticos não geram R$ 65,97 e o Admin batia com o banco; reproduzir o lado do cliente |
+| F9 Central de Canais Oficiais e estados de mensagem | `697c3d6` e estados com prova | entrada própria no Admin; envio real continua fora |
 
 ## A. Novo desde a versão que está na HML (conferir na tela)
 | # | Onde | O que conferir |
