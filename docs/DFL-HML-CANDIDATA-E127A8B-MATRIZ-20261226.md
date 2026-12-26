@@ -1,14 +1,12 @@
-# HML do Site: matriz MASTER cumulativa da candidata e127a8b (26/12/2026)
+# HML do Site: matriz MASTER cumulativa da candidata 86df9ed (26/12/2026)
 
 ## Identificação
-- **Código em homologação:** `e127a8bb713ae1034767f4f213e7d8870c5a89a4` (PR #188), CI 9/9.
-- **SHA publicado:** a HML só constrói commit com a marca de publicação; o commit publicado acrescenta apenas documentos,
-  testes e candidatas em `docs/`. A faixa da HML mostra o SHA publicado. Conferência do código idêntico:
-  `git diff --stat e127a8b <sha-publicado> -- src public package.json package-lock.json next.config.ts vercel.json` deve sair vazio.
-- **Versão substituída:** `e2f60b7` (código da `da4f1e7`), `dpl_6kF8T7Pq3EBv2Dnyks5tog2r7XZn`, guardada para retorno.
-- **Liberação (dono, 26/12/2026, relatando o Muse):** homologação da `e2f60b7` não iniciada; parecer da `b6f29aa` e achados F1–F9
-  preservados; substituição liberada.
-- **Preservado:** mesmas contas, sessão, segredo de acesso e dados sintéticos. Sem seed nem reset. Mensagens e recibos desligados.
+- **Código em homologação:** `86df9ede938721c74b951c92820e862671062815` (PR #188). Inclui a `e127a8b`, a `969a189` e as correções posteriores.
+- **SHA publicado:** o commit com a marca de publicação acrescenta apenas documentos. A faixa da HML mostra o SHA publicado. Conferência do
+  código idêntico: `git diff --stat 86df9ed <sha-publicado> -- src public package.json package-lock.json next.config.ts vercel.json` sai vazio.
+- **Versão substituída:** `969a189`, `dpl_AAVrsarvXh1NG1cmtvvSYyh3956t`, guardada para retorno.
+- **Liberação (dono, 26/12/2026, relatando o Muse):** homologação da `969a189` não iniciada; substituição pela `86df9ed` liberada.
+- **Preservado:** mesmas contas, sessão, segredo de acesso, dados sintéticos e evidências. Sem seed nem reset. Mensagens e recibos desligados.
 
 ## Acesso e condições objetivas de homologação
 - **Endereço:** https://dfl-site-tracking-hml.vercel.app, com o mesmo acesso protegido da rodada anterior (o segredo não se repete aqui).
@@ -23,7 +21,7 @@ Correções já presentes na candidata. Nenhuma está homologada: o resultado é
 | Achado (como citado no mandato de reconciliação) | O que mudou | O que conferir |
 | --- | --- | --- |
 | F1 Bão com vários critérios na mesma fala | `716e69a` | "Quero o lanche mais barato com bacon, até R$ 15. Qual é e por quê?" e variações inéditas |
-| F2 | não citado no mandato de reconciliação | conferir direto no parecer |
+| F2 (alta) Admin, Gestor e Centro de Homologação sem caminho a partir da tela do cliente (texto recuperado pelo Muse) | nenhuma mudança na tela do cliente: não se cria atalho administrativo nem se afrouxa o acesso. Faltava só o número no parecer | entrar por `/admin` e `/hml` com a conta autorizada; conta sem permissão continua barrada. Central de Canais segue no F9 |
 | F3 Bão com favoritos, endereços, fidelidade, datas e itens em falta | `8d7feb0` | perguntar estando logado e sem dados |
 | F4 e F8 histórico, miniaturas, cancelamento sem motivo, totais e relatórios | `716e69a`, `c8d3fc9` | cliente e Admin no mesmo pedido; relatório com pedidos entregues |
 | F5 checkout e meios de pagamento | `c433080` | bandeiras e vales só os cadastrados |
@@ -31,13 +29,13 @@ Correções já presentes na candidata. Nenhuma está homologada: o resultado é
 | F7 verdade operacional do pedido HML-1001 | totais só com parcelas que fecham (`c8d3fc9`) | **causa não comprovada.** Cliente e Admin leem o mesmo campo `total` de `Pedidos/HML-1001`, e a semente grava R$ 38,99. O "Admin batia com o banco" foi medido no banco de laboratório, não no da HML. Falta capturar, na mesma hora, as duas telas com itens, subtotal, taxa, total e situação |
 | F9 Central de Canais Oficiais e estados de mensagem | `697c3d6` e estados com prova | entrada própria no Admin; envio real continua fora |
 
-## A. Novo desde a versão que está na HML (conferir na tela)
+## A. Novo desde a versão que estava na HML (conferir na tela)
 | # | Onde | O que conferir |
 | --- | --- | --- |
-| A1 | Admin › Cardápio › lista | Combo com item pausado aparece "Fora de venda", diz o motivo e tem "Abrir <item>"; a contagem da categoria não o conta à venda |
-| A2 | Admin › Cardápio › editor do combo | Aviso do motivo no topo; salvar não reativa nada sozinho |
-| A3 | Escolha de bairro | Botão de mais opções com toque confortável |
-| A4 | Sacola › limpar | A confirmação em dois toques continua visível |
+| A1 | Admin › pedido › "Abrir no Entregas", aviso de pedido novo, botões de compartilhar | levam ao ambiente de teste, nunca ao app, painel ou site reais |
+| A2 | Qualquer tela da HML | tentar abrir link externo ou compartilhar texto avisa que o teste não sai; login Google continua funcionando |
+| A3 | Admin › Histórico | pedidos encerrados aparecem; sem leitura confirmada mostra "—" e aviso, nunca zero |
+| A4 | Cliente × Admin, mesmo pedido (F7) | mesma hora: itens, subtotal, taxa, total, situação e conta usada; repetir depois de recarregar e em sessão nova |
 
 ## B. Regressão cumulativa (refazer o essencial da rodada anterior)
 Combo com item pausado não pode ser comprado (cardápio, Bão, sacola antiga); cardápio e busca, Bão (recomendar, comparar, montar, orçamento, indisponível), personalização, sacola, checkout e Pix de
@@ -90,3 +88,6 @@ Na HML publicada, "Abrir no Entregas" (Admin), o aviso de pedido novo e os dois 
 - **Parecer original da `b6f29aa`:** recebido do dono (`Parecer_cumulativo_b6f29aa.md`). Traz F1, F3, F4, F5, F6, F7, F8 e F9. **Não há item F2 no arquivo**: segue pendente de recuperação. Substitui a linha "F2 não foi localizado o arquivo" acima.
 - **F7:** o parecer registra também "histórico Admin 0 vs cliente". O defeito do histórico zerado sem aviso está corrigido na `86df9ed`; a divergência de status e total não foi reproduzida.
 - **Critério do parecer para promoção:** F1, F7, F3, F4, F5, F8 e F9 corrigidos e revalidados na tela. Nenhum está homologado.
+
+## Reconciliação do F2 e liberação (26/12/2026)
+O Muse recuperou o F2 (linha na tabela acima) e confirmou a falha de numeração no parecer; substitui as menções anteriores a F2 pendente. **F7 segue aberto** até a equivalência ser comprovada na tela da HML.
