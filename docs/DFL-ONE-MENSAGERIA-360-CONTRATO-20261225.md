@@ -35,6 +35,8 @@ Pedidos lançados à mão no Entregas vão direto do Entregas ao `ingest` (`sour
 "Pedido confirmado" não tem evento próprio: não foi criado.
 
 ## Retentativa de entrega (D01–D05)
+
+**Atualização de 26/12/2026:** textos aprovados pelo dono e robô candidato pronto, **desligado e não publicado**, em `docs/integration/redelivery-bot/LEIA-ME.md` (ordem para ligar e laboratório `scripts/lab-site-redelivery-bot.cjs`). Onde esta seção diz que não há modelo de mensagem, ou descreve dependências do robô para a retentativa, vale o LEIA-ME.
 Pedido de nova tentativa, taxa, aceite e nova saída já existem no Site e no Entregas como estados do acompanhamento (`delivery.redelivery_decided`, `delivery.redelivery_fee_settled`). **Não há modelo de mensagem no robô** para: solicitação recebida, taxa informada, aceite e nova saída. A decisão do dono (23/12) é automático só depois de homologação independente; até lá, envio manual. Criar esses modelos é trabalho no robô e precisa dos textos aprovados.
 
 ### Proposta de contrato para o robô (nada ativado)
