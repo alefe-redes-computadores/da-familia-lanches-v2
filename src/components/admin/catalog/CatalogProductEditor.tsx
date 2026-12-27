@@ -20,9 +20,10 @@ import { ProductEditorStep, promoMetrics, money, parseMoneyInput, slugify, money
 import type { useCatalogSheets } from "@/components/admin/catalog/useCatalogSheets";
 
 import { pausedComponents, pausedReason } from "@/lib/comboAvailability";
+import { DraftOffer } from "@/components/admin/DraftOffer";
 
 export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCatalogSheets> }) {
-  const { products, addons, categories, productDraft, setProductDraft, productMode, busy, imageUploading, advancedProduct, setAdvancedProduct, showAddonChoices, setShowAddonChoices, productStep, setProductStep, saveProductBusy, productPhotoInputRef, productBaseline, categoryOptions, closeProductEditor, uploadProductImage, saveProduct, productSheetRef } = model;
+  const { products, addons, categories, productDraft, setProductDraft, productMode, busy, imageUploading, advancedProduct, setAdvancedProduct, showAddonChoices, setShowAddonChoices, productStep, setProductStep, saveProductBusy, productPhotoInputRef, productBaseline, recoverableDraft, recoverDraft, discardDraft, categoryOptions, closeProductEditor, uploadProductImage, saveProduct, productSheetRef } = model;
   const suspended = productDraft ? pausedComponents(productDraft, new Map(products.map((item) => [item.id, item]))) : [];
   return <>
       {productDraft && productMode && <div className={styles.overlay} onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductEditor(); }}>
@@ -78,6 +79,7 @@ export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCa
         </section>}
         <div className={styles.editorIntro} data-editor-step="essencial"><details className={styles.r292Guide}><summary>Ingredientes ou produtos no combo?</summary><p>Preencha o essencial primeiro. Ingredientes descrevem o lanche; componentes vinculados são os produtos entregues no combo.</p></details></div>
         {productMode === "edit" && advancedProduct && <div className={styles.idBox} data-editor-step="opcoes"><span>Código permanente do produto</span><strong>{productDraft.id}</strong></div>}
+        {recoverableDraft && <DraftOffer onRecover={recoverDraft} onDiscard={discardDraft} />}
         <div className={styles.form}>
           <label className={styles.full} data-editor-step="essencial">Nome<input data-field="product-name" value={productDraft.name} onChange={(e) => setProductDraft({ ...productDraft, name: e.target.value })} placeholder="Ex.: Burger Mineirin" /></label>
           <label className={styles.full} data-editor-step="essencial">Descrição curta<textarea data-field="product-description" value={productDraft.description} onChange={(e) => setProductDraft({ ...productDraft, description: e.target.value })} placeholder="Texto curto para o card" /></label>

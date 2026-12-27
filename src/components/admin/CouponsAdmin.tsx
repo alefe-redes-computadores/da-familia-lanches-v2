@@ -13,6 +13,9 @@ import { adminMoneyBRL, adminMoneyText, adminMoneyTyping, adminPercentText, pars
 import { haptic } from "@/lib/haptics";
 import { useAdminConfirm, useAdminFeedback } from "@/components/admin/ui/AdminExperienceProvider";
 import { AdminLoadingState } from "@/components/admin/ui/AdminState";
+import { useAdminDraft } from "@/components/admin/useAdminDraft";
+import { DraftOffer } from "@/components/admin/DraftOffer";
+import { clearDraft } from "@/lib/adminDraft";
 import { couponMark, couponRestorePatch, type CouponUndo } from "@/lib/couponUndo";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { AdminSwitch } from "@/components/admin/ui/AdminSwitch";
@@ -106,6 +109,11 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
   const [editorOpen, setEditorOpen] = useState(false);
   const [menuCode, setMenuCode] = useState<string | null>(null);
 
+  const [editorBase, setEditorBase] = useState("");
+  const draftName = editorOpen ? `coupon:${editor.originalCode || "new"}` : null;
+  const stored = useAdminDraft<Editor>(draftName, editorOpen ? editor : null, editorBase);
+  const openEditor = (next: Editor) => { setEditorBase(JSON.stringify(next)); setEditor(next); };
+
   const { show } = useAdminFeedback();
   const confirm = useAdminConfirm();
 
@@ -156,7 +164,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
 
   const editCoupon = (coupon: StoreCoupon) => {
     haptic("step");
-    setEditor({
+    openEditor({
       originalCode: coupon.code,
       code: coupon.code,
       description: coupon.description,
@@ -274,6 +282,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         const written = (await getDoc(doc(db, "Cupons", code)).catch(() => null))?.data();
         if (written) setLastChange({ code, label: `${code} alterado`, kind: "saved", previous, mark: couponMark(written) });
       }
+      if (draftName) clearDraft(draftName);
       setEditor(emptyEditor());
       setEditorOpen(false);
 
@@ -419,6 +428,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
           </button>
         </div>
 
+        {stored.recoverable && <DraftOffer onRecover={() => { if (stored.recoverable) setEditor(stored.recoverable); }} onDiscard={stored.discard} />}
         <div className={styles.editorBody}>
           <div className={styles.grid}>
             <h4>Desconto</h4>
@@ -565,7 +575,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
       </section>}
 
       {lastChange && <p className={styles.undoBar} role="status"><span>{lastChange.label}</span><button type="button" disabled={saving} onClick={() => void undoLast()}>Desfazer</button></p>}
-      {!loading && !editorOpen && welcome && (() => { const finding = baoCoupons({ welcomeOn: welcome.enabled && (!welcome.startsOn || todayInBrazil() >= welcome.startsOn) && (!welcome.endsOn || todayInBrazil() <= welcome.endsOn), active: coupons.filter((item) => couponState(item, Date.now()) === "active").map((item) => ({ code: item.code, expiresAt: item.expiresAt?.toMillis() ?? null })), now: Date.now() }); return finding && <BaoNote headline={finding.title} tag={finding.tag} action={{ label: finding.action!, onClick: () => { const coupon = coupons.find((item) => item.code === finding.code); if (coupon) return editCoupon(coupon); haptic("step"); setEditor(emptyEditor()); setEditorOpen(true); } }}><p>{finding.text}</p></BaoNote>; })()}
+      {!loading && !editorOpen && welcome && (() => { const finding = baoCoupons({ welcomeOn: welcome.enabled && (!welcome.startsOn || todayInBrazil() >= welcome.startsOn) && (!welcome.endsOn || todayInBrazil() <= welcome.endsOn), active: coupons.filter((item) => couponState(item, Date.now()) === "active").map((item) => ({ code: item.code, expiresAt: item.expiresAt?.toMillis() ?? null })), now: Date.now() }); return finding && <BaoNote headline={finding.title} tag={finding.tag} action={{ label: finding.action!, onClick: () => { const coupon = coupons.find((item) => item.code === finding.code); if (coupon) return editCoupon(coupon); haptic("step"); openEditor(emptyEditor()); setEditorOpen(true); } }}><p>{finding.text}</p></BaoNote>; })()}
       <section className={styles.listCard}>
         <div className={styles.listHeader}>
           <div className={styles.listTitle}>
@@ -588,7 +598,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
             className={styles.createCoupon}
             onClick={() => {
               haptic("step");
-              setEditor(emptyEditor());
+              openEditor(emptyEditor());
               setEditorOpen(true);
             }}
           >

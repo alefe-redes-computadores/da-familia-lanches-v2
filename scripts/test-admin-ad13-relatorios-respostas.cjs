@@ -11,7 +11,8 @@ ok(i("<h3>Vendas por dia</h3>") < i("<h3>Faturamento por forma</h3>") && i("<h3>
 ok(i("<h3>Mais vendidos</h3>") < i("<h3>Composição das vendas</h3>"), "composição vai para o fim");
 ok(r.includes("Consolidado Site + Entregas") && r.includes("Modo parcial · somente Site"), "aviso de fonte dos dados preservado");
 ok(r.includes("Consolidado temporariamente indisponível."), "aviso de falha preservado");
-ok(r.includes("Ver todos os") && r.includes("Origem ainda não materializada"), "ranking e origem preservados");
+// 27/12/2026: "materializada" era termo técnico; o estado vazio da origem agora fala em linguagem humana.
+ok(r.includes("Ver todos os") && r.includes("Ainda não há pedidos com origem registrada"), "ranking e origem preservados");
 for (const p of ["today", "yesterday", "7d", "30d", "all"]) ok(r.includes(`"${p}"`), "período " + p);
 ok(r.includes("nos pedidos carregados"), "cancelamentos dizem de onde vêm");
 ok(css.includes(".answers{") && !/\.answers[^{]*\{[^}]*font-size:(?:[0-9]|1[01])px/.test(css), "estilo e fonte mínima 12px");

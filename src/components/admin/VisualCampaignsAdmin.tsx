@@ -19,6 +19,9 @@ import {
 import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { BaoNote } from "@/components/ui/BaoNote";
+import { useAdminDraft } from "@/components/admin/useAdminDraft";
+import { DraftOffer } from "@/components/admin/DraftOffer";
+import { clearDraft } from "@/lib/adminDraft";
 import styles from "./VisualCampaignsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { CampaignDecorationPicker, CampaignMessagesEditor } from "./CampaignMessagesEditor";
@@ -93,6 +96,7 @@ export function VisualCampaignsAdmin(){
  const selected=items.find(i=>i.id===selectedId)||items[0];
  const active=useMemo(()=>chooseVisualCampaign(items),[items]);
  const dirty=JSON.stringify(items)!==savedHash;
+ const stored=useAdminDraft<VisualCampaign[]>(loaded?"campaigns":null,loaded?items:null,savedHash);
  const patch=(p:Partial<VisualCampaign>)=>{if(saving.current)return;setItems(prev=>prev.map(i=>i.id===selectedId?{...i,...p}:i))};
  useEffect(()=>{
   let mounted=true;
@@ -120,6 +124,7 @@ export function VisualCampaignsAdmin(){
     if(response.status===409){setConflict(true);setNotice("Outra edição foi confirmada. Seu rascunho continua aqui; revise e recarregue antes de publicar.");return;}
     if(!response.ok||!payload.ok||!payload.revision)throw Error(payload.error||"CAMPAIGN_SAVE_FAILED");
     const saved=normalizeCampaignList(payload.items);
+    clearDraft("campaigns");
     setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));
     setSavedHash(JSON.stringify(saved));setItems(current=>{try{return JSON.stringify(prepareCampaignDraft(current))===JSON.stringify(safe)?saved:current}catch{return current}});
     setNotice(payload.cacheInvalidated===false?"Configuração confirmada. A atualização da vitrine aguarda expiração do cache.":"Configuração confirmada na nuvem. A vitrine atualiza conforme seu cache; preços e pedidos não mudaram.");
@@ -149,6 +154,7 @@ export function VisualCampaignsAdmin(){
  const duplicate=()=>{const copy=cloneCampaign(selected,Date.now());setItems(p=>[...p,copy]);setSelectedId(copy.id);setNotice("Cópia criada em rascunho, sem banner. Salve para publicar.")};
  return <section className={styles.root} data-step={step}>
    <div className={styles.liveCard} data-live={active?"true":"false"} data-testid="campaign-live-card"><span className={styles.liveTag}><Sparkles size={15} aria-hidden="true"/>{active?"Em exibição":"Sem campanha em exibição"}</span><strong>{active?.publicName||"Identidade padrão DFL"}</strong>{active?<small>{active.startsOn.split("-").reverse().join("/")} a {active.endsOn.split("-").reverse().join("/")}</small>:<small>O site usa o visual padrão da loja.</small>}<em>Hoje em Brasília: {brazilDate().split("-").reverse().join("/")}</em></div>
+   {stored.recoverable&&<DraftOffer onRecover={()=>{if(stored.recoverable)setItems(stored.recoverable)}} onDiscard={stored.discard}/>}
    {dirty&&loaded&&<p className={styles.notice} role="status">Alterações não salvas: o site público só muda depois que você tocar em Salvar e publicar.</p>}
    {items.some(c=>["Ativa","Agendada"].includes(campaignStatusLabel(c))) && <button type="button" className={styles.advancedToggle} onClick={()=>{setItems(prev=>prev.map(c=>c.status==="active"||c.status==="scheduled"?{...c,status:"paused"}:c));setNotice("Todas as campanhas foram pausadas no rascunho. Salve para restaurar o tema padrão no site.")}} disabled={!loaded||busy}><RotateCcw size={16}/> Pausar campanhas e restaurar tema padrão</button>}
    <div className={styles.listHead}><strong>Campanhas cadastradas</strong><button type="button" disabled={!loaded||items.length>=20||busy} onClick={add}><Plus size={15}/> Nova campanha</button></div>

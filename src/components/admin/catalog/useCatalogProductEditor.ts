@@ -14,10 +14,15 @@ import { addonPolicy } from "@/lib/catalogAddonPolicy";
 import { productGroupConfiguration } from "@/lib/catalogModifierGroups";
 import { type CatalogRemovableIngredient, parseCatalogRemovableIngredients } from "@/lib/catalogRemovableIngredients";
 import { ProductDraft, draftFromProduct, slugify, parseMoneyInput, nextId } from "@/components/admin/catalog/catalogShared";
+import { useAdminDraft } from "@/components/admin/useAdminDraft";
+import { clearDraft } from "@/lib/adminDraft";
 import type { useCatalogMaintenance } from "@/components/admin/catalog/useCatalogMaintenance";
 
 export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenance>) {
   const { products, addons, categories, productDraft, setProductDraft, productMode, setProductMode, pauseNotes, setPauseNotes, pauseRequest, busy, setBusy, imageUploading, setImageUploading, setMessage, setAdvancedProduct, setShowAddonChoices, setProductStep, saveProductBusy, productBaseline, confirmProductClose, confirmOffer, categoryDraft, setCategoryDraft } = m;
+  const draftName = productDraft && productMode ? `product:${productMode === "edit" ? productDraft.id : "new"}` : null;
+  const stored = useAdminDraft<ProductDraft>(draftName, productDraft, productBaseline.current);
+  const recoverDraft = () => { if (stored.recoverable) setProductDraft(stored.recoverable); };
   const openCreateProduct = () => {
     setProductMode("create");
     setAdvancedProduct(false);
@@ -76,6 +81,7 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
       });
       if (!approved) return;
     }
+    if (draftName) clearDraft(draftName);
     setProductDraft(null);
     setProductMode(null);
     productBaseline.current = "";
@@ -244,6 +250,7 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
       else payload.addonIds = productDraft.addonIds ?? null;
 
       await mutateCatalog({ action: "saveProduct", id, data: payload });
+      if (draftName) clearDraft(draftName);
       let noteFailed = false;
       if (productMode === "edit" && !productDraft.disponivel) {
         const note = { reason: productDraft.pauseReason ?? "", returnOn: productDraft.pauseReturn ?? "" };
@@ -306,5 +313,5 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
     finally { setBusy(""); }
   };
 
-  return { ...m, openCreateProduct, openSimilarProduct, openEditProduct, closeProductEditor, uploadProductImage, saveProduct, toggleProduct, saveCategory };
+  return { ...m, recoverableDraft: stored.recoverable, recoverDraft, discardDraft: stored.discard, openCreateProduct, openSimilarProduct, openEditProduct, closeProductEditor, uploadProductImage, saveProduct, toggleProduct, saveCategory };
 }
