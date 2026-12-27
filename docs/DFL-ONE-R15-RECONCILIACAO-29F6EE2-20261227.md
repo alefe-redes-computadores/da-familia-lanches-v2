@@ -53,3 +53,27 @@ Gates locais no HEAD anterior: as únicas falhas são os 7 ensaios que pedem ban
 Não certificado: as duas HML publicadas juntas, robô real, aparelho físico, homologação independente. `aprendizado.cjs` não roda até o fim neste ambiente (o login do painel depende de um endereço bloqueado aqui).
 
 Após a publicação da a928563 (27/12, 20:38 UTC): combo e pedido na cozinha recapturados a 360 px e comparados com as pranchas de composição de combo: conformes. Achado: o exemplo do campo "Diga ao Bão" aparecia cortado; encurtado (ainda não publicado). Ensaios entre os dois refeitos com o Entregas 2ab74387.
+
+## Rodada "Independent Terminal Closure" (depois da 7cbecbda, 27/12/2026)
+Conferência em laboratório, telas em 320–430 px, comparando com as pranchas aprovadas. **Não publicada na HML**: entra na próxima publicação consolidada.
+
+Telas olhadas nesta rodada: início e cabeçalho, personalização de combo, sacola, fechamento, agendamento, página não encontrada, Nossa família, rodapé, menu, privacidade, busca (com erro e sem resultado), pedidos vazios, fidelidade, resposta do Bão; no painel, todas as seções de Gestão, detalhe do pedido, cardápio e menu do produto, editor de produto, novo cupom, campanhas, canal oficial e mensageria.
+
+| Achado | Correção | Proteção |
+| --- | --- | --- |
+| Página 404 no visual escuro antigo, com título em caixa alta | visual claro atual | `test-site-pagina-404.cjs`, `test-site-css-governanca.cjs` |
+| Nomes dos aplicativos quase invisíveis em superfície clara | tom claro | `test-site-canais-contraste.cjs` |
+| Horário não publicado dito como falha de consulta | texto diz o que é | teste de canais oficiais |
+| "Prefiro pedir agora" ilegível | texto escuro | `test-site-canais-contraste.cjs` |
+| Menu do produto escondido sob a barra de baixo | rola para dentro da tela | idem |
+| "Nova campanha" criava cópia de outra data e o editor ficava fora da tela | nasce em branco, editor aparece | `test-admin-campanha-nova.cjs` |
+| Bão lia "sem cebola e coca" como tirar a coca | a coca vai à parte, com nome e preço, ou aviso de falta | `test-site-bao-atendimento.cjs` |
+| "x-tudo" / "com tudo" trazia o lanche mais barato | traz o avulso mais completo | idem |
+| Bão dizia "Isso está indisponível" ou avisava sobre combo pausado não pedido | nomeia o item; pedido com dois itens não vira aviso | `test-site-bao-perguntas-basicas.cjs` |
+
+Situação:
+- **Implementado, aguardando certificação independente:** S01–S04, S06, S08 e as correções acima; D01–D05 (laboratório contra o Entregas `8b307511`, 4 de 4, sem chamada externa).
+- **Parcial / depende do dono:** S05 (ingredientes), S07 (qual combo fica), S09 (bandeiras). S10 não reproduzido: falta o exemplo.
+- **Pendência interna conhecida:** a primeira tela carrega 386 KB de código comprimido contra 349 KB da versão no ar (+37 KB, funções novas; o banco de dados pesa 107 KB nas duas). Medido em laboratório; sem correção nesta rodada.
+- **Não conferido lado a lado:** os 81 registros das retentativas e cada prancha CX/ER uma a uma; a amostra acima não certifica o restante.
+- **Depende de terceiros:** ensaio D01–D05 entre as duas homologações publicadas (publicação do Entregas), BOT real (desligado), aparelho físico, homologação do Muse.
