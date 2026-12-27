@@ -4,6 +4,8 @@
 import type { Product } from "@/data/products";
 import { SEARCH_ALIASES, singularWord, typoDistance } from "@/lib/catalogLexicon";
 import { isBaoDiscovery, isBaoGenericAsk } from "@/lib/baoConversation";
+import { MAX_UNITS, numberOf, plainSpeech, readBaoPeople } from "@/lib/baoPeople";
+export { plainSpeech, readBaoPeople };
 
 export type BaoPlanLine = { productId: string; quantity: number; without: string[];
   /** Adicional pedido junto ("com bacon"): é escolhido na tela do produto, onde o preço aparece. */
@@ -16,13 +18,8 @@ export type BaoPlan = { lines: BaoPlanLine[]; mode: BaoPlanMode; budget: number 
   /** Comparação esperando o cliente dizer qual é o outro item. */
   compare?: string[] };
 export const EMPTY_BAO_PLAN: BaoPlan = { lines: [], mode: null, budget: null, people: null };
-const MAX_LINES = 12, MAX_UNITS = 30;
+const MAX_LINES = 12;
 
-export const plainSpeech = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-  .replace(/r\$\s*/g, " rs ").replace(/(\d),(\d)/g, "$1.$2").replace(/[^a-z0-9.]+/g, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
-
-const NUMBERS: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
-const numberOf = (word: string | undefined) => (word === undefined ? null : /^\d{1,2}$/.test(word) ? Number(word) : NUMBERS[word] ?? null);
 const tokenOf = (word: string) => { const single = singularWord(word); return SEARCH_ALIASES[single] ?? SEARCH_ALIASES[word] ?? single; };
 // Palavras de ligação: nunca identificam um produto sozinhas.
 const LOOSE = new Set(["de", "da", "do", "com", "sem", "e", "o", "a", "os", "as", "um", "uma", "lata", "garrafa", "lanche", "hamburguer", "refrigerante", "quero", "mais", "pra", "para", "ml", "litro", "l"]);
@@ -118,14 +115,6 @@ export function readBaoBudget(text: string): number | null {
   const match = /\b(?:ate|no maximo|menos de|abaixo de|tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
     ?? /\brs\s+(\d{1,4}(?:\.\d{1,2})?)\b/.exec(said) ?? /\b(\d{1,4}(?:\.\d{1,2})?) reais\b/.exec(said);
   return match ? Number(match[1]) : null;
-}
-
-export function readBaoPeople(text: string): number | null {
-  const said = plainSpeech(text);
-  const match = /\b(?:somos|para|pra|em)\s+(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)(?=\s+(?:pessoas?|amigos?|adultos?)\b|\s*$|\s+(?:e|um|uma|mas|so)\b)/.exec(said)
-    ?? /\b(\d{1,2}|uma?|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+(?:pessoas|amigos|adultos)\b/.exec(said);
-  const value = numberOf(match?.[1]);
-  return value && value >= 1 && value <= MAX_UNITS ? value : null;
 }
 
 export type BaoPlanIntent = "price" | "quote" | "per_person" | "compare" | "correction" | "selection" | null;

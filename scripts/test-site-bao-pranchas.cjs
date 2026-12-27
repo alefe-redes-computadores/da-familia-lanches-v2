@@ -8,7 +8,9 @@ assert.match(chat, /readBaoModeStatement\(value\)/); assert.match(chat, /isBaoPe
 assert.match(read("src/components/ui/CheckoutModal.tsx"), /takePreferredDeliveryMode\(\)/);
 const plan = read("src/lib/baoPlan.ts");
 const pick = (name) => { const at = plan.indexOf(name); return plan.slice(at, plan.indexOf("\n}", at) + 2); };
-const at = plan.indexOf("export const plainSpeech"), speech = plan.slice(at, plan.indexOf("\n\n", at));
+// 27/12/2026: a leitura da fala mora em baoPeople.ts (leve, usada também pela página inicial).
+const people = read("src/lib/baoPeople.ts");
+const at = people.indexOf("export const plainSpeech"), speech = people.slice(at, people.indexOf("\n\n", at));
 const source = [speech, ...["export function readBaoMode(", "export function readBaoModeStatement"].map(pick)].join("\n");
 const names = [...new Set((source.match(/\b[A-Z][A-Z_]{3,}\b/g) || []))];
 const consts = names.map((name) => (plan.match(new RegExp(`^const ${name}[^\\n]*`, "m")) || [""])[0]).join("\n");

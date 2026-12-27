@@ -34,13 +34,14 @@ import styles from "./page.module.css";
 
 // Só existem para cliente logado: não entram no JavaScript inicial do visitante.
 const ActiveOrderBanner = dynamic(() => import("@/components/ui/ActiveOrderBanner").then(m => m.ActiveOrderBanner), { ssr: false });
+// Pesquisa e convite de instalação só aparecem depois: não pesam na abertura.
+const CustomerExperiencePrompt = dynamic(() => import("@/components/home/CustomerExperiencePrompt").then(m => m.CustomerExperiencePrompt), { ssr: false });
+const CustomerPwaInvite = dynamic(() => import("@/components/home/CustomerPwaInvite").then(m => m.CustomerPwaInvite), { ssr: false });
 const LastOrderCard = dynamic(() => import("@/components/home/LastOrderCard").then(m => m.LastOrderCard), { ssr: false });
-import { CustomerExperiencePrompt } from "@/components/home/CustomerExperiencePrompt";
-import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
-import { readBaoPeople } from "@/lib/baoPlan";
+import { readBaoPeople } from "@/lib/baoPeople";
 import { CATALOG_SEARCH_EVENT, didYouMean, rankCatalogProducts, restrictionSearch, searchNotAProduct } from "@/lib/catalogSearch";
 import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";

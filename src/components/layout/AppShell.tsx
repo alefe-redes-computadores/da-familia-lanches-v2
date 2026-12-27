@@ -72,10 +72,13 @@ function CommerceShell({ children }: Props) {
     adminHost;
 
   useEffect(() => {
-    const warm = () => { void Promise.allSettled([loadProduct(), loadCart()]); };
-    const idle = window.requestIdleCallback?.(warm, { timeout: 4000 });
-    const timer = idle === undefined ? window.setTimeout(warm, 2500) : 0;
-    return () => { if (idle !== undefined) window.cancelIdleCallback(idle); else window.clearTimeout(timer); };
+    // Produto e sacola chegam no primeiro toque ou rolagem; sem gesto, depois da abertura assentar.
+    let done = false;
+    const warm = () => { if (done) return; done = true; void Promise.allSettled([loadProduct(), loadCart()]); };
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    events.forEach((name) => window.addEventListener(name, warm, { once: true, passive: true }));
+    const timer = window.setTimeout(() => { if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 2000 }); else warm(); }, 7000);
+    return () => { done = true; window.clearTimeout(timer); events.forEach((name) => window.removeEventListener(name, warm)); };
   }, []);
 
   useOverlayBackButton();
