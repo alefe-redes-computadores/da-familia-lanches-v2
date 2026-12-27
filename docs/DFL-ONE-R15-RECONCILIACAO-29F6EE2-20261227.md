@@ -32,3 +32,7 @@ Recibos de mensagem: `lab-site-delivery-receipts.cjs` (PostgreSQL descartável).
 - BOT real: desligado.
 - Aparelho físico.
 - Comparação imagem a imagem com os 81 registros de retentativa: telas conferidas no laboratório, não lado a lado nesta rodada.
+
+## Publicação
+Esta é a candidata consolidada para a homologação (substitui a `29f6ee2`, que fica como retorno: `dpl_5SsFDLG8fn9FH7xfES6iCYtnUpiK`). Publicada somente depois dos checks obrigatórios verdes.
+Gates locais no HEAD anterior: as únicas falhas são os 7 ensaios que pedem banco local, cópia do Entregas ou dependências externas; os 4 laboratórios de retentativa passam separadamente com eles.
