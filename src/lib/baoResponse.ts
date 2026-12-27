@@ -6,6 +6,7 @@ import type { BaoIconName } from "@/components/ui/bao/baoIcons";
  */
 import type { Product } from "@/data/products";
 import { plainSpeech, quoteBaoPlan, type BaoPlan, type BaoAddonsFor } from "@/lib/baoPlan";
+import { onDate } from "@/lib/baoMine";
 import { baoDrinkChoices, type BaoSuggestion } from "@/lib/baoSuggestions";
 
 export type BaoComparisonItem = { productId: string; name: string; note: string; price: number; /** Sobra (ou falta, se negativa) do orçamento. */ leftover: number | null; tag?: string };
@@ -102,6 +103,10 @@ export function composeBaoWorth(products: readonly Product[], options: { budget:
 
 export const isBaoWorthQuestion = (text: string) => /\bqual (?:dess[ea]s|del[ea]s|das (?:duas|opcoes)|dos (?:dois|tres)|deles)?.*\b(?:vale(?: mais)? a pena|compensa|e melhor|escolho|voce escolheria)\b|\bqual (?:vale|compensa) mais\b/.test(plainSpeech(text));
 
+/** Pede mais uma bebida para a conta em andamento ("quero uma bebida", "e se acrescentar um refri"). Recusa não conta. */
+export const isBaoDrinkAsk = (text: string) => { const said = plainSpeech(text);
+  return /\b(?:acrescent\w+|adicion\w+|coloc\w+|inclu\w+|quero|queria|bota\w*|manda|e se|e (?:um|uma))\b.*\b(?:bebidas?|refri|refrigerantes?|sucos?)\b/.test(said) && !/\b(?:nao|sem|tira\w*|remov\w+)\b/.test(said); };
+
 /** "E se acrescentar uma bebida?": as escolhas ficam na própria resposta, com a conta antes e depois. */
 export function composeBaoDrinks(base: BaoPlan, products: readonly Product[], addonsFor: BaoAddonsFor, choice?: string, /** Produto da bebida já escolhida. */ picked?: string): BaoResponse {
   const before = quoteBaoPlan(base, products, addonsFor).subtotal, budget = base.budget ?? 0;
@@ -180,7 +185,7 @@ export function composeBaoFee(found: { district: string; fee: number; saved: boo
 /** Funcionamento numa data: só o publicado; sem publicação, mostra o expediente habitual sem prometer a data. */
 export function composeBaoDate(asked: { name: string }, found: { closed: boolean; open?: string; close?: string } | undefined, weekly: string, contactHref: string): BaoResponse {
   const confirm = { key: "confirm", label: "Confirmar com a equipe", href: contactHref };
-  const name = asked.name.startsWith("dia ") ? `no ${asked.name}` : `em ${asked.name}`;
+  const name = onDate(asked.name);
   if (found?.closed) return { conclusion: `A loja vai estar fechada ${name}.`, actions: [] };
   if (found) return { conclusion: `A loja abre ${name}.`, explanation: found.open && found.close ? ["Das ", { strong: `${found.open} às ${found.close}` }, "."] : "O horário ainda não foi publicado.", actions: [] };
   return {

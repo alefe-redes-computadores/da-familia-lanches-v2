@@ -41,16 +41,20 @@ export function specialDate(text: string, now = new Date(), timeZone = "America/
   return null;
 }
 
+/** "no Natal", "no Ano Novo", "na véspera de Natal", "no dia 07/09", "amanhã". */
+export const onDate = (name: string) => name === "amanhã" ? name : /^véspera/.test(name) ? `na ${name}` : `no ${name}`;
+
 export type BaoDateFacts = { confirmed: boolean; timezone?: string; exceptions: readonly { date: string; closed: boolean; open?: string; close?: string }[] };
 /** Só o que a loja publicou para a data. Sem publicação, não presume nem o horário da semana. */
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function baoDateAnswer(asked: { date: string; name: string }, facts: BaoDateFacts | null): string {
   if (!facts?.confirmed) return "Não consegui conferir os horários agora. Tente de novo daqui a pouco ou fale com a equipe.";
   const found = facts.exceptions.find((item) => item.date === asked.date);
   const day = `${asked.date.slice(8)}/${asked.date.slice(5, 7)}`;
   const name = asked.name.startsWith("dia ") ? asked.name : `${asked.name} (${day})`;
-  if (!found) return `A loja ainda não publicou um horário especial para ${name}. Confirme com a equipe mais perto da data.`;
-  if (found.closed) return `Em ${name} a loja vai estar fechada.`;
-  return found.open && found.close ? `Em ${name} a loja abre das ${found.open} às ${found.close}.` : `Em ${name} a loja vai abrir. O horário ainda não foi publicado.`;
+  if (!found) return `A loja ainda não publicou um horário especial para ${asked.name.startsWith("dia ") ? "o " : asked.name === "amanhã" ? "" : /^véspera/.test(asked.name) ? "a " : "o "}${name}. Confirme com a equipe mais perto da data.`;
+  if (found.closed) return `${capital(onDate(name))} a loja vai estar fechada.`;
+  return found.open && found.close ? `${capital(onDate(name))} a loja abre das ${found.open} às ${found.close}.` : `${capital(onDate(name))} a loja vai abrir. O horário ainda não foi publicado.`;
 }
 
 export function baoRewardAnswer(facts: { signedIn: boolean; active: boolean | null; everyOrders: number; completed: number | null }): string {

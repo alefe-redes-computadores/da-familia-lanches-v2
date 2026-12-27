@@ -3,7 +3,7 @@
 /** Entender a mensagem e acrescentar a resposta à conversa. */
 import { mentionedCouponCode } from "@/lib/couponCart";
 import { baoBlockedCombo } from "@/lib/baoBlocked";
-import { isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoResponse";
+import { isBaoDrinkAsk, isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoResponse";
 import { readBaoCustomize } from "@/lib/baoSuggestions";
 import { composeBaoGroupPlan } from "@/lib/baoSimulation";
 import { servings } from "@/lib/dflAssistRecommendations";
@@ -90,7 +90,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       const budget = lastPlan.budget ?? lastCtx.budget;
       const custom = talking ? readBaoCustomize(value, { ...lastPlan, budget }, shownProducts(), addonsFor) : null;
       if (custom) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: custom, planIntent: "correction", previousTotal: lastPlan.lines.length ? quoteBaoPlan(lastPlan, products, addonsFor).subtotal : undefined }); }
-      if (talking && lastPlan.lines.length && lastPlan.budget !== null && /\b(acrescent\w+|adicion\w+|colocar?|e se)\b.*\b(bebida|refri|refrigerante|suco)s?\b/i.test(value) && !findBaoMentions(products, value).length) {
+      if (talking && lastPlan.lines.length && lastPlan.budget !== null && isBaoDrinkAsk(value) && !findBaoMentions(products, value).length) {
         sendBaoOutcome("answered");
         const first = composeBaoDrinks(lastPlan, products, addonsFor).options?.[0];
         return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: first?.plan ?? lastPlan, planIntent: "selection", drinkAsk: true, drinkBase: lastPlan, choice: first?.key });

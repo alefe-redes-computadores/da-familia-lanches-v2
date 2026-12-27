@@ -8,7 +8,7 @@ import { DflStepper, DflSegmented, DflRow, DflSection, DflField, dflInput, DflLi
 import { DROPOFF_PLACES } from "@/lib/orderAgreement";
 import { CommunicationNotice } from "@/components/health/CommunicationNotice";
 import { CheckoutNoticeChannels } from "@/components/ui/CheckoutNoticeChannels";
-import { Bike, ShoppingBag, Clock, Plus, Map as MapIcon, Handshake, MessageSquare, ShieldCheck, RefreshCw, Ticket, ChevronRight, QrCode, CreditCard, Banknote, Bell, MessageCircle, Check } from "lucide-react";
+import { Bike, ShoppingBag, Clock, Plus, Map as MapIcon, Handshake, MessageSquare, ShieldCheck, RefreshCw, Ticket, ChevronRight, QrCode, CreditCard, Banknote, Bell, MessageCircle, Check, House } from "lucide-react";
 import { ModalBase } from "@/components/ui/ModalBase";
 import { CheckoutAssistHelp } from "@/components/ui/CheckoutAssistHelp";
 import { StreetSuggestions } from "@/components/ui/StreetSuggestions";
@@ -74,7 +74,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                 </div>
                 {addressReady && !addressEditorOpen && <>
                   <div className={styles.selectedAddress}>
-                    <span className={styles.locationMark} aria-hidden="true">⌂</span>
+                    <span className={styles.locationMark} aria-hidden="true"><House size={18} /></span>
                     <div><span className={styles.addressLabelRow}><b>{selectedSavedAddress?.label || "Endereço"}</b>{selectedSavedAddress?.isDefault && <em>Padrão</em>}</span><strong>{rua}, {numero}</strong><span>{bairro}{cep ? ` · CEP ${cep}` : ""}</span>{complemento && <small>{complemento}</small>}</div>
                   </div>
                   <button className={styles.editAddress} type="button" onClick={() => {

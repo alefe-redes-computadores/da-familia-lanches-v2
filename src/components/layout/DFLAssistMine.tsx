@@ -64,7 +64,8 @@ function SpecialDate({ text }: { text: string }) {
   const asked = specialDate(text, new Date(), shop.publicSchedule?.timezone);
   if (!asked) return <Say text="Me diga o dia que você quer conferir." />;
   const facts = shop.publicSchedule ? { confirmed: shop.publicFactsConfirmed === true, ...shop.publicSchedule } : null;
-  if (!shop.publicSchedule || !facts?.confirmed) return <Say text={baoDateAnswer(asked, facts)} />;
+  // Leitura feita e nada publicado não é falha de leitura: diz o que aconteceu, sem presumir o horário da semana.
+  if (!shop.publicSchedule || !facts?.confirmed) return <Say text={baoDateAnswer(asked, facts && { ...facts, confirmed: shop.confirmed === true, exceptions: [] })} />;
   const found = shop.publicSchedule.exceptions.find((item) => item.date === asked.date);
   return <BaoResponseView response={composeBaoDate(asked, found, weeklyHoursSentence({ schedule: shop.publicSchedule.schedule } as StoreSettings), `${businessWhatsAppUrl().split("?")[0]}?text=${encodeURIComponent(`Olá! Vocês abrem ${asked.name}?`)}`)} />;
 }

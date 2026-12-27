@@ -140,3 +140,9 @@ console.log("ok bao-catalogo-vivo");
   assert.deepEqual([semSobra.drinks, semSobra.sides.length], [false, 0]);
   console.log("OK grupo: cobertura e complementos do cardápio");
 }
+{
+  const { isBaoDrinkAsk } = loadTs("src/lib/baoResponse.ts");
+  for (const said of ["quero uma bebida", "queria um refri", "e se acrescentar um suco?", "coloca uma bebida aí", "e uma bebida?"]) assert(isBaoDrinkAsk(said), said);
+  for (const said of ["não quero bebida", "sem bebida", "tira a bebida", "tem bebida?", "quero um lanche"]) assert(!isBaoDrinkAsk(said), said);
+  console.log("OK bebida: pedido natural abre a escolha; recusa não");
+}
