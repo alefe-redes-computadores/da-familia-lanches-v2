@@ -13,7 +13,7 @@ export type AdminQuickTarget =
   | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons"
   | "fidelidade" | "mensageria" | "canais" | "gestao" | "relatorios";
 
-type QuickAction = "attention" | "notifications" | "store";
+type QuickAction = "attention" | "notifications" | "store" | "hml";
 type Entry = {
   id: AdminQuickTarget | QuickAction;
   name: string;
@@ -44,6 +44,8 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
   { id:"notifications", name:"Notificações", hint:"Permissões e status do push", group:"Ferramentas", terms:"avisos alerta celular som vibração", action:"notifications" },
+  // Só no build de homologação: é onde ficam as contas de teste e as permissões delas.
+  ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [{ id:"hml" as const, name:"Centro de homologação", hint:"Equipe de teste, contas e cenários", group:"Ferramentas" as const, terms:"equipe permissões acesso contas teste cenários", action:"hml" as const }] : []),
 ];
 
 export function AdminQuickSwitcher({
@@ -119,6 +121,7 @@ export function AdminQuickSwitcher({
     if (entry.action === "attention") onAttention();
     if (entry.action === "notifications") onNotifications();
     if (entry.action === "store") onStore();
+    if (entry.action === "hml") window.location.assign("/hml");
   };
 
   const handleKeyboard = (event: React.KeyboardEvent<HTMLInputElement>) => {
