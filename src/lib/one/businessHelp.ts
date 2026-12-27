@@ -31,6 +31,8 @@ export function resolveBusinessHelp(query:string,status:ShopStatus,now=Date.now(
  if(!special&&!future&&!current&&!general)return null;
  if(status.confirmed!==true||!status.publicFactsConfirmed||!status.publicSchedule||!Number.isFinite(now)){
   // O topo do Site mostra o estado efetivo lido agora; o Bão diz o mesmo, sem afirmar horário que ninguém publicou.
+  // Com a próxima abertura já exibida no topo, o Bão diz a mesma coisa em vez de "não confirmado".
+  if((current||general)&&!special&&!future&&status.confirmed===true&&status.mode!=="test_open"&&!status.isOpen&&status.nextOpenLabel)return answer("Fechado agora",`O Site não está aceitando pedidos agora. Abre ${status.nextOpenLabel}. O horário de fechamento não está publicado aqui.`);
   if(current&&!special&&!future&&status.confirmed===true&&status.mode!=="test_open")return answer("Horário não confirmado",status.isOpen?"O Site está aceitando pedidos agora, mas o horário de fechamento não está publicado.":"O Site não está aceitando pedidos agora. Confirme o horário com a equipe.");
   return unknown();
  }
