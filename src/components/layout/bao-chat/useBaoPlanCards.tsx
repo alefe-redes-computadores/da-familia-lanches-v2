@@ -78,6 +78,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
         .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(plan.pending?.length ? product.name : `${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
     </div>;
     if (ask && !plan.lines.length) return ask;
+    const missed = turn.unhandled?.length ? <p className={styles.why} role="status">Ainda não fiz: {turn.unhandled.map((part) => `“${part}”`).join(", ")}. Toque em Personalizar no item ou me diga de outro jeito.</p> : null;
     const quote = quoteBaoPlan(plan, products, addonsFor);
     if (turn.drinkAsk && isLast && catalogReady && plan.budget !== null) {
       const base = turn.drinkBase ?? plan;
@@ -117,6 +118,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
             <p className={styles.why}>Sua escolha anterior continua abaixo.</p>
           </BaoSection> : null;
         })()}
+        {missed}
         {unavailableNotice(turn.id, plan, quote)}
         <BaoPlanCard quote={quote} note={mode} partial={Boolean(turn.ambiguous)} onOpen={openProduct} coverage={group ? group.coverage : undefined}
           proceed={group && !turn.ambiguous && onOpenCart ? onOpenCart : undefined}
@@ -137,6 +139,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
         {quote.underBudget !== null && <p className={styles.why}>Dentro do limite de {currency(plan.budget!)}{quote.underBudget > 0 ? `, sobram ${currency(quote.underBudget)}` : ""}.</p>}
         {turn.planIntent !== "per_person" && quote.perPerson !== null && <p className={styles.why}>{currency(quote.perPerson)} por pessoa, para {plan.people}.</p>}
       </div>
+      {missed}
       {unavailableNotice(turn.id, plan, quote)}
       {quote.underBudget !== null && plan.budget !== null && <BaoLeftover label="Ainda disponível" value={currency(quote.underBudget)} used={plan.budget > 0 ? quote.subtotal / plan.budget : 0} />}
       <BaoPlanCard quote={quote} note={mode} partial={Boolean(turn.ambiguous)} onOpen={openProduct} onQuantity={quote.missing ? undefined : (index, quantity) => setPlanQuantity(turn.id, index, quantity)} />

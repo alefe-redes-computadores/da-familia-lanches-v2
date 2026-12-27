@@ -40,6 +40,7 @@ export type Turn = {
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string]; feedback?: BaoFeedbackKind; mine?: BaoMine;
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */
   plan?: BaoPlan; planIntent?: BaoPlanIntent; ambiguous?: BaoAsk;
+  unhandled?: string[];
   price?: { productId: string; extra: string[]; options?: string[] };
 };
 /** Problema com pedido já feito não vira conta de itens. */

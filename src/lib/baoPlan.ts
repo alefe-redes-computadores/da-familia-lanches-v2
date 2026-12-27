@@ -121,6 +121,8 @@ export type BaoPlanIntent = "price" | "quote" | "per_person" | "compare" | "corr
 export type BaoPlanTurn = {
   plan: BaoPlan;
   intent: BaoPlanIntent;
+  /** Partes do pedido que não foram feitas: o cliente precisa saber. */
+  unhandled?: string[];
   /** Itens para comparar, na ordem em que foram ditos. */
   compare?: string[];
   /** Pergunta de preço de um item, com o adicional citado ("com bacon"). Não mexe no pedido combinado.
@@ -224,8 +226,86 @@ function answerFor(ask: BaoAsk, said: string, mentions: BaoMention[], products: 
   return pool.length === 1 ? pool[0] : pool.length > 1 && pool.length < ask.options.length ? pool : null;
 }
 
-/** Lê a fala sobre o que já estava combinado. `intent: null` = não é assunto deste módulo (segue a conversa normal). */
-export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [],
+const EDIT_VERB = /\b(troc\w+|mud[ae]\w*|tira\w*|remove\w*|coloca|bota|adiciona|acrescenta|no lugar|em vez|ao inves)\b/;
+const CLAUSES = /\s*(?:[,;]|\.(?=\s)|\bmas\b|\be\b(?=\s+(?:tira|tirar|coloca|bota|adiciona|acrescenta|troca|muda|manda|poe|põe|quero|sem |um sem )))\s*/i;
+const FEW: Record<string, number> = { um: 1, uma: 1, "1": 1, dois: 2, duas: 2, "2": 2 };
+
+/** Uma mudança pedida sobre o que já está combinado. null: não é deste tipo; "unmatched": é, mas não deu para fazer. */
+function editClause(previous: BaoPlan, said: string, products: readonly Product[]): { plan: BaoPlan; ask?: BaoAsk } | "unmatched" | null {
+  const copy = (): BaoPlan => ({ ...previous, lines: previous.lines.map((line) => ({ ...line, without: [...line.without] })) });
+  const find = (id: string) => products.find((product) => product.id === id);
+  const foodLine = (plan: BaoPlan, count: number) => {
+    const food = plan.lines.filter((line) => !isDrink(find(line.productId)));
+    const plain = (line: BaoPlanLine) => !line.without.length && !line.extra?.length;
+    return food.find((line) => plain(line) && line.quantity > count) ?? food.find((line) => plain(line) && line.quantity >= count) ?? null;
+  };
+  const split = (plan: BaoPlan, line: BaoPlanLine, count: number, change: (made: BaoPlanLine) => void) => {
+    if (line.quantity === count) return change(line);
+    line.quantity -= count;
+    const made: BaoPlanLine = { productId: line.productId, quantity: count, without: [] };
+    change(made); plan.lines.push(made);
+  };
+
+  const removal = /\b(?:tira|tirar|remove|remover) (?:a |o )?([a-z]{3,}) (?:de|do|da|no|na|em) (um|uma|outro|outra)\b/.exec(said);
+  const extra = /\b(?:coloca|bota|adiciona|acrescenta|poe) (?:um |uma |o |a )?(.+?) (?:em|no|na|num|numa) (?:um|uma|outro|outra|um deles|so um)\b/.exec(said);
+  if (removal || extra) {
+    const plan = copy(), line = foodLine(plan, 1);
+    if (!line) return "unmatched";
+    split(plan, line, 1, (made) => { if (removal) made.without = [...made.without, removal[1]]; else made.extra = [...(made.extra ?? []), extra![1].trim()]; });
+    return { plan };
+  }
+
+  const forward = /\b(?:troc\w+|mud[ae]\w*) (?:o |a |os |as )?(.+?) (?:pra|para|por|pelo|pela) (?:um |uma |o |a )?(.+)$/.exec(said);
+  const instead = /(?:^|\b(?:quero|queria|prefiro|coloca|manda|bota) )(?:um |uma |o |a )?([a-z0-9 ]+?) (?:no lugar|em vez|ao inves) (?:do|da|de) (?:o |a )?([a-z0-9 ]+)$/.exec(said);
+  const from = forward?.[1] ?? instead?.[2], to = (forward?.[2] ?? instead?.[1])?.replace(/^(?:(?:na verdade|eu|quero|queria|prefiro|coloca|manda|bota|um|uma|o|a) )+/, "");
+  if (!from || !to) return null;
+  const plan = copy();
+  const few = /^(um|uma|1|dois|duas|2)(?: deles| delas| dos lanches)?$/.exec(from);
+  let out: BaoPlanLine[] = [], count = 0;
+  if (few) {
+    const line = foodLine(plan, FEW[few[1]]);
+    if (line) { out = [line]; count = FEW[few[1]]; }
+  } else {
+    const ids = DRINK_WORD.test(from) ? null : findBaoMentions(products, from).flatMap((mention) => mention.candidates.map((product) => product.id));
+    out = plan.lines.filter((line) => ids ? ids.includes(line.productId) : isDrink(find(line.productId)));
+    count = out.reduce((sum, line) => sum + line.quantity, 0);
+  }
+  if (!out.length) return "unmatched";
+  const mention = findBaoMentions(products, to)[0];
+  const wanted = to.replace(/s$/, "");
+  const options = mention ? mention.candidates : products.filter((product) => product.disponivel !== false && isDrink(product) && plainSpeech(`${product.name} ${product.description}`).split(" ").includes(wanted));
+  if (!options.length) return "unmatched";
+  if (few) { const [line] = out; line.quantity -= count; if (!line.quantity) plan.lines = plan.lines.filter((entry) => entry !== line); }
+  else plan.lines = plan.lines.filter((line) => !out.includes(line));
+  if (options.length > 1) {
+    const ask: BaoAsk = { said: wanted, quantity: clampUnits(count), options: options.slice(0, 6).map((product) => product.id) };
+    plan.pending = [ask, ...(plan.pending ?? [])];
+    return { plan, ask };
+  }
+  const same = plan.lines.find((line) => line.productId === options[0].id && !line.without.length);
+  if (same) same.quantity = clampUnits(same.quantity + count); else plan.lines.push({ productId: options[0].id, quantity: clampUnits(count), without: [] });
+  return { plan };
+}
+
+/** Lê a fala sobre o que já estava combinado. Um pedido com várias mudanças é feito parte por parte; o que não der
+ * para fazer volta em `unhandled`, para ser dito ao cliente. `intent: null` = não é assunto deste módulo. */
+export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [], focused = true): BaoPlanTurn {
+  if (!previous.lines.length || previous.pending?.length || !EDIT_VERB.test(plainSpeech(text))) return readClause(previous, text, products, shownIds, focused);
+  let plan = previous, done = 0, edits = 0;
+  const unhandled: string[] = [];
+  for (const part of text.split(CLAUSES).map((entry) => entry.trim()).filter(Boolean)) {
+    const edit = editClause(plan, plainSpeech(part), products);
+    if (edit === "unmatched") { unhandled.push(part); edits += 1; continue; }
+    if (edit) { plan = edit.plan; done += 1; edits += 1; continue; }
+    const read = readClause(plan, part, products, shownIds, focused);
+    if (read.intent && read.changed.length) { plan = read.plan; done += 1; } else unhandled.push(part);
+  }
+  // Nenhuma parte era mudança de item: segue a leitura de sempre.
+  if (!edits) return readClause(previous, text, products, shownIds, focused);
+  return { plan, intent: "correction", changed: done ? ["items"] : [], ...(unhandled.length ? { unhandled } : {}), ...(plan.pending?.[0] ? { ambiguous: plan.pending[0] } : {}) };
+}
+
+function readClause(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [],
   /** A conversa está falando do pedido agora? Se já mudou de assunto, "até 70" volta a ser busca. */ focused = true): BaoPlanTurn {
   const said = plainSpeech(text);
   const none: BaoPlanTurn = { plan: previous, intent: null, changed: [] };

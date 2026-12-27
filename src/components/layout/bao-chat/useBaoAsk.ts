@@ -108,7 +108,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       } else if (read.intent && read.intent !== "price" && (read.plan.lines.length || read.ambiguous)) {
         sendBaoOutcome("answered");
         const previousTotal = read.intent === "correction" && lastPlan.lines.length ? quoteBaoPlan(lastPlan, products, addonsFor).subtotal : undefined;
-        return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous, previousTotal });
+        return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous, previousTotal, unhandled: read.unhandled });
       }
     }
     // "Quanto fica por pessoa?" depois de uma sugestão (sem pedido montado): divide o primeiro item mostrado.

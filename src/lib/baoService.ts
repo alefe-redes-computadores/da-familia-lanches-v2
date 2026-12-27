@@ -11,7 +11,7 @@ const plain = (text: string) => String(text ?? "").slice(0, 240).normalize("NFD"
 
 export type BaoServiceKind =
   | "pix_done" | "voucher" | "card_brand" | "no_card" | "payment" | "charge_issue" | "no_messages" | "complaint"
-  | "half_portion" | "feedback" | "cancel" | "change_order" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
+  | "half_portion" | "feedback" | "cancel" | "change_order" | "drink_swap" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
 
 /** A ordem importa: o problema do cliente vem antes da pergunta comercial. */
 const RULES: readonly [BaoServiceKind, RegExp][] = [
@@ -22,6 +22,7 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["delivery_issue", /\b(entregador|motoboy|motoqueiro)\b.{0,40}\b(nao|errou|perdid\w*)\b|\b(nao (me )?(achou|encontrou|entregaram|recebi a entrega))\b|\b(entregar|tentar) (de novo|novamente|outra vez)\b|\b(nova tentativa|reentrega|voltou pra loja|voltou para a loja)\b|\bpedido (nao chegou|atrasad\w*|demorando)\b/],
   ["change_order", /\b(mudar|trocar|alterar|corrigir|errei)\b.{0,30}\b(endereco|pedido|pagamento|troco|numero)\b|\b(endereco|numero) errado\b|\besqueci de (pedir|colocar|tirar)\b/],
   ["half_portion", /\b(meio a meio|meia porcao|metade (d[aeo]s? )?(?!preco|valor|dobro)[a-z]{3,})\b/],
+  ["drink_swap", /\b(troc\w+|mud[ae]\w*)\b.{0,30}\b(bebida|refri\w*|kuat|coca\w*|fanta|suco|guarana)\b|\b(no lugar|em vez) (do|da|de) (refri\w*|bebida|kuat|coca\w*|fanta|suco|guarana)\b/],
   ["swap", /\b(trocar|troca|trocando|substituir)\b(?!.{0,20}\btroco\b).{1,40}\bpor\b/],
   ["complaint", /\b(reclamacao|reclamar|reclamo|pessim\w*|horrivel|decepcionad\w*)\b|\b(veio|chegou|estava|esta)\b.{0,20}\b(fri[oa]|errad\w*|faltando|queimad\w*|cru|crua|amassad\w*|revirad\w*|estragad\w*)\b|\b(faltou|faltando)\b|\bnao gostei\b/],
   ["feedback", /\b(sugiro|sugestao para (voces|a loja)|minha sugestao|podiam|poderiam|voces deveriam)\b|\b(adorei|amei|parabens|muito bom|otimo atendimento|excelente|elogi\w*)\b/],
@@ -94,6 +95,7 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   cancel: orders("Sobre cancelar", "Abra o pedido em Meus Pedidos. Quando o cancelamento ainda é possível, o botão aparece ali; se não aparecer, fale com a equipe.", "Olá! Preciso cancelar um pedido."),
   change_order: orders("Mudar um pedido", "Antes de confirmar, é só voltar e ajustar na sacola. Se o pedido já foi enviado, avise a equipe o quanto antes: eles dizem se ainda dá tempo.", "Olá! Preciso corrigir um pedido que já enviei.", "Não faça um segundo pedido só para corrigir o primeiro."),
   delivery_issue: orders("Vamos ver sua entrega", "Veja a situação em Meus Pedidos e fale com a equipe: passe o endereço com um ponto de referência. Nova tentativa só vale depois que a loja confirmar.", "Olá! Preciso de ajuda com a entrega do meu pedido."),
+  drink_swap: team("Trocar a bebida", "A bebida que vem no combo é fixa na loja on-line. Dá para montar os lanches e escolher a bebida à parte (me diga quantos lanches e qual bebida) ou confirmar a troca com a equipe antes de pedir. Retiradas, como sem cebola, você marca em Personalizar.", "Olá! Quero saber se dá para trocar a bebida de um combo."),
   swap: team("Trocar ingrediente", "Ao personalizar o lanche dá pra tirar o que o cardápio libera e colocar adicionais, com o preço à vista. Para trocar um ingrediente por outro, confirme com a equipe antes de pedir.", "Olá! Quero saber se dá para trocar um ingrediente."),
   arrangement: { topic: "address", title: "Combinado para a entrega", guidance: "Dá para pedir: ao finalizar uma entrega, abra “Combinado para a entrega” e escolha onde deixar ou o horário de preferência. O horário é um pedido seu, a loja não confirma.", action: "cart", actionLabel: "Ver sacola" },
   delivery_fee: { topic: "address", title: "Taxa de entrega", guidance: "A taxa depende do bairro. Informe o endereço ao finalizar e o valor aparece antes de você confirmar.", action: "cart", actionLabel: "Ver sacola" },
