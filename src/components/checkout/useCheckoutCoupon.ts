@@ -1,6 +1,7 @@
 "use client";
 
 /** Cupom e benefício: digitar, reaplicar e conferir. */
+import { couponCartLines, rememberCoupon } from "@/lib/couponCart";
 import { useEffect } from "react";
 import { getDocFromServer, doc } from "firebase/firestore";
 import { couponEvidenceMatches } from "@/lib/cartCommercialEvidence";
@@ -10,7 +11,7 @@ import { db } from "@/lib/firebase";
 import { findCustomerRewardByCode, rewardIsExpired, rewardDiscount } from "@/lib/rewards";
 import { setRetentionIntent } from "@/lib/customerEmail/retentionIntent";
 import { normalizeCoupon, couponAvailability, couponDiscount } from "@/lib/coupons";
-import { parseCouponRules, isAdvancedCoupon, type CouponLine, isPromotionalProduct } from "@/lib/couponPolicy";
+import { parseCouponRules, isAdvancedCoupon } from "@/lib/couponPolicy";
 import { money } from "@/components/checkout/checkoutShared";
 import type { useCheckoutAddress } from "@/components/checkout/useCheckoutAddress";
 
@@ -84,18 +85,14 @@ export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
         const rules = parseCouponRules(publicCoupon.id, publicCoupon.data() as Record<string, unknown>, v => (v && typeof (v as { toMillis?: () => number }).toMillis === "function") ? (v as { toMillis: () => number }).toMillis() : null);
         if (isAdvancedCoupon(rules)) {
           // Regras avançadas (primeira compra, limites, itens elegíveis): quem decide é o servidor; o pedido revalida na transação.
-          const lines: CouponLine[] = items.map(item => {
-            const addons = (item.selectedAddons || []).reduce((n, a) => n + (Number(a.price) || 0), 0);
-            return { productId: item.id, category: String(item.category ?? ""), unitPrice: item.price, quantity: item.quantity,
-              promotional: isPromotionalProduct({ price: item.price - addons, oldPrice: item.oldPrice, category: String(item.category ?? "") }, Boolean(item.upsellSourceId)) };
-          });
+          const lines = couponCartLines(items);
           const token = currentUser ? await currentUser.getIdToken() : "";
           const response = await couponTimeout(fetch("/api/coupons/quote", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ code, lines }) }));
           const quote = await response.json().catch(() => null) as { ok?: boolean; discount?: number; message?: string } | null;
           if (!stillCurrent()) return;
           if (quote?.ok && Number(quote.discount) > 0) {
             const bounded = Number(quote.discount);
-            setCouponCode(code); setAppliedCouponCode(code); setDiscount(bounded); setManualEvidence(evidence);
+            setCouponCode(code); setAppliedCouponCode(code); setDiscount(bounded); setManualEvidence(evidence); rememberCoupon(code);
             setCouponMessage(`${money(bounded)} de desconto aplicado.`);
             return;
           }
@@ -107,6 +104,7 @@ export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
           if (bounded > 0) {
             setCouponCode(code);
             setAppliedCouponCode(code);
+            rememberCoupon(code);
             setDiscount(bounded);
             setManualEvidence(evidence);
             setCouponMessage(`${money(bounded)} de desconto aplicado.`);

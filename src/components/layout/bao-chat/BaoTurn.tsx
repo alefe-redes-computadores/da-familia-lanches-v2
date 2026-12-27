@@ -74,7 +74,7 @@ export function BaoTurn({ model, turn, index }: { model: ReturnType<typeof useBa
       return response ? <BaoResponseView response={gone.length ? { ...response, caveat: `${gone.join(", ")} ficou indisponível e saiu da comparação.` } : response} lookup={(productId) => productLookup.get(productId)}
         onAction={isLast ? (action) => addTurn(action.key === "duo" ? "montar para 2 pessoas" : "Ver lanches") : undefined} media={(productId) => { const product = productLookup.get(productId); return product?.image ? <CatalogThumb product={product} alt="" sizes="88px" /> : <UtensilsCrossed size={22} aria-hidden="true" />; }} onOpen={(productId) => { const product = productLookup.get(productId); if (product) openProduct(product); }} /> : <p className={styles.why}>Essas opções mudaram no cardápio. Pergunte de novo para eu comparar.</p>;
     })()}
-    {turn.kind === "coupon" && renderCoupon()}
+    {turn.kind === "coupon" && renderCoupon(turn.text)}
     {turn.kind === "mode" && turn.mode && renderMode(turn.mode)}
     {turn.kind === "mine" && turn.mine && <DFLAssistMine kind={turn.mine} text={turn.text} products={listed} catalogReady={catalogReady} onOpen={openProduct} />}
     {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast)}

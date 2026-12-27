@@ -1,3 +1,4 @@
+import { couponMillis } from "@/lib/couponPolicy";
 import { Timestamp } from "firebase/firestore";
 
 import { discountOnBase } from "./money";
@@ -25,7 +26,8 @@ const finite = (value: unknown, fallback = 0) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
-const timestampOrNull = (value: unknown) => value instanceof Timestamp ? value : null;
+// Qualquer formato gravado conta: data que só o servidor entendia deixava cupom futuro parecer disponível.
+const timestampOrNull = (value: unknown) => { if (value instanceof Timestamp) return value; const time = couponMillis(value); return time === null ? null : Timestamp.fromMillis(time); };
 
 export function normalizeCoupon(code: string, data: unknown): StoreCoupon {
   const raw = data && typeof data === "object" ? data as Record<string, unknown> : {};

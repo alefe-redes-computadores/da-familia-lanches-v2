@@ -1,3 +1,4 @@
+import { couponMillis } from "@/lib/couponPolicy";
 import { buildOrderAgreement, normalizeAgreementChoice } from "@/lib/orderAgreement";
 import { pausedComponents } from "@/lib/comboAvailability";
 import { remoteProduct,remoteAddon,stripUndefinedOrderFields } from "@/lib/orderCatalogAuthority";
@@ -371,7 +372,7 @@ export async function POST(request: NextRequest) {
         discount = discountOnBase(discountTerms.type,discountTerms.value,subtotal);
       } else if (code) {
         // Autoridade única (couponPolicy + couponTransaction): elegibilidade, primeira compra, limites e itens elegíveis decididos AQUI, na transação.
-        const evaluation = await evaluateCouponInTransaction(tx, adminDb, { code, uid: decoded?.uid ?? null, items: canonicalItems as unknown as CouponCartItem[], subtotal, now: Date.now(), millis: v => timestampMillis(v) ?? null });
+        const evaluation = await evaluateCouponInTransaction(tx, adminDb, { code, uid: decoded?.uid ?? null, items: canonicalItems as unknown as CouponCartItem[], subtotal, now: Date.now(), millis: couponMillis });
         discount = evaluation.discount; couponSnapshot = evaluation.snapshot; couponUsage = evaluation.usage; discountTerms = evaluation.terms;
       }
       if (cents(discount) !== cents(Number(discountInput.expectedDiscount ?? incoming.desconto ?? 0))) throw new Error(code ? "COUPON_CHANGED" : "PRICE_CHANGED");

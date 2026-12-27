@@ -2,18 +2,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
-import { couponDenialMessage, parseCouponRules, quoteCoupon, type CouponLine } from "@/lib/couponPolicy";
+import { couponDenialMessage, couponMillis, parseCouponRules, quoteCoupon, type CouponLine } from "@/lib/couponPolicy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "cache-control": "private, no-store, max-age=0", "x-content-type-options": "nosniff" };
 const json = (v: unknown, status = 200) => NextResponse.json(v, { status, headers });
-const millis = (v: unknown): number | null => {
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  const t = v as { toMillis?: () => number } | null;
-  return t && typeof t.toMillis === "function" ? t.toMillis() : null;
-};
-
 export async function POST(request: NextRequest) {
   const text = await request.text();
   if (!text || text.length > 40_000) return json({ ok: false, error: "PAYLOAD_INVALID" }, 413);
@@ -35,7 +29,7 @@ export async function POST(request: NextRequest) {
   const couponSnap = await adminDb.collection("Cupons").doc(code).get();
   if (!couponSnap.exists) return json({ ok: false, reason: "not-found", message: "Cupom não encontrado." });
   const couponRaw = couponSnap.data() as Record<string, unknown>;
-  const rules = parseCouponRules(code, couponRaw, millis);
+  const rules = parseCouponRules(code, couponRaw, couponMillis);
   let priorOrders = 0, usesByCustomer = 0;
   if (uid) {
     const marker = await adminDb.doc(`Usuarios/${uid}/CupomUsos/${code}`).get();

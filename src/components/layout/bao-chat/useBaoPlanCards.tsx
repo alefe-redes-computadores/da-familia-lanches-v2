@@ -13,6 +13,8 @@ import type { ProductIntent } from "@/store/ui";
 import type { Product } from "@/data/products";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { baoPhrase } from "@/lib/baoTone";
+import { mentionedCouponCode, rememberedCoupon } from "@/lib/couponCart";
+import { BaoCouponAnswer } from "./BaoCouponAnswer";
 import { baoContents, baoBudgetLine, baoHeadline, baoLead, baoReason, baoAlternative } from "@/lib/baoOffers";
 import { isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoCompareProducts, baoCompareSummary, baoRemovableFor, type BaoEconomy, type BaoContext, hasBaoConstraint, dropFromBaoContext, BAO_ALLERGY_NOTE, diagnoseBaoEmpty, describeBaoDiagnosis, isBaoWhy } from "@/lib/baoConversation";
@@ -170,12 +172,13 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
       <div className={styles.chips}><button type="button" className={styles.chip} onClick={() => addTurn("Combos")}>Montar um combo</button></div>
     </div>;
   };
-  const renderCoupon = () => <div className={styles.say} role="status">
+  // Código citado agora ou o último conferido nesta visita; sem nenhum, o cupom público de boas-vindas.
+  const renderCoupon = (said = "") => { const code = mentionedCouponCode(said) || rememberedCoupon(); return code ? <BaoCouponAnswer code={code} onOpenCart={onOpenCart} /> : <div className={styles.say} role="status">
     {welcome === undefined ? <div className={styles.skeletonLine} aria-label="Conferindo cupons" /> : welcome
       ? <>{opener("coupon")}<strong>Na primeira compra tem o {welcome.code}.</strong><p>{welcome.sentence}</p><p className={styles.why}>O campo “Cupom ou benefício” fica no segundo passo da finalização; o valor é conferido antes de confirmar.</p></>
       : <><strong>Não vi cupom público valendo agora.</strong><p>Se você recebeu um, digite em “Cupom ou benefício”, no segundo passo da finalização.</p></>}
     <div className={styles.chips}><button type="button" className={styles.chip} onClick={onOpenCart}>Ver sacola</button></div>
-  </div>;
+  </div>; };
   const renderDelivery = (econ: BaoEconomy) => <div className={styles.say} role="status">
     {opener("delivery")}<strong>{econ.headline}</strong>
     <p>{econ.summary}</p>

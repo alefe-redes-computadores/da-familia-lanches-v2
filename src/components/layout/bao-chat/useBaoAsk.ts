@@ -1,6 +1,7 @@
 "use client";
 
 /** Entender a mensagem e acrescentar a resposta à conversa. */
+import { mentionedCouponCode } from "@/lib/couponCart";
 import { baoBlockedCombo } from "@/lib/baoBlocked";
 import { isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoResponse";
 import { readBaoCustomize } from "@/lib/baoSuggestions";
@@ -209,7 +210,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       const similar = unmatched.map((name) => { const exact = baoSubjectProducts(products, name); return exact.length ? exact : rankCatalogProducts(products, name); });
       turn = { ...base, kind: "ingredient", ingredient: baoCompareUnknown(unmatched, similar, excluded), ctx: { ...lastCtx, excluded } };
     }
-    else if (!forced && isBaoCouponQuestion(value) && !help) turn = { ...base, kind: "coupon" };
+    else if (!forced && (mentionedCouponCode(value) || (isBaoCouponQuestion(value) && !help))) turn = { ...base, kind: "coupon" };
     else if (help) { turn = { ...base, kind: "help", help, note: guestOrderNote }; sendBaoOutcome(unknownPayment ? "unknown" : help.action === "human" ? "handoff" : "answered"); }
     else if (!forced && asksOfficialChannels(value)) turn = { ...base, kind: "channels", voice: baoVoice("discovery", "info", browserVoiceMemory(), Math.random, eventId) };
     else if (!forced && (isBaoGreeting(value) || isBaoThanks(value))) turn = { ...base, kind: "greeting" };

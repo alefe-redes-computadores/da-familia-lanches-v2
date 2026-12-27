@@ -23,6 +23,16 @@ const list = (v: unknown): string[] | null => Array.isArray(v) && v.length ? v.m
 const bool = (v: unknown, fallback: boolean) => typeof v === "boolean" ? v : fallback;
 const limit = (v: unknown) => { const n = Math.floor(num(v)); return n > 0 ? n : null; };
 
+/** Uma conversão para início e fim: Timestamp, número, texto ISO ou {seconds}. Data ilegível é null. */
+export const couponMillis = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const stamp = value as { toMillis?: () => number; seconds?: number; _seconds?: number };
+  if (typeof stamp.toMillis === "function") return stamp.toMillis();
+  const seconds = Number(stamp.seconds ?? stamp._seconds);
+  const time = typeof value === "number" ? value : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(String(value));
+  return Number.isFinite(time) ? time : null;
+};
+
 /** `millis` converte Timestamp/número/data do lado que chama (cliente ou servidor). */
 export function parseCouponRules(code: string, raw: Record<string, unknown>, millis: (v: unknown) => number | null): CouponRules {
   const firstPurchaseOnly = raw.firstPurchaseOnly === true || raw.primeiraCompra === true;

@@ -1,14 +1,8 @@
 // Apresentação do cupom de primeira compra: tudo vem do cadastro do cupom (couponPolicy). Nenhum percentual fixo no texto.
-import { parseCouponRules, type CouponRules } from "@/lib/couponPolicy";
+import { couponMillis, parseCouponRules, type CouponRules } from "@/lib/couponPolicy";
 
+export { couponMillis };
 export const WELCOME_COUPON_CODE = "BEMVINDO10";
-
-export const couponMillis = (value: unknown): number | null => {
-  const stamp = value as { toMillis?: () => number } | null;
-  if (stamp && typeof stamp.toMillis === "function") return stamp.toMillis();
-  const time = typeof value === "number" ? value : Date.parse(String(value ?? ""));
-  return Number.isFinite(time) ? time : null;
-};
 
 /** Regras do cupom se ele estiver valendo agora; senão `null` (não se anuncia cupom pausado, vencido ou futuro). */
 export function currentWelcomeCoupon(raw: Record<string, unknown> | null | undefined, now = Date.now()): CouponRules | null {
