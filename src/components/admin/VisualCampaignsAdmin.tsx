@@ -129,7 +129,11 @@ export function VisualCampaignsAdmin(){
     setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));
     setSavedHash(JSON.stringify(saved));setItems(current=>{try{return JSON.stringify(prepareCampaignDraft(current))===JSON.stringify(safe)?saved:current}catch{return current}});
     setNotice(payload.cacheInvalidated===false?"Configuração confirmada. A atualização da vitrine aguarda expiração do cache.":"Configuração confirmada na nuvem. A vitrine atualiza conforme seu cache; preços e pedidos não mudaram.");
-  }catch{setNotice("Não foi possível confirmar o salvamento. Seu rascunho foi preservado; confira a versão antes de tentar novamente.");}
+  }catch(error){
+   const code=error instanceof Error?error.message:"";
+   setNotice(code==="CAMPAIGN_IMAGE_UNAVAILABLE"?"O banner de uma campanha no ar não abre para o cliente. Envie a imagem de novo antes de publicar."
+    :code==="CAMPAIGN_URL_PRIVATE"?"O botão de uma campanha aponta para uma área da equipe. Escolha uma página que o cliente consiga abrir."
+    :"Não foi possível confirmar o salvamento. Seu rascunho foi preservado; confira a versão antes de tentar novamente.");}
   finally{saving.current=false;setBusy(false)};
  };
  const upload=async(file:File,variant:"desktop"|"mobile")=>{

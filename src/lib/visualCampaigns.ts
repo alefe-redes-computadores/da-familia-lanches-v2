@@ -181,8 +181,11 @@ export function fullThemeContrast(p:CampaignPalette):boolean {
  return [[p.background,p.text],[p.surface,p.text],[p.background,p.muted],[p.surface,p.muted],[p.button,p.buttonText],[p.badge,p.badgeText],[p.accent,p.accentText]].every(([a,b])=>colorContrast(a,b)>=4.5);
 }
 export function campaignAppearance(c:VisualCampaign|null):CampaignAppearance{return c?.appearance??"details";}
+/** Áreas da equipe: um botão de campanha que aponta para elas é um link quebrado para o cliente. */
+export const privateDestination=(url:string)=>/^\/(?:admin|hml|api|internal)(?=\/|\?|#|$)/i.test(url);
 export function campaignForDisplay(c:VisualCampaign|null):VisualCampaign|null {
  if(!c)return null;
+ if(c.destination==="url"&&privateDestination(c.destinationUrl))c={...c,destination:"offers",destinationUrl:""};
  if(c.appearance==="banner")return {...c,scopes:["home"],offersTitle:"",offerProductIds:[],exclusiveShowcase:false,showcaseVariants:[]};
  if(c.appearance==="theme")return {...c,scopes:SCOPE_OPTIONS.map(x=>x.key)};
  return c;

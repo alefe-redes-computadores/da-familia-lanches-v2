@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { createHash } from "node:crypto";
 import { CAMPAIGN_HISTORY_DOC,campaignRevisionPlan } from "@/lib/campaignRevision";
+import { unavailableCampaignMedia } from "@/lib/campaignMediaCheck";
 import { revalidateTag } from "next/cache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
@@ -43,6 +44,10 @@ export async function POST(request:NextRequest) {
     const data=JSON.parse(body) as {items?:unknown;expectedRevision?:unknown};
     const items=normalizeCampaignList(data?.items);
     const ref=adminDb.doc("settings/visualCampaigns"),historyRef=adminDb.doc(CAMPAIGN_HISTORY_DOC);
+    // Só o que vai (ou passa a ir) ao ar é conferido: campanha histórica não trava o salvamento.
+    const saved=(await ref.get()).data()?.items;
+    const broken=await unavailableCampaignMedia(items,normalizeCampaignList(saved??DEFAULT_VISUAL_CAMPAIGNS),request.nextUrl.origin);
+    if(broken)throw Error(broken);
     const result=await adminDb.runTransaction(async tx=>{
       const previous=await tx.get(ref);
       const prior=normalizeCampaignList(previous.exists?previous.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
