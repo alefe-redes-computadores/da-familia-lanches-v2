@@ -164,7 +164,8 @@ export async function updateOrderStatus(input: {
       cache: "no-store",
     });
     const data = await response.json().catch(() => null) as
-      {ok?:boolean;changed?:boolean;status?:string;rewardAwarded?:boolean;error?:string}|null;
+      {ok?:boolean;changed?:boolean;status?:string;rewardAwarded?:boolean;error?:string;gaps?:string[]}|null;
+    if (data?.error === "ORDER_INCOMPLETE") throw new Error(`Falta conferir antes de aceitar: ${(data.gaps ?? []).join("; ") || "o registro está incompleto"}.`);
     if (!response.ok || data?.ok !== true || typeof data.status !== "string") {
       throw new Error(data?.error || "ACCEPTANCE_UNAVAILABLE");
     }
