@@ -912,7 +912,7 @@ function AdminPageContent() {
             >
               <AdminIcon name="history" />
               <span>Histórico</span>
-              <b>{!ordersReady||!historyReady?"—":counts.concluidos}</b>
+              <b>{!ordersReady||!historyReady?"—":counts.concluidos}{historyReady&&historyHasMore?"+":""}</b>
             </button>
             <button
               type="button"
@@ -1018,7 +1018,7 @@ function AdminPageContent() {
                 <h2>{queueContext.title}</h2>
                 {queueContext.detail && <p>{queueContext.detail}</p>}
               </div>
-              <b className={(tab === "concluidos" || tab === "cancelados") ? styles.historyCount : undefined}>{filtered.length}{(tab === "concluidos" || tab === "cancelados") ? <span>pedidos</span> : null}</b>
+              <b className={(tab === "concluidos" || tab === "cancelados") ? styles.historyCount : undefined}>{filtered.length}{(tab === "concluidos" || tab === "cancelados") ? <>{historyHasMore ? "+" : ""}<span>{historyHasMore ? "pedidos carregados" : "pedidos"}</span></> : null}</b>
             </div>
 
             {tab === "agendados" && (overdueScheduledCount > 0 || scheduledOverdueOnly) && (
