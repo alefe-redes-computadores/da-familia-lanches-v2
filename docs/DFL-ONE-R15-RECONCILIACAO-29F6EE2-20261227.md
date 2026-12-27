@@ -1,0 +1,34 @@
+# R15: reconciliação do parecer do Muse sobre a 29f6ee2 (27/12/2026)
+
+Candidata cumulativa na PR #188. Sem merge, sem produção, sem migração, sem envio real.
+
+| Item | Situação | O que mudou | Prova |
+| --- | --- | --- | --- |
+| S01 pedido antigo perde o destino do adicional | implementado | o destino é recuperado só quando o recado automático do próprio servidor o diz por inteiro; senão fica "confirme com o cliente"; o registro original não é reescrito | `test-site-r15-pedido-integral.cjs` |
+| S02 detalhe da cozinha | implementado e visto na tela | composição, pendências e recado no cartão e no detalhe | mesmo teste; captura de laboratório |
+| S03 aceite de pedido incompleto ou agendado vencido | implementado | o servidor recusa sem conferência; preparo passa pela mesma regra; a recusa diz o que falta | mesmo teste; captura |
+| S04 Bão ignora parte do pedido | implementado | várias mudanças são feitas uma a uma; o que não der é dito; bebida de combo é explicada | `test-site-r15-bao-multi.cjs`; conversa em laboratório |
+| S05 lanches sem ingredientes | parcial: depende de cadastro | o editor oferece começar pela descrição publicada (sem salvar sozinho); nada é inventado | `test-admin-ingredientes-descricao.cjs` |
+| S06 campanha com link privado | implementado | publicar recusa banner que não abre e destino de área da equipe; o site desvia destino privado antigo | `test-admin-campanha-midia.cjs` |
+| S07 combos iguais com preços diferentes | diagnóstico implementado | também aponta cadastros antigos com o mesmo nome; correção é decisão do dono | `test-admin-atencao-unica.cjs`, `test-site-bao-gestor.cjs` |
+| S08 indicadores | implementado | sino, filtro, central e Saúde contam igual; cancelamentos mostram o alcance; percentual só com base | `test-admin-atencao-unica.cjs`, `test-admin-ad13-relatorios-respostas.cjs` |
+| S09 bandeiras, equipe, permissões | esclarecido | bandeiras 0 é falta de cadastro (agora explicado); a equipe de teste só existe na homologação; nenhuma permissão ampliada | tela |
+| S10 notas divergentes | não reproduzido por inteiro | o parecer não diz quais notas; o recado antigo e a composição agora concordam (S01) | pedir ao Muse o exemplo |
+| S11 pendências | ver abaixo | | |
+
+## Retentativas D01–D05, Site x Entregas (adendo Cross-Platform)
+Entregas conferido: `53129668` (branch dele), que está na homologação do Entregas.
+| Decisão | Prova nesta rodada |
+| --- | --- |
+| D01 grátis por padrão, taxa só com aceite | `lab-site-entregas-bot.cjs` (12 cenários); jornada em navegador 320 px: taxa de R$ 7 proposta e aceita, total do pedido preservado; `test-redelivery-fee.cjs` (Entregas) |
+| D02 cliente pede pelo acompanhamento | jornada em navegador: chave errada recusada (404), pedido gravado, um evento de saída, decisão repetida ignorada |
+| D03 mensagens preparadas, envio desligado | `lab-site-redelivery-bot.cjs` (12 cenários, provedor simulado) |
+| D04 encerramento humano | `test-redelivery-closure.cjs` (Entregas); o Site não encerra pedido sozinho |
+| D05 link contínuo | `test-d05-reusable-link.cjs` (Entregas), `lab-site-link-isolation.cjs`; desligado até autorização |
+Recibos de mensagem: `lab-site-delivery-receipts.cjs` (PostgreSQL descartável).
+
+## Ainda não certificado (não é aprovação)
+- Ensaio hospedado homologação x homologação das retentativas (precisa de alguém com navegador nas duas).
+- BOT real: desligado.
+- Aparelho físico.
+- Comparação imagem a imagem com os 81 registros de retentativa: telas conferidas no laboratório, não lado a lado nesta rodada.

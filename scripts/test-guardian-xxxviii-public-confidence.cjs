@@ -143,6 +143,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  "@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async token=>({uid:"operator",email:token==="admin"?"admin@example.invalid":"other@example.invalid"})}},
  "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},"@/lib/integration/server/adminReader":{isAdminReader:async claims=>claims.email==="admin@example.invalid"},
  "@/lib/visualCampaigns":visual,"@/lib/campaignRevision":revisionPolicy,
+ "@/lib/campaignMediaCheck":{unavailableCampaignMedia:async()=>null},
  "@/lib/mediaRetirement":{campaignRetirement:()=>[]},
  "@/lib/integration/server/mediaRetirementQueue":{queueMediaRetirement:(_db,tx)=>tx.queue()}
  });

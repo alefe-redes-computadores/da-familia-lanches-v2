@@ -46,7 +46,7 @@ export async function POST(request:NextRequest) {
     const ref=adminDb.doc("settings/visualCampaigns"),historyRef=adminDb.doc(CAMPAIGN_HISTORY_DOC);
     // Só o que vai (ou passa a ir) ao ar é conferido: campanha histórica não trava o salvamento.
     const saved=(await ref.get()).data()?.items;
-    const broken=await unavailableCampaignMedia(items,normalizeCampaignList(saved??DEFAULT_VISUAL_CAMPAIGNS),request.nextUrl.origin);
+    const broken=await unavailableCampaignMedia(items,normalizeCampaignList(saved??DEFAULT_VISUAL_CAMPAIGNS),request.nextUrl?.origin ?? "");
     if(broken)throw Error(broken);
     const result=await adminDb.runTransaction(async tx=>{
       const previous=await tx.get(ref);
