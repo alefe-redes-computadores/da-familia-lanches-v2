@@ -269,6 +269,8 @@ jobs:
         run: node scripts/test-site-bao-linguagem.cjs
       - name: Combo — retiradas por lanche conferidas pelo servidor (proteção permanente)
         run: node scripts/test-site-combo-retiradas.cjs
+      - name: Composição contratada e distribuição por lanche
+        run: node scripts/test-site-composicao-contratada.cjs
       - name: Bão — pedido da conversa, correções e contas sobre qualquer cardápio (proteção permanente)
         run: node scripts/test-site-bao-pedido-conversa.cjs
       - name: Campanhas sazonais (período, mensagens e arquivo)

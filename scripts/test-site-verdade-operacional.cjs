@@ -35,10 +35,12 @@ console.log("OK verdade operacional");
 // Totais do pedido aberto: só valores gravados, e só quando fecham.
 {
   const assert = require("node:assert/strict");
-  const { orderTotalLines } = require("./lib/ts-module-loader.cjs").loadTs("src/lib/orderTotals.ts");
-  assert.deepEqual(orderTotalLines({ subtotal: 33.99, taxaEntrega: 5, total: 38.99 }).map((l) => [l.label, l.value]), [["Itens", 33.99], ["Entrega", 5], ["Total", 38.99]]);
-  assert.deepEqual(orderTotalLines({ subtotal: 40, taxaEntrega: 0, desconto: 4, total: 36 }).map((l) => l.label), ["Itens", "Desconto", "Total"]);
-  assert.deepEqual(orderTotalLines({ subtotal: 40, total: 65.97 }), [{ label: "Total", value: 65.97 }], "conta que não fecha não é completada");
-  assert.deepEqual(orderTotalLines({ subtotal: 40 }), []);
+  // Evolução: a conta do pedido nasce da composição gravada (orderComposition), em centavos.
+  const { composeOrder } = require("./lib/ts-module-loader.cjs").loadTs("src/lib/orderComposition.ts");
+  const fechado = composeOrder({ itens: [{ name: "X", quantity: 1, price: 33.99 }], taxaEntrega: 5, total: 38.99 });
+  assert.deepEqual([fechado.productsCents, fechado.delivery, fechado.totalCents, fechado.unexplainedCents], [3399, { kind: "charged", cents: 500 }, 3899, 0]);
+  assert.equal(composeOrder({ itens: [{ name: "X", quantity: 1, price: 40 }], taxaEntrega: 0, desconto: 4, total: 36 }).unexplainedCents, 0);
+  assert.equal(composeOrder({ itens: [{ name: "X", quantity: 1, price: 40 }], taxaEntrega: 0, total: 65.97 }).unexplainedCents, 2597, "conta que não fecha é dita, nunca completada");
+  assert.equal(composeOrder({ subtotal: 40 }).totalCents, null, "sem total gravado não se inventa total");
   console.log("OK totais do pedido");
 }

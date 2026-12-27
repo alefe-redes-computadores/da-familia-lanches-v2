@@ -33,7 +33,7 @@ import { CartToast } from "./CartToast";
 import styles from "./ProductDetailsModal.module.css";
 import { haptic } from "@/lib/haptics";
 import { drinkAdvice, modalAdvice, pricePerLitre, pricePerSandwich, removalNote } from "@/lib/baoAdvisor";
-import { COMBO_NOTE_MAX, comboUnits, describeUnitChoices, unitAccepts } from "@/lib/comboRemovals";
+import { COMBO_NOTE_MAX, comboUnits, describeUnitChoices, unitAccepts, placeLoosePortions, trimPlacedPortions } from "@/lib/comboRemovals";
 import { ComboRemovals, RemovalList } from "@/components/ui/ComboRemovals";
 import { clearProductDraft, readProductDraft, reconcileDraft, saveProductDraft } from "@/lib/productDraft";
 import { useAuthStore } from "@/store/auth.store";
@@ -138,7 +138,7 @@ export function ProductDetailsModal() {
   const unitNote = describeUnitChoices(units, unitChoices, unitAdditions, selectedAddons);
   const placedCount = (keys: string[], id: string) => keys.filter((key) => key.endsWith(`:+${id}`)).length;
   // Ao diminuir a quantidade, o lanche que sobrou sem porção perde a marcação (nunca fica atribuído o que não é cobrado).
-  const trimPlaced = (id: string, keep: number) => setRemoved((current) => { let extra = placedCount(current, id) - keep; return extra > 0 ? [...current].reverse().filter((key) => !(key.endsWith(`:+${id}`) && extra-- > 0)).reverse() : current; });
+  const trimPlaced = (id: string, keep: number) => setRemoved((current) => trimPlacedPortions(current, id, keep));
   const noteRoom = unitNote ? Math.max(0, Math.min(180, COMBO_NOTE_MAX - unitNote.length - 2)) : 180 - (note ? note.length + 2 : 0);
   // O que vai na linha do carrinho: retiradas escolhidas + recado digitado, no mesmo campo de sempre.
   const orderNote = [unitNote || note, observation.trim().slice(0, noteRoom)].filter(Boolean).join(". ").slice(0, unitNote ? COMBO_NOTE_MAX : 180);
@@ -179,7 +179,10 @@ export function ProductDetailsModal() {
     const need = portions - (addonUnitCount(selectedAddons, addon.id) % portions);
     if (need > limits.max - selectedAddons.length) { setAddonNotice(`Limite de ${limits.max} adicional(is) atingido.`); haptic("error"); return; }
     haptic("step");
+    // "Nos lanches" grava qual lanche recebe cada porção: cozinha, pedido e confirmação mostram a mesma distribuição.
+    const total = addonUnitCount(selectedAddons, addon.id) + need;
     setSelectedAddons(current => [...current, ...Array.from({ length: need }, () => addon)]);
+    setRemoved(current => placeLoosePortions(units, current, addon.id, total));
   };
   const removeAddonRound = (addon: Addon, portions: number) => {
     const count = addonUnitCount(selectedAddons, addon.id);
@@ -332,11 +335,17 @@ export function ProductDetailsModal() {
                   const loose = each ? count % portions : 0;
                   return <div key={addon.id} className={selected ? styles.addonSelected : styles.addon} data-addon-quantity="true" data-count={count} data-bundle={canApplyAll}>
                     <span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>{each ? `+ ${money(addon.price * portions)} nos ${portions}` : `+ ${money(addon.price)}${hasBundle ? "" : " / un."}`}</small>
-                      {loose > 0 && <span className={styles.addonCoverage}>{shown ? "Mais " : ""}{loose} de {portions} lanches</span>}
+                      {count > 0 && canApplyAll && !loose && each && <span className={styles.addonCoverage}>{count} porções · + {money(addon.price * count)}</span>}
                     </span>
                     <DflQuantity value={<b aria-live="polite" aria-label={each ? `${shown} ${shown === 1 ? "porção" : "porções"} de ${addon.name} em cada lanche` : `${count} ${count === 1 ? "unidade" : "unidades"} de ${addon.name}`}>{shown}</b>}
-                      less={{ label: each ? `Tirar uma porção de ${addon.name} de cada lanche` : `Remover uma unidade de ${addon.name}`, disabled: count === 0, onClick: () => each ? removeAddonRound(addon, portions) : removeAddonUnit(addon) }}
+                      less={{ label: loose ? `Retirar ${loose === 1 ? "a porção avulsa" : "as porções avulsas"} de ${addon.name}` : each ? `Tirar uma porção de ${addon.name} de cada lanche` : `Remover uma unidade de ${addon.name}`, disabled: count === 0, onClick: () => each ? removeAddonRound(addon, portions) : removeAddonUnit(addon) }}
                       more={{ label: each ? `Colocar uma porção de ${addon.name} em todos os ${portions} lanches` : `Adicionar uma unidade de ${addon.name}`, disabled: selectedAddons.length >= limits.max, onClick: () => each ? applyAddonToAll(addon, portions) : addAddonUnit(addon) }} />
+                    {/* Porção já escolhida nunca fica escondida atrás de um contador zerado: aparece com o valor cobrado. */}
+                    {loose > 0 && <div className={styles.loosePortions} role="status" data-loose={loose}>
+                      <span><strong>{loose} {loose === 1 ? "porção avulsa" : "porções avulsas"} na conta</strong><small>+ {money(addon.price * loose)}, fora da divisão igual entre os {portions} lanches</small></span>
+                      <button type="button" disabled={selectedAddons.length + portions - loose > limits.max} onClick={() => applyAddonToAll(addon, portions)}>Completar os {portions}</button>
+                      <button type="button" onClick={() => removeAddonRound(addon, portions)}>Retirar</button>
+                    </div>}
                   </div>;
                 }
                 return <button type="button" key={addon.id} className={selected ? styles.addonSelected : styles.addon} aria-pressed={selected} onClick={() => toggleAddon(addon)}><span className={styles.addonName}>{addon.name}<small className={styles.cx02UnitPrice}>+ {money(addon.price)} / un.</small></span><span className={styles.cx17Toggle} aria-hidden="true">{selected ? <Check size={18} strokeWidth={2.6} /> : <Plus size={18} strokeWidth={2.4} />}</span></button>;
@@ -364,7 +373,7 @@ export function ProductDetailsModal() {
           full: selectedAddons.length >= limits.max,
           options: (unit) => productAddons.filter((addon) => unitAccepts(unit, addon.id)).map((addon) => ({ id: addon.id, name: addon.name, price: money(addon.price), loose: addonUnitCount(selectedAddons, addon.id) > placedCount(removed, addon.id) })),
           onPlace: (unit, id) => { const addon = productAddons.find((item) => item.id === id); if (!addon) return; if (addonUnitCount(selectedAddons, id) <= placedCount(removed, id)) addAddonUnit(addon); else haptic("step"); setRemoved((current) => [...current, `${unit}:+${id}`]); },
-          onTake: (unit, id) => { const addon = productAddons.find((item) => item.id === id); setRemoved((current) => current.filter((key) => key !== `${unit}:+${id}`)); if (addon) removeAddonUnit(addon); },
+          onTake: (unit, id) => { const addon = productAddons.find((item) => item.id === id); if (!addon) return; const here = placedCount(removed.filter((key) => key.startsWith(`${unit}:`)), id); setRemoved((current) => current.filter((key) => key !== `${unit}:+${id}`)); setSelectedAddons((current) => { let drop = here; return [...current].reverse().filter((item) => !(item.id === id && drop-- > 0)).reverse(); }); },
         } : undefined} />}
 
         {hasBundle && <aside className={styles.r235BundleScope} role="note" aria-label="Como funciona a personalização do combo">

@@ -52,14 +52,42 @@ export function normalizeUnitAdditions(units: readonly ComboUnit[], raw: unknown
     const unit = units.find((item) => item.unit === record.unit);
     if (!unit || chosen.has(unit.unit) || !Array.isArray(record.added)) return null;
     const ids = record.added.map(String).sort();
-    for (const [index, id] of ids.entries()) {
+    for (const id of ids) {
       const remaining = left.get(id) ?? 0;
-      if (ids.indexOf(id) !== index || !remaining || !unitAccepts(unit, id)) return null;
+      // O mesmo lanche pode levar duas porções iguais; o limite é sempre o que foi cobrado.
+      if (!remaining || !unitAccepts(unit, id)) return null;
       left.set(id, remaining - 1);
     }
     if (ids.length) chosen.set(unit.unit, ids);
   }
   return [...chosen].sort((a, b) => a[0] - b[0]).map(([unit, added]) => ({ unit, added }));
+}
+
+/* Chaves "lanche:+adicional" da tela. Uma autoridade para colocar e tirar porções dos lanches. */
+const placedOn = (keys: readonly string[], unit: number, id: string) => keys.filter((key) => key === `${unit}:+${id}`).length;
+
+/** Coloca as porções ainda sem lanche, sempre no lanche que aceita e tem menos. Nunca passa do total comprado. */
+export function placeLoosePortions(units: readonly ComboUnit[], keys: readonly string[], id: string, total: number): string[] {
+  const next = [...keys];
+  const eligible = units.filter((unit) => unitAccepts(unit, id));
+  for (let missing = total - next.filter((key) => key.endsWith(`:+${id}`)).length; missing > 0 && eligible.length; missing -= 1) {
+    const target = eligible.reduce((best, unit) => placedOn(next, unit.unit, id) < placedOn(next, best.unit, id) ? unit : best);
+    next.push(`${target.unit}:+${id}`);
+  }
+  return next;
+}
+
+/** Depois de diminuir a compra, tira das porções colocadas o que passou, do lanche que tem mais. */
+export function trimPlacedPortions(keys: readonly string[], id: string, keep: number): string[] {
+  const next = [...keys];
+  const placed = () => next.filter((key) => key.endsWith(`:+${id}`));
+  while (placed().length > Math.max(0, keep)) {
+    const count = new Map<string, number>();
+    for (const key of placed()) count.set(key, (count.get(key) ?? 0) + 1);
+    const most = Math.max(...count.values());
+    for (let index = next.length - 1; index >= 0; index -= 1) if (count.get(next[index]) === most) { next.splice(index, 1); break; }
+  }
+  return next;
 }
 
 /** "Lanches 1 e 2 (X-Salada): sem cebola. Lanche 3 (Bacon): sem tomate, com ovo" */
@@ -70,7 +98,7 @@ export function describeUnitChoices(units: readonly ComboUnit[], removals: reado
     const added = additions.find((choice) => choice.unit === unit.unit)?.added ?? [];
     const without = [
       list(unit.removable.filter((item) => removed.includes(item.id)).map((item) => `sem ${item.label.toLocaleLowerCase("pt-BR")}`)),
-      list(added.flatMap((id) => { const name = addons.find((addon) => addon.id === id)?.name; return name ? [`com ${name.toLocaleLowerCase("pt-BR")}`] : []; })),
+      list([...new Set(added)].flatMap((id) => { const name = addons.find((addon) => addon.id === id)?.name; const times = added.filter((entry) => entry === id).length; return name ? [`com ${times > 1 ? `${times}× ` : ""}${name.toLocaleLowerCase("pt-BR")}`] : []; })),
     ].filter(Boolean).join(", ");
     if (!without) continue;
     const key = `${unit.name}|${without}`;

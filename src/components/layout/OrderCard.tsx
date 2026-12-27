@@ -1,7 +1,8 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
-import { groupAddonUnits } from "@/lib/addonQuantity";
+import { addonPhrase, composeItem } from "@/lib/orderComposition";
+import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -342,7 +343,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <b>{item.quantity}×</b>
                 <div>
                   <span>{item.name}</span>
-                  {groupAddonUnits(item.selectedAddons).map((a) => <small key={`${a.id}-${a.name}`}><Plus size={12} aria-hidden="true" />{a.quantity > 1 ? `${a.quantity}× ` : ""}{a.name}</small>)}
+                  {composeItem(item).addons.map((a) => <small key={`${a.id}-${a.name}`}><Plus size={12} aria-hidden="true" />{addonPhrase(a)}</small>)}
                   {item.observation && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{item.observation}</span></button>}
                 </div>
               </li>
@@ -431,7 +432,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                   <div key={`${String(item.id || item.name || index)}-${index}`}>
                     <b>{item.quantity}×</b>
                     <span>{item.name}
-                      {groupAddonUnits(item.selectedAddons).map((a) => <small key={`${a.id}-${a.name}`}>+ {a.quantity > 1 ? `${a.quantity}× ` : ""}{a.name}</small>)}
+                      {composeItem(item).addons.map((a) => <small key={`${a.id}-${a.name}`}>+ {addonPhrase(a)}</small>)}
                       {item.observation && <span className={styles.inlineItemNote}>Obs.: {item.observation}</span>}
                     </span>
                   </div>
@@ -492,13 +493,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {(!inspector || inspectorTab === "itens") && (
             <div className={styles.items}>
               <div className={styles.detailSectionTitle}><ReceiptText size={15} /><span>Itens do pedido</span><b>{itemCount}</b></div>
-              {itens.length ? itens.map((item, i) => (
-                <div className={styles.item} key={`${item.name}-${i}`}>
-                  <b>{item.quantity}x {item.name}</b>
-                  {groupAddonUnits(item.selectedAddons).map((a) => <div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.quantity > 1 ? `${a.quantity}× ` : ""}{a.name}</div>)}
-                  {item.observation && <div className={styles.obs}><strong>Observação deste item</strong><span>{item.observation}</span></div>}
-                </div>
-              )) : <span>Pedido antigo sem itens reconhecíveis.</span>}
+              <OrderComposition order={pedido} tone="dark" />
               {inspector&&<AdminOrderRevision key={String(pedido.id)} order={pedido} disabled={updating}/>}
             </div>
           )}

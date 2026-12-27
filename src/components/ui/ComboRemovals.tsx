@@ -34,14 +34,14 @@ export function ComboRemovals({ units, removed, onChange, combos, extras }: { un
   const current = units.find((unit) => unit.unit === tab);
   const options = current ? current.removable : [...new Map(units.flatMap((unit) => unit.removable).map((item) => [item.id, item])).values()];
   const keysFor = (id: string) => (current ? [current] : units).filter((unit) => unit.removable.some((item) => item.id === id)).map((unit) => `${unit.unit}:${id}`);
-  const toggle = (id: string) => { const keys = keysFor(id); const all = keys.every((key) => removed.includes(key)); onChange(all ? removed.filter((key) => !keys.includes(key)) : [...new Set([...removed, ...keys])]); };
+  const toggle = (id: string) => { const keys = keysFor(id); const all = keys.every((key) => removed.includes(key)); onChange(all ? removed.filter((key) => !keys.includes(key)) : [...removed, ...keys.filter((key) => !removed.includes(key))]); };
   const count = (unit: number) => removed.filter((key) => key.startsWith(`${unit}:`)).length;
   const added = removed.filter((key) => key.includes(":+")).length;
   const gone = removed.length - added;
   const summary = [gone ? `${gone} ${gone === 1 ? "retirada" : "retiradas"}` : "", added ? `${added} ${added === 1 ? "adicional a mais" : "adicionais a mais"}` : ""].filter(Boolean).join(" · ");
   // Resumo por lanche, separando o que entra do que sai (mesmas escolhas que vão no pedido).
   const changes = units.flatMap((unit) => {
-    const added = (extras?.options(unit) ?? []).filter((item) => removed.includes(`${unit.unit}:+${item.id}`)).map((item) => item.name);
+    const added = (extras?.options(unit) ?? []).flatMap((item) => { const times = removed.filter((key) => key === `${unit.unit}:+${item.id}`).length; return times ? [times > 1 ? `${times}× ${item.name}` : item.name] : []; });
     const without = unit.removable.filter((item) => removed.includes(`${unit.unit}:${item.id}`)).map((item) => item.label.toLocaleLowerCase("pt-BR"));
     return added.length || without.length ? [{ unit, added, without }] : [];
   });

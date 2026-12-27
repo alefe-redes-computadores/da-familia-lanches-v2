@@ -9,7 +9,7 @@
 .primaryGhost,.repeat{min-height:48px;border:0;border-radius:16px;background:var(--ui-action);color:var(--ui-text);font-size:14px;font-weight:var(--fw-strong);padding:0 16px;cursor:pointer}
 .notice{margin:0 0 12px;padding:2px 0 2px 12px;border-left:3px solid #c89510;font-size:13px;line-height:1.55;color:var(--ui-text-2);overflow-wrap:anywhere}
 .notice button{border:0;background:transparent;color:var(--ui-accent);font:inherit;font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
-.live{margin:0 0 10px;font-size:13px;color:var(--ui-text-2)}
+
 .list{display:flex;flex-direction:column;gap:14px}
 .card{min-width:0;max-width:100%;overflow-wrap:anywhere;padding:16px;border:1px solid var(--ui-line);border-radius:22px;background:var(--ui-surface)}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--ui-line)}
@@ -39,7 +39,7 @@
 .detailsLink{display:inline-flex;align-items:center;gap:2px;font-weight:var(--fw-strong);color:var(--ui-accent)}
 .details[open] .detailsLink svg{transform:rotate(90deg)}
 .items{display:grid;gap:8px;padding:2px 0 8px;font-size:13px;line-height:1.55;color:var(--ui-text)}
-.addon,.observation{font-size:13px;color:var(--ui-text-2)}
+
 .updated{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:var(--ui-text-3)}
 .pixPaid{display:flex;gap:9px;align-items:center;margin-top:12px;color:var(--ui-success);font-size:13px}.pixPaid span{display:flex;flex-direction:column}.pixPaid small{color:#4a6b57;font-size:13px}
 .deliveryTracking{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--ui-line)}
@@ -92,4 +92,3 @@
 .list article>div[data-tone="light"]{margin-top:14px}
 .season{margin:0;padding-left:12px;border-left:3px solid var(--ui-action);font-size:14px;line-height:1.5}
 
-.totals{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--ui-line);display:grid;gap:4px}.totals div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ui-text-2)}.totals dd{margin:0;font-variant-numeric:tabular-nums}.totals [data-total]{font-size:16px;font-weight:var(--fw-title);color:var(--ui-text)}

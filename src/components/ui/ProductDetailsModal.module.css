@@ -166,3 +166,10 @@
 .unitSummary span[data-kind="add"]{color:var(--ui-success)}
 .unitSummary span[data-kind="remove"]{color:var(--ui-danger)}
 .unitHeading{margin:14px 0 0;font-size:14px;font-weight:var(--fw-title)}
+
+.loosePortions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.loosePortions span{flex:1 1 180px;display:grid;gap:2px}
+.loosePortions strong{font-size:14px;font-weight:var(--fw-medium)}
+.loosePortions small{font-size:13px;color:var(--ui-text-muted)}
+.loosePortions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--ui-divider);background:transparent;color:inherit;font:inherit;font-weight:var(--fw-medium);cursor:pointer}
+.loosePortions button:disabled{opacity:.5;cursor:default}

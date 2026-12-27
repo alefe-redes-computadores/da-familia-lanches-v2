@@ -7,6 +7,9 @@ export type CompatOrderItem = {
   price: number;
   selectedAddons: Addon[];
   observation: string;
+  /** Snapshot do combo, só leitura: qual lanche recebeu o quê e o que veio dentro. */
+  unitAdditions?: Array<{ unit: number; added: string[] }>;
+  components?: unknown[];
 };
 
 export function orderDateToDate(value: unknown): Date | null {
@@ -101,6 +104,9 @@ export function getOrderItems(order: unknown): CompatOrderItem[] {
       selectedAddons: normalizeAddons(raw.selectedAddons ?? raw.adicionais),
       observation: String(raw.observation ?? raw.observacao ?? "").trim(),
     };
+
+    if (Array.isArray(raw.unitAdditions) && raw.unitAdditions.length) normalized.unitAdditions = raw.unitAdditions as CompatOrderItem["unitAdditions"];
+    if (Array.isArray(raw.components) && raw.components.length) normalized.components = raw.components;
 
     const historicalId =
       raw.id ??
