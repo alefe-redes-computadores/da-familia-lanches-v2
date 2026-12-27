@@ -1159,6 +1159,7 @@ function AdminPageContent() {
         onNavigate={(target) => { setTab(target); setAttentionOnly(false); setSelectedOrderId(null); }}
         onAttention={() => { setTab("cozinha"); setAttentionOnly(true); setSearch(""); setServiceFilter("todos"); setSelectedOrderId(null); }}
         onNotifications={() => setNotificationCenterOpen(true)}
+        onHml={() => window.location.assign("/hml")}
         onStore={() => setStoreQuickOpen(true)}
         counts={{cozinha:counts.cozinha,agendados:counts.agendados,expedicao:counts.expedicao,attention:counts.attention}}
         orders={ordersReady?operationalPedidos:[]}

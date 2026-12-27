@@ -49,7 +49,7 @@ const ENTRIES: ReadonlyArray<Entry> = [
 ];
 
 export function AdminQuickSwitcher({
-  open, onClose, currentTab, onNavigate, onAttention, onNotifications, onStore,
+  open, onClose, currentTab, onNavigate, onAttention, onNotifications, onStore, onHml,
   counts, orders = [], onOpenOrder, products = [], coupons = [],
 }: {
   open: boolean;
@@ -59,6 +59,8 @@ export function AdminQuickSwitcher({
   onAttention: () => void;
   onNotifications: () => void;
   onStore: () => void;
+  /** Quem abre o Centro é o painel; a busca só pede. */
+  onHml?: () => void;
   counts: { cozinha: number; agendados: number; expedicao: number; attention: number };
   /** Pedidos já carregados na tela; a busca não faz nenhuma leitura nova. */
   orders?: ReadonlyArray<AdminOrder>;
@@ -121,7 +123,7 @@ export function AdminQuickSwitcher({
     if (entry.action === "attention") onAttention();
     if (entry.action === "notifications") onNotifications();
     if (entry.action === "store") onStore();
-    if (entry.action === "hml") window.location.assign("/hml");
+    if (entry.action === "hml") onHml?.();
   };
 
   const handleKeyboard = (event: React.KeyboardEvent<HTMLInputElement>) => {
