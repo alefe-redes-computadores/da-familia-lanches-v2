@@ -49,7 +49,7 @@ assert(o.baoReason(talk(h1),offers(h1)).includes("por lanche"));
 assert.equal(ids("qual o lanche mais caro com frango?")[0],"frango","o lanche é o avulso, não o combo");
 const h3="tem algum com ovo e bacon abaixo de 30 pra duas pessoas? explica a diferença";
 assert.deepEqual([talk(h3).terms.sort(),talk(h3).people,talk(h3).budget],[["bacon","ovo"],2,30]);assert.deepEqual(ids(h3),["trem"]);
-assert(/Dá para pedir 2 .+ para 2\./.test(o.baoHeadline(talk(h3),offers(h3)[0])));
+assert(/Dá para pedir 2× .+ para 2\./.test(o.baoHeadline(talk(h3),offers(h3)[0])));
 // Ingrediente que não existe continua sendo ingrediente: nada é inventado nem ignorado.
 assert.deepEqual(ids("lanche com picanha até 30"),[]);
 assert(talk("tem lanche com picanha?").terms.includes("picanha"));

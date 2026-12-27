@@ -57,7 +57,9 @@ export function extractDFLIntent(query: string): {
     .replace(/\b(?:o que voc[eê] recomenda|o que recomenda|pode recomendar|qual combo mais compensa)\b/gi," ")
     .replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
-    .replace(exclusionPattern, " ");
+    .replace(exclusionPattern, " ")
+    // Pedido de montagem não é ingrediente: "monta pra gente" não filtra o cardápio.
+    .replace(/(^|\s)(monta|monte|montar|montem|pra gente|para a gente|pra n[oó]s|a gente)(?=[\s,.!?]|$)/gi, " ");
   // Plural e apelidos; erro de digitação é corrigido contra o cardápio em correctQuery.
   const aliases: Record<string, string> = {
     ...SEARCH_ALIASES, frangos: "frango", frnago: "frango", hambuguer: "hamburguer", burgers: "burger", burger: "burger",

@@ -232,7 +232,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         // Jeito de falar que o cadastro não escreve ("x salda"): o mesmo entendimento da busca vale aqui.
         const spoken = free && !known ? (conceptSearch(products, value) ?? []).filter((product) => product.disponivel !== false).sort((a, b) => a.price - b.price).slice(0, 4) : [];
         if (spoken.length) turn = { ...base, kind: "ingredient", ingredient: { text: "Achei estes no cardápio de agora:", rows: spoken.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) } };
-        else if (free && !known) { turn = { ...base, kind: "help", help: baoUnknownAnswer(ctx.terms.length === 1 ? ctx.terms[0] : null) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); sendBaoOutcome("unknown"); }
+        else if (free && !known) { const asked = value.match(/^\s*(?:voc[eê]s?\s+)?(?:tem|t[eê]m|vende[m]?|faz(?:em)?)\s+(?:um |uma )?([^?.!]{3,40})/i)?.[1]?.trim(); turn = { ...base, kind: "help", help: baoUnknownAnswer(asked ?? (ctx.terms.length === 1 ? ctx.terms[0] : null)) }; sendBaoSignal("unanswered", ctx.terms.length === 1 ? ctx.terms[0] : value); sendBaoOutcome("unknown"); }
       }
     }
     // Grupo com orçamento e sem outro critério: a resposta é uma montagem que o cliente ajusta (um por pessoa).

@@ -113,3 +113,10 @@ console.log("ok bao-catalogo-vivo");
   require("node:assert/strict").equal(s.composeBaoGroupPlan(avulsos,5,60,[barato]),null,"orçamento continua valendo");
   console.log("OK grupo com combos e avulsos");
 }
+
+{
+  const { extractDFLIntent } = require("./lib/ts-module-loader.cjs").loadTs("src/lib/dflAssistRecommendations.ts");
+  const assert = require("node:assert/strict");
+  for (const said of ["somos 7 e tenho 130 reais, monta pra gente", "monte para a gente com 90 reais, somos 4"]) assert.deepEqual(extractDFLIntent(said).terms.filter((t) => /mont|gente/.test(t)), [], said);
+  console.log("OK pedido de montagem não vira filtro");
+}

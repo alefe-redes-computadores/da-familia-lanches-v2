@@ -130,7 +130,7 @@ const PICK: Record<BaoSpeaker, (name: string) => string> = { formal: (name) => `
 export function baoHeadline(ctx: BaoContext, offer: BaoOffer, tone: BaoSpeaker = "natural"): string {
   const name = offer.product.name, people = ctx.people ?? 0;
   if (ctx.perPerson && offer.estimatedServings) return people > 1 ? `O ${name} é o que sai mais em conta para ${people}.` : `O ${name} tem o menor custo por lanche.`;
-  if (people > 1 && offer.suggestedQuantity > 1) return `Dá para pedir ${offer.suggestedQuantity} ${name} para ${people}.`;
+  if (people > 1 && offer.suggestedQuantity > 1) return `Dá para pedir ${offer.suggestedQuantity}× ${name} para ${people}.`;
   const rank = ctx.sort === "cheapest" ? " É o mais em conta." : ctx.sort === "expensive" ? " É o mais caro da lista." : "";
   return `${PICK[tone](name)}${rank}`;
 }
