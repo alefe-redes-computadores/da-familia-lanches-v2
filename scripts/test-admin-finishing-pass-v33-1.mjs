@@ -26,7 +26,8 @@ ok(health.includes("OperationHealthAdmin.module.css")&&health.includes("RefreshC
 ok(healthCss.includes(".integration"),"CSS saúde operacional ausente");
 ok(!health.includes("style={{"),"saúde operacional ainda tem inline style");
 ok(pwa.includes("BellRing")&&pwa.includes("WifiOff")&&pwa.includes('haptic("step")'),"PWA setup sem polish");
-ok(pwaCss.includes("V33.1 — PWA FINISH"),"CSS PWA sem V33.1");
+// Antes conferia um comentário do CSS; agora o comportamento: o aviso fica no fluxo, sem cobrir conteúdo.
+ok(!/\.setup[^{]*\{[^}]*position:fixed/.test(pwaCss)&&/min-height:44px/.test(pwaCss),"aviso de configuração cobre conteúdo ou perdeu a área de toque");
 ok((orders.match(/onSnapshot\s*\(/g)||[]).length===1,"listener único de pedidos alterado");
 ok(!health.includes("onSnapshot(")&&!read("src/components/admin/CatalogAdmin.tsx").includes("onSnapshot("),"V33.1 criou listener indevido");
 ok((await import('node:fs')).readFileSync('.github/workflows/site-sales-protection.yml','utf8').includes("test-admin-finishing-pass-v33-1.mjs"),"workflow não valida V33.1");

@@ -124,5 +124,7 @@ const cat4=fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8"
 a(/UX03af[\s\S]*\.categoryActions\{display:grid;grid-template-columns:44px 44px 1fr 1fr/.test(cat4)&&/\.addonCard\[data-off="true"\] \.addonToggle\{background:#ffcc24/.test(cat4)&&!cat4.includes("!important"),"cardápio: categorias e adicionais redesenhados");
 a(/UX03ag[\s\S]*\.refresh\{background:#ffcc24/.test(fs.readFileSync("src/components/admin/CustomerExperienceAdmin.module.css","utf8")),"experiência dos clientes: botão principal amarelo");
 a(/UX03ah[\s\S]*r294AdvancedBadge[\s\S]*font-size:12px/.test(fs.readFileSync("src/components/admin/CatalogAdmin.module.css","utf8")),"cardápio: texto mínimo 12px nas ferramentas");
-a(/UX03ai[\s\S]*\.setup \.actions \.close\{position:absolute/.test(fs.readFileSync("src/components/admin/AdminPwa.module.css","utf8")),"pixel: aviso de configuração com fechar no canto");
+const pwaCss=fs.readFileSync("src/components/admin/AdminPwa.module.css","utf8");
+// Contrato preservado (aviso não cobre nada e tem saída com toque confortável), agora por fluxo e não por posição.
+a(!/\.setup[^{]*\{[^}]*position:fixed/.test(pwaCss)&&/\.primary,\.dismiss\{[^}]*min-height:44px/.test(pwaCss),"aviso de configuração no fluxo, sem cobrir conteúdo, com ações de 44 px");
 a(/const showSetup=signedIn&&!dismissed/.test(fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8"))&&/onAuthStateChanged/.test(fs.readFileSync("src/components/admin/AdminPwa.tsx","utf8")),"painel: aviso de alertas só aparece depois do login");

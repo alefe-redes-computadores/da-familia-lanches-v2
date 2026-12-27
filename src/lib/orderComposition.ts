@@ -28,6 +28,13 @@ export type CompositionComponent = { name: string; quantity: number; drink: bool
 export type CompositionItem = {
   name: string; quantity: number; unitCents: number | null; baseUnitCents: number | null; baseLineCents: number | null; lineCents: number | null;
   addons: CompositionAddon[]; components: CompositionComponent[]; sandwiches: number; drinks: number; missingComponents: number; note: string;
+  /** Como preparar, lanche a lanche, quando o pedido gravou a escolha; vazio em pedido sem esse registro. */
+  preparation: PreparationLine[];
+};
+export type PreparationLine = {
+  key: string; title: string; units: number[]; add: string[]; remove: string[];
+  /** Porções e dinheiro dos acréscimos desta linha; unitCents só quando há um preço único. */
+  portions: number; unitCents: number | null; costCents: number | null;
 };
 export type Composition = {
   items: CompositionItem[];
@@ -64,6 +71,70 @@ export function addonDistribution(unitAdditions: unknown, addonId: string, bough
   return { mode: "by_unit", perUnit: counts.size === 1 ? [...counts][0] : null, units, unassigned, text: unassigned ? `${where}; ${unassigned} sem lanche definido` : where };
 }
 
+/** Junta lanches com a mesma mudança, deixa à vista o que difere e diz quais seguem sem alteração. */
+function preparationOf(item: Raw, addons: { id: string; name: string; unitCents: number | null }[], sandwiches: number, quantity: number): PreparationLine[] {
+  const additions = list(item.unitAdditions).map(record), removals = list(item.unitRemovals).map(record);
+  if (!additions.length && !removals.length) return [];
+  const names = new Map(list(item.components).map(record).map((part) => [String(part.id ?? ""), text(part.name)]));
+  const numbers = [...new Set([...additions, ...removals].map((entry) => Number(entry.unit)).filter((unit) => Number.isSafeInteger(unit) && unit > 0))].sort((a, b) => a - b);
+  const groups = new Map<string, { units: number[]; product: string; add: string[]; remove: string[]; prices: (number | null)[] }>();
+  for (const unit of numbers) {
+    const added = additions.find((entry) => entry.unit === unit), removed = removals.find((entry) => entry.unit === unit);
+    const ids = list(added?.added).map(String);
+    const add = addons.filter((addon, index) => ids.includes(addon.id) && addons.findIndex((other) => other.id === addon.id) === index)
+      .map((addon) => { const times = ids.filter((id) => id === addon.id).length; return times > 1 ? `${times}× ${addon.name}` : addon.name; });
+    const prices = ids.map((id) => addons.find((addon) => addon.id === id)?.unitCents ?? null);
+    const labels = list(removed?.removedLabels).map(String);
+    const remove = list(removed?.removed).map(String).map((id, index) => (labels[index] || id).toLocaleLowerCase("pt-BR"));
+    if (!add.length && !remove.length) continue;
+    const product = names.get(String(added?.productId ?? removed?.productId ?? "")) ?? "";
+    const key = `${add.join("+")}|${remove.join("-")}`;
+    const group = groups.get(key);
+    if (!group) groups.set(key, { units: [unit], product, add, remove, prices });
+    else { group.units.push(unit); group.prices.push(...prices); if (group.product !== product) group.product = ""; }
+  }
+  const lines: PreparationLine[] = [...groups].map(([key, group]) => ({
+    key, units: group.units, add: group.add, remove: group.remove,
+    portions: group.prices.length * quantity,
+    unitCents: new Set(group.prices).size === 1 ? group.prices[0] : null,
+    costCents: group.prices.every((price) => price !== null) ? group.prices.reduce<number>((sum, price) => sum + price!, 0) * quantity : null,
+    title: sandwiches > 1 && group.units.length === sandwiches ? `Todos os ${sandwiches} lanches`
+      : `${group.units.length > 1 ? "Lanches" : "Lanche"} ${places(group.units)}${group.product ? ` · ${group.product}` : ""}`,
+  }));
+  if (!lines.length) return [];
+  const changed = new Set(lines.flatMap((line) => line.units));
+  const rest = Array.from({ length: sandwiches }, (_, index) => index + 1).filter((unit) => !changed.has(unit));
+  if (rest.length) lines.push({ key: "same", units: rest, add: [], remove: [], portions: 0, unitCents: null, costCents: 0, title: `${rest.length > 1 ? "Lanches" : "Lanche"} ${places(rest)} sem alterações` });
+  return lines;
+}
+
+/** O recado gravado começa pela descrição automática por lanche; quando ela já aparece estruturada,
+ * sobra só o que o cliente escreveu. Trecho sobre lanche sem registro fica como está. */
+function typedNote(note: string, preparation: PreparationLine[]): string {
+  const known = new Set(preparation.filter((line) => line.key !== "same").flatMap((line) => line.units));
+  let rest = note;
+  for (;;) {
+    const match = /^Lanches? (\d+(?:(?:, | e )\d+)*)(?: \([^)]*\))?: (?:sem|com) [^.]*(?:\.\s*|$)/.exec(rest);
+    if (!match || !match[1].split(/, | e /).every((unit) => known.has(Number(unit)))) return rest.trim();
+    rest = rest.slice(match[0].length);
+  }
+}
+
+/** "Lanche 2 · Uai: + 2× Bacon, sem cebola": a mesma frase na fila, na comanda e na mensagem. */
+export const preparationPhrase = (line: PreparationLine) => {
+  const changes = [...line.add.map((name) => `+ ${name}${line.units.length > 1 ? " em cada" : ""}`), ...(line.remove.length ? [`sem ${line.remove.join(", ")}`] : [])];
+  return changes.length ? `${line.title}: ${changes.join(", ")}` : line.title;
+};
+/** O que a cozinha precisa fazer numa linha do pedido: lanche a lanche quando há registro, senão os adicionais. */
+export const kitchenLines = (raw: unknown): string[] => {
+  const item = composeItem(raw);
+  return item.preparation.length ? [...item.preparation.filter((line) => line.key !== "same").map(preparationPhrase), ...unplacedPhrases(item)] : item.addons.map((addon) => `+ ${addonPhrase(addon)}`);
+};
+/** Porções cobradas que o registro não coloca em lanche nenhum. */
+export const unplacedPhrases = (item: CompositionItem) => item.preparation.length
+  ? item.addons.flatMap((addon) => { const left = addon.distribution ? addon.distribution.unassigned : addon.quantity; return left > 0 ? [`Sem lanche definido: + ${left > 1 ? `${left}× ` : ""}${addon.name}`] : []; })
+  : [];
+
 export function composeItem(raw: unknown, sandwichesPerItem?: number): CompositionItem {
   const item = record(raw);
   const quantity = quantityOf(item.quantity ?? item.qtd);
@@ -99,12 +170,14 @@ export function composeItem(raw: unknown, sandwichesPerItem?: number): Compositi
   const addonUnit = addons.every((addon) => addon.unitCents !== null) ? addons.reduce((sum, addon) => sum + addon.unitCents! * addon.quantity, 0) : null;
   // O preço gravado já inclui os adicionais; sem o preço deles não dá para separar a base.
   const baseUnitCents = unitCents === null || addonUnit === null || addonUnit > unitCents ? null : unitCents - addonUnit;
+  const preparation = preparationOf(item, addons, sandwiches, quantity);
   return {
     name: text(item.name ?? item.nome) || "Item", quantity, unitCents, baseUnitCents,
     baseLineCents: baseUnitCents === null ? null : baseUnitCents * quantity,
     lineCents: unitCents === null ? null : unitCents * quantity,
     addons, components, sandwiches, drinks: perItem(true), missingComponents,
-    note: text(item.observation ?? item.observacao),
+    note: preparation.length ? typedNote(text(item.observation ?? item.observacao), preparation) : text(item.observation ?? item.observacao),
+    preparation,
   };
 }
 

@@ -33,9 +33,6 @@
 @media(max-width:480px){.bundleItem summary{gap:7px;flex-wrap:nowrap;align-items:center}.bundleNote{flex:0 0 auto}.bundleItem summary>b{flex:0 0 auto;margin-left:auto}}
 
 /* Orientação do combo: uma linha; regras completas sob demanda. */
-.r235BundleScope{margin:0 0 4px;padding:9px 12px;color:var(--ui-text-2)}
-.cx17ScopeMore summary{display:flex;align-items:center;min-height:32px;color:var(--ui-accent);font-size:13px;font-weight:var(--fw-strong);cursor:pointer}
-.cx17ScopeMore span{display:block;margin:0 0 8px;font-size:13px;line-height:1.45}
 
 .comboUpsell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:12px 0;padding:13px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-page);color:var(--ui-text)}
 .comboUpsellCopy{min-width:0}
@@ -126,8 +123,6 @@
 .addon[data-addon-quantity],.addonSelected[data-addon-quantity]{cursor:default}
 .addonName{display:grid;justify-items:start;gap:3px;min-width:0;font-size:15px;font-weight:var(--fw-strong);line-height:1.3;overflow-wrap:anywhere}
 .cx02UnitPrice{font-size:13px;font-weight:var(--fw-medium);color:var(--ui-text-3)}
-.addonCoverage{display:flex;flex-wrap:wrap;gap:0 8px;font-size:13px;font-weight:var(--fw-medium);color:var(--ui-success)}
-.addonCoverage i{font-style:normal}
 .addonSelected .cx17Toggle{background:var(--ui-action);color:var(--ui-text)}
 .unitDisclosure{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 0;border:0;border-top:1px solid var(--ui-line);background:transparent;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
 .unitDisclosure span{display:grid;gap:3px}
@@ -145,7 +140,6 @@
 .product[data-compact="true"]{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:start;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--ui-line)}
 .product[data-compact="true"] .productMedia{width:96px;height:96px;aspect-ratio:1;margin:0;border-radius:16px}
 .product[data-compact="true"] .productIdentity{margin:0;padding:0}
-.scope{display:grid;gap:10px;margin-top:12px}
 .summary{margin-top:6px;border-top:1px solid var(--ui-line)}
 .summary summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;min-height:60px;list-style:none;cursor:pointer}
 .summary summary::-webkit-details-marker{display:none}
@@ -165,16 +159,13 @@
 .unitSummary strong{font-size:14px}
 .unitSummary span[data-kind="add"]{color:var(--ui-success)}
 .unitSummary span[data-kind="remove"]{color:var(--ui-danger)}
-.unitHeading{margin:14px 0 0;font-size:14px;font-weight:var(--fw-title)}
 
-.loosePortions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
-.loosePortions>span{flex:1 1 100%;display:grid;gap:2px}
-.spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;flex:1 1 100%}
-.spots button{display:grid;justify-items:center;align-content:center;padding:4px 6px}
-.spots small{font-size:12px}
-.placement{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;font-size:13px;color:var(--ui-text-2)}
-.placement button{min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--ui-text);font:inherit;font-weight:var(--fw-medium);text-decoration:underline;cursor:pointer}
-.loosePortions strong{font-size:14px;font-weight:var(--fw-medium)}
-.loosePortions small{font-size:13px;color:var(--ui-text-2)}
-.loosePortions button{padding-block:4px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--ui-line);background:transparent;color:inherit;font:inherit;font-weight:var(--fw-medium);cursor:pointer}
-.loosePortions button:disabled{opacity:.5;cursor:default}
+/* Combo: resumo e ação única no rodapé (receita GOLD); a quantidade de combos fica no corpo. */
+.bottom[data-combo="true"]{grid-template-columns:minmax(0,1fr)}
+.r235PriceContext small{display:block;font-size:13px;color:var(--ui-text-2);font-variant-numeric:tabular-nums}
+.r235PriceContext[data-combo="true"] strong{font-size:26px}
+.r235PriceContext[data-combo="true"] span{font-weight:var(--fw-strong);color:var(--ui-text)}
+.comboQuantity{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--ui-line)}
+.comboQuantity>span:first-child{display:grid;gap:2px;min-width:0}
+.comboQuantity strong{font-size:15px;font-weight:var(--fw-strong)}
+.comboQuantity small{font-size:13px;color:var(--ui-text-2)}

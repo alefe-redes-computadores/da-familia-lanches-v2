@@ -1,12 +1,12 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
-import { addonPhrase, composeItem } from "@/lib/orderComposition";
+import { composeItem, kitchenLines } from "@/lib/orderComposition";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
-import { Handshake, UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck, Plus } from "lucide-react";
+import { Handshake, UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
@@ -99,7 +99,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const queuePreviewItems = itens.slice(0, density === "rush" ? 4 : 8);
   const generalNote = typeof pedido.observacao === "string" ? pedido.observacao.trim() : "";
   const agreed = describeAgreement(pedido.agreement).join(" · ");
-  const notedItems = itens.filter(item => String(item.observation || "").trim());
+  const notedItems = itens.filter(item => composeItem(item).note);
   const itemNoteLabel = notedItems.length === 1 ? "1 item com observação" : `${notedItems.length} itens com observação`;
   const paymentState = statusAtual === "Cancelado" ? "Pedido cancelado" : pixPaid(pedido) ? "Pagamento confirmado" : "Recebimento não confirmado";
   // R36: deliveryStopsAhead e deliveryIsNextStop são dados brutos; não
@@ -343,8 +343,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <b>{item.quantity}×</b>
                 <div>
                   <span>{item.name}</span>
-                  {composeItem(item).addons.map((a) => <small key={`${a.id}-${a.name}`}><Plus size={12} aria-hidden="true" />{addonPhrase(a)}</small>)}
-                  {item.observation && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{item.observation}</span></button>}
+                  {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
+                  {composeItem(item).note && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{composeItem(item).note}</span></button>}
                 </div>
               </li>
             ))}
@@ -432,8 +432,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                   <div key={`${String(item.id || item.name || index)}-${index}`}>
                     <b>{item.quantity}×</b>
                     <span>{item.name}
-                      {composeItem(item).addons.map((a) => <small key={`${a.id}-${a.name}`}>+ {addonPhrase(a)}</small>)}
-                      {item.observation && <span className={styles.inlineItemNote}>Obs.: {item.observation}</span>}
+                      {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
+                      {composeItem(item).note && <span className={styles.inlineItemNote}>Obs.: {composeItem(item).note}</span>}
                     </span>
                   </div>
                 ))}

@@ -63,33 +63,6 @@ export function normalizeUnitAdditions(units: readonly ComboUnit[], raw: unknown
   return [...chosen].sort((a, b) => a[0] - b[0]).map(([unit, added]) => ({ unit, added }));
 }
 
-/* Chaves "lanche:+adicional" da tela. Uma autoridade para colocar e tirar porções dos lanches. */
-const placedOn = (keys: readonly string[], unit: number, id: string) => keys.filter((key) => key === `${unit}:+${id}`).length;
-
-/** Coloca as porções ainda sem lanche, sempre no lanche que aceita e tem menos. Nunca passa do total comprado. */
-export function placeLoosePortions(units: readonly ComboUnit[], keys: readonly string[], id: string, total: number): string[] {
-  const next = [...keys];
-  const eligible = units.filter((unit) => unitAccepts(unit, id));
-  for (let missing = total - next.filter((key) => key.endsWith(`:+${id}`)).length; missing > 0 && eligible.length; missing -= 1) {
-    const target = eligible.reduce((best, unit) => placedOn(next, unit.unit, id) < placedOn(next, best.unit, id) ? unit : best);
-    next.push(`${target.unit}:+${id}`);
-  }
-  return next;
-}
-
-/** Depois de diminuir a compra, tira das porções colocadas o que passou, do lanche que tem mais. */
-export function trimPlacedPortions(keys: readonly string[], id: string, keep: number): string[] {
-  const next = [...keys];
-  const placed = () => next.filter((key) => key.endsWith(`:+${id}`));
-  while (placed().length > Math.max(0, keep)) {
-    const count = new Map<string, number>();
-    for (const key of placed()) count.set(key, (count.get(key) ?? 0) + 1);
-    const most = Math.max(...count.values());
-    for (let index = next.length - 1; index >= 0; index -= 1) if (count.get(next[index]) === most) { next.splice(index, 1); break; }
-  }
-  return next;
-}
-
 /** "Lanches 1 e 2 (X-Salada): sem cebola. Lanche 3 (Bacon): sem tomate, com ovo" */
 export function describeUnitChoices(units: readonly ComboUnit[], removals: readonly UnitRemoval[], additions: readonly UnitAddition[] = [], addons: readonly { id: string; name: string }[] = []): string {
   const groups = new Map<string, { numbers: number[]; name: string; without: string }>();

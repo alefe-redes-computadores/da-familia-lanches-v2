@@ -29,8 +29,10 @@ for(const [filename,kind] of files){
 }
 ok(modal.includes('bundlePieceCount = hasBundle ? bundleItems.reduce'),'composicao do combo usa as quantidades reais do cadastro');
 // A escolha por lanche passou a existir (conferida pelo servidor); o que se protege é não multiplicar em silêncio.
-ok(modal.includes('Nada é multiplicado sem você ver o contador')&&modal.includes('onPlace: (unit, id)'),'escopo por porcao transparente e personalizacao por lanche real');
-ok(modal.includes('Remoções não descontam automaticamente do preço.'),'remocoes nao alteram preco comercial');
+const comboUi=read('src/components/ui/ComboAddons.tsx');
+// Escolha por lanche em componente próprio: cada porção nasce num lanche (toque) e o total de porções e o valor ficam à vista.
+ok(modal.includes('<ComboAddons')&&comboUi.includes('setPortions(units, choice, unit.unit')&&comboUi.includes('portions(count)')&&comboUi.includes('money(addon.price * count)'),'escopo por porcao transparente e personalizacao por lanche real');
+ok(read('src/components/ui/ComboRemovals.tsx').includes('Sem mudar o preço')&&modal.includes('Sem mudar o preço'),'remocoes nao alteram preco comercial');
 ok(modal.includes('Adicionais do combo'),'escopo comercial explicito no seletor');
 ok(modal.includes('por combo" : "por unidade"'),'adicionais discriminados por combo/unidade');
 ok(modal.includes('(product.price + addonsTotal) * quantity')&&modal.includes('cada'),'total e resumo acompanham a quantidade');
@@ -39,7 +41,7 @@ ok(modal.includes('addItem(product, quantity, selectedAddons, orderNote')&&modal
 ok(modal.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode})'),'validacao de adicionais preservada');
 ok(modal.includes('aria-pressed={selected}'),'selecao de extra acessivel ao leitor de tela');
 ok(modal.includes('aria-live="polite"')&&modal.includes('r235PriceContext'),'total e quantidade visiveis no rodape do modal');
-ok(style.includes('.r235BundleScope')&&style.includes('.r235PriceContext'),'layout compacto da explicacao + preco');
+ok(style.includes('.comboQuantity')&&style.includes('.r235PriceContext'),'layout compacto da explicacao + preco');
 ok(style.includes('env(safe-area-inset-bottom)'),'modal preserva safe area');
 // Atualizado: o escopo por porção é explicado na personalização (teste acima); o carrinho descreve os extras por unidade real.
 ok(cart.includes('describeAddonUnits(item.selectedAddons)'),'carrinho descreve os extras por unidade');

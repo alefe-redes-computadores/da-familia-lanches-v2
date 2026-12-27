@@ -58,7 +58,7 @@
 .card :is(button, input, textarea):focus-visible { outline: 2px solid #ffcc24; outline-offset: 2px; }
 
 /* cabeçalho: etapa e tempo */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 .status {
   display: inline-flex;
   align-items: center;
@@ -67,6 +67,7 @@
   color: color-mix(in srgb, var(--edge-color) 80%, white);
   font-size: 13px;
   font-weight: var(--fw-strong);
+  white-space: nowrap;
 }
 .statusDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--edge-color); }
 .time { flex: none; display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 12px; }
@@ -81,7 +82,7 @@
 .orderId { color: #c3ccd4; font-weight: var(--fw-strong); }
 .card .copyMini { display: inline-grid; place-items: center; width: 44px; height: 32px; margin: -6px -10px; border: 0; background: transparent; color: var(--muted); }
 .card .copyMini::before { display: none; }
-.summaryTotal { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.summaryTotal { max-width: 144px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
 .summaryTotal strong { font-size: 19px; line-height: 1.1; white-space: nowrap; }
 .summaryTotal span { color: var(--muted); font-size: 12px; }
 .paymentState { color: #e9b949; font-size: 12px; }
@@ -138,6 +139,8 @@
 .actions .queuePrint svg { flex: none; margin-right: 4px; }
 .actions .cancel { background: transparent; color: #ff8b92; }
 .card[data-inspector="true"] .actions { position: sticky; bottom: 0; z-index: 2; margin-inline: -2px; padding: 10px 2px calc(10px + env(safe-area-inset-bottom, 0px)); background: #0d1318; }
+/* A barra de ações encosta na borda da gaveta: nada aparece por baixo dela. */
+@media (max-width: 820px) { .card[data-inspector="true"] .actions { bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } }
 .card[data-inspector="true"] .actions .primary { flex: 1 1 0; }
 .card[data-inspector="true"] .actions .cancel { flex: 0 0 auto; }
 
@@ -227,7 +230,7 @@
 
 /* folha de cancelamento */
 .cancelIntelligence { box-sizing: border-box; position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 16px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: rgba(4, 7, 12, .76); }
-.cancelSheet { box-sizing: border-box; min-width: 0; width: min(100%, 560px); max-height: min(86dvh, 760px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 18px; border: 1px solid var(--line); border-radius: 22px; background: #11161d; overflow-wrap: anywhere; }
+.cancelSheet { box-sizing: border-box; min-width: 0; width: min(100%, 560px); max-height: var(--sheet-max, min(86dvh, 760px)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 18px; border: 1px solid var(--line); border-radius: 22px; background: #11161d; overflow-wrap: anywhere; }
 .cancelSheet header, .cancelSheet header > div, .cancelSheet footer { display: flex; align-items: center; }
 .cancelSheet header { justify-content: space-between; gap: 12px; }
 .cancelSheet header > div { gap: 10px; color: #ff8b92; }
@@ -250,7 +253,7 @@
 
 @media (max-width: 520px) {
   .cancelIntelligence { padding: env(safe-area-inset-top, 0px) 0 0; }
-  .cancelSheet { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 5px); border-radius: 22px 22px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .cancelSheet { max-height: var(--sheet-max, calc(100dvh - env(safe-area-inset-top, 0px) - 5px)); border-radius: 22px 22px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   .cancelReasons { grid-template-columns: 1fr; }
 }
 

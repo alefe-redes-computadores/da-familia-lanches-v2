@@ -55,18 +55,19 @@ ok(q.groupAddonUnits(units).reduce((s, r) => s + r.price * r.quantity, 0).toFixe
 
 // Contrato do modal (estrutura, não estética).
 const modal = fs.readFileSync('src/components/ui/ProductDetailsModal.tsx', 'utf8');
-ok(modal.includes('eligiblePortions(addon, bundleItems, addons)') && modal.includes('applyAddonToAll'), 'modal usa o motor de porções e o atalho');
-ok(modal.includes('Cada adicional é uma porção') && modal.includes('Nada é multiplicado sem você ver o contador'), 'copy: sem multiplicação silenciosa');
+const comboUi = fs.readFileSync('src/components/ui/ComboAddons.tsx', 'utf8');
+ok(modal.includes('<ComboAddons') && modal.includes('units={units}') && comboUi.includes('eligibleUnits(units, addon.id)') && comboUi.includes('setEveryUnit'), 'combo: lanches do cadastro, escolha por lanche e atalho para todos');
+ok(comboUi.includes('por porção') && comboUi.includes('de ${units.length} lanches levam') && comboUi.includes('portions(count)') && comboUi.includes('money(addon.price * count)'), 'sem multiplicação silenciosa: porções, lanches e valor à vista');
 ok(modal.includes('Cada um dos {quantity}') && modal.includes('Para escolhas diferentes, adicione separadamente'), 'copy: replicação por combo explicada');
 ok(modal.includes('<details className={styles.pcObs}'), 'observação recolhível');
 ok(modal.includes('groupAddonUnits(selectedAddons)'), 'resumo dinâmico por porção');
 ok(!modal.includes('clientAddonQuantityEnabled()&&!product.addonGroups?.length') || modal.includes('quantityMode'), 'modo quantidade preservado');
 // Carrinho, pedido e cozinha preservam a distribuição (leem a lista expandida).
-for (const [f, needle] of [['src/lib/thermalReceipt.ts', 'composeItem(raw).addons'], ['src/components/layout/OrderCard.tsx', '<OrderComposition'], ['src/components/ui/OrdersModal.tsx', '<OrderComposition'], ['src/lib/orderComposition.ts', 'found.quantity += 1'], ['src/components/ui/CartModal.tsx', 'describeAddonUnits'], ['src/components/ui/CheckoutModal.tsx', 'describeAddonUnits'], ['src/lib/orderWhatsApp.ts', 'groupedAddonNames']]) {
+for (const [f, needle] of [['src/lib/thermalReceipt.ts', 'kitchenLines(raw)'], ['src/components/layout/OrderCard.tsx', '<OrderComposition'], ['src/components/ui/OrdersModal.tsx', '<OrderComposition'], ['src/lib/orderComposition.ts', 'found.quantity += 1'], ['src/components/ui/CartModal.tsx', 'describeAddonUnits'], ['src/components/ui/CheckoutModal.tsx', 'describeAddonUnits'], ['src/lib/orderWhatsApp.ts', 'groupedAddonNames']]) {
   ok(fs.readFileSync(f, 'utf8').includes(needle), f + ' agrupa unidades de adicional');
 }
 // Comportamento (mandato de autoridade comercial): porção cobrada nunca some e "nos lanches" grava a distribuição.
-ok(modal.includes('data-loose={loose}') && modal.includes('disabled={!addOk || awaitingPlace}') && modal.includes('placeLoosePortions(units, current, addon.id, total)'), 'porção avulsa visível e distribuição gravada');
+ok(comboUi.includes('data-loose={loose}') && modal.includes('disabled={!addOk || awaitingPlace}') && modal.includes('setRemoved(next.keys)'), 'porção avulsa visível e distribuição gravada');
 const server = fs.readFileSync('src/app/api/orders/route.ts', 'utf8');
 ok(server.includes('selectedAddons.reduce') && server.includes('addonSelections: groupAddonUnits(selectedAddons)'), 'servidor recalcula preço por unidade e grava snapshot agrupado');
 const page = fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8');

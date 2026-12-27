@@ -1,4 +1,4 @@
-import { addonPhrase, composeItem } from "./orderComposition";
+import { composeItem, kitchenLines } from "./orderComposition";
 import { orderItemsSnapshot } from "./integration/orderEvents";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { pixPaid } from "./integration/pixCustomerPolicy";
@@ -80,8 +80,9 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
     const composition=snapshot?.components.map(component=>`<div class="subitem component">${escapeThermalText(component.quantity)}× ${escapeThermalText(component.name)}${component.note?` · ${escapeThermalText(component.note)}`:""}</div>`).join("")??"";
     const missingNotice=hasSnapshot&&Number.isFinite(missing)&&missing>0?'<div class="itemnote"><b>CONFERIR:</b> composição incompleta no registro.</div>':"";
     const historical=!snapshot&&Array.isArray(raw.detailsItems)?raw.detailsItems.filter(v=>typeof v==="string"&&v.trim()).map(v=>`<div class="subitem">Detalhe registrado: ${escapeThermalText(v)}</div>`).join(""):"";
-    const additions = composeItem(raw).addons.map(addon => `<div class="subitem">+ ${escapeThermalText(addonPhrase(addon))}</div>`).join("");
-    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${composition}${missingNotice}${historical}${additions}${item.observation ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(item.observation)}</div>` : ""}</section>`;
+    const additions = kitchenLines(raw).map(line => `<div class="subitem">${escapeThermalText(line)}</div>`).join("");
+    const note = composeItem(raw).preparation.length ? composeItem(raw).note : item.observation;
+    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${composition}${missingNotice}${historical}${additions}${note ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(note)}</div>` : ""}</section>`;
   }).join("") || '<p class="notice">Itens não disponíveis no registro antigo.</p>';
   const discount = moneyInput(order.desconto);
   const fee = moneyInput(order.taxaEntrega);

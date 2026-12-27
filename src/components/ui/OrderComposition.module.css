@@ -9,7 +9,8 @@
 .line small{font-size:13px;color:var(--oc-muted)}
 .line b{font-size:15px;font-weight:var(--fw-medium);white-space:nowrap;font-variant-numeric:tabular-nums}
 .parts,.gap,.note,.kept,.empty{margin:0;font-size:13px;color:var(--oc-muted)}
-.note{display:grid;gap:2px;overflow-wrap:anywhere}
+.note{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+.note svg{flex:none;margin-top:2px;color:var(--oc-accent)}
 .extras{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--oc-extra)}
 .extras>p{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:var(--fw-medium);color:var(--oc-accent)}
 .totals{display:grid;gap:8px;margin:0;border-top:1px solid var(--oc-line);padding-top:12px}
@@ -20,3 +21,21 @@
 .totals div[data-total] dt{color:inherit;font-weight:var(--fw-medium)}
 .totals div[data-total] dd{font-size:22px;font-weight:var(--fw-medium);color:var(--oc-money)}
 .kept{display:flex;align-items:center;gap:6px}
+/* Preparo: o que é igual agrupado num quadro, o que difere numerado por lanche; o custo junto de quem o gerou. */
+.preparation{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.items .preparation li{display:flex;align-items:flex-start;gap:12px;border:0;padding:0}
+.preparation li>div{display:grid;gap:2px;min-width:0}
+.items .preparation li[data-kind="group"]{padding:12px;border-radius:12px;background:var(--oc-group)}
+.preparation i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--oc-group);font-style:normal;font-size:15px;font-weight:var(--fw-strong)}
+.preparation strong{font-size:14px;font-weight:var(--fw-strong)}
+.preparation span{font-size:15px;overflow-wrap:anywhere}
+.preparation span svg{margin:0 6px -2px 0}
+.preparation small{font-size:13px;color:var(--oc-muted);font-variant-numeric:tabular-nums}
+.preparation [data-change="add"]{color:var(--oc-money)}
+.preparation [data-change="remove"]{color:var(--oc-remove)}
+.preparation [data-kind="same"] strong{font-size:13px;font-weight:var(--fw-medium);color:var(--oc-muted)}
+.composition{--oc-remove:#a65b50;--oc-group:#f3f2ee}
+.composition[data-tone="dark"]{--oc-remove:#f0a39b;--oc-group:rgba(143,208,160,.08)}
+.count{display:flex;justify-content:space-between;gap:12px;margin:0;border-top:1px solid var(--oc-line);padding-top:12px;font-size:13px;color:var(--oc-muted)}
+.count b{color:var(--ui-text,inherit);font-weight:var(--fw-strong)}
+.composition[data-tone="dark"] .count b{color:#fff}

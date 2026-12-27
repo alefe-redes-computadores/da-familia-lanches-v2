@@ -2,7 +2,7 @@
 .note[data-tone="light"]{--bao-name:#7a5800;--bao-ink:#2b2722}
 /* CX33/CX36/CX39: o Bão fala direto na superfície, com selo próprio, sem cartão. */
 .mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,204,36,.14);color:#ffcc24}
-.note[data-tone="light"] .mark{background:var(--ui-fill);color:var(--ui-text-2)}
+.note[data-tone="light"] .mark{background:var(--ui-accent-fill);color:var(--ui-accent)}
 .bubble{display:grid;gap:2px;min-width:0}
 .name{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:var(--fw-title);color:var(--bao-name)}
 .name em{font-style:normal;font-weight:var(--fw-medium)}
