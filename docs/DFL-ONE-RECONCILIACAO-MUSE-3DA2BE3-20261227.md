@@ -26,3 +26,5 @@ Estados: **corrigido e conferido em laboratório** · **corrigido, sem conferên
 
 
 Retentativas D01–D05 (27/12/2026 UTC): ensaios de Site, Entregas (cabeça 40ac8f17 da PR 33) e robô com banco descartável local passaram. Envio real desligado.
+
+Candidata (27/12/2026 UTC): código da c10b076 (CI 9/9) enviado à homologação do Site. No laboratório local, `full.sh` falha em sete roteiros que dependem de banco, da cópia do Entregas ou de rede; os quatro de retentativa passaram à parte, com banco descartável.
