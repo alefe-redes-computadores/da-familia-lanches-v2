@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { plural } from "@/lib/plural";
 import { DflButton } from "@/components/ui/DflButton";
 import { DflNotice } from "@/components/ui/DflNotice";
@@ -46,7 +47,7 @@ export function CatalogThumbBackfill({ products, source }: Props) {
       setFeedback(`${out.length} miniaturas prontas (${kb(out.reduce((sum, item) => sum + item.file.size, 0))} no total). Nada foi gravado ainda.`);
     } catch (error) {
       release(out);
-      setFeedback(error instanceof Error ? error.message : "Não foi possível preparar as miniaturas.");
+      setFeedback(adminErrorMessage(error, "Não foi possível preparar as miniaturas."));
     } finally { setBusy(""); setProgress(""); }
   };
 
@@ -87,7 +88,7 @@ export function CatalogThumbBackfill({ products, source }: Props) {
       const remaining = previews.filter(item => !savedIds.current.has(item.id));
       release(previews.filter(item => savedIds.current.has(item.id)));
       setPreviews(remaining);
-      setFeedback(`${done} gravadas antes da falha. ${error instanceof Error ? error.message : "Não foi possível gravar."} Restam ${remaining.length}: toque em Gravar de novo para continuar.`);
+      setFeedback(`${done} gravadas antes da falha. ${adminErrorMessage(error, "Não foi possível gravar.")} Restam ${remaining.length}: toque em Gravar de novo para continuar.`);
     } finally { setBusy(""); setProgress(""); }
   };
 

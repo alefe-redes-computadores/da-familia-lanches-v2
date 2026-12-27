@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { plural } from "@/lib/plural";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { noticeTone } from "@/lib/noticeTone";
@@ -56,7 +57,7 @@ export function CatalogBulkOperations({ products, categories, source }: Props) {
       setFeedback(`${plural(plan.changes.length, nextAvailable ? "produto reativado" : "produto pausado", nextAvailable ? "produtos reativados" : "produtos pausados")}. Catálogo atualizado.`);
     } catch (error) {
       setReview(false);
-      setFeedback(error instanceof Error ? error.message : "Não foi possível aplicar o lote. Nenhum ajuste parcial foi confirmado.");
+      setFeedback(adminErrorMessage(error, "Não foi possível aplicar o lote. Nenhum ajuste parcial foi confirmado."));
     } finally { setBusy(false); }
   };
   return <section className={styles.root} aria-label="Central de disponibilidade em massa">

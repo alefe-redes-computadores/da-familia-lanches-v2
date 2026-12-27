@@ -1,4 +1,5 @@
 "use client";
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { takeAdminFocus } from "@/lib/adminFocus";
 import { DflButton } from "@/components/ui/DflButton";
@@ -437,9 +438,7 @@ function AdminPageContent() {
         showFeedback({
           tone: "error",
           title: "Não foi possível atualizar",
-          message: message
-            ? `O pedido foi preservado. ${message.slice(0, 180)}`
-            : "O pedido foi preservado. Tente novamente em instantes.",
+          message: `O pedido foi preservado. ${adminErrorMessage(error, "Tente novamente em instantes.")}`,
         });
       }
 

@@ -1,6 +1,7 @@
 "use client";
 
 /** Criar, editar, salvar e pausar adicionais. */
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
 import { type Addon } from "@/data/addons";
@@ -67,7 +68,7 @@ export function useCatalogAddonActions(m: ReturnType<typeof useCatalogCategoryAc
       setMessage(addonMode === "create" ? `Adicional criado com ID ${id}.` : "Adicional atualizado.");
     } catch (error) {
       console.error(error);
-      setMessage(error instanceof Error ? error.message : "Não foi possível salvar o adicional.");
+      setMessage(adminErrorMessage(error, "Não foi possível salvar o adicional."));
     } finally {
       setBusy("");
     }

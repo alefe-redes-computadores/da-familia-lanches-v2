@@ -1,6 +1,7 @@
 "use client";
 
 /** Abrir, fechar, salvar e pausar produto; envio de foto. */
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { takeAdminFocus } from "@/lib/adminFocus";
 import { useEffect } from "react";
@@ -264,7 +265,7 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
       setMessage(noteFailed ? "Produto salvo, mas o motivo da pausa não foi guardado." : productMode === "create" ? `Produto criado com ID ${id}.` : "Produto atualizado.");
     } catch (error) {
       console.error(error);
-      setMessage(error instanceof Error ? error.message : "Não foi possível salvar o produto.");
+      setMessage(adminErrorMessage(error, "Não foi possível salvar o produto."));
     } finally {
       setBusy("");
     }
@@ -292,7 +293,7 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
       setMessage(product.disponivel ? "Produto pausado." : "Produto reativado.");
     } catch (error) {
       console.error(error);
-      setMessage(error instanceof Error ? error.message : "Falha ao alterar a disponibilidade.");
+      setMessage(adminErrorMessage(error, "Falha ao alterar a disponibilidade."));
     } finally {
       setBusy("");
     }
@@ -309,7 +310,7 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
       const existing = categories.find((category) => category.id === id);
       await mutateCatalog({ action: "saveCategory", id, data: { id, label, active: existing?.active ?? true, sortOrder: existing?.sortOrder ?? (categories.length ? Math.max(...categories.map((category) => category.sortOrder)) + 10 : 0), updatedAt: new Date().toISOString() } });
       setCategoryDraft(null); setMessage(categoryDraft.mode === "create" ? "Categoria criada." : "Categoria atualizada.");
-    } catch (error) { console.error(error); setMessage(error instanceof Error ? error.message : "Não foi possível salvar a categoria."); }
+    } catch (error) { console.error(error); setMessage(adminErrorMessage(error, "Não foi possível salvar a categoria.")); }
     finally { setBusy(""); }
   };
 

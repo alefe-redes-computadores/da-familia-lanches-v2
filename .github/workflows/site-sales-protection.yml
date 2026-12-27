@@ -343,6 +343,8 @@ jobs:
         run: node scripts/test-admin-buscas-salvas.cjs
       - name: Rascunhos dos formulários do Admin
         run: node scripts/test-admin-rascunhos.cjs
+      - name: Admin — erros em linguagem humana
+        run: node scripts/test-admin-erros-humanos.cjs
       - name: Site — agendamento por dia e subtotal separado do total
         run: node scripts/test-site-agendamento-por-dia.cjs
       - name: Admin — adicional parecido com preço diferente é apontado

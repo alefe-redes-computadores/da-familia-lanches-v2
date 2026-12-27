@@ -22,6 +22,7 @@ import { BaoNote } from "@/components/ui/BaoNote";
 import { useAdminDraft } from "@/components/admin/useAdminDraft";
 import { DraftOffer } from "@/components/admin/DraftOffer";
 import { clearDraft } from "@/lib/adminDraft";
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import styles from "./VisualCampaignsAdmin.module.css";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { CampaignDecorationPicker, CampaignMessagesEditor } from "./CampaignMessagesEditor";
@@ -143,7 +144,7 @@ export function VisualCampaignsAdmin(){
    if(!response.ok||!payload.ok||!payload.url)throw Error(payload.error||"CAMPAIGN_UPLOAD_FAILED");
    patch(variant==="desktop"?{bannerDesktop:payload.url}:{bannerMobile:payload.url});
    setNotice(`Imagem ${variant==="desktop"?"horizontal":"mobile"} otimizada e enviada. ${payload.redundancy==="verified"?"Duas cópias verificadas.":"Cópia R2 ainda não certificada."} Clique em Salvar e publicar para publicar o vínculo.`);
-  }catch(error){setNotice(`Falha no envio: ${error instanceof Error?error.message:"erro inesperado"}. O banner anterior foi preservado.`);}
+  }catch(error){setNotice(`${adminErrorMessage(error,"Não foi possível enviar a imagem.")} O banner anterior foi preservado.`);}
   finally{setUploading(null)};
  };
  if(!selected)return <section className={styles.root}><strong>Nenhuma campanha cadastrada.</strong>{loaded&&<><button type="button" className={styles.advancedToggle} onClick={()=>{setItems(normalizeCampaignList(DEFAULT_VISUAL_CAMPAIGNS));setSelectedId(DEFAULT_VISUAL_CAMPAIGNS[0].id)}}>Preparar modelos padrão</button>{previous&&<button type="button" className={styles.advancedToggle} onClick={()=>{setItems(previous);setSelectedId(previous[0]?.id||"")}}>Recuperar versão anterior</button>}</>}{notice&&<p role="status">{notice}</p>}</section>;

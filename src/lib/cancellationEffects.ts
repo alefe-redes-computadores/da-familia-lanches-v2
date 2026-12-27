@@ -12,5 +12,8 @@ export function cancellationEffects(order: Record<string, unknown>): string[] {
   // Entrega que falhou: cancelar aqui é encerrar a VENDA, não apenas a entrega (no Entregas, pedido do Site só se encerra por aqui).
   if (redeliveryView(order)) effects.push("A entrega não deu certo e ainda cabe nova tentativa. Cancelar encerra a venda, não só a entrega.");
   if (status === "Agendado") effects.push("O horário agendado deixa de valer.");
+  // O uso é gravado na criação do pedido e o cancelamento não o devolve.
+  if (order.rewardId) effects.push("O benefício de fidelidade usado continua como usado. Se for o caso, combine uma compensação com o cliente.");
+  else if (typeof order.cupom === "string" && order.cupom) effects.push(`O uso do cupom ${order.cupom} continua contado nos limites dele.`);
   return effects;
 }

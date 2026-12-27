@@ -1,4 +1,5 @@
 "use client";
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { useDialogKeys } from "@/hooks/useDialogKeys";
 import {useRef, useMemo, useState } from "react";
 import { CheckCircle2, ListChecks, Search, X } from "lucide-react";
@@ -51,7 +52,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
       const n = typeof result?.changedCount === "number" ? result.changedCount : batch.items.length;
       onApplied(typeof result?.backupId === "string" ? result.backupId : "", n ? `Retiradas salvas em ${plural(n, "lanche", "lanches")}.${result?.backupId ? ` Cópia de segurança: ${result.backupId}.` : ""}` : "Nada mudou: esses lanches já tinham essas retiradas.");
       close();
-    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível salvar as retiradas."); }
+    } catch (error) { onError(adminErrorMessage(error, "Não foi possível salvar as retiradas.")); }
     finally { setBusy(false); }
   };
   const decide = (id: string, patch: { complete?: boolean; none?: boolean }) => setDecisions((current) => { const next = new Map(current); next.set(id, { ...next.get(id), ...patch }); return next; });
@@ -63,7 +64,7 @@ export function CatalogCompletenessPanel({ products, onFilter, onApplied, onErro
       await mutateCatalog({ action: "setProductComposition", items });
       onApplied("", `Confirmações salvas em ${plural(items.length, "lanche", "lanches")}.`);
       setDecisions(new Map()); setSheet(null);
-    } catch (error) { onError(error instanceof Error ? error.message : "Não foi possível salvar as confirmações."); }
+    } catch (error) { onError(adminErrorMessage(error, "Não foi possível salvar as confirmações.")); }
     finally { setBusy(false); }
   };
   const shown = showAll ? candidates : candidates.slice(0, VISIBLE);

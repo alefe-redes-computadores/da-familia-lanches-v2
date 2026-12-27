@@ -1,6 +1,7 @@
 "use client";
 
 /** Padronização em lote, cópia e restauração. */
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { plural } from "@/lib/plural";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
 import { type Product } from "@/data/products";
@@ -35,8 +36,8 @@ export function useCatalogMaintenance(m: ReturnType<typeof useCatalogInsights>) 
     return {id:product.id,name:product.name,data,changes};
   }).filter(item=>item.changes.length);
   const previewStandardization=()=>{const preview=buildStandardizationPreview();setStandardizePreview(preview);setMessage(preview.length?`${plural(preview.length, "produto pode ser padronizado", "produtos podem ser padronizados")}. Revise a prévia antes de aplicar.`:"O catálogo já está no padrão.");};
-  const applyStandardization=async()=>{if(!standardizePreview?.length)return;setBusy("standardize");try{const result=await mutateCatalog({action:"standardizeProducts",items:standardizePreview.map(({id,data})=>({id,data}))});const backupId=typeof result?.backupId==="string"?result.backupId:"";setCatalogBackupId(backupId);setStandardizePreview(null);setMessage(backupId?`Catálogo padronizado. Backup de segurança: ${backupId}.`:"Catálogo padronizado com backup de segurança.");}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível padronizar o catálogo.");}finally{setBusy("");}};
-  const restoreCatalogBackup=async()=>{if(!catalogBackupId||!restoreConfirm)return;setBusy("restore-backup");try{const result=await mutateCatalog({action:"restoreCatalogBackup",backupId:catalogBackupId});setRestoreConfirm(false);setMessage(`Backup ${catalogBackupId} restaurado${typeof result?.restoredCount==="number"?` em ${result.restoredCount} ${result.restoredCount===1?"produto":"produtos"}`:``}.${result?.keptCount?` ${result.keptCount} ${result.keptCount===1?"produto foi editado depois e ficou como está":"produtos foram editados depois e ficaram como estão"}.`:""}`);}catch(error){console.error(error);setMessage(error instanceof Error?error.message:"Não foi possível restaurar o backup.");}finally{setBusy("");}};
+  const applyStandardization=async()=>{if(!standardizePreview?.length)return;setBusy("standardize");try{const result=await mutateCatalog({action:"standardizeProducts",items:standardizePreview.map(({id,data})=>({id,data}))});const backupId=typeof result?.backupId==="string"?result.backupId:"";setCatalogBackupId(backupId);setStandardizePreview(null);setMessage(backupId?`Catálogo padronizado. Backup de segurança: ${backupId}.`:"Catálogo padronizado com backup de segurança.");}catch(error){console.error(error);setMessage(adminErrorMessage(error,"Não foi possível padronizar o catálogo."));}finally{setBusy("");}};
+  const restoreCatalogBackup=async()=>{if(!catalogBackupId||!restoreConfirm)return;setBusy("restore-backup");try{const result=await mutateCatalog({action:"restoreCatalogBackup",backupId:catalogBackupId});setRestoreConfirm(false);setMessage(`Backup ${catalogBackupId} restaurado${typeof result?.restoredCount==="number"?` em ${result.restoredCount} ${result.restoredCount===1?"produto":"produtos"}`:``}.${result?.keptCount?` ${result.keptCount} ${result.keptCount===1?"produto foi editado depois e ficou como está":"produtos foram editados depois e ficaram como estão"}.`:""}`);}catch(error){console.error(error);setMessage(adminErrorMessage(error,"Não foi possível restaurar o backup."));}finally{setBusy("");}};
 
   return { ...m, previewStandardization, applyStandardization, restoreCatalogBackup };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { plural } from "@/lib/plural";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Bell, Database, MessageCircle, RefreshCw, ShieldCheck, ShoppingBag, Store, Truck, TriangleAlert, Wrench } from "lucide-react";
@@ -72,7 +73,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     }catch(error){
       setRemoteError(error instanceof Error && error.name==="AbortError"
         ? "A consulta demorou demais. Tente novamente com conexão estável."
-        : error instanceof Error?error.message:"Falha ao consultar integração.");
+        : adminErrorMessage(error,"Não foi possível consultar a integração."));
       haptic("error");
     }finally{setChecking(false)}
   };
