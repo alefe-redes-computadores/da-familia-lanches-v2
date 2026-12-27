@@ -52,7 +52,14 @@ export function searchNotAProduct(raw:string):string|null{
   if(/\b(natal|feriado|horario|horarios|abre|aberto)\b/.test(q))return "A busca é do cardápio. Para horários e datas, pergunte ao Bão.";
   return null;
 }
-export function rankCatalogProducts(products:Product[],raw:string):Product[]{const direct=rankExact(products,raw);if(direct.length)return direct;const concept=conceptSearch(products,raw);if(concept?.length)return concept;if(direct.length)return direct;const fixed=correctQuery(raw,products);return fixed.changed?rankExact(products,fixed.query):direct}
+export function rankCatalogProducts(products:Product[],raw:string):Product[]{
+  const found=rankWords(products,raw);if(found.length)return found;
+  // "tem uai?", "me vê um trem aí": o jeito de pedir não é parte do nome. Só se tenta quando a frase inteira não achou nada.
+  const asked=normalizeCatalogTerm(raw).split(" ").filter(word=>!SPOKEN.has(word)).join(" ");
+  return asked&&asked!==normalizeCatalogTerm(raw)?rankWords(products,asked):found;
+}
+const SPOKEN=new Set("tem temos voce voces vc vcs qro quero queria gostaria pedir manda mandar ve me da um uma uns umas ai o a os as pra pro para por favor pfv hoje hj algo alguma algum coisa com de que e gelado gelada meu minha".split(" "));
+function rankWords(products:Product[],raw:string):Product[]{const direct=rankExact(products,raw);if(direct.length)return direct;const concept=conceptSearch(products,raw);if(concept?.length)return concept;const fixed=correctQuery(raw,products);return fixed.changed?rankExact(products,fixed.query):direct}
 function rankExact(products:Product[],raw:string){return products.map((product,index)=>({product,index,score:catalogSearchScore(product,raw)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.product)}
 
 /** "Você quis dizer…?": só quando a escrita não bate direto e há um nome parecido com resultado. Nunca troca sozinho. */

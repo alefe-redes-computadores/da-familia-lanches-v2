@@ -12,7 +12,7 @@ import { baoDemand, baoEvidence, baoManagerFinding, baoPairs, type BaoDemandOrde
 import { answerNeedsOfficialRecord, answerStatesOfficialFact, applyAliases, plainTerm, type BaoAlias, type BaoCategory, type BaoItem, type BaoItemStatus, type BaoKnowledge } from "@/lib/baoKnowledge";
 import { autoLearnable, baoMaturity, interpretTerm, lessonEffect, opportunityScore } from "@/lib/baoLearning";
 import { normalizeBaoSpeech } from "@/lib/baoFollowUp";
-import { rankCatalogProducts } from "@/lib/catalogSearch";
+import { didYouMean, rankCatalogProducts } from "@/lib/catalogSearch";
 import { servings } from "@/lib/dflAssistRecommendations";
 import { AdminChoiceSelect } from "@/components/admin/ui/AdminChoiceSelect";
 import { AdminPills, AdminSection } from "@/components/admin/ui/AdminSection";
@@ -311,11 +311,12 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     const groups = [["Precisam de revisão", toReview], ["Em uso", lessons.filter((lesson) => lesson.active && !toReview.includes(lesson))], ["Desligados", lessons.filter((lesson) => !lesson.active)]] as const;
     const said = trial.trim() && knowledge ? applyAliases(normalizeBaoSpeech(trial.trim()), knowledge) : "";
     const found = said && products ? rankCatalogProducts(products.filter((product) => product.disponivel !== false), said).slice(0, 3) : [];
+    const suggestion = said && products && !found.length ? didYouMean(products, said) : null;
     return <div className={styles.manager}>
       {top("Aprendizados", "Em uso, o resultado de cada um e o que revisar", null)}
       {status_}
       <div className={styles.field}><label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={trial} maxLength={80} onChange={(event) => setTrial(event.target.value)} placeholder="Testar uma procura, como o cliente escreve" aria-label="Testar como o Bão interpreta" /></label>
-        {said && <p className={styles.note} role="status">{plainTerm(said) !== plainTerm(trial) ? `Entendo como “${said}”. ` : ""}{found.length ? `No cardápio: ${found.map((product) => product.name).join(", ")}.` : "Não encontro no cardápio."}</p>}</div>
+        {said && <p className={styles.note} role="status">{plainTerm(said) !== plainTerm(trial) ? `Entendo como “${said}”. ` : ""}{found.length ? `No cardápio: ${found.map((product) => product.name).join(", ")}.` : suggestion ? `Não bate direto. O cliente vê: “Você quis dizer ${suggestion.label}?”` : "Não encontro no cardápio."}</p>}</div>
       {!lessons.length && <p className={styles.note}>{knowledge ? "Ainda não há aprendizados." : "Não consegui ler os aprendizados agora."}</p>}
       {groups.map(([title, list]) => list.length > 0 && <div key={title}><h4 className={styles.heading}>{title}</h4>
         <ul className={styles.categories}>{list.map((lesson) => { const effect = effects.get(`${lesson.type}:${lesson.term}`)!; return row(`${lesson.type}:${lesson.term}`, effect.review ? "atencao" : "ensinado", <WholeWord size={22} />, `“${lesson.term}”`, lesson.type === "alias" ? `Entendo como ${lesson.value}` : "Resposta oficial sua", () => open(`licao:${lesson.type}:${lesson.term}`), effect.used || null); })}</ul></div>)}

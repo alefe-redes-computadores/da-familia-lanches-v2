@@ -39,3 +39,13 @@ const fixed = readComboSpeech("sem bacon no segundo", plainUnits, addons, empty,
 assert.equal(fixed.done.length, 0);
 assert.match(fixed.problems[0], /não lista bacon como retirada/);
 console.log("OK pedidos falados no combo (CX23)");
+
+// Jeito de falar não derruba a busca (Bão Gestor e cardápio usam a mesma leitura).
+{
+  const { rankCatalogProducts } = loadTs("src/lib/catalogSearch.ts");
+  const products = loadTs("src/data/products.ts").products;
+  for (const [said, name] of [["tem uai?", "Uai"], ["qro um trem", "Trem"], ["me ve um uai ai", "Uai"], ["quero o peleija", "Peleja"]])
+    assert.ok(rankCatalogProducts(products, said).some((product) => product.name.includes(name)), said);
+  assert.equal(rankCatalogProducts(products, "pizza de domingo").length, 0);
+  console.log("OK fala informal na busca");
+}

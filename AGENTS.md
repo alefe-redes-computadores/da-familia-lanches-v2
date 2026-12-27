@@ -201,6 +201,11 @@ Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
 - Investigação e experimento só onde há evidência técnica a obter: inteligência e generalização, integridade, segurança, desempenho, concorrência, sincronização, compatibilidade, exceções e causas de falha.
 - Validar fidelidade, responsividade, acessibilidade, temas, estabilidade, comportamento e desempenho. Cortar retrabalho e documentação redundante, nunca requisito, verificação válida ou função.
 
+## Piso GOLD e referência visual ativa (determinação do dono, 27/12/2026)
+- **GOLD IS THE MINIMUM STANDARD.** Desenho aprovado é o piso de composição, não inspiração.
+- Antes de cada família de telas e ao mudar de área, reabrir e olhar as imagens GOLD correspondentes; renderizar a tela real, comparar lado a lado, ajustar e levar o mesmo padrão às telas sem desenho. Registrar no commit quais referências e telas foram comparadas.
+- Pedido de combo é íntegro nas três pontas: origem (porção cobrada nasce com o lanche; o servidor recusa sem ele), transporte (composição, escolhas e endereço gravados e enviados) e destino (Admin e impressão mostram conteúdo e mudanças; registro incompleto trava o aceite até a conferência). Desativar botão sozinho não encerra o problema.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.
