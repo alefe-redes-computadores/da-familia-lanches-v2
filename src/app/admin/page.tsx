@@ -962,6 +962,7 @@ function AdminPageContent() {
             onStore={() => setStoreQuickOpen(true)}
             onSelect={(key) => {
               setAttentionOnly(false);
+              if (key === "homologacao") { window.location.assign("/hml"); return; }
               if (key === "notificacoes") { setNotificationCenterOpen(true); return; }
               // O Bão Gestor abre no topo da tela de saúde, onde ele mora.
               setTab(key === "bao" ? "gestao" : key as Tab);

@@ -42,3 +42,13 @@ assert.equal(worker('dfl-site-tracking-hml.vercel.app',''),null,'teste sem confi
 assert.equal(worker('dfl-site-tracking-hml.vercel.app','?apiKey=a&authDomain=b&projectId=dfl-finance&messagingSenderId=c&appId=d').projectId,'dfl-finance');
 (async()=>{await assert.rejects(target.fetch('https://bwggczkzsqcdeayyysmx.supabase.co/x',{method:'POST'}),/HML_EGRESS_BLOCKED/);assert.equal(await target.fetch('https://firestore.googleapis.com/x'),'ok');assert.equal(sent,1);console.log('ok barreira do servidor');})().catch(e=>{console.error(e);process.exit(1);});
 console.log('ok isolamento externo e cardápio inicial');
+
+// Centro de Homologação: alcançável pelo painel autenticado só na homologação; o cliente não ganha atalho.
+{
+  const fs2 = require("node:fs"), path2 = require("node:path");
+  assert.match(fs2.readFileSync("src/components/admin/ManagementDirectory.tsx", "utf8"), /NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" \? \[\["homologacao"/, "entrada condicionada à homologação");
+  const walk = (dir) => fs2.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path2.join(dir, e.name)) : [path2.join(dir, e.name)]);
+  const linked = walk("src/components").concat(walk("src/app")).filter((file) => /\.tsx$/.test(file) && /(href=|assign\(|push\()\{?["']\/hml/.test(fs2.readFileSync(file, "utf8")));
+  assert.deepEqual(linked, ["src/app/admin/page.tsx"], "só o painel leva ao Centro");
+  console.log("OK Centro de Homologação só pelo painel autenticado");
+}
