@@ -3,6 +3,11 @@
 
 /** Abreviações e erros comuns de conversa. A ordem importa: expressões antes de palavras soltas. */
 const SPEECH: [RegExp, string][] = [
+  // Chamamento antes do pedido ("eae, tem uai?") não é parte dele.
+  [/^\s*(?:(?:eae|e a[ií]|opa|oie?|ol[aá]|salve|mano|cara|chefe|amigo)\b[\s,!.]*)+(?=\p{L})/iu, ""],
+  [/\bqro\b/gi, "quero"], [/\bc\/\s*/gi, "com "], [/\bvcs\b/gi, "vocês"], [/\bcoquinha\b/gi, "coca"], [/\bsomos em\b/gi, "somos"],
+  [/(\d)\s*(?:contos?|pilas?|paus)\b/gi, "$1 reais"], [/\b(?:qnt|qnto)\s+(?=(?:é|e|t[aá]|custa|fica|sai)(?!\p{L}))/giu, "quanto "],
+  [/\bsem (?:a )?salada\b/gi, "sem alface e sem tomate"],
   [/\b(na vdd|na verdade|alias|aliás|entao|então|ah|hum)\b[,\s]*/gi, ""],
   [/\boq\b/gi, "o que"], [/\b(qto|qnto)\b/gi, "quanto"], [/\bqnt\b/gi, "quantos"], [/\bvc\b/gi, "você"], [/\bpq\b/gi, "porque"],
   [/\b(tb|tbm)\b/gi, "também"], [/\bn sei\b/gi, "não sei"], [/\blan[xs]h?es?\b/gi, "lanche"], [/\bhamburge?r\b/gi, "hambúrguer"],
@@ -24,6 +29,10 @@ export type BaoFollowUp =
   /** Pergunta sobre "esse/ele": precisa do item que acabou de ser mostrado. */
   | { type: "referent"; ask: "price" | "composition" | "ingredient" | "take"; term?: string }
   | { type: "dropBudget" }
+  /** "qual desses é mais em conta?": escolhe entre o que está na tela, sem nova busca. */
+  | { type: "cheapest" }
+  /** "sem cebola nele": ajuste do item mostrado. */
+  | { type: "without"; term: string }
   | { type: "expensive" }
   | { type: "yes" }
   | { type: "no" }
@@ -37,7 +46,11 @@ export function parseBaoFollowUp(text: string): BaoFollowUp {
   if (/^(nao|n|nao quero|agora nao|nenhum|nenhuma|deixa|deixa pra la)$/.test(said)) return { type: "no" };
   if (/\b(sem limite|qualquer preco|qualquer valor|nao importa o (preco|valor)|tanto faz o (preco|valor))\b/.test(said) || /^(tira|tirar|esquece|sem) (o |esse )?(limite|orcamento)/.test(said)) return { type: "dropBudget" };
   if (/^(o |a )?mais car[oa]s?$/.test(said)) return { type: "expensive" };
-  if (/\b(nao sei|to com fome|estou com fome|com fome|me ajuda|me indica|o que (voce )?(recomenda|indica|sugere)|o que (eu )?(peco|pego)|tanto faz)\b/.test(said) && said.split(" ").length <= 8) return { type: "lost" };
+  if (/\b(desses|dessas|deles|delas|dos dois|das duas|dos tres)\b/.test(said) && /\b(mais barat\w+|mais em conta)\b/.test(said)) return { type: "cheapest" };
+  const without = /^(?:e )?(?:pode )?(?:tirar?|sem) (?:o |a |os |as )?([a-z]{3,}) (?:nele|nela|dele|dela|desse|dessa|nesse|nessa)$/.exec(said);
+  if (without) return { type: "without", term: without[1] };
+  if (/^(?:bota|coloca|poe|joga|manda)(?: isso| esse| essa| ele| ela)? na (?:sacola|sacolinha|cesta)$/.test(said)) return { type: "referent", ask: "take" };
+  if (/\b(nao sei|fome|me ajuda|me indica|o que (voce )?(recomenda|indica|sugere)|o que (eu )?(peco|pego)|tanto faz)\b/.test(said) && said.split(" ").length <= 8) return { type: "lost" };
   if (/^(quanto (e|custa|fica|ta|sai)|qual (o )?(preco|valor))( (esse|essa|ele|ela|isso))?$/.test(said) || /^(e )?(esse|essa|ele|ela) (custa quanto|quanto custa|quanto e|quanto fica)$/.test(said)) return { type: "referent", ask: "price" };
   if (/^(o que (vem|tem|leva|vai) (nele|nela|nesse|nessa|nisso|ai)|(esse|essa|ele|ela) (vem com o que|leva o que|tem o que)|(quais )?(os )?ingredientes( dele| dela| desse| dessa)?)$/.test(said)) return { type: "referent", ask: "composition" };
   const has = /^(?:e )?(?:esse|essa|ele|ela) (?:tem|vem com|leva) ([a-z]{3,})$/.exec(said) ?? /^(?:tem|vem com|leva) ([a-z]{3,}) (?:nele|nela|nesse|nessa)$/.exec(said);

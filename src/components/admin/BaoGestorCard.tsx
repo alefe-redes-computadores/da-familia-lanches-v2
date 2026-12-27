@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveBaoService } from "@/lib/baoService";
 import { plural } from "@/lib/plural";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Heart, Lightbulb, MessageCircleWarning, AlertTriangle, ArrowLeft, ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronDown, ChevronRight, CreditCard, Ellipsis, ListFilter, MapPin, Pencil, Search, ShieldCheck, ShoppingBag, Sparkles, Store, UtensilsCrossed, WholeWord } from "lucide-react";
@@ -312,11 +313,14 @@ export function BaoGestorCard({ pedidos, ready, historyHasMore, onGo }: { pedido
     const said = trial.trim() && knowledge ? applyAliases(normalizeBaoSpeech(trial.trim()), knowledge) : "";
     const found = said && products ? rankCatalogProducts(products.filter((product) => product.disponivel !== false), said).slice(0, 3) : [];
     const suggestion = said && products && !found.length ? didYouMean(products, said) : null;
+    // Pergunta de atendimento (Pix, entrega, troco) não é procura de item: mostra o assunto que o cliente recebe.
+    const service = said ? resolveBaoService(said) : null;
     return <div className={styles.manager}>
       {top("Aprendizados", "Em uso, o resultado de cada um e o que revisar", null)}
       {status_}
       <div className={styles.field}><label className={styles.search}><Search size={18} aria-hidden="true" /><input type="search" value={trial} maxLength={80} onChange={(event) => setTrial(event.target.value)} placeholder="Testar uma procura, como o cliente escreve" aria-label="Testar como o Bão interpreta" /></label>
-        {said && <p className={styles.note} role="status">{plainTerm(said) !== plainTerm(trial) ? `Entendo como “${said}”. ` : ""}{found.length ? `No cardápio: ${found.map((product) => product.name).join(", ")}.` : suggestion ? `Não bate direto. O cliente vê: “Você quis dizer ${suggestion.label}?”` : "Não encontro no cardápio."}</p>}</div>
+        {said && service && <p className={styles.note} role="status">{`Reconheço como atendimento: “${service.title}”. O texto segue o cadastro do momento.`}</p>}
+        {said && !service && <p className={styles.note} role="status">{plainTerm(said) !== plainTerm(trial) ? `Entendo como “${said}”. ` : ""}{found.length ? `No cardápio: ${found.map((product) => product.name).join(", ")}.` : suggestion ? `Não bate direto. O cliente vê: “Você quis dizer ${suggestion.label}?”` : "Não encontro no cardápio."}</p>}</div>
       {!lessons.length && <p className={styles.note}>{knowledge ? "Ainda não há aprendizados." : "Não consegui ler os aprendizados agora."}</p>}
       {groups.map(([title, list]) => list.length > 0 && <div key={title}><h4 className={styles.heading}>{title}</h4>
         <ul className={styles.categories}>{list.map((lesson) => { const effect = effects.get(`${lesson.type}:${lesson.term}`)!; return row(`${lesson.type}:${lesson.term}`, effect.review ? "atencao" : "ensinado", <WholeWord size={22} />, `“${lesson.term}”`, lesson.type === "alias" ? `Entendo como ${lesson.value}` : "Resposta oficial sua", () => open(`licao:${lesson.type}:${lesson.term}`), effect.used || null); })}</ul></div>)}

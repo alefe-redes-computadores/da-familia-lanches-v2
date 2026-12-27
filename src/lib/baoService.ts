@@ -11,7 +11,7 @@ const plain = (text: string) => String(text ?? "").slice(0, 240).normalize("NFD"
 
 export type BaoServiceKind =
   | "pix_done" | "voucher" | "card_brand" | "no_card" | "payment" | "charge_issue" | "no_messages" | "complaint"
-  | "feedback" | "cancel" | "change_order" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
+  | "half_portion" | "feedback" | "cancel" | "change_order" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
 
 /** A ordem importa: o problema do cliente vem antes da pergunta comercial. */
 const RULES: readonly [BaoServiceKind, RegExp][] = [
@@ -21,16 +21,17 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["cancel", /\b(cancelar|cancela|cancelamento|desistir|desisti)\b/],
   ["delivery_issue", /\b(entregador|motoboy|motoqueiro)\b.{0,40}\b(nao|errou|perdid\w*)\b|\b(nao (me )?(achou|encontrou|entregaram|recebi a entrega))\b|\b(entregar|tentar) (de novo|novamente|outra vez)\b|\b(nova tentativa|reentrega|voltou pra loja|voltou para a loja)\b|\bpedido (nao chegou|atrasad\w*|demorando)\b/],
   ["change_order", /\b(mudar|trocar|alterar|corrigir|errei)\b.{0,30}\b(endereco|pedido|pagamento|troco|numero)\b|\b(endereco|numero) errado\b|\besqueci de (pedir|colocar|tirar)\b/],
+  ["half_portion", /\b(meio a meio|meia porcao|metade (d[aeo]s? )?(?!preco|valor|dobro)[a-z]{3,})\b/],
   ["swap", /\b(trocar|troca|trocando|substituir)\b(?!.{0,20}\btroco\b).{1,40}\bpor\b/],
   ["complaint", /\b(reclamacao|reclamar|reclamo|pessim\w*|horrivel|decepcionad\w*)\b|\b(veio|chegou|estava|esta)\b.{0,20}\b(fri[oa]|errad\w*|faltando|queimad\w*|cru|crua|amassad\w*|revirad\w*|estragad\w*)\b|\b(faltou|faltando)\b|\bnao gostei\b/],
   ["feedback", /\b(sugiro|sugestao para (voces|a loja)|minha sugestao|podiam|poderiam|voces deveriam)\b|\b(adorei|amei|parabens|muito bom|otimo atendimento|excelente|elogi\w*)\b/],
   ["voucher", /\b(vale|vr|va)\b.{0,12}\b(refeicao|alimentacao)\b|\b(vale refeicao|vale alimentacao|sodexo|ticket|alelo|pluxee|visa vale|ben visa)\b/],
   ["no_card", /\b(nao tenho|sem|esqueci|perdi)\b.{0,15}\b(o )?(cartao( fisico)?)\b|\baproximacao\b|\b(apple|google|samsung) ?pay\b|\bcartao (virtual|no celular|pelo celular)\b|\bnfc\b/],
   ["card_brand", /\b(visa|master|mastercard|elo|hipercard|amex|american express)\b|\bbandeiras?\b/],
-  ["payment", /\b(formas? de pagamento|como (posso |eu )?pag\w+|aceita\w* (pix|cartao|dinheiro|debito|credito)|parcela\w*|debito|credito)\b/],
+  ["payment", /\b((da pra|da para|posso|pode|consigo) pagar\b(?!.{0,12}\b(na|no ato da) (entrega|porta))|tem (pix|maquininha)\b|formas? de pagamento|como (posso |eu )?pag\w+|aceita\w* (pix|cartao|dinheiro|debito|credito)|parcela\w*|debito|credito)\b/],
   // Onde deixar ou quando prefere receber: é o "Combinado para a entrega" do checkout.
   ["arrangement", /\b(?:deixa\w*|entreg\w+)\b.{0,30}\b(?:portaria|recepcao|na porta|vizinho)\b|\b(?:receber|entreg\w+)\b.{0,20}\b(?:depois das|antes das|entre as)\b/],
-  ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\btaxa (pra|para|no|na|do|da|ate)\b|\b(entregam|voces entregam|fazem entrega)\b/],
+  ["delivery_fee", /\b(quanto (e|custa|fica|sai)|qual( e)?( o| a)?|tem|cobra\w*|valor d[ao]?)\b.{0,15}\b(entrega|frete|taxa de entrega)\b|\btaxa (pra|para|no|na|do|da|ate)\b|\b(entregam|voces entregam|fazem entrega|voces? entrega)\b|^entrega\w* (no|na|em) [a-z]+/],
   ["delivery_time", /\b(quanto tempo|demora (quanto|muito)|quanto demora|prazo de entrega|tempo de entrega)\b/],
   ["cash_change", /\btroco\b/],
   ["pay_on_delivery", /\b(pag\w+) (na|no ato da) (entrega|porta)\b/],
@@ -96,6 +97,7 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   swap: team("Trocar ingrediente", "Ao personalizar o lanche dá pra tirar o que o cardápio libera e colocar adicionais, com o preço à vista. Para trocar um ingrediente por outro, confirme com a equipe antes de pedir.", "Olá! Quero saber se dá para trocar um ingrediente."),
   arrangement: { topic: "address", title: "Combinado para a entrega", guidance: "Dá para pedir: ao finalizar uma entrega, abra “Combinado para a entrega” e escolha onde deixar ou o horário de preferência. O horário é um pedido seu, a loja não confirma.", action: "cart", actionLabel: "Ver sacola" },
   delivery_fee: { topic: "address", title: "Taxa de entrega", guidance: "A taxa depende do bairro. Informe o endereço ao finalizar e o valor aparece antes de você confirmar.", action: "cart", actionLabel: "Ver sacola" },
+  half_portion: team("Meia porção", "O cardápio vende a porção inteira: não tenho meia porção nem meio a meio publicados. A equipe confirma se dá para fazer.", "Olá! Vocês fazem meia porção ou meio a meio?"),
   catering: team("Encomendas e eventos", "Não tenho informação publicada sobre encomendas. A equipe diz se dá para atender e como combinar.", "Olá! Quero saber sobre encomenda para um evento."),
   address: team("Onde estamos", "O endereço da loja aparece no rodapé do site.", "Olá! Qual é o endereço da loja?"),
   contact: team("Fale com a loja", "O atendimento é pelo WhatsApp, no botão abaixo.", "Olá! Quero falar com a loja."),
@@ -133,7 +135,7 @@ export function resolveBaoService(text: string, store?: { address: string; refer
   if (store?.pickupOnly && asksHomeDelivery(text)) return homeDelivery(store.platforms ?? []);
   const direct = resolveService(text, store, facts);
   // "Vocês aceitam Pix?" começa pela resposta: sim, e como.
-  const asked = /\b(?:aceit\w+|(?:pode|posso|da pra|da para) pagar (?:com|no|em))\s+(?:o )?(pix|dinheiro|cartao)\b/.exec(plain(text))?.[1];
+  const asked = /\b(?:aceit\w+|(?:pode|posso|da pra|da para) pagar (?:com|no|em)|\btem)\s+(?:o )?(pix|dinheiro|cartao)\b/.exec(plain(text))?.[1];
   const raw = asked && direct?.title === "Formas de pagamento" && plain(direct.guidance).includes(asked)
     ? { ...direct, title: "Aceitamos, sim!", methods: (["pix", "card", "cash"] as const).filter((method) => plain(direct.guidance).includes(method === "card" ? "cartao" : method === "cash" ? "dinheiro" : "pix")) } : direct;
   // Sem motoboy próprio nada se paga "na entrega" pelo Site.

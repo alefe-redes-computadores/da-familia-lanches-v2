@@ -49,3 +49,22 @@ console.log("OK pedidos falados no combo (CX23)");
   assert.equal(rankCatalogProducts(products, "pizza de domingo").length, 0);
   console.log("OK fala informal na busca");
 }
+
+// Conversa informal com o Bão: chamamento, gíria de dinheiro, meia porção, referência ao que está na tela.
+{
+  const { normalizeBaoSpeech, parseBaoFollowUp } = loadTs("src/lib/baoFollowUp.ts");
+  const { classifyBaoService } = loadTs("src/lib/baoService.ts");
+  assert.equal(normalizeBaoSpeech("eae, tem uai?"), "tem uai?");
+  assert.equal(normalizeBaoSpeech("até 80 conto"), "até 80 reais");
+  assert.equal(normalizeBaoSpeech("qnt é o frete"), "quanto é o frete");
+  assert.equal(normalizeBaoSpeech("sem salada"), "sem alface e sem tomate");
+  assert.equal(normalizeBaoSpeech("mano qro um trem c/ cheddar"), "quero um trem com cheddar");
+  assert.equal(normalizeBaoSpeech("oi"), "oi");
+  for (const [said, kind] of [["quero metade do bacon", "half_portion"], ["da pra fazer meio a meio?", "half_portion"], ["vocês entrega no centro?", "delivery_fee"], ["quanto é o frete", "delivery_fee"], ["da pra pagar no cartao?", "payment"], ["tem pix?", "payment"], ["posso pagar na entrega?", "pay_on_delivery"]])
+    assert.equal(classifyBaoService(said), kind, said);
+  assert.equal(parseBaoFollowUp("qual é mais em conta desses dois").type, "cheapest");
+  assert.deepEqual(parseBaoFollowUp("sem cebola nele"), { type: "without", term: "cebola" });
+  assert.equal(parseBaoFollowUp("bota na sacola").ask, "take");
+  assert.equal(parseBaoFollowUp("to com uma fome danada").type, "lost");
+  console.log("OK conversa informal");
+}

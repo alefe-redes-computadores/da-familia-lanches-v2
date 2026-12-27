@@ -1,3 +1,4 @@
+import { plainSpeech } from "@/lib/baoPlan";
 /** Bão — do que o cliente pediu aos itens do cardápio. Uma autoridade só: assunto (lanche, bebida, combo, linha),
  * preço, pessoas, ingredientes, restrições e disponibilidade valem juntos. Puro: sem rede e sem gravação. */
 import type { Product } from "@/data/products";
@@ -145,7 +146,9 @@ export function baoLead(ctx: BaoContext, offer: BaoOffer): string {
     const each = `Sai a ${money(perSandwich(offer))} por lanche${servings > 1 ? ` (${money(product.price)} com ${servings})` : ""}.${off ? ` Pode ir sem ${off}.` : ""}`;
     return servings > 1 ? `${each} Quantas pessoas vão comer? Aí eu calculo por pessoa.` : each;
   }
-  const having = ctx.terms.length ? `já vem com ${listed(ctx.terms)}` : "";
+  // O nome do próprio item não é "o que vem nele".
+  const inside = ctx.terms.filter((term) => !plainSpeech(product.name).split(" ").includes(plainSpeech(term)));
+  const having = inside.length ? `já vem com ${listed(inside)}` : "";
   const price = people > 1 && offer.suggestedQuantity > 1 ? `os ${offer.suggestedQuantity} ficam em ${money(total)}` : `custa ${money(product.price)}`;
   const first = `${having ? `Ele ${having} e ${price}` : `Ele ${price}`}.${off ? ` Pode ir sem ${off}, sem pagar a mais.` : ""}`;
   const left = ctx.budget === null ? null : Math.round(ctx.budget * 100) - Math.round(total * 100);

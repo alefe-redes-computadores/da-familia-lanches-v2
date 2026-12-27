@@ -47,6 +47,13 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
     // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
     const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
+    // "E uma coquinha": bebida para juntar ao que está na conversa, sem refazer a sugestão.
+    const extra = !forced && catalogReady && turns.length ? /^e (?:mais )?(?:(?:uma?|a|o) )?(coca|refri|refrigerante|fanta|kuat|guaran[aá]|suco|bebida)s?\b/i.exec(value)?.[1] : undefined;
+    if (extra) {
+      const all = products.filter((product) => product.disponivel !== false && isCatalogDrink(product));
+      const wanted = /refri|refrigerante|bebida/i.test(extra) ? all : baoSubjectProducts(all, extra);
+      if (wanted.length) { sendBaoOutcome("answered"); return view(wanted.slice(0, 6), "Para acompanhar, tenho estas. Toque na que quiser:"); }
+    }
     // Perguntas sobre a própria pessoa ou a agenda publicada vêm antes de preço e busca.
     const mine = forced ? null : parseBaoMine(typed);
     if (mine) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "mine", mine }); }
@@ -61,6 +68,17 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         const named = single(findBaoMentions(products, value).flatMap((mention) => mention.candidates.slice(0, 1)));
         const shown = named.length >= 2 ? named : single(shownProducts()), found = shown.length >= 2 ? shown : single(computeResults(lastCtx).map((offer) => offer.product));
         const ids = (found.length >= 2 ? found : single(products).filter((product) => /lanches|tradicionais|artesanais/.test(product.category)).sort((a, b) => a.price - b.price)).map((product) => product.id).slice(0, 4);
+        // Falando de combos, "qual vale mais a pena" compara os combos da tela, não lanches soltos.
+        const onTable = shownProducts().filter((product) => product.bundleItems?.length);
+        const group = lastCtx.comboOnly || (lastCtx.people ?? 0) > 1;
+        const combos = onTable.length > 1 ? onTable : group ? computeResults(lastCtx).map((offer) => offer.product).filter((product) => product.bundleItems?.length).slice(0, 4) : [];
+        if (named.length < 2 && combos.length > 1 && (group || single(shownProducts()).length < 2)) {
+          const byId = new Map(products.map((product) => [product.id, product]));
+          const each = (product: Product) => product.price / Math.max(1, servings(product, byId) ?? 1);
+          const ranked = [...combos].sort((a, b) => each(a) - each(b));
+          sendBaoOutcome("answered");
+          return view(ranked, `Pela conta por lanche, o ${ranked[0].name} compensa mais: ${currency(each(ranked[0]))} cada.`);
+        }
         if (ids.length >= 2) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "worth", ids }); }
       }
       // Ajuste do item em conversa ("coloca ovo e tira o tomate") e bebida dentro do que sobrou.
@@ -120,8 +138,20 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         if (!shown.length) return guide("De qual item você quer saber? Me diga o nome ou escolha por onde começar.", ["Ver lanches", "Combos", "Promoções"]);
         if (shown.length > 1) return guide("Qual deles?", shown.slice(0, 4).map((product) => follow.ask === "price" ? `Quanto custa ${product.name}` : follow.ask === "ingredient" ? `${product.name} tem ${follow.term}` : follow.ask === "composition" ? `O que vem no ${product.name}` : `Quero o ${product.name}`));
         const item = shown[0];
+        // Com um pedido já montado na conversa, "bota na sacola" é o botão dele: nada entra sem o toque do cliente.
+        if (follow.ask === "take" && turns[turns.length - 1]?.kind === "plan") return guide("Está pronto: toque em “Adicionar à sacola” no pedido acima. Nada entra sem o seu toque.", []);
         if (follow.ask === "take") return view([item], `Boa escolha! Toque no ${item.name} para montar do seu jeito.`);
         value = follow.ask === "price" ? `quanto custa ${item.name}` : follow.ask === "composition" ? `o que vem no ${item.name}` : `${item.name} tem ${follow.term}`;
+      } else if (follow.type === "cheapest") {
+        const pool = [...shown].sort((a, b) => a.price - b.price);
+        if (pool.length > 1) return view(pool, `O mais em conta desses é o ${pool[0].name}, por ${currency(pool[0].price)}.`);
+        value = "mais barato";
+      } else if (follow.type === "without") {
+        if (!shown.length) return guide("De qual item você quer tirar? Me diga o nome.", ["Ver lanches", "Combos"]);
+        const item = shown[0], wanted = plainTerm(follow.term);
+        const found = item.removableIngredients?.find((entry) => plainTerm(entry.label).includes(wanted));
+        return view([item], found ? `Dá para tirar ${found.label.toLocaleLowerCase("pt-BR")} do ${item.name}: toque nele e escolha em “Personalizar”.`
+          : `O cardápio não libera tirar ${follow.term} do ${item.name}. Anote no recado para a equipe conferir.`);
       } else if (follow.type === "dropBudget") {
         const ctx = dropFromBaoContext(lastCtx, "budget");
         return commit({ id, text: typed, ctx, voice: "", kind: "ask", note: lastCtx.budget !== null ? "Tirei o limite de valor." : undefined });
@@ -143,12 +173,17 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     if (!forced && classifyBaoService(value) === "delivery_time" && readBaoMode(value) === "pickup" && !parseBaoOrderQuestion(value)?.code)
       return guide("Para retirada, não tenho um horário confirmado antes do pedido. Depois de pedir, o andamento mostra quando estiver pronto no balcão.", ["Ver lanches", "Onde fica a loja?"]);
     if (!forced && classifyBaoService(value) === "delivery_fee" && !(shopStatus.confirmed === true && shopStatus.mode === "platforms_pickup_only")) { sendBaoOutcome("answered"); return commit({ ...base, kind: "fee" }); }
+    // "Tem Uai?": pergunta pelo nome de um item, não por um ingrediente.
+    const asksName = !forced && catalogReady ? /^(?:voc[eê]s? )?(?:t[eê]m|vende[m]?) (?:o |a |um |uma )?([^?!.]+?)[?!.\s]*$/i.exec(value)?.[1] : undefined;
+    const byName = asksName ? products.find((product) => product.disponivel !== false && plainTerm(product.name) === plainTerm(asksName)) : undefined;
+    if (byName) { sendBaoOutcome("answered"); return view([byName], `Tem, sim! ${byName.name} sai por ${currency(byName.price)}.`); }
     // "quero o Uai" ou só o nome de um item ("coca"): mostra o item, sem transformar o nome em ingrediente.
     if (!forced && catalogReady) {
       const picked = parseBaoPick(value);
       const exact = picked ? baoSubjectProducts(products, picked) : [];
       if (exact.length === 1 && exact[0].name.toLowerCase().includes(picked!.toLowerCase())) return view(exact, `Boa escolha! ${exact[0].name} sai por ${currency(exact[0].price)}.`);
-      const drinks = value.split(/\s+/).length <= 3 ? baoSubjectProducts(products.filter((product) => product.disponivel !== false && isCatalogDrink(product)), value) : [];
+      const drinkName = value.replace(/^(?:e )?(?:(?:mais )?(?:uma?|a|o) )?/i, "");
+      const drinks = drinkName.split(/\s+/).length <= 3 ? baoSubjectProducts(products.filter((product) => product.disponivel !== false && isCatalogDrink(product)), drinkName) : [];
       if (drinks.length) return view(drinks.slice(0, 6), drinks.length === 1 ? "Tenho esta:" : "Tenho estas:");
     }
     // Sem conta não há como consultar pedido nem pagamento: explica a limitação e leva ao lugar certo.
