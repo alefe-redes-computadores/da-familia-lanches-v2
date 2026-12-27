@@ -6,6 +6,8 @@ import { baoBlockedCombo } from "@/lib/baoBlocked";
 import { isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoResponse";
 import { readBaoCustomize } from "@/lib/baoSuggestions";
 import { composeBaoGroupPlan } from "@/lib/baoSimulation";
+import { servings } from "@/lib/dflAssistRecommendations";
+import { pausedReason } from "@/lib/comboAvailability";
 import { useRef, useEffect, useState } from "react";
 import { baoKeepsHistory, writeBaoSimulationRaw, useBaoMemoryStore } from "@/store/baoSession";
 import { parseBaoOrderQuestion } from "@/lib/baoOrderStatus";
@@ -238,7 +240,10 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       const ctx = turn.ctx;
       if (ctx.people && ctx.budget !== null && !ctx.comboOnly && !ctx.drinksOnly && !ctx.withDrink && !ctx.perPerson && !ctx.terms.length && !ctx.excluded.length && ctx.sort === "relevance") {
         const singles = computeResults({ ...ctx, people: null, budget: null, sandwichOnly: true }).map((offer) => offer.product).filter((product) => !product.bundleItems?.length && !isCatalogDrink(product));
-        const plan = composeBaoGroupPlan(singles.length >= 2 ? singles : products.filter((product) => product.category !== "bebidas" && !product.bundleItems?.length && needsNoChoice(product)), ctx.people, ctx.budget);
+        const byId = new Map(products.map((product) => [product.id, product]));
+        const bundles = products.filter((product) => product.bundleItems?.length && !pausedReason(product) && needsNoChoice(product))
+          .map((product) => ({ product, portions: servings(product, byId) ?? 0 }));
+        const plan = composeBaoGroupPlan(singles.length >= 2 ? singles : products.filter((product) => product.category !== "bebidas" && !product.bundleItems?.length && needsNoChoice(product)), ctx.people, ctx.budget, bundles);
         if (plan) turn = { ...turn, kind: "plan", plan, planIntent: "quote" };
       }
     }

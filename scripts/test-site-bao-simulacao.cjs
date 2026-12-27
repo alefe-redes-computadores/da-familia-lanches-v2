@@ -100,3 +100,16 @@ assert.equal(r.composeBaoDrinks(par,pausa("fanta",{price:9}),addonsFor,"share","
 const semUai=p.quoteBaoPlan(par,pausa("uai"),addonsFor);
 assert.deepEqual([semUai.subtotal,semUai.unavailable],[11,["Uai"]]);
 console.log("ok bao-catalogo-vivo");
+
+// Grupo: combo entra quando é mais barato que avulsos; nunca quando encarece; restante completado em centavos.
+{
+  const avulsos=[{id:"a",name:"A",price:15,category:"tradicionais",disponivel:true},{id:"b",name:"B",price:18,category:"tradicionais",disponivel:true}];
+  const barato={product:{id:"c4",name:"Combo 4",price:52,category:"combos",disponivel:true},portions:4};
+  const caro={product:{id:"c2",name:"Combo 2",price:40,category:"combos",disponivel:true},portions:2};
+  const linhas=(plan)=>plan&&plan.lines.map((l)=>[l.productId,l.quantity]);
+  require("node:assert/strict").deepEqual(linhas(s.composeBaoGroupPlan(avulsos,5,70,[barato,caro])),[["c4",1],["a",1]]);
+  require("node:assert/strict").deepEqual(linhas(s.composeBaoGroupPlan(avulsos,8,110,[barato])),[["c4",2]]);
+  require("node:assert/strict").ok(!linhas(s.composeBaoGroupPlan(avulsos,2,40,[caro])).some(([id])=>id==="c2"),"combo mais caro não entra");
+  require("node:assert/strict").equal(s.composeBaoGroupPlan(avulsos,5,60,[barato]),null,"orçamento continua valendo");
+  console.log("OK grupo com combos e avulsos");
+}

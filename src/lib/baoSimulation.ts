@@ -7,19 +7,34 @@ import { quoteBaoPlan, EMPTY_BAO_PLAN, type BaoPlan, type BaoAddonsFor } from "@
 export const BAO_SIMULATION_DAYS = 7;
 const cents = (value: number) => Math.round(value * 100);
 
-/** Um lanche por pessoa dentro do orçamento: começa pelo mais em conta e varia enquanto couber. */
-export function composeBaoGroupPlan(singles: readonly Product[], people: number, budget: number): BaoPlan | null {
+type Bundle = { product: Product; portions: number };
+const line = (product: Product, quantity: number) => ({ productId: product.id, quantity, without: [] as string[] });
+
+/** Um lanche por pessoa dentro do orçamento. Combo entra só quando sai mais barato que o mesmo número de
+ * avulsos (completando com o avulso mais em conta); sem isso, avulsos que variam enquanto couber. */
+export function composeBaoGroupPlan(singles: readonly Product[], people: number, budget: number, bundles: readonly Bundle[] = []): BaoPlan | null {
   const pool = [...singles].filter((product) => product.disponivel !== false && Number.isFinite(product.price)).sort((a, b) => a.price - b.price);
-  if (!pool.length || people < 2 || people > 6) return null;
-  const chosen = Array<Product>(people).fill(pool[0]);
+  if (!pool.length || people < 2 || people > 30) return null;
+  const limit = cents(budget);
   let total = cents(pool[0].price) * people;
-  if (total > cents(budget)) return null;
+  let best: { bundle: Product; times: number; rest: number; total: number } | null = null;
+  for (const { product, portions } of bundles) {
+    if (product.disponivel === false || !Number.isFinite(product.price) || !Number.isInteger(portions) || portions < 2) continue;
+    for (let times = 1; times <= Math.ceil(people / portions); times++) {
+      const rest = Math.max(0, people - times * portions);
+      const value = times * cents(product.price) + rest * cents(pool[0].price);
+      if (value < total && value <= limit && (!best || value < best.total)) best = { bundle: product, times, rest, total: value };
+    }
+  }
+  if (best) return { ...EMPTY_BAO_PLAN, lines: [line(best.bundle, best.times), ...(best.rest ? [line(pool[0], best.rest)] : [])], budget, people };
+  const chosen = Array<Product>(people).fill(pool[0]);
+  if (total > limit) return null;
   for (let seat = 1; seat < people && seat < pool.length; seat++) {
     const next = total - cents(chosen[seat].price) + cents(pool[seat].price);
-    if (next > cents(budget)) break;
+    if (next > limit) break;
     chosen[seat] = pool[seat]; total = next;
   }
-  const lines = [...new Set(chosen)].map((product) => ({ productId: product.id, quantity: chosen.filter((item) => item === product).length, without: [] }));
+  const lines = [...new Set(chosen)].map((product) => line(product, chosen.filter((item) => item === product).length));
   return { ...EMPTY_BAO_PLAN, lines, budget, people };
 }
 
