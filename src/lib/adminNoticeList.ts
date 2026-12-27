@@ -46,6 +46,11 @@ export function buildAdminNotices(orders: ReadonlyArray<AdminOrder>, now: number
   return out.sort((a, b) => stale(a) - stale(b) || RANK[a.kind] - RANK[b.kind] || (b.minutes ?? 0) - (a.minutes ?? 0) || a.key.localeCompare(b.key));
 }
 
+/** Uma conta só para o sino, o filtro "Atenção", a central de avisos e a Saúde da operação. */
+export function attentionOrderIds(orders: ReadonlyArray<AdminOrder>, now: number = Date.now()): Set<string> {
+  return new Set(filterNotices(buildAdminNotices(orders, now), "atencao").map((notice) => notice.orderId));
+}
+
 export function filterNotices(list: ReadonlyArray<AdminNotice>, filter: NoticeFilter): AdminNotice[] {
   if (filter === "novos") return list.filter((n) => n.kind === "novo");
   if (filter === "atencao") return list.filter((n) => n.kind !== "novo");

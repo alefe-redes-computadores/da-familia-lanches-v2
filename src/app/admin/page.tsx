@@ -17,7 +17,8 @@ import { evaluateStoreStatus } from "@/lib/storeSchedule";
 import { useAdminStoreSettings } from "@/hooks/useAdminStoreSettings";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { imprimirPedido, imprimirPedidoExemplo } from "@/lib/printOrder";
-import { adminOrderSearchText, compareOperationalOrders, ageLabel, operationalAttention, orderAgeMinutes, isAwaitingCommercialAcceptance } from "@/lib/adminOrders";
+import { attentionOrderIds } from "@/lib/adminNoticeList";
+import { adminOrderSearchText, compareOperationalOrders, ageLabel, orderAgeMinutes, isAwaitingCommercialAcceptance } from "@/lib/adminOrders";
 import { orderMatchesStageFocus, stageFocusForTab, type StageFocus } from "@/lib/adminOrderStageFocus";
 import { isOverdueScheduledOrder } from "@/lib/scheduledOrderFocus";
 import { OrderPulse } from "@/components/admin/OrderPulse";
@@ -490,9 +491,7 @@ function AdminPageContent() {
     cancelados: operationalPedidos.filter(
       (p) => normalizarStatus(p.status) === "Cancelado",
     ).length,
-    attention: operationalPedidos.filter(
-      (p) => Boolean(operationalAttention(p, now)),
-    ).length,
+    attention: attentionOrderIds(operationalPedidos, now).size,
   }), [operationalPedidos, now]);
 
   useAdminRouteWarmup(counts.pendentes);
@@ -534,7 +533,7 @@ function AdminPageContent() {
         if (tab === "agendados" && scheduledOverdueOnly && !isOverdueScheduledOrder(status, pedido.scheduledFor, now)) return false;
         if (serviceFilter === "pickup" && pedido.tipoEntrega !== "pickup") return false;
         if (serviceFilter === "delivery" && pedido.tipoEntrega === "pickup") return false;
-        if (attentionOnly && !operationalAttention(pedido, now)) return false;
+        if (attentionOnly && !attentionOrderIds([pedido], now).size) return false;
         if (term && !adminOrderSearchText(pedido).includes(term)) return false;
         return true;
       })
@@ -553,7 +552,7 @@ function AdminPageContent() {
       .filter((pedido) =>
         ["Pendente", "Em Produção", "Pronto", "Saiu para Entrega"].includes(
           normalizarStatus(pedido.status),
-        ) && Boolean(operationalAttention(pedido, now)))
+        ) && attentionOrderIds([pedido], now).size > 0)
       .sort((a, b) => (orderAgeMinutes(b, now) ?? 0) - (orderAgeMinutes(a, now) ?? 0))[0] ?? null,
     [operationalPedidos, now]
   );

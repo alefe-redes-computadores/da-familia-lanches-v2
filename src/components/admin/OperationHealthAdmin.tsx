@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, Bell, Database, MessageCircle, RefreshCw, ShieldCheck, ShoppingBag, Store, Truck, TriangleAlert, Wrench } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { normalizarStatus } from "@/lib/orderUtils";
-import { operationalAttention, type AdminOrder } from "@/lib/adminOrders";
+import { type AdminOrder } from "@/lib/adminOrders";
+import { attentionOrderIds } from "@/lib/adminNoticeList";
 import { inspectPreopenChecklist } from "@/lib/operationPreopenChecklist";
 import { formatShiftReport, inspectShiftReadiness } from "@/lib/operationShiftReadiness";
 import { haptic } from "@/lib/haptics";
@@ -48,7 +49,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   },[pedidos]);
   const now=Date.now();
   const active=pedidos.filter(order=>["Pendente","Em Produção","Agendado","Pronto","Saiu para Entrega"].includes(normalizarStatus(order.status)));
-  const attention=active.filter(order=>Boolean(operationalAttention(order,now)));
+  const attentionIds=attentionOrderIds(active,now),attention=active.filter(order=>attentionIds.has(String(order.id)));
   const tracking=active.filter(order=>Boolean(order.deliveryTrackingEvent||order.deliveryTrackingLastEventAt));
   const deferred=active.filter(order=>order.deliveryCommercialProjectionPending===true);
 
