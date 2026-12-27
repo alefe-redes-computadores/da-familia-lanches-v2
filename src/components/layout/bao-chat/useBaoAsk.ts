@@ -23,7 +23,7 @@ import { correctQuery, catalogVocabulary } from "@/lib/catalogLexicon";
 import { classifyBaoFeedback, feedbackKey, BAO_FEEDBACK_REPLY } from "@/lib/baoFeedback";
 import { isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
-import { type BaoContext, isBaoRanked, dropFromBaoContext, baoSubjectProducts, isBaoDeliveryQuestion, parseBaoQuantityRequest, parseBaoPriceQuestion, parseBaoCompositionQuestion, parseBaoListQuestion, parseBaoIngredientQuestion, parseBaoCompareQuestion, baoDeliveryAnswer, baoQuantityAnswer, baoPriceAnswer, baoListAnswer, mergeBaoTurnWithKind, baoCompositionAnswer, EMPTY_BAO_CONTEXT, baoCompareUnknown, isBaoCouponQuestion, isBaoGreeting, isBaoThanks, baoContinuityNote } from "@/lib/baoConversation";
+import { type BaoContext, isBaoRanked, dropFromBaoContext, baoSubjectProducts, isBaoDeliveryQuestion, parseBaoQuantityRequest, parseBaoPriceQuestion, parseBaoCompositionQuestion, parseBaoListQuestion, parseBaoIngredientQuestion, parseBaoCompareQuestion, baoDeliveryAnswer, baoQuantityAnswer, baoPriceAnswer, baoListAnswer, mergeBaoTurnWithKind, baoBrandDrinkNote, baoCompositionAnswer, EMPTY_BAO_CONTEXT, baoCompareUnknown, isBaoCouponQuestion, isBaoGreeting, isBaoThanks, baoContinuityNote } from "@/lib/baoConversation";
 import { parseBaoMine } from "@/lib/baoMine";
 import { EMPTY_BAO_PLAN, findBaoMentions, quoteBaoPlan, readBaoPlanTurn, isBaoPerPersonQuestion, readBaoModeStatement, readBaoPeople, readBaoBudget, readBaoMode } from "@/lib/baoPlan";
 import { asksOfficialChannels } from "@/components/layout/DFLAssistHelpDesk";
@@ -259,7 +259,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       const words = catalogReady ? catalogVocabulary(products) : null;
       const inMenu = words ? (word: string) => words.has(word) || words.has(word.replace(/s$/, "")) || correctQuery(word, products).changed : undefined;
       const merged = forced ? { ctx: forced, kind: "change" as const } : mergeBaoTurnWithKind(lastCtx, value, inMenu);
-      const note = merged.kind === "new" ? baoContinuityNote(lastCtx, merged.ctx) : undefined;
+      const note = [merged.kind === "new" ? baoContinuityNote(lastCtx, merged.ctx) : undefined, catalogReady ? baoBrandDrinkNote(value, products) : null].filter(Boolean).join(" ") || undefined;
       turn = { ...base, ctx: merged.ctx, kind: "ask", voice: baoVoice("economy", "success", browserVoiceMemory(), Math.random, eventId), note };
       // Nada do que foi dito existe no cardápio nem forma um pedido: diz isso, em vez de "buscar" uma frase.
       if (!forced && merged.kind === "restart") turn = { ...base, ctx: merged.ctx, kind: "greeting", note: "Bora procurar outra coisa. O que vai ser?", next: ["Ver lanches", "Combos", "Promoções"] };

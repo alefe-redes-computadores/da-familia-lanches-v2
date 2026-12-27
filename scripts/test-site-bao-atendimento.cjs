@@ -184,3 +184,27 @@ console.log("OK palavras de ligação");
 // "lanches mais baratos" é a lista de lanches por preço, nunca bebida
 assert.equal(c.parseBaoListQuestion("quais são os lanches mais baratos?"),"lanche");
 assert.equal(c.parseBaoListQuestion("quais são os lanches mais baratos com bacon"),null);
+
+// "sem cebola e coca": a coca é pedida, não retirada; "com tudo" não é ingrediente.
+for(const q of ["x-tudo sem cebola e coca","hamburguer sem cebola e uma coca","lanche sem cebola e uma coca"]){
+ const turn=c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,q);
+ assert.deepEqual(turn.excluded,["cebola"],q);
+ assert(!turn.terms.some(w=>/coca|tudo|todo/.test(w)),q+" "+turn.terms);
+}
+assert.deepEqual(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"sem bacon e ovo").excluded,["bacon","ovo"]);
+assert.deepEqual(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"lanche sem coca").excluded.filter(w=>w==="cebola"),[]);
+assert(!c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"quero um hamburguer com tudo e uma coca").terms.some(w=>/tudo|todo|coca/.test(w)));
+const drinks=[{name:"Coca-Cola 200ml",price:4,category:"bebidas"},{name:"Fanta 1L",price:9,category:"bebidas"}];
+assert.match(c.baoBrandDrinkNote("x-tudo sem cebola e coca",drinks),/Coca-Cola 200ml, R\$\s?4,00/);
+assert.match(c.baoBrandDrinkNote("um lanche e uma coca",[drinks[1]]),/Coca-Cola não está disponível/);
+assert.equal(c.baoBrandDrinkNote("tem coca?",drinks),null);
+console.log("ok pedido composto");
+
+const offers=loadTs("src/lib/baoOffers.ts");
+const lanche=(id,name,price,items)=>({id,name,price,category:"tradicionais",disponivel:true,detailsItems:items,description:items.join(", ")});
+const full=[lanche("a","Bão",11,["Pão","Hambúrguer","Presunto"]),lanche("b","Trem",14,["Pão","Hambúrguer","Salsicha","Bacon","Milho","Alface"])];
+const loaded=c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"quero um x-tudo");
+assert.equal(loaded.loaded,true);
+assert.equal(offers.baoOffers(loaded,full,new Map(full.map(p=>[p.id,p])))[0].product.name,"Trem","com tudo = o mais completo, não o mais barato");
+assert.equal(c.mergeBaoTurn(c.EMPTY_BAO_CONTEXT,"hamburguer com todo e uma coca").loaded,true);
+console.log("ok mais completo");

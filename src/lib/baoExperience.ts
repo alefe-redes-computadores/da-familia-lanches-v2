@@ -134,10 +134,17 @@ export function resolveBaoPaused(text: string, products: readonly Product[]): DF
   const paused = products.find((item) => item.disponivel === false && named(item));
   if (!paused && !products.some(named)) {
     // Pedido pelo tipo ("tem hot dog?"): se tudo daquele tipo está pausado, diz isso em vez de "não entendi".
-    const group = conceptSearch([...products], text);
-    if (group?.length && group.every((item) => item.disponivel === false)) return { topic: "catalog", action: "catalog", actionLabel: "Explorar o cardápio",
-      title: group.every((item) => item.category === "hotdogs" || item.category === "promocoes") && group.some((item) => item.category === "hotdogs") ? "Cachorro-quente está indisponível agora" : "Isso está indisponível agora",
-      guidance: "Os outros lanches do cardápio seguem disponíveis." };
+    // Dois itens na mesma frase ("x-tudo e coca") não são um "tipo": deixa a recomendação responder.
+    const group = /\s(e|com|mais)\s/.test(said) ? null : conceptSearch([...products], text);
+    if (group?.length && group.every((item) => item.disponivel === false)) {
+      // Sempre pelo nome: "isso está indisponível" não diz ao cliente o que saiu.
+      const hotdog = group.every((item) => item.category === "hotdogs" || item.category === "promocoes") && group.some((item) => item.category === "hotdogs");
+      const names = group.slice(0, 3).map((item) => item.name);
+      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names[0];
+      return { topic: "catalog", action: "catalog", actionLabel: "Explorar o cardápio",
+        title: hotdog ? "Cachorro-quente está indisponível agora" : `${list} ${group.length > 1 ? "estão indisponíveis" : "está indisponível"} agora`,
+        guidance: "Os outros lanches do cardápio seguem disponíveis." };
+    }
   }
   if (!paused || products.some((item) => item.disponivel !== false && named(item) && item.name.length >= paused.name.length)) return null;
   const similar = products.filter((item) => item.disponivel !== false && item.category === paused.category)

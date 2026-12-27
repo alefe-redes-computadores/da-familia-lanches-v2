@@ -37,6 +37,10 @@ assert.equal(service.classifyBaoService('da pra trocar o presunto por queijo?'),
 const dog={id:'d',name:'Simprão',category:'hotdogs',price:12,disponivel:false},burger={id:'u',name:'Uai',category:'tradicionais',price:13,disponivel:true};
 assert.equal(exp.resolveBaoPaused('tem hot dog?',[dog,burger]).title,'Cachorro-quente está indisponível agora');
 assert.equal(exp.resolveBaoPaused('tem hot dog?',[{...dog,disponivel:true},burger]),null);
+const coke={id:'c',name:'Kuat 2L',category:'bebidas',price:10,disponivel:false};
+assert.equal(exp.resolveBaoPaused('tem refrigerante?',[coke,burger]).title,'Kuat 2L está indisponível agora','o que saiu é dito pelo nome, nunca "isso"');
+const combo={id:'p',name:'2 Uai + 1 Coca',category:'promocoes',price:30,disponivel:false,description:'lanches e coca'};
+assert.equal(exp.resolveBaoPaused('x-tudo sem cebola e coca',[combo,burger]),null,'pedido composto não vira aviso sobre um combo pausado');
 assert(ui.includes('conceptSearch(products, value)')&&ui.includes('parseBaoCompositionQuestion('),'o Bão usa o entendimento da busca e responde composição');
 assert(ui.includes('resolveBaoPaused(text, listed)'),'aviso de indisponível recebe também os itens pausados (confirmedProducts só tem os disponíveis)');
 assert.equal(bao.parseBaoListQuestion('tem promoção?'),'promo');assert.equal(bao.parseBaoListQuestion('tem lanche?'),'lanche');assert.equal(bao.parseBaoListQuestion('quero um lanche com bacon'),null);

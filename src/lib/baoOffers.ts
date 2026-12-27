@@ -70,8 +70,14 @@ export function baoOffers(ctx: BaoContext, products: readonly Product[], lookup:
   if (ctx.perPerson) list = list.filter((offer) => offer.estimatedServings !== null)
     // Com o número de pessoas dito, o que vale é o total do grupo; sem ele, o preço de cada lanche (7 lanches não são 7 pessoas).
     .sort((a, b) => (ctx.sort === "expensive" ? -1 : 1) * ((ctx.people ?? 1) > 1 ? a.estimatedProductTotal - b.estimatedProductTotal : perSandwich(a) - perSandwich(b)));
+  if (ctx.loaded) {
+    const singles = list.filter((offer) => !offer.product.bundleItems?.length && !isCatalogDrink(offer.product));
+    if (singles.length) list = singles.sort((a, b) => ingredientCount(b.product) - ingredientCount(a.product) || b.product.price - a.product.price);
+  }
   return list.slice(0, limit);
 }
+
+const ingredientCount = (product: Product) => product.detailsItems?.length || (product.description ?? "").split(/,\s*|\s+e\s+/).filter(Boolean).length;
 
 const perSandwich = (offer: AssistRecommendation) => offer.product.price / (offer.estimatedServings || 1);
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -104,7 +110,7 @@ export function baoReason(ctx: BaoContext, offers: readonly BaoOffer[]): string 
   ].filter(Boolean).join(" ");
   const what = `${kind}${traits ? ` ${traits}` : ""}`, within = limits ? ` ${limits}` : "";
   if (!second) return `É o único ${what}${within} que encontrei no cardápio.`;
-  const rank = ctx.perPerson && first.estimatedServings ? `de menor preço por ${ctx.people && ctx.people > 1 ? "pessoa" : "lanche"}`
+  const rank = ctx.loaded ? "mais completo" : ctx.perPerson && first.estimatedServings ? `de menor preço por ${ctx.people && ctx.people > 1 ? "pessoa" : "lanche"}`
     : ctx.sort === "cheapest" ? "de menor preço" : ctx.sort === "expensive" ? "de maior preço" : "";
   return rank ? `É o ${what} ${rank}${within} entre as opções encontradas.` : `É um ${what}${within} disponível agora.`;
 }

@@ -9,6 +9,8 @@ import { isPromotionalProduct } from "@/lib/couponPolicy";
 export type BaoContext = {
   people: number | null; budget: number | null; comboOnly: boolean; withDrink: boolean;
   terms: string[]; excluded: string[]; sort: "relevance" | "cheapest" | "expensive";
+  /** "x-tudo", "com tudo": o lanche avulso mais completo. */
+  loaded?: boolean;
   /** O assunto pedido ("lanches"): vale junto com preço e restrições, e nunca devolve bebida ou acompanhamento no lugar. */
   sandwichOnly?: boolean;
   /** Linha pedida pelo nome ("artesanais", "tradicionais"). */
@@ -24,6 +26,18 @@ export type BaoDrop = "people" | "budget" | "comboOnly" | "withDrink" | "terms" 
 
 const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Palavras de conversa que a leitura de intenção devolve como "ingrediente": nunca podem virar filtro de produto.
+const BRAND_DRINK = /\b(?:cocas?|cola|kuat|fanta|guarana|sprite|pepsi)\b/;
+const brandBesideFood = (said: string) => /\b(?:lanches?|hamburguer\w*|burgers?|sanduiches?|x|xis)\b/.test(said) && BRAND_DRINK.test(said) && !/\bsem (?:a |uma )?(?:coca|cola|kuat|fanta|guarana|sprite|pepsi)/.test(said);
+/** A marca pedida junto do lanche vai à parte, com nome e preço do cardápio; nunca é trocada por outra em silêncio. */
+export function baoBrandDrinkNote(text: string, products: readonly { name: string; price: number; category: string; disponivel?: boolean }[]): string | null {
+  const said = plain(text);
+  if (!brandBesideFood(said)) return null;
+  const brand = BRAND_DRINK.exec(said)![0].replace(/s$/, "");
+  const found = products.filter((item) => item.category === "bebidas" && plain(item.name).includes(brand));
+  const drink = found.filter((item) => item.disponivel !== false).sort((a, b) => a.price - b.price)[0];
+  if (drink) return `A bebida vai à parte: ${drink.name}, ${money(drink.price)}. É só incluir na sacola.`;
+  return `${brand === "coca" || brand === "cola" ? "Coca-Cola" : brand[0].toUpperCase() + brand.slice(1)} não está disponível agora.`;
+}
 const CONVERSATION_WORDS = new Set([
   "vdd", "verdade", "muda", "mudar", "troca", "trocar", "ser", "pode", "fome", "isso", "esse", "essa", "tira", "tirar", "limite", "sim", "nao", "quero", "queria",
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
@@ -128,6 +142,12 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   const drinkWord = /\b(?:bebidas?|refrigerantes?|refris?|sucos?)\b/.test(said);
   const drinkAlong = /\b(?:com|e|incluindo|inclui|incluida|sem|tambem|mais)\b[a-z ]{0,8}\b(?:bebidas?|refrigerantes?|refris?|sucos?)\b|\bbebida (?:incluida|junto)\b/.test(said);
   terms = terms.filter((word) => !/^(?:refrigerante|refri|bebida|suco)s?$/.test(word));
+  // "um lanche e uma coca": a marca é um segundo item (ver baoBrandDrinkNote), não um ingrediente do lanche.
+  if (/\b(?:x|xis)[ -]?t[uo]do\b|\bcom t[uo]do\b/.test(said)) { next.loaded = true; next.sandwichOnly = true; next.comboOnly = false; }
+  if (brandBesideFood(said)) {
+    terms = terms.filter((word) => !BRAND_DRINK.test(word));
+    next.terms = next.terms.filter((word) => !BRAND_DRINK.test(word));
+  }
   if (drinkWord && !drinkAlong && !terms.length) { next.drinksOnly = true; next.comboOnly = false; next.withDrink = false; next.terms = []; }
   else if (terms.length || intent.comboOnly || next.withDrink) delete next.drinksOnly;
   // O assunto e a linha valem até o cliente trocar de assunto (bebida) ou recomeçar.
