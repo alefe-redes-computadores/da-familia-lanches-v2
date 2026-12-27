@@ -251,6 +251,10 @@ jobs:
         run: node scripts/test-site-cupom-autoridade-unica.cjs
       - name: Canais oficiais - central unica
         run: node scripts/test-site-canais-oficiais.cjs
+      - name: Canais legíveis em superfície clara e escura
+        run: node scripts/test-site-canais-contraste.cjs
+      - name: Campanha nova em branco
+        run: node scripts/test-admin-campanha-nova.cjs
       - name: Busca inteligente - plurais, apelidos e negacao
         run: node scripts/test-site-busca-inteligente.cjs
       - name: Pagina 404 com recuperacao

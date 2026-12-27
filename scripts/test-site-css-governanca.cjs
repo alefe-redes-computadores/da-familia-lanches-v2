@@ -8,7 +8,6 @@ const LIMIT = {
   "src/app/admin/admin-ui.css": 6,
   "src/app/admin/admin.module.css": 179,
   "src/app/globals.css": 16,
-  "src/app/not-found.module.css": 1,
   "src/components/admin/AdminPwa.module.css": 32,
   "src/components/admin/CatalogOrganizerAdmin.module.css": 60,
   "src/components/admin/CatalogRemovalOptions.module.css": 3,

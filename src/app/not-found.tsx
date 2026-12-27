@@ -10,8 +10,6 @@ export default function NotFound() {
   return (
     <main className={styles.wrap}>
       <section className={styles.card} aria-labelledby="nf-title">
-        <span className={styles.brand}>DA FAMÍLIA LANCHES</span>
-        <p className={styles.code} aria-hidden="true">404</p>
         <span className={styles.icon} aria-hidden="true"><MapPinOff size={28} /></span>
         <h1 id="nf-title">Uai, pegamos a estrada errada!</h1>
         <p>Essa página não existe ou mudou de lugar. O Bão procurou até no fim da rua, mas não achou.</p>

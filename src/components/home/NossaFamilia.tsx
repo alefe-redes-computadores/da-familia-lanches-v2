@@ -39,7 +39,7 @@ export function NossaFamilia() {
         </header>
 
         <section className={styles.list} aria-label="Atendimento">
-          <div className={styles.row}><Clock size={20} aria-hidden="true" /><span><b>Horário de atendimento</b><small>{hours || "Não consegui conferir o horário agora."}</small></span></div>
+          <div className={styles.row}><Clock size={20} aria-hidden="true" /><span><b>Horário de atendimento</b><small>{hours || (shop.confirmed === true ? "A loja ainda não publicou o horário da semana." : "Não consegui conferir o horário agora.")}</small></span></div>
           <a className={styles.row} href={storeMapsUrl(profile)} target="_blank" rel="noopener noreferrer"><MapPin size={20} aria-hidden="true" /><span><b>Como chegar</b><small>{storeAddressLine(profile)}</small></span><ExternalLink size={16} aria-hidden="true" /></a>
         </section>
 
@@ -53,7 +53,7 @@ export function NossaFamilia() {
 
         {platforms.length > 0 && <section className={styles.list}>
           <h2>Peça também por aqui</h2>
-          <PlatformChannels groups={platforms} />
+          <PlatformChannels groups={platforms} tone="light" />
         </section>}
       </div>
     </div>

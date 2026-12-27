@@ -67,12 +67,12 @@ export function DFLAssistHelpDesk({ query, answer: given, voice = "", orderCode 
         <strong>{voice ? `${voice}: canais oficiais` : "Canais oficiais"}</strong>
         {channelLines.map(line => <p key={line}>{line}</p>)}
         <div className={styles.links}>{channelLinks(channels.filter((c) => c.kind !== "platform")).map(link => <a className={styles.action} key={link.href} href={link.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />{link.label}</a>)}</div>
-        <PlatformChannels groups={groupPlatforms(channels)} />
+        <PlatformChannels groups={groupPlatforms(channels)} tone="light" />
       </> : answer && <>
         {!answer.quietTitle && <strong>{answer.title}</strong>}
         {answer.sections?.length ? answer.sections.map(part => <div className={styles.section} key={part.title}><strong>{part.title}</strong><p>{part.text}</p></div>) : <p className={styles.guidance}>{answer.guidance}</p>}
         {answer.methods?.length ? <ul className={styles.methods} aria-label="Formas aceitas">{answer.methods.map((method) => <li key={method}>{method === "pix" ? <QrCode size={20} aria-hidden="true" /> : method === "card" ? <CreditCard size={20} aria-hidden="true" /> : <Banknote size={20} aria-hidden="true" />}{method === "pix" ? "Pix" : method === "card" ? "Cartão" : "Dinheiro"}</li>)}</ul> : null}
-        {answer.cards && <PlatformChannels groups={groupPlatforms(channels.filter((c) => answer.cards!.some((card) => card.kind === "platform" && card.href === c.url)))} />}
+        {answer.cards && <PlatformChannels groups={groupPlatforms(channels.filter((c) => answer.cards!.some((card) => card.kind === "platform" && card.href === c.url)))} tone="light" />}
         {answer.cards?.filter(card => card.kind !== "platform").map(card => <a className={styles.card} data-kind={card.kind} key={card.href} href={card.href} target="_blank" rel="noopener noreferrer">
           {card.kind === "instagram" || card.kind === "social" ? <Camera size={20} aria-hidden="true" /> : card.kind === "support" ? <MessageCircle size={20} aria-hidden="true" /> : card.kind === "communication" ? <Megaphone size={20} aria-hidden="true" /> : <ShoppingBag size={20} aria-hidden="true" />}
           <span><b>{card.label}</b><small>{card.hint}</small></span><ExternalLink size={16} aria-hidden="true" />
