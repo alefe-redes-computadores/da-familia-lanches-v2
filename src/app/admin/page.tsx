@@ -1007,7 +1007,7 @@ function AdminPageContent() {
         ) : tab === "relatorios" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><span>Desempenho</span><h2>Relatórios</h2></div><p>Vendas, pagamentos e produtos mais pedidos no período escolhido.</p></div>
             <AdminSectionBoundary
-                section={"Relatórios"} onBack={() => setTab("cozinha")}>{ordersReady?<RelatoriosAdmin pedidos={pedidos} />:<p>Relatórios aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
+                section={"Relatórios"} onBack={() => setTab("cozinha")}>{ordersReady?<RelatoriosAdmin pedidos={pedidos} historyReady={historyReady} historyHasMore={historyHasMore} />:<p>Relatórios aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
           </section>
         ) : isOrderTab && !ordersReady ? (
           <section className={styles.management} role="status" aria-busy={loading}>{loading ? <AdminLoadingState label="Sincronizando pedidos da operação…" /> : <><h2>Pedidos ainda não confirmados</h2><p>{activeError ?? "Aguardando conexão com a loja."}</p><button type="button" onClick={retryActive}>Tentar novamente</button></>}</section>

@@ -37,7 +37,7 @@ export function ManagementDirectory({ storeState, canceledCount, attentionCount,
       ["notificacoes", "Notificações", Bell, attentionCount, "Avisos"],
       ["preferencias", "Preferências", Settings, null, "Aparência do painel"],
       // Só no build de homologação e só dentro do painel autenticado: nenhum atalho aparece para o cliente.
-      ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [["homologacao", "Centro de homologação", FlaskConical, null, "Cenários e contas de teste"] as Item] : []),
+      ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [["homologacao", "Centro de homologação", FlaskConical, null, "Equipe de teste e cenários"] as Item] : []),
     ]],
   ];
   return (

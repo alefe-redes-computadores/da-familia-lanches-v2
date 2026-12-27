@@ -5,7 +5,8 @@ const r = fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx", "utf8");
 const css = fs.readFileSync("src/components/layout/RelatoriosAdmin.module.css", "utf8");
 let n = 0; const ok = (v, l) => { assert.ok(v, "AD13 " + l); n++; console.log("OK:", l); };
 const i = (t) => r.indexOf(t);
-for (const t of ["<span>Faturamento</span>", "<span>Pedidos</span>", "<span>Ticket médio</span>", "<span>Cancelamentos</span>"]) ok(i(t) > 0, "cartão " + t);
+// R15 S08: o escopo ficou no rótulo (só concluídos).
+for (const t of ["<span>Faturamento</span>", "<span>Pedidos concluídos</span>", "<span>Ticket médio</span>", "<span>Cancelamentos</span>"]) ok(i(t) > 0, "cartão " + t);
 ok(i("<span>Cancelamentos</span>") < i("<h3>Vendas por dia</h3>"), "números vêm antes dos gráficos");
 ok(i("<h3>Vendas por dia</h3>") < i("<h3>Faturamento por forma</h3>") && i("<h3>Faturamento por forma</h3>") < i("<h3>Mais vendidos</h3>"), "ordem: vendas, pagamentos, mais vendidos");
 ok(i("<h3>Mais vendidos</h3>") < i("<h3>Composição das vendas</h3>"), "composição vai para o fim");

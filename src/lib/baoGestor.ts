@@ -27,6 +27,16 @@ export function comboOfferProblems(products: readonly Product[]): BaoOffers {
       if (other.difference && !paired.has(pair)) { paired.add(pair); found.mismatched.push(`${combo.name} e ${other.name}`); }
     }
   }
+  // Cadastro antigo, sem itens vinculados: o que o cliente vê igual é o nome.
+  const named = new Map<string, Product>();
+  for (const combo of products) {
+    if (combo.disponivel === false || combo.category !== "combos") continue;
+    const name = combo.name.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim();
+    const other = named.get(name);
+    if (!other) { named.set(name, combo); continue; }
+    const pair = [other.id, combo.id].sort().join("|");
+    if (other.price !== combo.price && !paired.has(pair)) { paired.add(pair); found.mismatched.push(`${other.name} (dois cadastros com o mesmo nome)`); }
+  }
   return found;
 }
 
@@ -60,7 +70,7 @@ export function baoGaps(input: {
   const { unlinked = [], inflated = [], mismatched = [] } = input.offers ?? {};
   if (unlinked.length) gaps.push({ key: "vinculo", label: unlinked.length === 1 ? "Combo anuncia item que não está vinculado" : `${unlinked.length} combos anunciam item não vinculado`, detail: `${first(unlinked)}: sem o vínculo, a soma e a disponibilidade do combo saem erradas.`, tab: "catalogo" });
   if (inflated.length) gaps.push({ key: "anterior", label: inflated.length === 1 ? "Preço anterior acima dos itens avulsos" : `${inflated.length} combos com preço anterior acima dos avulsos`, detail: `${first(inflated)}: o “de” é maior que comprar tudo separado. Confira se é isso mesmo.`, tab: "catalogo" });
-  if (mismatched.length) gaps.push({ key: "iguais", label: "Combos iguais com preços diferentes", detail: `${mismatched[0]}: o cliente vê os mesmos itens por dois valores.`, tab: "catalogo" });
+  if (mismatched.length) gaps.push({ key: "iguais", label: "Combos iguais com preços diferentes", detail: `${mismatched.slice(0, 3).join("; ")}: o cliente vê a mesma oferta por dois valores. Se for proposital, diferencie o nome; se não, pause ou corrija um deles.`, tab: "catalogo" });
   const noLink = input.channelsWithoutLink ?? [], broken = input.brokenLinks ?? [];
   if (broken.length) gaps.push({ key: "links", label: broken.length === 1 ? "Link de anúncio no ar sem oferta disponível" : `${broken.length} links de anúncio sem oferta disponível`, detail: `${first(broken)}: quem clicar no anúncio não encontra o produto.`, tab: "campanhas" });
   if (noLink.length) gaps.push({ key: "canais", label: noLink.length === 1 ? "Canal ativo sem link" : `${noLink.length} canais ativos sem link`, detail: `${first(noLink)}: o cliente não consegue abrir. Cole o endereço ou oculte o canal.`, tab: "operacao" });

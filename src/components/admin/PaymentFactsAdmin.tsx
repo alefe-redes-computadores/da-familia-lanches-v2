@@ -61,12 +61,13 @@ export function PaymentFactsAdmin() {
   if (saved === null) return <div className={styles.screen}>{message ? <AdminErrorState message={message} onRetry={() => { setMessage(""); load(); }} /> : <AdminLoadingState compact label="Conferindo o cadastro" />}</div>;
   const lastMethod = CHECKOUT_PAYMENT_METHODS.length - draft.disabledMethods.length === 1;
   return <div className={styles.screen}>
-    <AdminSection title="Formas de pagamento" aside={saved === null ? undefined : `${draft.facts.filter((fact) => fact.status !== "disabled").length} informadas`} hint="O Bão responde com o que estiver aqui. O que não for cadastrado continua como não informado, nunca como recusado.">
+    <AdminSection title="Formas de pagamento" aside={draft.facts.some((fact) => fact.status !== "disabled") ? `${draft.facts.filter((fact) => fact.status !== "disabled").length} informadas` : undefined} hint="O Bão responde com o que estiver aqui. O que não for cadastrado continua como não informado, nunca como recusado.">
       {CHECKOUT_PAYMENT_METHODS.map((method) => { const on = !draft.disabledMethods.includes(method);
         return <AdminSwitch key={method} label={`${CHECKOUT_PAYMENT_LABELS[method]} no pedido pelo Site`} detail={on ? "Disponível ao finalizar" : "Desligado ao finalizar"} checked={on} disabled={saved === null || (on && lastMethod)}
           onChange={(next) => setDraft((current) => ({ ...current, disabledMethods: next ? current.disabledMethods.filter((item) => item !== method) : [...current.disabledMethods, method] }))} />; })}
       <AdminPills label="Tipo de informação" options={FACT_CATEGORIES} value={category} onChange={setCategory} />
       {category === "condition" && <p className={styles.message}>Condição é só informação: o Bão conta ao cliente, mas o fechamento não cobra nem bloqueia por ela. O fechamento aplica as formas ligadas ou desligadas acima, além de horários, taxas e cupons já cadastrados.</p>}
+      {category === "brand" && !known.length && <p className={styles.message}>Nenhuma bandeira informada ainda. Enquanto não houver cadastro, o Bão diz que não sabe quais cartões a loja aceita.</p>}
       {known.map((fact) => <div key={fact.id} className={styles.fact}>
         <div className={styles.factHead}><strong>{fact.name}</strong>
           <button type="button" aria-label={`Excluir ${fact.name}`} onClick={() => setDraft((current) => ({ ...current, facts: current.facts.filter((item) => item.id !== fact.id) }))}><Trash2 size={18} aria-hidden="true" /></button></div>
