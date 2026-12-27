@@ -11,3 +11,5 @@
 .note{display:flex;gap:10px;padding-top:10px;border-top:1px solid #2a2e33}
 .note>svg{flex:none;color:#f4d58a}
 .note b{display:block;color:#f4d58a;font-size:14px}
+.box label{display:grid;gap:6px;font-size:12px}
+.box input{min-height:44px;padding:0 12px;border:1px solid #344049;border-radius:12px;background:#171f25;color:#fff;font:inherit;font-size:16px}

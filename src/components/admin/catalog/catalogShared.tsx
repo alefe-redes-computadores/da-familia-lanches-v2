@@ -11,6 +11,7 @@ import { type CatalogRemovableIngredient } from "@/lib/catalogRemovableIngredien
 export type ProductDraft = {
   pauseReason?: string;
   pauseReturn?: string;
+  offerReason?: string;
   id: string;
   name: string;
   description: string;

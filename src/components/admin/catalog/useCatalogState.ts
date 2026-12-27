@@ -19,13 +19,14 @@ export function useCatalogState() {
   const [productMode, setProductMode] = useState<"create" | "edit" | null>(null);
   const [addonDraft, setAddonDraft] = useState<AddonDraft | null>(null);
   const [pauseNotes, setPauseNotes] = useState<Record<string, PauseNote>>({});
+  const [offerNotes, setOfferNotes] = useState<Record<string, string>>({});
   const pauseRequest = useCallback(async (init?: RequestInit) => {
     const user = auth.currentUser;
     if (!user) return null;
     const response = await fetch("/api/admin/pause-notes", { ...init, headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" } });
     return response.ok ? response.json() : null;
   }, []);
-  useEffect(() => { void pauseRequest().then((data) => { if (data?.notes) setPauseNotes(data.notes); }).catch(() => {}); }, [pauseRequest]);
+  useEffect(() => { void pauseRequest().then((data) => { if (data?.notes) setPauseNotes(data.notes); if (data?.offers) setOfferNotes(data.offers); }).catch(() => {}); }, [pauseRequest]);
   useEffect(() => {
     const stale = products.find((product) => product.disponivel && pauseNotes[product.id]);
     if (!stale) return;
@@ -91,5 +92,5 @@ export function useCatalogState() {
   const [catalogBackupId, setCatalogBackupId] = useState("");
   const [restoreConfirm, setRestoreConfirm] = useState(false);
 
-  return { products, addons, allAddons, source, loading, catalogError, catalogRefreshing, categories, categoriesLoading, productDraft, setProductDraft, comboLabId, setComboLabId, productMode, setProductMode, addonDraft, setAddonDraft, pauseNotes, setPauseNotes, pauseRequest, addonMode, setAddonMode, busy, setBusy, imageUploading, setImageUploading, message, setMessage, advancedProduct, setAdvancedProduct, showAddonChoices, setShowAddonChoices, productStep, setProductStep, saveProductBusy, productPhotoInputRef, productBaseline, addonBaseline, confirmProductClose, confirmOffer, search, setSearch, deferredSearch, pauseReview, setPauseReview, categoryFilter, setCategoryFilter, availabilityFilter, setAvailabilityFilter, addonSearch, setAddonSearch, deferredAddonSearch, addonFilter, setAddonFilter, addonSort, setAddonSort, reviewFilter, setReviewFilter, listSort, setListSort, openAllGroups, setOpenAllGroups, filtersOpen, setFiltersOpen, rowMenuId, setRowMenuId, categoryDraft, setCategoryDraft, categoryDeleteConfirm, setCategoryDeleteConfirm, view, setView, standardizePreview, setStandardizePreview, catalogBackupId, setCatalogBackupId, restoreConfirm, setRestoreConfirm };
+  return { products, addons, allAddons, source, loading, catalogError, catalogRefreshing, categories, categoriesLoading, offerNotes, setOfferNotes, productDraft, setProductDraft, comboLabId, setComboLabId, productMode, setProductMode, addonDraft, setAddonDraft, pauseNotes, setPauseNotes, pauseRequest, addonMode, setAddonMode, busy, setBusy, imageUploading, setImageUploading, message, setMessage, advancedProduct, setAdvancedProduct, showAddonChoices, setShowAddonChoices, productStep, setProductStep, saveProductBusy, productPhotoInputRef, productBaseline, addonBaseline, confirmProductClose, confirmOffer, search, setSearch, deferredSearch, pauseReview, setPauseReview, categoryFilter, setCategoryFilter, availabilityFilter, setAvailabilityFilter, addonSearch, setAddonSearch, deferredAddonSearch, addonFilter, setAddonFilter, addonSort, setAddonSort, reviewFilter, setReviewFilter, listSort, setListSort, openAllGroups, setOpenAllGroups, filtersOpen, setFiltersOpen, rowMenuId, setRowMenuId, categoryDraft, setCategoryDraft, categoryDeleteConfirm, setCategoryDeleteConfirm, view, setView, standardizePreview, setStandardizePreview, catalogBackupId, setCatalogBackupId, restoreConfirm, setRestoreConfirm };
 }

@@ -46,7 +46,7 @@ const writtenAt = async (id: string): Promise<number | null> => {
 };
 
 export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenance>) {
-  const { products, addons, categories, productDraft, setProductDraft, productMode, setProductMode, pauseNotes, setPauseNotes, pauseRequest, busy, setBusy, imageUploading, setImageUploading, setMessage, setAdvancedProduct, setShowAddonChoices, setProductStep, saveProductBusy, productBaseline, confirmProductClose, confirmOffer, categoryDraft, setCategoryDraft } = m;
+  const { offerNotes, setOfferNotes, products, addons, categories, productDraft, setProductDraft, productMode, setProductMode, pauseNotes, setPauseNotes, pauseRequest, busy, setBusy, imageUploading, setImageUploading, setMessage, setAdvancedProduct, setShowAddonChoices, setProductStep, saveProductBusy, productBaseline, confirmProductClose, confirmOffer, categoryDraft, setCategoryDraft } = m;
   const draftName = productDraft && productMode ? `product:${productMode === "edit" ? productDraft.id : "new"}` : null;
   const stored = useAdminDraft<ProductDraft>(draftName, productDraft, productBaseline.current);
   const recoverDraft = () => { if (stored.recoverable) setProductDraft(stored.recoverable); };
@@ -102,7 +102,7 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
     setShowAddonChoices(false);
     setProductStep("essencial");
     const note = pauseNotes[product.id];
-    const draft = { ...draftFromProduct(product), pauseReason: product.disponivel ? "" : note?.reason ?? "", pauseReturn: product.disponivel ? "" : note?.returnOn ?? "" };
+    const draft = { ...draftFromProduct(product), offerReason: offerNotes[product.id] ?? "", pauseReason: product.disponivel ? "" : note?.reason ?? "", pauseReturn: product.disponivel ? "" : note?.returnOn ?? "" };
     productBaseline.current = JSON.stringify(draft);
     setProductDraft(draft);
     setMessage("");
@@ -300,6 +300,11 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
       const mark = before && before.image === payload.image ? await writtenAt(id) : null;
       setLastSave(before && mark ? { before, mark } : null);
       let noteFailed = false;
+      const kept = (productDraft.offerReason ?? "").trim();
+      if (kept !== (offerNotes[id] ?? "")) {
+        const saved = await pauseRequest({ method: "PUT", body: JSON.stringify({ id, offerReason: kept }) }).catch(() => null);
+        if (saved?.ok) setOfferNotes((all) => ({ ...all, [id]: kept }));
+      }
       if (productMode === "edit" && !productDraft.disponivel) {
         const note = { reason: productDraft.pauseReason ?? "", returnOn: productDraft.pauseReturn ?? "" };
         const saved = await pauseRequest({ method: "PUT", body: JSON.stringify({ id, ...note }) }).catch(() => null);
