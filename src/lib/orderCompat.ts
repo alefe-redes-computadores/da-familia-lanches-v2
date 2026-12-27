@@ -10,6 +10,7 @@ export type CompatOrderItem = {
   /** Snapshot do combo, só leitura: qual lanche recebeu o quê e o que veio dentro. */
   unitAdditions?: Array<{ unit: number; added: string[]; productId?: string }>;
   unitRemovals?: Array<{ unit: number; removed: string[]; productId?: string; removedLabels?: string[] }>;
+  compositionMissingCount?: number;
   components?: unknown[];
 };
 
@@ -109,6 +110,8 @@ export function getOrderItems(order: unknown): CompatOrderItem[] {
     if (Array.isArray(raw.unitAdditions) && raw.unitAdditions.length) normalized.unitAdditions = raw.unitAdditions as CompatOrderItem["unitAdditions"];
     if (Array.isArray(raw.unitRemovals) && raw.unitRemovals.length) normalized.unitRemovals = raw.unitRemovals as CompatOrderItem["unitRemovals"];
     if (Array.isArray(raw.components) && raw.components.length) normalized.components = raw.components;
+    // Sem isto o aviso de "parte da composição não registrada" sumia nas telas que leem o item normalizado.
+    if (Number(raw.compositionMissingCount) > 0) normalized.compositionMissingCount = Number(raw.compositionMissingCount);
 
     const historicalId =
       raw.id ??

@@ -101,3 +101,40 @@ console.log("OK composição contratada e distribuição por lanche");
   assert.deepEqual([old.preparation, old.note], [[], "Lanche 2: sem cebola"]);
   console.log("ok preparo por lanche sem repetição");
 }
+
+// P0 (Muse, 3da2be3): registro incompleto não vai para a cozinha em silêncio.
+{
+  const gapsOf = loadTs("src/lib/preparationGaps.ts").preparationGaps;
+  assert.deepEqual(gapsOf({ tipoEntrega: "pickup", itens: [{ name: "Combo Família", quantity: 1, price: 79.9 }] }), ["Combo Família: composição não registrada"]);
+  assert.deepEqual(gapsOf({ tipoEntrega: "delivery", itens: [{ name: "Uai", quantity: 1, price: 10 }] }), ["Endereço de entrega não registrado"]);
+  assert.deepEqual(gapsOf({ tipoEntrega: "delivery", endereco: "Rua A, 1", itens: [{ name: "Uai", quantity: 2, price: 10 }] }), []);
+  const combo = { name: "Combo 4 Uai", quantity: 1, price: 72.98, components: [{ id: "uai", name: "Uai", quantity: 4 }], selectedAddons: [{ id: "b", name: "Bacon", price: 2.99 }] };
+  assert.deepEqual(gapsOf({ tipoEntrega: "pickup", itens: [combo] }), ["Combo 4 Uai: adicional sem lanche definido (Bacon)"]);
+  assert.deepEqual(gapsOf({ tipoEntrega: "pickup", itens: [{ ...combo, unitAdditions: [{ unit: 2, productId: "uai", added: ["b"] }] }] }), []);
+  console.log("ok registro incompleto é apontado antes do preparo");
+}
+
+// Origem (27/12): repetir um pedido leva o combo com o lanche de cada porção, ou pede para montar de novo.
+{
+  const { planOrderRepeat } = loadTs("src/lib/orderRepeatPlan.ts");
+  const uai = { id: "uai", name: "Uai", category: "lanches", price: 10, disponivel: true };
+  const box = { id: "c4", name: "Combo 2 Uai", category: "combos", price: 20, disponivel: true, bundleItems: [{ productId: "uai", quantity: 2 }] };
+  const addons = [{ id: "b", name: "Bacon", price: 3, disponivel: true }];
+  const line = { id: "c4", name: "Combo 2 Uai", quantity: 1, price: 23, selectedAddons: [{ id: "b", name: "Bacon", price: 3 }], unitAdditions: [{ unit: 2, productId: "uai", added: ["b"] }], observation: "Lanche 2 (Uai): com bacon" };
+  const again = planOrderRepeat({ itens: [line] }, [box, uai], addons);
+  assert.deepEqual(again.items[0].unitAdditions, [{ unit: 2, added: ["b"] }]);
+  const { unitAdditions, ...old } = line;
+  const legacy = planOrderRepeat({ itens: [old] }, [box, uai], addons);
+  assert.equal(legacy.items.length, 0);
+  assert.match(legacy.omitted[0], /monte de novo/);
+  console.log("ok repetir pedido preserva o lanche de cada porção");
+}
+
+// Destino (27/12): fila e resumo do Admin dizem o que vem no combo, com a bebida.
+{
+  const { contentsLine } = loadTs("src/lib/orderComposition.ts");
+  assert.equal(contentsLine({ components: [{ name: "Uai", quantity: 5 }, { name: "Kuat 2L", quantity: 1 }] }), "5× Uai · 1× Kuat 2L");
+  assert.equal(contentsLine({ name: "Uai" }), "");
+  assert.equal(require("node:fs").readFileSync("src/components/layout/OrderCard.tsx", "utf8").match(/<small>\{contentsLine\(item\)\}<\/small>/g).length, 2);
+  console.log("ok conteúdo do combo visível na fila e no resumo");
+}

@@ -125,6 +125,9 @@ export const preparationPhrase = (line: PreparationLine) => {
   const changes = [...line.add.map((name) => `+ ${name}${line.units.length > 1 ? " em cada" : ""}`), ...(line.remove.length ? [`sem ${line.remove.join(", ")}`] : [])];
   return changes.length ? `${line.title}: ${changes.join(", ")}` : line.title;
 };
+/** O que vem dentro da linha, como foi gravado: o que sai da cozinha e a bebida que não pode ficar para trás. */
+export const contentsLine = (raw: unknown): string => list(record(raw).components).map(record)
+  .flatMap((part) => { const name = text(part.name), total = Math.floor(Number(part.quantity)); return name && total > 0 ? [`${total}× ${name}`] : []; }).join(" · ");
 /** O que a cozinha precisa fazer numa linha do pedido: lanche a lanche quando há registro, senão os adicionais. */
 export const kitchenLines = (raw: unknown): string[] => {
   const item = composeItem(raw);

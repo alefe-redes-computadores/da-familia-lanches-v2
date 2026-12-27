@@ -1,7 +1,8 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
-import { composeItem, kitchenLines } from "@/lib/orderComposition";
+import { composeItem, contentsLine, kitchenLines } from "@/lib/orderComposition";
+import { preparationGaps } from "@/lib/preparationGaps";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
@@ -42,6 +43,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [copyFailed,setCopyFailed]=useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [gapsChecked, setGapsChecked] = useState(false);
   const cancelCloseRef = useRef<HTMLButtonElement>(null);
   const cancelDialogRef=useRef<HTMLElement>(null);
   const cancelLock=useRef(false);
@@ -204,6 +206,10 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     (statusAtual === "Saiu para Entrega" || (statusAtual === "Pronto" && pickup)) ? ["Finalizado", pickup?"Concluir retirada":"Concluir entrega", "green"] :
     null;
 
+  // Aceitar ou iniciar o preparo de um registro incompleto exige que alguém confirme o que falta.
+  const gaps = next && (next[0] === "Aceito" || next[0] === "Em Produção") ? preparationGaps(pedido) : [];
+  const held = gaps.length > 0 && !gapsChecked;
+
   const canCancel = !["Finalizado", "Cancelado"].includes(statusAtual)
     && canTransitionOrderStatus(statusAtual, "Cancelado", pickup);
 
@@ -315,6 +321,13 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </p>
       )}
 
+      {gaps.length > 0 && <div className={styles.gaps} role="alert">
+        <strong><TriangleAlert size={16} aria-hidden="true" />Falta informação para preparar</strong>
+        <ul>{gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
+        {telefone && <button type="button" onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}><MessageCircle size={16} aria-hidden="true" />Perguntar ao cliente</button>}
+        <label onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={gapsChecked} onChange={(event) => setGapsChecked(event.target.checked)} />Já conferi com o cliente o que falta</label>
+      </div>}
+
       {attention && <p className={styles.attention} data-level={attention.level}><TriangleAlert size={14} aria-hidden="true" />{attention.label}</p>}
 
       {hasLogisticsLink && !terminal && (
@@ -343,6 +356,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <b>{item.quantity}×</b>
                 <div>
                   <span>{item.name}</span>
+                  {contentsLine(item) && <small>{contentsLine(item)}</small>}
                   {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
                   {composeItem(item).note && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{composeItem(item).note}</span></button>}
                 </div>
@@ -432,6 +446,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                   <div key={`${String(item.id || item.name || index)}-${index}`}>
                     <b>{item.quantity}×</b>
                     <span>{item.name}
+                      {contentsLine(item) && <small>{contentsLine(item)}</small>}
                       {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
                       {composeItem(item).note && <span className={styles.inlineItemNote}>Obs.: {composeItem(item).note}</span>}
                     </span>
@@ -530,7 +545,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {(next || canCancel || !inspector) && (
         <div className={styles.actions}>
-          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido); }}>{updating ? "Atualizando…" : next[1]}</DflButton>}
+          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido); }}>{updating ? "Atualizando…" : held ? "Confira o que falta" : next[1]}</DflButton>}
           {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
           {!inspector&&!terminal&&<DflButton variant="secondary" className={styles.queuePrint} onClick={event=>{event.stopPropagation();haptic("step");imprimirPedido(pedido);}}><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>}
           {canCancel && !cancelConfirm && <DflButton variant="danger" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {

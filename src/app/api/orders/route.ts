@@ -44,7 +44,7 @@ type Raw = Record<string, unknown>;
 type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string; unitRemovals?: unknown; unitAdditions?: unknown };
 const MAX_BODY = 180_000;
 import { discountOnBase, roundMoney, toCents as cents } from "@/lib/money";
-import { comboUnits, describeUnitChoices, normalizeUnitRemovals, normalizeUnitAdditions } from "@/lib/comboRemovals";
+import { comboUnits, describeUnitChoices, normalizeUnitRemovals, normalizeUnitAdditions, unitAccepts } from "@/lib/comboRemovals";
 const text = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const object = (value: unknown): Raw => value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
 const timestampMillis = (value: unknown) => {
@@ -304,6 +304,11 @@ export async function POST(request: NextRequest) {
           unitRemovals = choices.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId, removedLabels: choice.removed.map((id) => units[choice.unit - 1].removable.find((item) => item.id === id)?.label ?? "") }));
           unitAdditions = placed.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
         }
+
+        // Integridade na origem: porção cobrada em combo nasce com o lanche dela, venha da tela, do Bão, de um pedido repetido ou de sacola antiga.
+        const placeUnits = !product.addonGroups?.length && addonQuantityEnabled(process.env) ? comboUnits(product, componentCatalog) : [];
+        const placeable = placeUnits.length > 1 ? selectedAddons.filter((addon) => placeUnits.some((unit) => unitAccepts(unit, addon.id))).length : 0;
+        if ((unitAdditions?.reduce((sum, choice) => sum + choice.added.length, 0) ?? 0) < placeable) throw new Error("ADDON_PLACEMENT_REQUIRED");
 
         return {
           ...product,
@@ -571,7 +576,7 @@ export async function POST(request: NextRequest) {
     const rawCode = String((error && typeof error === "object" && "code" in error) ? (error as { code?: unknown }).code ?? "" : "").toLowerCase();
     const original = error instanceof Error ? error.message : "ORDER_FAILED";
     const message = rawCode.includes("resource-exhausted") || rawCode === "8" || /quota|resource exhausted/i.test(original) ? "SERVICE_BUSY" : rawCode.includes("permission-denied") || rawCode === "7" ? "SERVICE_CONFIG" : rawCode.includes("unavailable") || rawCode === "14" ? "SERVICE_UNAVAILABLE" : original;
-    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|PAYMENT_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
+    const known = /^(AUTH_REQUIRED|PAYLOAD_INVALID|IDEMPOTENCY_|CART_INVALID|ADDON_DUPLICATE|PRODUCT_UNAVAILABLE|ADDON_UNAVAILABLE|ADDON_SELECTION_INVALID|ADDON_POLICY_INVALID|ADDON_GROUP_INVALID|ADDON_GROUP_SELECTION_INVALID|ADDON_PLACEMENT_REQUIRED|UPSELL_|PRICE_CHANGED|DELIVERY_CHANGED|COUPON_|REWARD_|SCHEDULE_|PAYMENT_|STORE_MAINTENANCE|STORE_PICKUP_ONLY|PAYMENT_INVALID|PHONE_INVALID|ADDRESS_INVALID|SERVICE_BUSY|SERVICE_CONFIG|SERVICE_UNAVAILABLE)/.test(message);
     if (!known) console.error("[orders/create] exception_category", {
       traceId: trace.id,
       failureKind: safeOrderFailureKind(error),

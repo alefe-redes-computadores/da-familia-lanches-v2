@@ -21,7 +21,8 @@ const NONE: Record<string, number> = {};
 const noteOf = (row: BaoQuoteRow) => removalNote([...row.removable, ...row.unconfirmed]);
 const keyOf = (row: BaoQuoteRow) => `${row.product.id}|${noteOf(row)}|${row.addons.map((addon) => addon.id).join()}`;
 /** Precisa passar pela tela do produto: escolha obrigatória ou adicional com preço. */
-const byHand = (row: BaoQuoteRow) => row.needsChoice || row.extra.length > 0;
+// Adicional em combo também: na tela o cliente diz em qual lanche vai.
+const byHand = (row: BaoQuoteRow) => row.needsChoice || row.extra.length > 0 || Boolean(row.product.bundleItems?.length && row.addons.length);
 
 function Thumb({ product }: { product: Product }) {
   return product.image ? <CatalogThumb product={product} alt="" sizes="52px" /> : <UtensilsCrossed size={22} aria-hidden="true" />;

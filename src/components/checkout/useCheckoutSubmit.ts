@@ -398,7 +398,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
       const addonRuleRejected = code === "ADDON_SELECTION_INVALID" ||
         code === "ADDON_POLICY_INVALID" ||
         code === "ADDON_GROUP_INVALID" ||
-        code === "ADDON_GROUP_SELECTION_INVALID";
+        code === "ADDON_GROUP_SELECTION_INVALID" ||
+        code === "ADDON_PLACEMENT_REQUIRED";
       if (addonRuleRejected) {
         setFallbackWhatsAppUrl("");
       } else {
@@ -427,6 +428,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         setErrorMessage("Revise o cupom ou benefício antes de confirmar. Sua sacola foi preservada.");
       } else if (code === "PAYMENT_DISABLED") {
         setErrorMessage("Essa forma de pagamento não está mais disponível. Escolha outra; sua sacola foi preservada.");
+      } else if (code === "ADDON_PLACEMENT_REQUIRED") {
+        setErrorMessage("Falta dizer em qual lanche do combo vai o adicional. Feche o checkout, toque em Alterar no combo e escolha. Sua sacola foi preservada.");
       } else if (["PRICE_CHANGED", "DELIVERY_CHANGED", "PRODUCT_UNAVAILABLE", "ADDON_UNAVAILABLE", "ADDON_SELECTION_INVALID", "ADDON_POLICY_INVALID", "ADDON_GROUP_INVALID", "ADDON_GROUP_SELECTION_INVALID", "UPSELL_CHANGED", "UPSELL_INVALID"].includes(code)) {
         setErrorMessage("O cardápio ou a taxa mudou. Feche o checkout, confira a sacola atualizada e tente novamente.");
         void reloadPublicCatalog();
