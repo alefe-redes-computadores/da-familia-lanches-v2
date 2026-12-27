@@ -7,6 +7,8 @@ assert.equal(m(new Error("IMAGE_UPLOAD_FAILED"),"Não foi."),"Não foi.");
 assert.equal(m(new Error("Cannot read properties of undefined."),"Não foi."),"Não foi.");
 assert.match(m(new TypeError("Failed to fetch"),"x"),/Sem conexão/);
 assert.match(m(Object.assign(new Error("Missing or insufficient permissions."),{code:"permission-denied"}),"x"),/acesso não permite/);
+assert.equal(m(new Error("Falhou de propósito"),"x"),"Falhou de propósito");
+assert.equal(m(new Error("Quota exceeded for project"),"Não foi."),"Não foi.");
 assert.equal(m("texto solto","Não foi."),"Não foi.");
 // Toda mensagem própria do cardápio precisa chegar à tela como foi escrita.
 const client=require("node:fs").readFileSync("src/lib/adminCatalogClient.ts","utf8");
