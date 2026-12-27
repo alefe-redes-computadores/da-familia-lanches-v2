@@ -1,4 +1,4 @@
-import {
+import { getDoc,
   collection,
   doc,
   runTransaction,
@@ -141,6 +141,7 @@ export async function updateOrderStatus(input: {
   orderId: string;
   nextStatus: string;
   pickup?: boolean;
+  resolution?: { confirmed?: boolean; address?: string };
   rewardPlan?: RewardGrantPlan | null;
   cancellation?: {
     reasonCode: OrderCancellationReasonCode;
@@ -151,14 +152,14 @@ export async function updateOrderStatus(input: {
   } | null;
 }) {
   // R23: somente o servidor pode atestar aceite e criar a fila atomica.
-  if (input.nextStatus === "Aceito") {
+  const accept = async () => {
     const user = auth.currentUser;
     if (!user) throw new Error("AUTH_REQUIRED");
     const token = await user.getIdToken();
     const response = await fetch("/api/admin/orders/accept", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ orderId: input.orderId }),
+      body: JSON.stringify({ orderId: input.orderId, ...input.resolution }),
       signal: AbortSignal.timeout(10000),
       cache: "no-store",
     });
@@ -168,7 +169,14 @@ export async function updateOrderStatus(input: {
       throw new Error(data?.error || "ACCEPTANCE_UNAVAILABLE");
     }
     return { changed: data.changed === true, status: data.status, rewardAwarded: false };
+  };
+  if (input.nextStatus === "Aceito") return accept();
+  // Iniciar o preparo de um pedido ainda não aceito passa pela mesma conferência do servidor.
+  if (normalizarStatus(input.nextStatus) === "Em Produção") {
+    const before = (await getDoc(doc(db, "Pedidos", input.orderId))).data();
+    if (before && !before.acceptedAt && ["Pendente", "Agendado"].includes(normalizarStatus(String(before.status ?? "")))) await accept();
   }
+
   const orderRef = doc(db, "Pedidos", input.orderId);
   const result = await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(orderRef);

@@ -4,6 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
+import { blockingGaps, needsAddress, preparationGaps } from '@/lib/preparationGaps';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
 import { drainR27AutomaticDelivery } from '@/lib/tracking/r27AutomaticDelivery';
@@ -27,7 +28,11 @@ export async function POST(req:NextRequest) {
     uid=claims.uid;
   } catch {return json({ok:false,error:'UNAUTHORIZED'},401);}
   const body:unknown=await req.json().catch(()=>null);
-  if (!body||typeof body!=='object'||Array.isArray(body) || Object.keys(body).length!==1) return json({ok:false,error:'INVALID_REQUEST'},400);
+  if (!body||typeof body!=='object'||Array.isArray(body) || Object.keys(body).some(key=>!['orderId','confirmed','address'].includes(key))) return json({ok:false,error:'INVALID_REQUEST'},400);
+  // Resolução humana: o que foi conferido com o cliente e o endereço que faltava.
+  const confirmed=(body as Record<string,unknown>).confirmed===true;
+  const rawAddress=(body as Record<string,unknown>).address;
+  const address=typeof rawAddress==='string'?rawAddress.replace(/\s+/g,' ').trim().slice(0,200):'';
   const orderId=(body as Record<string,unknown>).orderId;
   if (typeof orderId!=='string'|| !/^[A-Za-z0-9_-]{8,80}$/.test(orderId)) return json({ok:false,error:'INVALID_ORDER_ID'},400);
   try {
@@ -43,15 +48,20 @@ export async function POST(req:NextRequest) {
         return{state:'existing' as const,status:current};
       const now=Timestamp.now();
       const acceptedAt=now.toDate().toISOString();
+      // O endereço só preenche o que está vazio; o que o cliente informou nunca é trocado aqui.
+      const filled=address.length>=8&&needsAddress(preparationGaps(order))?{endereco:address,enderecoRegistradoPor:uid,enderecoRegistradoEm:acceptedAt}:null;
+      const complete={...order,...filled};
+      const gaps=preparationGaps(complete);
+      if(blockingGaps(gaps).length||(gaps.length&&!confirmed))return{state:'incomplete' as const,gaps};
       // Firestore exige TODAS as leituras antes de qualquer escrita.
       const eligible=acceptedOrderCanNotify(order,acceptedAt);
       const existingIntent=eligible ? await tx.get(intentRef) : null;
       // Rollout gate: receiver must be released first. No dependency on WhatsApp.
       const syncEvent=process.env.DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'&&order.sourceSystem==='dfl_site'
-        ? buildOrderAcceptedSyncEvent({orderId,order,status:current,acceptedAt}) : null;
+        ? buildOrderAcceptedSyncEvent({orderId,order:complete,status:current,acceptedAt}) : null;
       const syncRef=syncEvent?adminDb.collection('integration_outbox').doc(encodeURIComponent(syncEvent.event_id)):null;
       const syncSnap=syncRef?await tx.get(syncRef):null;
-      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now});
+      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,...filled,...(gaps.length?{acceptedWithGaps:gaps,acceptedGapsConfirmedBy:uid}:{})});
       if(syncEvent&&syncRef&&syncSnap&&!syncSnap.exists)tx.create(syncRef,buildOutboxRecord(syncEvent,acceptedAt));
       if (eligible && existingIntent && !existingIntent.exists) {
         tx.create(intentRef,{
@@ -64,6 +74,7 @@ export async function POST(req:NextRequest) {
       return{state:'changed' as const,status:current,syncEventId:syncEvent?.event_id};
     });
     if (result.state==='not_found')return json({ok:false,error:'ORDER_NOT_FOUND'},404);
+    if (result.state==='incomplete')return json({ok:false,error:'ORDER_INCOMPLETE',gaps:result.gaps},409);
     if (result.state==='conflict')return json({ok:false,error:'ORDER_STATUS_CONFLICT'},409);
     if(result.state==='changed' && result.syncEventId) {
       const id=result.syncEventId;

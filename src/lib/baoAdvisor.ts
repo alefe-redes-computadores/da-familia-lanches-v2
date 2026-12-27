@@ -42,7 +42,7 @@ export function recoverIntentSearch(products: readonly Product[], query: string)
   const intent = extractDFLIntent(plain(fixed).replace(CHEAP, " "));
   if (intent.budget === null) return null;
   const people = intent.people;
-  const cheapest = recommendDFLProducts(products, { query: people ? `pra ${people} pessoas` : "", sort: "cheapest" }, 1)[0];
+  const cheapest = recommendDFLProducts(products, { query: [/\blanches?\b/.test(plain(fixed)) ? "lanche" : "", people ? `pra ${people} pessoas` : ""].filter(Boolean).join(" "), sort: "cheapest" }, 1)[0];
   if (!cheapest) return null;
   const who = people && people > 1 ? ` para ${people} pessoas` : "";
   return { label: `O mais em conta${who} sai ${money(cheapest.estimatedProductTotal)}. Ver`, query: people ? `barato pra ${people} pessoas` : "barato" };

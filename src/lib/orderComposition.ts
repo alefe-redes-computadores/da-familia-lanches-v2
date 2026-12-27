@@ -30,6 +30,8 @@ export type CompositionItem = {
   addons: CompositionAddon[]; components: CompositionComponent[]; sandwiches: number; drinks: number; missingComponents: number; note: string;
   /** Como preparar, lanche a lanche, quando o pedido gravou a escolha; vazio em pedido sem esse registro. */
   preparation: PreparationLine[];
+  /** O lanche de cada mudança foi lido do recado gravado (pedido antigo). */
+  recovered: boolean;
 };
 export type PreparationLine = {
   key: string; title: string; units: number[]; add: string[]; remove: string[];
@@ -133,18 +135,68 @@ export const distinctName = (names: readonly string[], index: number): string =>
   const same = names.filter((name) => name === names[index]).length;
   return same > 1 ? `${names[index]} (${names.slice(0, index + 1).filter((name) => name === names[index]).length} de ${same})` : names[index] ?? "";
 };
+/** Combo sem o que vem dentro, ou com parte da composição perdida. */
+export const missingComposition = (raw: unknown): boolean => {
+  const item = record(raw);
+  return Number(item.compositionMissingCount) > 0 || (/^combo\b/i.test(text(item.name ?? item.nome)) && !list(item.components).length);
+};
 /** O que a cozinha precisa fazer numa linha do pedido: lanche a lanche quando há registro, senão os adicionais. */
 export const kitchenLines = (raw: unknown): string[] => {
   const item = composeItem(raw);
-  return item.preparation.length ? [...item.preparation.filter((line) => line.key !== "same").map(preparationPhrase), ...unplacedPhrases(item)] : item.addons.map((addon) => `+ ${addonPhrase(addon)}`);
+  const lines = item.preparation.length ? [...item.preparation.filter((line) => line.key !== "same").map(preparationPhrase), ...unplacedPhrases(item)] : item.addons.map((addon) => `+ ${addonPhrase(addon)}`);
+  // Falta de registro aparece na própria linha, em qualquer tela: silêncio pareceria "sem nada de diferente".
+  return missingComposition(raw) ? ["Composição não registrada: confirme com o cliente", ...lines] : lines;
 };
 /** Porções cobradas que o registro não coloca em lanche nenhum. */
 export const unplacedPhrases = (item: CompositionItem) => item.preparation.length
   ? item.addons.flatMap((addon) => { const left = addon.distribution ? addon.distribution.unassigned : addon.quantity; return left > 0 ? [`Sem lanche definido: + ${left > 1 ? `${left}× ` : ""}${addon.name}`] : []; })
   : [];
 
-export function composeItem(raw: unknown, sandwichesPerItem?: number): CompositionItem {
+/** Pedido antigo sem o registro lanche a lanche: quando o recado automático do próprio pedido diz o lanche e a conta
+ * fecha exatamente com o que foi cobrado, o destino é lido dele. Qualquer nome desconhecido ou porção a mais ou a
+ * menos deixa tudo como está, para uma pessoa conferir. O registro original nunca é alterado. */
+export function recoveredChoices(raw: unknown): { unitAdditions: { unit: number; added: string[] }[]; unitRemovals: { unit: number; removed: string[]; removedLabels: string[] }[] } | null {
   const item = record(raw);
+  if (list(item.unitAdditions).length || list(item.unitRemovals).length) return null;
+  const bought = new Map<string, { id: string; count: number }>();
+  for (const entry of list(item.selectedAddons ?? item.adicionais)) {
+    const addon = record(entry), name = typeof entry === "string" ? entry.trim() : text(addon.name ?? addon.nome);
+    if (!name) continue;
+    const key = name.toLocaleLowerCase("pt-BR"), found = bought.get(key);
+    if (found) found.count += 1; else bought.set(key, { id: text(addon.id) || `legacy-${name}`, count: 1 });
+  }
+  const added = new Map<number, string[]>(), removed = new Map<number, string[]>(), used = new Map<string, number>();
+  let rest = text(item.observation ?? item.observacao);
+  for (;;) {
+    const match = /^Lanches? (\d+(?:(?:, | e )\d+)*)(?: \([^)]*\))?: ((?:sem|com) [^.]*)(?:\.\s*|$)/.exec(rest);
+    if (!match) break;
+    const units = match[1].split(/, | e /).map(Number);
+    for (const change of match[2].split(/, | e (?=(?:sem|com) )/)) {
+      const without = /^sem (.+)$/.exec(change);
+      if (without) { for (const unit of units) removed.set(unit, [...(removed.get(unit) ?? []), without[1]]); continue; }
+      const extra = /^com (?:(\d+)× )?(.+)$/.exec(change);
+      const addon = extra ? bought.get(extra[2]) : undefined;
+      if (!extra || !addon) return null;
+      const times = Number(extra[1] ?? 1);
+      for (const unit of units) { added.set(unit, [...(added.get(unit) ?? []), ...Array<string>(times).fill(addon.id)]); used.set(addon.id, (used.get(addon.id) ?? 0) + times); }
+    }
+    rest = rest.slice(match[0].length);
+  }
+  // Só retirada no recado: ele já diz tudo e fica como está; o que se recupera é o destino do que foi cobrado.
+  if (!added.size) return null;
+  if ([...bought.values()].some((addon) => used.get(addon.id) !== addon.count)) return null;
+  return {
+    unitAdditions: [...added].map(([unit, ids]) => ({ unit, added: ids })),
+    unitRemovals: [...removed].map(([unit, labels]) => ({ unit, removed: labels, removedLabels: labels })),
+  };
+}
+const withRecovered = (raw: unknown): { item: Raw; recovered: boolean } => {
+  const found = recoveredChoices(raw);
+  return { item: found ? { ...record(raw), ...found } : record(raw), recovered: Boolean(found) };
+};
+
+export function composeItem(raw: unknown, sandwichesPerItem?: number): CompositionItem {
+  const { item, recovered } = withRecovered(raw);
   const quantity = quantityOf(item.quantity ?? item.qtd);
   const unitCents = centsOf(item.price ?? item.preco ?? item.unitPrice);
   const missingComponents = Math.max(0, Math.floor(Number(item.compositionMissingCount)) || 0);
@@ -185,7 +237,7 @@ export function composeItem(raw: unknown, sandwichesPerItem?: number): Compositi
     lineCents: unitCents === null ? null : unitCents * quantity,
     addons, components, sandwiches, drinks: perItem(true), missingComponents,
     note: preparation.length ? typedNote(text(item.observation ?? item.observacao), preparation) : text(item.observation ?? item.observacao),
-    preparation,
+    preparation, recovered,
   };
 }
 
@@ -228,7 +280,7 @@ export type UnitComposition = {
 };
 
 export function unitComposition(value: unknown): UnitComposition | null {
-  const item = record(value);
+  const { item } = withRecovered(value);
   const additions = list(item.unitAdditions).map(record), removals = list(item.unitRemovals).map(record);
   const lineQuantity = Math.max(1, Math.trunc(Number(item.quantity ?? item.quantidade) || 1));
   const components = list(item.components).map(record).filter((part) => String(part.category ?? "") !== "bebidas");

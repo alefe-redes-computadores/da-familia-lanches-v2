@@ -132,6 +132,8 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
   const budget = intent.budget ?? (Number.isFinite(request.budget) && (request.budget ?? -1) >= 0 ? Number(request.budget) : null);
   const people = intent.people ?? (Number.isInteger(request.people) && Number(request.people) >= 1 && Number(request.people) <= 30 ? Number(request.people) : null);
   const combos = request.onlyCombos === true || intent.comboOnly;
+  const spoken = query.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const sandwichOnly = /\b(lanches?|hamburguer(es)?|sanduiches?)\b/.test(spoken) && !/\b(bebidas?|refri\w*|sucos?|coca|guarana)\b/.test(spoken);
   const index=prepared?.products===products?prepared:prepareDFLRecommendationCatalog(products);
   const factsFor=(product:Product)=>index.facts.get(product);
   const results = products.flatMap(product => {
@@ -145,6 +147,8 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
     const estimatedProductTotal=Math.round(product.price*100)*suggestedQuantity/100;
     if(suggestedQuantity<1||suggestedQuantity>30||budget!==null&&Math.round(estimatedProductTotal*100)>Math.round(budget*100))return [];
     if (combos && !isCombo(product)) return [];
+    // Quem pede lanche não quer receber só uma bebida (combo com lanche continua valendo).
+    if (sandwichOnly && String(product.category).toLowerCase() === "bebidas") return [];
     const {name,full,tokens}=facts;
     // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
     // Ausencia do termo nao comprova ausencia do ingrediente, sobretudo em alergias.

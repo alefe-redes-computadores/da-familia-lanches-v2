@@ -292,6 +292,7 @@ function AdminPageContent() {
     status: string,
     pedido?: Record<string, unknown>,
     cancellation?: Parameters<typeof updateOrderStatus>[0]["cancellation"],
+    resolution?: Parameters<typeof updateOrderStatus>[0]["resolution"],
   ) => {
     const locks = actionLocksRef.current;
 
@@ -365,6 +366,7 @@ function AdminPageContent() {
         pickup: pedido?.tipoEntrega === "pickup",
         rewardPlan,
         ...(cancellation ? { cancellation } : {}),
+        ...(resolution ? { resolution } : {}),
       });
 
       showFeedback({

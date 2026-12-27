@@ -347,6 +347,10 @@ jobs:
         run: node scripts/test-admin-erros-humanos.cjs
       - name: Bão — retoma o item de que a conversa falava
         run: node scripts/test-site-bao-retomada.cjs
+      - name: Busca — quem pede lanche não recebe só bebida
+        run: node scripts/test-site-busca-lanche.cjs
+      - name: R15 — pedido antigo, composição ausente e aceite conferido no servidor
+        run: node scripts/test-site-r15-pedido-integral.cjs
       - name: Site — agendamento por dia e subtotal separado do total
         run: node scripts/test-site-agendamento-por-dia.cjs
       - name: Admin — adicional parecido com preço diferente é apontado

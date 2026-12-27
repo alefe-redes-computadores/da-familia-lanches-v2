@@ -1,17 +1,27 @@
 /** O que falta no registro para a cozinha preparar e a entrega sair. Só lê o que foi gravado: não completa nada. */
 import { adminOrderAddress } from "./adminOrderAddress";
-import { composeOrder } from "./orderComposition";
+import { composeOrder, missingComposition } from "./orderComposition";
 
-export function preparationGaps(raw: unknown): string[] {
+const NO_ITEMS = "Itens não registrados", NO_ADDRESS = "Endereço de entrega não registrado";
+/** Sem isto não há o que preparar nem para onde levar: confirmar com o cliente não basta, é preciso registrar. */
+export const blockingGaps = (gaps: readonly string[]): string[] => gaps.filter((gap) => gap === NO_ITEMS || gap === NO_ADDRESS);
+export const needsAddress = (gaps: readonly string[]) => gaps.includes(NO_ADDRESS);
+
+export function preparationGaps(raw: unknown, now = Date.now()): string[] {
   const order = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const view = composeOrder(order), gaps: string[] = [];
-  if (!view.items.length) gaps.push("Itens não registrados");
+  if (!view.items.length) gaps.push(NO_ITEMS);
+  const source = [order.itens, order.items, order.itensObj].find(Array.isArray) as unknown[] | undefined;
+  (source ?? []).forEach((entry) => { if (missingComposition(entry)) gaps.push(`${String((entry as Record<string, unknown>).name ?? (entry as Record<string, unknown>).nome ?? "Item")}: composição não registrada`); });
   for (const item of view.items) {
-    const combo = /^combo\b/i.test(item.name);
-    if (item.missingComponents > 0 || (combo && !item.components.length)) gaps.push(`${item.name}: composição não registrada`);
     const loose = item.sandwiches > 1 ? item.addons.filter((addon) => !addon.distribution || addon.distribution.unassigned > 0) : [];
     if (loose.length) gaps.push(`${item.name}: adicional sem lanche definido (${loose.map((addon) => addon.name).join(", ")})`);
   }
-  if (order.tipoEntrega === "delivery" && !adminOrderAddress(order).summary) gaps.push("Endereço de entrega não registrado");
+  if (order.tipoEntrega === "delivery" && !adminOrderAddress(order).summary) gaps.push(NO_ADDRESS);
+  // Agendamento vencido há mais de um dia: o horário combinado já não vale; alguém precisa falar com o cliente.
+  const scheduled = Date.parse(String(order.scheduledFor ?? ""));
+  if (String(order.status ?? "").toLowerCase() === "agendado" && Number.isFinite(scheduled) && now - scheduled > 86_400_000) {
+    gaps.push(`Horário agendado já passou (${new Date(scheduled).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })})`);
+  }
   return gaps;
 }
