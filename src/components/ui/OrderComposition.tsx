@@ -24,7 +24,7 @@ export function OrderComposition({ order, tone = "light", totals = true }: { ord
           <b>{money(addon.lineCents)}</b>
         </div>)}
       </div>}
-      {item.note && <p className={styles.note}><strong>Observação</strong>{item.note}</p>}
+      {item.note && <p className={styles.note}><strong>Observação</strong><span>{item.note}</span></p>}
     </li>)}</ul>
     {totals && <>
       <dl className={styles.totals}>
