@@ -480,7 +480,7 @@
 .scheduleSelected{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface)}
 .scheduleSelected>strong{font-size:14px;color:var(--ui-text);line-height:1.5}
 .scheduleSelected>button,.scheduleNow{min-height:44px;border:1px solid #ac8a36;border-radius:12px;padding:8px 11px;background:var(--ui-accent-fill);color:var(--ui-text);font-size:13px;font-weight:var(--fw-title);cursor:pointer}
-.scheduleNow{width:100%;background:transparent;color:#f7e7ad}
+.scheduleNow{width:100%;background:transparent;color:var(--ui-text)}
 @media(max-width:540px){
   .body{padding:12px 13px;scroll-padding-bottom:90px}
   .stack{gap:9px}

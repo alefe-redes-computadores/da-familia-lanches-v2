@@ -104,7 +104,7 @@ export function CatalogProductsPanel({ model }: { model: ReturnType<typeof useCa
                 <button type="button" className={styles.ad04MenuButton} aria-label={`Mais ações de ${product.name}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setRowMenuId(menuOpen ? null : product.id)}><EllipsisVertical size={20} aria-hidden="true" /></button>
                 {menuOpen && <>
                   <button type="button" className={styles.ad04MenuBackdrop} aria-label="Fechar menu" onClick={() => setRowMenuId(null)} />
-                  <div className={styles.ad04Menu} role="menu" onKeyDown={(event) => { if (event.key === "Escape") setRowMenuId(null); }}>
+                  <div className={styles.ad04Menu} role="menu" ref={(menu) => menu?.scrollIntoView({ block: "nearest" })} onKeyDown={(event) => { if (event.key === "Escape") setRowMenuId(null); }}>
                     <button type="button" role="menuitem" onClick={() => { setRowMenuId(null); openEditProduct(product); }}><Pencil size={16} aria-hidden="true"/>Editar</button>
                     <button type="button" role="menuitem" onClick={() => { setRowMenuId(null); toggleProduct(product); }} disabled={busy === `toggle-${product.id}`}>{product.disponivel ? <><Pause size={16} aria-hidden="true"/>Pausar</> : <><Play size={16} aria-hidden="true"/>Reativar</>}</button>
                     <button type="button" role="menuitem" className={styles.r89SimilarAction} onClick={() => { setRowMenuId(null); openSimilarProduct(product); }} title="Usar como base: cria um rascunho semelhante, sem copiar preço ou promoção"><Copy size={16} aria-hidden="true"/>Usar como base</button>
