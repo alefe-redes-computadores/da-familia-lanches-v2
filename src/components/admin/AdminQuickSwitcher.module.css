@@ -67,3 +67,6 @@
 .backdrop{box-sizing:border-box;overscroll-behavior:contain}
 .panel{box-sizing:border-box;min-width:0;min-height:0;max-width:100%}
 @media(max-width:640px){.backdrop{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.panel{max-height:calc(100dvh - 18px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+.saved{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 10px}
+.saved button{display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:0 12px;border:1px solid #344049;border-radius:999px;background:transparent;color:#dfe5ea;font:inherit;font-size:12px;overflow-wrap:anywhere}
+.saved button[aria-pressed="true"]{border-color:#dfbd69;color:#dfbd69}

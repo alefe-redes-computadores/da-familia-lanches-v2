@@ -18,3 +18,8 @@ console.log("OK: variação dos relatórios");
 const out=c([day("2026-12-22",{Bitela:6,Trem:1}),day("2026-12-15",{Bitela:2,Trem:5})],"yesterday","2026-12-23");
 assert.match(out.detail,/Mais subiu: Bitela \(\+4 un\.\)\. Mais caiu: Trem \(−4 un\.\)\./);
 assert.doesNotMatch(c([day("2026-12-22",{Bitela:2}),day("2026-12-15",{Bitela:1})],"yesterday","2026-12-23").detail,/subiu|caiu/);}
+
+// 30 dias: compara mês com mês quando o histórico cobre a janela anterior.
+{const out=c([d("2026-12-20",10,500),d("2026-11-20",5,200),d("2026-10-25",1,20)],"30d","2026-12-23");
+assert.equal(out.title,"Últimos 30 dias encerrados contra os 30 anteriores");assert.match(out.detail,/a mais/);
+assert.equal(c([d("2026-12-20",10,500),d("2026-11-20",5,200)],"30d","2026-12-23"),null,"janela anterior pela metade não compara");}

@@ -1015,10 +1015,10 @@ function AdminPageContent() {
           <>
             <div id="dfl-admin-order-queue" className={styles.queueHead}>
               <div>
-                <h2>{queueContext.title}</h2>
+                {tab !== "cancelados" && <h2>{queueContext.title}</h2>}
                 {queueContext.detail && <p>{queueContext.detail}</p>}
               </div>
-              <b className={(tab === "concluidos" || tab === "cancelados") ? styles.historyCount : undefined}>{filtered.length}{(tab === "concluidos" || tab === "cancelados") ? <>{historyHasMore ? "+" : ""}<span>{historyHasMore ? "pedidos carregados" : "pedidos"}</span></> : null}</b>
+              <b className={(tab === "concluidos" || tab === "cancelados") ? styles.historyCount : undefined}>{filtered.length}{(tab === "concluidos" || tab === "cancelados") ? <>{historyHasMore ? "+" : ""}<span>{historyHasMore ? "pedidos carregados" : filtered.length === 1 ? "pedido" : "pedidos"}</span></> : null}</b>
             </div>
 
             {tab === "agendados" && (overdueScheduledCount > 0 || scheduledOverdueOnly) && (

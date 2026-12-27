@@ -2,7 +2,8 @@
 
 import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Keyboard, Search, X } from "lucide-react";
+import { ArrowRight, Keyboard, Search, X, Bookmark } from "lucide-react";
+import { SAVED_SEARCHES_KEY, addSavedSearch, canSaveSearch, isSavedSearch, readSavedSearches, removeSavedSearch } from "@/lib/adminSavedSearches";
 import styles from "./AdminQuickSwitcher.module.css";
 import { quickSearchScore } from "@/lib/adminQuickSearch";
 import { searchCoupons, searchOrders, searchProducts, type OrderHit, type OrderTab, type SearchableCoupon, type SearchableProduct } from "@/lib/adminGlobalSearch";
@@ -97,6 +98,9 @@ export function AdminQuickSwitcher({
     return [...found, ...catalogFound, ...tools];
   }, [query, showOnlyCurrent, currentTab, orders, products, coupons]);
 
+  const [saved, setSaved] = useState<string[]>([]);
+  const storeSaved = (list: string[]) => { setSaved(list); try { window.localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify(list)); } catch { /* sem armazenamento: vale só nesta abertura */ } };
+
   useEffect(() => {
     if (!open) return;
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -107,6 +111,7 @@ export function AdminQuickSwitcher({
       setQuery("");
       setSelected(0);
       setShowOnlyCurrent(false);
+      try { setSaved(readSavedSearches(window.localStorage.getItem(SAVED_SEARCHES_KEY))); } catch { setSaved([]); }
       inputRef.current?.focus();
     });
     return () => {
@@ -156,15 +161,14 @@ export function AdminQuickSwitcher({
             aria-activedescendant={matches.length ? `dfl-quick-${matches[Math.min(selected, matches.length - 1)].id}` : undefined}/>
           <kbd className={styles.desktopShortcut}>Esc</kbd>
         </label>
-        <div className={styles.resultsHeading}><strong>{query.trim() ? 'Resultados da busca' : 'Todos os atalhos'}</strong><span>{matches.length} {matches.length === 1 ? 'opção' : 'opções'}</span></div>
+        <div className={styles.resultsHeading} role="status" aria-live="polite"><strong>{query.trim() ? 'Resultados da busca' : 'Todos os atalhos'}</strong><span>{matches.length} {matches.length === 1 ? 'opção' : 'opções'}</span></div>
         {/* DFL-R81-ADMIN-SEARCH: grupos claros, teclas e seleção preservadas. */}
-        <div className={styles.resultCount} role="status" aria-live="polite">
-          {query.trim() ? `${matches.length} ${matches.length === 1 ? "resultado" : "resultados"} para sua busca` : "Ferramentas por área"}
-        </div>
+        {query.trim()
+          ? canSaveSearch(query) && <div className={styles.saved}><button type="button" aria-pressed={isSavedSearch(saved, query)} onClick={() => storeSaved(isSavedSearch(saved, query) ? removeSavedSearch(saved, query) : addSavedSearch(saved, query))}><Bookmark size={14} aria-hidden="true" />{isSavedSearch(saved, query) ? "Busca salva · remover" : "Salvar busca"}</button></div>
+          : saved.length > 0 && <div className={styles.saved} role="group" aria-label="Buscas salvas">{saved.map((term) => <button type="button" key={term} onClick={() => { setQuery(term); setSelected(0); inputRef.current?.focus(); }}><Bookmark size={14} aria-hidden="true" />{term}</button>)}</div>}
         <div className={styles.r85Tools} role="group" aria-label="Filtros de ferramentas">
           <button type="button" aria-pressed={!showOnlyCurrent} data-active={!showOnlyCurrent} onClick={() => { setShowOnlyCurrent(false); setSelected(0); }}>Todas as ferramentas</button>
           <button type="button" aria-pressed={showOnlyCurrent} data-active={showOnlyCurrent} onClick={() => { setShowOnlyCurrent(true); setSelected(0); }}>Tela atual</button>
-          <span role="status">{matches.length} {matches.length === 1 ? "resultado" : "resultados"}</span>
         </div>
         <div id="dfl-quick-results" role="listbox" aria-label="Ferramentas disponíveis" className={styles.results}>
           {matches.length ? matches.map((entry, index) => {

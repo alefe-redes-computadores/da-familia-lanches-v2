@@ -55,3 +55,5 @@
 .comparison small{font-size:13px;color:#9aa4b0}
 .comparison p{margin:0;font-size:15px;line-height:1.45;color:#36d887}
 .comparison[data-down="true"] p{color:#ffcc24}
+.bigChart[data-empty="true"]{height:auto;min-height:0}
+.ranking>div.noData{display:block}

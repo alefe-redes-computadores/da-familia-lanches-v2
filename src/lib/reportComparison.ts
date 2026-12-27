@@ -16,8 +16,11 @@ function movers(now: readonly ReportDay[], before: readonly ReportDay[]): string
 
 export function compareReportPeriod(days: readonly ReportDay[], period: string, today: string): ReportComparison | null {
   const window = period === "yesterday" ? { size: 1, gap: 7, title: "Ontem contra o mesmo dia da semana anterior" }
-    : period === "7d" ? { size: 7, gap: 7, title: "Últimos 7 dias encerrados contra os 7 anteriores" } : null;
-  if (!window) return null; // hoje ainda está correndo; 30 dias pediria 60 dias de dados
+    : period === "7d" ? { size: 7, gap: 7, title: "Últimos 7 dias encerrados contra os 7 anteriores" }
+    : period === "30d" ? { size: 30, gap: 30, title: "Últimos 30 dias encerrados contra os 30 anteriores" } : null;
+  if (!window) return null; // hoje ainda está correndo
+  // 30 dias só compara com histórico que cubra a janela anterior: metade de um mês não é mês.
+  if (period === "30d" && !days.some((d) => d.dateKey <= back(today, 57))) return null;
   const slice = (end: number) => days.filter((d) => d.dateKey <= back(today, end) && d.dateKey > back(today, end + window.size));
   const sum = (end: number) => slice(end)
     .reduce((t, d) => ({ sales: t.sales + d.sales, revenue: t.revenue + d.revenue }), { sales: 0, revenue: 0 });
