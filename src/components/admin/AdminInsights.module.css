@@ -26,3 +26,4 @@
 .history p span{color:var(--admin-muted,#9aa2ad);overflow-wrap:anywhere}
 .history small{display:block;font-size:13px;color:var(--admin-muted,#9aa2ad)}
 .history button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--admin-line,#2a2e33);border-radius:12px;background:transparent;color:inherit;font-size:13px;cursor:pointer}
+.loadAll{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#253039;color:#ffd45c;font:inherit;font-weight:600}

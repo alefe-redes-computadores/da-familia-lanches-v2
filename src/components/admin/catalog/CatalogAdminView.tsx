@@ -20,7 +20,7 @@ import { CatalogProductEditor } from "@/components/admin/catalog/CatalogProductE
 import { CatalogAddonEditor } from "@/components/admin/catalog/CatalogAddonEditor";
 
 export function CatalogAdminView({ model: m }: { model: ReturnType<typeof useCatalogSheets> }) {
-  const { products, addons, allAddons, source, loading, catalogError, catalogRefreshing, categories, categoriesLoading, comboLabId, setComboLabId, busy, message, setMessage, view, setView, catalogBackupId, setRestoreConfirm, activeProducts, previewStandardization, openCreateProduct } = m;
+  const { lastSave, undoProductSave, products, addons, allAddons, source, loading, catalogError, catalogRefreshing, categories, categoriesLoading, comboLabId, setComboLabId, busy, message, setMessage, view, setView, catalogBackupId, setRestoreConfirm, activeProducts, previewStandardization, openCreateProduct } = m;
   if (loading || categoriesLoading) return <div className={styles.state}>Carregando catálogo...</div>;
   return <div className={styles.root}>
     <section className={styles.summary}>
@@ -34,7 +34,7 @@ export function CatalogAdminView({ model: m }: { model: ReturnType<typeof useCat
       </div>
     </section>
 
-    {message && <DflNotice surface="dark" tone={/falha|erro|inválid|não foi|obrigatóri|informe|precisa|não pode/i.test(message) ? "error" : "success"} onClose={() => setMessage("")}>{message}</DflNotice>}
+    {message && <DflNotice surface="dark" tone={/falha|erro|inválid|não foi|não desfiz|não permite|sem conexão|obrigatóri|informe|precisa|não pode/i.test(message) ? "error" : "success"} actionLabel={lastSave && /^Produto (salvo|atualizado)/.test(message) ? "Desfazer" : undefined} onAction={() => void undoProductSave()} onClose={() => setMessage("")}>{message}</DflNotice>}
     <div id="dfl-r89-catalog-workspace" className={styles.r89WorkspaceAnchor} />
     <nav className={styles.viewTabs} aria-label="Seções do cardápio">
       {([["produtos", "Produtos", products.length], ["categorias", "Categorias", categories.length], ["adicionais", "Adicionais", allAddons.length], ["ordem", "Ordem", null]] as Array<[CatalogView, string, number | null]>).map(([key, label, count]) => (

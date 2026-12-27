@@ -4,11 +4,14 @@
 import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { takeAdminFocus } from "@/lib/adminFocus";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { auth } from "@/lib/firebase";
 import { prepareCatalogImage, prepareCatalogThumb } from "@/lib/catalogImageClient";
 import { mutateCatalog } from "@/lib/adminCatalogClient";
 import { type Product } from "@/data/products";
+import { CATALOG_PRODUCTS_COLLECTION } from "@/lib/catalog";
 import { checkOffer } from "@/lib/offerCheck";
 import { validateBundleItems } from "@/lib/catalogComposition";
 import { addonPolicy } from "@/lib/catalogAddonPolicy";
@@ -19,11 +22,52 @@ import { useAdminDraft } from "@/components/admin/useAdminDraft";
 import { clearDraft } from "@/lib/adminDraft";
 import type { useCatalogMaintenance } from "@/components/admin/catalog/useCatalogMaintenance";
 
+/** O produto como está gravado, no formato que o servidor aceita. */
+function productPayload(product: Product) {
+  return {
+    id: product.id, name: product.name, description: product.description, price: product.price,
+    oldPrice: product.oldPrice ?? null, image: product.image, category: product.category,
+    disponivel: product.disponivel !== false, isSuggestion: Boolean(product.isSuggestion), promoPlacement: product.promoPlacement ?? null,
+    sortOrder: product.sortOrder ?? null, addonIds: product.addonIds ?? null,
+    minAddonSelections: product.minAddonSelections ?? 0, maxAddonSelections: product.maxAddonSelections ?? 20,
+    addonGroups: product.addonGroups ?? null,
+    detailsTitle: product.detailsTitle ?? null, detailsItems: product.detailsItems ?? [],
+    removableIngredients: product.removableIngredients ?? [],
+    includedExtras: product.includedExtras ?? null, bundleItems: product.bundleItems ?? null,
+    publicSlug: product.publicSlug ?? null, publicSection: product.publicSection ?? null,
+    upsellProductId: product.upsellProductId ?? null, upsellUnitPrice: product.upsellUnitPrice ?? null,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+const writtenAt = async (id: string): Promise<number | null> => {
+  const snapshot = await getDoc(doc(db, CATALOG_PRODUCTS_COLLECTION, id)).catch(() => null);
+  return (snapshot?.data()?.updatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null;
+};
+
 export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenance>) {
   const { products, addons, categories, productDraft, setProductDraft, productMode, setProductMode, pauseNotes, setPauseNotes, pauseRequest, busy, setBusy, imageUploading, setImageUploading, setMessage, setAdvancedProduct, setShowAddonChoices, setProductStep, saveProductBusy, productBaseline, confirmProductClose, confirmOffer, categoryDraft, setCategoryDraft } = m;
   const draftName = productDraft && productMode ? `product:${productMode === "edit" ? productDraft.id : "new"}` : null;
   const stored = useAdminDraft<ProductDraft>(draftName, productDraft, productBaseline.current);
   const recoverDraft = () => { if (stored.recoverable) setProductDraft(stored.recoverable); };
+  // Última edição salva nesta abertura do cardápio, para desfazer enquanto ninguém mexeu depois.
+  const [lastSave, setLastSave] = useState<{ before: Product; mark: number } | null>(null);
+  const undoProductSave = async () => {
+    if (!lastSave) return;
+    const { before, mark } = lastSave;
+    setLastSave(null);
+    setBusy(`product-${before.id}`);
+    try {
+      if (await writtenAt(before.id) !== mark) return setMessage("Não desfiz: o produto mudou depois disso. Nada foi alterado.");
+      await mutateCatalog({ action: "saveProduct", id: before.id, data: { ...productPayload(before), thumbImage: before.thumbImage ?? null, ingredientsComplete: before.ingredientsComplete === true, noRemovalsAllowed: before.noRemovalsAllowed === true } });
+      setMessage(`${before.name} voltou como estava.`);
+    } catch (error) {
+      console.error(error);
+      setMessage(adminErrorMessage(error, "Não foi possível desfazer."));
+    } finally {
+      setBusy("");
+    }
+  };
   const openCreateProduct = () => {
     setProductMode("create");
     setAdvancedProduct(false);
@@ -252,6 +296,9 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
 
       await mutateCatalog({ action: "saveProduct", id, data: payload });
       if (draftName) clearDraft(draftName);
+      // Foto trocada pode já estar na fila de descarte: aí não se oferece voltar.
+      const mark = before && before.image === payload.image ? await writtenAt(id) : null;
+      setLastSave(before && mark ? { before, mark } : null);
       let noteFailed = false;
       if (productMode === "edit" && !productDraft.disponivel) {
         const note = { reason: productDraft.pauseReason ?? "", returnOn: productDraft.pauseReturn ?? "" };
@@ -274,21 +321,10 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
     setBusy(`toggle-${product.id}`);
     try {
       await mutateCatalog({ action: "toggleProduct", id: product.id, data: {
-        id: product.id, name: product.name, description: product.description, price: product.price,
-        oldPrice: product.oldPrice ?? null, image: product.image, category: product.category,
-        disponivel: !product.disponivel, isSuggestion: Boolean(product.isSuggestion), promoPlacement: product.promoPlacement ?? null,
+        ...productPayload(product), disponivel: !product.disponivel,
         sortOrder: product.disponivel ? product.sortOrder ?? null :
            Math.max(0, ...products.filter(item => item.category === product.category && item.id !== product.id && item.disponivel !== false)
              .map(item => Number.isFinite(item.sortOrder) ? Number(item.sortOrder) : 0)) + 10,
-         addonIds: product.addonIds ?? null,
-         minAddonSelections: product.minAddonSelections ?? 0, maxAddonSelections: product.maxAddonSelections ?? 20,
-         addonGroups: product.addonGroups ?? null,
-        detailsTitle: product.detailsTitle ?? null, detailsItems: product.detailsItems ?? [],
-        removableIngredients: product.removableIngredients ?? [],
-        includedExtras: product.includedExtras ?? null, bundleItems: product.bundleItems ?? null,
-        publicSlug: product.publicSlug ?? null, publicSection: product.publicSection ?? null,
-        upsellProductId: product.upsellProductId ?? null, upsellUnitPrice: product.upsellUnitPrice ?? null,
-        updatedAt: new Date().toISOString(),
       } });
       setMessage(product.disponivel ? "Produto pausado." : "Produto reativado.");
     } catch (error) {
@@ -314,5 +350,5 @@ export function useCatalogProductEditor(m: ReturnType<typeof useCatalogMaintenan
     finally { setBusy(""); }
   };
 
-  return { ...m, recoverableDraft: stored.recoverable, recoverDraft, discardDraft: stored.discard, openCreateProduct, openSimilarProduct, openEditProduct, closeProductEditor, uploadProductImage, saveProduct, toggleProduct, saveCategory };
+  return { ...m, lastSave, undoProductSave, recoverableDraft: stored.recoverable, recoverDraft, discardDraft: stored.discard, openCreateProduct, openSimilarProduct, openEditProduct, closeProductEditor, uploadProductImage, saveProduct, toggleProduct, saveCategory };
 }
