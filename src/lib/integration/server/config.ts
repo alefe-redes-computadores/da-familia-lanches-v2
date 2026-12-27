@@ -26,9 +26,16 @@ const intEnv = (name: string, fallback: number, min: number, max: number) => {
   return parsed;
 };
 
+/** Estado efetivo do repasse: a variável, quando escrita, manda; sem ela, liga com endereço e assinatura. */
+export function isRelayEnabled(): boolean {
+  const flag = clean(process.env.DFL_INTEGRATION_RELAY_ENABLED);
+  if (flag) return truthy.has(flag.toLowerCase());
+  return Boolean(clean(process.env.DFL_ENTREGAS_INTEGRATION_URL) && clean(process.env.DFL_INTEGRATION_SIGNING_SECRET));
+}
+
 export function getRelayConfig(): RelayConfig {
   return {
-    enabled: clean(process.env.DFL_INTEGRATION_RELAY_ENABLED) ? truthy.has(clean(process.env.DFL_INTEGRATION_RELAY_ENABLED)!.toLowerCase()) : Boolean(clean(process.env.DFL_ENTREGAS_INTEGRATION_URL) && clean(process.env.DFL_INTEGRATION_SIGNING_SECRET)),
+    enabled: isRelayEnabled(),
     targetUrl: clean(process.env.DFL_ENTREGAS_INTEGRATION_URL),
     signingSecret: clean(process.env.DFL_INTEGRATION_SIGNING_SECRET),
     triggerSecret: clean(process.env.DFL_RELAY_TRIGGER_SECRET),

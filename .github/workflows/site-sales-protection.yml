@@ -281,6 +281,8 @@ jobs:
         run: node scripts/test-site-bao-pedido-conversa.cjs
       - name: Campanhas sazonais (período, mensagens e arquivo)
         run: node scripts/test-site-campanhas-sazonais.cjs
+      - name: Estado informado do repasse Site para Entregas
+        run: node scripts/test-site-relay-estado.cjs
       - name: Personalização — retirada parcial por fatias (ER03)
         run: node scripts/test-site-retirada-parcial.cjs
       - name: Bão — composição de categoria, preço, restrições e contexto
