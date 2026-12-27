@@ -128,6 +128,11 @@ export const preparationPhrase = (line: PreparationLine) => {
 /** O que vem dentro da linha, como foi gravado: o que sai da cozinha e a bebida que não pode ficar para trás. */
 export const contentsLine = (raw: unknown): string => list(record(raw).components).map(record)
   .flatMap((part) => { const name = text(part.name), total = Math.floor(Number(part.quantity)); return name && total > 0 ? [`${total}× ${name}`] : []; }).join(" · ");
+/** Duas linhas com o mesmo nome (dois combos montados diferente) ganham "1 de 2", para ninguém trocar um pelo outro. */
+export const distinctName = (names: readonly string[], index: number): string => {
+  const same = names.filter((name) => name === names[index]).length;
+  return same > 1 ? `${names[index]} (${names.slice(0, index + 1).filter((name) => name === names[index]).length} de ${same})` : names[index] ?? "";
+};
 /** O que a cozinha precisa fazer numa linha do pedido: lanche a lanche quando há registro, senão os adicionais. */
 export const kitchenLines = (raw: unknown): string[] => {
   const item = composeItem(raw);

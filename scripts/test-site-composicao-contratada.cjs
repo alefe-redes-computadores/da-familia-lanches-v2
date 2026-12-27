@@ -162,3 +162,11 @@ console.log("OK composição contratada e distribuição por lanche");
   assert.match(labels[2], /Lotado$/);
   console.log("ok horário livre não anuncia vagas");
 })().catch((error) => { console.error(error); process.exit(1); });
+
+// Combos com o mesmo nome se distinguem na fila, na ficha e na impressão.
+{
+  const { distinctName } = loadTs("src/lib/orderComposition.ts");
+  assert.equal(distinctName(["Combo 4 Uai", "Uai", "Combo 4 Uai"], 2), "Combo 4 Uai (2 de 2)");
+  assert.equal(distinctName(["Uai"], 0), "Uai");
+  console.log("ok linhas iguais numeradas");
+}

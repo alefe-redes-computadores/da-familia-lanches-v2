@@ -1,4 +1,4 @@
-import { composeItem, kitchenLines } from "./orderComposition";
+import { composeItem, distinctName, kitchenLines } from "./orderComposition";
 import { orderItemsSnapshot } from "./integration/orderEvents";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { pixPaid } from "./integration/pixCustomerPolicy";
@@ -82,7 +82,7 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
     const historical=!snapshot&&Array.isArray(raw.detailsItems)?raw.detailsItems.filter(v=>typeof v==="string"&&v.trim()).map(v=>`<div class="subitem">Detalhe registrado: ${escapeThermalText(v)}</div>`).join(""):"";
     const additions = kitchenLines(raw).map(line => `<div class="subitem">${escapeThermalText(line)}</div>`).join("");
     const note = composeItem(raw).preparation.length ? composeItem(raw).note : item.observation;
-    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(item.name)}</strong></div>${composition}${missingNotice}${historical}${additions}${note ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(note)}</div>` : ""}</section>`;
+    return `<section class="item"><div class="itemline"><strong>${escapeThermalText(item.quantity)}× ${escapeThermalText(distinctName(items.map(entry => entry.name), index))}</strong></div>${composition}${missingNotice}${historical}${additions}${note ? `<div class="itemnote"><b>OBS ITEM:</b> ${escapeThermalText(note)}</div>` : ""}</section>`;
   }).join("") || '<p class="notice">Itens não disponíveis no registro antigo.</p>';
   const discount = moneyInput(order.desconto);
   const fee = moneyInput(order.taxaEntrega);

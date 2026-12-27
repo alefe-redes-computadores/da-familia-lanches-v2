@@ -1,5 +1,5 @@
 import { CircleMinus, CirclePlus, MessageSquareText, ShieldCheck } from "lucide-react";
-import { composeOrder, moneyFromCents, unplacedPhrases, type CompositionItem } from "@/lib/orderComposition";
+import { distinctName, composeOrder, moneyFromCents, unplacedPhrases, type CompositionItem } from "@/lib/orderComposition";
 import styles from "./OrderComposition.module.css";
 
 const money = (cents: number | null) => cents === null ? "Não registrado" : moneyFromCents(cents);
@@ -18,7 +18,7 @@ export function OrderComposition({ order, tone = "light", totals = true }: { ord
       // Quando o preparo já mostra cada porção e o que ela custou, não se repete a lista de adicionais.
       const accounted = item.preparation.length > 0 && !unplaced.length && item.addons.every((addon) => addon.unitCents !== null);
       return <li key={`${item.name}-${index}`}>
-      <div className={styles.line}><span><strong>{item.quantity}× {item.name}</strong>{!item.components.length && summaryOf(item) && <small>{summaryOf(item)}</small>}</span><b>{money(item.addons.length ? item.baseLineCents : item.lineCents)}</b></div>
+      <div className={styles.line}><span><strong>{item.quantity}× {distinctName(view.items.map((entry) => entry.name), index)}</strong>{!item.components.length && summaryOf(item) && <small>{summaryOf(item)}</small>}</span><b>{money(item.addons.length ? item.baseLineCents : item.lineCents)}</b></div>
       {item.components.length > 0 && <p className={styles.parts}>{item.components.map((part) => `${part.quantity}× ${part.name}`).join(" · ")}</p>}
       {item.missingComponents > 0 && <p className={styles.gap}>Parte dos componentes deste item não ficou registrada.</p>}
       {item.preparation.length > 0 && <ul className={styles.preparation} aria-label={`Como preparar ${item.name}`}>

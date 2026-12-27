@@ -1,7 +1,7 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
-import { composeItem, contentsLine, kitchenLines } from "@/lib/orderComposition";
+import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
 import { preparationGaps } from "@/lib/preparationGaps";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
@@ -15,7 +15,7 @@ import { canTransitionOrderStatus, statusTitle } from "@/lib/orderStatus";
 import { ageLabel, operationalAttention, scheduledOrderUrgency } from "@/lib/adminOrders";
 import { CustomerRecordPanel } from "@/components/admin/CustomerRecordPanel";
 import { openDflEntregas } from "@/lib/adminDeliveryBridge";
-import { ORDER_CANCELLATION_REASONS, cancellationPublicMessage, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
+import { ORDER_CANCELLATION_REASONS, cancellationDisplay, cancellationPublicMessage, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
 import styles from "./OrderCard.module.css";
 import { SiteMessagingRecovery } from "./SiteMessagingRecovery";
 import { phoneCanonicalE164BR } from "@/lib/phoneBR";
@@ -355,7 +355,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <li key={`${item.name}-${index}`}>
                 <b>{item.quantity}×</b>
                 <div>
-                  <span>{item.name}</span>
+                  <span>{distinctName(itens.map((entry) => entry.name), index)}</span>
                   {contentsLine(item) && <small>{contentsLine(item)}</small>}
                   {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
                   {composeItem(item).note && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{composeItem(item).note}</span></button>}
@@ -426,6 +426,12 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             </nav>
           )}
 
+          {inspector && inspectorTab === "resumo" && statusAtual === "Cancelado" && (
+            <section className={styles.priorityNote} aria-label="Cancelamento">
+              <strong><AlertTriangle size={16} aria-hidden="true" /> {cancellationDisplay(pedido).label}</strong>
+              <p>{cancellationDisplay(pedido).text}{pixPaid(pedido) ? " Havia Pix confirmado e não há estorno registrado aqui: confira." : ""}</p>
+            </section>
+          )}
           {(!inspector || inspectorTab === "resumo") && agreed && <p className={`${styles.generalNote} ${styles.agreedNote}`}><Handshake size={14} aria-hidden="true"/><span>Pedido do cliente para a entrega: {agreed}</span></p>}
           {(!inspector || inspectorTab === "resumo") && generalNote && (
             <section className={styles.priorityNote} aria-label="Observação geral do pedido">
@@ -445,7 +451,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 {itens.map((item: any, index: number) => (
                   <div key={`${String(item.id || item.name || index)}-${index}`}>
                     <b>{item.quantity}×</b>
-                    <span>{item.name}
+                    <span>{distinctName(itens.map((entry) => entry.name), index)}
                       {contentsLine(item) && <small>{contentsLine(item)}</small>}
                       {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
                       {composeItem(item).note && <span className={styles.inlineItemNote}>Obs.: {composeItem(item).note}</span>}
