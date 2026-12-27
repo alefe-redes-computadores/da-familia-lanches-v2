@@ -163,6 +163,11 @@ export function campaignStatusLabel(c:VisualCampaign,today:string=brazilDate()):
   if(c.startsOn>today)return "Agendada";
   return "Ativa";
 }
+/** Ordem da lista do Admin: o que ainda pode ir ao ar vem antes do que já passou. */
+export function compareForAdmin(a:VisualCampaign,b:VisualCampaign,today:string=brazilDate()):number {
+  const order=["Ativa","Agendada","Pausada","Rascunho","Encerrada","Arquivada"];
+  return Number(a.endsOn<today)-Number(b.endsOn<today)||order.indexOf(campaignStatusLabel(a,today))-order.indexOf(campaignStatusLabel(b,today))||a.startsOn.localeCompare(b.startsOn);
+}
 function text(v:unknown,max:number):string {return typeof v==="string"?v.trim().slice(0,max):"";}
 function color(v:unknown):string {return typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toUpperCase():"";}
 export function colorContrast(a:string,b:string):number {

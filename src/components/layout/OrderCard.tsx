@@ -428,8 +428,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
           {inspector && inspectorTab === "resumo" && statusAtual === "Cancelado" && (
             <section className={styles.priorityNote} aria-label="Cancelamento">
-              <strong><AlertTriangle size={16} aria-hidden="true" /> {cancellationDisplay(pedido).label}</strong>
-              <p>{cancellationDisplay(pedido).text}{pixPaid(pedido) ? " Havia Pix confirmado e não há estorno registrado aqui: confira." : ""}</p>
+              <strong><AlertTriangle size={16} aria-hidden="true" /> {cancellationDisplay(pedido,"store").label}</strong>
+              <p>{cancellationDisplay(pedido,"store").text}{pixPaid(pedido) ? " Havia Pix confirmado e não há estorno registrado aqui: confira." : ""}</p>
             </section>
           )}
           {(!inspector || inspectorTab === "resumo") && agreed && <p className={`${styles.generalNote} ${styles.agreedNote}`}><Handshake size={14} aria-hidden="true"/><span>Pedido do cliente para a entrega: {agreed}</span></p>}

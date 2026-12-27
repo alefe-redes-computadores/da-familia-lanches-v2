@@ -27,6 +27,7 @@ assert.equal(cancellationDisplay({ cancelPublicMessage: " Acabou o pão. " }).te
 assert.equal(cancellationDisplay({ cancelReasonCode: "high_demand" }).label, "Motivo do cancelamento");
 assert.equal(cancellationDisplay({}).label, "Motivo não informado");
 assert.doesNotMatch(cancellationDisplay({}).text, /equipe|Infelizmente/);
+assert.doesNotMatch(cancellationDisplay({}, "store").text, /fale com a loja/);
 
 assert.match(read("src/app/admin/page.tsx"), /historyError \? "Histórico não carregado\."/);
 assert.match(read("src/components/layout/RelatoriosAdmin.tsx"), /Não é o dinheiro já recebido/);

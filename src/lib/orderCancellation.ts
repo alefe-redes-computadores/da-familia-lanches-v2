@@ -31,11 +31,11 @@ export function cancellationPublicMessage(code: string | null | undefined): stri
 }
 
 /** O que a tela pode afirmar sobre um cancelamento. Sem registro, diz que não há motivo: não inventa um. */
-export function cancellationDisplay(order: object): { label: string; text: string } {
+export function cancellationDisplay(order: object, audience: "customer" | "store" = "customer"): { label: string; text: string } {
   const fields = order as { cancelPublicMessage?: unknown; cancelReasonCode?: unknown };
   const message = typeof fields.cancelPublicMessage === "string" ? fields.cancelPublicMessage.trim() : "";
   if (message) return { label: "Mensagem da equipe", text: message };
   const code = typeof fields.cancelReasonCode === "string" ? fields.cancelReasonCode : "";
   if (ORDER_CANCELLATION_REASONS.some((item) => item.code === code)) return { label: "Motivo do cancelamento", text: cancellationPublicMessage(code) };
-  return { label: "Motivo não informado", text: "Este pedido foi cancelado sem um motivo registrado. Se precisar, fale com a loja." };
+  return { label: "Motivo não informado", text: audience === "store" ? "O cancelamento foi gravado sem motivo." : "Este pedido foi cancelado sem um motivo registrado. Se precisar, fale com a loja." };
 }

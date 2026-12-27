@@ -12,7 +12,7 @@ import { auth } from "@/lib/firebase";
 import { useCatalog } from "@/hooks/useCatalog";
 import { prepareCampaignBanner } from "@/lib/campaignImageClient";
 import {
-  DEFAULT_VISUAL_CAMPAIGNS, SCOPE_OPTIONS, brazilDate, campaignStatusLabel, chooseVisualCampaign,
+  DEFAULT_VISUAL_CAMPAIGNS, SCOPE_OPTIONS, brazilDate, campaignStatusLabel, chooseVisualCampaign, compareForAdmin,
   colorContrast, fullThemeContrast, campaignAppearance, isDateISO, normalizeCampaignList, normalizeVisualCampaign,
   type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage
 } from "@/lib/visualCampaigns";
@@ -24,7 +24,6 @@ import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { CampaignDecorationPicker, CampaignMessagesEditor } from "./CampaignMessagesEditor";
 
 /** No ar primeiro; arquivadas por último. */
-const LIST_ORDER=["Ativa","Agendada","Pausada","Rascunho","Encerrada","Arquivada"];
 type ColorKey=keyof CampaignPalette;
 const COLOR_FIELDS:{key:ColorKey;title:string}[]=[
  {key:"background",title:"Fundo principal"},{key:"surface",title:"Superfícies"},
@@ -104,7 +103,7 @@ export function VisualCampaignsAdmin(){
     const payload=await response.json() as {items?:unknown;ok?:boolean;revision?:string;previous?:unknown};
     if(!response.ok||!payload.ok||!payload.revision||!(/^[a-f0-9]{64}$/).test(payload.revision))throw Error("CAMPAIGN_READ_FAILED");
     const loadedItems=normalizeCampaignList(payload.items);
-    if(mounted){setItems(loadedItems);setSavedHash(JSON.stringify(loadedItems));setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));setSelectedId((chooseVisualCampaign(loadedItems)??[...loadedItems].sort((a,b)=>LIST_ORDER.indexOf(campaignStatusLabel(a))-LIST_ORDER.indexOf(campaignStatusLabel(b)))[0])?.id||"");setConflict(false);setLoaded(true);setNotice("");}
+    if(mounted){setItems(loadedItems);setSavedHash(JSON.stringify(loadedItems));setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));setSelectedId((chooseVisualCampaign(loadedItems)??[...loadedItems].sort((a,b)=>compareForAdmin(a,b))[0])?.id||"");setConflict(false);setLoaded(true);setNotice("");}
    }catch{if(mounted){setNotice("Não foi possível carregar as campanhas da nuvem. Publicação bloqueada; confira a conexão.");setLoaded(false);}}
   };
   void load();return()=>{mounted=false};
@@ -153,7 +152,7 @@ export function VisualCampaignsAdmin(){
    {dirty&&loaded&&<p className={styles.notice} role="status">Alterações não salvas: o site público só muda depois que você tocar em Salvar e publicar.</p>}
    {items.some(c=>["Ativa","Agendada"].includes(campaignStatusLabel(c))) && <button type="button" className={styles.advancedToggle} onClick={()=>{setItems(prev=>prev.map(c=>c.status==="active"||c.status==="scheduled"?{...c,status:"paused"}:c));setNotice("Todas as campanhas foram pausadas no rascunho. Salve para restaurar o tema padrão no site.")}} disabled={!loaded||busy}><RotateCcw size={16}/> Pausar campanhas e restaurar tema padrão</button>}
    <div className={styles.listHead}><strong>Campanhas cadastradas</strong><button type="button" disabled={!loaded||items.length>=20||busy} onClick={add}><Plus size={15}/> Nova campanha</button></div>
-   <div className={styles.campaignList}>{[...items].sort((a,b)=>LIST_ORDER.indexOf(campaignStatusLabel(a))-LIST_ORDER.indexOf(campaignStatusLabel(b))||a.startsOn.localeCompare(b.startsOn)).map(c=>{const label=campaignStatusLabel(c);return <button key={c.id} type="button" className={styles.campaignCard} disabled={!!uploading||busy} data-active={selected.id===c.id} aria-pressed={selected.id===c.id} onClick={()=>setSelectedId(c.id)}><span className={styles.campaignCardTop}><strong>{c.name}</strong><em className={styles.statusChip} data-state={label==="Ativa"?"ativa":label==="Agendada"?"agendada":label==="Pausada"?"pausada":label==="Encerrada"?"encerrada":"rascunho"}>{label}</em></span><small><CalendarDays size={13} aria-hidden="true"/> {c.startsOn.split("-").reverse().join("/")} a {c.endsOn.split("-").reverse().join("/")}</small></button>})}</div>
+   <div className={styles.campaignList}>{[...items].sort((a,b)=>compareForAdmin(a,b)).map(c=>{const label=campaignStatusLabel(c);return <button key={c.id} type="button" className={styles.campaignCard} disabled={!!uploading||busy} data-active={selected.id===c.id} aria-pressed={selected.id===c.id} onClick={()=>setSelectedId(c.id)}><span className={styles.campaignCardTop}><strong>{c.name}</strong><em className={styles.statusChip} data-state={label==="Ativa"?"ativa":label==="Agendada"?"agendada":label==="Pausada"?"pausada":label==="Encerrada"?"encerrada":"rascunho"}>{label}</em></span><small><CalendarDays size={13} aria-hidden="true"/> {c.startsOn.split("-").reverse().join("/")} a {c.endsOn.split("-").reverse().join("/")}{c.endsOn<brazilDate()&&label==="Rascunho"?" · período já passou":""}</small></button>})}</div>
    <div className={styles.editHead}><div><span>Editor de campanha</span><h4>{selected.name}</h4></div><button type="button" onClick={duplicate} disabled={!loaded||items.length>=20||busy}><Copy size={15}/> Duplicar</button><button type="button" disabled={!loaded||busy} onClick={()=>{const archived=!selected.archived;patch(archived?{archived:true,status:"paused"}:{archived:undefined});setNotice(archived?"Campanha arquivada no rascunho. Salve para confirmar.":"Campanha de volta, pausada. Confira as datas e salve.")}}><Archive size={15}/> {selected.archived?"Desarquivar":"Arquivar"}</button></div>
    {campaignStatusLabel(selected)==="Encerrada"&&<BaoNote headline="Esta campanha já terminou" action={{label:"Escolher novas datas",onClick:()=>setStep("geral")}}>Ela terminou em {selected.endsOn.split("-").reverse().join("/")} e não aparece no site. Com novas datas, volta ao ar.</BaoNote>}
    <div className={styles.statusChoices} role="group" aria-label="Situação da campanha" data-ended={campaignStatusLabel(selected)==="Encerrada"?"true":"false"}>{(["draft","scheduled","active","paused"] as const).map(st=><button type="button" key={st} data-active={selected.status===st} onClick={()=>patch({status:st})}>{st==="draft"?"Rascunho":st==="scheduled"?"Agendar":st==="active"?"Ativar ao salvar":"Pausar"}</button>)}</div>
