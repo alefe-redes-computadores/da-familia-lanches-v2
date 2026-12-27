@@ -104,7 +104,7 @@ export function VisualCampaignsAdmin(){
     const payload=await response.json() as {items?:unknown;ok?:boolean;revision?:string;previous?:unknown};
     if(!response.ok||!payload.ok||!payload.revision||!(/^[a-f0-9]{64}$/).test(payload.revision))throw Error("CAMPAIGN_READ_FAILED");
     const loadedItems=normalizeCampaignList(payload.items);
-    if(mounted){setItems(loadedItems);setSavedHash(JSON.stringify(loadedItems));setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));setSelectedId(loadedItems[0]?.id||"");setConflict(false);setLoaded(true);setNotice("");}
+    if(mounted){setItems(loadedItems);setSavedHash(JSON.stringify(loadedItems));setRevision(payload.revision);setPrevious(payload.previous==null?null:normalizeCampaignList(payload.previous));setSelectedId((chooseVisualCampaign(loadedItems)??[...loadedItems].sort((a,b)=>LIST_ORDER.indexOf(campaignStatusLabel(a))-LIST_ORDER.indexOf(campaignStatusLabel(b)))[0])?.id||"");setConflict(false);setLoaded(true);setNotice("");}
    }catch{if(mounted){setNotice("Não foi possível carregar as campanhas da nuvem. Publicação bloqueada; confira a conexão.");setLoaded(false);}}
   };
   void load();return()=>{mounted=false};

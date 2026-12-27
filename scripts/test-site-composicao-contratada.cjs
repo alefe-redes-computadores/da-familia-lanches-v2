@@ -170,3 +170,16 @@ console.log("OK composição contratada e distribuição por lanche");
   assert.equal(distinctName(["Uai"], 0), "Uai");
   console.log("ok linhas iguais numeradas");
 }
+
+// Pedido parado há dias não grita como urgência nova.
+{
+  const { buildAdminNotices } = loadTs("src/lib/adminNoticeList.ts");
+  const now = Date.parse("2026-12-27T20:00:00Z");
+  const at = (hours) => new Date(now - hours * 3600000).toISOString();
+  const list = buildAdminNotices([{ id: "velho", status: "Pendente", createdAt: at(72) }, { id: "novo", status: "Pendente", createdAt: at(0) }], now);
+  assert.equal(list.length, 2);
+  assert.equal(list[1].orderId, "velho");
+  assert.equal(list[1].kind, "atencao");
+  assert.match(list[1].detail, /finalize ou cancele/);
+  console.log("ok aviso parado separado da urgência");
+}

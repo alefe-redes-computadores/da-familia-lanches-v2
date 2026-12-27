@@ -15,8 +15,9 @@ Estados: **corrigido e conferido em laboratório** · **corrigido, sem conferên
 | Vagas uniformes no agendamento | Corrigido e conferido por teste | Quantidade só com reserva real |
 | P2 cancelado sem motivo/estorno | Corrigido, sem conferência visual | Ficha mostra o motivo ou que não há; Pix confirmado sem estorno registrado é avisado |
 | P2 combos iguais | Corrigido, sem conferência visual | "(1 de 2)" na fila, ficha, quadro e impressão |
-| P2 alertas velhos, notificações urgentes velhas | Não tratado | |
-| P2 histórico 0 × relatórios, campanha encerrada como padrão | Não tratado | |
+| P2 alertas velhos, notificações urgentes velhas | Corrigido e conferido por teste | Pedido parado há mais de um dia sai da urgência e pede baixa. "Alertas velhos" de outras áreas não aferidos |
+| P2 campanha encerrada como padrão | Corrigido, sem conferência visual | A tela abre na campanha vigente ou na próxima |
+| P2 histórico 0 × relatórios (denominador) | Não tratado | |
 | P2 visual, acessibilidade e redundâncias restantes | Não tratado | |
 | P2 falha de mídia, mínimo/fretes confusos | Não tratado | |
 | Sem conta, impressão física, responsivo/WCAG completo, desempenho | Não aferido | Checkout sem conta passou no laboratório em 390 px |
