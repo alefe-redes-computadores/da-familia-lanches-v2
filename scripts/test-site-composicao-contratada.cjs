@@ -148,3 +148,17 @@ console.log("OK composição contratada e distribuição por lanche");
   assert.deepEqual(reconcileDraft(draft, box, new Set(), 8).draft.addonIds, []);
   console.log("ok rascunho sobrevive ao cardápio que ainda não chegou");
 }
+
+// Agendamento (27/12): quantidade de vagas só aparece quando há reserva real; limite cadastrado sozinho não vira escassez.
+(async () => {
+  const { getOrderScheduleSlots } = loadTs("src/lib/orderScheduling.ts");
+  const real = globalThis.fetch;
+  const slot = (time, left, reserved) => ({ value: `2030-01-02T${time}:00-03:00`, date: "2030-01-02", time, left, reserved, disabled: left === 0 });
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, slots: [slot("18:00", 3, 0), slot("18:30", 1, 2), slot("19:00", 0, 3)] }) });
+  const labels = (await getOrderScheduleSlots()).map((item) => item.label);
+  globalThis.fetch = real;
+  assert.doesNotMatch(labels[0], /vaga/);
+  assert.match(labels[1], /última vaga$/);
+  assert.match(labels[2], /Lotado$/);
+  console.log("ok horário livre não anuncia vagas");
+})().catch((error) => { console.error(error); process.exit(1); });

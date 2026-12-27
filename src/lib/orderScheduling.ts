@@ -42,6 +42,7 @@ export async function getOrderScheduleSlots(): Promise<OrderScheduleSlot[]> {
       time: string;
       disabled?: boolean;
       left?: number;
+      reserved?: number;
     }>;
   } | null;
 
@@ -75,7 +76,9 @@ export async function getOrderScheduleSlots(): Promise<OrderScheduleSlot[]> {
       label:
         slot.disabled
           ? `${dayLabel} · ${slot.time} · Lotado`
-          : `${dayLabel} · ${slot.time} · ${left} ${left === 1 ? "vaga" : "vagas"}`,
+          : Number(slot.reserved) > 0
+            ? `${dayLabel} · ${slot.time} · ${left === 1 ? "última vaga" : `${left} vagas`}`
+            : `${dayLabel} · ${slot.time}`,
     };
   });
 }
