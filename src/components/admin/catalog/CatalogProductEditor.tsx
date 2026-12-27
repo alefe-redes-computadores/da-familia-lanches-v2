@@ -12,6 +12,7 @@ import { AdminChoiceSelect as ChoicePicker } from "@/components/admin/ui/AdminCh
 import { ComboComponentsEditor } from "@/components/admin/ComboComponentsEditor";
 import { OfferConference } from "@/components/admin/OfferConference";
 import { checkOffer } from "@/lib/offerCheck";
+import { ingredientsFromDescription } from "@/lib/catalogCompleteness";
 import { addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { AddonGroupsEditor } from "@/components/admin/AddonGroupsEditor";
 import { CatalogRemovalOptions } from "@/components/admin/CatalogRemovalOptions";
@@ -97,6 +98,7 @@ export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCa
             </div>
           <label className={styles.full} data-editor-step="conteudo">Título dos detalhes<input value={productDraft.detailsTitle} onChange={(e) => setProductDraft({ ...productDraft, detailsTitle: e.target.value })} placeholder="Ex.: O que vem no Uai?" /></label>
           <label className={styles.full} data-editor-step="conteudo">Ingredientes / composição<textarea value={productDraft.detailsItems} onChange={(e) => setProductDraft({ ...productDraft, detailsItems: e.target.value })} placeholder={"Um item por linha\nPão\nHambúrguer\nBacon"} /></label>
+          {!productDraft.detailsItems.trim() && !productDraft.bundleItems.length && ingredientsFromDescription(productDraft.description).length > 0 && <button type="button" className={`${styles.full} ${styles.fromDescription}`} data-editor-step="conteudo" onClick={() => setProductDraft({ ...productDraft, detailsItems: ingredientsFromDescription(productDraft.description).join("\n"), ingredientsComplete: false })}>Começar pela descrição: {ingredientsFromDescription(productDraft.description).join(", ")}<small>Confira e complete antes de salvar.</small></button>}
           <div className={styles.full} data-editor-step="conteudo"><CatalogRemovalOptions detailsItems={productDraft.detailsItems} category={productDraft.category} hasBundle={productDraft.bundleItems.length>0} value={productDraft.removableIngredients} complete={productDraft.ingredientsComplete} noRemovals={productDraft.noRemovalsAllowed} onChange={(removableIngredients,noRemovalsAllowed)=>setProductDraft({...productDraft,removableIngredients,noRemovalsAllowed:removableIngredients.length?false:(noRemovalsAllowed??productDraft.noRemovalsAllowed)})} onCompleteChange={ingredientsComplete=>setProductDraft({...productDraft,ingredientsComplete})}/></div>
           <label className={styles.full} data-editor-step="conteudo">Acompanha<textarea value={productDraft.includedExtras} onChange={(e) => setProductDraft({ ...productDraft, includedExtras: e.target.value })} placeholder="Maionese temperada da casa, molho verde e ketchup sachê" /></label>
           {advancedProduct && <div className={`${styles.full} ${styles.commercialBlock}`} data-editor-step="opcoes">

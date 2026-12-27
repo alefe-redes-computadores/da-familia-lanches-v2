@@ -40,6 +40,14 @@ export function assessProductCompleteness(p: CompletenessProduct): ProductComple
     removals: removableCount ? "configured" : p.noRemovalsAllowed && ingredientCount ? "none-allowed" : "not-configured",
   };
 }
+/** Ponto de partida para quem cadastra: os nomes que a própria descrição publicada já enumera. Não salva nada e
+ * não confirma que a lista está completa. Frase que não é uma enumeração curta não vira sugestão. */
+export function ingredientsFromDescription(description: string): string[] {
+  const body = String(description ?? "").split(/[.!?]/)[0].replace(/^\s*(?:acompanha|vem com|com)\s+/i, "");
+  const items = body.split(/\s*(?:,|\+|;|\be\b)\s*/i).map((item) => item.trim()).filter(Boolean);
+  if (items.length < 2 || items.some((item) => item.split(/\s+/).length > 4 || !/\p{L}{2}/u.test(item))) return [];
+  return items.map((item) => item.charAt(0).toLocaleUpperCase("pt-BR") + item.slice(1));
+}
 /** O que falta, na ordem em que faz sentido resolver: lista, confirmação de lista completa, retirada. */
 export function productGaps(p: CompletenessProduct): CompletenessGap[] {
   const a = assessProductCompleteness(p), gaps: CompletenessGap[] = [];
