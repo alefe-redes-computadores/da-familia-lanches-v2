@@ -33,6 +33,7 @@ import { haptic } from "@/lib/haptics";
 import { drinkAdvice, modalAdvice, pricePerLitre, pricePerSandwich, removalNote } from "@/lib/baoAdvisor";
 import { COMBO_NOTE_MAX, comboUnits, describeUnitChoices } from "@/lib/comboRemovals";
 import { eligibleUnits, loosePortions, placementSummary, type ComboChoice } from "@/lib/comboPlacement";
+import { ComboAsk } from "@/components/ui/ComboAsk";
 import { ComboAddons } from "@/components/ui/ComboAddons";
 import { ComboRemovals, RemovalList } from "@/components/ui/ComboRemovals";
 import { clearProductDraft, readProductDraft, reconcileDraft, saveProductDraft } from "@/lib/productDraft";
@@ -307,6 +308,7 @@ export function ProductDetailsModal() {
         {allowAddons && (
           <section className={styles.section}>
             <div className={styles.sectionTitle}><div><strong>{hasBundle ? "Deixe do seu jeito" : "Deixe ainda mais gostoso"}</strong><span>{hasBundle && limits.min === 0 ? "Adicionais do combo: escolha quais e em qual lanche vão" : addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
+            {comboAddons && <ComboAsk units={units} addons={productAddons} choice={{ ids: selectedAddons.map((item) => item.id), keys: removed }} max={limits.max} onChange={setChoice} />}
             {comboAddons ? <ComboAddons note={comboSummary ? <BaoNote tone="light">{comboSummary}</BaoNote> : null} units={units} addons={productAddons} choice={{ ids: selectedAddons.map((item) => item.id), keys: removed }} max={limits.max}
               onChange={setChoice} onLimit={() => setAddonNotice(`Limite de ${limits.max} adicional(is) atingido.`)} /> :
             <div className={styles.addons}>
