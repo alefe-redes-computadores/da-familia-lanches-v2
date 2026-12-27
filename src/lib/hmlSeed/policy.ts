@@ -47,7 +47,9 @@ export function buildConfigDocs(nowMs: number): SeedDoc[] {
 }
 
 const STATUSES = ['Pendente', 'Em Produção', 'Pronto', 'Saiu para Entrega', 'Finalizado', 'Agendado', 'Cancelado'] as const;
-/** Pedidos fictícios: modalidades, pagamentos e estados variados. userId = conta de teste informada (ou marcador). */
+/** Pedidos fictícios: modalidades, pagamentos e estados variados. Cada dono tem um nome só: a conta de teste
+ * (ou o marcador) fica com os pedidos do "Cliente Fictício A"; os demais pertencem a outros marcadores e servem
+ * para conferir que um cliente não vê pedido de outro. */
 export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
   // Mesmos campos e valores do pedido real do Site; outra grafia faria telas diferentes contarem de forma diferente.
   const items = [[{ name: 'Uai', quantity: 1, price: 24.99 }, { name: 'Coca-Cola 1L', quantity: 1, price: 9 }], [{ name: 'Combo Família', quantity: 1, price: 79.9 }], [{ name: 'Uai', quantity: 2, price: 24.99 }]];
@@ -58,7 +60,11 @@ export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
     const subtotal = itens.reduce((s, x) => s + x.quantity * x.price, 0);
     const taxa = tipoEntrega === 'delivery' ? 5 : 0;
     const at = nowMs - i * 11 * 60000;
-    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId: customerUid, userName: `Cliente Fictício ${String.fromCharCode(65 + (i % 6))}`, userPhone: `(00) 00000-00${String(10 + i)}`, userEmail: `cliente${i}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], at }) };
+    // Posições pares (todos os estados aparecem nelas) são da conta de teste.
+    const person = i % 2 === 0 ? 0 : 1 + ((i - 1) / 2) % 3;
+    const letter = String.fromCharCode(65 + person);
+    const userId = person === 0 ? customerUid : `hml-demo-customer-${letter.toLowerCase()}`;
+    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId, userName: `Cliente Fictício ${letter}`, userPhone: `(00) 00000-00${String(10 + person)}`, userEmail: `cliente-${letter.toLowerCase()}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], at }) };
   });
 }
 export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;

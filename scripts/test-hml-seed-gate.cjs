@@ -18,7 +18,11 @@ assert.equal(P.hmlSeedGate({...ok,DFL_BOT_PIX_SYNC_ENABLED:'0'},'dfl-finance').a
 const now=Date.UTC(2026,11,21);const docs=[...P.buildConfigDocs(now),...P.buildOrders(now,'uid-teste-123')];
 assert(docs.length>=25,'dados suficientes');
 for(const d of docs){assert.equal(d.data.hmlSynthetic,true,'marcado sintético: '+d.path);assert(!P.FORBIDDEN_WRITE_PREFIXES.some(p=>d.path.startsWith(p)),'caminho proibido '+d.path);assert(!/@(gmail|hotmail|outlook)\./i.test(JSON.stringify(d.data)),'sem e-mail real');}
-const orders=docs.filter(d=>d.path.startsWith('Pedidos/'));assert(orders.every(o=>/^Pedidos\/HML-\d+$/.test(o.path)&&o.data.userId==='uid-teste-123'));
+const orders=docs.filter(d=>d.path.startsWith('Pedidos/'));assert(orders.every(o=>/^Pedidos\/HML-\d+$/.test(o.path)));
+// Um dono, um nome e um telefone: a conta de teste nunca recebe pedido em nome de outra pessoa.
+const owners=new Map();for(const o of orders){const k=o.data.userId,v=o.data.userName+'|'+o.data.userPhone;assert(!owners.has(k)||owners.get(k)===v,'mesmo dono com identidades diferentes');owners.set(k,v);}
+assert.equal(new Set(owners.values()).size,owners.size,'donos diferentes não dividem identidade');assert(owners.size>=3,'há pedidos de outras contas para conferir isolamento');
+const mine=orders.filter(o=>o.data.userId==='uid-teste-123');assert.equal(new Set(mine.map(o=>o.data.status)).size,7,'a conta de teste continua com todos os estados');
 assert(new Set(orders.map(o=>o.data.tipoEntrega)).size>=2&&new Set(orders.map(o=>o.data.metodoPagamento)).size>=3&&new Set(orders.map(o=>o.data.status)).size>=5,'variedade de pedidos');
 assert(docs.filter(d=>d.path.startsWith('Cupons/')).length>=5,'cupons válidos e de erro');
 assert(P.validUid('abc123_-XY')&&!P.validUid('a/b')&&!P.validUid('x'));
