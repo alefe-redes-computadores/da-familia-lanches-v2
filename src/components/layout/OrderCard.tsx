@@ -457,7 +457,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               </div>
               <div className={styles.metaActions}>
                 {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); void copyValue("phone", telefone); }} title="Copiar telefone">{copiedKey === "phone" ? <Check size={14}/> : <Copy size={14}/>}Copiar</button>}
-                {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); openWhatsApp(); }} title="Abrir WhatsApp"><MessageCircle size={14} />WhatsApp</button>}
+                {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); openWhatsApp(); }} title={pedido.whatsappNotificationsConsent === true ? "Abrir WhatsApp" : "Contato sobre este pedido. O cliente não autorizou avisos automáticos."}><MessageCircle size={14} />{pedido.whatsappNotificationsConsent === true ? "WhatsApp" : "WhatsApp · só sobre o pedido"}</button>}
                 {pedido.sourceSystem==="dfl_site"&&phoneCanonicalE164BR(telefone)&&<SiteMessagingRecovery key={pedido.id+"|"+telefone} orderId={pedido.id}/>}
                 <DflButton variant="secondary" className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); imprimirPedido(pedido); }} title="Imprimir pedido"><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>
               </div>

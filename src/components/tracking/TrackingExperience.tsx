@@ -1,4 +1,6 @@
 'use client';
+import { useStoreProfile } from "@/hooks/useStoreProfile";
+import { storeMapsUrl } from "@/lib/storeProfile";
 import { PublicRedelivery } from './PublicRedelivery';
 import { scheduleHumanLabel } from '@/lib/orderScheduling';
 import {CommunicationNotice} from '@/components/health/CommunicationNotice';
@@ -65,8 +67,8 @@ const r74Origin=(source:string):R74Origin=>{
   if(v==='loja'||v==='manual'||v==='dfl')return {key:'loja',label:'Loja DFL',Icon:House};
   return {key:'unknown',label:'Pedido DFL',Icon:ShoppingBag};
 };
-const STORE_MAPS='https://www.google.com/maps/search/?api=1&query=Da+Fam%C3%ADlia+Lanches+Patos+de+Minas';
 export function TrackingExperience(){
+  const storeProfile=useStoreProfile();
   const [state,setState]=useState<State|null>(null);
   const [phase,setPhase]=useState<'loading'|'ready'|'denied'|'expired'|'revoked'|'no-link'|'offline'|'logout-error'>('loading');
   const [busy,setBusy]=useState(false);
@@ -194,7 +196,7 @@ export function TrackingExperience(){
         {outdated&&<div className={styles.lastKnown}><span>Último estado confirmado</span><strong>{(()=>{const Icon=eventIcons[state.status]||PackageCheck;return <Icon size={20} aria-hidden="true"/>})()}{confirmedTitle}</strong><small>Última atualização: {humanTime(state.as_of)}</small></div>}
         {state.courier&&!state.terminal&&!pickup&&!stale&&<p className={styles.courier}>Entregador: {state.courier.first_name}</p>}
         {!outdated&&!state.terminal&&r48Active>=0&&<span className={styles.bar} aria-hidden="true">{barSteps.map(i=><i key={i} data-on={i<=r48Active}/>)}</span>}
-        {pickup&&state.status==='ready'&&!outdated&&<a className={styles.directions} href={STORE_MAPS} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true"/> Como chegar</a>}
+        {pickup&&state.status==='ready'&&!outdated&&<a className={styles.directions} href={storeMapsUrl(storeProfile)} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true"/> Como chegar</a>}
       </section>
       {state.status==='delivery_issue'&&<PublicRedelivery onVisible={setAsking}/>}
       {stale&&!outdated&&<div className={styles.warning}><Clock3 size={18}/>{r48RouteStatus(state.status)?'Informações da rota em atualização. A posição pode mudar.':'Última informação da loja ainda sem atualização recente.'}</div>}
