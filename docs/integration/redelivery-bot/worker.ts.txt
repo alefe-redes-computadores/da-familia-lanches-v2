@@ -307,6 +307,13 @@ function redeliveryText(eventType: string, payload: Record<string, unknown>, id:
   return model.text(id, `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`)
 }
 
+// CP03/CP07: a mensagem da campanha vem pronta do Site, fixada no aviso; vai ao fim e nunca substitui o operacional.
+function withCampaign(text: string, payload: Record<string, unknown>) {
+  const note = record(payload.campaign_message)
+  const extra = typeof note.text === "string" ? safeMd(note.text.replace(/<[^>]*>/g, "")).slice(0, 280) : ""
+  return text.trim() && extra ? `${text}\n\n${extra}` : text
+}
+
 function render(template: string, payload: Record<string, unknown>, orderId?: string | null, customerName?: string | null) {
   const id = shortId(payload, orderId)
   const name = customer(payload, customerName)
@@ -903,7 +910,7 @@ Deno.serve(async (req) => {
         const currentPayload={...record(row.payload)}
         const authorityReason=await r85AuthorityCheck(row,currentPayload)
         if(authorityReason){await r33Review(row.id,lock,authorityReason);failed++;continue}
-        const text=render(String(row.event_type),currentPayload,row.order_id,row.customer_name)
+        const text=withCampaign(render(String(row.event_type),currentPayload,row.order_id,row.customer_name),currentPayload)
         // BOT-06: reserve the business stage atomically across all emitters.
         // Fail closed if the RPC is absent, denied or its response is uncertain.
         if(!text.trim()&&row.event_type==="order.pix_copied"){

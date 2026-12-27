@@ -15,7 +15,9 @@ import { StreetSuggestions } from "@/components/ui/StreetSuggestions";
 import { DistrictQuickPicker } from "@/components/ui/DistrictQuickPicker";
 import { AddressMapPreview } from "@/components/ui/AddressMapPreview";
 import { buildDistrictSupportMessage } from "@/lib/addressSupportMessage";
-import { formatPhoneBR, formatCEPBR } from "@/lib/userProfile";
+import { formatPhoneBR, formatCEPBR, saveUserAddresses } from "@/lib/userProfile";
+import { duplicateAddresses, unifyAddresses } from "@/lib/savedAddresses";
+import { BaoNote } from "@/components/ui/BaoNote";
 import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { PlatformPickupNotice } from "@/components/ui/PlatformPickupNotice";
 import { setRetentionIntent } from "@/lib/customerEmail/retentionIntent";
@@ -86,6 +88,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                   <button className={styles.addressSheetBackdrop} type="button" aria-label="Fechar" onClick={()=>setAddressPickerOpen(false)} />
                   <div className={styles.addressSheetPanel}><div className={styles.sheetHandle}/><div className={styles.sheetHead}><div><strong>Escolha um endereço</strong><span>Onde você quer receber este pedido?</span></div><button type="button" onClick={()=>setAddressPickerOpen(false)} aria-label="Fechar">×</button></div>
                     <div className={styles.savedAddressList}>{savedAddresses.map(address=><button type="button" key={address.id} data-active={address.id===selectedAddressId} onClick={()=>selectSavedAddress(address)}><span className={styles.radioDot}/><span className={styles.savedAddressCopy}><span><b>{address.label}</b>{address.isDefault&&<em>Padrão</em>}</span><strong>{address.street}, {address.number}</strong><small>{address.district}{address.cep ? ` · CEP ${address.cep}` : ""}</small></span></button>)}</div>
+                    {currentUser&&duplicateAddresses(savedAddresses).length>1&&<BaoNote tone="light" headline="Possível endereço repetido" action={{label:"Unificar endereços",onClick:()=>{const next=unifyAddresses(savedAddresses);const kept=next.find(a=>!savedAddresses.includes(a));void saveUserAddresses(currentUser,next).then(()=>{if(kept)selectSavedAddress(kept)}).catch(()=>setDeliveryStatus("Não foi possível unificar agora. Nada foi alterado."))}}}><p>{duplicateAddresses(savedAddresses).map(a=>`${a.street}, ${a.number}`).join(" · ")}</p></BaoNote>}
                     {!addressLimitReached ? <button className={styles.addNewAddress} type="button" onClick={startNewCheckoutAddress}><b>+</b><span><strong>Cadastrar novo endereço</strong><small>Você pode salvar até 3 endereços</small></span></button> : <div className={styles.addressLimit}><b>3/3</b><span><strong>Limite de endereços atingido</strong><small>Você já possui 3 endereços salvos. Exclua um em Minha Conta para cadastrar outro.</small></span><button type="button" onClick={()=>openModal("account")}>Gerenciar endereços</button></div>}
                   </div>
                 </div>}

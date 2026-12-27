@@ -232,6 +232,18 @@ const policy = load("src/lib/integration/server/messagingR11Policy.ts", {});
     assert.deepEqual(await run(), []);
     assert.equal(await psql(["-At", "-c", "select o.status||' '||f.send_state from public.dfl_messaging_outbox o join public.dfl_messaging_semantic_fence_v1 f on f.outbox_id=o.id where o.order_id='PEDIDOGG1'"]), "dead_letter delivery_uncertain");
   });
+  await check("mensagem de campanha vai ao fim do aviso, uma vez, e sem ela nada muda", async () => {
+    failed("PEDIDOII1", "attempt-1");
+    await ask("PEDIDOII1");
+    const [plain] = await run();
+    failed("PEDIDOII2", "attempt-1");
+    const next = redelivery.requestRedelivery(orders.get("PEDIDOII2"), {}, now());
+    orders.set("PEDIDOII2", { ...orders.get("PEDIDOII2"), redelivery: next });
+    await queue("PEDIDOII2", "order.redelivery_requested", { redelivery_notice: notice.redeliveryNotice("order.redelivery_requested", next), campaign_message: { campaign_id: "natal", moment: "received", text: "<b>Feliz Natal</b> da *família*!" } });
+    const [seasonal] = await run();
+    assert.ok(seasonal.endsWith("\n\nFeliz Natal da família!"), seasonal);
+    assert.equal(seasonal.replace("\n\nFeliz Natal da família!", "").replace("PEDIDOII2".slice(-8), ""), plain.replace("PEDIDOII1".slice(-8), ""));
+  });
   await check("sem consentimento ou com momento trocado nada é enviado", async () => {
     failed("PEDIDOHH1", "attempt-1");
     orders.set("PEDIDOHH1", { ...orders.get("PEDIDOHH1"), whatsappNotificationsConsent: false });
