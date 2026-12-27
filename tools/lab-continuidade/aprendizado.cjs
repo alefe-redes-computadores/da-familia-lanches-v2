@@ -11,8 +11,8 @@ let n=0;const step=async(name,fn)=>{try{const d=await fn();console.log('LAB OK',
  await db.doc('settings/paymentFacts').set({facts:[],disabledMethods:[]});
  const b=await chromium.launch();
  const customer=async(fn)=>{const c=await b.newContext({...devices['Pixel 7'],viewport:{width:360,height:740},deviceScaleFactor:1,serviceWorkers:'block'});const p=await c.newPage();try{await p.goto(base+'/',{waitUntil:'load'});await p.waitForTimeout(3500);return await fn(p)}finally{await c.close()}};
- const say=async(p,q)=>{const i=p.getByRole('searchbox').last();await i.fill(q);await i.press('Enter');await p.waitForTimeout(1800);return (await p.getByRole('dialog').last().textContent()).replace(/\s+/g,' ')};
- const bao=async p=>{await p.getByRole('button',{name:'Abrir o Bão'}).first().click();await p.getByRole('searchbox').last().waitFor();await p.waitForTimeout(1500)};
+ const say=async(p,q)=>{const i=p.locator('#dfl-assist-ingredients');await i.fill(q);await i.press('Enter');await p.waitForTimeout(1800);return (await p.getByRole('dialog').last().textContent()).replace(/\s+/g,' ')};
+ const bao=async p=>{await p.getByRole('button',{name:'Abrir o Bão'}).first().click();await p.locator('#dfl-assist-ingredients').waitFor();await p.waitForTimeout(1500)};
  const ask=q=>customer(async p=>{await bao(p);return say(p,q)});
  const found=q=>customer(async p=>{await p.getByRole('combobox').first().fill(q);await p.waitForTimeout(2000);return p.locator('a[aria-label^="Ver opções de "]').count()});
  let a;const central=async(w=390)=>{a=await open(port,w,844);const p=a.p;await p.getByRole('button',{name:'Gestão'}).first().click();await p.getByRole('button',{name:/Bão Gestor/}).first().click();await p.getByText('Oportunidades de aprendizado').waitFor();await p.waitForTimeout(2500);return p};

@@ -3,7 +3,7 @@ import { flagFieldSoon } from "@/lib/fieldFeedback";
 import { peekAdminFocus } from "@/lib/adminFocus";
 import { useEffect, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { MapPin, Save } from "lucide-react";
+import { ChevronRight, MapPin, Save } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
 import { recordChange } from "@/lib/changeHistoryClient";
@@ -83,6 +83,16 @@ export function StoreProfileAdmin() {
       <button type="button" className={styles.save} disabled={!dirty || busy} onClick={() => void save()}><Save size={18} aria-hidden="true" />{busy ? "Salvando…" : dirty ? "Salvar cadastro" : "Sem alterações"}</button>
       <ChangeHistory target="storeProfile" onReverted={() => { invalidateStoreProfileCache(); setReload((n) => n + 1); }} />
       </>}
+    </AdminSection>
+  </div>;
+}
+
+/** Central da loja: o que mora em outra tela se alcança daqui, sem segundo cadastro. */
+const ELSEWHERE = [["canais", "Contatos e plataformas", "WhatsApp, Instagram e aplicativos"], ["frete", "Entrega e taxas", "Bairros, valores e frete grátis"], ["catalogo", "Cardápio", "O que está à venda"]] as const;
+export function StoreElsewhere({ onOpen }: { onOpen: (area: (typeof ELSEWHERE)[number][0]) => void }) {
+  return <div className={styles.screen}>
+    <AdminSection title="O resto da loja" hint="Cada informação tem um lugar só.">
+      <ul className={styles.elsewhere}>{ELSEWHERE.map(([area, label, detail]) => <li key={area}><button type="button" onClick={() => { haptic("step"); onOpen(area); }}><span><strong>{label}</strong><small>{detail}</small></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul>
     </AdminSection>
   </div>;
 }

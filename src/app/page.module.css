@@ -373,7 +373,8 @@
 .r104OfferContent>.offerSavings{order:1;font-size:12px;line-height:1.4;color:var(--ui-success);font-weight:var(--fw-medium)}
 .r104OfferContent>.offerCta{grid-column:2;align-self:center;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ui-action);color:var(--ui-text);font-size:22px;line-height:1;font-weight:var(--fw-medium)}
 .offerPagination,.offerControls{display:flex;align-items:center;justify-content:center;gap:8px}
-.offerPagination button{width:24px;height:24px;border:0;background:radial-gradient(circle,var(--ui-line-strong) 0 4px,transparent 5px);cursor:pointer}
+.offerPagination{gap:0}
+.offerPagination button{width:32px;height:44px;margin-block:-8px;border:0;background:radial-gradient(circle,var(--ui-line-strong) 0 4px,transparent 5px);cursor:pointer}
 .offerPagination button[aria-current="true"]{background:radial-gradient(circle,var(--ui-text) 0 4px,transparent 5px)}
 .offerControls button{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ui-line);border-radius:50%;background:var(--ui-surface);color:var(--ui-text);cursor:pointer}
 .offerControls button:disabled{opacity:.35;cursor:default}

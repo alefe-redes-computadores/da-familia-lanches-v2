@@ -13,7 +13,7 @@ import styles from "./RedeliveryBox.module.css";
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Nova tentativa dentro do acompanhamento: pedir, esperar a loja e, se houver taxa, aceitar antes de sair. */
-export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, publicLink = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; publicLink?: boolean; onChange?: (next: RedeliveryView) => void }) {
+export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, publicLink = false, underIssue = false, help = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; publicLink?: boolean; /** O cartão acima já diz que a entrega não saiu: não repetir o título. */ underIssue?: boolean; help?: boolean; onChange?: (next: RedeliveryView) => void }) {
   const user = useAuthStore((state) => state.currentUser);
   const { profile } = useUserProfile(user);
   // Guardar a referência no endereço salvo é opcional e só acontece com a marcação do cliente.
@@ -62,7 +62,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
   };
 
   return <section className={styles.box} aria-live="polite">
-    <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Truck size={22} strokeWidth={1.8}/></span><span><strong>{copy.title}</strong><p>{copy.text}</p></span></div>
+    {underIssue && current.state === "offer" ? <p>{copy.text}</p> : <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Truck size={22} strokeWidth={1.8}/></span><span><strong>{copy.title}</strong><p>{copy.text}</p></span></div>}
     {address && !open && (current.state === "offer" || current.state === "fee_pending") && <div className={styles.addressRow}><MapPin size={18} strokeWidth={1.8} aria-hidden="true"/><span><small>Endereço de entrega</small>{address}</span></div>}
     {current.locationConfirmed && <p className={styles.sent}>A loja confirmou a localização que você enviou.</p>}
     {current.state === "waiting" && current.sent && <p className={styles.sent}>Informações enviadas: {[current.sent.note, current.sent.reference, current.sent.located ? "localização" : ""].filter(Boolean).join(" · ")}</p>}
@@ -82,6 +82,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
       <a className={styles.secondary} href={businessWhatsAppUrl(publicLink ? "Oi! Tenho uma dúvida sobre a nova taxa do meu pedido." : `Oi! Tenho uma dúvida sobre a nova taxa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a></>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => { setNote(current.sent?.note ?? ""); setReference(current.sent?.reference ?? ""); setLocation(null); setDropLocation(false); setOpen(true); }}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
+    {help && !open && current.state === "offer" && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero falar sobre a entrega do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.
       const before = current.sent;
       void send({ action: "request",
