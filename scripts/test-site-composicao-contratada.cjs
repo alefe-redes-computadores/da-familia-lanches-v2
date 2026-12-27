@@ -138,3 +138,13 @@ console.log("OK composição contratada e distribuição por lanche");
   assert.equal(require("node:fs").readFileSync("src/components/layout/OrderCard.tsx", "utf8").match(/<small>\{contentsLine\(item\)\}<\/small>/g).length, 2);
   console.log("ok conteúdo do combo visível na fila e no resumo");
 }
+
+// Persistência (27/12): reabrir antes de o cardápio chegar não apaga o adicional nem o lanche dele.
+{
+  const { reconcileDraft } = loadTs("src/lib/productDraft.ts");
+  const draft = { id: "c", addonIds: ["b"], removed: ["2:+b"], observation: "", quantity: 1 };
+  const box = { id: "c", bundleItems: [{ productId: "uai", quantity: 2 }] };
+  assert.deepEqual(reconcileDraft(draft, box, null, 8).draft, draft);
+  assert.deepEqual(reconcileDraft(draft, box, new Set(), 8).draft.addonIds, []);
+  console.log("ok rascunho sobrevive ao cardápio que ainda não chegou");
+}

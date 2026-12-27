@@ -66,8 +66,9 @@ export function draftedProductIds(owner: string, now = Date.now()): Set<string> 
   return new Set(list.filter((d) => d.owner === owner).map((d) => d.id));
 }
 /** Confere o que foi guardado contra o cardápio de agora. */
-export function reconcileDraft(draft: ProductDraft, product: Product, availableAddonIds: ReadonlySet<string>, maxAddons: number): { draft: ProductDraft; dropped: boolean } {
-  const addonIds = draft.addonIds.filter((id) => availableAddonIds.has(id)).slice(0, Math.max(0, maxAddons));
+export function reconcileDraft(draft: ProductDraft, product: Product, availableAddonIds: ReadonlySet<string> | null, maxAddons: number): { draft: ProductDraft; dropped: boolean } {
+  // Sem cardápio carregado não há como dizer o que saiu: apagar aqui perderia o adicional e o lanche dele para sempre.
+  const addonIds = availableAddonIds ? draft.addonIds.filter((id) => availableAddonIds.has(id)).slice(0, Math.max(0, maxAddons)) : draft.addonIds;
   const removable = new Set((product.bundleItems?.length ? [] : product.removableIngredients ?? []).map((item) => item.id));
   // No combo as escolhas são "lanche:ingrediente"; a tela só aplica as que ainda existem.
   const removed = draft.removed.filter((id) => product.bundleItems?.length ? /^\d+:./.test(id) : removable.has(id.split("~")[0]));

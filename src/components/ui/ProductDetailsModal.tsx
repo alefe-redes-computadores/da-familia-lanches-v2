@@ -72,11 +72,13 @@ export function ProductDetailsModal() {
   const intent = useUIStore.getState().productIntent;
   // Fechou sem adicionar: ao reabrir o mesmo item nesta visita, as escolhas voltam (um pedido vindo do Bão tem prioridade).
   const owner = useAuthStore((s) => s.currentUser?.uid) ?? "anon";
+  // Cardápio ainda sem resposta no momento da abertura: as escolhas guardadas esperam por ele.
+  const [catalogPending] = useState(() => loading && !error);
   const [restored] = useState(() => {
     const start = modalData as Product | null;
     const saved = intent || !start ? null : readProductDraft(owner, start.id);
     // Confere contra o cardápio de agora: o que saiu não volta escondido.
-    return saved && start ? reconcileDraft(saved, start, new Set(availableAddonsForProduct(start, addons).filter((a) => a.disponivel === true).map((a) => a.id)), addonPolicy(start).max) : null;
+    return saved && start ? reconcileDraft(saved, start, catalogPending ? null : new Set(availableAddonsForProduct(start, addons).filter((a) => a.disponivel === true).map((a) => a.id)), addonPolicy(start).max) : null;
   });
   const draft = restored?.draft ?? null;
   const [quantity, setQuantity] = useState(() => { const asked = intent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : draft?.quantity ?? 1; });
@@ -87,7 +89,8 @@ export function ProductDetailsModal() {
     const term = intent?.addonTerm?.trim().toLowerCase();
     const start = modalData as Product | null;
     const chosen = intent?.addonIds ?? draft?.addonIds;
-    if (chosen) return chosen.flatMap((id) => { const found = addons.find((addon) => addon.id === id); return found ? [found] : []; });
+    // Enquanto o cardápio não chega, o adicional fica reservado (sem preço e sem poder comprar) em vez de sumir.
+    if (chosen) return chosen.flatMap((id) => { const found = addons.find((addon) => addon.id === id); return found ? [found] : catalogPending ? [{ id, name: "", price: 0 } as Addon] : []; });
     if (!term || !start) return [];
     const plainText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     // Só escolhe quando há uma única correspondência; com mais de uma (ex.: "Bacon" e "Bacon duplo") a escolha fica com o cliente.
