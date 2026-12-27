@@ -51,3 +51,5 @@ Gates locais no HEAD anterior: as únicas falhas são os 7 ensaios que pedem ban
 | 8. Entregas | Ensaios refeitos contra `9b087d78` (bilaterais 4/4, retentativas e D05 ok). |
 
 Não certificado: as duas HML publicadas juntas, robô real, aparelho físico, homologação independente. `aprendizado.cjs` não roda até o fim neste ambiente (o login do painel depende de um endereço bloqueado aqui).
+
+Após a publicação da a928563 (27/12, 20:38 UTC): combo e pedido na cozinha recapturados a 360 px e comparados com as pranchas de composição de combo: conformes. Achado: o exemplo do campo "Diga ao Bão" aparecia cortado; encurtado (ainda não publicado). Ensaios entre os dois refeitos com o Entregas 2ab74387.

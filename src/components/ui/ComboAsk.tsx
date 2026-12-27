@@ -27,7 +27,7 @@ export function ComboAsk({ units, addons, choice, max, onChange }: {
   };
   return <div className={styles.ask}>
     <div className={styles.row}>
-      <input className={dflInput} value={text} maxLength={160} aria-label="Pedir ao Bão uma mudança no combo" placeholder="Diga ao Bão: bacon no segundo lanche"
+      <input className={dflInput} value={text} maxLength={160} aria-label="Pedir ao Bão uma mudança no combo" placeholder="Ex.: bacon no 2º lanche"
         enterKeyHint="send" onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); ask(); } }} />
       <button type="button" aria-label="Enviar ao Bão" disabled={!text.trim()} onClick={ask}><ArrowUp size={20} aria-hidden="true" /></button>
     </div>
