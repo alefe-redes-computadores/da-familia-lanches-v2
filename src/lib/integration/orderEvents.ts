@@ -11,7 +11,7 @@ import {
 import { products as fallbackProducts } from "@/data/products";
 import { resolveBundleItems } from "@/lib/catalogComposition";
 import { comboDrinkGaps, drinksMentioned } from "@/lib/comboDrinkCheck";
-import { composeItem } from "../orderComposition";
+import { unitComposition, type UnitComposition } from "../orderComposition";
 
 export type DflSiteOrderItemSnapshotV1 = {
   id: string; name: string; quantity: number; unitPrice: number; lineTotal: number;
@@ -21,8 +21,8 @@ export type DflSiteOrderItemSnapshotV1 = {
   compositionMissingCount?: number;
   components: { id: string; name: string; category: string | null; quantity: number; origin: "included_in_bundle"; note: string | null }[];
   selectedAddons: { id: string; name: string; price: number }[]; observation: string | null;
-  /** Aditivo: só existe quando o cliente colocou as porções nos lanches. Ausente = não afirmar distribuição. */
-  addonDistribution?: { addonId: string; mode: "per_unit" | "by_unit"; perUnit: number | null; units: number[]; unassigned: number }[];
+  /** Aditivo: escolhas por lanche, para cada um dos `quantity` combos. Ausente = não afirmar distribuição. */
+  composition?: UnitComposition;
 };
 
 export type DflSiteOrderEventPayloadV1 = {
@@ -189,12 +189,6 @@ function storedOrderComponents(value:unknown):OrderComponent[] {
     return [{id,name,quantity,category:nullableText(c.category),origin:"included_in_bundle" as const,note:nullableText(c.note)}];
   });
 }
-function distributionOf(item: Record<string, unknown>, components: OrderComponent[], quantity: number) {
-  if (!Array.isArray(item.unitAdditions) || !item.unitAdditions.length) return {};
-  const rows = composeItem({ ...item, components, quantity }).addons.flatMap((addon) => addon.distribution
-    ? [{ addonId: addon.id, mode: addon.distribution.mode, perUnit: addon.distribution.perUnit, units: addon.distribution.units, unassigned: addon.distribution.unassigned }] : []);
-  return rows.length ? { addonDistribution: rows } : {};
-}
 export const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
   if (!Array.isArray(value)) return [];
   return value.flatMap((raw) => {
@@ -212,7 +206,7 @@ export const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[]
     const explicitComponents=resolveBundleItems(productForComposition,fallbackProducts).flatMap((component)=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
     const stored=item.compositionSnapshotVersion===1||item.compositionSnapshotVersion===2;
     const components=stored?storedOrderComponents(item.components):legacyBeverageComponents(item,quantity,explicitComponents);
-    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, ...(item.compositionSnapshotVersion===2?{compositionSnapshotVersion:2 as const}:{}), ...(stored&&Number.isSafeInteger(item.compositionMissingCount)&&Number(item.compositionMissingCount)>0?{compositionMissingCount:Number(item.compositionMissingCount)}:{}), selectedAddons, ...distributionOf(item, components, quantity), observation: nullableText(item.observation) }];
+    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, ...(item.compositionSnapshotVersion===2?{compositionSnapshotVersion:2 as const}:{}), ...(stored&&Number.isSafeInteger(item.compositionMissingCount)&&Number(item.compositionMissingCount)>0?{compositionMissingCount:Number(item.compositionMissingCount)}:{}), selectedAddons, ...(composed => composed ? { composition: composed } : {})(stored ? unitComposition({ ...item, components, quantity }) : null), observation: nullableText(item.observation) }];
   });
 };
 

@@ -293,14 +293,15 @@ export async function POST(request: NextRequest) {
           : "regular";
 
         // Escolha por lanche: só o que existe no combo e foi cobrado, e o recado da cozinha tem de dizer o mesmo.
-        let unitRemovals: Array<{ unit: number; productId: string; removed: string[] }> | undefined;
+        let unitRemovals: Array<{ unit: number; productId: string; removed: string[]; removedLabels: string[] }> | undefined;
         let unitAdditions: Array<{ unit: number; productId: string; added: string[] }> | undefined;
         if (line.unitRemovals !== undefined || line.unitAdditions !== undefined) {
           const units = comboUnits(product, componentCatalog);
           const choices = normalizeUnitRemovals(units, line.unitRemovals ?? []);
           const placed = normalizeUnitAdditions(units, line.unitAdditions ?? [], selectedAddons);
           if (!choices || !placed || !line.observation.startsWith(describeUnitChoices(units, choices, placed, selectedAddons))) throw new Error("CART_INVALID");
-          unitRemovals = choices.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
+          // O nome do que sai fica gravado com o pedido: quem consome não consulta o cardápio de hoje.
+          unitRemovals = choices.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId, removedLabels: choice.removed.map((id) => units[choice.unit - 1].removable.find((item) => item.id === id)?.label ?? "") }));
           unitAdditions = placed.map((choice) => ({ ...choice, productId: units[choice.unit - 1].productId }));
         }
 

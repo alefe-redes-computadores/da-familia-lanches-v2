@@ -264,3 +264,6 @@
 
 /* O combinado aparece inteiro: cortar o "(não confirmado)" mudaria o sentido. */
 .generalNote.agreedNote span{display:block;overflow:visible}
+
+.detailSectionTitle span { margin-right: auto; }
+.detailSectionTitle { margin-bottom: 8px; }

@@ -51,6 +51,9 @@ const fs = require('node:fs');
   await ok(assertFails(cli.doc('Cupons/NOVO').set({ ativo: true })), 'cliente não cria cupom');
   await ok(assertFails(anon.collection('Pedidos').get()), 'anônimo não lista pedidos');
   await ok(assertFails(cli.collection('Pedidos').get()), 'cliente não lista todos os pedidos (consulta aberta)');
+  await ok(assertSucceeds(cli.collection('Pedidos').where('userId', '==', 'cliente1').get()), 'cliente consulta os próprios pedidos');
+  await ok(assertFails(cli.collection('Pedidos').where('userId', '==', 'cliente2').get()), 'cliente não consulta os pedidos de outra conta');
+  await ok(assertFails(outro.doc('Pedidos/HML-1001').get()), 'a segunda conta não lê o pedido da primeira');
   if (hml) {
     // Conta de teste no Admin: só com liberação ativa do dono, Google e e-mail verificado; revogável.
     const google = (email, extra = {}) => env.authenticatedContext(email, { email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra }).firestore();

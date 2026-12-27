@@ -51,3 +51,21 @@ Entregas e BOT (integração não aferida), documentos não recebidos, publicaç
 4. Pedir montagem para um grupo com orçamento; perguntar por produto que não existe.
 5. Painel da HML: abrir o Centro de Homologação; no cliente não há atalho.
 6. Carga fictícia nova (se o dono autorizar refazer): cada conta vê só os próprios pedidos.
+
+## Complemento "Order Composition & Commercial Intelligence" (27/12/2026)
+
+| Item | Situação | Evidência |
+|---|---|---|
+| Composição estruturada no evento (`itens[].composition`) | Implementado | `test-site-composicao-contratada` (coletivo, individual, 2 combos, retirada, legado) |
+| Escolha do lanche na origem (combo) | Implementado | laboratório 320/360: botão bloqueado até escolher |
+| Admin real (lista, detalhe, aba Itens) | Conferido no emulador, 360/412 | `tools/admin-local`; adicional antigo agora somado, sem inventar preço |
+| Aviso de pedido novo cobria o fechar do detalhe | Corrigido | medição: gaveta começa abaixo do aviso |
+| Isolamento entre contas | Conferido nas regras | `tools/hml-rules-lab`: 41 e 60 verificações |
+| Bão: grupo com orçamento, complementos | Implementado | laboratório 320/360; `test-site-bao-simulacao` |
+| Mensagem de pedido do Site | Quantidade agrupada; "em cada um" quando há mais de um | `src/lib/orderWhatsApp.ts` |
+| Mensagens do Entregas e do BOT | BLOCKED EXTERNAL | fora deste repositório; sem integração aferida |
+| Cozinha e produção no Entregas | BLOCKED EXTERNAL | sem leitura comprovada do campo `composition` |
+
+Contrato: `composition` (aditivo) substitui `addonDistribution`, que nunca foi publicado nem lido. Sem migração.
+Vale para cada um dos `quantity` combos; `selectedAddons` continua expandido e a observação mantém a frase dos lanches.
+Muse: repetir combo com um adicional (escolher o lanche), "Nos N lanches", grupo de N pessoas com orçamento, e o detalhe do pedido no Admin.

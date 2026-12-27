@@ -59,7 +59,7 @@ export function addonDistribution(unitAdditions: unknown, addonId: string, bough
     return { mode: "per_unit", perUnit, units, unassigned: 0, text: `${perUnit} em cada lanche` };
   }
   const where = counts.size === 1
-    ? `${[...counts][0] > 1 ? `${[...counts][0]} em cada um: ` : ""}${units.length > 1 ? "lanches" : "lanche"} ${places(units)}`
+    ? units.length === 1 && [...counts][0] > 1 ? `${[...counts][0]} no lanche ${units[0]}` : `${[...counts][0] > 1 ? `${[...counts][0]} em cada um: ` : ""}${units.length > 1 ? "lanches" : "lanche"} ${places(units)}`
     : units.map((unit) => `${perLanche.get(unit)} no lanche ${unit}`).join(", ");
   return { mode: "by_unit", perUnit: counts.size === 1 ? [...counts][0] : null, units, unassigned, text: unassigned ? `${where}; ${unassigned} sem lanche definido` : where };
 }
@@ -79,12 +79,14 @@ export function composeItem(raw: unknown, sandwichesPerItem?: number): Compositi
   const sandwiches = sandwichesPerItem ?? (!missingComponents && Number.isInteger(counted) ? counted : 0);
 
   const grouped = new Map<string, { id: string; name: string; quantity: number; unitCents: number | null }>();
-  list(item.selectedAddons ?? item.adicionais).forEach((entry, index) => {
+  list(item.selectedAddons ?? item.adicionais).forEach((entry) => {
     const addon = record(entry);
     const name = typeof entry === "string" ? entry.trim() : text(addon.name ?? addon.nome);
     if (!name) return;
-    const id = text(addon.id) || `legacy-${name}-${index}`;
-    const price = typeof entry === "string" ? null : centsOf(addon.price ?? addon.preco);
+    const id = text(addon.id) || `legacy-${name}`;
+    // Zero preenchido na leitura de pedido antigo não é preço: fica desconhecido.
+    const recorded = typeof entry === "string" ? null : centsOf(addon.price ?? addon.preco);
+    const price = recorded === 0 && id.startsWith("legacy-") ? null : recorded;
     const key = `${id}|${price}`;
     const found = grouped.get(key);
     if (found) found.quantity += 1; else grouped.set(key, { id, name, quantity: 1, unitCents: price });
@@ -132,3 +134,44 @@ export const moneyFromCents = (cents: number) => (cents / 100).toLocaleString("p
 /** "4× Hambúrguer (1 em cada lanche)": a mesma frase em impressão, mensagem e listas. */
 export const addonPhrase = (addon: CompositionAddon) =>
   `${addon.quantity > 1 ? `${addon.quantity}× ` : ""}${addon.name}${addon.distribution ? ` (${addon.distribution.text})` : ""}`;
+
+/** Composição estruturada de uma linha com escolhas por lanche. Vale para CADA um dos `quantity` combos.
+ * É a autoridade para quem consome o pedido; o recado em texto é só a projeção legível. Sem dado gravado,
+ * não há composição: nada é inferido nem distribuído por conta própria. */
+export type UnitComposition = {
+  version: 1;
+  sandwichesPerCombo: number;
+  units: { unit: number; productId: string; name: string; added: { id: string; name: string; quantity: number; unitPriceCents: number | null }[]; removed: { id: string; label: string }[] }[];
+  /** Porções cobradas sem lanche definido (pedidos antigos ou caminhos sem escolha). Nunca presumir distribuição. */
+  unassigned: { id: string; name: string; quantity: number; unitPriceCents: number | null }[];
+};
+
+export function unitComposition(value: unknown): UnitComposition | null {
+  const item = record(value);
+  const additions = list(item.unitAdditions).map(record), removals = list(item.unitRemovals).map(record);
+  const lineQuantity = Math.max(1, Math.trunc(Number(item.quantity ?? item.quantidade) || 1));
+  const components = list(item.components).map(record).filter((part) => String(part.category ?? "") !== "bebidas");
+  const sandwichesPerCombo = Math.round(components.reduce((sum, part) => sum + (Number(part.quantity) || 0), 0) / lineQuantity);
+  const addons = composeItem(value).addons;
+  if (!additions.length && !removals.length && !(sandwichesPerCombo > 1 && addons.length)) return null;
+  const nameOf = (productId: string) => String(components.find((part) => part.id === productId)?.name ?? "");
+  const numbers = [...new Set([...additions, ...removals].map((entry) => Number(entry.unit)).filter((unit) => Number.isSafeInteger(unit) && unit > 0))].sort((a, b) => a - b);
+  const placed = new Map<string, number>();
+  const units = numbers.map((unit) => {
+    const added = additions.find((entry) => entry.unit === unit), removed = removals.find((entry) => entry.unit === unit);
+    const productId = String(added?.productId ?? removed?.productId ?? "");
+    const labels = list(removed?.removedLabels).map(String);
+    const counts = new Map<string, number>();
+    for (const id of list(added?.added).map(String)) { counts.set(id, (counts.get(id) ?? 0) + 1); placed.set(id, (placed.get(id) ?? 0) + 1); }
+    return {
+      unit, productId, name: nameOf(productId),
+      added: [...counts].map(([id, quantity]) => { const addon = addons.find((entry) => entry.id === id); return { id, name: addon?.name ?? "", quantity, unitPriceCents: addon?.unitCents ?? null }; }),
+      removed: list(removed?.removed).map(String).map((id, index) => ({ id, label: labels[index] ?? "" })),
+    };
+  });
+  const unassigned = addons.flatMap((addon) => {
+    const left = addon.quantity - (placed.get(addon.id) ?? 0);
+    return left > 0 ? [{ id: addon.id, name: addon.name, quantity: left, unitPriceCents: addon.unitCents }] : [];
+  });
+  return { version: 1, sandwichesPerCombo, units, unassigned };
+}

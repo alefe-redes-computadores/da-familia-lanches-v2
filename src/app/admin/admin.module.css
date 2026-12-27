@@ -1604,7 +1604,7 @@
   .orderInspector{
     height:auto!important;
     min-height:0!important;
-    max-height:92dvh!important;
+    max-height:var(--sheet-max,92dvh)!important;
     padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px))!important;
   }
   .inspectorHead{position:sticky;top:0;z-index:11}
@@ -1948,3 +1948,6 @@
 
 /* Celular estreito: o horário já está no aparelho; aqui a data encostava na busca. */
 @media(max-width:359px){.mobileTopbar .mobileBrand{min-width:0;overflow:hidden}.mobileTopbar .mobileBrand small{display:none}}
+
+/* Aviso de pedido novo tocando com um detalhe aberto: a gaveta encolhe e o aviso não cobre o fechar. */
+.workspace:has(> .alarm) { --sheet-max: calc(100dvh - 68px - env(safe-area-inset-top)); }

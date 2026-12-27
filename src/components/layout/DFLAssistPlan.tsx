@@ -1,6 +1,6 @@
 "use client";
 import { DflQuantity } from "@/components/ui/form/DflQuantity";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Check, ShoppingBag, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import type { Product } from "@/data/products";
@@ -29,7 +29,7 @@ function Thumb({ product }: { product: Product }) {
 
 /** Seleção da conversa: o cliente confere, ajusta quantidades, desmarca e leva para a sacola oficial de uma vez.
  * Pedir de novo não duplica: o que esta conversa já colocou (e continua na sacola) não entra outra vez. */
-export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, budget = null, previous = null, onBudget, people = null, delivery = false }: {
+export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, budget = null, previous = null, onBudget, people = null, delivery = false, coverage, complete, proceed }: {
   quote: BaoQuote;
   /** Ressalva do valor, junto do subtotal (ER32). */
   note?: string;
@@ -44,6 +44,12 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
   onBudget?: (value: number) => void;
   people?: number | null;
   delivery?: boolean;
+  /** Montagem para grupo: o que ela cobre, dito no primeiro item. */
+  coverage?: string;
+  /** O que ainda dá para acrescentar, antes da ação principal. */
+  complete?: ReactNode;
+  /** Ação principal da montagem: leva para a sacola e abre para revisar. */
+  proceed?: () => void;
 }) {
   const items = useCartStore((state) => state.items);
   const addItem = useCartStore((state) => state.addItem);
@@ -76,7 +82,7 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
           lead={open && quote.rows.length > 1 ? <button type="button" className={styles.check} aria-pressed={on} aria-label={`${on ? "Desmarcar" : "Marcar"} ${row.product.name}`}
             onClick={() => setOff((current) => on ? [...current, key] : current.filter((item) => item !== key))}><BaoMark on={on} /></button> : undefined}
           notes={<>
-            <small>{open ? `${money(row.unit)} cada` : row.quantity > 1 ? `${row.quantity} × ${money(row.unit)}` : baoSummary(row.product)}</small>
+            <small>{!open && coverage && index === 0 ? coverage : open ? `${money(row.unit)} cada` : row.quantity > 1 ? `${row.quantity} × ${money(row.unit)}` : baoSummary(row.product)}</small>
             {row.removable.length > 0 && <small>Sem {row.removable.join(", ")}</small>}
             {row.unconfirmed.length > 0 && <small className={styles.warn}>Sem {row.unconfirmed.join(", ")}: vai como recado, a equipe confere</small>}
             {row.addons.length > 0 && <small>Com {row.addons.map((addon) => `${addon.name.toLocaleLowerCase("pt-BR")} (+ ${money(addon.price)})`).join(", ")}</small>}
@@ -97,9 +103,10 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
       return <>
         <BaoMoney lines={[
           ...(previous !== null && previous !== total ? [{ label: "Total anterior", value: money(previous) }, { label: total > previous ? "A mais com a mudança" : "A menos com a mudança", value: money(Math.abs(total - previous)) }] : []),
-          { label: `${previous !== null && previous !== total ? "Novo total" : "Total"} · ${units === 1 ? "1 item" : `${units} itens`}`, value: money(total), strong: true },
+          ...(coverage !== undefined ? [{ label: "Orçamento disponível", value: money(budget) }] : []),
+          { label: coverage !== undefined ? (previous !== null && previous !== total ? "Novo total" : "Total da sugestão") : `${previous !== null && previous !== total ? "Novo total" : "Total"} · ${units === 1 ? "1 item" : `${units} itens`}`, value: money(total), strong: true },
         ]} />
-        {left >= 0 ? <BaoLeftover label="Ainda disponível" value={money(left)} used={budget > 0 ? total / budget : 0} detail={[`${money(total)} de ${money(budget)}`, people && people > 1 && total ? `${money(Math.round(total * 100 / people) / 100)} por pessoa` : "", delivery ? "Entrega calculada ao finalizar" : "Sem entrega"].filter(Boolean).join(" · ")} />
+        {left >= 0 ? <BaoLeftover label="Ainda disponível" value={money(left)} used={budget > 0 ? total / budget : 0} detail={[coverage === undefined ? `${money(total)} de ${money(budget)}` : "", people && people > 1 && total ? `${money(Math.round(total * 100 / people) / 100)} por pessoa` : "", delivery ? "Entrega calculada ao finalizar" : "Sem entrega"].filter(Boolean).join(" · ")} />
           : <div role="status"><BaoLeftover over label="Passou do orçamento" value={money(-left)} used={1} detail={`${money(total)} de ${money(budget)}`} /></div>}
         <button type="button" className={styles.adjust} aria-expanded={editing} onClick={() => setEditing((value) => !value)}><SlidersHorizontal size={15} aria-hidden="true" />{editing ? "Concluir ajustes" : "Ajustar itens"}</button>
         {onBudget && <details className={styles.budget}><summary>Ajustar orçamento</summary>
@@ -107,9 +114,12 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
       </>;
     })()}
     {note && <p className={styles.caveat}>{note}</p>}
-    {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending} onClick={addAll}>
-      {pending ? <><ShoppingBag size={18} aria-hidden="true" />{off.length ? "Adicionar selecionados à sacola" : !partial && (quote.rows.length > 1 || quote.units > 1) ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
+    {complete}
+    {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending && !proceed} onClick={() => { if (pending) addAll(); proceed?.(); }}>
+      {proceed ? <><ShoppingBag size={18} aria-hidden="true" />{pending ? (off.length ? "Continuar com os selecionados" : "Continuar com essa combinação") : "Ver na sacola"}</>
+        : pending ? <><ShoppingBag size={18} aria-hidden="true" />{off.length ? "Adicionar selecionados à sacola" : !partial && (quote.rows.length > 1 || quote.units > 1) ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
     </button>}
+    {proceed && pending > 0 && <p className={styles.caveat}>Vai para a sacola, onde você revisa antes de pedir.</p>}
   </div>;
 }
 

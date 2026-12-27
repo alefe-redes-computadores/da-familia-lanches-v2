@@ -418,7 +418,7 @@ await check('Modo Plataformas: entrega imediata e agendada rejeitadas, retirada 
   const done=await call(combo('Lanche 2 (Jatobá): sem cebola. Capricha',[{unit:2,removed:['cebola']}]));
   assert.equal(done.status,201,JSON.stringify(done.body));
   const item=docs.get('Pedidos/'+done.body.id).itens[0];checkFirestoreValue(item);
-  assert.deepEqual(item.unitRemovals,[{unit:2,removed:['cebola'],productId:'lanche-unit'}]);
+  assert.deepEqual(item.unitRemovals,[{unit:2,removed:['cebola'],productId:'lanche-unit',removedLabels:['cebola']}]);
   assert.equal(item.price,20,'retirada não mexe no preço');
   for(const [note,choices] of [['Lanche 2 (Jatobá): sem cebola',[{unit:3,removed:['cebola']}]],['Lanche 1 (Jatobá): sem cebola',[{unit:2,removed:['cebola']}]],['',[{unit:1,removed:['bacon']}]]]){
    const before=docs.size;const refused=await call(combo(note,choices));assert.equal(refused.status>=400,true,note);assert.equal(docs.size,before);

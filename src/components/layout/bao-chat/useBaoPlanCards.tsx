@@ -6,7 +6,8 @@ import { composeBaoDrinks, composeBaoFee, baoHighlights } from "@/lib/baoRespons
 import { BaoProduct } from "@/components/ui/bao/BaoProduct";
 import { BaoResponseView } from "@/components/ui/bao/BaoResponseView";
 import { BaoAnswer, BaoSection, BaoBox, BaoPrimary, BaoLeftover } from "@/components/ui/bao/BaoKit";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { baoGroupNext } from "@/lib/baoGroupNext";
 import { Tag, Wallet, Lightbulb, SlidersHorizontal } from "lucide-react";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import type { ProductIntent } from "@/store/ui";
@@ -26,6 +27,24 @@ import { availableAddonsForProduct } from "@/lib/catalog";
 import styles from "@/components/layout/DFLAssist.module.css";
 import { Turn, currency, BaoProgress } from "@/components/layout/bao-chat/baoChatShared";
 import type { useBaoCards } from "@/components/layout/bao-chat/useBaoCards";
+
+function BaoGroupComplete({ next, onDrinks, onSide, onPersonalize }: { next: ReturnType<typeof baoGroupNext>; onDrinks: () => void; onSide: (product: Product) => void; onPersonalize: (product: Product) => void }) {
+  const [sides, setSides] = useState(false);
+  const options = [next.drinks && "bebidas", next.sides.length > 0 && "porções", next.personalize && "personalizar os lanches"].filter(Boolean) as string[];
+  if (!options.length) return null;
+  const said = options.length > 1 ? `${options.slice(0, -1).join(", ")} ou ${options[options.length - 1]}` : options[0];
+  const lead = next.drinks || next.sides.length ? `Podemos incluir ${said}.` : "Podemos personalizar os lanches.";
+  return <section className={styles.groupNext} data-bao-group-next>
+    <h4>Quer deixar o pedido mais completo?</h4>
+    <p>{next.drinkIncluded ? "A bebida já vem no combo. " : ""}{lead} Você também pode economizar e ficar com essa combinação.</p>
+    <div className={styles.chips}>
+      {next.drinks && <button type="button" className={styles.chip} onClick={onDrinks}>Ver bebidas</button>}
+      {next.sides.length > 0 && <button type="button" className={styles.chip} aria-expanded={sides} onClick={() => setSides((open) => !open)}>Incluir porções</button>}
+      {next.personalize && <button type="button" className={styles.chip} onClick={() => onPersonalize(next.personalize as Product)}>Personalizar lanches</button>}
+    </div>
+    {sides && <div className={styles.chips} role="group" aria-label="Porções que cabem no orçamento">{next.sides.map((side) => <button type="button" className={styles.chip} key={side.id} onClick={() => onSide(side)}>{side.name} · {currency(side.price)}</button>)}</div>}
+  </section>;
+}
 
 export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
   const { listed, addons, products, loading, error, source, knowledge, openProduct, profile, turns, setTurns, setDraft, showAll, setShowAll, welcome, inputRef, catalogReady, productLookup, computeResults, queued, setQueued, addonsFor, addTurn, runSuggestion, suggestionRow, productCard, framed, opener, onFindProduct, onOpenCart, onClose } = m;
@@ -77,14 +96,17 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
       const units = quote.units, left = quote.underBudget, previous = turn.previousTotal ?? null;
       // Um item personalizado: a resposta fala dele, não de "1 item".
       const custom = quote.rows.length === 1 && units === 1 && (quote.rows[0].addons.length || quote.rows[0].without.length) ? quote.rows[0] : null;
+      // Grupo: a resposta fala de pessoas atendidas e do que ainda cabe, sem empurrar o resto do orçamento.
+      const group = !custom && quote.overBudget === null && (plan.people ?? 0) > 1 ? baoGroupNext(quote.rows, products, plan.people as number, left ?? 0) : null;
       const added = custom ? custom.addons.reduce((sum, addon) => sum + Math.round(addon.price * 100), 0) / 100 : 0;
       const title = custom ? (added ? `Seu ${custom.product.name} fica ainda mais completo.` : `Seu ${custom.product.name} fica assim.`)
         : quote.overBudget !== null ? `Passa ${currency(quote.overBudget)} do seu orçamento.`
         : turn.planIntent === "correction" && previous !== null && previous !== quote.subtotal ? `O total ${quote.subtotal < previous ? "cai" : "sobe"} de ${currency(previous)} para ${currency(quote.subtotal)}.`
+        : group?.coverage && left ? `Encontrei uma boa opção para as ${plan.people} pessoas.`
         : (plan.people ?? 0) > 1 ? "Montei uma combinação para vocês."
         : left ? `${units === 1 ? "Cabe" : "Dá para pedir tudo"} dentro do seu orçamento.` : "Fecha certinho no seu orçamento.";
       return <>
-        <BaoAnswer title={title} lead={custom ? `${added ? `O adicional custa ${currency(added)}` : "Sem custo a mais"} e ${quote.overBudget !== null ? `passa ${currency(quote.overBudget)} do orçamento` : "continua dentro do orçamento"}.` : left ? <>{units === 1 ? "1 item" : `${units} itens`} e <strong>{currency(left)} disponíveis</strong> para complementar.</> : quote.overBudget !== null ? "Dá para ajustar os itens ou o orçamento." : "Usa o orçamento inteiro."} />
+        <BaoAnswer title={title} lead={custom ? `${added ? `O adicional custa ${currency(added)}` : "Sem custo a mais"} e ${quote.overBudget !== null ? `passa ${currency(quote.overBudget)} do orçamento` : "continua dentro do orçamento"}.` : group?.coverage && left && turn.planIntent !== "correction" ? "Sem precisar gastar todo o orçamento." : left ? <>{units === 1 ? "1 item" : `${units} itens`} e <strong>{currency(left)} disponíveis</strong> para complementar.</> : quote.overBudget !== null ? "Dá para ajustar os itens ou o orçamento." : "Usa o orçamento inteiro."} />
         {turn.resumed?.changes.map((change) => <p className={styles.why} key={change} data-bao-change>{change}</p>)}
         {(() => {
           const offer = turn.resumed?.offerId ? productLookup.get(turn.resumed.offerId) : undefined;
@@ -96,10 +118,14 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
           </BaoSection> : null;
         })()}
         {unavailableNotice(turn.id, plan, quote)}
-        <BaoPlanCard quote={quote} note={mode} partial={Boolean(turn.ambiguous)} onOpen={openProduct} budget={plan.budget} previous={previous} people={plan.people} delivery={plan.mode === "delivery"}
+        <BaoPlanCard quote={quote} note={mode} partial={Boolean(turn.ambiguous)} onOpen={openProduct} coverage={group ? group.coverage : undefined}
+          proceed={group && !turn.ambiguous && onOpenCart ? onOpenCart : undefined}
+          complete={group && left ? <BaoGroupComplete next={group} onDrinks={() => addTurn("E se acrescentar uma bebida?")} onPersonalize={openProduct}
+            onSide={(side) => runSuggestion({ key: "side", label: `Acrescentar ${side.name}`, plan: { ...plan, lines: [...plan.lines, { productId: side.id, quantity: 1, without: [] }] } })} /> : undefined}
+          budget={plan.budget} previous={previous} people={plan.people} delivery={plan.mode === "delivery"}
           onBudget={(value) => setPlan(turn.id, { budget: value })} onQuantity={quote.missing ? undefined : (index, quantity) => setPlanQuantity(turn.id, index, quantity)} />
         {ask}
-        {suggestionRow(plan)}
+        {(!group || quote.rows.some((row) => isCatalogDrink(row.product))) && suggestionRow(plan)}
       </>;
     }
     return <>

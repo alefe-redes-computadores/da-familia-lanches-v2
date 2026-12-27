@@ -66,7 +66,7 @@ for (const [f, needle] of [['src/lib/thermalReceipt.ts', 'composeItem(raw).addon
   ok(fs.readFileSync(f, 'utf8').includes(needle), f + ' agrupa unidades de adicional');
 }
 // Comportamento (mandato de autoridade comercial): porção cobrada nunca some e "nos lanches" grava a distribuição.
-ok(modal.includes('data-loose={loose}') && modal.includes('placeLoosePortions(units, current, addon.id, total)'), 'porção avulsa visível e distribuição gravada');
+ok(modal.includes('data-loose={loose}') && modal.includes('disabled={!addOk || awaitingPlace}') && modal.includes('placeLoosePortions(units, current, addon.id, total)'), 'porção avulsa visível e distribuição gravada');
 const server = fs.readFileSync('src/app/api/orders/route.ts', 'utf8');
 ok(server.includes('selectedAddons.reduce') && server.includes('addonSelections: groupAddonUnits(selectedAddons)'), 'servidor recalcula preço por unidade e grava snapshot agrupado');
 const page = fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8');

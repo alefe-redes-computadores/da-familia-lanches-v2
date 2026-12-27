@@ -36,6 +36,13 @@ assert.equal(composeItem(item(4, [])).addons[0].distribution, null);
 assert.equal(composeItem(item(3, ["2:+h"])).addons[0].distribution.text, "lanche 2; 2 sem lanche definido");
 assert.equal(composeItem(item(4, ["1:+h", "1:+h", "1:+h", "1:+h"])).addons[0].distribution.mode, "by_unit");
 
+assert.equal(composeItem(item(2, ["2:+h", "2:+h"])).addons[0].distribution.text, "2 no lanche 2");
+// Adicional antigo gravado só como texto também é somado numa linha, sem inventar preço.
+assert.deepEqual(composeItem({ name: "Combo antigo", price: 30, selectedAddons: ["Bacon", "Bacon"] }).addons.map((a) => [a.name, a.quantity, a.unitCents]), [["Bacon", 2, null]]);
+
+const { getOrderItems } = loadTs("src/lib/orderCompat.ts");
+assert.deepEqual(composeItem(getOrderItems({ itens: [{ nome: "Combo antigo", quantidade: 1, preco: 30, selectedAddons: ["Bacon", "Bacon"] }] })[0]).addons.map((a) => [a.quantity, a.unitCents]), [[2, null]]);
+
 // Pedido antigo: sem preço de adicional não se separa base nem se fabrica valor; diferença é dita.
 const old = composeOrder({ itens: [{ name: "Combo", quantity: 1, price: 30, selectedAddons: ["Bacon"] }], total: 38.99, taxaEntrega: 5 });
 assert.deepEqual([old.items[0].baseUnitCents, old.items[0].addons[0].lineCents, old.productsCents, old.unexplainedCents], [null, null, null, 399]);
@@ -45,10 +52,26 @@ assert.equal(composeOrder({ itens: [{ name: "Combo", price: 30 }], total: 30 }).
 const gold = composeOrder({ itens: [item(4, combo.placeLoosePortions(units, [], "h", 4), { price: 79.96 })], taxaEntrega: 0, desconto: 5, total: 74.96, tipoEntrega: "delivery" });
 assert.deepEqual([gold.productsCents, gold.addonsCents, gold.delivery.kind, gold.discountCents, gold.totalCents, gold.unexplainedCents], [6800, 1196, "free", 500, 7496, 0]);
 
-// Integração: campo aditivo, só quando há registro.
+// Integração: a composição por lanche é estruturada; o recado em texto é só a projeção.
 const { orderItemsSnapshot } = loadTs("src/lib/integration/orderEvents.ts");
-const sent = orderItemsSnapshot([{ id: "combo", compositionSnapshotVersion: 2, ...item(4, combo.placeLoosePortions(units, [], "h", 4)) }])[0];
-assert.equal(sent.selectedAddons.length, 4);
-assert.deepEqual(sent.addonDistribution, [{ addonId: "h", mode: "per_unit", perUnit: 1, units: [1, 2, 3, 4], unassigned: 0 }]);
-assert.equal("addonDistribution" in orderItemsSnapshot([{ id: "combo", ...item(4, []) }])[0], false);
+const { unitComposition } = loadTs("src/lib/orderComposition.ts");
+const contract = (line) => orderItemsSnapshot([{ id: "combo", compositionSnapshotVersion: 2, ...line }])[0];
+const bought = item(4, combo.placeLoosePortions(units, [], "h", 4));
+const sent = contract({ ...bought, unitAdditions: bought.unitAdditions.map((u) => ({ ...u, productId: "armaria" })) });
+assert.equal(sent.selectedAddons.length, 4, "porções já expandidas: quem consome não multiplica de novo");
+assert.equal(sent.composition.sandwichesPerCombo, 4);
+assert.deepEqual(sent.composition.units.map((u) => [u.unit, u.name, u.added.map((a) => [a.quantity, a.unitPriceCents])]), [1, 2, 3, 4].map((n) => [n, "Armaria", [[1, 299]]]));
+assert.deepEqual(sent.composition.unassigned, []);
+// Personalização individual não vira divisão uniforme; o que não tem lanche é dito como tal.
+const uneven = contract(item(4, ["2:+h", "2:+h"]));
+assert.deepEqual([uneven.composition.units.map((u) => [u.unit, u.added[0].quantity]), uneven.composition.unassigned.map((a) => a.quantity)], [[[2, 2]], [2]]);
+assert.deepEqual(contract(item(4, [])).composition, { version: 1, sandwichesPerCombo: 4, units: [], unassigned: [{ id: "h", name: "Hambúrguer 56g", quantity: 4, unitPriceCents: 299 }] });
+// Dois combos: a composição vale para cada um, sem somar de novo.
+const two = contract(item(4, combo.placeLoosePortions(units, [], "h", 4), { quantity: 2, components: [{ id: "armaria", name: "Armaria", category: "lanches", quantity: 8 }] }));
+assert.deepEqual([two.quantity, two.composition.sandwichesPerCombo, two.composition.units.length], [2, 4, 4]);
+// Retirada leva o nome gravado na compra.
+const removed = unitComposition({ ...item(0, []), unitRemovals: [{ unit: 3, productId: "armaria", removed: ["cebola"], removedLabels: ["Cebola"] }] });
+assert.deepEqual(removed.units, [{ unit: 3, productId: "armaria", name: "Armaria", added: [], removed: [{ id: "cebola", label: "Cebola" }] }]);
+// Pedido antigo, sem composição gravada, não ganha nenhuma.
+assert.equal("composition" in orderItemsSnapshot([{ id: "combo", ...item(4, []) }])[0], false);
 console.log("OK composição contratada e distribuição por lanche");

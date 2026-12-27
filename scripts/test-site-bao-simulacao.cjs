@@ -120,3 +120,23 @@ console.log("ok bao-catalogo-vivo");
   for (const said of ["somos 7 e tenho 130 reais, monta pra gente", "monte para a gente com 90 reais, somos 4"]) assert.deepEqual(extractDFLIntent(said).terms.filter((t) => /mont|gente/.test(t)), [], said);
   console.log("OK pedido de montagem não vira filtro");
 }
+
+// Grupo: cobertura em pessoas, complemento só do que existe e cabe, bebida inclusa não é oferecida de novo.
+{
+  const assert = require("node:assert/strict");
+  const { baoGroupNext } = require("./lib/ts-module-loader.cjs").loadTs("src/lib/baoGroupNext.ts");
+  const item = (id, name, price, category, extra = {}) => ({ id, name, price, category, disponivel: true, description: "", image: "", ...extra });
+  const lanche = item("l", "Lanche", 10, "tradicionais", { removableIngredients: [{ id: "c", label: "Cebola" }] });
+  const agua = item("a", "Água", 3, "bebidas"), batata = item("b", "Porção de batata", 18, "porcoes"), cara = item("c", "Porção família", 90, "porcoes");
+  const trio = item("t", "Combo 3", 27, "combos", { bundleItems: [{ productId: "l", quantity: 3 }] });
+  const comBebida = item("cb", "Combo 3 com água", 29, "combos", { bundleItems: [{ productId: "l", quantity: 3 }, { productId: "a", quantity: 1 }] });
+  const menu = [lanche, agua, batata, cara, trio, comBebida];
+  const next = baoGroupNext([{ product: trio, quantity: 1 }], menu, 3, 40);
+  assert.deepEqual([next.coverage, next.drinks, next.sides.map((s) => s.id), next.personalize.id], ["3 lanches, 1 por pessoa", true, ["b"], "t"]);
+  assert.equal(baoGroupNext([{ product: trio, quantity: 2 }], menu, 5, 40).coverage, "6 lanches para 5 pessoas");
+  const inclusa = baoGroupNext([{ product: comBebida, quantity: 1 }], menu, 3, 40);
+  assert.deepEqual([inclusa.drinkIncluded, inclusa.drinks], [true, false]);
+  const semSobra = baoGroupNext([{ product: trio, quantity: 1 }], menu, 3, 2);
+  assert.deepEqual([semSobra.drinks, semSobra.sides.length], [false, 0]);
+  console.log("OK grupo: cobertura e complementos do cardápio");
+}

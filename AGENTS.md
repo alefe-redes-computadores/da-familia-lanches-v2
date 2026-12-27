@@ -236,5 +236,11 @@ Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integr
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-ONE-CONVERGENCIA-SITE-GPT-20261221.md` (convergência com o patrimônio GPT e estado da engenharia), `docs/DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md` (justificativas e índice de autoridade), `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md` e `docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md` (cobertura do Bão; originais em `docs/one/originais/`), `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.
 
+Composição estruturada e escolha na origem (determinação do dono — Guardian, "Order Composition & Commercial Intelligence", 27/12/2026):
+- A autoridade é estruturada (`unitComposition`: por combo, por lanche, porções sem lanche, preços em centavos); o recado em texto é projeção. Porções já vêm expandidas: ninguém multiplica de novo. Sem dado gravado, nada se presume.
+- No combo, a porção adicionada diz em qual lanche vai antes de ir para a sacola; porção avulsa e coletiva têm editar, distribuir, completar e retirar. Trocar de modo nunca esconde cobrança.
+- Grupo no Bão: cobertura em pessoas, economia sem pressionar, complementos só do que existe e cabe (`baoGroupNext`), bebida inclusa não se oferece de novo, sacola só com toque do cliente.
+- Admin se certifica na tela real (`tools/admin-local`), não em página isolada.
+
 ## Identidade visual (R06, determinação do dono de 23/12/2026)
 Masters e regras em `brand/r06/`. Público: Da Família Lanches. **DFL COMMAND só nas notificações administrativas** (não renomeia o Admin). Abertura, login, cabeçalho, favicon e instalação do Admin usam a marca Da Família Lanches. Abertura (`BrandOpening`) só onde há espera real: sem temporizador, sem reapresentar na navegação, respeitando movimento reduzido. Derivar por `scripts/generate-identity-r06.py`; não redesenhar.

@@ -123,3 +123,8 @@
 .fits[data-over]{color:var(--bao-accent)}
 .modeCopy{display:grid;gap:4px;margin:0}
 .modeCopy small{font-size:13px;color:var(--bao-muted)}
+
+/* Montagem para grupo: o que ainda dá para acrescentar, separado por linha, sem outra caixa. */
+.groupNext{display:grid;gap:8px;padding-top:16px;margin-top:8px;border-top:1px solid var(--bao-line)}
+.groupNext h4{margin:0;font-size:16px;font-weight:var(--fw-semibold)}
+.groupNext p{margin:0;font-size:14px;line-height:1.5;color:var(--bao-muted)}

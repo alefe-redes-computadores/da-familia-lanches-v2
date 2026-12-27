@@ -57,16 +57,16 @@ function normalizeAddons(value: unknown): Addon[] {
   if (!Array.isArray(value)) return [];
 
   return value
-    .map((addon, index) => {
+    .map((addon) => {
       if (typeof addon === "string") {
-        return { id: `legacy-${index}`, name: addon, price: 0 } satisfies Addon;
+        return { id: `legacy-${addon.trim()}`, name: addon, price: 0 } satisfies Addon;
       }
       if (!addon || typeof addon !== "object") return null;
       const raw = addon as Record<string, unknown>;
       const name = String(raw.name ?? raw.nome ?? "").trim();
       if (!name) return null;
       return {
-        id: String(raw.id ?? `legacy-${index}`),
+        id: String(raw.id ?? `legacy-${name}`),
         name,
         price: finiteMoney(raw.price ?? raw.preco),
       } satisfies Addon;

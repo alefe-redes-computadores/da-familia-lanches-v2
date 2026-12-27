@@ -39,7 +39,7 @@ export function buildOrderWhatsAppMessage(input: OrderWhatsAppInput) {
 
   const items = input.items.map((item) => {
     const lines = [`*${item.quantity}x ${item.name}* · ${money(item.price * item.quantity)}`];
-    if (item.addons?.length) lines.push(`   ↳ Adicionais: ${groupedAddonNames(item.addons)}`);
+    if (item.addons?.length) lines.push(`   ↳ Adicionais${item.quantity > 1 ? " (em cada um)" : ""}: ${groupedAddonNames(item.addons)}`);
     if (item.observation?.trim()) lines.push(`   ↳ Obs.: ${item.observation.trim()}`);
     return lines.join("\n");
   }).join("\n\n");
