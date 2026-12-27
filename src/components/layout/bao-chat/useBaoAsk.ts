@@ -27,6 +27,7 @@ import { type BaoContext, isBaoRanked, dropFromBaoContext, baoSubjectProducts, i
 import { parseBaoMine } from "@/lib/baoMine";
 import { EMPTY_BAO_PLAN, findBaoMentions, quoteBaoPlan, readBaoPlanTurn, isBaoPerPersonQuestion, readBaoModeStatement, readBaoPeople, readBaoBudget, readBaoMode } from "@/lib/baoPlan";
 import { asksOfficialChannels } from "@/components/layout/DFLAssistHelpDesk";
+import { isBaoHistoryAsk, lastMentionedProduct, recallBaoReference } from "@/lib/baoRecall";
 import { Turn, PLAN_STEPS_ASIDE, currency } from "@/components/layout/bao-chat/baoChatShared";
 import type { useBaoContinuity } from "@/components/layout/bao-chat/useBaoContinuity";
 
@@ -38,6 +39,8 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     let value = applyAliases(forced ? typed : normalizeBaoSpeech(typed), knowledge);
     // Erro de digitação em nome de ingrediente ou item ("franco" → "frango"), só quando a palavra não existe no cardápio.
     if (!forced && catalogReady) value = value.replace(/\b(com|sem|de)\s+(\p{L}{4,})/giu, (all: string, link: string, word: string) => `${link} ${correctQuery(word, products).query}`);
+    // "Voltando naquele lanche": o item de antes entra no lugar da referência.
+    if (!forced && catalogReady && turns.length) value = recallBaoReference(value, lastMentionedProduct(turns, products), products) ?? value;
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
     let turn: Turn;
@@ -45,6 +48,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
       ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
+    if (!forced && turns.length && isBaoHistoryAsk(typed)) { sendBaoOutcome("answered"); return guide(`Nesta conversa você perguntou: ${turns.slice(-3).map((item) => `“${item.text}”`).join(", ")}.`, []); }
     // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
     const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
     // "E uma coquinha": bebida para juntar ao que está na conversa, sem refazer a sugestão.
