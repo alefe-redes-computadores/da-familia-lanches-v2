@@ -81,7 +81,7 @@ Guarda o que entendeu (itens, quantidades, retiradas), pergunta só o que falta 
 | CP04 tela do Gestor e prévias | implementado, lista ordenada por situação |
 | CP05 Bão reconhece a campanha | implementado, aguardando certificação: saudação e, ao pedir promoções, ofertas cadastradas na campanha primeiro |
 | CP06 modelos Natal e Ano Novo | implementado como rascunho editável |
-| CP07 ensaio integrado | não feito: o robô precisa passar a ler o campo (contrato abaixo) |
+| CP07 ensaio integrado | o robô **candidato** (desligado, não publicado) passou a ler o campo e foi ensaiado com envio simulado (27/12); o robô em produção não lê |
 
 ### Contrato para o robô (levar ao Guardian; nada foi alterado fora do Site)
 

@@ -20,9 +20,11 @@ No Site: autoridade em `src/lib/redeliveryNotice.ts`, conferida no handoff e em 
 4. "Vamos conferir" podia sair depois da decisão; o recibo da taxa era suprimido após a entrega.
 5. Proposta com valor novo na mesma versão não gerava aviso.
 
+Também acrescenta `payload.campaign_message.text` (campanha sazonal do Site) ao fim do aviso, sem substituir dado operacional; ausente, nada muda.
+
 ## Laboratório
 
-`scripts/lab-site-redelivery-bot.cjs` (PostgreSQL descartável em 127.0.0.1, provedor simulado, 12 cenários). Também roda no job `postgres-fence` do `bot-sync-360-lab`.
+`scripts/lab-site-redelivery-bot.cjs` (PostgreSQL descartável em 127.0.0.1, provedor simulado, 13 cenários). Também roda no job `postgres-fence` do `bot-sync-360-lab`.
 Não cobre: a publicação nas funções do Supabase, a Evolution real, o aparelho do cliente.
 
 ## Ordem para ligar (somente com autorização)

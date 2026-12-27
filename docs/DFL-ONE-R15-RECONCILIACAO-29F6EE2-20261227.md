@@ -36,3 +36,18 @@ Recibos de mensagem: `lab-site-delivery-receipts.cjs` (PostgreSQL descartável).
 ## Publicação
 Esta é a candidata consolidada para a homologação (substitui a `29f6ee2`, que fica como retorno: `dpl_5SsFDLG8fn9FH7xfES6iCYtnUpiK`). Publicada somente depois dos checks obrigatórios verdes.
 Gates locais no HEAD anterior: as únicas falhas são os 7 ensaios que pedem banco local, cópia do Entregas ou dependências externas; os 4 laboratórios de retentativa passam separadamente com eles.
+
+## Rodada "Absolute Residual Closure" (após a 4fb93ee)
+
+| Frente pedida | Estado |
+|---|---|
+| 1. Patrimônio GPT | Módulos e testes da branch `33cc1a5` estão nesta linha, menos `financeProjectionDev.ts`: projeção só de demonstração para o Finance, que segue apenas como fundação. Fora por decisão anterior. |
+| 2. Central institucional | "Loja e horários" reúne horários, cadastro, pagamentos e Pix e agora leva a Canais, Entregas e Cardápio. `loja-12.cjs` 11/11 com as regras reais. |
+| 3. Desenhos GOLD | Reconferidos nesta rodada os de retentativas e as telas citadas aqui. As pranchas CX/ER não foram revistas uma a uma de novo: seguem com o estado das matrizes. |
+| 4. 81 registros | `DFL-ONE-R15-81-REGISTROS-20261227.md`. |
+| 5. Toques | Carrossel 32×44; campo da busca na altura da caixa. |
+| 6. S05/S09/S10 | S05 e S09 dependem de cadastro do proprietário. S10 (notas) segue não reproduzido: o parecer não identifica quais. |
+| 7. BOT isolado | 13 cenários com provedor simulado, incluindo a mensagem de campanha. Nada publicado. |
+| 8. Entregas | Ensaios refeitos contra `9b087d78` (bilaterais 4/4, retentativas e D05 ok). |
+
+Não certificado: as duas HML publicadas juntas, robô real, aparelho físico, homologação independente. `aprendizado.cjs` não roda até o fim neste ambiente (o login do painel depende de um endereço bloqueado aqui).
