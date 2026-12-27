@@ -271,6 +271,8 @@ jobs:
         run: node scripts/test-site-combo-retiradas.cjs
       - name: Composição contratada e distribuição por lanche
         run: node scripts/test-site-composicao-contratada.cjs
+      - name: Cupom recusado não derruba o aplicado
+        run: node scripts/test-site-cupom-tentativa-invalida.cjs
       - name: Cupom com autoridade única e Bão
         run: node scripts/test-site-cupom-bao-autoridade.cjs
       - name: Bão — pedido da conversa, correções e contas sobre qualquer cardápio (proteção permanente)
