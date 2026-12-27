@@ -30,6 +30,14 @@ Não recebidos pelo executor: "Parecer MASTER eb5f69e.md" e o complemento "P0 Or
 | Itens, adicionais, distribuição, totais | autoridade única | autoridade única | recebe `addonDistribution` (campo novo, opcional); leitura não confirmada | texto composto fora deste repositório; não aferido |
 | Cupom | regra do servidor | vitrine sem futuro | não se aplica | não aferido |
 
+## Desempenho (laboratório, página inicial, celular emulado com processador 4× mais lento, mediana de 5)
+| Versão | Maior conteúdo | JavaScript | CSS |
+|---|---|---|---|
+| eb5f69e | 0,39 s | 450 KB | 70 KB |
+| PR atual | 0,40 s | 452 KB | 69 KB |
+
+Sem diferença relevante; é laboratório local, não a HML.
+
 ## Contratos
 Sem migração. Evento de pedido ganha, por item, `addonDistribution?: [{addonId, mode, perUnit, units, unassigned}]`; `selectedAddons` continua expandido.
 
