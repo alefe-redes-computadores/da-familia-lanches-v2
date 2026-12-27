@@ -11,6 +11,7 @@ ok(api.includes("FieldValue.delete()"),"remoção de campos é server-side");
 ok(!api.includes("return {...data,name,description"),"produto não espalha payload arbitrário");
 ok(api.includes('revalidateTag("public-catalog",{expire:0})'),"cache público continua invalidado");
 ok(client.includes("CatalogMutationError")&&client.includes("CATEGORY_IN_USE"),"erros comerciais traduzidos");
-ok(admin.includes("error instanceof Error ? error.message"),"Admin mostra erros da API");
+// 27/12/2026: o erro da API continua aparecendo, agora por adminErrorMessage (sem código interno nem inglês).
+ok(admin.includes("adminErrorMessage(error,"),"Admin mostra erros da API");
 ok((css.match(/!important/g)||[]).length<=397,"CSS não ganhou dívida nova");
 console.log("DFL SITE V43 — CATALOG FINALIZATION — ZERO ERROS");
