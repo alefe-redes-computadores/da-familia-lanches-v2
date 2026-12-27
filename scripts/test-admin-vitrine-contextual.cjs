@@ -8,6 +8,7 @@ const now=Date.UTC(2026,11,23),at=ms=>({toMillis:()=>ms});
 const c=(code,extra={})=>({code,type:'fixed',value:10,active:true,...extra});
 const list=[c('OK'),c('PAUSADO',{active:false}),c('VENCIDO',{expiresAt:at(now-1)}),c('ZERO',{value:0})];
 assert.deepEqual(showcaseChoices(list,[],now).map(x=>x.code),['OK'],'cupom pausado, vencido ou sem valor não é oferecido à vitrine');
+assert.deepEqual(showcaseChoices([{code:'FUTURO',type:'percent',value:10,active:true,startsAt:{toMillis:()=>now+1000}}],[],now),[],'cupom futuro não é oferecido à vitrine antes de começar');
 assert.deepEqual(showcaseChoices(list,['PAUSADO','VENCIDO'],now).map(x=>x.code+':'+x.blocked),['OK:','PAUSADO:pausado','VENCIDO:vencido'],'publicado que ficou inelegível aparece para sair');
 assert.equal(couponSummary(c('P',{type:'percent',value:5})),'5% de desconto');
 const vit=r('src/components/admin/PublicPromotionsAdmin.tsx');
