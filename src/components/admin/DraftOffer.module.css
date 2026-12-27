@@ -1,4 +1,4 @@
 .offer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #232b33;color:#dfe5ea;font-size:13px}
-.offer span{flex:1 1 180px}
+.offer span{flex:1 1 100%}
 .offer button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#253039;color:#ffd45c;font:inherit;font-weight:600}
 .offer button[data-quiet]{background:transparent;color:#a5afb7}
