@@ -69,3 +69,11 @@ Entregas e BOT (integração não aferida), documentos não recebidos, publicaç
 Contrato: `composition` (aditivo) substitui `addonDistribution`, que nunca foi publicado nem lido. Sem migração.
 Vale para cada um dos `quantity` combos; `selectedAddons` continua expandido e a observação mantém a frase dos lanches.
 Muse: repetir combo com um adicional (escolher o lanche), "Nos N lanches", grupo de N pessoas com orçamento, e o detalhe do pedido no Admin.
+
+## Publicação na homologação (27/12/2026)
+
+- Autorizada pelo dono no mandato "Cumulative Order Composition & Commercial Intelligence", condicionada ao fim da rodada anterior.
+- Condição conferida: parecer sobre a `eb5f69e` já emitido (parcial, em espera) e nenhum registro de uso da HML nos 55 minutos anteriores (retenção de 1 hora).
+- Código: o de `a06822a` (11 verificações verdes). Este commit só acrescenta este registro.
+- Substitui a `eb5f69e` (`dpl_EMb1aLVYY6KjWUJcwnDxxSNxoCRu`, guardada para retorno). Sem seed, sem reset, sem mensagem real; contas e pedidos de teste preservados.
+- Publicação não é aprovação: aguarda a homologação do Muse.
