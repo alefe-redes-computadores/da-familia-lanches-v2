@@ -224,6 +224,14 @@ Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integr
 - Bão é a identidade pública única do assistente comercial (sem "DFL Assist" em texto de cliente; identificadores internos mantidos por compatibilidade; sem segundo catálogo nem segunda autoridade comercial).
 - Check obrigatório é conferido pelo nome: ausente ou pulado não é aprovado. Captura de laboratório não é homologação física; teste simulado não é integração real certificada.
 
+## Autoridade comercial e de identidade (determinação do dono — Guardian, "Commercial Authority & Experience Closure", 26–27/12/2026)
+- Composição e dinheiro do pedido têm uma autoridade: `src/lib/orderComposition.ts` (centavos), usada por cliente, Admin, impressão e integração. Valor histórico não é recalculado pelo catálogo atual; o que não foi gravado não é inventado.
+- O que está na conta aparece na composição; adicional removido não é cobrado; adicional contratado não some do preparo.
+- Cupom: uma data (`couponMillis`) e uma regra (`couponPolicy` / servidor). Cupom futuro nunca é apresentado como usável.
+- Cada dono de pedido sintético tem uma identidade só; ninguém lê pedido de terceiro (regra por `userId`).
+- Teste protege comportamento observável (valor, permissão, data, resposta), não a presença de um nome no código. Teste que descreve o defeito como esperado é corrigido junto com o defeito.
+- Gates: `test-site-composicao-contratada`, `test-site-cupom-bao-autoridade`, `test-hml-seed-gate`, `test-site-bao-simulacao`, `test-site-hml-isolamento-externo`.
+
 ## Consulta sob demanda (não carregar tudo)
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-ONE-CONVERGENCIA-SITE-GPT-20261221.md` (convergência com o patrimônio GPT e estado da engenharia), `docs/DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md` (justificativas e índice de autoridade), `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md` e `docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md` (cobertura do Bão; originais em `docs/one/originais/`), `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.

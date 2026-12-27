@@ -1,0 +1,45 @@
+# Autoridade comercial e fechamento de experiência (PR #188)
+
+Base avaliada: `eb5f69e` (PARCIAL — HOLD). Nada publicado, sem merge, sem produção, sem envio real, sem migração.
+Não recebidos pelo executor: "Parecer MASTER eb5f69e.md" e o complemento "P0 Order Composition & Communication Master".
+
+## Achados, causa e estado
+
+| Item | Causa comprovada | Correção | Estado |
+|---|---|---|---|
+| 04 cobrança residual | No modo "nos N lanches" o contador mostrava 0 para porção avulsa ainda cobrada, e a distribuição não era gravada | Porção avulsa visível com valor, completar ou retirar; distribuição por lanche gravada | Conferido no navegador (390 e 320 px) |
+| 03 composição | Cada tela montava a sua | Autoridade única em centavos e um quadro para cliente e Admin; impressão e evento usam a mesma conta | Quadro conferido em página de laboratório; no Admin real não (login do emulador depende de host bloqueado) |
+| 05 cupom no Bão | Bão só conhecia o cupom de boas-vindas | Código citado é conferido pela regra do pedido, sobre a sacola atual | Conferido no navegador |
+| 05 grupos | Montagem ignorava combos; "monta pra gente" virava filtro de ingrediente; produto ausente virava "não entendi" | Combo entra quando mais barato; filtro corrigido; diz o que não tem | Conferido no navegador |
+| 06 cupom futuro | Data em texto/número era ignorada pela tela; vitrine do painel aceitava futuro | Uma conversão de data; vitrine barra futuro | Testes de comportamento |
+| 02 identidade (F7) | Carga fictícia dava 14 pedidos com 6 nomes à conta de teste | Um dono por identidade; leitura por dono já era a regra | Vale para carga nova; dados já gravados na HML não foram alterados |
+| 02/09 soma 33,99 × 38,99 | Pedido fictício: itens 33,99 + entrega 5,00; a tela não mostrava a entrega | Quadro mostra entrega | Coberto pelo item 03 |
+| 09 ficha "R$ 0" | Valor comprado conta só finalizados, sem dizer | Critério escrito na ficha (finalizados, em aberto, cancelados) | Teste |
+| 07 Centro/Equipe (F2) | Centro só por endereço direto `/hml`; "Equipe" são as contas de teste dentro dele | Entrada no painel autenticado, só na HML; nada no cliente | Teste |
+| 08 canais (F9) | Rota de retirada tinha endereço fixo; contato sem aviso autorizado sem identificação | Usa o endereço cadastrado; botão diz "só sobre o pedido" | Parcial: bloqueio externo segue pelas barreiras da HML; integração não aferida |
+
+## Por que os testes não pegaram
+- Conferiam presença de função/classe, não o que a pessoa vê (porção zerada e cobrada).
+- O teste da carga fictícia exigia todos os pedidos na conta de teste: congelava o defeito.
+- Cupom só era testado com data no formato do banco e Bão só com o cupom de boas-vindas.
+- Cada superfície tinha seu próprio desenho de composição, sem gate comum.
+
+## Paridade
+| Dado | Cliente | Admin | Entregas | BOT |
+|---|---|---|---|---|
+| Itens, adicionais, distribuição, totais | autoridade única | autoridade única | recebe `addonDistribution` (campo novo, opcional); leitura não confirmada | texto composto fora deste repositório; não aferido |
+| Cupom | regra do servidor | vitrine sem futuro | não se aplica | não aferido |
+
+## Contratos
+Sem migração. Evento de pedido ganha, por item, `addonDistribution?: [{addonId, mode, perUnit, units, unassigned}]`; `selectedAddons` continua expandido.
+
+## Bloqueios externos
+Entregas e BOT (integração não aferida), documentos não recebidos, publicação na HML e produção (autorização do dono).
+
+## Roteiro de re-homologação (Muse)
+1. Combo com 5 lanches: 1 porção, mudar para "Nos 5 lanches": a porção avulsa aparece com o valor; completar; tirar; conferir o total.
+2. Fazer o pedido e abrir detalhes no cliente e no Admin: mesma composição, "1 em cada lanche", mesmos totais.
+3. No Bão, perguntar por um cupom ativo, por um futuro e por um inexistente, com sacola cheia e vazia.
+4. Pedir montagem para um grupo com orçamento; perguntar por produto que não existe.
+5. Painel da HML: abrir o Centro de Homologação; no cliente não há atalho.
+6. Carga fictícia nova (se o dono autorizar refazer): cada conta vê só os próprios pedidos.
