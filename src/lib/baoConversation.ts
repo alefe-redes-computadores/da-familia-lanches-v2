@@ -1,6 +1,7 @@
 /** Bão — memória da conversa: o que o cliente já disse (pessoas, orçamento, ingredientes, restrições, bebida, preço)
  * continua valendo nas perguntas seguintes. Módulo puro: sem rede, sem gravação, sem pedido. Usa a leitura de intenção
  * do assistente (extractDFLIntent) e não duplica regras de recomendação. */
+import { readBaoPeopleCorrection } from "@/lib/baoPeople";
 import { extractDFLIntent } from "@/lib/dflAssistRecommendations";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import type { DeliveryBenefit } from "@/lib/one/deliveryBenefit";
@@ -39,6 +40,7 @@ export function baoBrandDrinkNote(text: string, products: readonly { name: strin
   return `${brand === "coca" || brand === "cola" ? "Coca-Cola" : brand[0].toUpperCase() + brand.slice(1)} não está disponível agora.`;
 }
 const CONVERSATION_WORDS = new Set([
+  "queremos", "querendo", "gostaria", "gostariamos", "vamos", "seremos", "somos", "sao", "dizer", "errei", "corrigindo", "corrige", "ops", "desculpa",
   "vdd", "verdade", "muda", "mudar", "troca", "trocar", "ser", "pode", "fome", "isso", "esse", "essa", "tira", "tirar", "limite", "sim", "nao", "quero", "queria",
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
@@ -95,6 +97,8 @@ function wantedTerms(text: string, known?: (word: string) => boolean): string[] 
 export function classifyBaoTurn(previous: BaoContext, text: string, known?: (word: string) => boolean): BaoTurnKind {
   if (isBaoRestart(text)) return "restart";
   if (!hasBaoConstraint(previous)) return "new";
+  // Corrigir quantas pessoas não é assunto novo: orçamento, combo e o resto continuam valendo.
+  if (previous.people !== null && readBaoPeopleCorrection(text) !== null) return "change";
   const raw = String(text ?? "").slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
   const terms = wantedTerms(raw, known);
   // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
@@ -117,6 +121,8 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   const intent = extractDFLIntent(raw);
   const base: BaoContext = kind === "new" ? { ...EMPTY_BAO_CONTEXT, people: previous.people } : previous;
   const next: BaoContext = { ...base, terms: [...base.terms], excluded: [...base.excluded] };
+  const corrected = previous.people !== null ? readBaoPeopleCorrection(raw) : null;
+  if (corrected !== null) return { ctx: { ...next, people: corrected }, kind };
   if (intent.people) next.people = intent.people;
   if (intent.budget !== null) next.budget = intent.budget;
   const noCombo = /\b(nao quero combo|sem combo|so lanche|lanche solto)\b/.test(said);

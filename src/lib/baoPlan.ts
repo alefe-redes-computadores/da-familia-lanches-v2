@@ -4,7 +4,7 @@
 import type { Product } from "@/data/products";
 import { SEARCH_ALIASES, singularWord, typoDistance } from "@/lib/catalogLexicon";
 import { isBaoDiscovery, isBaoGenericAsk } from "@/lib/baoConversation";
-import { MAX_UNITS, numberOf, plainSpeech, readBaoPeople } from "@/lib/baoPeople";
+import { MAX_UNITS, numberOf, plainSpeech, readBaoPeople, readBaoPeopleCorrection } from "@/lib/baoPeople";
 export { plainSpeech, readBaoPeople };
 
 export type BaoPlanLine = { productId: string; quantity: number; without: string[];
@@ -314,7 +314,7 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   // "O mais barato com bacon, até R$ 15" é pedido de escolha: não vira conta nem pergunta de item.
   if (!previous.pending?.length && isBaoDiscovery(text) && !mentions.some((mention) => mention.quantity !== null)) return none;
   if (!previous.pending?.length && isBaoGenericAsk(text)) return none;
-  const mode = readBaoMode(text), budget = readBaoBudget(text), people = readBaoPeople(text);
+  const mode = readBaoMode(text), budget = readBaoBudget(text), people = readBaoPeople(text) ?? (previous.people !== null ? readBaoPeopleCorrection(text) : null);
   const active = previous.lines.length > 0;
   const correcting = CORRECTION.test(said);
   const changed: BaoPlanTurn["changed"] = [];

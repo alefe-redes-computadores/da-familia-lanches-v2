@@ -13,3 +13,28 @@ export function readBaoPeople(text: string): number | null {
   const value = numberOf(match?.[1]);
   return value && value >= 1 && value <= MAX_UNITS ? value : null;
 }
+
+const COUNT = "(\\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)";
+const LEAD = "(?:(?:nao|na verdade|na vdd|quer dizer|errei|corrigindo|corrige|melhor|agora|entao|ops|desculpa|ah|oh|so|somos|sao|seremos|vamos ser|muda|mudar|troca|trocar|para|pra|em|e|de)\\s+)*";
+const TAIL = "(?:\\s+(?:pessoas?|adultos?|amigos?))?(?:\\s+(?:na verdade|na vdd|mesmo|agora|so|apenas|no total|gente|e nao \\S+|nao \\S+))*";
+const CORRECTIONS = [
+  new RegExp(`^(?:nao\\s+(?:somos\\s+|sao\\s+)?${COUNT}\\s+(?:(?:pessoas?|e)\\s+)*(?:somos\\s+|sao\\s+)?)${COUNT}${TAIL}$`),
+  new RegExp(`^${COUNT}\\s+nao\\s+${COUNT}${TAIL}$`),
+  new RegExp(`^${LEAD}${COUNT}${TAIL}$`),
+];
+/** Correção de quantas pessoas, para quando o número já foi dito antes: "são só 2", "errei, somos dois", "4 não, 2",
+ * "é só pra mim e minha esposa". Número solto não vale ("2" pode ser quantidade de item). */
+export function readBaoPeopleCorrection(text: string): number | null {
+  const said = plainSpeech(text);
+  if (!said || /^(?:\d{1,2}|um|uma|dois|duas)$/.test(said)) return null;
+  if (/\b(?:eu e (?:a |o )?(?:minha|meu) (?:esposa|esposo|mulher|marido|namorada|namorado|parceira|parceiro|amiga|amigo|filha|filho|mae|pai)|(?:pra|para) mim e (?:pra |para )?(?:a |o )?(?:minha|meu) \w+)\b/.test(said) && !/\b(?:filhos|filhas|amigos|amigas)\b/.test(said)) return 2;
+  if (/\b(?:so (?:pra|para) mim|e so eu|somente eu)\b(?! e)/.test(said)) return 1;
+  for (const pattern of CORRECTIONS) {
+    const match = pattern.exec(said);
+    if (!match) continue;
+    // "4 não, 2" vale o segundo número; "não somos 4, somos 2" também.
+    const value = numberOf(match[match.length - 1]);
+    if (value && value >= 1 && value <= MAX_UNITS) return value;
+  }
+  return null;
+}

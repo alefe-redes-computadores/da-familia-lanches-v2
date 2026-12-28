@@ -24,6 +24,7 @@ import { classifyBaoFeedback, feedbackKey, BAO_FEEDBACK_REPLY } from "@/lib/baoF
 import { isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import { type BaoContext, isBaoRanked, dropFromBaoContext, baoSubjectProducts, isBaoDeliveryQuestion, parseBaoQuantityRequest, parseBaoPriceQuestion, parseBaoCompositionQuestion, parseBaoListQuestion, parseBaoIngredientQuestion, parseBaoCompareQuestion, baoDeliveryAnswer, baoQuantityAnswer, baoPriceAnswer, baoListAnswer, mergeBaoTurnWithKind, baoBrandDrinkNote, baoCompositionAnswer, EMPTY_BAO_CONTEXT, baoCompareUnknown, isBaoCouponQuestion, isBaoGreeting, isBaoThanks, baoContinuityNote } from "@/lib/baoConversation";
+import { splitBaoIntents } from "@/lib/baoMultiIntent";
 import { parseBaoMine } from "@/lib/baoMine";
 import { EMPTY_BAO_PLAN, findBaoMentions, quoteBaoPlan, readBaoPlanTurn, isBaoPerPersonQuestion, readBaoModeStatement, readBaoPeople, readBaoBudget, readBaoMode } from "@/lib/baoPlan";
 import { asksOfficialChannels } from "@/components/layout/DFLAssistHelpDesk";
@@ -33,9 +34,15 @@ import type { useBaoContinuity } from "@/components/layout/bao-chat/useBaoContin
 
 export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
   const { listed, campaign, products, shopStatus, paymentFacts, knowledge, cartUnits, user, authLoading, setOrdersAsked, turns, setTurns, setDraft, setShowAll, setHelpOpen, inputRef, catalogReady, productLookup, benefit, lastCtx, computeResults, economy, ingredientFor, factualAnswer, guidedAnswer, shownProducts, setSaved, addonsFor, needsNoChoice, ask, onAsked } = m;
-  const addTurn = (text: string, forced?: BaoContext) => {
-    const typed = text.trim().slice(0, 240);
+  // Vários pedidos numa mensagem: um de cada vez, cada um já vendo a resposta anterior.
+  const [queued, setQueued] = useState<string[]>([]);
+  const addTurn = (text: string, forced?: BaoContext, part = false) => {
+    let typed = text.trim().slice(0, 240);
     if (!typed) return;
+    if (!forced && !part) {
+      const [first, ...rest] = splitBaoIntents(typed);
+      typed = first; setQueued(rest);
+    }
     let value = applyAliases(forced ? typed : normalizeBaoSpeech(typed), knowledge);
     // Erro de digitação em nome de ingrediente ou item ("franco" → "frango"), só quando a palavra não existe no cardápio.
     if (!forced && catalogReady) value = value.replace(/\b(com|sem|de)\s+(\p{L}{4,})/giu, (all: string, link: string, word: string) => `${link} ${correctQuery(word, products).query}`);
@@ -288,6 +295,11 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     }
     commit(turn);
   };
+  useEffect(() => {
+    if (!queued.length) return;
+    const [first, ...rest] = queued;
+    setQueued(rest); addTurn(first, undefined, true);
+  }, [turns.length]);
   const asked = useRef("");
   useEffect(() => {
     if (!ask || !catalogReady || asked.current === ask) return;
@@ -296,7 +308,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
   const [keepHistory, setKeepHistory] = useState(() => typeof window === "undefined" || baoKeepsHistory());
   // "Nova conversa" não perde nada por engano: dá para desfazer até começar outra.
   const [discarded, setDiscarded] = useState<Record<string, unknown> | null>(null);
-  const restart = () => { writeBaoSimulationRaw(null); setSaved(null); setDiscarded(useBaoMemoryStore.getState().values); useBaoMemoryStore.getState().reset(); setHelpOpen(false); inputRef.current?.focus(); };
+  const restart = () => { setQueued([]); writeBaoSimulationRaw(null); setSaved(null); setDiscarded(useBaoMemoryStore.getState().values); useBaoMemoryStore.getState().reset(); setHelpOpen(false); inputRef.current?.focus(); };
   const undoRestart = () => { if (!discarded) return; useBaoMemoryStore.setState({ values: discarded }); setDiscarded(null); };
 
   return { ...m, addTurn, keepHistory, setKeepHistory, discarded, restart, undoRestart };
