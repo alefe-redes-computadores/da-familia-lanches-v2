@@ -162,7 +162,7 @@ export function AdminPwa(){
     haptic("step"); const result=await Notification.requestPermission(); setPermission(result); if(result!=="granted"){haptic("error");return;}
     setDismissed(true);localStorage.removeItem(DISMISSED_KEY);
     try{await syncPush();}catch(error){console.warn("[admin-pwa] alerta local ativo; push remoto pendente",error);}
-    haptic("success"); registrationRef.current?.active?.postMessage({type:"DFL_ADMIN_NOTIFY",payload:{title:"Alertas ativados",body:"O DFL Admin avisará quando um pedido novo entrar.",tag:"admin-alerts-ready",url:"/admin"}});
+    haptic("success"); registrationRef.current?.active?.postMessage({type:"DFL_ADMIN_NOTIFY",payload:{title:"Alertas ativados",body:"O DFL COMMAND avisará quando um pedido novo entrar.",tag:"admin-alerts-ready",url:"/admin"}});
   };
   const install=async()=>{if(!installPrompt)return;haptic("step");await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null);};
   const close=()=>{haptic("step");localStorage.setItem(DISMISSED_KEY,"1");setDismissed(true);};
@@ -184,7 +184,7 @@ export function AdminPwa(){
   return <>
     <AndroidUpdateNotice app="admin" />
     {!online&&<div className={styles.offline} role="status"><WifiOff size={15}/>Sem internet · ações ficam bloqueadas até reconectar</div>}
-    {showSetup&&<aside className={styles.setup} aria-label="Configuração do DFL Admin">
+    {showSetup&&<aside className={styles.setup} aria-label="Configuração do DFL COMMAND">
       <div className={styles.bar}>
         <button type="button" className={styles.toggle} aria-expanded={detail} onClick={()=>setDetail((open)=>!open)}>{permissionBlocked?<BellOff size={18} aria-hidden="true"/>:<BellRing size={18} aria-hidden="true"/>}<span>{setupTitle}</span><ChevronDown size={18} aria-hidden="true"/></button>
         {needsPermission&&<button type="button" className={styles.primary} onClick={()=>void enableNotifications()}>Ativar</button>}

@@ -153,16 +153,16 @@ export function AdminAuthGate({
       <section className={styles.card}>
         <header className={styles.brand}>
           <div className={styles.logo}>
-            <BrandMark />
+            <BrandMark variant="command" />
           </div>
 
           <div>
             <small>
-              DA FAMÍLIA LANCHES
+              DFL COMMAND
             </small>
 
             <strong>
-              Central administrativa
+              Da Família Lanches
             </strong>
           </div>
         </header>

@@ -41,7 +41,7 @@ async function hasVisibleAdminClient(){
 }
 async function showAdminNotification(payload){
   const data=payload||{}; if(!data.forceVisible && await hasVisibleAdminClient()) return;
-  await self.registration.showNotification(data.title||"DFL Admin",{
+  await self.registration.showNotification(data.title||"DFL COMMAND",{
     body:data.body||"Há uma atualização na operação.",
     tag:data.tag||data.orderId||"dfl-admin-operation",
     renotify:true,

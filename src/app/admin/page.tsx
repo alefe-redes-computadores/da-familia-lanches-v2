@@ -593,7 +593,7 @@ function AdminPageContent() {
 
   // DFL-R71-AUTH-RESTORE: nao mostrar Google enquanto Firebase restaura a sessao.
   if (authLoading) {
-    return <div className={styles.statePage}><BrandOpening label="Restaurando sua sessão segura…" /></div>;
+    return <div className={styles.statePage}><BrandOpening variant="command" label="Restaurando sua sessão segura…" /></div>;
   }
   if (!currentUser) {
     return <AdminAuthGate />;
@@ -717,10 +717,10 @@ function AdminPageContent() {
     <main className={styles.page}>
       <aside className={styles.desktopRail} aria-label="Navegação administrativa">
         <div className={styles.railBrand}>
-          <div className={styles.railMark} aria-hidden="true"><BrandMark /></div>
+          <div className={styles.railMark} aria-hidden="true"><BrandMark variant="command" /></div>
           <div>
-            <strong>Da Família</strong>
-            <span>Lanches</span>
+            <strong>DFL COMMAND</strong>
+            <span>Da Família Lanches</span>
           </div>
         </div>
 
@@ -824,8 +824,8 @@ function AdminPageContent() {
 
         <header className={styles.mobileTopbar}>
           <div className={styles.mobileBrand}>
-            <div className={styles.mobileBrandMark} aria-hidden="true"><BrandMark /></div>
-            <span><strong>Da Família</strong><small>{mobileDate} · {desktopTime}</small></span>
+            <div className={styles.mobileBrandMark} aria-hidden="true"><BrandMark variant="command" /></div>
+            <span><strong>DFL COMMAND</strong><small>{mobileDate} · {desktopTime}</small></span>
           </div>
           <div className={styles.mobileTopActions}>
             <button type="button" className={styles.quickJumpMobile} onClick={() => { haptic("step"); setQuickSwitcherOpen(true); }} aria-label="Buscar ferramentas do Admin"><Search size={18}/></button>

@@ -44,14 +44,13 @@ foreground = square(432)
 foreground.save(drawable / "ic_launcher_foreground.png", optimize=True)
 
 # Abertura do app: variante clara oficial sobre o fundo escuro do Admin.
-mark = Image.open(ROOT / "brand" / "r06" / "da-familia" / "master-dark-transparente.png").convert("RGBA")
+mark = Image.open(ROOT / "brand" / "r06" / "command" / "master-dark-transparente.png").convert("RGBA")
 splash = Image.new("RGBA", (1152, 1152), (9, 9, 11, 255))
 mark = ImageOps.contain(mark.crop(mark.getchannel("A").getbbox()), (560, 420), Image.Resampling.LANCZOS)
 splash.alpha_composite(mark, ((1152 - mark.width) // 2, (1152 - mark.height) // 2))
 splash.convert("RGB").save(drawable / "splash.png", optimize=True)
 
-# Ícone de notificação Android: silhueta branca da marca DFL COMMAND (R06), usada só em notificações
-# administrativas. Ícone de instalação e splash do Admin continuam os do master institucional.
+# Ícone de notificação Android: silhueta branca da marca DFL COMMAND (R06), a mesma identidade do app.
 command = ROOT / "brand" / "r06" / "command" / "notificacao.png"
 alpha = Image.open(command).convert("RGBA").getchannel("A")
 alpha = ImageOps.contain(alpha.crop(alpha.getbbox()), (84, 84), Image.Resampling.LANCZOS)

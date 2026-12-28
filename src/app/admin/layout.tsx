@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { APP_IDENTITY, IOS_STARTUP_IMAGES } from "@/lib/appIdentity";
+import { APP_IDENTITY, COMMAND_STARTUP_IMAGES } from "@/lib/appIdentity";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./admin-ui.css";
 import { AdminPwa } from "@/components/admin/AdminPwa";
@@ -7,7 +7,7 @@ import { AdminExperienceProvider } from "@/components/admin/ui/AdminExperiencePr
 import "@/components/admin/ui/admin-foundation.css";
 
 export const metadata: Metadata = {
-  title: "DFL Admin",
+  title: "DFL COMMAND",
   description: "Painel administrativo da Da Família Lanches",
   // O painel é operacional, não uma landing page pública de busca.
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
@@ -15,12 +15,12 @@ export const metadata: Metadata = {
   openGraph: null,
   twitter: null,
   applicationName: APP_IDENTITY.adminName,
-  manifest: "/admin-manifest.webmanifest?v=20",
+  manifest: "/admin-manifest.webmanifest?v=r17",
   appleWebApp: {
     capable: true,
     title: APP_IDENTITY.adminTitle,
     statusBarStyle: "black-translucent",
-    startupImage: IOS_STARTUP_IMAGES,
+    startupImage: COMMAND_STARTUP_IMAGES,
   },
   icons: {
     icon: APP_IDENTITY.adminIcons.filter((item) => item.purpose === "any").map((item) => ({ url: item.src, sizes: item.sizes, type: item.type })),

@@ -17,7 +17,7 @@ ok(pwa.includes('navigator.onLine'), "estado offline ausente");
 ok(sw.includes('showNotification'), "service worker não apresenta notificações");
 ok(sw.includes('notificationclick'), "notificação não abre o Admin");
 const identity = (await import("node:fs")).readFileSync("src/lib/appIdentity.ts", "utf8");
-ok(manifest.includes("short_name: APP_IDENTITY.adminTitle") && identity.includes('adminTitle: IS_HML ? "HML Admin" : "DFL Admin"') && manifest.includes('shortcuts'), "identidade instalável ausente");
+ok(manifest.includes("short_name: APP_IDENTITY.adminTitle") && identity.includes('adminTitle: IS_HML ? "HML COMMAND" : "DFL COMMAND"') && manifest.includes('shortcuts'), "identidade instalável ausente");
 ok(hook.includes('nextStatus === "Pronto"'), "alerta de pedido pronto ausente");
 ok((hook.match(/onSnapshot\(/g) || []).length === 1, "V19 criou listener Firestore adicional");
 console.log("ADMIN RUNTIME V19 CONTRACT: OK");

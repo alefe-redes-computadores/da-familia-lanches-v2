@@ -98,7 +98,7 @@ def main():
         rewrite(path,[('package br.com.dafamilialanches.admin','package '+TARGET_PACKAGE)])
         rewrite_optional(path,[
           ('admin.dafamilialanches.com.br',TARGET_HOST),
-          ('DFL Admin','DFL Cliente'),('DFL ADMIN','DFL CLIENTE'),
+          ('DFL COMMAND','DFL Cliente'),('DFL Admin','DFL Cliente'),('DFL ADMIN','DFL CLIENTE'),
           ('AdminInBrowser','ClienteInBrowser'),
           ('dfl_admin_native_diagnostics','dfl_cliente_native_diagnostics'),
         ])
@@ -121,7 +121,7 @@ def main():
     settings=DEST/'settings.gradle'
     rewrite(settings,[('DFLAdmin','DFLCliente')])
     strings=main/'res/values/strings.xml'
-    rewrite(strings,[('DFL Admin','Da Família Lanches'),
+    rewrite(strings,[('DFL COMMAND','Da Família Lanches'),
        ('admin.dafamilialanches.com.br',TARGET_HOST),
        ('br.com.dafamilialanches.admin.fileprovider',TARGET_PACKAGE+'.fileprovider')])
     colors=main/'res/values/colors.xml'

@@ -13,20 +13,22 @@ export const APP_IDENTITY = {
   icon192: icon("icon-192x192.png"),
   icon512: icon("icon-512x512.png"),
   apple: icon("apple-touch-icon.png"),
-  adminName: IS_HML ? "HML · DFL Admin" : "DFL Admin",
-  adminTitle: IS_HML ? "HML Admin" : "DFL Admin",
+  adminName: IS_HML ? "HML · DFL COMMAND" : "DFL COMMAND",
+  adminTitle: IS_HML ? "HML COMMAND" : "DFL COMMAND",
   adminIcons: ([192, 512] as const).flatMap((size) => (["any", "maskable"] as const).map((purpose) => ({
     src: IS_HML
-      ? `/hml/icon${purpose === "maskable" ? "-maskable" : ""}-${size}x${size}.png?v=r06`
-      : `/admin-icon${purpose === "maskable" ? "-maskable" : ""}-${size}x${size}.png?v=r06`,
+      ? `/hml/admin-icon${purpose === "maskable" ? "-maskable" : ""}-${size}x${size}.png?v=r17`
+      : `/admin-icon${purpose === "maskable" ? "-maskable" : ""}-${size}x${size}.png?v=r17`,
     sizes: `${size}x${size}`, type: "image/png", purpose,
   }))),
-  adminApple: IS_HML ? "/hml/apple-touch-icon.png?v=r06" : "/admin-apple-touch-icon.png?v=r06",
+  adminApple: IS_HML ? "/hml/admin-apple-touch-icon.png?v=r17" : "/admin-apple-touch-icon.png?v=r17",
 } as const;
 
 /** Telas de abertura do iPhone instalado, uma por tamanho de aparelho. */
-export const IOS_STARTUP_IMAGES = ([[375, 667, 2], [414, 896, 2], [375, 812, 3], [390, 844, 3], [393, 852, 3], [402, 874, 3], [414, 896, 3], [428, 926, 3], [430, 932, 3], [440, 956, 3]] as const)
+const startupImages = (prefix: "ios" | "command") => ([[375, 667, 2], [414, 896, 2], [375, 812, 3], [390, 844, 3], [393, 852, 3], [402, 874, 3], [414, 896, 3], [428, 926, 3], [430, 932, 3], [440, 956, 3]] as const)
   .map(([width, height, ratio]) => ({
-    url: `/splash/ios-${width * ratio}x${height * ratio}.png`,
+    url: `/splash/${prefix}-${width * ratio}x${height * ratio}.png`,
     media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
   }));
+export const IOS_STARTUP_IMAGES = startupImages("ios");
+export const COMMAND_STARTUP_IMAGES = startupImages("command");

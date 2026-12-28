@@ -171,7 +171,7 @@ export function AdminNotificationCenter({
         setBusy(null);
         haptic("error");
         setMessage(result === "denied"
-          ? "Bloqueado pelo Android/navegador. Libere a permissão do DFL Admin nas configurações."
+          ? "Bloqueado pelo Android/navegador. Libere a permissão do DFL COMMAND nas configurações."
           : "Permissão ainda não concedida.");
         return;
       }
@@ -219,7 +219,7 @@ export function AdminNotificationCenter({
     setBusy("test");
     window.dispatchEvent(new CustomEvent("dfl:admin-alert", {
       detail: {
-        title: "DFL Admin · teste",
+        title: "DFL COMMAND · teste",
         body: "Se você recebeu este aviso, o canal local do Admin está respondendo.",
         tag: `admin-v31-test-${Date.now()}`,
         url: "/admin",
@@ -265,7 +265,7 @@ export function AdminNotificationCenter({
         </section>
 
         <div className={styles.permission} data-state={permission}>
-          <div><small>Permissão do aparelho</small><strong>{permissionLabel}</strong><span>{permission === "denied" ? "O DFL está configurado, mas o aparelho bloqueou os avisos." : permission === "granted" ? "O aparelho permite notificações do DFL Admin." : "Ao ativar novos pedidos, o sistema solicitará a permissão."}</span></div>
+          <div><small>Permissão do aparelho</small><strong>{permissionLabel}</strong><span>{permission === "denied" ? "O DFL está configurado, mas o aparelho bloqueou os avisos." : permission === "granted" ? "O aparelho permite notificações do DFL COMMAND." : "Ao ativar novos pedidos, o sistema solicitará a permissão."}</span></div>
           <b>{permission === "granted" ? "OK" : permission === "denied" ? "!" : "…"}</b>
         </div>
 

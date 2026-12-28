@@ -177,7 +177,7 @@ public class EntryActivity extends Activity {
                 );
 
         String diagnostic =
-                "DFL Admin V21.5\n" +
+                "DFL COMMAND V21.5\n" +
                 "Fase: " + phase + "\n" +
                 "Android: " +
                 android.os.Build.VERSION.RELEASE +
@@ -539,7 +539,7 @@ public class EntryActivity extends Activity {
 
                     clipboard.setPrimaryClip(
                             ClipData.newPlainText(
-                                    "DFL Admin diagnóstico",
+                                    "DFL COMMAND diagnóstico",
                                     copyText
                             )
                     );

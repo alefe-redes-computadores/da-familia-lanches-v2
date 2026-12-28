@@ -22,7 +22,7 @@ export function AndroidUpdatesCenter({ app }: { app: AndroidFlavor }) {
   const lastCheck = useRef(0);
   const alive = useRef(false);
   const admin = app === 'admin';
-  const title = admin ? 'DFL Admin' : 'Da Família Lanches';
+  const title = admin ? 'DFL COMMAND' : 'Da Família Lanches';
 
   const refresh = useCallback(async (force = false) => {
     if (busy.current || (!force && Date.now() - lastCheck.current < RECHECK_INTERVAL_MS)) return;

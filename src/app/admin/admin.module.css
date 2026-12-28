@@ -68,7 +68,7 @@
   color: #646e79;
   font-size: 12px;
   font-weight: var(--fw-title);
-  letter-spacing: .28em;
+  white-space: nowrap;
 }
 
 .railNav {

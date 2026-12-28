@@ -187,7 +187,7 @@ export function AdminQuickSwitcher({
             </div>;
           }) : <div className={styles.empty}><strong>Nada encontrado</strong><span>Tente o nome do cliente, o telefone, “cardápio”, “horário” ou “cozinha”. Procuramos nos pedidos já carregados, no cardápio e nos cupons; aceitamos pequenas trocas de letras nas ferramentas.</span></div>}
         </div>
-        <footer className={styles.footer}><Keyboard size={16} /><span>↑ ↓ para navegar · Enter para abrir · Esc para fechar</span><b>DFL Admin</b></footer>
+        <footer className={styles.footer}><Keyboard size={16} /><span>↑ ↓ para navegar · Enter para abrir · Esc para fechar</span><b>DFL COMMAND</b></footer>
       </section>
     </div>
   );
