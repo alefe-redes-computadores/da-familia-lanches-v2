@@ -1,5 +1,6 @@
 "use client";
 /** R244: staged catalog-backed component. NOT mounted in public checkout. */
+import { Check } from "lucide-react";
 import { plural } from "@/lib/plural";
 import {useMemo,useState,type ChangeEvent} from "react";
 import type {Product} from "@/data/products";
@@ -96,11 +97,11 @@ function ComboBatchLabEditor({catalog,initialQuantity}:{catalog:ComboCatalogLab;
         </div>}
         {!!addons.length&&<div className={styles.optionSet}><strong>Adicionais</strong><div className={styles.chips}>
           {addons.map(id=>{const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(k=>keys.includes(k));const targets=rows.filter(row=>selectedKeys.includes(row.unitKey));const count=targets.filter(row=>row.addonIds.includes(id)).length;const active=targets.length>0&&count===targets.length;return <button type="button" key={id} aria-pressed={active} data-active={active} data-partial={count>0&&!active} onClick={()=>change(group.index,keys,"addon",id)}>
-            {active?"✓ ":"+ "}{catalog.labels.addons[id]??id} · {formatBRL(catalog.additionPricesCents[id])}{count>0&&!active?" · parcial":""}
+            {active?<Check size={14} aria-hidden="true"/>:"+ "}{catalog.labels.addons[id]??id} · {formatBRL(catalog.additionPricesCents[id])}{count>0&&!active?" · parcial":""}
           </button>;})}
         </div></div>}
         {!!removals.length&&<div className={styles.optionSet}><strong>Retirar</strong><div className={styles.chips}>
-          {removals.map(id=>{const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(k=>keys.includes(k));const targets=rows.filter(row=>selectedKeys.includes(row.unitKey));const count=targets.filter(row=>row.removedIngredientIds.includes(id)).length;const active=targets.length>0&&count===targets.length;return <button type="button" key={id} aria-pressed={active} data-active={active} data-partial={count>0&&!active} onClick={()=>change(group.index,keys,"removal",id)}>{active?"✓ ":""}Sem {catalog.labels.ingredients[id]??id}{count>0&&!active?" · parcial":""}</button>;})}
+          {removals.map(id=>{const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(k=>keys.includes(k));const targets=rows.filter(row=>selectedKeys.includes(row.unitKey));const count=targets.filter(row=>row.removedIngredientIds.includes(id)).length;const active=targets.length>0&&count===targets.length;return <button type="button" key={id} aria-pressed={active} data-active={active} data-partial={count>0&&!active} onClick={()=>change(group.index,keys,"removal",id)}>{active&&<Check size={14} aria-hidden="true"/>}Sem {catalog.labels.ingredients[id]??id}{count>0&&!active?" · parcial":""}</button>;})}
         </div></div>}
         {!addons.length&&!removals.length&&<small className={styles.muted}>Sem alterações liberadas para este componente.</small>}
         <div className={styles.units}>{group.units.map(u=>{

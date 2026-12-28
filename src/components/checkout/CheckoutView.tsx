@@ -8,7 +8,7 @@ import { DflStepper, DflSegmented, DflRow, DflSection, DflField, dflInput, DflLi
 import { DROPOFF_PLACES } from "@/lib/orderAgreement";
 import { CommunicationNotice } from "@/components/health/CommunicationNotice";
 import { CheckoutNoticeChannels } from "@/components/ui/CheckoutNoticeChannels";
-import { Bike, ShoppingBag, Clock, Plus, Map as MapIcon, Handshake, MessageSquare, ShieldCheck, RefreshCw, Ticket, ChevronRight, QrCode, CreditCard, Banknote, Bell, MessageCircle, Check, House } from "lucide-react";
+import { Bike, ShoppingBag, Clock, Plus, Map as MapIcon, Handshake, MessageSquare, ShieldCheck, RefreshCw, Ticket, ChevronRight, QrCode, CreditCard, Banknote, Bell, MessageCircle, Check, House, RotateCcw } from "lucide-react";
 import { ModalBase } from "@/components/ui/ModalBase";
 import { CheckoutAssistHelp } from "@/components/ui/CheckoutAssistHelp";
 import { StreetSuggestions } from "@/components/ui/StreetSuggestions";
@@ -39,8 +39,8 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
         {pickupOnly&&<PlatformPickupNotice compact initiallyCollapsed/>}
         {checkoutBlocked&&<DflNotice tone="error" title="Estamos em manutenção" actionLabel="Voltar à sacola" onAction={()=>openModal("cart")}>Pedidos e agendamentos indisponíveis. Sua sacola permanece salva.</DflNotice>}
         {!isOnline && <DflNotice tone="warning" title="Sem conexão">Sua sacola e os dados deste checkout ficam preservados neste aparelho. Reconecte antes de confirmar.</DflNotice>}
-        {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><div><strong>Você tem um pedido não finalizado neste aparelho</strong><span>Use somente se os dados forem seus. Seus pedidos anteriores não serão alterados.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu pedido</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
-        {draftRecovered && <div className={styles.recoveryBanner} role="status"><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
+        {guestDraftOffer&&<section className={styles.recoveryBanner} aria-label="Recuperar rascunho de convidado"><RotateCcw className={styles.recoveryIcon} aria-hidden="true"/><div><strong>Você tem um pedido não finalizado neste aparelho</strong><span>Use somente se os dados forem seus. Seus pedidos anteriores não serão alterados.</span>{guestDraftError&&<span role="alert">{guestDraftError}</span>}<div className={styles.guestDraftActions}><button type="button" onClick={importGuestDraft}>Recuperar meu pedido</button><button type="button" onClick={()=>{setGuestDraftOffer(false);setGuestDraftError("")}}>Usar dados da conta</button></div></div></section>}
+        {draftRecovered && <div className={styles.recoveryBanner} role="status"><RotateCcw className={styles.recoveryIcon} aria-hidden="true"/><div><strong>Seu pedido estava te esperando</strong><span>{draftRecoveredAge === null ? "Recuperamos os dados recentes deste aparelho." : draftRecoveredAge < 1 ? "Recuperamos o que você preenchia agora há pouco." : draftRecoveredAge < 60 ? `Recuperamos seu checkout de há ${draftRecoveredAge} min.` : `Recuperamos seu checkout de há ${Math.floor(draftRecoveredAge / 60)}h.`} Continue sem preencher tudo de novo.</span></div><button type="button" aria-label="Fechar aviso" onClick={() => setDraftRecovered(false)}>×</button></div>}
         {(errorMessage && orderOutcomeUncertain || pendingAttempts.length>0) && <section className={styles.uncertainOrderAction} role="status" aria-label="Verificação de pedido após instabilidade">
           <strong>Seu pedido pode ter chegado à loja.</strong>
           <p>Não envie novamente nem finalize pelo WhatsApp enquanto esta tentativa não for esclarecida. Confira Meus Pedidos e, se necessário, confirme diretamente com a loja antes de fazer outra compra.</p>
@@ -82,7 +82,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                     setAddressPickerOpen(false);
                     setAddressEditorOpen(true);
                   }}>Editar este endereço</button>
-                  <button className={styles.changeAddress} type="button" onClick={()=>setAddressPickerOpen(true)}><span><strong>Receber em outro endereço</strong><small>Escolha outro endereço salvo ou cadastre um novo</small></span><b aria-hidden="true">›</b></button>
+                  <button className={styles.changeAddress} type="button" onClick={()=>setAddressPickerOpen(true)}><span><strong>Receber em outro endereço</strong><small>Escolha outro endereço salvo ou cadastre um novo</small></span><b aria-hidden="true"><ChevronRight size={18}/></b></button>
                 </>}
                 {addressPickerOpen && <div className={styles.addressSheet} role="dialog" aria-modal="true" aria-label="Escolha um endereço">
                   <button className={styles.addressSheetBackdrop} type="button" aria-label="Fechar" onClick={()=>setAddressPickerOpen(false)} />
@@ -142,7 +142,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                      // Fecha apenas a edicao visual; cadastro persiste depois de confirmar a compra.
                      setAddressEditorOpen(false);
                      setAddressPickerOpen(false);
-                   }}>Usar este endereço ✓</DflButton>}
+                   }}>Usar este endereço</DflButton>}
                   {savedAddresses.length>0&&<button className={styles.linkButton} type="button" onClick={()=>{const fallback=savedAddresses.find(a=>a.isDefault)||savedAddresses[0];if(fallback)selectSavedAddress(fallback);}}>Cancelar</button>}
                 </div>}
               </section>
@@ -160,7 +160,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
 
                 {scheduledFor && !scheduleExpanded ? (
                   <div className={styles.scheduleSelected} role="status" aria-label="Horario do pedido selecionado">
-                    <strong>✓ {scheduleHumanLabel(scheduledFor)}</strong>
+                    <strong><Check size={14} aria-hidden="true"/> {scheduleHumanLabel(scheduledFor)}</strong>
                     <button type="button" onClick={() => setScheduleExpanded(true)}>Alterar horário</button>
                   </div>
                 ) : !scheduleExpanded ? (

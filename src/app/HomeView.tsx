@@ -526,7 +526,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
               {savedProducts.map((product) => <button type="button" key={product.id} onClick={() => openProduct(product)} aria-label={`Abrir favorito ${product.name}`}>
                 <span className={styles.recentImage}><CatalogThumb product={product} alt="" sizes="68px" quality={68}/></span>
                 <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b>{drafted.has(product.id) && <small>Continuar do seu jeito</small>}</span>
-                <span className={styles.recentArrow} aria-hidden="true">›</span>
+                <span className={styles.recentArrow} aria-hidden="true"><ChevronRight size={18}/></span>
               </button>)}
             </div>
           </section>
@@ -539,7 +539,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
                 <button key={product.id} type="button" onClick={() => openProduct(product)} aria-label={"Voltar para " + product.name}>
                   <span className={styles.recentImage}><CatalogThumb product={product} alt="" sizes="68px" quality={68}/></span>
                   <span className={styles.recentInfo}><strong>{product.name}</strong><b>{money(product.price)}</b>{drafted.has(product.id) && <small>Continuar do seu jeito</small>}</span>
-                  <span className={styles.recentArrow} aria-hidden="true">›</span>
+                  <span className={styles.recentArrow} aria-hidden="true"><ChevronRight size={18}/></span>
                 </button>
               ))}
             </div>

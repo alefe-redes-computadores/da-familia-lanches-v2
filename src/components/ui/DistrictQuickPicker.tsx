@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { plural } from "@/lib/plural";
 import { useMemo, useState } from "react";
 import { searchDistrictCatalogComplete } from "@/lib/districtCatalog";
@@ -73,7 +74,7 @@ export function DistrictQuickPicker({ query, configured, onSelect, onOpen }: {
             setExpanded(false);
             setDismissedQuery(name);
             setLimit(8);
-          }} aria-label={`Confirmar bairro ${titleCase(name)}`}><span>{titleCase(name)}<small className={styles.resultOrigin}>{source === "configured" ? "Na tabela da loja · taxa a confirmar" : "Nome da cidade · entrega a confirmar"}</small>{typed.length >= 4 && !isDirectMatch(name) && <small className={styles.didYouMean}>Você quis dizer este bairro?</small>}</span><span aria-hidden="true">›</span></button>)}
+          }} aria-label={`Confirmar bairro ${titleCase(name)}`}><span>{titleCase(name)}<small className={styles.resultOrigin}>{source === "configured" ? "Na tabela da loja · taxa a confirmar" : "Nome da cidade · entrega a confirmar"}</small>{typed.length >= 4 && !isDirectMatch(name) && <small className={styles.didYouMean}>Você quis dizer este bairro?</small>}</span><span aria-hidden="true"><ChevronRight size={16}/></span></button>)}
         </div> : <p className={styles.empty}>Não encontramos um bairro parecido. Tente apenas parte do nome, confira a escrita ou peça ajuda pelo WhatsApp.</p>}
         {catalog.total > catalog.results.length && <button type="button" className={styles.more}
           onClick={() => setLimit(value => Math.min(80, value + 12))}>Mostrar mais bairros ({catalog.total - catalog.results.length})</button>}

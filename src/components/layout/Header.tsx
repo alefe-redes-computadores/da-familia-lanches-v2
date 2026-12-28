@@ -5,7 +5,7 @@ import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { GoogleMark } from "@/components/auth/GoogleMark";
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, ShoppingBag, UserRound, X, Sparkles } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound, X, Sparkles, Check } from "lucide-react";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { usePathname, useRouter } from "next/navigation";
 import { auth } from "@/lib/firebaseAuth";
@@ -179,7 +179,7 @@ export function Header() {
         ) : guestIdentity ? (
           <div className={styles.accountWrap} ref={menuRef}>
             <button className={styles.account} type="button" onClick={()=>setShowMenu(v=>!v)} aria-expanded={showMenu}><span className={styles.accountText}><b>{guestIdentity.name.split(" ")[0]}</b><small>{guestOrderCount} {guestOrderCount===1?"pedido":"pedidos"} · neste aparelho</small></span><span className={styles.avatar}>{guestIdentity.name.slice(0,1).toUpperCase()}</span></button>
-            {showMenu&&<div className={`${styles.accountMenu} ${styles.guestAccountMenu}`}><div className={styles.guestAccountIntro}><span className={styles.guestAccountCheck}>✓</span><div><strong>Dados salvos neste aparelho</strong><small>{guestOrderCount} {guestOrderCount===1?"pedido salvo":"pedidos salvos"} · seu próximo pedido fica mais rápido</small></div></div><button type="button" onClick={()=>{openModal("orders");setShowMenu(false)}}>Ver meus pedidos</button><button className={styles.googleSyncButton} type="button" onClick={()=>{openModal("login");setShowMenu(false)}}><GoogleMark/><span><b>Sincronizar com Google</b><small>Leve pedidos e dados para outros aparelhos</small></span></button><small className={styles.localAccountNote}>Sem Google, estes dados continuam somente neste navegador.</small><button className={styles.logout} type="button" onClick={async()=>{if(await confirmAction({title:"Limpar dados?",text:"Limpar os dados salvos neste aparelho?",confirm:"Limpar"})){clearGuestContinuity();setShowMenu(false)}}}>Limpar dados deste aparelho</button></div>}
+            {showMenu&&<div className={`${styles.accountMenu} ${styles.guestAccountMenu}`}><div className={styles.guestAccountIntro}><span className={styles.guestAccountCheck}><Check size={15} aria-hidden="true"/></span><div><strong>Dados salvos neste aparelho</strong><small>{guestOrderCount} {guestOrderCount===1?"pedido salvo":"pedidos salvos"} · seu próximo pedido fica mais rápido</small></div></div><button type="button" onClick={()=>{openModal("orders");setShowMenu(false)}}>Ver meus pedidos</button><button className={styles.googleSyncButton} type="button" onClick={()=>{openModal("login");setShowMenu(false)}}><GoogleMark/><span><b>Sincronizar com Google</b><small>Leve pedidos e dados para outros aparelhos</small></span></button><small className={styles.localAccountNote}>Sem Google, estes dados continuam somente neste navegador.</small><button className={styles.logout} type="button" onClick={async()=>{if(await confirmAction({title:"Limpar dados?",text:"Limpar os dados salvos neste aparelho?",confirm:"Limpar"})){clearGuestContinuity();setShowMenu(false)}}}>Limpar dados deste aparelho</button></div>}
           </div>
         ) : (
           <button className={styles.login} type="button" onClick={() => openModal("login")} aria-label="Entrar na conta"><UserRound size={22} aria-hidden="true"/><span>Entrar</span></button>

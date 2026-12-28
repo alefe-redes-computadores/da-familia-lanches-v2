@@ -24,7 +24,7 @@ import { readRecentProductIds } from "@/lib/recentProductViews";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
 import { remainingUpsellUnits } from "@/lib/upsellEntitlement";
 import { canRestoreClearedCart } from "@/lib/cartRestoreSafety";
-import { Trash2, ShoppingBag, X } from "lucide-react";
+import { Trash2, ShoppingBag, X, ChevronRight } from "lucide-react";
 import {confirmedCartSavings} from "@/lib/cartCommercialEvidence";
 import {GoogleMark} from "@/components/auth/GoogleMark";
 import styles from "./CartModal.module.css";
@@ -254,7 +254,7 @@ export function CartModal() {
             try { window.sessionStorage.setItem("dfl_login_intent_shown", "1"); } catch { /* sem armazenamento */ }
           }}>Agora não</DflButton></div> : currentUser && orderStats.initialized && !orderStats.loading && !orderStats.error && orderStats.active>0 ? <button className={styles.progress} type="button" data-cx15="active-order" onClick={() => openModal("orders")}><div><strong>Pedido em andamento</strong><span>{orderStats.active}</span></div><small>{orderStats.active === 1 ? "Você tem 1 pedido em andamento." : `Você tem ${orderStats.active} pedidos em andamento.`} Toque para acompanhar.</small></button> : null}
 
-          {suggestions.length > 0 && <section className={styles.smartSuggestions} aria-label="Sugestões para o pedido"><div className={styles.smartList}>{suggestions.map((suggestion) => <button type="button" className={styles.smartCard} key={`${suggestion.kind}-${suggestion.product.id}`} onClick={() => handleSmartSuggestion(suggestion)}><CatalogThumb product={suggestion.product} alt="" sizes="96px" quality={68} /><span className={styles.smartCopy}><small>{suggestion.eyebrow}</small><b>{suggestion.title}</b>{(suggestion.kind==="upsell"||suggestion.kind==="combo")&&<em>{suggestion.description}</em>}{suggestion.saving && suggestion.saving > 0 ? <strong>{suggestion.kind==="upsell" ? "Você economiza " : "Economia se substituir: "}{money(suggestion.saving)}</strong> : null}</span><span className={styles.smartPrice}>{suggestion.kind==="upsell"&&suggestion.explicitUnitPrice!=null?<><del>{money(suggestion.product.price)}</del>{money(suggestion.explicitUnitPrice)}</>:money(suggestion.product.price)}<i>{suggestion.kind==="upsell"?"Adicionar agora +":"Ver opção ›"}</i></span></button>)}</div></section>}
+          {suggestions.length > 0 && <section className={styles.smartSuggestions} aria-label="Sugestões para o pedido"><div className={styles.smartList}>{suggestions.map((suggestion) => <button type="button" className={styles.smartCard} key={`${suggestion.kind}-${suggestion.product.id}`} onClick={() => handleSmartSuggestion(suggestion)}><CatalogThumb product={suggestion.product} alt="" sizes="96px" quality={68} /><span className={styles.smartCopy}><small>{suggestion.eyebrow}</small><b>{suggestion.title}</b>{(suggestion.kind==="upsell"||suggestion.kind==="combo")&&<em>{suggestion.description}</em>}{suggestion.saving && suggestion.saving > 0 ? <strong>{suggestion.kind==="upsell" ? "Você economiza " : "Economia se substituir: "}{money(suggestion.saving)}</strong> : null}</span><span className={styles.smartPrice}>{suggestion.kind==="upsell"&&suggestion.explicitUnitPrice!=null?<><del>{money(suggestion.product.price)}</del>{money(suggestion.explicitUnitPrice)}</>:money(suggestion.product.price)}<i>{suggestion.kind==="upsell"?"Adicionar agora +":<>Ver opção<ChevronRight size={14} aria-hidden="true"/></>}</i></span></button>)}</div></section>}
 
         </>}
       </div>

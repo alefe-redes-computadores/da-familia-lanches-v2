@@ -4,6 +4,7 @@
  * Ao conectar no futuro, exigir homologacao de regras comerciais, Site, Entregas e cozinha.
  * NUNCA usar este componente como etapa de checkout ou fonte de preco.
  */
+import { Check } from "lucide-react";
 import { plural } from "@/lib/plural";
 import {useMemo,useState,type ChangeEvent} from "react";
 import type {ComboBlueprint,ComboUnitCapabilities,ComboUnitPlanV2,ComboScope} from "@/lib/comboUnitPlan";
@@ -110,7 +111,7 @@ export function ComboUnitConfiguratorDraft({
             const active=target.length>0&&target.every(unit=>unit.addonIds.includes(id));
             const partial=target.some(unit=>unit.addonIds.includes(id))&&!active;
             return <button type="button" key={id} aria-pressed={active} data-partial={partial} disabled={!selectedKeys.length}
-              onClick={()=>toggle(group.index,keys,"addon",id)}>{label(labels.addons,id)}{active?" ✓":partial?" · parcial":""}</button>;
+              onClick={()=>toggle(group.index,keys,"addon",id)}>{label(labels.addons,id)}{active?<> <Check size={14} aria-hidden="true"/></>:partial?" · parcial":""}</button>;
           })}
         </div></div>}
         {ingredientIds.length>0&&<div className={styles.options}><h3>Retirar ingrediente</h3><div className={styles.chips}>
@@ -119,7 +120,7 @@ export function ComboUnitConfiguratorDraft({
             const active=target.length>0&&target.every(unit=>unit.removedIngredientIds.includes(id));
             const partial=target.some(unit=>unit.removedIngredientIds.includes(id))&&!active;
             return <button type="button" key={id} aria-pressed={active} data-partial={partial} disabled={!selectedKeys.length}
-              onClick={()=>toggle(group.index,keys,"removal",id)}>Sem {label(labels.ingredients,id)}{active?" ✓":partial?" · parcial":""}</button>;
+              onClick={()=>toggle(group.index,keys,"removal",id)}>Sem {label(labels.ingredients,id)}{active?<> <Check size={14} aria-hidden="true"/></>:partial?" · parcial":""}</button>;
           })}
         </div></div>}
         {!addonIds.length&&!ingredientIds.length&&<p className={styles.muted}>Sem modificações individuais permitidas neste componente.</p>}

@@ -43,3 +43,18 @@ Base: Site nesta branch; Entregas `claude/epic-fermat-is4y8s` a41f7c72 (só leit
 - Site → Entregas (assinado como o `status`): `POST /api/integration/tracking/v1/redelivery-scope`, corpo `{contract:"dfl.tracking.access",version:1,action:"redelivery-scope",scope_handle}`. Resposta: `{contract:"dfl.tracking.redelivery",version:1,externalOrderId}` somente para link válido, não revogado nem vencido, de pedido do Site em ocorrência de entrega.
 - O número do pedido nunca vai ao navegador; recado e referência já enviados não aparecem pelo link.
 - Decisão técnica do executor (revisável pelo dono): como quem lê o link não está autorizado a agir, o pedido e o aceite de taxa exigem os 4 últimos números do telefone do pedido, com no máximo 5 erros por tentativa de entrega.
+
+## Reconferência visual dos 81 registros — 28/12/2026 (lado do Site)
+As 81 capturas foram abertas e vistas uma a uma (folhas de contato). Imagens 1–3 e 27 são contexto, não referência visual; as telas do Entregas seguem com o executor do Entregas.
+
+Conferido em tela, em laboratório local, cartão de quem comprou sem conta, 360 px: oferta, aguardando, confirmada, taxa proposta, aceita, paga, recusada, de volta para a rua com e sem taxa. Sem transbordamento.
+
+| Divergência achada | Referência | Situação |
+|---|---|---|
+| Sem conta não via "A caminho de novo" nem a taxa a pagar na entrega | 52–53 | corrigido (a163c59); visto em tela |
+| Ao virar a próxima parada, o aviso da taxa sumia | 52–53 | corrigido (a163c59); só teste automatizado |
+| Taxa paga sem a conta fechada (original, taxa, total atualizado) | 61 | corrigido (7d22eca); visto em tela |
+
+Adaptação mantida: sem conta, o cartão não mostra o endereço na nova tentativa (imagens 13 e 21), porque o aparelho e a consulta sem conta não guardam endereço. Decisão do executor, revisável pelo dono.
+
+Não reconferido em tela nesta rodada: cliente logado, link público (desligado) e telas de endereço (55–58). "Localização já confirmada" (58) segue sem dado vindo do Entregas. Não houve ensaio entre as duas homologações.

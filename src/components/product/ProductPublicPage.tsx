@@ -168,7 +168,7 @@ export function ProductPublicPage({ section, slug, productId }: { section: strin
       <span><small>{product.name}</small><strong>{money(product.price)}</strong></span>
       <button type="button" onClick={() => { haptic("step"); openModal("product-details", product); }}><ShoppingBag size={17}/><b>Personalizar</b></button>
     </div>}
-    {related.length > 0 && <section id="opcoes-disponiveis" className={styles.related}><div className={styles.relatedHead}><div><span>Escolhas para o seu pedido</span><h2>Complete do seu jeito</h2><p>Sem repetir o que já vem neste item ou no sua sacola.</p></div></div><div className={styles.relatedGrid}>{related.map((entry) => <Link href={productHref(entry.product)} key={entry.product.id}><CatalogImage src={entry.product.image} alt="" sizes="(max-width: 700px) 38vw, 180px" quality={68} /><span><small>{entry.eyebrow}</small><strong>{entry.product.name}</strong><em>{entry.reason}</em><b>{money(entry.product.price)} <span aria-hidden="true">›</span></b></span></Link>)}</div></section>}
+    {related.length > 0 && <section id="opcoes-disponiveis" className={styles.related}><div className={styles.relatedHead}><div><span>Escolhas para o seu pedido</span><h2>Complete do seu jeito</h2><p>Sem repetir o que já vem neste item ou no sua sacola.</p></div></div><div className={styles.relatedGrid}>{related.map((entry) => <Link href={productHref(entry.product)} key={entry.product.id}><CatalogImage src={entry.product.image} alt="" sizes="(max-width: 700px) 38vw, 180px" quality={68} /><span><small>{entry.eyebrow}</small><strong>{entry.product.name}</strong><em>{entry.reason}</em><b>{money(entry.product.price)} <span aria-hidden="true"><ChevronRight size={14}/></span></b></span></Link>)}</div></section>}
 
   </main>;
 }
