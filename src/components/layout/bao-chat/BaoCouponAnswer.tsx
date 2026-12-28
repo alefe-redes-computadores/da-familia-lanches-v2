@@ -36,7 +36,7 @@ export function BaoCouponAnswer({ code, onOpenCart }: { code: string; onOpenCart
     {!lines.length ? <><strong>Vou conferir o {code} na sua sacola.</strong><p>Ela está vazia: adicione os itens e eu calculo o desconto.</p></>
       : !current ? <div className={styles.skeletonLine} aria-label={`Conferindo o cupom ${code}`} />
       : current.failed ? <><strong>Não consegui conferir o {code} agora.</strong><p>Ele é validado de novo no passo de pagamento.</p></>
-      : current.ok ? <><strong>O {code} vale nesta sacola: {money(current.discount ?? 0)} de desconto.</strong><p>Confira em “Cupom ou benefício”, antes de enviar o pedido.</p></>
+      : current.ok ? <><strong>O {code} vale nesta sacola: {money(current.discount ?? 0)} de desconto.</strong><p data-bao-coupon-base>Conta feita sobre os itens de agora na sacola: {money(lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0))}.</p><p>Confira em “Cupom ou benefício”, antes de enviar o pedido.</p></>
       : <><strong>O {code} não vale para a sacola de agora.</strong><p>{current.message ?? "Confira o código."}</p></>}
     <div className={styles.chips}><button type="button" className={styles.chip} onClick={onOpenCart}>Ver sacola</button></div>
   </div>;
