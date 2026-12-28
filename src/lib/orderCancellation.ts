@@ -30,9 +30,32 @@ export function cancellationPublicMessage(code: string | null | undefined): stri
   }
 }
 
+const millisOf = (value: unknown): number => {
+  if (typeof value === "string") return Date.parse(value);
+  const stamp = value as { toMillis?: () => number; seconds?: number; _seconds?: number } | null | undefined;
+  if (!stamp) return NaN;
+  if (typeof stamp.toMillis === "function") return stamp.toMillis();
+  const seconds = stamp.seconds ?? stamp._seconds;
+  return typeof seconds === "number" ? seconds * 1000 : NaN;
+};
+/** Dia e hora do cancelamento no horário da loja; vazio quando o registro não diz. */
+export function cancellationMoment(order: object): string {
+  const fields = order as { cancelledAt?: unknown; statusHistory?: unknown };
+  const history = Array.isArray(fields.statusHistory) ? fields.statusHistory as { status?: unknown; at?: unknown }[] : [];
+  const millis = [fields.cancelledAt, [...history].reverse().find((entry) => entry?.status === "Cancelado")?.at].map(millisOf).find(Number.isFinite);
+  if (millis === undefined) return "";
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(millis).replace(", ", " às ");
+}
+
 /** O que a tela pode afirmar sobre um cancelamento. Sem registro, diz que não há motivo: não inventa um. */
 export function cancellationDisplay(order: object, audience: "customer" | "store" = "customer"): { label: string; text: string } {
-  const fields = order as { cancelPublicMessage?: unknown; cancelReasonCode?: unknown };
+  const fields = order as { cancelPublicMessage?: unknown; cancelReasonCode?: unknown; cancelledBy?: unknown };
+  const when = cancellationMoment(order);
+  const at = when ? ` em ${when}` : "";
+  // O próprio cliente cancelou: os dois lados dizem quem foi e quando (inclusive registros antigos, sem motivo gravado).
+  if (fields.cancelledBy === "customer") return audience === "store"
+    ? { label: "Cancelado pelo cliente", text: `O cliente cancelou o agendamento pelo Site${at}.` }
+    : { label: "Cancelado por você", text: `Você cancelou este agendamento${at}.` };
   const message = typeof fields.cancelPublicMessage === "string" ? fields.cancelPublicMessage.trim() : "";
   if (message) return { label: "Mensagem da equipe", text: message };
   const code = typeof fields.cancelReasonCode === "string" ? fields.cancelReasonCode : "";

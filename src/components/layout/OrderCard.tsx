@@ -382,6 +382,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </p>
       )}
 
+      {statusAtual === "Cancelado" && !inspector && (
+        <p className={styles.cancelLine}><strong>{cancellationDisplay(pedido,"store").label}</strong><span>{cancellationDisplay(pedido,"store").text}</span></p>
+      )}
       {terminal && !inspector && (
         <button type="button" className={styles.historyFoot} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>
           <span className={styles.historyPay} data-tone={statusAtual === "Cancelado" ? "muted" : isPixOrder(pedido) ? (pixPaid(pedido) ? "ok" : "warn") : "plain"}>

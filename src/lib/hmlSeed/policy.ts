@@ -54,6 +54,9 @@ export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
   // Mesmos campos e valores do pedido real do Site; outra grafia faria telas diferentes contarem de forma diferente.
   const items = [[{ name: 'Uai', quantity: 1, price: 24.99 }, { name: 'Coca-Cola 1L', quantity: 1, price: 9 }], [{ name: 'Combo Família', quantity: 1, price: 79.9 }], [{ name: 'Uai', quantity: 2, price: 24.99 }]];
   const modes = [['delivery', 'Pix'], ['pickup', 'Cartão'], ['delivery', 'Dinheiro'], ['pickup', 'Pix']] as const;
+  // Agendado sempre nasce com data e horário (amanhã às 20:00, horário da loja), como o pedido real do Site.
+  const tomorrow = new Date(nowMs - 3 * 3600000 + 86400000).toISOString().slice(0, 10);
+  const schedule = { scheduledFor: `${tomorrow}T20:00:00-03:00`, scheduledLabel: `${tomorrow.slice(8)}/${tomorrow.slice(5, 7)} às 20:00`, isAgendamento: true };
   return Array.from({ length: 14 }, (_, i) => {
     const [tipoEntrega, metodoPagamento] = modes[i % modes.length];
     const itens = items[i % items.length];
@@ -64,7 +67,7 @@ export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
     const person = i % 2 === 0 ? 0 : 1 + ((i - 1) / 2) % 3;
     const letter = String.fromCharCode(65 + person);
     const userId = person === 0 ? customerUid : `hml-demo-customer-${letter.toLowerCase()}`;
-    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId, userName: `Cliente Fictício ${letter}`, userPhone: `(00) 00000-00${String(10 + person)}`, userEmail: `cliente-${letter.toLowerCase()}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], at }) };
+    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId, userName: `Cliente Fictício ${letter}`, userPhone: `(00) 00000-00${String(10 + person)}`, userEmail: `cliente-${letter.toLowerCase()}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], ...(STATUSES[i % STATUSES.length] === 'Agendado' ? schedule : {}), at }) };
   });
 }
 export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;

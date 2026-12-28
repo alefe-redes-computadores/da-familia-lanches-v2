@@ -126,6 +126,8 @@
 
 /* histórico */
 .card .historyFoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin-bottom: -4px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13px; }
+.card .cancelLine { display: grid; gap: 2px; margin: 0; font-size: 13px; color: var(--muted); }
+.card .cancelLine strong { color: inherit; font-weight: 600; }
 .historyPay, .historyToggle { display: inline-flex; align-items: center; gap: 6px; }
 .historyPay[data-tone="ok"] { color: #5fe0a0; }
 .historyPay[data-tone="warn"] { color: #f4c86a; }

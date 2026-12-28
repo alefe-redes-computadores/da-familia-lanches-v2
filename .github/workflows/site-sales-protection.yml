@@ -368,6 +368,8 @@ jobs:
         run: node scripts/test-site-r16-evidencias.cjs
       - name: Agendamento do cliente pelo servidor
         run: node scripts/test-site-agendado-cliente-servidor.cjs
+      - name: Cancelamento coerente entre cliente e loja (R17)
+        run: node scripts/test-site-cancelamento-coerente.cjs
       - name: Histórico reconhece pedido gravado na grafia antiga (R16)
         run: node scripts/test-site-historico-grafia-antiga.cjs
       - name: R15 — Bão não ignora parte do pedido

@@ -53,7 +53,7 @@ const events=()=>[...docs.keys()].filter((k)=>k.startsWith("integration_outbox/"
   assert.equal(r.status,200);assert.equal(docs.get("Pedidos/agendado01").scheduledFor,B);assert.equal(slot(A),0);assert.equal(slot(B),1);assert.equal(events(),1);
   r=await call({action:"reschedule",orderId:"agendado01",scheduledFor:B});assert.equal(r.body.changed,false,"repetir o toque não duplica");assert.equal(slot(B),1);
   r=await call({action:"cancel",orderId:"agendado01"});
-  assert.equal(r.status,200);assert.equal(docs.get("Pedidos/agendado01").status,"Cancelado");assert.equal(docs.get("Pedidos/agendado01").cancelledBy,"customer");assert.equal(slot(B),0);assert.equal(events(),2,"o Entregas é avisado");
+  assert.equal(r.status,200);assert.equal(docs.get("Pedidos/agendado01").status,"Cancelado");assert.equal(docs.get("Pedidos/agendado01").cancelledBy,"customer");assert.equal(docs.get("Pedidos/agendado01").cancelReasonCode,"customer_request","o motivo fica registrado");assert.ok(Date.parse(docs.get("Pedidos/agendado01").cancelledAt),"data e hora ficam registradas");assert.equal(slot(B),0);assert.equal(events(),2,"o Entregas é avisado");
   r=await call({action:"cancel",orderId:"agendado01"});assert.equal(r.body.changed,false);assert.equal(events(),2);
   docs.set("Pedidos/preparando1",{userId:"cliente1",status:"Em Produção"});
   assert.equal((await call({action:"cancel",orderId:"preparando1"})).body.error,"ORDER_NOT_CANCELLABLE");

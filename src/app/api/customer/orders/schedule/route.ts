@@ -11,6 +11,7 @@ import { buildOutboxRecord } from '@/lib/integration/contracts';
 import { drainIntegrationOutboxEvent } from '@/lib/integration/server/relay';
 import { normalizarStatus } from '@/lib/orderUtils';
 import { orderDateToMillis } from '@/lib/orderCompat';
+import { cancellationPublicMessage, cancellationReason } from '@/lib/orderCancellation';
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from '@/lib/schedulingConfig';
 import { normalizeStoreSettings } from '@/lib/storeSchedule';
 import { isScheduledValueAllowed } from '@/lib/orderSchedulePolicy';
@@ -53,7 +54,9 @@ export async function POST(req:NextRequest) {
       let patch:Record<string,unknown>;
       let newSlot:{ref:FirebaseFirestore.DocumentReference;data:Record<string,unknown>}|null=null;
       if(action==='cancel'){
-        patch={status:'Cancelado',statusUpdatedAt:now,cancelledBy:'customer',scheduleSlotReleasedAt:now,
+        const reason=cancellationReason('customer_request');
+        patch={status:'Cancelado',statusUpdatedAt:now,cancelledBy:'customer',cancelledAt:now.toDate().toISOString(),scheduleSlotReleasedAt:now,
+          cancelReasonCode:reason.code,cancelReasonLabel:reason.label,cancelPublicMessage:cancellationPublicMessage(reason.code),
           statusHistory:[...(Array.isArray(order.statusHistory)?order.statusHistory:[]),{status:'Cancelado',at:now}]};
       }else{
         const [configSnap,storeSnap]=[await tx.get(adminDb.doc('settings/orderScheduling')),await tx.get(adminDb.doc('settings/loja'))];
