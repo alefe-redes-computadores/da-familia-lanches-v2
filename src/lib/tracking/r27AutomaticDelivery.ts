@@ -16,10 +16,6 @@ export async function drainR27AutomaticDelivery(limit=1,targetOrderId?:string):P
   const result:R27Run={enabled:r27DispatchConfigured(process.env),claimed:0,accepted:0,review:0,suppressed:0};
   if(!result.enabled)return result;
   if(targetOrderId && !/^[A-Za-z0-9_-]{8,80}$/.test(targetOrderId))return result;
-  // Before reading/claiming jobs or creating one-time reservations. A DNS/TLS
-  // outage leaves pending jobs untouched; the next normal drain probes again.
-  result.publicDomainReady=await publicTrackingReady();
-  if(!result.publicDomainReady)return result;
   // Pending-only queue. No recovery of an abandoned processing job: it may
   // have issued a token or contacted the provider before the worker died.
   const size=Math.max(1,Math.min(3,Math.trunc(limit)||1));
@@ -29,6 +25,13 @@ export async function drainR27AutomaticDelivery(limit=1,targetOrderId?:string):P
     ? (/^[A-Za-z0-9_-]{8,80}$/.test(targetOrderId)
       ? [await adminDb.collection(R27_COLLECTION).doc(targetOrderId).get()] : [])
     : (await adminDb.collection(R27_COLLECTION).where('state','==','pending').limit(size).get()).docs;
+  // Sem trabalho na fila, não há o que conferir: a checagem pública acorda a página de acompanhamento e roda
+  // a cada ciclo do worker, mesmo com a loja fechada.
+  if(!docs.some(doc=>doc.exists!==false))return result;
+  // Before claiming jobs or creating one-time reservations. A DNS/TLS outage
+  // leaves pending jobs untouched; the next normal drain probes again.
+  result.publicDomainReady=await publicTrackingReady();
+  if(!result.publicDomainReady)return result;
   for(const doc of docs){
     if(targetOrderId && !doc.exists)continue;
     if(!r27DispatchConfigured(process.env))break;

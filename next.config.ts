@@ -53,7 +53,7 @@ const edgePage = (source: string, seconds: number, tags: string) => ({
 });
 export const DFL_EDGE_PAGES = [
   edgePage("/", 300, "dfl-catalog,dfl-visual-campaigns"),
-  edgePage("/:section((?!(?:api|admin|acompanhar|ir|p|hml|_next)(?:/|$))[^/.]+)/:slug([^/.]+)", 300, "dfl-catalog"),
+  edgePage("/:section((?!(?:api|admin|acompanhar|ir|p|hml|_next)(?:/|$))[^/.]+)/:slug([^/.]+)", 3600, "dfl-catalog"),
   edgePage("/sitemap.xml", 3600, "dfl-catalog"),
 ];
 
