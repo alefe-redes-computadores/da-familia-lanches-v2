@@ -6,7 +6,7 @@ Atualização do lado Entregas (informada pelo executor, ainda por conferir no c
 
 ## O que liga
 No Firestore **de homologação**, no documento `tracking_capabilities_v1/<tenant HML>`, o campo `link_policy: "reusable_v1"` (junção, sem mexer nos demais).
-Não é variável de ambiente nem publicação. Hoje não há botão para isso: a rota `internal/hml-tracking` do Entregas não grava o campo. Quem executa é o executor do Entregas.
+Não é variável de ambiente nem publicação. Na HML do Entregas `9aa9b09d` (`dpl_2JoXsYFrfTpQWrkJ9oXZyfrqw19e`), informado pelo executor do Entregas, há o botão em `/hml`, cartão "Link que abre mais de uma vez": "Ligar ensaio" (`d05_on`, já inclui `dfl_site`) e "Desligar ensaio" (`d05_off`, restaura e revoga os links reutilizáveis ativos). Exige a sessão do proprietário ou testador. Site HML: `2f0f275` (`dpl_G9uN5pWWMBnVrxDCi1KAyyhyGwEA`). Passo a passo: `docs/DFL-HML-ROTEIRO-ENTREGAS-20261228.md` (branch `claude/epic-fermat-is4y8s` do Entregas).
 
 ## Demonstrações feitas em laboratório (28/12, código publicado do Entregas cc5e2fe; sem rede, sem Firestore real)
 | Exigência | Evidência | Limite |
