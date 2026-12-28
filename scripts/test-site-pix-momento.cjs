@@ -29,6 +29,8 @@ const order=(extra)=>({...base,...extra});
 assert.equal(c.pixMomentRefusal(order({pixMoment:"antecipado"}),"entrega"),null);
 assert.equal(c.pixMomentRefusal(order({pixMoment:"entrega"}),"antecipado"),null,"antes de sair pode exigir antes");
 assert.equal(c.pixMomentRefusal(order({pixMoment:"entrega",status:"Saiu para Entrega"}),"antecipado"),"left");
+for(const event of ["delivery.out_for_delivery","delivery.position_changed","delivery.next_stop"])assert.equal(c.pixMomentRefusal(order({pixMoment:"entrega",deliveryTrackingEvent:event}),"antecipado"),"left","rota iniciada no Entregas");
+assert.equal(c.pixMomentRefusal(order({pixMoment:"entrega",deliveryTrackingEvent:"delivery.assigned"}),"antecipado"),null,"só vinculada à rota ainda não saiu");
 assert.equal(c.pixMomentRefusal(order({pixMoment:"antecipado",isPaid:true}),"entrega"),"paid","confirmado nunca vira pendente");
 assert.equal(c.pixMomentRefusal(order({status:"Finalizado"}),"entrega"),"finished");
 assert.equal(c.pixMomentRefusal(order({metodoPagamento:"dinheiro"}),"entrega"),"not_pix");
