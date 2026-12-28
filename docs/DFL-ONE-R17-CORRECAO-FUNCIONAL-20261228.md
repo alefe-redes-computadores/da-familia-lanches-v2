@@ -24,3 +24,7 @@ D01–D05 seguem sem certificação bilateral; não foram reimplementados.
 CI em `7feb6c8`: 9 de 9 verdes; `customer-browser` e `contract` (rodam só quando o código deles muda) verdes em
 `3aa2225`, que difere de `7feb6c8` apenas num script de teste. Publicação única na homologação do Site, pedida no
 mandato R17. Sem merge, produção, migração, regras de banco ou disparos reais.
+
+## Contas de teste avançam pedidos na homologação (28/12/2026)
+
+Decisão expressa do dono no chat do Site: "Autorizo as contas de teste da homologação a avançar pedidos, só lá". Alcance: rotas `orders/accept` e `orders/stage`, com a mesma conferência do que falta. Vale só com o ambiente de homologação isolado, conta Google verificada, liberada e não revogada. Produção, confirmação de Pix, revisão do pedido, cardápio, mídia e mensageria seguem só com a lista permanente. Nenhuma regra do banco mudou.

@@ -441,8 +441,8 @@ function AdminPageContent() {
       } else if (message === "UNAUTHORIZED" && testAdmin) {
         showFeedback({
           tone: "info",
-          title: "Conta de teste não avança pedidos",
-          message: "O pedido foi preservado. Nesta homologação, aceitar, preparar e despachar é só com a conta do proprietário.",
+          title: "Conta de teste sem permissão",
+          message: "O pedido foi preservado. Confira com o proprietário se esta conta continua liberada.",
         });
       } else {
         showFeedback({

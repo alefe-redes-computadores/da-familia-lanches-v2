@@ -3,7 +3,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
-import { isAdminEmail } from '@/lib/adminAuthorization';
+import { isOrderOperator } from '@/lib/integration/server/adminReader';
 import { applyRecords, needsAddress, preparationGaps } from '@/lib/preparationGaps';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
@@ -24,7 +24,7 @@ export async function POST(req:NextRequest) {
   let uid='';
   try {
     const claims=await adminAuth.verifyIdToken(bearer,true);
-    if (!claims.email || !isAdminEmail(claims.email)) return json({ok:false,error:'UNAUTHORIZED'},401);
+    if (!claims.email || !(await isOrderOperator(claims))) return json({ok:false,error:'UNAUTHORIZED'},401);
     uid=claims.uid;
   } catch {return json({ok:false,error:'UNAUTHORIZED'},401);}
   const body:unknown=await req.json().catch(()=>null);

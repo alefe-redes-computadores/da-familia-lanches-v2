@@ -13,7 +13,10 @@ for(const c of [{...ok,email_verified:false},{...ok,firebase:{sign_in_provider:'
 assert(h.hmlAdminActive({active:true})&&!h.hmlAdminActive({active:false})&&!h.hmlAdminActive(undefined)&&!h.hmlAdminActive({active:'true'}));
 // rotas que gravam ou têm efeito externo continuam só para administrador permanente
 const read=f=>fs.readFileSync('src/app/api/admin/'+f+'/route.ts','utf8');
-for(const f of ['orders/accept','orders/relay','orders/revise','orders/confirm-pix','orders/messaging-recovery','messaging/retry','media','catalog','catalog-image','visual-campaign-image','push','combo-unit-quote'])assert(!/isAdminReader/.test(read(f)),f+' não pode aceitar conta de teste');
+// avançar pedido: liberado à conta de teste só na HML (decisão do dono, 28/12/2026), e apenas nestas duas rotas
+for(const f of ['orders/accept','orders/stage'])assert(/await isOrderOperator\(claims\)/.test(read(f)),f+' usa a autoridade de operação');
+for(const f of ['orders/relay','orders/revise','orders/confirm-pix','messaging/retry','media','catalog','push'])assert(!/isOrderOperator/.test(read(f)),f+' não avança pedido');
+for(const f of ['orders/relay','orders/revise','orders/confirm-pix','orders/messaging-recovery','messaging/retry','media','catalog','catalog-image','visual-campaign-image','push','combo-unit-quote'])assert(!/isAdminReader/.test(read(f)),f+' não pode aceitar conta de teste');
 for(const f of ['commercial-links','visual-campaigns']){const s=read(f);assert(/authenticate\(request, true\)/.test(s.slice(s.indexOf('export async function GET'),s.indexOf('export async function POST'))));assert(!/authenticate\(request, true\)/.test(s.slice(s.indexOf('export async function POST'))),f+' POST');}
 const rules=fs.readFileSync('firestore.rules','utf8')+fs.readFileSync('storage.rules','utf8');
 assert(!/hml_admins|musehomologacao/i.test(rules),'produção intacta');
@@ -21,7 +24,8 @@ assert(!/musehomologacao/i.test(fs.readFileSync('src/lib/adminAuthorization.ts',
 // o mesmo teste do servidor, com banco simulado
 const src=ts.transpileModule(fs.readFileSync('src/lib/integration/server/adminReader.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 let registro,bloqueado=false,leituras=0;
-const reader=(()=>{const m={exports:{}};const mocks={'server-only':{},'./admin':{adminApp:{options:{projectId:'x'}},adminDb:{doc:path=>({get:async()=>{leituras++;if(path==='hml_revoked_uids/uid-teste')return{exists:bloqueado};assert.equal(path,'hml_admins/teste@exemplo.com');return{data:()=>registro};}})}},'@/lib/adminAuthorization':{isAdminEmail:e=>e==='dono@exemplo.com'},'@/lib/hmlAdmin':h};new Function('module','exports','require',src)(m,m.exports,n=>{assert(n in mocks,n);return mocks[n];});return m.exports.isAdminReader;})();
+let operador;
+const reader=(()=>{const m={exports:{}};const mocks={'server-only':{},'./admin':{adminApp:{options:{projectId:'x'}},adminDb:{doc:path=>({get:async()=>{leituras++;if(path==='hml_revoked_uids/uid-teste')return{exists:bloqueado};assert.equal(path,'hml_admins/teste@exemplo.com');return{data:()=>registro};}})}},'@/lib/adminAuthorization':{isAdminEmail:e=>e==='dono@exemplo.com'},'@/lib/hmlAdmin':h};new Function('module','exports','require',src)(m,m.exports,n=>{assert(n in mocks,n);return mocks[n];});operador=m.exports.isOrderOperator;return m.exports.isAdminReader;})();
 (async()=>{
   const saved={...process.env};
   const hml=()=>Object.assign(process.env,env,{FIREBASE_SERVICE_ACCOUNT_JSON:JSON.stringify({project_id:'dfl-finance'})});
@@ -29,11 +33,12 @@ const reader=(()=>{const m={exports:{}};const mocks={'server-only':{},'./admin':
   registro={active:true};
   delete process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION;
   assert.equal(await reader(ok),false,'fora da HML');assert.equal(leituras,0,'produção nem consulta a liberação');
+  assert.equal(await operador({...ok,uid:'uid-teste'}),false,'produção: conta de teste não avança pedido');
   assert.equal(await reader({email:'dono@exemplo.com'}),true,'administrador permanente preservado');
-  hml();const conta={...ok,uid:'uid-teste'};assert.equal(await reader(conta),true,'liberada');
+  hml();const conta={...ok,uid:'uid-teste'};assert.equal(await reader(conta),true,'liberada');assert.equal(await operador(conta),true,'liberada avança pedido na HML');
   bloqueado=true;assert.equal(await reader(conta),false,'bloqueada por UID');bloqueado=false;
   assert.equal(await reader(ok),false,'sem UID não entra');
-  registro={active:false};assert.equal(await reader(conta),false,'revogada');
+  registro={active:false};assert.equal(await reader(conta),false,'revogada');assert.equal(await operador(conta),false,'revogada não avança');
   registro=undefined;assert.equal(await reader(conta),false,'nunca liberada');
   process.env=saved;
   console.log('ok conta de teste no Admin (só HML)');

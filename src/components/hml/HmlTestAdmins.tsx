@@ -22,7 +22,7 @@ export function HmlTestAdmins() {
   };
   return <section className={styles.card}>
     <h2>Contas de teste no Admin</h2>
-    <p className={styles.note}>Vale só na homologação, com login Google. Não envia mensagem nem cobra, e não muda nada na produção.</p>
+    <p className={styles.note}>Vale só na homologação, com login Google. A conta liberada consulta, cancela e avança pedidos. Não envia mensagem nem cobra, e não muda nada na produção.</p>
     <ul>{list.map((a) => <li key={a.email}>{a.email} · <b>{a.active ? 'liberada' : 'sem acesso'}</b> <button type="button" onClick={() => void set(a.email, !a.active)}>{a.active ? 'Retirar acesso' : 'Liberar de novo'}</button></li>)}{!list.length && <li>Nenhuma conta liberada.</li>}</ul>
     <label className={styles.field}>E-mail Google da conta de teste<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></label>
     <button type="button" disabled={!email.includes('@')} onClick={() => void set(email, true)}>Liberar no Admin</button>

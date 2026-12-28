@@ -11,7 +11,7 @@ const mocks={
   "firebase/firestore":{Timestamp:{now:()=>stamp(Date.now())}},
   "@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async()=>({email:"dono@x",uid:"admin1"})}},
   "@/lib/integration/server/admin":{adminDb},
-  "@/lib/adminAuthorization":{isAdminEmail:()=>true},
+  "@/lib/adminAuthorization":{isAdminEmail:()=>true},"@/lib/integration/server/adminReader":{isOrderOperator:async()=>true},
   "@/lib/integration/server/relay":{drainIntegrationOutboxEvent:async()=>null},
   "@/lib/integration/orderEvents":{buildOrderUpdatedEvent:(i)=>({event_id:`e-${i.orderId}-${i.status}`})},
   "@/lib/integration/contracts":{buildOutboxRecord:(e)=>e},

@@ -79,7 +79,7 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
 
       <section className={styles.block} aria-labelledby="pref-team">
         {IS_HML ? <>
-          <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Na homologação o acesso é diferente da loja real: o proprietário faz tudo; as contas de teste liberadas consultam e cancelam, mas não avançam pedidos.</p></div>
+          <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Na homologação o acesso é diferente da loja real: o proprietário faz tudo; as contas de teste liberadas consultam, cancelam e avançam pedidos (aceite, preparo, despacho e conclusão).</p></div>
           <ul className={styles.team}>
             <li>{ADMIN_EMAILS[0]} · proprietário</li>
             {testers?.map((email) => <li key={email}>{email} · conta de teste liberada</li>)}
