@@ -14,8 +14,7 @@ import { prepareCampaignBanner } from "@/lib/campaignImageClient";
 import {
   DEFAULT_VISUAL_CAMPAIGNS, SCOPE_OPTIONS, brazilDate, campaignStatusLabel, chooseVisualCampaign, compareForAdmin,
   colorContrast, fullThemeContrast, campaignAppearance, isDateISO, normalizeCampaignList, normalizeVisualCampaign,
-  type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage
-} from "@/lib/visualCampaigns";
+  type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage, customerPagePath } from "@/lib/visualCampaigns";
 import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { BaoNote } from "@/components/ui/BaoNote";
@@ -134,6 +133,7 @@ export function VisualCampaignsAdmin(){
   }catch(error){
    const code=error instanceof Error?error.message:"";
    setNotice(code==="CAMPAIGN_IMAGE_UNAVAILABLE"?"O banner de uma campanha no ar não abre para o cliente. Envie a imagem de novo antes de publicar."
+    :code==="CAMPAIGN_URL_MISSING"?"O botão de uma campanha aponta para uma página que não existe. Use, por exemplo, /nossa-familia, ou escolha Ofertas, Combos ou Cardápio."
     :code==="CAMPAIGN_URL_PRIVATE"?"O botão de uma campanha aponta para uma área da equipe. Escolha uma página que o cliente consiga abrir."
     :"Não foi possível confirmar o salvamento. Seu rascunho foi preservado; confira a versão antes de tentar novamente.");}
   finally{saving.current=false;setBusy(false)};
@@ -188,7 +188,7 @@ export function VisualCampaignsAdmin(){
        {value:"offers",label:"Ofertas da Família"},{value:"combos",label:"Buscar combos"},
        {value:"menu",label:"Cardápio"},{value:"url",label:"Página do próprio site"},{value:"none",label:"Sem ação"}
      ]}/></div>
-     {selected.destination==="url"&&<label className={styles.wide}>Caminho interno (ex.: /combos)<input value={selected.destinationUrl} onChange={e=>patch({destinationUrl:e.target.value})} placeholder="/"/></label>}
+     {selected.destination==="url"&&<label className={styles.wide}>Caminho interno (ex.: /nossa-familia)<input value={selected.destinationUrl} onChange={e=>patch({destinationUrl:e.target.value})} placeholder="/"/>{!customerPagePath(selected.destinationUrl)&&<small role="alert">Esta página não existe no site. Escolha outro destino.</small>}</label>}
      <label>Texto do botão<input value={selected.cta} maxLength={45} onChange={e=>patch({cta:e.target.value})}/></label>
      <label>Nome da seção de ofertas<input value={selected.offersTitle} maxLength={100} onChange={e=>patch({offersTitle:e.target.value})}/></label>
      <label>Etiqueta promocional<input value={selected.badgeLabel} maxLength={36} onChange={e=>patch({badgeLabel:e.target.value})}/></label>

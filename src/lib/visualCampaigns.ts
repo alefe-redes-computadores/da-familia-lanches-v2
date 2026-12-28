@@ -183,9 +183,15 @@ export function fullThemeContrast(p:CampaignPalette):boolean {
 export function campaignAppearance(c:VisualCampaign|null):CampaignAppearance{return c?.appearance??"details";}
 /** Áreas da equipe: um botão de campanha que aponta para elas é um link quebrado para o cliente. */
 export const privateDestination=(url:string)=>/^\/(?:admin|hml|api|internal)(?=\/|\?|#|$)/i.test(url);
+/** Páginas que o cliente realmente abre. "/combos" e outros atalhos inventados dão "página não encontrada". */
+export const customerPagePath=(url:string)=>{
+  if(!url.startsWith("/")||url.startsWith("//")||privateDestination(url))return false;
+  const path=url.split(/[?#]/)[0].replace(/(?<=.)\/$/,"");
+  return /^\/(?:|nossa-familia|acompanhar|termos|privacidade|atualizacoes|preferencias-email|p\/[a-z0-9_-]+|ir\/[a-z0-9_-]+|(?!img\/|api\/|p\/|ir\/)[a-z0-9-]+\/[a-z0-9-]+)$/i.test(path);
+};
 export function campaignForDisplay(c:VisualCampaign|null):VisualCampaign|null {
  if(!c)return null;
- if(c.destination==="url"&&privateDestination(c.destinationUrl))c={...c,destination:"offers",destinationUrl:""};
+ if(c.destination==="url"&&!customerPagePath(c.destinationUrl))c={...c,destination:"offers",destinationUrl:""};
  if(c.appearance==="banner")return {...c,scopes:["home"],offersTitle:"",offerProductIds:[],exclusiveShowcase:false,showcaseVariants:[]};
  if(c.appearance==="theme")return {...c,scopes:SCOPE_OPTIONS.map(x=>x.key)};
  return c;
