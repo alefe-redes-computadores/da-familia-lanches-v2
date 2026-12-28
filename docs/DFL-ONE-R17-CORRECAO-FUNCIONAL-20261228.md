@@ -65,3 +65,32 @@ Publicação HML: aplicativo do commit 9529139 (R17 + Pix), checks verdes; uma �
 - Só com Pix pendente e pedido não encerrado; passar a antecipado só antes de sair para entrega. Valores e situação do pagamento não mudam.
 - Histórico no pedido (responsável, horário, antes e depois) e evento ao Entregas marcado `paymentMomentOnly`, sem aviso ao cliente.
 - Laboratório: troca liberou o despacho na hora; conta de teste não vê a ação. Não certificado junto com o Entregas.
+
+## Convergência II — parecer da candidata 32c20a453a75 (28/12/2026)
+
+### Causa da diferença entre laboratório e homologação
+Meus laboratórios nasciam com a carga fictícia atual. A homologação guarda pedidos gravados por cargas antigas (todos
+na conta de teste, retirada em "Saiu para Entrega", agendado sem data), que a carga automática não regrava. Não li o
+banco da homologação: a conclusão vem do histórico do código da carga e da reprodução com a carga de 23/12 em
+emuladores. Regra daqui em diante: reproduzir achados também com a carga antiga.
+
+| Achado | Reproduzido? | Situação |
+|---|---|---|
+| 1004 pronto no Admin x "aguardando" no cliente | Sim, com a carga antiga | Corrigido na leitura (registro intacto). |
+| 1013 sem data | Sim: o registro antigo não tem data | As telas já avisam e pedem o horário. Nada foi inventado. |
+| Bão: cupom "vale" respondia com suco Del Valle | Sim | Corrigido. |
+| Bão: "reagendar" virava busca no cardápio | Sim | Corrigido: leva a Meus Pedidos. |
+| Bão: "e amanhã às 20h?" perdia o assunto | Sim | Corrigido. |
+| Confirmar habilitado sem escolher o momento do Pix | Sim (o envio já era recusado) | Botão travado até escolher. |
+| Conta de teste sem conferir/trocar Pix | Sim: restrição de permissão, com mensagem de falha enganosa | Mensagem clara. Permissão não ampliada: decisão do dono. |
+| Preparo/Concluir habilitados com Pix pendente | Comportamento da regra: só o antecipado trava a saída ou a retirada | Sem mudança. Pedido antigo não é bloqueado. |
+| Link de R$ 49,99 não encontrado | O produto `combo-5-uai` não existe no cardápio fictício | Dado da homologação; a página avisa e leva às ofertas. |
+| Cupom preso em "Conferindo" | Não | Pedir o caminho exato ao Muse. |
+| Sacola: selo 2 e rótulo 0 | Não (selo e rótulo leem a mesma sacola) | Pedir o caminho exato. |
+| Conta sem endereços x checkout | Não (as duas telas leem o mesmo perfil) | Pedir o caminho exato. |
+| Papéis da equipe e D01–D05 | Não exercitados nesta rodada | Não certificados. |
+
+Também achado na reprodução: os pedidos fictícios eram gravados sem `sourceSystem: dfl_site`, por isso nenhum deles
+oferecia conferir ou trocar o Pix, nem ao proprietário. Corrigido para as próximas cargas. Os pedidos já gravados na
+homologação continuam como estão: para certificar o Pix, fazer um pedido novo pelo Site (ou o dono repetir a carga,
+o que regrava os pedidos fictícios).

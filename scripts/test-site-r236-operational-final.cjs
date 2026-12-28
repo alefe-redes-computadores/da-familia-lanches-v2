@@ -56,7 +56,8 @@ check('Home monta inicialmente online compativel com SSR',home.includes('const [
 check('checkout monta inicialmente online compativel com SSR',checkout.includes('const [isOnline, setIsOnline] = useState(true);'));
 check('aviso offline da Home e condicional, nao renderizado sempre',home.includes('!isOnline && <div className={styles.connectionNotice}'));
 check('aviso offline do checkout e condicional',checkout.includes('!isOnline && <DflNotice tone="warning" title="Sem conexão">'));
-check('confirmacao de pedido fica bloqueada quando desconectado',checkout.includes('disabled={loading || !isOnline}'));
+// Outras travas podem se somar (ex.: Pix sem momento escolhido); a da desconexão continua obrigatória.
+check('confirmacao de pedido fica bloqueada quando desconectado',/disabled=\{loading \|\| !isOnline( \|\||\})/.test(checkout));
 for(const [name,src] of [['Home',home],['Checkout',checkout]]){
   check(`${name}: atualiza rede ao voltar do background`,src.includes('window.addEventListener("pageshow",syncConnectivity)')&&src.includes('document.addEventListener("visibilitychange",onVisible)'));
   check(`${name}: limpa listeners de reconexao`,src.includes('window.removeEventListener("pageshow",syncConnectivity)')&&src.includes('document.removeEventListener("visibilitychange",onVisible)'));

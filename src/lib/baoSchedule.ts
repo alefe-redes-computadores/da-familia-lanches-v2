@@ -24,6 +24,8 @@ export function readBaoSchedule(text: string, previous: BaoSchedule | null): Bao
   const said = plainSpeech(text), day = readBaoDay(text), time = readTime(text);
   if (/\b(agendar|agendamento|agendado|agenda pra|deixar marcado|marcar (?:o )?(?:pedido|para|pra))\b/.test(said) && !/\b(cancel\w*|reagend\w*|meu agendamento|meu pedido)\b/.test(said))
     return { day: day ?? previous?.day ?? null, time: time ?? previous?.time ?? null };
+  // Frase feita só de dia e hora ("e amanhã às 20h?") é horário, mesmo depois de outro assunto.
+  if (day && time && !said.split(" ").some((word) => !FILLER.has(word) && !DAYS[word] && !/^\d{1,2}(?:h\d{0,2}|\.\d{2})?$/.test(word) && !/^h(?:oras?)?$/.test(word))) return { day, time };
   if (!previous || said.split(" ").length > 7 || /\b(abre\w*|fecha\w*|funciona\w*)\b/.test(said)) return null;
   // Só muda o agendamento a frase que, tirando dia, hora e palavras de ligação, não fala de mais nada.
   const rest = said.split(" ").filter((word) => !FILLER.has(word) && !DAYS[word] && !/^\d{1,2}(?:h\d{0,2}|\.\d{2})?$/.test(word) && !/^h(?:oras?)?$/.test(word));

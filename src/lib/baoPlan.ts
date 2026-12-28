@@ -24,7 +24,9 @@ const MAX_LINES = 12;
 
 const tokenOf = (word: string) => { const single = singularWord(word); return SEARCH_ALIASES[single] ?? SEARCH_ALIASES[word] ?? single; };
 // Palavras de ligação: nunca identificam um produto sozinhas.
-const LOOSE = new Set(["de", "da", "do", "com", "sem", "e", "o", "a", "os", "as", "um", "uma", "lata", "garrafa", "lanche", "hamburguer", "refrigerante", "quero", "mais", "pra", "para", "ml", "litro", "l"]);
+const LOOSE = new Set(["de", "da", "do", "com", "sem", "e", "o", "a", "os", "as", "um", "uma", "lata", "garrafa", "lanche", "hamburguer", "refrigerante", "quero", "mais", "pra", "para", "ml", "litro", "l",
+  // "o cupom vale?": o verbo não é o suco "Del Valle".
+  "vale", "valem", "valeu"]);
 // Termos que dizem a embalagem, para escolher entre nomes parecidos ("coca lata" → a de 350 ml, se houver).
 const SIZE_WORDS: Record<string, RegExp> = { lata: /\b(lata|350|310)/, litro: /\b\d(?:\.\d)? ?l\b/, latinha: /\b(lata|350|310|200)/ };
 

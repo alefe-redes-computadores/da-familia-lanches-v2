@@ -44,7 +44,7 @@ export type Turn = {
   price?: { productId: string; extra: string[]; options?: string[] };
 };
 /** Problema com pedido já feito não vira conta de itens. */
-export const PLAN_STEPS_ASIDE = new Set(["cancel", "complaint", "charge_issue", "delivery_issue", "change_order", "pix_done", "catering", "no_messages", "half_portion"]);
+export const PLAN_STEPS_ASIDE = new Set(["cancel", "reschedule", "complaint", "charge_issue", "delivery_issue", "change_order", "pix_done", "catering", "no_messages", "half_portion"]);
 export const NO_TURNS: Turn[] = [];
 export const NO_EXPANDED: Set<number> = new Set();
 export const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

@@ -67,7 +67,7 @@ export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
     const person = i % 2 === 0 ? 0 : 1 + ((i - 1) / 2) % 3;
     const letter = String.fromCharCode(65 + person);
     const userId = person === 0 ? customerUid : `hml-demo-customer-${letter.toLowerCase()}`;
-    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId, userName: `Cliente Fictício ${letter}`, userPhone: `(00) 00000-00${String(10 + person)}`, userEmail: `cliente-${letter.toLowerCase()}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], ...(STATUSES[i % STATUSES.length] === 'Agendado' ? schedule : {}), at }) };
+    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ sourceSystem: 'dfl_site', userId, userName: `Cliente Fictício ${letter}`, userPhone: `(00) 00000-00${String(10 + person)}`, userEmail: `cliente-${letter.toLowerCase()}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], ...(STATUSES[i % STATUSES.length] === 'Agendado' ? schedule : {}), at }) };
   });
 }
 export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;

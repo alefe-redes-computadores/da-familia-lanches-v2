@@ -134,7 +134,9 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     }
     if (!forced && catalogReady && !PLAN_STEPS_ASIDE.has(classifyBaoService(value) ?? "") && !parseBaoOrderQuestion(value)
       // "Esquece o orçamento" é tratado abaixo, para a conta não continuar presa ao limite antigo.
-      && parseBaoFollowUp(value)?.type !== "dropBudget") {
+      && parseBaoFollowUp(value)?.type !== "dropBudget"
+      // Pergunta sobre um código de cupom, sem citar item, não é mudança no pedido da conversa.
+      && !(mentionedCouponCode(value) && !findBaoMentions(products, value).length)) {
       const read = readBaoPlanTurn(lastPlan, value, products, shownProducts().map((product) => product.id), ["plan", "compare", "price"].includes(turns[turns.length - 1]?.kind ?? ""));
       // Mudou só quem vai comer ou o limite numa montagem do Bão: monta de novo com os dados de agora.
       if (isBaoComposed(lastPlan) && read.plan.people && !read.changed.includes("items") && (read.changed.includes("people") || read.changed.includes("budget")) && read.intent !== "per_person") {

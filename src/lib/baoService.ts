@@ -11,7 +11,7 @@ const plain = (text: string) => String(text ?? "").slice(0, 240).normalize("NFD"
 
 export type BaoServiceKind =
   | "pix_done" | "voucher" | "card_brand" | "no_card" | "payment" | "charge_issue" | "no_messages" | "complaint"
-  | "half_portion" | "feedback" | "cancel" | "change_order" | "drink_swap" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
+  | "half_portion" | "feedback" | "cancel" | "reschedule" | "change_order" | "drink_swap" | "swap" | "delivery_issue" | "arrangement" | "delivery_fee" | "delivery_time" | "cash_change" | "pay_on_delivery" | "catering" | "how_it_works" | "address" | "contact";
 
 /** A ordem importa: o problema do cliente vem antes da pergunta comercial. */
 const RULES: readonly [BaoServiceKind, RegExp][] = [
@@ -19,6 +19,7 @@ const RULES: readonly [BaoServiceKind, RegExp][] = [
   ["pix_done", /\b(ja )?(fiz|paguei|enviei|mandei|transferi)\b.{0,20}\bpix\b|\bpix (ja )?(feito|enviado|pago)\b|\bja paguei\b|\bmandei o comprovante\b/],
   ["no_messages", /\b(nao|nunca)\b.{0,25}\b(receb\w*|chega\w*|chegou)\b.{0,20}\b(mensage\w*|notificac\w*|aviso\w*|whats\w*|zap)\b|\b(sem|nao tive) (retorno|resposta)\b/],
   ["cancel", /\b(cancelar|cancela|cancelamento|desistir|desisti)\b/],
+  ["reschedule", /\b(reagend\w*|remarc\w*)\b|\b(mudar|trocar|alterar)\b.{0,20}\b(horario|dia|data)\b.{0,20}\b(pedido|agendamento|agendado)\b/],
   ["delivery_issue", /\b(entregador|motoboy|motoqueiro)\b.{0,40}\b(nao|errou|perdid\w*)\b|\b(nao (me )?(achou|encontrou|entregaram|recebi a entrega))\b|\b(entregar|tentar) (de novo|novamente|outra vez)\b|\b(nova tentativa|reentrega|voltou pra loja|voltou para a loja)\b|\bpedido (nao chegou|atrasad\w*|demorando)\b/],
   ["change_order", /\b(mudar|trocar|alterar|corrigir|errei)\b.{0,30}\b(endereco|pedido|pagamento|troco|numero)\b|\b(endereco|numero) errado\b|\besqueci de (pedir|colocar|tirar)\b/],
   ["half_portion", /\b(meio a meio|meia porcao|metade (d[aeo]s? )?(?!preco|valor|dobro)[a-z]{3,})\b/],
@@ -93,6 +94,7 @@ const ANSWERS: Record<BaoServiceKind, DFLHelpAnswer> = {
   cash_change: { topic: "checkout", title: "Troco", guidance: "Ao finalizar, escolha dinheiro e informe para quanto precisa de troco.", action: "cart", actionLabel: "Ver sacola" },
   pay_on_delivery: { topic: "payment", title: "Pagar na entrega", guidance: "Na entrega dá pra pagar em dinheiro ou cartão. Pix também vale; você escolhe ao finalizar.", action: "cart", actionLabel: "Ver sacola" },
   cancel: orders("Sobre cancelar", "Abra o pedido em Meus Pedidos. Quando o cancelamento ainda é possível, o botão aparece ali; se não aparecer, fale com a equipe.", "Olá! Preciso cancelar um pedido."),
+  reschedule: orders("Reagendar", "Abra o pedido agendado em Meus Pedidos e toque em Reagendar para escolher o novo dia e horário. Se o botão não aparecer, fale com a equipe.", "Olá! Preciso reagendar um pedido."),
   change_order: orders("Mudar um pedido", "Antes de confirmar, é só voltar e ajustar na sacola. Se o pedido já foi enviado, avise a equipe o quanto antes: eles dizem se ainda dá tempo.", "Olá! Preciso corrigir um pedido que já enviei.", "Não faça um segundo pedido só para corrigir o primeiro."),
   delivery_issue: orders("Vamos ver sua entrega", "Veja a situação em Meus Pedidos e fale com a equipe: passe o endereço com um ponto de referência. Nova tentativa só vale depois que a loja confirmar.", "Olá! Preciso de ajuda com a entrega do meu pedido."),
   drink_swap: team("Trocar a bebida", "A bebida que vem no combo é fixa na loja on-line. Dá para montar os lanches e escolher a bebida à parte (me diga quantos lanches e qual bebida) ou confirmar a troca com a equipe antes de pedir. Retiradas, como sem cebola, você marca em Personalizar.", "Olá! Quero saber se dá para trocar a bebida de um combo."),

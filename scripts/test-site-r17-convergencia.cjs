@@ -1,0 +1,23 @@
+/** R17 Convergência II: dados antigos da homologação e falas do Bão do parecer. */
+const assert=require("node:assert/strict");const {loadTs}=require("./lib/ts-module-loader.cjs");
+const {withFulfillment}=loadTs("src/lib/fulfillment.ts");
+const old={tipoEntrega:"pickup",status:"Saiu para Entrega",total:33.99};
+assert.equal(withFulfillment(old).status,"Pronto","retirada antiga em rota é lida como pronta");
+assert.equal(old.status,"Saiu para Entrega","o registro não muda");
+assert.equal(withFulfillment({tipoEntrega:"Retirada",status:"Saiu para Entrega"}).status,"Pronto");
+assert.equal(withFulfillment({tipoEntrega:"delivery",status:"Saiu para Entrega"}).status,"Saiu para Entrega");
+assert.equal(withFulfillment({tipoEntrega:"pickup",status:"Finalizado"}).status,"Finalizado");
+const s=loadTs("src/lib/baoSchedule.ts");
+assert.deepEqual(s.readBaoSchedule("e amanhã às 20h?",null),{day:"amanhã",time:"20h"},"dia e hora valem mesmo depois de outro assunto");
+assert.equal(s.readBaoSchedule("amanhã às 20h vocês abrem?",null),null);
+const svc=loadTs("src/lib/baoService.ts");
+for(const q of ["quero reagendar meu pedido","reagendar para sábado","posso remarcar?"])assert.equal(svc.classifyBaoService(q),"reschedule",q);
+assert.equal(svc.classifyBaoService("cancelar meu agendamento"),"cancel");
+const plan=loadTs("src/lib/baoPlan.ts");const {products}=loadTs("src/data/products.ts");
+const juice={id:"j",name:"Del Valle Uva 450ml",price:5,category:"bebidas",description:""};
+for(const q of ["o HML10 vale?","o cupom vale?"])assert.equal(plan.findBaoMentions([...products,juice],q).length,0,q);
+assert.ok(plan.findBaoMentions([juice],"quero um del valle uva").length,"o suco continua encontrado pelo nome");
+const seed=loadTs("src/lib/hmlSeed/policy.ts").buildOrders(Date.now(),"conta-teste-hml");
+const {isPixOrder}=loadTs("src/lib/integration/pixCustomerPolicy.ts");
+assert.ok(seed.some(o=>isPixOrder(o.data)),"a carga fictícia tem pedido Pix que o COMMAND reconhece, como o do Site");
+console.log("OK: convergência R17");

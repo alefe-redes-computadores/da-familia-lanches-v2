@@ -280,8 +280,8 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
             <CheckoutAssistHelp checkoutStep={step} hasError={Boolean(errorMessage)} uncertain={orderOutcomeUncertain} />
             <div className={styles.r35NotificationBack}><DflLinkButton onClick={() => { setErrorMessage(""); setStep(1); }} disabled={loading}>Voltar e conferir dados</DflLinkButton></div>
             <DflFooterBar note={selectedNoticeLabels.length ? `Ao confirmar, você autoriza avisos somente sobre este pedido: ${selectedNoticeLabels.join(", ")}.` : "Nenhum aviso selecionado. Acompanhe em Meus pedidos."} summary={<><span>{freightConfirmed?`Total do pedido · ${CHECKOUT_PAYMENT_LABELS[method]}`:"Subtotal · entrega a confirmar"}</span><b>{money(freightConfirmed?total:subtotal-safeDiscount)}</b></>}>
-              <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => { if (pricesChanged) openModal("cart"); else void finishOrder(receiveWhatsappUpdates); }} disabled={loading || !isOnline} aria-busy={loading}>
-                {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <span>Confirmar pedido</span>}
+              <DflButton variant="primary" surface="light" className={styles.r35NotificationConfirm} data-dfl-theme-primary="true" type="button" onClick={() => { if (pricesChanged) openModal("cart"); else void finishOrder(receiveWhatsappUpdates); }} disabled={loading || !isOnline || (method === "pix" && !pixMoment && !pricesChanged)} aria-busy={loading}>
+                {loading ? 'Confirmando… não feche esta tela' : !isOnline ? 'Reconecte para confirmar' : <span>{method === "pix" && !pixMoment && !pricesChanged ? "Escolha quando pagar o Pix" : "Confirmar pedido"}</span>}
               </DflButton>
             </DflFooterBar>
           </div>
