@@ -26,8 +26,8 @@ Se o SHA mudar no meio do ensaio, recomeçar o caso.
 - Na tela de retornos do Entregas, depois de cada ação da loja, tocar em "Homologação: enviar atualizações ao Site" (existe só na homologação; informado pelo executor do Entregas, não exercitado). Se a tela recusar o acesso, parar e registrar.
 - No projeto do Site HML já existem (conferido só pelo nome): `DFL_ENTREGAS_INTEGRATION_URL`, `DFL_INTEGRATION_SIGNING_SECRET`, `DFL_ENTREGAS_HML_BYPASS_SECRET`, `DFL_SITE_TRACKING_REDELIVERY_ENABLED`.
 
-## Atenção (27/12/2026)
-Informado pelo executor do Entregas: a HML dele está sem `DFL_DELIVERY_FAILED_EMIT`, então "voltou à loja" **não** avisa o Site e o passo 3 não acontece (a decisão da nova tentativa continua saindo). Ligar essa variável na HML do Entregas depende do proprietário. Versões atuais: Site HML `7cbecbda`; Entregas HML `2ab74387` (candidata mais nova ainda não publicada).
+## Atualização (28/12/2026 UTC)
+Par publicado: Site HML `7cbecbda` (conferido em `/api/health`) e Entregas HML `cc5e2fe` (conferida na Vercel). O executor do Entregas informa que `DFL_DELIVERY_FAILED_EMIT` foi criada só na HML dele, antes dessa publicação. O ensaio abaixo **continua não executado** e precisa de toque humano nas duas homologações; o link reutilizável (D05) segue desligado.
 
 ## Etapas no Site e resultado esperado
 1. Fazer um pedido de **entrega** (endereço fictício, Pix, sem pagar nada de verdade). Anotar o código de 8 caracteres. Esperado: "Pedido recebido. Falta o Pix!" e o pedido em "Meus pedidos".
