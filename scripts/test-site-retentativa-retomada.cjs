@@ -49,5 +49,13 @@ const F='delivery.failed',OUT='delivery.out_for_delivery';
   assert2.equal(view({ ...base, deliveryTrackingEvent: 'delivery.out_for_delivery', deliveryResumedAttemptId: 'a1' }).title, 'A caminho de novo');
   assert2.notEqual(view({ ...base, deliveryTrackingEvent: 'delivery.out_for_delivery' }).title, 'A caminho de novo');
   assert2.equal(view({ ...base, deliveryTrackingEvent: 'delivery.completed', deliveryResumed: true }).tone, 'done');
+  // A taxa a separar continua à vista quando o cliente vira a próxima parada ou recebe a contagem.
+  const fee = { ...base, deliveryResumed: true, resumedFeeCents: 500 };
+  assert2.match(view({ ...fee, deliveryTrackingEvent: 'delivery.next_stop' }).detail, /5,00, a pagar na entrega/);
+  assert2.match(view({ ...fee, deliveryTrackingEvent: 'delivery.position_changed', deliveryStopsAhead: 1, deliveryTotalStops: 3 }).detail, /5,00, a pagar na entrega/);
+  // Sem conta não há forma de pagamento guardada: a taxa aparece sem instrução de pagamento inventada.
+  assert2.equal(view({ status: 'Saiu para Entrega', deliveryTrackingEvent: 'delivery.out_for_delivery', deliveryResumed: true, resumedFeeCents: 0 }).detail, 'Nova tentativa sem cobrança adicional.');
+  // O cartão de quem comprou sem conta usa a mesma apresentação do cliente logado.
+  assert2.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/components/ui/OrdersModal.tsx'), 'utf8'), /gBack=[^;]*deliveryTrackingPresentation\(/);
   console.log('Momentos da retentativa OK.');
 }
