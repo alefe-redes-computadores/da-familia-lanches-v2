@@ -74,6 +74,7 @@ export type DflSiteOrderEventPayloadV1 = {
   /** Separate commercial acceptance proof; never implies consent. */
   commercialAcceptedAt?: string;
   acceptanceOnly?: true;
+  paymentMomentOnly?: true;
   paymentConfirmed?: true;
 };
 

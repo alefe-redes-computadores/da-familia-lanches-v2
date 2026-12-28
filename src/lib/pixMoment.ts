@@ -7,3 +7,4 @@ export function pixMomentOf(order: Record<string, unknown> | null | undefined): 
   return isPixMoment(order?.pixMoment) ? order.pixMoment : null;
 }
 export const pixOnDeliveryLabel = (pickup: boolean) => pickup ? "Pix na retirada" : "Pix na entrega";
+export const pixMomentName = (value: unknown, pickup: boolean) => value === "antecipado" ? "Pix antecipado" : value === "entrega" ? pixOnDeliveryLabel(pickup) : "Pix sem momento definido";

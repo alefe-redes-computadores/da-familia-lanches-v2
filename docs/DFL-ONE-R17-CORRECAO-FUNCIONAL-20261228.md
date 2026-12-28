@@ -57,6 +57,11 @@ A distinção não existia. Agora o cliente escolhe no checkout (sem pré-seleç
 - Pedido anterior, sem a escolha: não é bloqueado nem presumido pago.
 - Homologação: a confirmação é registrável (somente pelo dono), sem aviso ao cliente. Produção segue a chave `DFL_BOT_PIX_CONFIRMATION_V2_ENABLED`.
 - Entregas: o evento leva `pixMoment` quando existe; o tratamento lá depende do executor do Entregas (não certificado em conjunto).
-- Não feito: trocar a modalidade de um pedido já registrado pelo Admin.
 
 Publicação HML: aplicativo do commit 9529139 (R17 + Pix), checks verdes; uma única publicação, sem produção, merge ou migração.
+
+## Troca do momento do Pix pelo COMMAND (autorizada pelo dono, 28/12/2026)
+- Ação nos detalhes do pedido, com confirmação "o cliente pediu a troca?". Rota `POST /api/admin/orders/pix-moment`, só administrador permanente (mesma autoridade da conferência do Pix).
+- Só com Pix pendente e pedido não encerrado; passar a antecipado só antes de sair para entrega. Valores e situação do pagamento não mudam.
+- Histórico no pedido (responsável, horário, antes e depois) e evento ao Entregas marcado `paymentMomentOnly`, sem aviso ao cliente.
+- Laboratório: troca liberou o despacho na hora; conta de teste não vê a ação. Não certificado junto com o Entregas.

@@ -282,3 +282,4 @@
 .gaps input { width: 20px; height: 20px; accent-color: #ffcc24; }
 .gaps .gapAddress{display:grid;gap:6px;align-items:start}
 .gapAddress input{width:100%;min-height:44px;padding:0 12px;border:1px solid #344049;border-radius:12px;background:#171f25;color:#fff;font:inherit;font-size:16px}
+.pixHistory { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12px; line-height: 1.45; opacity: .8; }

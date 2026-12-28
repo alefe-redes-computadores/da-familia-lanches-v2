@@ -81,6 +81,8 @@ function commercialType(event: IntegrationEventEnvelope): DflMessagingEventType 
   if (event.event_type === "order.created") return "order.created";
   if (event.event_type !== "order.updated") return null;
   const payload = obj(event.payload);
+  // Troca do momento do Pix repete a etapa atual: não é aviso de etapa.
+  if (payload.paymentMomentOnly === true) return null;
   const n = text(payload.status).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (n.includes("producao")) return "order.production";
   if (n === "pronto") return "order.ready";

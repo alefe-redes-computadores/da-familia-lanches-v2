@@ -23,4 +23,19 @@ assert.match(read("src/app/api/orders/route.ts"),/isPixMoment\(incoming\.pixMome
 assert.match(read("src/components/checkout/useCheckoutForm.ts"),/useState<PixMoment \| "">\(""\)/,"sem pré-seleção");
 assert.match(read("src/lib/integration/orderEvents.ts"),/pixMoment/,"a escolha vai ao Entregas");
 assert.match(read("src/app/api/admin/orders/confirm-pix/route.ts"),/synced&&notify===true/,"aviso ao cliente continua sob a chave");
+// Troca a pedido do cliente: só o momento, só enquanto pendente e compatível com a etapa.
+const c=loadTs("src/lib/pixMomentChange.ts");
+const order=(extra)=>({...base,...extra});
+assert.equal(c.pixMomentRefusal(order({pixMoment:"antecipado"}),"entrega"),null);
+assert.equal(c.pixMomentRefusal(order({pixMoment:"entrega"}),"antecipado"),null,"antes de sair pode exigir antes");
+assert.equal(c.pixMomentRefusal(order({pixMoment:"entrega",status:"Saiu para Entrega"}),"antecipado"),"left");
+assert.equal(c.pixMomentRefusal(order({pixMoment:"antecipado",isPaid:true}),"entrega"),"paid","confirmado nunca vira pendente");
+assert.equal(c.pixMomentRefusal(order({status:"Finalizado"}),"entrega"),"finished");
+assert.equal(c.pixMomentRefusal(order({metodoPagamento:"dinheiro"}),"entrega"),"not_pix");
+const route=read("src/app/api/admin/orders/pix-moment/route.ts");
+assert.match(route,/isAdminEmail\(actor\.email\)/,"autoridade no servidor");
+assert.match(route,/byUid: uid, byName: name/,"histórico com responsável");
+assert.match(route,/paymentMomentOnly: true/);
+assert.doesNotMatch(route,/isPaid|paymentStatus|total:/,"a troca não mexe em valor nem em situação do pagamento");
+assert.match(read("src/lib/integration/server/messagingProjection.ts"),/paymentMomentOnly === true\) return null/,"sem aviso repetido de etapa");
 console.log("OK: momento do Pix");

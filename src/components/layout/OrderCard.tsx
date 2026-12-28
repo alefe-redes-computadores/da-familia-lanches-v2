@@ -4,7 +4,7 @@ import { describeAgreement } from "@/lib/orderAgreement";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
 import { isGatedStage, missingRecords, needsAddress, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
-import { pixMomentOf, pixOnDeliveryLabel } from "@/lib/pixMoment";
+import { pixMomentName, pixMomentOf, pixOnDeliveryLabel } from "@/lib/pixMoment";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
@@ -406,7 +406,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       )}
 
       {copyFailed&&<DflNotice tone="warning">Não foi possível copiar. Selecione o texto ou tente novamente.</DflNotice>}
-      {isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation key={pedido.id} order={pedido}/>}
+      {isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation key={pedido.id} order={pedido} detailed={isExpanded}/>}
       {isExpanded && (
         <div className={styles.details}>
           {inspector && !terminal && (
@@ -480,6 +480,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               </div>
             </section>
           )}
+          {(!inspector || inspectorTab === "resumo") && Array.isArray(pedido.pixMomentHistory) && pedido.pixMomentHistory.length > 0 && <ul className={styles.pixHistory} aria-label="Trocas do momento do Pix">
+            {pedido.pixMomentHistory.map((entry: any) => <li key={entry.at}>{new Date(entry.at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {entry.byName || "Equipe"}: {pixMomentName(entry.from, pickup)} → {pixMomentName(entry.to, pickup)}</li>)}
+          </ul>}
           {inspector && inspectorTab === "resumo" && (
             <dl className={styles.operationalCockpit}>
               <div><dt><MapPin size={15} aria-hidden="true"/>{pickup ? "Retirada" : "Entrega"}</dt><dd>{addressSummary || "Endereço não informado"}</dd></div>
