@@ -89,6 +89,8 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
     {help && !open && current.state === "offer" && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero falar sobre a entrega do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.
       const before = current.sent;
+      // Depois da recusa, repetir o mesmo recado não reabre o pedido: avisa em vez de fechar sem acontecer nada.
+      if (current.state === "declined" && note === (before?.note ?? "") && reference === (before?.reference ?? "") && !location && !dropLocation) { setError("A loja já respondeu este recado. Mude o recado ou a referência para pedir de novo, ou fale com a loja."); return; }
       void send({ action: "request",
         ...(note !== (before?.note ?? "") ? { note } : {}), ...(reference !== (before?.reference ?? "") ? { reference } : {}),
         ...(location ? { location } : dropLocation ? { location: null } : {}) });

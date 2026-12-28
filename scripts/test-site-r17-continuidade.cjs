@@ -26,4 +26,5 @@ assert.match(n.scheduleFailureNotice(new Error("UNAUTHORIZED"),"cancel"),/Entre 
 assert.match(n.scheduleFailureNotice(new Error("SCHEDULE_UNAVAILABLE"),"cancel"),/cancelar agora.*preservado/);
 const modal=fs.readFileSync("src/components/ui/OrdersModal.tsx","utf8");
 assert.match(modal,/Confirmar \$\{scheduleHumanLabel\(scheduleChoice\)\}/,"reagendar pede confirmação");
+assert.match(fs.readFileSync("src/components/ui/RedeliveryBox.tsx","utf8"),/current\.state === "declined" && note ===/,"repetir o mesmo recado recusado avisa o cliente");
 console.log("OK: continuidade R17");
