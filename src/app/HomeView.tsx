@@ -1,7 +1,6 @@
 "use client";
 
 import { pausedReason } from "@/lib/comboAvailability";
-import { searchPreferences } from "@/lib/searchPreferences";
 import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
 import { ChevronLeft, ChevronRight, Search, Tag, X, SearchX, Sparkles, ArrowRight } from "lucide-react";
@@ -41,15 +40,12 @@ const LastOrderCard = dynamic(() => import("@/components/home/LastOrderCard").th
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { isGuestPixPending, isPixPaymentPending } from "@/lib/baoMoments";
 
-import { readBaoPeople } from "@/lib/baoPeople";
-import { CATALOG_SEARCH_EVENT, didYouMean, rankCatalogProducts, restrictionSearch, searchNotAProduct } from "@/lib/catalogSearch";
-import { isCatalogRelationQuery, searchCatalogRelations } from "@/lib/one/catalogKnowledge";
 import { catalogRelationLabel } from "@/lib/one/catalogKnowledgeAdapter";
-import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
 import { sendBaoSignal } from "@/lib/baoSignalClient";
 import { useBaoKnowledge } from "@/hooks/useBaoKnowledge";
-import { applyAliases } from "@/lib/baoKnowledge";
-import { pricePerLitre, pricePerSandwich, recoverIntentSearch, searchByIntent } from "@/lib/baoAdvisor";
+import { pricePerLitre, pricePerSandwich } from "@/lib/unitPrice";
+import { useHomeSearch } from "@/hooks/useHomeSearch";
+import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearchEvent";
 import { draftedProductIds } from "@/lib/productDraft";
 import { readRecentProductIds, rememberRecentProductId } from "@/lib/recentProductViews";
 import { clearSavedProductIds, readSavedProductIds } from "@/lib/savedProductIds";
@@ -127,6 +123,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
   const deferredSearch = useDeferredValue(search);
   // Outros nomes ensinados no Admin; só lê quando há busca.
   const knowledge = useBaoKnowledge(Boolean(search.trim()));
+  const engine = useHomeSearch(catalogSearchFocused || Boolean(search.trim()));
   const [activeCategory, setActiveCategory] = useState<string>("todos");
   const [showAllOffers, setShowAllOffers] = useState(false);
   const [offerIndex,setOfferIndex]=useState(0);
@@ -202,14 +199,14 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
   // R30: categorias visiveis indexadas uma unica vez por atualizacao.
   const visibleCategoryIds = useMemo(() => new Set(categories.map((category) => category.id)), [categories]);
   // Frase com pessoas, orçamento ou preço vai para o motor do Bão, mesmo que tenha "sem X".
-  const phraseSearch = useMemo(() => !deferredSearch.trim() ? null : searchByIntent(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch), [deferredSearch, products, visibleCategoryIds]);
-  const relationQuery=!phraseSearch&&isCatalogRelationQuery(deferredSearch);
-  const liveRelationQuery=isCatalogRelationQuery(search)&&!searchByIntent(products, search);
+  const phraseSearch = useMemo(() => !engine || !deferredSearch.trim() ? null : engine.searchByIntent(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch), [engine, deferredSearch, products, visibleCategoryIds]);
+  const relationQuery=!!engine&&!phraseSearch&&engine.isCatalogRelationQuery(deferredSearch);
+  const liveRelationQuery=!!engine&&engine.isCatalogRelationQuery(search)&&!engine.searchByIntent(products, search);
   if((relationQuery||liveRelationQuery)&&!needsRelations)setNeedsRelations(true);
-  const relationHits=useMemo(()=>relationQuery?new Map(searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[relationIndex,relationQuery,deferredSearch]);
+  const relationHits=useMemo(()=>engine&&relationQuery?new Map(engine.searchCatalogRelations(relationIndex??[],deferredSearch).map(h=>[h.id,h])):new Map(),[engine,relationIndex,relationQuery,deferredSearch]);
   // "sem X": quando nada está confirmado como completo, mostra o que não traz o item e o que deixa retirar.
-  const restriction = useMemo(() => !deferredSearch.trim() || phraseSearch || relationHits.size ? null
-    : restrictionSearch(products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), deferredSearch), [deferredSearch, phraseSearch, relationHits, products, visibleCategoryIds]);
+  const restriction = useMemo(() => !engine || !deferredSearch.trim() || phraseSearch || relationHits.size ? null
+    : engine.restrictionSearch(products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), deferredSearch), [engine, deferredSearch, phraseSearch, relationHits, products, visibleCategoryIds]);
   // Pedido em frase ("barato pra 4 pessoas") usa o motor do Bão na própria busca; nome do cardápio continua direto.
   const intentSearch = phraseSearch;
   const drafted = useMemo(() => activeModal ? new Set<string>() : draftedProductIds(currentUser?.uid ?? "anon"), [activeModal, currentUser]);
@@ -227,21 +224,22 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
     if(restriction)return [...restriction.free,...restriction.removable];
     if(relationQuery){const byId=new Map(base.map(p=>[p.id,p]));return Array.from(relationHits.keys()).map(id=>byId.get(id)).filter((p):p is Product=>Boolean(p));}
     if(intentSearch){const byId=new Map(base.map(p=>[p.id,p]));return intentSearch.results.map(r=>byId.get(r.product.id)).filter((p):p is Product=>Boolean(p));}
-    return term ? rankCatalogProducts(base, applyAliases(term, knowledge)) : base;
-  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,restriction,intentSearch,knowledge]);
+    if (!term) return base;
+    return engine ? engine.rankCatalogProducts(base, engine.applyAliases(term, knowledge)) : base.filter(p => normalize(p.name).includes(term));
+  }, [activeCategory, visibleCategoryIds, products, deferredSearch,relationQuery,relationHits,restriction,intentSearch,knowledge,engine]);
 
   // Busca que não achou nada vira contagem anônima para o gestor (depois que a pessoa para de digitar).
   useEffect(() => {
-    if (catalogLoading || relationQuery || filtered.length || deferredSearch.trim().length < 3 || searchNotAProduct(deferredSearch)) return;
+    if (!engine || catalogLoading || relationQuery || filtered.length || deferredSearch.trim().length < 3 || engine.searchNotAProduct(deferredSearch)) return;
     const timer = window.setTimeout(() => sendBaoSignal("search", deferredSearch), 2_500);
     return () => window.clearTimeout(timer);
-  }, [catalogLoading, relationQuery, filtered.length, deferredSearch]);
+  }, [engine, catalogLoading, relationQuery, filtered.length, deferredSearch]);
 
   // R62: sugestoes derivadas somente do catalogo local ja carregado.
   // Mesma compreensão do Bão na busca: sugere a grafia e avisa quando o item pedido está pausado.
   const available = useMemo(() => products.filter(p => p.disponivel !== false && visibleCategoryIds.has(p.category)), [products, visibleCategoryIds]);
-  const suggestion = useMemo(() => !catalogLoading && !relationQuery && !intentSearch && deferredSearch.trim() ? didYouMean(available, applyAliases(deferredSearch, knowledge)) : null, [catalogLoading, relationQuery, intentSearch, available, deferredSearch, knowledge]);
-  const paused = useMemo(() => !catalogLoading && !filtered.length && deferredSearch.trim().length >= 3 ? rankCatalogProducts(products.filter(p => p.disponivel === false), applyAliases(deferredSearch, knowledge))[0] ?? null : null, [catalogLoading, filtered.length, products, deferredSearch, knowledge]);
+  const suggestion = useMemo(() => engine && !catalogLoading && !relationQuery && !intentSearch && deferredSearch.trim() ? engine.didYouMean(available, engine.applyAliases(deferredSearch, knowledge)) : null, [engine, catalogLoading, relationQuery, intentSearch, available, deferredSearch, knowledge]);
+  const paused = useMemo(() => engine && !catalogLoading && !filtered.length && deferredSearch.trim().length >= 3 ? engine.rankCatalogProducts(products.filter(p => p.disponivel === false), engine.applyAliases(deferredSearch, knowledge))[0] ?? null : null, [engine, catalogLoading, filtered.length, products, deferredSearch, knowledge]);
   const submitCatalogSearch = (selected?: string) => {
     const term = (selected ?? search).trim();
     if (!term) return;
@@ -252,7 +250,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
     searchInputRef.current?.blur();
   };
   useEffect(() => {
-    if (!searchScrollPending.current || catalogLoading || !search.trim() ||
+    if (!searchScrollPending.current || !engine || catalogLoading || !search.trim() ||
         deferredSearch.trim() !== search.trim()) return;
     const target = document.getElementById("dfl-search-results");
     if (!target) return;
@@ -262,16 +260,16 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
       target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [catalogLoading, deferredSearch, search, searchSubmitSeq]);
+  }, [engine, catalogLoading, deferredSearch, search, searchSubmitSeq]);
 
   // R33: alternativas reais somente quando a busca nao retornou produtos.
   const catalogRecovery = useMemo(() => {
-    if (relationQuery || catalogLoading || filtered.length || !deferredSearch.trim() || search.trim() !== deferredSearch.trim()) return [];
+    if (!engine || relationQuery || catalogLoading || filtered.length || !deferredSearch.trim() || search.trim() !== deferredSearch.trim()) return [];
     const available = products.filter(candidate => candidate.disponivel !== false && visibleCategoryIds.has(candidate.category));
-    return suggestCatalogQueries(available, deferredSearch, 4);
-  }, [catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch, search,relationQuery]);
+    return engine.suggestCatalogQueries(available, deferredSearch, 4);
+  }, [engine, catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch, search,relationQuery]);
 
-  const intentRecovery = useMemo(() => intentSearch && !catalogLoading && !filtered.length ? recoverIntentSearch(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch) : null, [intentSearch, catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch]);
+  const intentRecovery = useMemo(() => engine && intentSearch && !catalogLoading && !filtered.length ? engine.recoverIntentSearch(products.filter(p => visibleCategoryIds.has(p.category)), deferredSearch) : null, [engine, intentSearch, catalogLoading, filtered.length, products, visibleCategoryIds, deferredSearch]);
   const baoOffersSearch = Boolean(search.trim()) && !intentRecovery && !relationQuery;
   const emptyCategory = /hamb|artesan/i.test(search) ? categories.find((category) => category.id === "artesanais") : categories.find((category) => category.id === (/lanche/i.test(search) ? "tradicionais" : "combos"));
 
@@ -503,13 +501,13 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
             <button type="button" aria-pressed="true">Produtos</button>
             <button type="button" aria-pressed="false" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Perguntar ao Bão</button>
           </div>}
-          {search.trim() && <div className={styles.searchPreferences} role="group" aria-label="Preferências">{searchPreferences(search, products).map((chip) => <button type="button" key={chip.id} aria-pressed={chip.active} onClick={() => setSearch(chip.next)}>{chip.label}</button>)}</div>}
+          {search.trim() && <div className={styles.searchPreferences} role="group" aria-label="Preferências">{(engine?.searchPreferences(search, products) ?? []).map((chip) => <button type="button" key={chip.id} aria-pressed={chip.active} onClick={() => setSearch(chip.next)}>{chip.label}</button>)}</div>}
           {suggestion && <BaoHint tone="light" onClick={() => setSearch(suggestion.query)}>Você quis dizer <b>{suggestion.label}</b>?</BaoHint>}
           {filtered.some((product) => relationHits.get(product.id)?.match === "not-listed") && <BaoNote tone="light"><p>Alergia? Confirme com a equipe antes de escolher.</p></BaoNote>}
           {restriction && filtered.length > 0 && <BaoNote tone="light"><p>{[restriction.free.length ? `${restriction.free.length} sem ${restriction.term} na composição` : "", restriction.removable.length ? `${restriction.removable.length} ${restriction.removable.length === 1 ? "deixa" : "deixam"} retirar` : ""].filter(Boolean).join(" · ")}. Alergia? Confirme com a equipe.</p></BaoNote>}
           {/* ER09: quantidade de pessoas é intenção, não nome de item. O Bão diz e oferece os dois caminhos. */}
-          {readBaoPeople(search) !== null && <div className={styles.peoplePaths}>
-            <BaoHint tone="light" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Para {readBaoPeople(search) === 1 ? "1 pessoa" : `${readBaoPeople(search)} pessoas`}: <b>me ajude a escolher</b></BaoHint>
+          {engine && engine.readBaoPeople(search) !== null && <div className={styles.peoplePaths}>
+            <BaoHint tone="light" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Para {engine.readBaoPeople(search) === 1 ? "1 pessoa" : `${engine.readBaoPeople(search)} pessoas`}: <b>me ajude a escolher</b></BaoHint>
             <button type="button" onClick={() => setSearch("combo")}><span><b>Combos para compartilhar</b><small>Ver composição e quantidade</small></span><ChevronRight size={18} aria-hidden="true" /></button>
             <button type="button" onClick={() => { setSearch(""); setActiveCategory("todos"); }}><span><b>Monte sua própria combinação</b><small>Lanches individuais e bebidas</small></span><ChevronRight size={18} aria-hidden="true" /></button>
           </div>}
@@ -621,7 +619,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
               <i aria-hidden="true"><Sparkles size={20} /></i>
               <div>
                 <small>Bão</small>
-                <p>{searchNotAProduct(search) ?? `Uai, não achei “${search.trim().slice(0, 40)}” no cardápio. Mas posso ajudar você a encontrar outra opção.`}</p>
+                <p>{engine?.searchNotAProduct(search) ?? `Uai, não achei “${search.trim().slice(0, 40)}” no cardápio. Mas posso ajudar você a encontrar outra opção.`}</p>
                 {emptyCategory && <button type="button" onClick={() => { setSearch(""); setActiveCategory(emptyCategory.id); }}>Ver {emptyCategory.id === "artesanais" ? "hambúrgueres artesanais" : emptyCategory.label.toLocaleLowerCase("pt-BR")}<ArrowRight size={16} aria-hidden="true" /></button>}
                 <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("dfl:assist-open", { detail: { query: search.trim().slice(0, 240) } }))}>Me ajude a escolher outro lanche</button>
               </div>

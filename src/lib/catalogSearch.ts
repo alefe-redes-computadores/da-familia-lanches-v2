@@ -1,7 +1,8 @@
 import type { Product } from "@/data/products";
+import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearchEvent";
 import { correctQuery, SEARCH_ALIASES as SEARCH_SYNONYMS, singularWord as singular } from "@/lib/catalogLexicon";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
-export const CATALOG_SEARCH_EVENT = "dfl:catalog-search";
+export { CATALOG_SEARCH_EVENT };
 export function normalizeCatalogTerm(value: unknown) { return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim()
   // Palavras grudadas do jeito que se fala: "xtudo", "xsalada".
   .replace(/\bx(?=(salada|salda|tudo|bacon|egg|frango|calabresa|burguer|burger)\b)/g, "x "); }
