@@ -66,16 +66,20 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
     {address && !open && (current.state === "offer" || current.state === "fee_pending") && <div className={styles.addressRow}><MapPin size={18} strokeWidth={1.8} aria-hidden="true"/><span><small>Endereço de entrega</small>{address}</span></div>}
     {current.locationConfirmed && <p className={styles.sent}>A loja confirmou a localização que você enviou.</p>}
     {current.state === "waiting" && current.sent && <p className={styles.sent}>Informações enviadas: {[current.sent.note, current.sent.reference, current.sent.located ? "localização" : ""].filter(Boolean).join(" · ")}</p>}
-    {(current.state === "fee_pending" || current.state === "fee_accepted") && typeof total === "number" && current.feeCents ? <>
+    {(current.state === "fee_pending" || current.state === "fee_accepted" || current.state === "fee_paid") && typeof total === "number" && current.feeCents ? <>
       <dl className={styles.values}>
         <div><dt>Pedido original</dt><dd>{money(total)}</dd></div>
-        {paid && <div data-paid="true"><dt>Pagamento confirmado</dt><dd>✓</dd></div>}
+        {paid && <div data-paid="true"><dt>Pagamento confirmado</dt><dd>{money(current.state === "fee_paid" ? total + current.feeCents / 100 : total)}</dd></div>}
         <div><dt>Nova taxa de entrega</dt><dd>+ {money(current.feeCents / 100)}</dd></div>
-        {paid
+        {current.state === "fee_paid"
+          ? <div data-total="true"><dt>Total atualizado</dt><dd>{money(total + current.feeCents / 100)}</dd></div>
+          : paid
           ? <div data-total="true"><dt>{current.state === "fee_pending" ? "A pagar se aceitar" : "Valor adicional a pagar"}</dt><dd>{money(current.feeCents / 100)}</dd></div>
           : <div data-total="true"><dt>{current.state === "fee_pending" ? "Total do pedido se aceitar" : "Total do pedido com a taxa"}</dt><dd>{money(total + current.feeCents / 100)}</dd></div>}
       </dl>
-      <p className={styles.sent}>{paid ? "Você não precisa pagar o pedido de novo." : "Se você já pagou o pedido, falta só a nova taxa. Na dúvida, fale com a loja."}</p>
+      {current.state === "fee_paid"
+        ? paid && <p className={styles.sent}>Nenhum valor pendente.</p>
+        : <p className={styles.sent}>{paid ? "Você não precisa pagar o pedido de novo." : "Se você já pagou o pedido, falta só a nova taxa. Na dúvida, fale com a loja."}</p>}
     </> : null}
     {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(publicLink ? "Oi! Quero combinar uma nova tentativa do meu pedido." : `Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
     {current.state === "fee_pending" && <>{publicLink && <label>4 últimos números do telefone do pedido<input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" value={digits} onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>}<button type="button" className={styles.primary} disabled={busy || (publicLink && digits.length !== 4)} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>
