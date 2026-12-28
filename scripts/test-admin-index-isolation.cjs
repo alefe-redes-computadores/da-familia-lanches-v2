@@ -24,7 +24,7 @@ for(const [host,path,kind,target] of [
 const tracking=middleware(request('dafamilialanches.com.br','/acompanhar'));
 assert.equal(tracking.headers.get('Cache-Control'),'no-store');assert.equal(tracking.headers.get('Referrer-Policy'),'no-referrer');
 assert.match(tracking.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
-const {metadata}=load('src/app/admin/layout.tsx',{});
+const {metadata}=load('src/app/admin/layout.tsx',{'@/lib/appIdentity':load('src/lib/appIdentity.ts',{})});
 assert.equal(metadata.robots.index,false);assert.equal(metadata.robots.follow,false);assert.equal(metadata.robots.googleBot.index,false);
 assert.equal(metadata.alternates.canonical,null);assert.equal(metadata.openGraph,null);assert.equal(metadata.twitter,null);
 console.log('ADMIN_INDEX_ISOLATION_PASS: admin host and paths, public commerce preserved, tracking privacy preserved');

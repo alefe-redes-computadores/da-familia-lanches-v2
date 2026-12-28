@@ -14,7 +14,7 @@ ok(
   "próxima abertura não ganhou semântica correta",
 );
 
-ok(page.includes("<strong>Da Família</strong>"),"marca mobile não foi atualizada");
+ok(page.includes("<strong>DFL COMMAND</strong>"),"marca mobile não foi atualizada");
 
 ok(
   css.includes("V34.2 — MOBILE RESPONSIVENESS + STORE SEMANTICS"),

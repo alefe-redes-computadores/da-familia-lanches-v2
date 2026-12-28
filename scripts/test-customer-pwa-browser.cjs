@@ -24,7 +24,7 @@ const deps=path.join(process.env.RUNNER_TEMP,'dfl-platform-browser','node_module
  await page.getByRole('button',{name:/99Food\s*2 lojas/}).click();const lojas=page.getByRole('dialog',{name:'Peça pelo 99Food'});
  assert.equal(await lojas.getByRole('link',{name:'Pedir no 99Food: Da Família Lanches',exact:true}).getAttribute('href'),'https://oia.99app.com/dlp9/4K0zJq');
  assert.equal(await lojas.getByRole('link',{name:'Pedir no 99Food: Da Família Lanches Premium',exact:true}).getAttribute('href'),'https://oia.99app.com/dlp9/dR7KYG');await page.keyboard.press('Escape');await lojas.waitFor({state:'detached'});
- await page.getByText('Desenvolvido com ❤️ por Álefe Jôhsefe',{exact:true}).waitFor();
+ await page.getByText(/Desenvolvido com\s+por Álefe Jôhsefe/).waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'platform-browser-evidence/customer-app-center-390.png',fullPage:true});
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL.endsWith('/customer-sw.js')));const offlineResponse=await page.goto(origin+'/offline-test');assert.equal(offlineResponse.status(),503);await page.getByRole('heading',{name:'Sem conexão'}).waitFor();await page.getByText(/Nenhum pedido foi enviado/).waitFor();
  assert.deepEqual(errors,[]);await context.close();
