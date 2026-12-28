@@ -36,7 +36,7 @@ createRoot(document.getElementById("root")).render(<Fixture/>);
   assert.ok(await held.isDisabled());assert.ok(await queue.getByText("Combo sintético: composição não registrada",{exact:true}).isVisible());
   assert.ok(await queue.getByRole("button",{name:"Perguntar ao cliente"}).count()<=1);
   await queue.getByRole("checkbox",{name:"Já conferi com o cliente o que falta"}).check();assert.ok(await mainAction.isEnabled());
-  await page.evaluate(()=>setIncomplete(false));assert.equal(await queue.getByRole("checkbox").count(),0);
+  await page.evaluate(()=>setIncomplete(false));await queue.getByRole("checkbox").waitFor({state:"detached",timeout:5000});assert.equal(await queue.getByRole("checkbox").count(),0);
   await page.locator("#queue").screenshot({path:"platform-browser-evidence/cx-admin-queue-"+width+".png"});
   assert.ok(await queue.getByText("R$ 67,50",{exact:true}).isVisible());
   assert.ok(await queue.getByText(/Centro/).isVisible());
