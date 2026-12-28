@@ -22,3 +22,8 @@ Nada disto está publicado na homologação. Os itens seguem a numeração do ma
 - Laboratórios usavam cadastros completos; a homologação usa registros antigos e incompletos.
 
 Os testes novos acima rodam no CI e cobrem esses quatro caminhos.
+
+## Publicação na homologação do Site (28/12/2026)
+- Decisão expressa do dono: "Autorizado publicar a candidata 0d7b9a1 exclusivamente na homologação do Site."
+- O projeto de homologação só monta commits com `[hml]` na mensagem. Este commit acrescenta apenas este registro: o aplicativo publicado é o mesmo da 0d7b9a1.
+- Não encerrados: R16-S04, S06, S07, S08 e S09. Regras novas do banco não publicadas (autorização separada).
