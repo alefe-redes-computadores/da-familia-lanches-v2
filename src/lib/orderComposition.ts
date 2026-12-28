@@ -195,6 +195,18 @@ const withRecovered = (raw: unknown): { item: Raw; recovered: boolean } => {
   return { item: found ? { ...record(raw), ...found } : record(raw), recovered: Boolean(found) };
 };
 
+/** Sacola e checkout leem a mesma composição do pedido: lanche a lanche quando há escolha, senão os adicionais.
+ * `note` traz só o que o cliente escreveu; a descrição automática já está nas linhas. */
+export function clientLines(raw: unknown, units: readonly { unit: number; removable: readonly { id: string; label: string }[] }[]): { lines: string[]; note: string } {
+  const item = record(raw);
+  const unitRemovals = list(item.unitRemovals).map(record).map((entry) => {
+    const removable = units.find((unit) => unit.unit === Number(entry.unit))?.removable ?? [];
+    return { ...entry, removedLabels: list(entry.removed).map((id) => removable.find((part) => part.id === id)?.label ?? String(id)) };
+  });
+  const view = composeItem({ ...item, components: [], unitRemovals }, units.length);
+  if (!view.preparation.length) return { lines: [], note: view.note };
+  return { lines: [...view.preparation.map(preparationPhrase), ...unplacedPhrases(view)], note: view.note };
+}
 export function composeItem(raw: unknown, sandwichesPerItem?: number): CompositionItem {
   const { item, recovered } = withRecovered(raw);
   const quantity = quantityOf(item.quantity ?? item.qtd);

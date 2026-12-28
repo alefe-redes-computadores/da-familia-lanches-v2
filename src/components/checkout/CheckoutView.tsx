@@ -3,6 +3,9 @@
 /** Apresentação do checkout; não decide preço nem grava. */
 import { CHECKOUT_PAYMENT_LABELS } from "@/lib/checkoutPaymentMethods";
 import { describeAddonUnits } from "@/lib/addonQuantity";
+import { clientLines } from "@/lib/orderComposition";
+import { comboUnits } from "@/lib/comboRemovals";
+import { useCatalog } from "@/hooks/useCatalog";
 import { DflButton } from "@/components/ui/DflButton";
 import { DflStepper, DflSegmented, DflRow, DflSection, DflField, dflInput, DflLinkButton, dflFieldPair, DflChips, DflFooterBar } from "@/components/ui/form/DflForm";
 import { DROPOFF_PLACES } from "@/lib/orderAgreement";
@@ -33,6 +36,7 @@ import type { useCheckoutSubmit } from "@/components/checkout/useCheckoutSubmit"
 
 export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckoutSubmit> }) {
   const { closeModal, openModal, items, currentUser, profile, profileLoading, customerEditingRef, submittingRef, orderAttemptRef, dropoff, setDropoff, preferredWindow, setPreferredWindow, agreementOpen, setAgreementOpen, independentCartRef, pendingAttempts, separatePurchaseOffer, setSeparatePurchaseOffer, numberInputRef, r35NameRef, r35PhoneRef, r35StreetRef, districtInputRef, districtManuallyEditedRef, scheduleSectionRef, cepLookupRef, cepRequestRef, deliveryFeeRequestRef, step, setStep, loading, setLoading, setDeliveryMode, customerName, setCustomerName, userPhone, setUserPhone, cep, setCep, rua, setRua, bairro, setBairro, numero, setNumero, complemento, setComplemento, referencia, setReferencia, manualMode, setManualMode, cepExpanded, setCepExpanded, addressPickerOpen, setAddressPickerOpen, addressEditorOpen, setAddressEditorOpen, selectedAddressId, deliveryFee, deliveryStatus, setDeliveryStatus, setConfirmedFeeDistrict, configuredDistricts, method, setMethod, paymentOptions, cardAccepted, troco, setTroco, orderObservation, setOrderObservation, receiveWhatsappUpdates, setReceiveWhatsappUpdates, receiveOrderEmail, setReceiveOrderEmail, setEmailChoiceExplicit, setDeviceNoticeActive, selectedNoticeLabels, couponCode, setAppliedCouponCode, setAppliedRewardId, setDiscount, setManualEvidence, linked, couponMessage, setCouponMessage, couponChecking, errorMessage, setErrorMessage, fallbackWhatsAppUrl, orderOutcomeUncertain, setOrderOutcomeUncertain, shopClosed, pickupOnly, deliveryMode, maintenance, checkoutBlocked, scheduleSlots, scheduledFor, setScheduledFor, scheduleExpanded, setScheduleExpanded, showAddressMap, setShowAddressMap, wantsSchedule, setWantsSchedule, scheduleLoading, scheduleError, isOnline, draftRecovered, setDraftRecovered, draftRecoveredAge, guestDraftOffer, setGuestDraftOffer, guestDraftError, setGuestDraftError, isScheduledOrderNow, windowOptions, agreementSummary, subtotal, isPickup, benefit, freeThreshold, freightConfirmed, hasFreeDelivery, missingForFreeDelivery, finalFee, manualReviewNeeded, appliedCouponCode, safeDiscount, linkedMessage, total, districtInspection, districtSuggestions, districtKnownToTable, openDistrictCatalog, addressReady, phoneReady, nameReady, canAdvance, readiness, calculateDeliveryFee, retryFreight, importGuestDraft, selectSavedAddress, startNewCheckoutAddress, savedAddresses, selectedSavedAddress, addressLimitReached, matchingSavedAddress, handleSearchCep, changeCouponCode, applyCoupon, focusCheckoutIssue, flagPendingRef, focusNextCheckoutField, finalReview, referenceOpen, setReferenceOpen, noteOpen, setNoteOpen, noticesOpen, setNoticesOpen, recoverAttempt, finishOrder } = m;
+  const { products: unitCatalog } = useCatalog({ sellable: true });
   return (
     <ModalBase title={step === 1 ? "Finalizar pedido" : "Confirme seu pedido"} onClose={closeModal}>
       <div className={styles.body}>
@@ -220,8 +224,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                 {items.map((item) => <li key={item.cartId}>
                   <div className={styles.r77ItemsReviewCopy}>
                     <strong>{item.quantity}× {item.name}</strong>
-                    {Boolean(item.selectedAddons?.length) && <small>Adicionais: {describeAddonUnits(item.selectedAddons ?? [])}</small>}
-                    {Boolean(item.observation?.trim()) && <small>Observação: {item.observation?.trim()}</small>}
+                    {(() => { const owner = unitCatalog.find((product) => product.id === item.id); const shared = clientLines(item, owner ? comboUnits(owner, unitCatalog) : []); return <>{!shared.lines.length && Boolean(item.selectedAddons?.length) && <small>Adicionais: {describeAddonUnits(item.selectedAddons ?? [])}</small>}{shared.lines.map((line) => <small key={line}>{line}</small>)}{Boolean(shared.note.trim()) && <small>Observação: {shared.note.trim()}</small>}</>; })()}
                   </div>
                   <b>{money(item.price * item.quantity)}</b>
                 </li>)}
