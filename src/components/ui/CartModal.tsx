@@ -21,6 +21,7 @@ import { BaoNote } from "@/components/ui/BaoNote";
 import { useUIStore } from "@/store/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useCatalog } from "@/hooks/useCatalog";
+import { useCartCatalogReview } from "@/hooks/useCartCatalogReview";
 import { CartRewardLine } from "@/components/ui/CartRewardLine";
 import { readRecentProductIds } from "@/lib/recentProductViews";
 import { CatalogThumb } from "@/components/ui/CatalogThumb";
@@ -35,7 +36,7 @@ import { CartPromotionInsight } from "@/components/ui/CartPromotionInsight";
 import { selectSmartCartSuggestions } from "@/lib/smartCart";
 import { getConfirmedCommercialSettings, type CommercialSettings } from "@/lib/commercialSettings";
 import { readCheckoutDraft } from "@/lib/checkoutDraft";
-import { reconcileCartCatalog,confirmedCartSubtotal,cartCatalogSignature } from "@/lib/cartCatalogReconciliation";
+import { confirmedCartSubtotal,cartCatalogSignature } from "@/lib/cartCatalogReconciliation";
 import { projectDeliveryBenefit } from "@/lib/one/deliveryBenefit";
 import { addonPolicyHint } from "@/lib/catalogAddonPolicy";
 import { inspectProductSelections } from "@/lib/catalogModifierGroups";
@@ -82,18 +83,8 @@ export function CartModal() {
   useEffect(() => { let alive=true;void getConfirmedCommercialSettings().then(value=>{if(alive)setCommercial(value)}).catch(()=>{});return()=>{alive=false}; }, []);
   // V85 R4: preparo puro, sem alterar o carrinho ao abrir o modal.
   // A atualizacao so acontece apos o cliente conferir e confirmar.
-  const reconciliation = useMemo(() => {
-    // Fallback em falha da API NAO pode sobrescrever preco ou disponibilidade
-    // do carrinho persistido. O servidor valida novamente no fechamento.
-    if (catalogLoading || !items.length || catalogError || catalogSource !== "hybrid") return null;
-    return reconcileCartCatalog(items,catalogIndex,allAddons);
-  }, [allAddons, catalogLoading, catalogError, catalogSource, items, products, catalogIndex]);
+  const reconciliation = useCartCatalogReview();
   const nextSubtotal = reconciliation ? reconciliation.next.reduce((sum,item)=>sum+item.price*item.quantity,0) : 0;
-  // Diferença só de cadastro (texto, ordem, campo novo): atualiza sozinho, sem pedir confirmação.
-  useEffect(() => {
-    if (!reconciliation || reconciliation.material) return;
-    if (cartCatalogSignature(useCartStore.getState().items) === reconciliation.originalSignature) replaceItems(reconciliation.next);
-  }, [reconciliation, replaceItems]);
   const invalidSelections = useMemo(()=>items.flatMap(item=>{
     const product=catalogIndex.get(item.id);
     if(!product)return [];

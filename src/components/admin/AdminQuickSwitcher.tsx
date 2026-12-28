@@ -22,6 +22,8 @@ type Entry = {
   group: "Pedidos encontrados" | "Produtos e cupons encontrados" | "Pedidos" | "Loja e catálogo" | "Ferramentas";
   terms: string;
   target?: AdminQuickTarget;
+  /** Parte da tela que o atalho promete: sem rolar até ela, "Equipe e acesso" parecia não existir. */
+  anchor?: string;
   action?: QuickAction;
   order?: OrderHit;
 };
@@ -45,10 +47,17 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
   { id:"notifications", name:"Notificações", hint:"Permissões e status do push", group:"Ferramentas", terms:"avisos alerta celular som vibração", action:"notifications" },
-  { id:"preferencias", name:"Equipe e acesso", hint:"Quem pode entrar no painel", group:"Ferramentas", terms:"equipe permissões permissoes acesso administradores contas usuários usuarios", target:"preferencias" },
+  { id:"preferencias", name:"Equipe e acesso", hint:"Quem pode entrar no painel", group:"Ferramentas", terms:"equipe permissões permissoes acesso administradores contas usuários usuarios", target:"preferencias", anchor:"pref-team" },
   // Só no build de homologação: é onde ficam as contas de teste e as permissões delas.
   ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [{ id:"hml" as const, name:"Centro de homologação", hint:"Equipe de teste, contas e cenários", group:"Ferramentas" as const, terms:"equipe permissões acesso contas teste cenários", action:"hml" as const }] : []),
 ];
+
+// A tela pode carregar depois do clique: espera a parte aparecer, por pouco tempo, e desiste em silêncio.
+function scrollWhenReady(id: string, tries = 40) {
+  const target = document.getElementById(id);
+  if (target) target.scrollIntoView({ behavior: "auto", block: "start" });
+  else if (tries > 0) window.setTimeout(() => scrollWhenReady(id, tries - 1), 75);
+}
 
 export function AdminQuickSwitcher({
   open, onClose, currentTab, onNavigate, onAttention, onNotifications, onStore, onHml,
@@ -126,6 +135,7 @@ export function AdminQuickSwitcher({
     onClose();
     if (entry.order) { onOpenOrder?.(entry.order.id, entry.order.tab); return; }
     if (entry.target) onNavigate(entry.target);
+    if (entry.anchor) scrollWhenReady(entry.anchor);
     if (entry.action === "attention") onAttention();
     if (entry.action === "notifications") onNotifications();
     if (entry.action === "store") onStore();

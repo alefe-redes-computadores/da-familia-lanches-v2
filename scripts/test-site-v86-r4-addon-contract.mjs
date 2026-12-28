@@ -49,7 +49,7 @@ ok(legacyCompatFiles.every(path=>fs.existsSync(path)),"V85 R5: 17 arquivos de re
 const hook=read("src/hooks/useAdminOrders.ts");
 ok((hook.match(/onSnapshot\s*\(/g)||[]).length===1 && hook.includes('where("status", "in", [...ACTIVE_QUERY_STATUSES])'),"V85 R5: listener operacional único, limitado aos status ativos");
 ok(checkout.includes("clientRequestId")&&checkout.includes("clearConfirmedCart")&&checkout.includes("createCustomerOrder")&&checkout.includes("clearCheckoutDraft(null)"),"V85 R5: pedido idempotente e carrinho limpo após confirmação");
-ok(cart.includes('catalogError || catalogSource !== "hybrid"') && cart.includes('applyCatalogReview'),"V85 R5: fallback não sobrescreve carrinho e revisão explícita");
+ok(read("src/hooks/useCartCatalogReview.ts").includes('error || source !== "hybrid"') && cart.includes('applyCatalogReview'),"V85 R5: fallback não sobrescreve carrinho e revisão explícita");
 const imageCode=read("src/lib/catalogImageClient.ts"),imageApi=read("src/app/api/admin/catalog-image/route.ts");
 ok(imageCode.includes("IMAGE_TOO_LARGE_AFTER_COMPRESSION")&&imageApi.includes("const MAX_BYTES = 640 * 1024"),"V85 R5: teto de WebP mantido no servidor");
 const publicCatalog=read("src/lib/publicCatalogClient.ts");

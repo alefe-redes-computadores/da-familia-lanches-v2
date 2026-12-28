@@ -29,6 +29,9 @@ Se o SHA mudar no meio do ensaio, recomeçar o caso.
 ## Atualização (28/12/2026 UTC)
 Par publicado: Site HML `7cbecbda` (conferido em `/api/health`) e Entregas HML `cc5e2fe` (conferida na Vercel). O executor do Entregas informa que `DFL_DELIVERY_FAILED_EMIT` foi criada só na HML dele, antes dessa publicação. O ensaio abaixo **continua não executado** e precisa de toque humano nas duas homologações; o link reutilizável (D05) segue desligado.
 
+## Atualização (28/12/2026 UTC, tarde)
+Versões informadas para o próximo ensaio: Site HML `594fd4e` (publicada às 12:01 UTC; conferir em `/api/health` antes de começar) e Entregas HML `d1b297bb` (informada pelo executor do Entregas e no quadro de status das frentes; conferir em `/api/system/release`). A próxima candidata do Site ainda não está publicada: se o ensaio rodar depois dela, anotar o SHA novo. Ensaio continua não executado.
+
 ## Etapas no Site e resultado esperado
 1. Fazer um pedido de **entrega** (endereço fictício, Pix, sem pagar nada de verdade). Anotar o código de 8 caracteres. Esperado: "Pedido recebido. Falta o Pix!" e o pedido em "Meus pedidos".
 2. No Entregas (toques informados pelo executor do Entregas, lidos no código e **não exercitados em HML**):

@@ -165,7 +165,7 @@ export async function prepareOrderSummaryTransition(order: Record<string, unknow
     const orders=query(collection(db,"Pedidos"),where("userId","==",userId));
     const[total,completed,cancelled]=await Promise.all([
       getCountFromServer(orders),
-      getCountFromServer(query(orders,where("status","==","Finalizado"))),
+      getCountFromServer(query(orders,where("status","in",["Finalizado","Entregue"]))),
       getCountFromServer(query(orders,where("status","==","Cancelado"))),
     ]);
     seed={total:total.data().count,completed:completed.data().count,cancelled:cancelled.data().count};

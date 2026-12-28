@@ -29,3 +29,5 @@
 .team{margin:0;padding:0;list-style:none;font-size:14px}
 .team li{padding:10px 0;overflow-wrap:anywhere}
 .team li+li{border-top:1px solid rgba(148,163,184,.18)}
+
+.block[id="pref-team"] { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }

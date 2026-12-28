@@ -287,7 +287,7 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         loyaltySeed={userId,total:Math.max(0,Number(known.totalOrders)||0),completed:Math.max(0,Number(known.completedOrders)||0),cancelled:Math.max(0,Number(known.cancelledOrders)||0)};
       }else{
         const orders=adminDb.collection("Pedidos").where("userId","==",userId);
-        const[total,completed,cancelled]=await Promise.all([orders.count().get(),orders.where("status","==","Finalizado").count().get(),orders.where("status","==","Cancelado").count().get()]);
+        const[total,completed,cancelled]=await Promise.all([orders.count().get(),orders.where("status","in",["Finalizado","Entregue"]).count().get(),orders.where("status","==","Cancelado").count().get()]);
         loyaltySeed={userId,total:total.data().count,completed:completed.data().count,cancelled:cancelled.data().count};
       }
     }

@@ -46,4 +46,12 @@ const ins=r('src/components/ui/CartPromotionInsight.tsx'),pp=r('src/lib/publicPr
 assert(/isPromotionalProduct/.test(ins)&&/eligibleBase/.test(ins)&&/firstPurchaseOnly/.test(ins),'anúncio do carrinho usa a mesma elegibilidade (itens promocionais e primeira compra)');
 assert(/couponDiscount\(coupon, eligibleBase \? Math\.min\(subtotal, eligibleBase\(coupon\)\) : subtotal\)/.test(pp)&&/eligibleBase\(coupon\) > 0/.test(pp),'desconto anunciado nunca incide sobre o subtotal cheio quando há regra');
 assert(/firstPurchaseOnly/.test(pa)&&/stackWithPromotions/.test(pa),'vitrine pública publica as regras do cupom');
+// R16-S04: desconto sobre base menor que o subtotal é explicado (cenário 66,97 x 6,60).
+const mista=[{productId:'x',unitPrice:65.97,quantity:1,promotional:false},{productId:'u',unitPrice:1,quantity:1,promotional:true}];
+const r04=P.quoteCoupon(bv,mista,66.97,{loggedIn:true,priorOrders:0,couponUsesByCustomer:0,couponUsesTotal:0},Date.now());
+assert.equal(r04.ok,true);assert.equal(r04.discount,6.6);assert.equal(r04.eligible,65.97);
+assert.equal(P.couponBaseNote(r04.eligible,66.97),'Calculado sobre R$ 65,97. Os outros R$ 1,00 da sacola não entram neste cupom.');
+assert.equal(P.couponBaseNote(66.97,66.97),'');assert.equal(P.couponBaseNote(null,66.97),'');
+assert(chk.includes('couponBaseNote')&&r('src/components/checkout/CheckoutView.tsx').includes('discountBaseNote'),'o resumo do checkout mostra a base usada');
+assert(!/code\.toUpperCase\(\)!=="BEMVINDO10"\)return total/.test(ins),'não acumular com promoção vem só do cadastro do cupom');
 console.log('ok cupom autoridade unica');

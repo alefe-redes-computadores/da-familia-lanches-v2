@@ -11,12 +11,12 @@ import { db } from "@/lib/firebase";
 import { findCustomerRewardByCode, rewardIsExpired, rewardDiscount } from "@/lib/rewards";
 import { setRetentionIntent } from "@/lib/customerEmail/retentionIntent";
 import { normalizeCoupon, couponAvailability, couponDiscount } from "@/lib/coupons";
-import { parseCouponRules, isAdvancedCoupon } from "@/lib/couponPolicy";
+import { couponBaseNote, parseCouponRules, isAdvancedCoupon } from "@/lib/couponPolicy";
 import { money } from "@/components/checkout/checkoutShared";
 import type { useCheckoutAddress } from "@/components/checkout/useCheckoutAddress";
 
 export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
-  const { manualReviewNeeded, items, currentUser, scopeMatches, profileLoading, submittingRef, couponRequestRef, couponCodeRef, manualRewardOwnerRef, couponCode, setCouponCode, reapplyCouponRef, manualAppliedCouponCode, setAppliedCouponCode, setAppliedRewardId, setDiscount, setManualEvidence, linked, setCouponMessage, couponChecking, setCouponChecking, subtotal } = m;
+  const { manualReviewNeeded, items, currentUser, scopeMatches, profileLoading, submittingRef, couponRequestRef, couponCodeRef, manualRewardOwnerRef, couponCode, setCouponCode, reapplyCouponRef, manualAppliedCouponCode, setAppliedCouponCode, setAppliedRewardId, setDiscount, setCouponBase, setManualEvidence, linked, setCouponMessage, couponChecking, setCouponChecking, subtotal } = m;
   const changeCouponCode = (value: string) => {
     if (linked.code) setRetentionIntent("");
     const next = value.toUpperCase().slice(0, 32);
@@ -50,6 +50,7 @@ export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
       setAppliedRewardId("");
       setDiscount(0);
       setManualEvidence(null);
+      setCouponBase(null);
     }
     if (!code) {
       refuse("Digite um cupom antes de validar.");
@@ -89,12 +90,12 @@ export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
           const lines = couponCartLines(items);
           const token = currentUser ? await currentUser.getIdToken() : "";
           const response = await couponTimeout(fetch("/api/coupons/quote", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ code, lines }) }));
-          const quote = await response.json().catch(() => null) as { ok?: boolean; discount?: number; message?: string } | null;
+          const quote = await response.json().catch(() => null) as { ok?: boolean; discount?: number; eligible?: number; message?: string } | null;
           if (!stillCurrent()) return;
           if (quote?.ok && Number(quote.discount) > 0) {
             const bounded = Number(quote.discount);
-            setCouponCode(code); setAppliedCouponCode(code); setAppliedRewardId(""); setDiscount(bounded); setManualEvidence(evidence); rememberCoupon(code);
-            setCouponMessage(`${money(bounded)} de desconto aplicado.`);
+            setCouponCode(code); setAppliedCouponCode(code); setAppliedRewardId(""); setDiscount(bounded); setManualEvidence(evidence); rememberCoupon(code); setCouponBase(Number(quote.eligible) > 0 ? Number(quote.eligible) : null);
+            setCouponMessage(`${money(bounded)} de desconto aplicado. ${couponBaseNote(Number(quote.eligible), subtotal)}`.trim());
             return;
           }
           return refuse(quote?.message || "Não foi possível validar este cupom agora. Tente novamente.");
@@ -109,6 +110,7 @@ export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
             rememberCoupon(code);
             setDiscount(bounded);
             setManualEvidence(evidence);
+            setCouponBase(null);
             setCouponMessage(`${money(bounded)} de desconto aplicado.`);
             return;
           }
@@ -134,6 +136,7 @@ export function useCheckoutCoupon(m: ReturnType<typeof useCheckoutAddress>) {
             setAppliedRewardId(reward.id);
             setDiscount(bounded);
             setManualEvidence(evidence);
+            setCouponBase(null);
             setCouponMessage(`${money(bounded)} de benefício aplicado.`);
             return;
           }

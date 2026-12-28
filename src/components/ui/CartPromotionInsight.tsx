@@ -33,7 +33,7 @@ export function CartPromotionInsight(){
   }),[orderStats.loading,orderStats.error,orderStats.initialized,orderStats.total,promotions,user]);
   const opportunity=useMemo(()=>{
     const eligibleBase:EligibleBase=(coupon)=>{
-      if(coupon.stackWithPromotions!==false&&coupon.code.toUpperCase()!=="BEMVINDO10")return total;
+      if(coupon.stackWithPromotions!==false)return total;
       return items.reduce((sum,item)=>{const addons=(item.selectedAddons||[]).reduce((n,a)=>n+(Number(a.price)||0),0);
         return isPromotionalProduct({price:item.price-addons,oldPrice:item.oldPrice,category:String(item.category??"")},Boolean(item.upsellSourceId))?sum:sum+item.price*item.quantity;},0);
     };
@@ -44,7 +44,7 @@ export function CartPromotionInsight(){
   const blocked=useMemo(()=>{
     const promotionalItem=items.find((item)=>{const addons=(item.selectedAddons||[]).reduce((n,a)=>n+(Number(a.price)||0),0);
       return isPromotionalProduct({price:item.price-addons,oldPrice:item.oldPrice,category:String(item.category??"")},Boolean(item.upsellSourceId));});
-    const coupon=eligiblePromotions.find((promotion)=>promotion.stackWithPromotions===false||promotion.code.toUpperCase()==="BEMVINDO10");
+    const coupon=eligiblePromotions.find((promotion)=>promotion.stackWithPromotions===false);
     return promotionalItem&&coupon?{item:promotionalItem.name,code:coupon.code}:null;
   },[items,eligiblePromotions]);
   if(opportunity)return <div className={styles.card}><BaoNote tone="light" headline={opportunity.kind==="near"?`Faltam ${money(opportunity.missing)} para ${opportunity.coupon.code}`:`${opportunity.coupon.code} disponível`}>{opportunity.kind==="near"?(opportunity.coupon.description||"Complete o pedido mínimo e confira o código na próxima etapa."):`${opportunity.coupon.description||"Cupom promocional disponível."} Confira na próxima etapa antes de finalizar.`}</BaoNote></div>;

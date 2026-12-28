@@ -3,7 +3,7 @@
 .toggle{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;min-height:48px;color:var(--ui-text-2);text-align:left;cursor:pointer;touch-action:manipulation}
 .toggle>span:first-child{display:grid;gap:3px;min-width:0}
 .toggle strong{font-size:12px;line-height:1.4;font-weight:var(--fw-title)}
-.toggle small{font-size:12px;line-height:1.4;opacity:.78}
+.toggle small{font-size:12px;line-height:1.4;opacity:.9}
 .chevron{flex:0 0 auto;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--ui-fill);font-size:19px;font-weight:var(--fw-title)}
 .results{min-width:0;display:grid;gap:10px;padding:12px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-page)}
 .notice{margin:0;color:var(--ui-text-2);font-size:12px;line-height:1.55}

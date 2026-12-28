@@ -22,4 +22,4 @@
 /* CX29: números do programa em linha, sem caixas aninhadas. */
 .numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin:0;padding:4px 0}
 .numbers dt{font-size:12px;opacity:.75}.numbers dd{margin:2px 0 0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.numbers p{grid-column:1/-1;margin:0;font-size:13px;opacity:.65}
+.numbersNote{margin:0;font-size:13px;opacity:.75}

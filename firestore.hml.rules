@@ -46,7 +46,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-match /integration_outbox/{eventId} {
+    match /integration_outbox/{eventId} {
       // Checkout continua criando outbox somente no backend.
       // A fila administrativa atualiza Pedidos em transação client-side e
       // registra o evento atômico na mesma transação. Só admins podem criar.

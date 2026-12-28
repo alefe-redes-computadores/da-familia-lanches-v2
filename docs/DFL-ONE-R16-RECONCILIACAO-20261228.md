@@ -41,3 +41,18 @@ Publicado e conferido (28/12/2026, ~11:15 UTC): commit `1500aded6564`, deploy `d
 
 ## S07 — histórico sem finalizados (depois da publicação; não publicado)
 Causa provável: a primeira carga fictícia (21–22/12) gravava "Entregue"; o app lia como "Pendente" e as consultas de histórico não procuravam esse nome, então o pedido não aparecia em andamento nem no histórico (a conta do Muse mostrou 12 de 14). "Entregue" passa a valer como Finalizado (cliente, Admin, projeções). Não conferido nos dados reais da HML (exige login): confirmar após a próxima publicação. Teste: `test-site-historico-grafia-antiga.cjs`.
+
+## Rodada de 28/12/2026 sobre a 594fd4e (não publicada)
+Estados abaixo substituem a tabela inicial. "Laboratório" continua não sendo homologação.
+
+| Item | Estado | Achado e mudança | Falta |
+| --- | --- | --- | --- |
+| S04 valores | **não reproduzido**; proteção ampliada | sacola e checkout usam o mesmo total. O checkout aberto não reconferia o cardápio: agora avisa nas duas etapas e leva à sacola (ensaio com preço mudado em R$ 1,00). Cupom que não vale para tudo diz a base usada. Removida regra fixa do BEMVINDO10. Cupom HML10 em 320/390: 41,99 − 4,20 = 37,79 | itens exatos da sacola do Muse |
+| S06 "46" | conferido: fecha | grupos 16+4+7+3+6+10 = 46; 33 à venda. Todos os grupos passam a dizer "N de M à venda" | a mensagem do Bão com "8 pausados" não foi localizada na tela |
+| S06 campanhas | implementado | link sem produto/pausado e campanha sem banner avisam (já na 594fd4e) | — |
+| S07 finalizados | implementado | relatórios, fidelidade e resumo da conta ainda ignoravam "Entregue"; o resumo nunca reduz contagem | conferir nos dados reais da HML |
+| S07 Equipe | conferido em laboratório | o atalho rola até "Equipe e acesso" (só leitura) | — |
+| S08 visual | implementado, parcial | selo HML saía por cima da borda dos campos; agora fica na folga do alto. Revisão em 320/390 sem cortes medidos | telas dos cortes do Muse sem identificação |
+| Acessibilidade | conferido em 320 | corrigidos: busca, contrastes, resumo de fidelidade e gráfico de origem. Resta o contraste da marca iFood (4,45; cor oficial) | `/acompanhar` não foi auditada |
+| Desempenho | conferido local | página inicial: script 374→375 KB, estilo 70 KB, maior elemento 288→312 ms (5 amostras, CPU 4x, emulador) | medição em aparelho real |
+| S09 D01–D05 | **não certificado** | roteiro em `DFL-HML-MUSE-RETENTATIVAS-20261225.md`, com as versões atualizadas | Muse ter acesso à HML do Site e toques nas duas homologações |

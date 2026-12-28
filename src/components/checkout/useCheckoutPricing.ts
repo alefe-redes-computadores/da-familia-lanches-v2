@@ -2,6 +2,7 @@
 
 /** Valores e prontidão: frete, cupom vigente, total e o que ainda falta. */
 import { roundMoney } from "@/lib/money";
+import { couponBaseNote } from "@/lib/couponPolicy";
 import { preferredWindows, DROPOFF_PLACES } from "@/lib/orderAgreement";
 import { useMemo, useEffect } from "react";
 import { couponEvidenceMatches } from "@/lib/cartCommercialEvidence";
@@ -15,7 +16,7 @@ import { money, getDeliveryTableCached } from "@/components/checkout/checkoutSha
 import type { useCheckoutForm } from "@/components/checkout/useCheckoutForm";
 
 export function useCheckoutPricing(m: ReturnType<typeof useCheckoutForm>) {
-  const { items, getCartTotal, currentUser, dropoff, preferredWindow, agreementOpen, couponRequestRef, manualRewardOwnerRef, customerName, userPhone, cep, rua, bairro, numero, deliveryFee, confirmedFeeDistrict, configuredDistricts, setConfiguredDistricts, manualAppliedCouponCode, manualAppliedRewardId, manualDiscount, manualEvidence, linked, setCouponChecking, commercialSettings, shopClosed, deliveryMode, scheduledFor, wantsSchedule } = m;
+  const { items, getCartTotal, currentUser, dropoff, preferredWindow, agreementOpen, couponRequestRef, manualRewardOwnerRef, customerName, userPhone, cep, rua, bairro, numero, deliveryFee, confirmedFeeDistrict, configuredDistricts, setConfiguredDistricts, manualAppliedCouponCode, manualAppliedRewardId, manualDiscount, manualEvidence, couponBase, linked, setCouponChecking, commercialSettings, shopClosed, deliveryMode, scheduledFor, wantsSchedule } = m;
   const isScheduledOrderNow = shopClosed || wantsSchedule;
   const windowOptions = useMemo(() => agreementOpen ? preferredWindows(new Date()).map(w => ({ value: `${w.from}-${w.to}`, label: `${w.from} às ${w.to}` })) : [], [agreementOpen]);
   const agreementPayload = () => {
@@ -41,6 +42,7 @@ export function useCheckoutPricing(m: ReturnType<typeof useCheckoutForm>) {
   const appliedRewardId = linked.reward ? (linkedDiscount > 0 ? linked.reward.id : "") : manualOwnerValid ? manualAppliedRewardId : "";
   const discount = linked.reward ? linkedDiscount : manualOwnerValid ? manualDiscount : 0;
   const safeDiscount = Math.min(Math.max(0, discount), subtotal);
+  const discountBaseNote = !linked.reward && manualOwnerValid && safeDiscount > 0 ? couponBaseNote(couponBase, subtotal) : "";
   const linkedMessage = linked.code ? linked.loading ? "Consultando seu benefício…" : linked.error ? "Não foi possível validar o benefício. Confira a conexão ou remova-o para continuar." : !currentUser ? "Entre com sua conta para aproveitar o benefício recebido." : !linked.reward ? "Benefício não disponível nesta conta. Confira se entrou com a conta correta." : linkedDiscount > 0 ? `${money(linkedDiscount)} de benefício aplicado automaticamente.` : `Este benefício exige pedido mínimo de ${money(linked.reward.minOrder)}.` : "";
   const total = roundMoney(Math.max(0, subtotal + finalFee - safeDiscount));
   const phoneDigits = phoneDigitsBR(userPhone);
@@ -68,5 +70,5 @@ export function useCheckoutPricing(m: ReturnType<typeof useCheckoutForm>) {
     scheduleRequired: shopClosed || wantsSchedule, scheduleSelected: Boolean(scheduledFor),
   }), [isPickup, customerName, userPhone, bairro, districtInspection.valid, rua, numero, cep, items.length, shopClosed, wantsSchedule, scheduledFor]);
 
-  return { ...m, isScheduledOrderNow, windowOptions, agreementPayload, agreementSummary, subtotal, isPickup, benefit, freeThreshold, freightConfirmed, hasFreeDelivery, missingForFreeDelivery, finalFee, manualReviewNeeded, appliedCouponCode, appliedRewardId, safeDiscount, linkedMessage, total, phoneDigits, districtInspection, districtSuggestions, districtKnownToTable, openDistrictCatalog, addressReady, phoneReady, nameReady, canAdvance, readiness };
+  return { ...m, isScheduledOrderNow, windowOptions, agreementPayload, agreementSummary, subtotal, isPickup, benefit, freeThreshold, freightConfirmed, hasFreeDelivery, missingForFreeDelivery, finalFee, manualReviewNeeded, appliedCouponCode, appliedRewardId, safeDiscount, discountBaseNote, linkedMessage, total, phoneDigits, districtInspection, districtSuggestions, districtKnownToTable, openDistrictCatalog, addressReady, phoneReady, nameReady, canAdvance, readiness };
 }

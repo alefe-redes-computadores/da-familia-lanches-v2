@@ -95,6 +95,13 @@ export function quoteCoupon(rules: CouponRules, lines: CouponLine[], subtotal: n
   return { ok: true, discount, ...parts };
 }
 
+/** Quando o cupom não vale sobre a sacola inteira, a tela diz a base usada; base igual ao subtotal não precisa de aviso. */
+export function couponBaseNote(eligible: number | null | undefined, subtotal: number): string {
+  if (eligible === null || eligible === undefined || cents(eligible) >= cents(subtotal)) return "";
+  const brl = (value: number) => `R$ ${value.toFixed(2).replace(".", ",")}`;
+  return `Calculado sobre ${brl(eligible)}. Os outros ${brl(roundMoney(subtotal - eligible))} da sacola não entram neste cupom.`;
+}
+
 /** Texto humano e curto para cada recusa (sem jargão). */
 export const couponDenialMessage = (r: CouponDenial, minOrder = 0) => ({
   inactive: "Este cupom está pausado.", invalid: "Este cupom está configurado de forma inválida.", "not-started": "Este cupom ainda não começou.",

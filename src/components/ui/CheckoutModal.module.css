@@ -663,3 +663,6 @@
 .body .totalCard .total{border-top:0;margin-top:2px}
 /* A linha do cupom já separa o resumo: não desenhar uma segunda. */
 .body .r63CouponDisclosure+.totalCard{border-top:0;padding-top:4px}
+
+/* Base usada pelo cupom quando ele não vale sobre a sacola inteira. */
+.discountBase { margin: 0; font-size: 12px; line-height: 1.4; color: #6b665c; }

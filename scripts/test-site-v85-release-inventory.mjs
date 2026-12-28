@@ -20,5 +20,5 @@ assert.ok(hook.includes('where("status", "in", [...ACTIVE_QUERY_STATUSES])'),'Ad
 assert.ok(checkout.includes('const clearConfirmedCart = () =>') && checkout.includes('clientRequestId'),'Pedido: confirma antes de limpar e usa idempotencia');
 assert.ok(catalog.includes('RECOVERY_COOLDOWN_MS') && !catalog.includes('setInterval('),'Catálogo: recuperação sem polling');
 assert.ok(upload.includes('IMAGE_TOO_LARGE_AFTER_COMPRESSION') && imageApi.includes('const MAX_BYTES = 640 * 1024'),'Imagens: falha clara e teto servidor');
-assert.ok(cart.includes('catalogError || catalogSource !== "hybrid"'),'Carrinho: só reprecifica com fonte confiável');
+assert.ok(read('src/hooks/useCartCatalogReview.ts').includes('error || source !== "hybrid"'),'Carrinho: só reprecifica com fonte confiável');
 console.log('\nR4 — GATES ESTATICOS DE LANCAMENTO OK; FALTA VALIDACAO VISUAL PWA/PRODUCAO APOS AUTORIZACAO');

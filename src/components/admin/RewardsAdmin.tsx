@@ -131,12 +131,11 @@ export function RewardsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         <AdminSwitch label={active ? "Fidelidade ativa" : "Fidelidade pausada"} detail="Somente pedidos marcados como Finalizado contam. A mudança vale ao salvar." checked={active} disabled={loading||saving||loadedFingerprint===null} onChange={(on) => { haptic("step"); setActive(on); }} />
       </div>
 
-      {pedidos && (() => { const n = loyaltyNumbers(pedidos); return <dl className={styles.numbers} aria-label="Fidelidade nos pedidos carregados">
+      {pedidos && (() => { const n = loyaltyNumbers(pedidos); return <><dl className={styles.numbers} aria-label="Fidelidade nos pedidos carregados">
         <div><dt>Participantes</dt><dd>{n.participants}</dd></div>
         <div><dt>Benefícios usados</dt><dd>{n.redeemed}</dd></div>
         <div><dt>Concedido</dt><dd>{n.granted.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
-        <p>Nos pedidos carregados neste painel.</p>
-      </dl>; })()}
+      </dl><p className={styles.numbersNote}>Nos pedidos carregados neste painel.</p></>; })()}
 
       <section className={styles.card}>
         <AdminSection title="Campanha">
