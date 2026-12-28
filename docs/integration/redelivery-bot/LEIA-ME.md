@@ -37,6 +37,8 @@ Não cobre: a publicação nas funções do Supabase, a Evolution real, o aparel
 
 Para desligar: `DFL_REDELIVERY_NOTICES` vazio e `DFL_BOT_REDELIVERY_ENABLED` diferente de `true`. Não apagar a trava nem os recibos.
 
+Para desfazer a SQL: `reserve-redelivery.ROLLBACK.sql` (cópia da função em produção, lida em 28/12/2026 pelo executor do Entregas).
+
 ## Situações de uma mensagem
 
 Na fila (`pending`/`processing`), aceita pelo provedor (`sent`), incerta ou recusada. **Entregue e lida não são registradas** pelo robô: aceite do provedor não é entrega.

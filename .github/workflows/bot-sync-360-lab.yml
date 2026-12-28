@@ -81,8 +81,8 @@ jobs:
           PGDATABASE: bot_sync_lab
       - name: Ensaio integrado Site × Entregas × BOT (dados fictícios, envio simulado)
         run: |
-          # Versão da homologação do Entregas e a mais recente conferida em 28/12/2026.
-          for sha in d1b297bb83e5c4cb2090c9a8e4430736e26045c6 1020e10b8be42e4120ce87065f512051648e4387; do
+          # Versão da homologação do Entregas e a com a correção D02×D04 (28/12/2026).
+          for sha in d1b297bb83e5c4cb2090c9a8e4430736e26045c6 ca261c27f3c92ab005e869d2d4be492139c364b0; do
             peer="$RUNNER_TEMP/retentativa-entregas-peer-$sha"
             git init -q "$peer"
             git -C "$peer" fetch --depth=1 https://github.com/alefe-redes-computadores/dfl-entregas.git "$sha"

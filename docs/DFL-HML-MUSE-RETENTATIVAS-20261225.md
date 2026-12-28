@@ -55,8 +55,8 @@ Versões informadas para o próximo ensaio: Site HML `594fd4e` (publicada às 12
 ## Conferência dos pedidos finalizados (mesma sessão, depois da publicação)
 Sem repor dados. Na mesma conta que mostrava "Finalizados 0": anotar o total em "Meus pedidos" (em andamento + histórico) e comparar com o Histórico do Admin, com Relatórios no filtro "Tudo" e com o quadro de fidelidade. Esperado: os pedidos gravados como "Entregue" aparecem como finalizados nos três, sem reduzir nenhuma contagem anterior. O resumo da conta recalcula na primeira abertura de "Meus pedidos". Registrar os números lidos; se algum continuar 0, anotar os códigos dos pedidos.
 
-## Lacuna conhecida (28/12/2026)
-Loja encerrar o retorno com pedido de nova tentativa ainda sem resposta não avisa o Site (cliente fica "Aguardando confirmação"). Correção pedida ao executor do Entregas; não ensaiar este caso como aprovado antes dela.
+## Encerramento com pedido pendente (corrigido no Entregas, 28/12/2026)
+Só vale com a HML do Entregas em `ca261c27` ou posterior. Cliente pede nova tentativa e, sem responder, a loja encerra o retorno: no Site deve aparecer "A loja não conseguiu confirmar" (depois de "Homologação: enviar atualizações ao Site"). Se a taxa já tiver recibo, nada muda no Site: a devolução é decisão humana.
 
 ## Critérios de aprovação (os dois lados ao mesmo tempo)
 Aprovado somente se **todos** forem verdadeiros em cada caso executado:
