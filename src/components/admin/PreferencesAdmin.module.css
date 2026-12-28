@@ -27,6 +27,7 @@
 .spin{animation:prefspin 1s linear infinite}@keyframes prefspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 .team{margin:0;padding:0;list-style:none;font-size:14px}
+.teamNote{margin:8px 0 0;font-size:13px;opacity:.75}
 .team li{padding:10px 0;overflow-wrap:anywhere}
 .team li+li{border-top:1px solid rgba(148,163,184,.18)}
 

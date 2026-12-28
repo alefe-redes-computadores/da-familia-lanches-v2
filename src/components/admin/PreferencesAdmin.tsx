@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Bell, Check, ChevronRight, RefreshCw } from "lucide-react";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { IS_HML } from "@/lib/buildInfo";
+import { HML_ADMINS_COLLECTION, hmlAdminActive } from "@/lib/hmlAdmin";
 import { haptic } from "@/lib/haptics";
 import { ADMIN_EMAILS } from "@/lib/adminAuthorization";
 import styles from "./PreferencesAdmin.module.css";
@@ -16,6 +20,12 @@ const OPTIONS: Array<{ value: Density; title: string; text: string; bars: number
 export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { density: Density; onDensity: (value: Density) => void; onOpenNotifications?: () => void }) {
   const [permission, setPermission] = useState("unknown");
   const [updating, setUpdating] = useState(false);
+  // Homologação: quem tem acesso de verdade inclui as contas de teste. `null` = esta conta não pode listá-las.
+  const [testers, setTesters] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!IS_HML) return;
+    return onSnapshot(collection(db, HML_ADMINS_COLLECTION), (snap) => setTesters(snap.docs.filter((d) => hmlAdminActive(d.data())).map((d) => d.id)), () => setTesters(null));
+  }, []);
   useEffect(() => { setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission); }, []);
   const permissionLabel = permission === "granted" ? "Ativadas neste aparelho" : permission === "denied" ? "Bloqueadas neste aparelho" : permission === "default" ? "Ainda não ativadas" : "Não disponíveis neste aparelho";
 
@@ -68,8 +78,17 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
       </section>
 
       <section className={styles.block} aria-labelledby="pref-team">
-        <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Só estas contas entram no painel. Por segurança, incluir ou retirar alguém é feito pelo suporte técnico.</p></div>
-        <ul className={styles.team}>{ADMIN_EMAILS.map((email) => <li key={email}>{email}</li>)}</ul>
+        {IS_HML ? <>
+          <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Na homologação o acesso é diferente da loja real: o proprietário faz tudo; as contas de teste liberadas consultam e cancelam, mas não avançam pedidos.</p></div>
+          <ul className={styles.team}>
+            <li>{ADMIN_EMAILS[0]} · proprietário</li>
+            {testers?.map((email) => <li key={email}>{email} · conta de teste liberada</li>)}
+          </ul>
+          <p className={styles.teamNote}>{testers === null ? "A lista de contas de teste só aparece para o proprietário." : testers.length ? "Liberar ou retirar é feito no Centro de Homologação." : "Nenhuma conta de teste liberada."}</p>
+        </> : <>
+          <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Só estas contas entram no painel. Por segurança, incluir ou retirar alguém é feito pelo suporte técnico.</p></div>
+          <ul className={styles.team}>{ADMIN_EMAILS.map((email) => <li key={email}>{email}</li>)}</ul>
+        </>}
       </section>
     </div>
   );

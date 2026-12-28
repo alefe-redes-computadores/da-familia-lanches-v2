@@ -438,6 +438,12 @@ function AdminPageContent() {
             ? `Pedido já está em "${current}". A fila foi atualizada com o estado mais recente.`
             : "O pedido mudou de etapa em outro fluxo. A fila foi atualizada.",
         });
+      } else if (message === "UNAUTHORIZED" && testAdmin) {
+        showFeedback({
+          tone: "info",
+          title: "Conta de teste não avança pedidos",
+          message: "O pedido foi preservado. Nesta homologação, aceitar, preparar e despachar é só com a conta do proprietário.",
+        });
       } else {
         showFeedback({
           tone: "error",
