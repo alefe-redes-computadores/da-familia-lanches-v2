@@ -11,7 +11,7 @@ const build=(code,name)=>{
   const onlyApprovedImport = (specifier) => {
     if(name === 'recommendation' && specifier === '@/lib/catalogSearchRecovery') return build(source,root);
     // Só módulos locais e puros do próprio Site são aceitos.
-    if(specifier.startsWith('@/lib/catalog')) return require('./lib/ts-module-loader.cjs').loadTs(specifier.replace('@/','src/')+'.ts');
+    if(specifier.startsWith('@/lib/catalog')||specifier==='@/lib/sandwichServings') return require('./lib/ts-module-loader.cjs').loadTs(specifier.replace('@/','src/')+'.ts');
     throw new Error('R33 dependencia runtime inesperada: '+specifier);
   };
   new Function('module','exports','require',out.outputText)(module,module.exports,onlyApprovedImport);
