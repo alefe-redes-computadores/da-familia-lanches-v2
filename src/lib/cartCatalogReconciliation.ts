@@ -1,3 +1,4 @@
+import { comboUnits, normalizeUnitAdditions, normalizeUnitRemovals } from "@/lib/comboRemovals";
 import type {CartItem} from "@/store/cart.store";
 import type {Product} from "@/data/products";
 import type {Addon} from "@/data/addons";
@@ -11,6 +12,7 @@ export const cartCatalogSignature = (entries:readonly CartItem[]) => JSON.string
       commercial:[item.category,item.description,item.detailsTitle,item.detailsItems,item.includedExtras,item.bundleItems,item.removableIngredients],
       upsellSourceId: item.upsellSourceId ?? "", observation: item.observation ?? "",
       addons: (item.selectedAddons ?? []).map((addon) => [addon.id, addon.name, addon.price]),
+      units: [item.unitRemovals ?? [], item.unitAdditions ?? []],
     })));
 
 const brl=(value:number)=>`R$ ${value.toFixed(2).replace(".",",")}`;
@@ -56,7 +58,20 @@ export function reconcileCartCatalog(items:CartItem[],catalogIndex:ReadonlyMap<s
         source.upsellUnitPrice != null && source.upsellUnitPrice >= 0 && source.upsellUnitPrice < product.price);
       const basePrice = validUpsell ? Number(source!.upsellUnitPrice) : Number(product.price);
       const commercialKey = validUpsell ? `upsell:${source!.id}` : "regular";
-      const updated = { ...product, cartId: `${product.id}|${addonsId}|${observation}|${commercialKey}`,
+      // As escolhas por lanche são do cliente: seguem na linha. Se o combo mudou e não cabem mais, ele precisa saber.
+      const chose = Boolean(item.unitRemovals?.length || item.unitAdditions?.length);
+      const units = chose ? comboUnits(product, [...byId.values()]) : [];
+      const kept = new Set(selectedAddons.map((addon) => addon.id));
+      const removals = chose ? normalizeUnitRemovals(units, item.unitRemovals ?? []) : null;
+      const additions = chose ? normalizeUnitAdditions(units, (item.unitAdditions ?? []).map((choice) => ({ unit: choice.unit, added: choice.added.filter((id) => kept.has(id)) })), selectedAddons) : null;
+      // Sem o combo inteiro no catálogo não dá para conferir: mantém como o cliente montou.
+      const lost = chose && units.length > 0 && (!removals || !additions);
+      if (lost) changes.push(`${item.name}: o combo mudou. Refaça as escolhas de cada lanche.`);
+      const choices = !chose || lost ? {} : {
+        ...(item.unitRemovals?.length ? { unitRemovals: removals ?? item.unitRemovals } : {}),
+        ...(item.unitAdditions?.length ? { unitAdditions: additions ?? item.unitAdditions } : {}),
+      };
+      const updated = { ...product, ...choices, cartId: `${product.id}|${addonsId}|${observation}|${commercialKey}`,
         quantity: item.quantity, selectedAddons, observation,
         price: basePrice + selectedAddons.reduce((sum, addon) => sum + Number(addon.price), 0),
         ...(validUpsell ? { upsellSourceId: source!.id } : {}) };
