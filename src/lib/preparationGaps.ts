@@ -1,5 +1,5 @@
 /** O que falta no registro para a cozinha preparar e a entrega sair. Só lê o que foi gravado: não completa nada. */
-import { fulfillmentOf } from "@/lib/fulfillment";
+import { fulfillmentOf } from "./fulfillment";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { composeOrder, missingComposition } from "./orderComposition";
 

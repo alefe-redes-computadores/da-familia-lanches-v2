@@ -323,5 +323,4 @@ export function unitComposition(value: unknown): UnitComposition | null {
     return left > 0 ? [{ id: addon.id, name: addon.name, quantity: left, unitPriceCents: addon.unitCents }] : [];
   });
   return { version: 1, sandwichesPerCombo, units, unassigned };
-}import { fulfillmentOf } from "@/lib/fulfillment";
-
+}import { fulfillmentOf } from "./fulfillment";

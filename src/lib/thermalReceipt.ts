@@ -1,4 +1,4 @@
-import { fulfillmentOf } from "@/lib/fulfillment";
+import { fulfillmentOf } from "./fulfillment";
 import { composeItem, distinctName, kitchenLines } from "./orderComposition";
 import { orderItemsSnapshot } from "./integration/orderEvents";
 import { adminOrderAddress } from "./adminOrderAddress";
