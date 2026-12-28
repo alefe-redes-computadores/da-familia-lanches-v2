@@ -38,6 +38,20 @@ export function composeBaoGroupPlan(singles: readonly Product[], people: number,
   return { ...EMPTY_BAO_PLAN, lines, budget, people };
 }
 
+const signature = (lines: BaoPlan["lines"]) => lines.map((entry) => `${entry.productId}x${entry.quantity}${entry.without.join()}${(entry.extra ?? []).join()}`).join("|");
+export const isBaoComposed = (plan: BaoPlan) => plan.lines.length > 0 && plan.composed === signature(plan.lines);
+const marked = (plan: BaoPlan): BaoPlan => ({ ...plan, composed: signature(plan.lines) });
+
+/** Refaz a montagem do próprio Bão com as pessoas e o limite de agora. Se nada cabe no limite, mostra a mais em conta
+ * (a tela diz que passou) em vez de repetir a montagem feita para outro número. `avoid`: pediu outra opção. */
+export function recomposeBaoGroup(people: number, budget: number | null, singles: readonly Product[], bundles: readonly Bundle[] = [], avoid: readonly string[] = []): BaoPlan | null {
+  const open = singles.filter((product) => !avoid.includes(product.id));
+  const pool = [...open].filter((product) => product.disponivel !== false && Number.isFinite(product.price)).sort((a, b) => a.price - b.price);
+  if (!pool.length || people < 1 || people > 30) return null;
+  const fit = budget !== null ? composeBaoGroupPlan(pool, people, budget, bundles.filter((entry) => !avoid.includes(entry.product.id))) : null;
+  return marked(fit ?? { ...EMPTY_BAO_PLAN, lines: [line(pool[0], people)], budget, people });
+}
+
 export type BaoSimulationSnapshot = { v: 1; owner: string; savedAt: number; budget: number | null; people: number | null; lines: { productId: string; quantity: number; without: string[]; extra?: string[]; unit: number }[] };
 
 /** Só o necessário para retomar: itens, quantidades, orçamento, pessoas e o preço visto (para avisar se mudou). */

@@ -15,6 +15,8 @@ export type BaoPlanMode = "pickup" | "delivery" | null;
 export type BaoAsk = { said: string; quantity: number; options: string[]; note?: string; /** O nome dito não está no cardápio. */ unknown?: boolean };
 export type BaoPlan = { lines: BaoPlanLine[]; mode: BaoPlanMode; budget: number | null; people: number | null;
   pending?: BaoAsk[];
+  /** Assinatura dos itens quando foi o Bão que montou: enquanto bater, mudar pessoas ou limite refaz a montagem. */
+  composed?: string;
   /** Comparação esperando o cliente dizer qual é o outro item. */
   compare?: string[] };
 export const EMPTY_BAO_PLAN: BaoPlan = { lines: [], mode: null, budget: null, people: null };
@@ -112,7 +114,7 @@ export function readBaoModeStatement(text: string): BaoPlanMode {
 
 export function readBaoBudget(text: string): number | null {
   const said = plainSpeech(text);
-  const match = /\b(?:ate|no maximo|menos de|abaixo de|tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
+  const match = /\b(?:ate|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?: so| apenas| somente)?|so tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
     ?? /\brs\s+(\d{1,4}(?:\.\d{1,2})?)\b/.exec(said) ?? /\b(\d{1,4}(?:\.\d{1,2})?) reais\b/.exec(said);
   return match ? Number(match[1]) : null;
 }

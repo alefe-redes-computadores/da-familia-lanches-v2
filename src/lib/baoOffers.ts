@@ -156,7 +156,8 @@ export function baoLead(ctx: BaoContext, offer: BaoOffer): string {
   const inside = ctx.terms.filter((term) => !plainSpeech(product.name).split(" ").includes(plainSpeech(term)));
   const having = inside.length ? `já vem com ${listed(inside)}` : "";
   const price = people > 1 && offer.suggestedQuantity > 1 ? `os ${offer.suggestedQuantity} ficam em ${money(total)}` : `custa ${money(product.price)}`;
-  const first = `${having ? `Ele ${having} e ${price}` : `Ele ${price}`}.${off ? ` Pode ir sem ${off}, sem pagar a mais.` : ""}`;
+  const several = price.startsWith("os ");
+  const first = `${having ? `Ele ${having} e ${price}` : several ? `${price[0].toUpperCase()}${price.slice(1)}` : `Ele ${price}`}.${off ? ` Pode ir sem ${off}, sem pagar a mais.` : ""}`;
   const left = ctx.budget === null ? null : Math.round(ctx.budget * 100) - Math.round(total * 100);
   const budget = left === null || left < 0 ? "" : left === 0 ? " Fecha certinho no seu orçamento, sem a entrega." : ` Ainda sobram ${money(left / 100)} do seu orçamento, sem a entrega.`;
   return `${first}${budget}`;

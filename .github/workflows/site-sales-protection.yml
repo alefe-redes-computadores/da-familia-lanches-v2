@@ -372,6 +372,8 @@ jobs:
         run: node scripts/test-site-cancelamento-coerente.cjs
       - name: Botão de campanha leva a página existente (R17)
         run: node scripts/test-site-campanha-link.cjs
+      - name: Bão acompanha mudanças na mesma conversa (R17)
+        run: node scripts/test-site-bao-contexto-r17.cjs
       - name: Histórico reconhece pedido gravado na grafia antiga (R16)
         run: node scripts/test-site-historico-grafia-antiga.cjs
       - name: R15 — Bão não ignora parte do pedido

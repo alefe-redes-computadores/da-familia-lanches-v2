@@ -5,7 +5,8 @@ import { mentionedCouponCode } from "@/lib/couponCart";
 import { baoBlockedCombo } from "@/lib/baoBlocked";
 import { isBaoDrinkAsk, isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoResponse";
 import { readBaoCustomize } from "@/lib/baoSuggestions";
-import { composeBaoGroupPlan } from "@/lib/baoSimulation";
+import { isBaoComposed, recomposeBaoGroup, composeBaoGroupPlan } from "@/lib/baoSimulation";
+import { readBaoSchedule, readBaoBareDay, baoScheduleReply, type BaoSchedule } from "@/lib/baoSchedule";
 import { servings } from "@/lib/dflAssistRecommendations";
 import { pausedReason } from "@/lib/comboAvailability";
 import { useRef, useEffect, useState } from "react";
@@ -58,6 +59,34 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     if (!forced && turns.length && isBaoHistoryAsk(typed)) { sendBaoOutcome("answered"); return guide(`Nesta conversa você perguntou: ${turns.slice(-3).map((item) => `“${item.text}”`).join(", ")}.`, []); }
     // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
     const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
+    // Agendamento e "e sábado?": continuam o assunto em vez de virar busca no cardápio.
+    if (!forced) {
+      const talked = turns.reduce<BaoSchedule | null>((found, item) => readBaoSchedule(item.text, found) ?? found, null);
+      const previousText = turns[turns.length - 1]?.text ?? "";
+      const scheduling = readBaoSchedule(value, talked && readBaoSchedule(previousText, talked) ? talked : null);
+      if (scheduling) { sendBaoOutcome("answered"); return guide(baoScheduleReply(scheduling), []); }
+      const day = readBaoBareDay(value);
+      if (day && /\b(hor[aá]rio|horas?|abre[m]?|fecha[m]?|funciona\w*)\b/i.test(previousText)) value = `que horas vocês abrem ${day}?`;
+    }
+    const groupPool = () => {
+      const byId = new Map(products.map((product) => [product.id, product]));
+      const singles = computeResults({ ...lastCtx, people: null, budget: null, sandwichOnly: true }).map((offer) => offer.product).filter((product) => !product.bundleItems?.length && !isCatalogDrink(product) && needsNoChoice(product));
+      return { singles: singles.length >= 2 ? singles : products.filter((product) => product.category !== "bebidas" && !product.bundleItems?.length && needsNoChoice(product)),
+        bundles: products.filter((product) => product.bundleItems?.length && !pausedReason(product) && needsNoChoice(product)).map((product) => ({ product, portions: servings(product, byId) ?? 0 })) };
+    };
+    /** O que a conta já sabe (pessoas, limite) é o que as próximas perguntas usam. */
+    const synced = (plan: typeof lastPlan): BaoContext => ({ ...lastCtx, people: plan.people ?? lastCtx.people, budget: plan.budget });
+    if (!forced && catalogReady && isBaoComposed(lastPlan) && lastPlan.people) {
+      const other = /^\s*(?:(?:tem |quero |me (?:d[aá]|mostra) )?outra (?:op[cç][aã]o|sugest[aã]o)|tem outr[oa]|outr[oa])\s*[?!.]*$/i.test(value);
+      if (other) {
+        const { singles, bundles } = groupPool();
+        const next = recomposeBaoGroup(lastPlan.people, lastPlan.budget, singles, bundles, lastPlan.lines.map((entry) => entry.productId));
+        const fits = next && (next.budget === null || quoteBaoPlan(next, products, addonsFor).subtotal <= next.budget);
+        sendBaoOutcome("answered");
+        if (next && fits) return commit({ id, text: typed, ctx: synced(next), voice: "", kind: "plan", plan: next, planIntent: "quote" });
+        return guide("Com essas pessoas e esse limite, a que mostrei é a que atende. Se mudar o limite ou a quantidade, eu refaço.", []);
+      }
+    }
     // "E uma coquinha": bebida para juntar ao que está na conversa, sem refazer a sugestão.
     const extra = !forced && catalogReady && turns.length ? /^e (?:mais )?(?:(?:uma?|a|o) )?(coca|refri|refrigerante|fanta|kuat|guaran[aá]|suco|bebida)s?\b/i.exec(value)?.[1] : undefined;
     if (extra) {
@@ -103,8 +132,16 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: first?.plan ?? lastPlan, planIntent: "selection", drinkAsk: true, drinkBase: lastPlan, choice: first?.key });
       }
     }
-    if (!forced && catalogReady && !PLAN_STEPS_ASIDE.has(classifyBaoService(value) ?? "") && !parseBaoOrderQuestion(value)) {
+    if (!forced && catalogReady && !PLAN_STEPS_ASIDE.has(classifyBaoService(value) ?? "") && !parseBaoOrderQuestion(value)
+      // "Esquece o orçamento" é tratado abaixo, para a conta não continuar presa ao limite antigo.
+      && parseBaoFollowUp(value)?.type !== "dropBudget") {
       const read = readBaoPlanTurn(lastPlan, value, products, shownProducts().map((product) => product.id), ["plan", "compare", "price"].includes(turns[turns.length - 1]?.kind ?? ""));
+      // Mudou só quem vai comer ou o limite numa montagem do Bão: monta de novo com os dados de agora.
+      if (isBaoComposed(lastPlan) && read.plan.people && !read.changed.includes("items") && (read.changed.includes("people") || read.changed.includes("budget")) && read.intent !== "per_person") {
+        const { singles, bundles } = groupPool();
+        const next = recomposeBaoGroup(read.plan.people, read.plan.budget, singles, bundles);
+        if (next) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: synced(next), voice: "", kind: "plan", plan: { ...next, mode: read.plan.mode }, planIntent: "quote" }); }
+      }
       if (read.intent === "price" && read.price) {
         sendBaoOutcome("answered");
         return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "price", price: read.price, plan: read.plan });
@@ -115,7 +152,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       } else if (read.intent && read.intent !== "price" && (read.plan.lines.length || read.ambiguous)) {
         sendBaoOutcome("answered");
         const previousTotal = read.intent === "correction" && lastPlan.lines.length ? quoteBaoPlan(lastPlan, products, addonsFor).subtotal : undefined;
-        return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous, previousTotal, unhandled: read.unhandled });
+        return commit({ id, text: typed, ctx: synced(read.plan), voice: "", kind: "plan", plan: read.plan, planIntent: read.intent, ambiguous: read.ambiguous, previousTotal, unhandled: read.unhandled });
       }
     }
     // "Quanto fica por pessoa?" depois de uma sugestão (sem pedido montado): divide o primeiro item mostrado.
@@ -165,7 +202,14 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
           : `O cardápio não libera tirar ${follow.term} do ${item.name}. Anote no recado para a equipe conferir.`);
       } else if (follow.type === "dropBudget") {
         const ctx = dropFromBaoContext(lastCtx, "budget");
-        return commit({ id, text: typed, ctx, voice: "", kind: "ask", note: lastCtx.budget !== null ? "Tirei o limite de valor." : undefined });
+        const note = lastCtx.budget !== null || lastPlan.budget !== null ? "Tirei o limite de valor." : undefined;
+        if (lastPlan.lines.length) {
+          const people = readBaoPeople(value) ?? lastPlan.people;
+          const { singles, bundles } = groupPool();
+          const plan = (isBaoComposed(lastPlan) && people ? recomposeBaoGroup(people, null, singles, bundles) : null) ?? { ...lastPlan, budget: null, people };
+          return commit({ id, text: typed, ctx: { ...ctx, people: plan.people ?? ctx.people }, voice: "", kind: "plan", plan, planIntent: "correction", note });
+        }
+        return commit({ id, text: typed, ctx, voice: "", kind: "ask", note });
       } else if (follow.type === "expensive") {
         const pool = (shown.length > 1 ? [...shown] : computeResults(lastCtx).map((offer) => offer.product)).sort((a, b) => b.price - a.price).slice(0, 4);
         if (pool.length) return view(pool, "Do mais caro para o mais barato, dentro do que você pediu:");
@@ -285,11 +329,9 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     if (!forced && turn.kind === "ask" && catalogReady) {
       const ctx = turn.ctx;
       if (ctx.people && ctx.budget !== null && !ctx.comboOnly && !ctx.drinksOnly && !ctx.withDrink && !ctx.perPerson && !ctx.terms.length && !ctx.excluded.length && ctx.sort === "relevance") {
-        const singles = computeResults({ ...ctx, people: null, budget: null, sandwichOnly: true }).map((offer) => offer.product).filter((product) => !product.bundleItems?.length && !isCatalogDrink(product));
-        const byId = new Map(products.map((product) => [product.id, product]));
-        const bundles = products.filter((product) => product.bundleItems?.length && !pausedReason(product) && needsNoChoice(product))
-          .map((product) => ({ product, portions: servings(product, byId) ?? 0 }));
-        const plan = composeBaoGroupPlan(singles.length >= 2 ? singles : products.filter((product) => product.category !== "bebidas" && !product.bundleItems?.length && needsNoChoice(product)), ctx.people, ctx.budget, bundles);
+        const { singles, bundles } = groupPool();
+        const fit = composeBaoGroupPlan(singles, ctx.people, ctx.budget, bundles);
+        const plan = fit && recomposeBaoGroup(ctx.people, ctx.budget, singles, bundles);
         if (plan) turn = { ...turn, kind: "plan", plan, planIntent: "quote" };
       }
     }

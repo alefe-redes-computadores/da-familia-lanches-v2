@@ -52,6 +52,7 @@ const CONVERSATION_WORDS = new Set([
   // Pedir conselho, explicação ou mudar o limite também é conversa.
   "indicam", "indicaria", "recomendam", "recomendaria", "recomendo", "sugerem", "sugeriria", "escolhe", "escolho", "escolheria", "escolheriam", "escolheu", "deles", "delas", "desses", "dessas", "destes", "destas", "dos", "das", "venha", "vem", "vir", "indica", "indique", "sugere", "sugira", "recomende", "levar", "leva", "gastando", "gastar", "dar", "algum", "alguma", "mim",
   "explica", "explique", "explicar", "porque", "por", "cada", "cabeca", "pessoa", "motivo", "subir", "sobe", "aumentar", "aumenta", "baixar", "baixa", "entao", "maximo", "minimo",
+  "tiver", "tivesse", "tivermos", "temos", "apenas", "somente", "amanha", "hoje", "domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado", "feira", "hora", "horas", "agendar", "agendado", "orcamento",
   "tanto", "faz", "precisa", "esquece", "esquecer", "compensa", "vale", "pena", "abaixo", "acima", "menos",
 ]);
 const SANDWICH = /\b(lanches?|sanduiches?|artesana(?:l|is)|hamburgueres|burgers)\b|^(?:(?:quero|queria|tem|um|uma|o|qual|quais|me ve) )*(?:hamburguer|burger)\b/;
@@ -79,7 +80,7 @@ export function isBaoRestart(text: string) { return /\b(comecar de novo|comecar 
 export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.drinksOnly || ctx.sandwichOnly || ctx.line || ctx.sort !== "relevance");
 
 export type BaoTurnKind = "restart" | "new" | "refine" | "change";
-const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word));
+const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word) && !/^\d+(?:h\d*|hs)?$/.test(word));
 const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
 
 /** Distingue o que o cliente fez: recomeçou, trouxe uma intenção nova, refinou o pedido ou mudou algo que já tinha dito. */

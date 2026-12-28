@@ -27,7 +27,7 @@ const ignored = new Set([
   "eu", "gostaria", "preciso", "me", "mostre", "mostrar", "algum", "alguma", "sugestao", "sugestoes",
   "comer", "lanche", "lanches", "sanduiche", "sanduiches", "opcao", "opcoes", "reais", "pedido",
   "combo", "combos", "promocao", "promocoes", "pessoas", "pessoa", "r", "ate", "menos", "abaixo",
-  "somos", "pra", "tenho", "algo", "coisa", "alguma coisa", "queria", "quer", "quero", "vou", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
+  "somos", "pra", "tenho", "tiver", "tivesse", "tivermos", "temos", "for", "fosse", "apenas", "somente", "algo", "coisa", "alguma coisa", "queria", "quer", "quero", "vou", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
 ]);
 const tokenize = (value: string) => normalize(value).split(" ").filter(word => word.length >= 3 && !ignored.has(word));
 /** R27: interpretação local, sem IA remota, sem consulta de preços e sem gravar dados. */
@@ -40,7 +40,7 @@ export function extractDFLIntent(query: string): {
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
-  const budgetMatch = raw.match(/(?:até|ate|no máximo|no maximo|menos de|abaixo de|tenho|gastar|orçamento de|orcamento de|(?:subir|sobe|aumentar|aumenta|baixar|baixa|diminui|diminuir)(?:\s+o (?:limite|valor|orçamento|orcamento))?\s+(?:pra|para))\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
+  const budgetMatch = raw.match(/(?:até|ate|no máximo|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?:\s+(?:s[oó]|apenas|somente))?|s[oó] tenho|gastar|orçamento de|orcamento de|(?:subir|sobe|aumentar|aumenta|baixar|baixa|diminui|diminuir)(?:\s+o (?:limite|valor|orçamento|orcamento))?\s+(?:pra|para))\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\bR\$\s*(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\b(\d{1,4}(?:[.,]\d{1,2})?)\s*reais\b/i);
   const people = peopleMatch ? Number(peopleMatch[1]) : null;
