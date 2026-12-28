@@ -99,4 +99,9 @@ Não conferido nesta passagem: retomada de simulação, demais famílias (client
 - Grupo com orçamento: a frase "2 lanches, 1 por pessoa" aparecia dentro do primeiro item, como se fosse dele. Corrigido.
 - Reabertura da página: a janela do Bão ficava com moldura amarela inteira. Corrigido. A retomada "de onde paramos" em outro dia não foi conferida (mesma sessão restaura a conversa).
 - Admin a 360 px (Gestão, Loja e horários, Fidelidade, Central de mídia, Mensageria, Preferências, Saúde da operação, Relatórios, Cardápio): padrão escuro coerente, sem defeito evidente; Central de mídia sem armazenamento no laboratório. Cozinha e detalhe do pedido não foram reabertos nesta passagem.
-- Pendentes: cliente logado, endereços (retentativas 55–58) e 430 px.
+- Pendentes desta passagem, feitos na terceira (abaixo).
+
+### Terceira passagem (28/12/2026) — cliente logado, checkout e cozinha (360 e 430 px)
+- Meus pedidos, menu, Minha conta, endereços (com aviso de repetido), sacola, etapa de entrega do checkout, cozinha e detalhe do pedido no Admin: sem transbordamento.
+- Corrigidos: "1 item" em pedido com dois lanches (agora soma unidades); aviso do rodapé do checkout com vão entre as linhas; "Total com entrega R$ 6,00" lia como total de 6 reais (agora "Total · entrega R$ 6,00").
+- Não exercitados: etapa de pagamento do checkout, retomada do Bão em outro dia e 320 px destas telas.

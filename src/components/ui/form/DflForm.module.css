@@ -39,6 +39,8 @@ div.row{cursor:default}
 .stepper li[data-state="done"] i{background:#1f1b14;color:#ffcc24}
 .footer{position:sticky;bottom:0;z-index:5;display:grid;gap:6px;margin:8px -18px -18px;padding:12px 18px max(12px,env(safe-area-inset-bottom,0px));background:var(--ui-page);border-top:1px solid var(--ui-line)}
 .footerNote{margin:0;font-size:12px;line-height:1.4;color:var(--ui-accent);font-weight:600}
+/* O atalho dentro do aviso mantém o toque de 44 px sem abrir um vão entre as linhas. */
+.footerNote button{margin-block:-14px;vertical-align:middle}
 .footerRow{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .footerSummary{display:grid;gap:1px;min-width:0;font-size:12px;color:var(--ui-text-3)}.footerSummary b{font-size:20px;color:var(--ui-text);font-variant-numeric:tabular-nums}
 .footerAction{flex:0 0 auto;min-width:46%}
