@@ -357,6 +357,8 @@ jobs:
         run: node scripts/test-site-busca-lanche.cjs
       - name: R15 — pedido antigo, composição ausente e aceite conferido no servidor
         run: node scripts/test-site-r15-pedido-integral.cjs
+      - name: Autoridade das etapas do pedido no servidor (R16-S01)
+        run: node scripts/test-site-autoridade-etapas.cjs
       - name: R15 — Bão não ignora parte do pedido
         run: node scripts/test-site-r15-bao-multi.cjs
       - name: Admin — ingredientes começam pela descrição publicada

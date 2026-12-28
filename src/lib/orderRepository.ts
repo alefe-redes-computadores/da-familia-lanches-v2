@@ -11,6 +11,7 @@ import { auth, db } from "@/lib/firebase";
 import { couponAvailability, couponDiscount, normalizeCoupon } from "@/lib/coupons";
 import { normalizeReward, rewardDiscount, rewardIsExpired, type RewardGrantPlan } from "@/lib/rewards";
 import { canTransitionOrderStatus } from "@/lib/orderStatus";
+import { isGatedStage } from "@/lib/preparationGaps";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { orderDateToMillis } from "@/lib/orderCompat";
 import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/lib/schedulingConfig";
@@ -172,10 +173,30 @@ export async function updateOrderStatus(input: {
     return { changed: data.changed === true, status: data.status, rewardAwarded: false };
   };
   if (input.nextStatus === "Aceito") return accept();
-  // Iniciar o preparo de um pedido ainda não aceito passa pela mesma conferência do servidor.
-  if (normalizarStatus(input.nextStatus) === "Em Produção") {
-    const before = (await getDoc(doc(db, "Pedidos", input.orderId))).data();
-    if (before && !before.acceptedAt && ["Pendente", "Agendado"].includes(normalizarStatus(String(before.status ?? "")))) await accept();
+  // Preparo, pronto, despacho e conclusão: só o servidor avança o pedido, depois de conferir o registro.
+  const advance = normalizarStatus(input.nextStatus);
+  if (isGatedStage(advance)) {
+    // Iniciar o preparo de um pedido ainda não aceito registra o aceite antes (mesma conferência).
+    if (advance === "Em Produção") {
+      const before = (await getDoc(doc(db, "Pedidos", input.orderId))).data();
+      if (before && !before.acceptedAt && ["Pendente", "Agendado"].includes(normalizarStatus(String(before.status ?? "")))) await accept();
+    }
+    const user = auth.currentUser;
+    if (!user) throw new Error("AUTH_REQUIRED");
+    const token = await user.getIdToken();
+    const response = await fetch("/api/admin/orders/stage", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ orderId: input.orderId, nextStatus: advance, ...input.resolution, ...(input.rewardPlan ? { rewardPlan: input.rewardPlan } : {}) }),
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    });
+    const data = await response.json().catch(() => null) as
+      {ok?:boolean;changed?:boolean;status?:string;rewardAwarded?:boolean;error?:string;gaps?:string[];current?:string}|null;
+    if (data?.error === "ORDER_INCOMPLETE") throw new Error(`Falta conferir antes de avançar: ${(data.gaps ?? []).join("; ") || "o registro está incompleto"}.`);
+    if (data?.error === "ORDER_STATUS_CONFLICT") throw new Error(`ORDER_STATUS_CONFLICT:${data.current ?? ""}->${advance}`);
+    if (!response.ok || data?.ok !== true || typeof data.status !== "string") throw new Error(data?.error || "STAGE_UNAVAILABLE");
+    return { changed: data.changed === true, status: data.status, rewardAwarded: data.rewardAwarded === true };
   }
 
   const orderRef = doc(db, "Pedidos", input.orderId);
@@ -243,12 +264,10 @@ export async function updateOrderStatus(input: {
         : 0;
     }
 
-    let rewardAwarded = false;
-    let rewardRef: ReturnType<typeof doc> | null = null;
     let summaryRef: ReturnType<typeof doc> | null = null;
     let summaryCounts: {total:number;completed:number;cancelled:number}|null = null;
 
-    if ((next === "Finalizado" || next === "Cancelado") && input.rewardPlan) {
+    if (next === "Cancelado" && input.rewardPlan) {
       if (
         input.rewardPlan.userId !==
         String(orderData.userId ?? "")
@@ -262,11 +281,7 @@ export async function updateOrderStatus(input: {
       const base=stored.initialized===true
         ? {total:Math.max(0,Number(stored.totalOrders)||0),completed:Math.max(0,Number(stored.completedOrders)||0),cancelled:Math.max(0,Number(stored.cancelledOrders)||0)}
         : input.rewardPlan.seed;
-      summaryCounts={total:Math.max(base.total,1),completed:base.completed+(next==="Finalizado"?1:0),cancelled:base.cancelled+(next==="Cancelado"?1:0)};
-      if(next==="Finalizado"&&input.rewardPlan.reward){
-        rewardRef=doc(db,"Usuarios",input.rewardPlan.userId,"RecompensasRecebidas",input.rewardPlan.reward.id);
-        rewardAwarded=!(await transaction.get(rewardRef)).exists();
-      }
+      summaryCounts={total:Math.max(base.total,1),completed:base.completed,cancelled:base.cancelled+1};
     }
 
     const history =
@@ -328,24 +343,14 @@ export async function updateOrderStatus(input: {
       );
     }
 
-    if (
-      rewardRef &&
-      input.rewardPlan?.reward &&
-      rewardAwarded
-    ) {
-      transaction.set(rewardRef, {
-        ...input.rewardPlan.reward.data,
-        earnedAt: serverTimestamp(),
-      });
-    }
     if(summaryRef&&summaryCounts){
-      transaction.set(summaryRef,{version:2,initialized:true,totalOrders:summaryCounts.total,completedOrders:summaryCounts.completed,cancelledOrders:summaryCounts.cancelled,lastOrderId:input.orderId,...(next==="Finalizado"?{lastCompletedOrderId:input.orderId}:{}),updatedAt:serverTimestamp()},{merge:true});
+      transaction.set(summaryRef,{version:2,initialized:true,totalOrders:summaryCounts.total,completedOrders:summaryCounts.completed,cancelledOrders:summaryCounts.cancelled,lastOrderId:input.orderId,updatedAt:serverTimestamp()},{merge:true});
     }
 
     return {
       changed: true,
       status: next,
-      rewardAwarded,
+      rewardAwarded: false,
       eventId: event.event_id,
     };
   });

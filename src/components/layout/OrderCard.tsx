@@ -2,7 +2,7 @@
 import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
-import { blockingGaps, needsAddress, preparationGaps } from "@/lib/preparationGaps";
+import { isGatedStage, needsAddress, stageGate } from "@/lib/preparationGaps";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
@@ -207,11 +207,12 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     (statusAtual === "Saiu para Entrega" || (statusAtual === "Pronto" && pickup)) ? ["Finalizado", pickup?"Concluir retirada":"Concluir entrega", "green"] :
     null;
 
-  // Aceitar ou iniciar o preparo de um registro incompleto exige que alguém confirme o que falta.
-  const gaps = next && (next[0] === "Aceito" || next[0] === "Em Produção") ? preparationGaps(pedido) : [];
+  // Toda etapa que avança um registro incompleto usa a mesma regra do servidor.
+  const gate = next && isGatedStage(next[0]) ? stageGate(pedido, next[0]) : null;
+  const gaps = gate ? [...gate.blocked, ...gate.pending] : [];
   // Sem itens ou sem endereço, conferir não basta: o endereço precisa ser registrado aqui.
-  const addressMissing = needsAddress(gaps), addressReady = fixedAddress.trim().length >= 8;
-  const stuck = blockingGaps(gaps).some((gap) => !(addressReady && needsAddress([gap])));
+  const addressMissing = needsAddress(gate?.blocked ?? []), addressReady = fixedAddress.trim().length >= 8;
+  const stuck = (gate?.blocked ?? []).some((gap) => !(addressReady && needsAddress([gap])));
   const held = gaps.length > 0 && (stuck || !gapsChecked);
 
   const canCancel = !["Finalizado", "Cancelado"].includes(statusAtual)
@@ -326,7 +327,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       )}
 
       {gaps.length > 0 && <div className={styles.gaps} role="alert">
-        <strong><TriangleAlert size={16} aria-hidden="true" />Falta informação para preparar</strong>
+        <strong><TriangleAlert size={16} aria-hidden="true" />Falta informação neste pedido</strong>
         <ul>{gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
         {telefone && <button type="button" onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}><MessageCircle size={16} aria-hidden="true" />Perguntar ao cliente</button>}
         {addressMissing && <label className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Endereço combinado com o cliente</span><input value={fixedAddress} maxLength={200} onChange={(event) => setFixedAddress(event.target.value)} placeholder="Rua, número, bairro" /></label>}

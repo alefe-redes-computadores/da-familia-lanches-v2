@@ -125,8 +125,9 @@ ok(
   "último pedido não valida Finalizado",
 );
 
+// R16-S01: a conclusão passou para a rota do servidor, que grava a mesma projeção na mesma transação.
 ok(
-  repository.includes("lastCompletedOrderId:input.orderId") &&
+  read("src/app/api/admin/orders/stage/route.ts").includes("lastCompletedOrderId:orderId") &&
   reverse.includes("lastCompletedOrderId:event.payload.externalOrderId"),
   "projeção futura do último concluído incompleta",
 );
