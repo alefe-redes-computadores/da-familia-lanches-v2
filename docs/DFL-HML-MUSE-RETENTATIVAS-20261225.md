@@ -32,6 +32,9 @@ Par publicado: Site HML `7cbecbda` (conferido em `/api/health`) e Entregas HML `
 ## Atualização (28/12/2026 UTC, tarde)
 Versões informadas para o próximo ensaio: Site HML `594fd4e` (publicada às 12:01 UTC; conferir em `/api/health` antes de começar) e Entregas HML `d1b297bb` (informada pelo executor do Entregas e no quadro de status das frentes; conferir em `/api/system/release`). A próxima candidata do Site ainda não está publicada: se o ensaio rodar depois dela, anotar o SHA novo. Ensaio continua não executado.
 
+## Atualização (28/12/2026 UTC, 9700219)
+Autorizada pelo dono a publicação da `9700219` só na HML do Site (inclui o cancelar e reagendar do cliente pelo servidor). Conferir em `/api/health` o commit `[hml]` que a registra. Entregas HML: `ca261c27` (informada pelo executor do Entregas; conferir em `/api/system/release`).
+
 ## Etapas no Site e resultado esperado
 1. Fazer um pedido de **entrega** (endereço fictício, Pix, sem pagar nada de verdade). Anotar o código de 8 caracteres. Esperado: "Pedido recebido. Falta o Pix!" e o pedido em "Meus pedidos".
 2. No Entregas (toques informados pelo executor do Entregas, lidos no código e **não exercitados em HML**):
