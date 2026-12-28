@@ -1,6 +1,8 @@
-# D05 — link reutilizável: ativação controlada só na HML (preparada, NÃO executada)
+# D05 — link reutilizável: ativação controlada só na HML (autorizada, ainda NÃO executada)
 
-Depende de autorização específica do proprietário. Produção não é tocada.
+Autorizada pelo proprietário em 28/12/2026 (UTC), no chat do Site: "Autorizada a ativação do link reutilizável exclusivamente em HML para certificação D05, com dados sintéticos, validade, isolamento e proteção contra acesso indevido." Produção, BOT e mensagens reais seguem desativados.
+
+Atualização do lado Entregas (informada pelo executor, ainda por conferir no código publicado): a rota `internal/hml-tracking` ganha `d05_on`/`d05_off`, e `d05_off` revoga todos os links reutilizáveis ativos do tenant HML.
 
 ## O que liga
 No Firestore **de homologação**, no documento `tracking_capabilities_v1/<tenant HML>`, o campo `link_policy: "reusable_v1"` (junção, sem mexer nos demais).
