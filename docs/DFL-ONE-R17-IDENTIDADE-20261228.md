@@ -22,3 +22,6 @@ Determinação do dono de 28/12/2026 substitui a de 23/12 (COMMAND só em notifi
 Windows/desktop: só a fundação (`brand/r06/command/desktop`), sem engenharia.
 A simulação da geração dos APKs achou e corrigiu um erro: o app do cliente, copiado do modelo do Admin, sairia com o nome do Admin.
 Os APKs abrem os endereços oficiais: as telas internas só mudam quando o Site oficial for atualizado (não autorizado nesta rodada).
+
+## Publicação (28/12/2026)
+O dono autorizou aplicar a identidade e disponibilizar os aplicativos para atualização. Publicação só na homologação; APKs gerados pela Action a partir deste ramo. Sem merge nem produção.
