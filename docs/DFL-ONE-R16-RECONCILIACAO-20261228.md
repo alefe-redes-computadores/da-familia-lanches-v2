@@ -27,3 +27,14 @@ Os testes novos acima rodam no CI e cobrem esses quatro caminhos.
 - Decisão expressa do dono: "Autorizado publicar a candidata 0d7b9a1 exclusivamente na homologação do Site."
 - O projeto de homologação só monta commits com `[hml]` na mensagem. Este commit acrescenta apenas este registro: o aplicativo publicado é o mesmo da 0d7b9a1.
 - Não encerrados: R16-S04, S06, S07, S08 e S09. Regras novas do banco não publicadas (autorização separada).
+
+Publicado e conferido (28/12/2026, ~11:15 UTC): commit `1500aded6564`, deploy `dpl_6p5nb7N8dag9gvziJGQqTVZuHk1X`, `dfl-site-tracking-hml.vercel.app`. `/api/health` ok (integração: envio e repasse configurados); faixa "HML 1500ade" na página; sem erro nos registros (só o aviso `localStorage` do Node). Isolamento: projeto protegido por login Vercel; nenhum arquivo de isolamento mudou desde a 2f0f275; gates de isolamento passam. O identificador do Firebase no ar não foi lido (exige login de administrador em `/hml`).
+
+## Pedido de autorização das regras do banco (NÃO publicadas)
+- **Ambiente:** somente o Firestore de homologação (projeto Firebase `dfl-finance`), arquivo `firestore.hml.rules`. Produção (`firestore.rules`) fica para outra autorização, depois de o aplicativo novo estar em produção.
+- **O que muda:** o navegador do administrador deixa de poder levar um pedido a Em Produção, Pronto, Saiu para Entrega ou Finalizado, e de gravar o aceite; só o servidor faz isso, depois de conferir o registro.
+- **O que continua:** cancelar, voltar para Pendente ou Agendado, editar outros campos, excluir; tudo o que o cliente fazia.
+- **Compatibilidade:** o aplicativo publicado (1500ade) já avança pelo servidor. Uma versão anterior aberta em cache receberia recusa ao avançar até recarregar.
+- **Verificação no emulador:** `firestore.rules` 41 + 8 casos; `firestore.hml.rules` 60 + 8 casos.
+- **Publicação:** pelo dono, no console do Firebase (este executor não tem acesso).
+- **Reversão:** colar de volta o texto que está publicado hoje (guardar antes) ou o de `firestore.hml.rules` da 2f0f275, e publicar.
