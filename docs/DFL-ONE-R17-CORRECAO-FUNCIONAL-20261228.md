@@ -28,3 +28,5 @@ mandato R17. Sem merge, produção, migração, regras de banco ou disparos reai
 ## Contas de teste avançam pedidos na homologação (28/12/2026)
 
 Decisão expressa do dono no chat do Site: "Autorizo as contas de teste da homologação a avançar pedidos, só lá". Alcance: rotas `orders/accept` e `orders/stage`, com a mesma conferência do que falta. Vale só com o ambiente de homologação isolado, conta Google verificada, liberada e não revogada. Produção, confirmação de Pix, revisão do pedido, cardápio, mídia e mensageria seguem só com a lista permanente. Nenhuma regra do banco mudou.
+
+Certificação automática de `371b2cc`: verificações do GitHub verdes. Publicação somente na homologação.
