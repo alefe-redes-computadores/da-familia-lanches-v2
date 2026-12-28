@@ -25,3 +25,4 @@
 .budget summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--bao-accent)}
 .budget input{width:100%;min-height:44px;margin:0;accent-color:var(--bao-gold);touch-action:pan-y}
 .adjust{composes:secondary from "../ui/bao/BaoControls.module.css";justify-self:start}
+.coverage{margin:0;font-size:13px;color:var(--bao-muted)}

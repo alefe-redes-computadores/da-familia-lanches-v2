@@ -6,6 +6,7 @@
   width:min(100%,440px);height:min(92dvh,820px);max-height:100%;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:22px;border:1px solid var(--bao-line);background:var(--bao-bg);color:var(--bao-text);box-shadow:0 24px 70px #1f1b1440}
 /* AX66: mesma espessura de traço em toda a conversa; a marca de seleção usa traço cheio. */
 .panel :global(svg.lucide:not([stroke-width="3"])){stroke-width:1.75}
+.panel:focus,.panel:focus-visible{outline:none}
 .panel :is(button,a,input,summary):focus-visible{outline:3px solid var(--bao-gold);outline-offset:2px}
 .header{flex:none;display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--bao-line)}
 .avatar{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--bao-gold);color:var(--bao-gold-ink)}

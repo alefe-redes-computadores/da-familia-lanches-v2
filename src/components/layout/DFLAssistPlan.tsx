@@ -83,7 +83,7 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
           lead={open && quote.rows.length > 1 ? <button type="button" className={styles.check} aria-pressed={on} aria-label={`${on ? "Desmarcar" : "Marcar"} ${row.product.name}`}
             onClick={() => setOff((current) => on ? [...current, key] : current.filter((item) => item !== key))}><BaoMark on={on} /></button> : undefined}
           notes={<>
-            <small>{!open && coverage && index === 0 ? coverage : open ? `${money(row.unit)} cada` : row.quantity > 1 ? `${row.quantity} × ${money(row.unit)}` : baoSummary(row.product)}</small>
+            <small>{!open && coverage && quote.rows.length === 1 ? coverage : open ? `${money(row.unit)} cada` : row.quantity > 1 ? `${row.quantity} × ${money(row.unit)}` : baoSummary(row.product)}</small>
             {row.removable.length > 0 && <small>Sem {row.removable.join(", ")}</small>}
             {row.unconfirmed.length > 0 && <small className={styles.warn}>Sem {row.unconfirmed.join(", ")}: vai como recado, a equipe confere</small>}
             {row.addons.length > 0 && <small>Com {row.addons.map((addon) => `${addon.name.toLocaleLowerCase("pt-BR")} (+ ${money(addon.price)})`).join(", ")}</small>}
@@ -99,6 +99,8 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
         </BaoProduct>
       </li>;
     })}</ul>
+    {/* A cobertura do grupo é da montagem inteira: num item só, fica nele; em vários, à parte. */}
+    {!open && coverage && quote.rows.length > 1 && <p className={styles.coverage}>{coverage}</p>}
     {budget === null ? <div className={styles.total}><span>Subtotal</span><b>{money(total)}</b></div> : (() => {
       const units = chosen.reduce((sum, row) => sum + row.quantity, 0), left = (Math.round(budget * 100) - Math.round(total * 100)) / 100;
       return <>
