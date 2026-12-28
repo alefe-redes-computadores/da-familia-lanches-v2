@@ -75,7 +75,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                 {addressReady && !addressEditorOpen && <>
                   <div className={styles.selectedAddress}>
                     <span className={styles.locationMark} aria-hidden="true"><House size={18} /></span>
-                    <div><span className={styles.addressLabelRow}><b>{selectedSavedAddress?.label || "Endereço"}</b>{selectedSavedAddress?.isDefault && <em>Padrão</em>}</span><strong>{rua}, {numero}</strong><span>{bairro}{cep ? ` · CEP ${cep}` : ""}</span>{complemento && <small>{complemento}</small>}</div>
+                    <div><span className={styles.addressLabelRow}><b>{selectedSavedAddress?.label || matchingSavedAddress?.label || "Endereço deste pedido"}</b>{selectedSavedAddress?.isDefault && <em>Padrão</em>}</span><strong>{rua}, {numero}</strong><span>{bairro}{cep ? ` · CEP ${cep}` : ""}</span>{complemento && <small>{complemento}</small>}{!selectedSavedAddress && !matchingSavedAddress && <small data-address-temporary>{!currentUser ? "Usado só neste pedido." : addressLimitReached ? "Usado só neste pedido: sua conta já tem 3 endereços salvos." : "Ainda não está salvo na sua conta: será guardado quando você enviar o pedido."}</small>}</div>
                   </div>
                   <button className={styles.editAddress} type="button" onClick={() => {
                     customerEditingRef.current = true;
