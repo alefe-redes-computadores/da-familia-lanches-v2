@@ -19,3 +19,8 @@ Observação para a homologação: repetir a carga de dados sintéticos regrava 
 um 1013 já cancelado para "Agendado". Não é falha do cancelamento.
 
 D01–D05 seguem sem certificação bilateral; não foram reimplementados.
+
+## Certificação automática
+CI em `7feb6c8`: 9 de 9 verdes; `customer-browser` e `contract` (rodam só quando o código deles muda) verdes em
+`3aa2225`, que difere de `7feb6c8` apenas num script de teste. Publicação única na homologação do Site, pedida no
+mandato R17. Sem merge, produção, migração, regras de banco ou disparos reais.
