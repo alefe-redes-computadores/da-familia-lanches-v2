@@ -39,6 +39,12 @@ Publicado e conferido (28/12/2026, ~11:15 UTC): commit `1500aded6564`, deploy `d
 - **Publicação:** pelo dono, no console do Firebase (este executor não tem acesso).
 - **Reversão:** colar de volta o texto que está publicado hoje (guardar antes) ou o de `firestore.hml.rules` da 2f0f275, e publicar.
 
+### Complemento da proposta (28/12, tarde)
+- **Regras afetadas:** só o bloco `match /Pedidos` (linha `allow update`/`delete`). Fila de integração, horários, fidelidade, catálogo e usuários não mudam.
+- **Isolamento:** o texto vai só para o Firestore do projeto `dfl-finance`; o arquivo de produção é outro e não é publicado. O servidor (Admin SDK), o Entregas e o robô não passam por essas regras.
+- **Gravações do navegador conferidas:** o Admin grava direto apenas Pendente, Agendado e Cancelado (com fila, horário e fidelidade, que seguem liberados); aceite e avanço vão pelas rotas do servidor. O cancelar e reagendar do cliente passaram para o servidor: a regra atual já os recusava (conferido no emulador, também com o texto do ramo principal).
+- **Riscos:** tela antiga do Admin em cache recebe recusa ao avançar até recarregar; se a rota do servidor estiver fora do ar, não há caminho direto para avançar (voltar o texto anterior resolve). Não lemos o texto publicado hoje no console: comparar antes de colar.
+
 ## S07 — histórico sem finalizados (depois da publicação; não publicado)
 Causa provável: a primeira carga fictícia (21–22/12) gravava "Entregue"; o app lia como "Pendente" e as consultas de histórico não procuravam esse nome, então o pedido não aparecia em andamento nem no histórico (a conta do Muse mostrou 12 de 14). "Entregue" passa a valer como Finalizado (cliente, Admin, projeções). Não conferido nos dados reais da HML (exige login): confirmar após a próxima publicação. Teste: `test-site-historico-grafia-antiga.cjs`.
 
@@ -61,3 +67,9 @@ Estados abaixo substituem a tabela inicial. "Laboratório" continua não sendo h
 - Decisão expressa do dono: "Autorizo publicar a e48aa3d só na homologação do Site".
 - Este commit acrescenta apenas este registro (o projeto de homologação só monta mensagens com `[hml]`): o aplicativo é o da e48aa3d.
 - Sem merge, sem produção. A trava do banco continua não publicada (autorização separada). S04 não reproduzido; D01–D05 não certificado.
+
+## S04 — investigação complementar (28/12, tarde)
+O servidor recusa o pedido quando subtotal ou total do aparelho diferem do cálculo dele em 1 centavo (`PRICE_CHANGED`), e arredondamento não acumula R$ 1,00. Sacola e checkout somam os mesmos itens guardados. Restam só mudança do conteúdo ou do preço da sacola entre as duas telas (por exemplo, "Atualizar pedido" depois de o cardápio mudar), sem prova de que foi o que o Muse viu. Segue **não reproduzido**.
+
+## Defeito encontrado fora do parecer: agendamento do cliente
+Cancelar e reagendar falhavam para qualquer cliente (regra do banco recusa). Agora passam por `/api/customer/orders/schedule`. Teste `test-site-agendado-cliente-servidor.cjs` e ensaio no emulador com conta fictícia. Não está na c5681f0.

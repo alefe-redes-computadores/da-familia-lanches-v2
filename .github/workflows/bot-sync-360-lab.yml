@@ -81,12 +81,15 @@ jobs:
           PGDATABASE: bot_sync_lab
       - name: Ensaio integrado Site × Entregas × BOT (dados fictícios, envio simulado)
         run: |
-          peer="$RUNNER_TEMP/retentativa-entregas-peer"
-          git init -q "$peer"
-          git -C "$peer" fetch --depth=1 https://github.com/alefe-redes-computadores/dfl-entregas.git 520124e9fabff905b4addd60caf72e63c700d21a
-          git -C "$peer" checkout -q --detach FETCH_HEAD
-          node scripts/lab-site-entregas-bot.cjs "$peer"
-          node scripts/lab-site-link-isolation.cjs "$peer"
+          # Versão da homologação do Entregas e a mais recente conferida em 28/12/2026.
+          for sha in d1b297bb83e5c4cb2090c9a8e4430736e26045c6 1020e10b8be42e4120ce87065f512051648e4387; do
+            peer="$RUNNER_TEMP/retentativa-entregas-peer-$sha"
+            git init -q "$peer"
+            git -C "$peer" fetch --depth=1 https://github.com/alefe-redes-computadores/dfl-entregas.git "$sha"
+            git -C "$peer" checkout -q --detach FETCH_HEAD
+            node scripts/lab-site-entregas-bot.cjs "$peer"
+            node scripts/lab-site-link-isolation.cjs "$peer"
+          done
         env:
           PGHOST: 127.0.0.1
           PGPORT: '5432'

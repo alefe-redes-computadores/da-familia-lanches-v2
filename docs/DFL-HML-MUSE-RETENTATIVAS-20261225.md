@@ -52,6 +52,12 @@ Versões informadas para o próximo ensaio: Site HML `594fd4e` (publicada às 12
 | Loja não confirma | recusar o pedido do cliente | "A loja não conseguiu confirmar" + "Falar com a loja" (não enviar a mensagem) |
 | Remoção | após o envio, "Completar o recado" e apagar o recado | o recado some no Entregas; a referência permanece |
 
+## Conferência dos pedidos finalizados (mesma sessão, depois da publicação)
+Sem repor dados. Na mesma conta que mostrava "Finalizados 0": anotar o total em "Meus pedidos" (em andamento + histórico) e comparar com o Histórico do Admin, com Relatórios no filtro "Tudo" e com o quadro de fidelidade. Esperado: os pedidos gravados como "Entregue" aparecem como finalizados nos três, sem reduzir nenhuma contagem anterior. O resumo da conta recalcula na primeira abertura de "Meus pedidos". Registrar os números lidos; se algum continuar 0, anotar os códigos dos pedidos.
+
+## Lacuna conhecida (28/12/2026)
+Loja encerrar o retorno com pedido de nova tentativa ainda sem resposta não avisa o Site (cliente fica "Aguardando confirmação"). Correção pedida ao executor do Entregas; não ensaiar este caso como aprovado antes dela.
+
 ## Critérios de aprovação (os dois lados ao mesmo tempo)
 Aprovado somente se **todos** forem verdadeiros em cada caso executado:
 1. O mesmo pedido fictício aparece nos dois sistemas com o mesmo código, itens e valores.
