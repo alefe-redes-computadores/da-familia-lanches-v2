@@ -1,3 +1,4 @@
+import { pixMomentOf } from "./pixMoment";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { normalizarStatus } from "@/lib/orderUtils";
 
@@ -8,7 +9,8 @@ const FINAL = new Set(["Finalizado", "Cancelado"]);
 
 /** Pedido Pix ainda sem confirmação de pagamento (conta logada). "Pedido recebido" nunca é "pagamento confirmado". */
 export function isPixPaymentPending(order: Record<string, unknown>): boolean {
-  if (!isPixOrder(order) || pixPaid(order)) return false;
+  // Pix na entrega não é cobrança pendente agora: o cliente paga quando receber.
+  if (!isPixOrder(order) || pixPaid(order) || pixMomentOf(order) === "entrega") return false;
   return !FINAL.has(normalizarStatus(String(order.status ?? "")));
 }
 

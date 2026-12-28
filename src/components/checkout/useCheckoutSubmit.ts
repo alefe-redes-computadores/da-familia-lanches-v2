@@ -26,7 +26,7 @@ import { money } from "@/components/checkout/checkoutShared";
 import type { useCheckoutReview } from "@/components/checkout/useCheckoutReview";
 
 export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
-  const { openModal, items, clearCart, currentUser, scopeMatches, profile, profileConfirmed, submittingRef, orderAttemptRef, independentCartRef, setPendingAttempts, setSeparatePurchaseOffer, orderAttemptStorageKey, rememberOrderAttempt, clearOrderAttempt, setStep, setLoading, chosenDeliveryMode, customerName, userPhone, cep, rua, bairro, numero, complemento, referencia, setManualMode, setAddressEditorOpen, selectedAddressId, setSelectedAddressId, method, troco, orderObservation, receiveOrderEmail, emailEligible, setAppliedCouponCode, setAppliedRewardId, setDiscount, linked, setCouponMessage, couponChecking, setErrorMessage, setFallbackWhatsAppUrl, setOrderOutcomeUncertain, shopClosed, setShopClosed, setOperationMode, setTestOrderAccess, deliveryMode, setScheduleSlots, scheduledFor, setScheduledFor, wantsSchedule, setScheduleLoading, setScheduleError, setIsOnline, draftRecovered, guestDraftOffer, agreementPayload, subtotal, isPickup, freightConfirmed, finalFee, manualReviewNeeded, appliedCouponCode, appliedRewardId, safeDiscount, total, phoneDigits, districtInspection, addressReady, phoneReady, nameReady, retryFreight, focusCheckoutIssue, cashValue } = m;
+  const { openModal, items, clearCart, currentUser, scopeMatches, profile, profileConfirmed, submittingRef, orderAttemptRef, independentCartRef, setPendingAttempts, setSeparatePurchaseOffer, orderAttemptStorageKey, rememberOrderAttempt, clearOrderAttempt, setStep, setLoading, chosenDeliveryMode, customerName, userPhone, cep, rua, bairro, numero, complemento, referencia, setManualMode, setAddressEditorOpen, selectedAddressId, setSelectedAddressId, method, pixMoment, troco, orderObservation, receiveOrderEmail, emailEligible, setAppliedCouponCode, setAppliedRewardId, setDiscount, linked, setCouponMessage, couponChecking, setErrorMessage, setFallbackWhatsAppUrl, setOrderOutcomeUncertain, shopClosed, setShopClosed, setOperationMode, setTestOrderAccess, deliveryMode, setScheduleSlots, scheduledFor, setScheduledFor, wantsSchedule, setScheduleLoading, setScheduleError, setIsOnline, draftRecovered, guestDraftOffer, agreementPayload, subtotal, isPickup, freightConfirmed, finalFee, manualReviewNeeded, appliedCouponCode, appliedRewardId, safeDiscount, total, phoneDigits, districtInspection, addressReady, phoneReady, nameReady, retryFreight, focusCheckoutIssue, cashValue } = m;
   const finishOrder = async (consentChoice: boolean) => {
     if(submittingRef.current||!scopeMatches()) return;
     if(guestDraftOffer){setErrorMessage("Escolha se deseja recuperar o rascunho convidado ou usar os dados da conta.");return;}
@@ -87,6 +87,11 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
       setErrorMessage(!isPickup && !bairro.trim() ? "Falta informar o bairro da entrega. Preencha o campo Bairro." : !districtInspection.valid && !isPickup ? "Informe o nome completo do bairro para entrega." : !numero.trim() ? "Falta o número da entrega. Complete o endereço para continuar." : "Complete o bairro, a rua e o número. O CEP é opcional.");
       if (!isPickup && !districtInspection.valid) setManualMode(true);
       setAddressEditorOpen(true); focusCheckoutIssue(!isPickup && !districtInspection.valid ? "district" : "address");
+      return;
+    }
+    if (method === "pix" && !pixMoment) {
+      submittingRef.current=false;
+      setErrorMessage(isPickup ? "Escolha se o Pix será agora ou na retirada." : "Escolha se o Pix será agora ou na entrega.");
       return;
     }
     if (method === "dinheiro" && cashValue !== null && cashValue < total) {
@@ -153,7 +158,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         const guestOrder = {
           clientRequestId: orderAttemptRef.current, userId: null, userName: customerName.trim() || "Cliente", userEmail: "", userPhone: userPhone.trim(),
           itens: items, subtotal, taxaEntrega: finalFee, desconto: safeDiscount, cupom: safeDiscount > 0 && appliedCouponCode ? appliedCouponCode : null, rewardId: null, total,
-          metodoPagamento: method, trocoPara: method === "dinheiro" ? (troco.trim() || null) : null, observacao: orderObservation.trim() || null, agreement: agreementPayload(),
+          metodoPagamento: method, ...(method === "pix" ? { pixMoment } : {}), trocoPara: method === "dinheiro" ? (troco.trim() || null) : null, observacao: orderObservation.trim() || null, agreement: agreementPayload(),
           endereco: finalAddress, tipoEntrega: deliveryMode, status: isScheduledOrder ? "Agendado" : "Pendente", isAgendamento: isScheduledOrder,
           scheduledFor: isScheduledOrder ? selectedSchedule : null, scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : null, scheduleWindowMinutes: isScheduledOrder ? 30 : null,
           whatsappNotificationsConsent: consentChoice,
@@ -164,14 +169,14 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         };
         const created=await createCustomerOrder({ userId: null, order: guestOrder, subtotal, discount: safeDiscount > 0 && appliedCouponCode ? { code: appliedCouponCode, rewardId: null, expectedDiscount: safeDiscount } : null });
         confirmedOrderId = created.id; confirmedPixKey = created.pixKey;
-        const guestMessage=buildOrderWhatsAppMessage({registered:true,orderId:created.id,customerName:customerName.trim()||"Cliente",phone:userPhone.trim(),items:items.map((item)=>({quantity:item.quantity,name:item.name,price:item.price,addons:item.selectedAddons?.map((addon)=>addon.name)??[],observation:item.observation})),deliveryMode,address:isPickup?"Retirada no balcão":finalAddress,district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),subtotal,deliveryFee:finalFee,discount:safeDiscount,couponCode:appliedCouponCode,total,paymentMethod:method,changeFor:troco,orderObservation,scheduledLabel:isClosed?scheduleHumanLabel(selectedSchedule):undefined});
+        const guestMessage=buildOrderWhatsAppMessage({pixMoment,registered:true,orderId:created.id,customerName:customerName.trim()||"Cliente",phone:userPhone.trim(),items:items.map((item)=>({quantity:item.quantity,name:item.name,price:item.price,addons:item.selectedAddons?.map((addon)=>addon.name)??[],observation:item.observation})),deliveryMode,address:isPickup?"Retirada no balcão":finalAddress,district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),subtotal,deliveryFee:finalFee,discount:safeDiscount,couponCode:appliedCouponCode,total,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:troco,orderObservation,scheduledLabel:isClosed?scheduleHumanLabel(selectedSchedule):undefined});
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:chosenDeliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
         noteBaoOrder();
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"&&pixMoment==="antecipado"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }
 
@@ -189,6 +194,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         rewardId: appliedRewardId || null,
         total,
         metodoPagamento: method,
+        ...(method === "pix" ? { pixMoment } : {}),
         trocoPara: method === "dinheiro" ? (troco.trim() || null) : null,
         observacao: orderObservation.trim() || null,
         agreement: agreementPayload(),
@@ -261,7 +267,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
       }
       };
 
-      const whatsappMessage = buildOrderWhatsAppMessage({
+      const whatsappMessage = buildOrderWhatsAppMessage({pixMoment,
         registered: true,
         orderId: created.id,
         customerName: customerName.trim() || currentUser?.displayName || "Cliente",
@@ -283,7 +289,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         discount: safeDiscount,
         couponCode: appliedCouponCode,
         total,
-        paymentMethod: method,
+        paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
         changeFor: troco,
         orderObservation,
         scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : undefined,
@@ -302,9 +308,9 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         deliveryMode,
         total,
         whatsappUrl,
-        paymentMethod: method,
+        paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
         changeFor: method === "dinheiro" ? cashValue ?? undefined : undefined,
-        pixKey: method === "pix" ? created.pixKey : undefined,
+        pixKey: method === "pix" && pixMoment === "antecipado" ? created.pixKey : undefined,
         cartPreserved: !cartCleared,
         rescueMessage: whatsappMessage,
       });
@@ -328,8 +334,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
             deliveryMode,
             total,
             whatsappUrl: "",
-            paymentMethod: method,
-            pixKey: method === "pix" ? confirmedPixKey : undefined,
+            paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
+            pixKey: method === "pix" && pixMoment === "antecipado" ? confirmedPixKey : undefined,
             cartPreserved: true,
           });
         } catch {
@@ -367,7 +373,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         setPendingAttempts(listCheckoutFences(orderAttemptStorageKey));
         setOrderOutcomeUncertain(Boolean(orderAttemptRef.current||existingCheckoutFence(orderAttemptStorageKey)));
       }
-      const fallbackMessage = buildOrderWhatsAppMessage({
+      const fallbackMessage = buildOrderWhatsAppMessage({pixMoment,
         registered: false,
         customerName: customerName.trim() || currentUser?.displayName || "Cliente",
         phone: userPhone.trim(),
@@ -388,7 +394,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         discount: safeDiscount,
         couponCode: appliedCouponCode,
         total,
-        paymentMethod: method,
+        paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
         changeFor: troco,
         orderObservation,
         scheduledLabel: (shopClosed || wantsSchedule) && scheduledFor ? scheduleHumanLabel(scheduledFor) : undefined,

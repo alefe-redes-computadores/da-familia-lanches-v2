@@ -23,6 +23,7 @@ export type OrderWhatsAppInput = {
   couponCode?: string;
   total: number;
   paymentMethod: "pix" | "cartao" | "dinheiro";
+  pixMoment?: "antecipado" | "entrega" | "";
   changeFor?: string;
   orderObservation?: string;
   scheduledLabel?: string;
@@ -33,7 +34,7 @@ const money = (value: number) =>
 
 export function buildOrderWhatsAppMessage(input: OrderWhatsAppInput) {
   const payment =
-    input.paymentMethod === "pix" ? "PIX" :
+    input.paymentMethod === "pix" ? input.pixMoment === "entrega" ? "PIX no recebimento · QR Code" : input.pixMoment === "antecipado" ? "PIX antecipado" : "PIX" :
     input.paymentMethod === "cartao" ? "Cartão · levar maquininha" :
     input.changeFor?.trim() ? `Dinheiro · troco para ${input.changeFor.trim()}` : "Dinheiro · sem troco informado";
 

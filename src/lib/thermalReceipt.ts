@@ -1,3 +1,4 @@
+import { pixMomentOf, pixOnDeliveryLabel } from "./pixMoment";
 import { fulfillmentOf } from "./fulfillment";
 import { composeItem, distinctName, kitchenLines } from "./orderComposition";
 import { orderItemsSnapshot } from "./integration/orderEvents";
@@ -102,7 +103,7 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const courierAllowed = fulfillmentOf(order.tipoEntrega) === "delivery" && !/cancel|rejeit|estorn|reembols|devolv|agendad|fraude|nao aprovado/.test(statusComparable);
   const settlement = pixPaid(order);
   const method = paymentLabel(order.metodoPagamento);
-  const paymentNotice = settlement ? "Pagamento confirmado — não cobrar novamente" : "Recebimento não confirmado — conferir com a loja antes de cobrar";
+  const paymentNotice = settlement ? "Pagamento confirmado — não cobrar novamente" : pixMomentOf(order) === "entrega" ? `${pixOnDeliveryLabel(fulfillmentOf(order.tipoEntrega) === "pickup")} — receber pelo QR Code` : pixMomentOf(order) === "antecipado" ? "Pix antecipado não confirmado — não despachar nem cobrar antes de conferir" : "Recebimento não confirmado — conferir com a loja antes de cobrar";
   const courierAddress = [address.full,address.city,address.cep && `CEP ${address.cep}`].filter(Boolean).join(" · ") || "Endereço não informado — conferir antes de sair";
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Ticket DFL #${escapeThermalText(ref)}</title>

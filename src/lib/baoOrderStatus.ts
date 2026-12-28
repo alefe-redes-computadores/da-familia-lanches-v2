@@ -1,3 +1,4 @@
+import { pixMomentOf, pixOnDeliveryLabel } from "./pixMoment";
 import { deliveryTrackingPresentation } from "@/lib/deliveryTracking";
 import { baoPhrase, baoStatusKey, type BaoVoiceStyle } from "@/lib/baoTone";
 import { statusTitle, statusDescription, nextCustomerMessage } from "@/lib/orderStatus";
@@ -69,6 +70,7 @@ export function baoOrderCard(order: Record<string, any>): BaoOrderCard {
     // O cartão resume; a explicação completa fica na frase da resposta, sem repetir.
     payment: status === "Cancelado" ? { ok: false, title: "Sem pagamento a acompanhar", detail: "Pedido cancelado" }
       : paid ? { ok: true, title: "Pix confirmado", detail: paidAt ? `Pagamento registrado às ${paidAt}` : "Pagamento registrado no pedido" }
+      : isPixOrder(order) && pixMomentOf(order) === "entrega" ? { ok: false, title: pixOnDeliveryLabel(pickup), detail: "Pague pelo QR Code ao receber" }
       : isPixOrder(order) ? { ok: false, title: "Pix ainda não confirmado", detail: "Aguardando a confirmação no pedido" }
       : { ok: false, title: label === "NÃO INFORMADO" ? "Forma não registrada" : `Escolhido: ${label.charAt(0) + label.slice(1).toLowerCase()}`, detail: "Não confirma recebimento" },
   };
@@ -83,6 +85,7 @@ const scheduledLabel = (order: Record<string, any>) => {
 export function baoOrderPaymentLine(order: Record<string, any>) {
   const status = normalizarStatus(order.status);
   if (status === "Cancelado") return "Pedido cancelado: nenhum pagamento a acompanhar por aqui.";
+  if (isPixOrder(order) && !pixPaid(order) && pixMomentOf(order) === "entrega") return `${pixOnDeliveryLabel(order.tipoEntrega === "pickup")}: você paga pelo QR Code ao receber. Ainda não há pagamento registrado.`;
   if (isPixOrder(order)) return pixPaid(order) ? "Pix: pagamento confirmado no pedido." : "Pix: o pagamento ainda não consta como confirmado. Não considere pago até a confirmação aparecer no pedido.";
   const label = paymentLabel(order.metodoPagamento);
   return label === "NÃO INFORMADO" ? "A forma de pagamento não está registrada neste pedido." : `Forma escolhida: ${label.charAt(0) + label.slice(1).toLowerCase()}. É só a escolha feita no pedido: não confirma recebimento.`;

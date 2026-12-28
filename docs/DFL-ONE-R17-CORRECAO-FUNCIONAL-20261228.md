@@ -49,3 +49,12 @@ Confrontado com o HEAD 98f4a96 e reproduzido em laboratório no modo de homologa
 | S06 endereços divergentes | Parcial | Sem caso exato. A leitura de retirada antiga (que fazia o Admin tratar como entrega) foi corrigida. |
 
 Decisão de negócio em aberto (não alterada): hoje é possível despachar pedido Pix sem recebimento confirmado. Bloquear é escolha do dono.
+
+## Pix antecipado x Pix na entrega (regra do dono, 28/12/2026)
+A distinção não existia. Agora o cliente escolhe no checkout (sem pré-seleção) e o pedido grava `pixMoment`.
+- Antecipado: preparo liberado; despacho (ou entrega na retirada) só com o Pix confirmado, conferido no servidor.
+- Na entrega/retirada: sai com recebimento pendente; a confirmação continua disponível, inclusive com o pedido finalizado.
+- Pedido anterior, sem a escolha: não é bloqueado nem presumido pago.
+- Homologação: a confirmação é registrável (somente pelo dono), sem aviso ao cliente. Produção segue a chave `DFL_BOT_PIX_CONFIRMATION_V2_ENABLED`.
+- Entregas: o evento leva `pixMoment` quando existe; o tratamento lá depende do executor do Entregas (não certificado em conjunto).
+- Não feito: trocar a modalidade de um pedido já registrado pelo Admin.

@@ -666,3 +666,5 @@
 
 /* Base usada pelo cupom quando ele não vale sobre a sacola inteira. */
 .discountBase { margin: 0; font-size: 12px; line-height: 1.4; color: #6b665c; }
+.payWhen{display:grid;gap:2px;margin-left:10px;padding-left:14px;border-left:2px solid var(--ui-line)}
+.payWhen h4{margin:0;font-size:14px;font-weight:var(--fw-strong)}

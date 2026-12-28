@@ -163,6 +163,8 @@ fakeModules['@/lib/integration/orderEvents'].snapshotOrderBundleComponents=real(
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/paymentFacts.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/paymentFacts']=m.exports;}
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/testAccess.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/testAccess']=m.exports;}
 {const m={exports:{}};new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/lib/pixKey.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,()=>({CHECKOUT_PAYMENT_METHODS:['pix','cartao','dinheiro']}));fakeModules['@/lib/pixKey']=m.exports;}
+// Regra real do momento do Pix (módulo puro).
+fakeModules['@/lib/pixMoment']=require('./lib/ts-module-loader.cjs').loadTs('src/lib/pixMoment.ts');
 fakeModules['@/lib/businessContact']={BUSINESS_CONTACT:{pixKey:'34900000000'}};
 fakeModules['@/lib/baoSignals']={REFUSAL_LABELS:{},refusalKey:(c)=>c};fakeModules['@/lib/server/baoSignals']={recordBaoSignal:async()=>{}};
 const exportsObject={};

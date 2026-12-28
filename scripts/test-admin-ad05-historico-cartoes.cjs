@@ -11,7 +11,8 @@ ok(tsx.includes("paymentLabel(pedido.metodoPagamento)"), "outras formas de pagam
 ok(tsx.includes('statusAtual !== "Cancelado" && isPixOrder(pedido)'), "pedido cancelado não mostra Pix como cobrança");
 ok(tsx.includes('{isExpanded ? "Fechar" : "Detalhes"}'), "botão Detalhes / Fechar");
 ok(tsx.includes("<strong>{formatBRL(total)}</strong>") && /\.summaryTotal \{[^}]*display:\s*flex/.test(css) && !/\.summaryTotal[^{]*\{[^}]*display:\s*none/.test(css), "valor do pedido aparece no cartão fechado");
-ok(!tsx.includes("AdminPixConfirmation key={pedido.id} order={pedido}/>}\n") || tsx.includes("isPixOrder(pedido)&&!terminal&&<AdminPixConfirmation"), "sem Conferir Pix em pedido finalizado");
+// 28/12/2026 (regra do dono): Pix na entrega é recebido depois; no finalizado, só esse caso pendente, e só com a ficha aberta.
+ok(tsx.includes('isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation'), "finalizado só confere Pix na entrega pendente");
 ok(tsx.includes("toggleDetails"), "ficha completa abre ao tocar");
 ok(/\.historyFoot \{[^}]*min-height: 44px/.test(css), "alvo de toque do botão Detalhes");
 ok(!/font-size:\s*(?:[0-9]|1[01])(?:\.\d+)?px/.test(css), "fonte mínima 12px no cartão inteiro");

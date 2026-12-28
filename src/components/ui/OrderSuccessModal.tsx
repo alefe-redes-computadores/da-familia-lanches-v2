@@ -26,6 +26,7 @@ type SuccessData = {
   total?: number;
   whatsappUrl?: string;
   paymentMethod?: "pix" | "cartao" | "dinheiro";
+  pixMoment?: "antecipado" | "entrega";
   changeFor?: number;
   pixKey?: string;
   cartPreserved?: boolean;
@@ -178,6 +179,11 @@ export function OrderSuccessModal() {
             <dd>{total!==null?money(total):""}</dd>
           </div>}
           {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Troco para {money(data.changeFor)}</dt><dd>{money(data.changeFor-total)}</dd></div>}
+          {!isPix&&data.paymentMethod==="pix"&&data.pixMoment==="entrega"&&<div>
+            <QrCode size={20} aria-hidden="true"/>
+            <dt>{data.deliveryMode==="pickup"?"Pix na retirada":"Pix na entrega"}<small>Pague pelo QR Code ao receber</small></dt>
+            <dd>{total!==null?money(total):""}</dd>
+          </div>}
           {!isPix&&!data.paymentMethod&&total!==null&&<div><span/><dt>Total</dt><dd>{money(total)}</dd></div>}
         </dl>
 

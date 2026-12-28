@@ -23,6 +23,7 @@ import { capacityForTime, normalizeSchedulingConfig, scheduleSlotId } from "@/li
 import { normalizeStoreSettings, evaluateStoreStatus, canPlaceImmediateTestOrder } from "@/lib/storeSchedule";
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
 import { currentPixKey, PIX_KEY_DOC } from "@/lib/pixKey";
+import { isPixMoment } from "@/lib/pixMoment";
 import { REFUSAL_LABELS, refusalKey } from "@/lib/baoSignals";
 import { recordBaoSignal } from "@/lib/server/baoSignals";
 import { effectiveTestEmails, TEST_ACCESS_DOC } from "@/lib/testAccess";
@@ -141,6 +142,8 @@ export async function POST(request: NextRequest) {
               incoming.metodoPagamento,
               30,
             ),
+            // Só entra quando informado: não muda a identificação de tentativas anteriores.
+            ...(incoming.metodoPagamento === "pix" && isPixMoment(incoming.pixMoment) ? { pixMoment: incoming.pixMoment } : {}),
             scheduledFor: text(
               incoming.scheduledFor,
               80,
@@ -424,7 +427,7 @@ export async function POST(request: NextRequest) {
         clientRequestId,
         requestFingerprint, userName: text(incoming.userName, 120) || text(decoded?.name, 120) || "Cliente", userEmail: decoded?.email || "", userPhone: phone,
         itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, ...(couponSnapshot && discount > 0 ? { couponSnapshot } : {}), rewardId: rewardId || null, total,
-        metodoPagamento: method, trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
+        metodoPagamento: method, ...(method === "pix" && isPixMoment(incoming.pixMoment) ? { pixMoment: incoming.pixMoment } : {}), trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
         endereco: deliveryMode === "pickup" ? "RETIRADA NO LOCAL" : [
           [text(delivery.street, 180), text(delivery.number, 30)].filter(Boolean).join(", "),
           district ? `- ${district}` : "",

@@ -305,6 +305,8 @@ export function buildDflSiteOrderPayloadV1(
     metodoPagamento:
       text(rawOrder.metodoPagamento),
     ...((rawOrder.isPaid===true||rawOrder.pago===true||['paid','pago','approved','aprovado','confirmed','confirmado'].includes(text(rawOrder.paymentStatus||rawOrder.statusPagamento).toLowerCase()))&&/pix/i.test(text(rawOrder.metodoPagamento))?{paymentConfirmed:true as const}:{}),
+    // Pix: o cliente escolheu pagar antes ou ao receber. Ausente em pedido sem a escolha.
+    ...(/pix/i.test(text(rawOrder.metodoPagamento))&&(rawOrder.pixMoment==='antecipado'||rawOrder.pixMoment==='entrega')?{pixMoment:rawOrder.pixMoment as 'antecipado'|'entrega'}:{}),
     trocoPara:
       nullableText(rawOrder.trocoPara),
     observacao:

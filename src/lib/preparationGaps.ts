@@ -1,8 +1,11 @@
 /** O que falta no registro para a cozinha preparar e a entrega sair. Só lê o que foi gravado: não completa nada. */
 import { fulfillmentOf } from "./fulfillment";
+import { pixMomentOf } from "./pixMoment";
+import { pixPaid } from "./integration/pixCustomerPolicy";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { composeOrder, missingComposition } from "./orderComposition";
 
+export const PIX_UNCONFIRMED = "Pix antecipado ainda não confirmado";
 const NO_ITEMS = "Itens não registrados", NO_ADDRESS = "Endereço de entrega não registrado";
 /** Tudo que falta para preparar ou entregar precisa ser registrado: marcar "já conferi" não vale como informação. */
 export const blockingGaps = (gaps: readonly string[]): string[] => [...gaps];
@@ -76,5 +79,8 @@ export function stageGate(raw: unknown, next: OrderStage, now = Date.now()): Sta
   const seen = new Set([order.acceptedWithGaps, order.stageConfirmedGaps].flatMap((list) => (Array.isArray(list) ? list.map(String) : [])));
   const left = next === "Finalizado" && String(order.status ?? "") === "Saiu para Entrega";
   const blocked = left ? [] : blockingGaps(gaps);
+  // Pix antecipado só sai confirmado (despacho; na retirada, a entrega ao cliente). Pix na entrega sai pendente.
+  const leaving = next === (fulfillmentOf(order.tipoEntrega) === "pickup" ? "Finalizado" : "Saiu para Entrega");
+  if (leaving && !left && pixMomentOf(order) === "antecipado" && !pixPaid(order)) blocked.push(PIX_UNCONFIRMED);
   return { gaps, blocked, pending: gaps.filter((gap) => !blocked.includes(gap) && !seen.has(gap)) };
 }

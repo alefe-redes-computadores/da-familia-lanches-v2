@@ -1,3 +1,4 @@
+import { pixMomentOf } from "@/lib/pixMoment";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,7 +37,7 @@ export async function POST(request:NextRequest){
   const order=snap.data()||{};
   if(order.customerMode!=="guest"||order.checkoutChannel!=="site"||typeof order.clientRequestId!=="string"||!safeEqual(order.clientRequestId,key))return deny();
   const status=clean(order.status,70)||"Pendente";
-  return NextResponse.json({ok:true,status,pixConfirmed:isPixOrder(order)&&pixPaid(order),
+  return NextResponse.json({ok:true,status,pixConfirmed:isPixOrder(order)&&!pixPaid(order)&&pixMomentOf(order)==="entrega"?undefined:isPixOrder(order)&&pixPaid(order),
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),
    ...(typeof order.deliveryResumedAttemptId==="string"&&order.deliveryResumedAttemptId?{deliveryResumed:true,resumedFeeCents:resumedRedeliveryCharge(order),...(resumedRedeliveryPaid(order)?{resumedFeePaid:true}:{})}:{}),
