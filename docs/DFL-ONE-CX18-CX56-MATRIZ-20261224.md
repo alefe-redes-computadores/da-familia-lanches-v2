@@ -78,3 +78,18 @@ Dependem de fora: ensaio Site × Entregas nas duas HML (publicação na Vercel);
 ## Conferência das pranchas ER (26/12, laboratório com cliente logado)
 
 Corrigido nesta rodada: "o que eu pedi mesmo?" ficava preso em "Conferindo seus pedidos" (histórico não era carregado); "esquece entrega, vou buscar" não era entendido (agora cartão de retirada, aplicado no checkout só ao toque do cliente); "quanto fica por pessoa?" depois de uma sugestão não respondia; "combo para quatro pessoas" perguntava qual combo em vez de sugerir; a busca tinha uma lista suspensa que cobria e repetia os resultados (ER09 pede uma superfície só).
+
+## Reconferência GOLD × tela real — Bão (28/12/2026, laboratório local, 360 px)
+Referências: capturas enviadas pelo dono com as composições do Bão (pagamento, horário, entrega, economia, orçamento, "qual vale mais").
+
+| Cenário | Antes da correção | Situação |
+|---|---|---|
+| "Vocês aceitam Pix?" | conforme | B |
+| "Quanto fica a entrega?" | conforme | B |
+| Lanche com bacon mais barato, com e sem orçamento | conforme (título com outra redação) | B |
+| Acrescentar ovo | conforme | B |
+| "Qual vale mais a pena?" | conforme; sem as abas de critério da prancha à vista na primeira tela | P |
+| "Montar para duas pessoas" | **errado**: repetia a resposta de um lanche | corrigido: um por pessoa, mantendo a montagem, e avisa quando passa do orçamento |
+| "Vocês abrem no Ano Novo?" sem horário publicado conferido | parágrafo solto, sem ação | corrigido: título, explicação, ressalva e "Confirmar com a equipe"; o laboratório não tem horário semanal conferido, por isso ele não aparece |
+
+Não conferido nesta passagem: retomada de simulação, demais famílias (cliente e Admin) e 320/430 px destes casos.

@@ -475,6 +475,11 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
     }
   }
   // Só modalidade ou orçamento mudaram: a conta continua a mesma, com o novo dado.
+  // "Montar para duas pessoas" com um lanche só na conta: é um por pessoa, com a montagem já escolhida.
+  if (changed.includes("people") && (next.people ?? 0) > 1 && !mentions.length && next.lines.length === 1 && next.lines[0].quantity === 1) {
+    const only = products.find((product) => product.id === next.lines[0].productId);
+    if (only && !only.bundleItems?.length && /lanches|tradicionais|artesanais/.test(only.category)) { next.lines[0].quantity = clampUnits(next.people!); changed.push("items"); }
+  }
   if ((changed.includes("mode") || changed.includes("budget") || (changed.includes("people") && said.split(" ").length <= 6)) && !mentions.length) return { plan: next, intent: "correction", changed };
   if (/\b(quanto (?:que )?(?:fica|ficou|sai|da|deu|vai dar)|total|subtotal)\b/.test(said) && !mentions.length) return { plan: next, intent: "quote", changed };
   return { plan: next, intent: null, changed };

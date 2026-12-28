@@ -33,7 +33,7 @@
 .notice{margin:0;font-size:12px;color:var(--bao-muted)}
 .bare{display:grid;gap:4px}
 .money:first-child{padding-top:0;border-top:0}
-.info{display:grid;border:1px solid var(--bao-line);border-radius:18px;background:var(--bao-surface);padding:2px 14px}
+.info{display:grid}
 .info ul{display:grid;margin:0;padding:0;list-style:none}
 .info li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0}
 .info li>span+span{display:grid;gap:2px}
@@ -48,7 +48,6 @@
 .secondary{composes:secondary from "./BaoControls.module.css";justify-self:start}
 .info p{display:flex;align-items:center;border-radius:12px;background:color-mix(in srgb,var(--bao-gold) 14%,var(--bao-surface));font-size:13px;color:var(--bao-text)}
 .info p svg{flex:none;color:var(--bao-tone-attention,#9a6116)}
-.info:has(ul[data-tiles]){border:0;padding:0;background:transparent}
 .info ul[data-tiles]{display:grid;gap:4px}
 .info ul[data-tiles] .ok{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .info ul[data-tiles] li{position:relative}
@@ -69,7 +68,6 @@
 .steps svg:last-child{color:var(--bao-muted)}
 .changes{display:flex;align-items:center;gap:12px}
 .changes p{margin:0;font-size:14px;line-height:1.45}
-.info:has(ul){border:0;padding:0;background:transparent}
 .info li+li{border-top:0}
 .info p{margin:8px 0 0;padding:12px 14px;gap:10px}
 .leftover[data-state="full"]{background:var(--bao-surface-2)}

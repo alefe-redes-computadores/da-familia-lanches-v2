@@ -17,3 +17,9 @@ assert.deepEqual(rows(turn),["1c1","2u"]);assert.deepEqual(turn.unhandled,["mand
 turn=ask([["u",2],["bi",1]],"troca um por trem");
 assert.deepEqual(rows(turn).filter(r=>r.includes("t")),["1t"]);
 console.log("OK: pedido com várias mudanças (R15)");
+// "Montar para duas pessoas" com um lanche na conta vira um por pessoa, mantendo a montagem; combo não se multiplica.
+const duo=[...menu,{...p("turma","Turma","combos",50),bundleItems:[{productId:"u",quantity:4}]}];
+const two=(id)=>b.readBaoPlanTurn({...b.EMPTY_BAO_PLAN,budget:20,lines:[{productId:id,quantity:1,without:[],extra:["ovo"]}]},"montar para duas pessoas",duo,[id],true).plan;
+assert.deepEqual([two("u").people,two("u").lines[0].quantity,two("u").lines[0].extra],[2,2,["ovo"]]);
+assert.equal(two("turma").lines[0].quantity,1);
+console.log("OK: um lanche por pessoa");

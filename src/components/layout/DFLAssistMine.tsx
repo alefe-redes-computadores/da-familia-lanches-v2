@@ -65,9 +65,10 @@ function SpecialDate({ text }: { text: string }) {
   if (!asked) return <Say text="Me diga o dia que você quer conferir." />;
   const facts = shop.publicSchedule ? { confirmed: shop.publicFactsConfirmed === true, ...shop.publicSchedule } : null;
   // Leitura feita e nada publicado não é falha de leitura: diz o que aconteceu, sem presumir o horário da semana.
-  if (!shop.publicSchedule || !facts?.confirmed) return <Say text={baoDateAnswer(asked, facts && { ...facts, confirmed: shop.confirmed === true, exceptions: [] })} />;
-  const found = shop.publicSchedule.exceptions.find((item) => item.date === asked.date);
-  return <BaoResponseView response={composeBaoDate(asked, found, weeklyHoursSentence({ schedule: shop.publicSchedule.schedule } as StoreSettings), `${businessWhatsAppUrl().split("?")[0]}?text=${encodeURIComponent(`Olá! Vocês abrem ${asked.name}?`)}`)} />;
+  if (!shop.publicSchedule || (!facts?.confirmed && shop.confirmed !== true)) return <Say text={baoDateAnswer(asked, facts)} />;
+  // Sem os fatos públicos conferidos, nem a exceção nem o horário da semana são afirmados.
+  const found = facts?.confirmed ? shop.publicSchedule.exceptions.find((item) => item.date === asked.date) : undefined;
+  return <BaoResponseView response={composeBaoDate(asked, found, facts?.confirmed ? weeklyHoursSentence({ schedule: shop.publicSchedule.schedule } as StoreSettings) : "", `${businessWhatsAppUrl().split("?")[0]}?text=${encodeURIComponent(`Olá! Vocês abrem ${asked.name}?`)}`)} />;
 }
 
 function Items({ kind, products, catalogReady, onOpen }: Props) {
