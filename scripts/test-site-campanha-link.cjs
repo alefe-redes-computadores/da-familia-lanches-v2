@@ -13,3 +13,7 @@ assert.equal(v.campaignForDisplay(campaign).destination,"offers","link inválido
   assert.equal(await m.unavailableCampaignMedia([campaign],[campaign],"https://x.invalid",probe),null,"campanha antiga não trava o salvar das outras");
   console.log("OK: link de campanha");
 })().catch(e=>{console.error(e);process.exit(1)});
+// Preço escrito no anúncio que não existe no cardápio é apontado ao dono.
+const priced={...v.DEFAULT_VISUAL_CAMPAIGNS[0],headline:"Combo por R$ 49,99",subtitle:"de R$52,00 por R$ 41,99"};
+assert.deepEqual(v.campaignTextPrices(priced,[{price:41.99,oldPrice:52}]),["R$ 49,99"]);
+assert.deepEqual(v.campaignTextPrices(priced,[]),[],"sem cardápio confirmado não acusa nada");

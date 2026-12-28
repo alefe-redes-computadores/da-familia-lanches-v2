@@ -189,6 +189,15 @@ export const customerPagePath=(url:string)=>{
   const path=url.split(/[?#]/)[0].replace(/(?<=.)\/$/,"");
   return /^\/(?:|nossa-familia|acompanhar|termos|privacidade|atualizacoes|preferencias-email|p\/[a-z0-9_-]+|ir\/[a-z0-9_-]+|(?!img\/|api\/|p\/|ir\/)[a-z0-9-]+\/[a-z0-9-]+)$/i.test(path);
 };
+/** Valores escritos à mão no texto da campanha que não são o preço de nenhum item do cardápio (nem o preço "de").
+ * O cliente paga sempre o do cardápio; um número diferente no anúncio é promessa que o fechamento não cumpre. */
+export function campaignTextPrices(campaign:VisualCampaign,products:readonly {price:number;oldPrice?:number|null}[]):string[]{
+  const known=new Set(products.flatMap(item=>[item.price,item.oldPrice]).filter((value):value is number=>typeof value==="number"&&Number.isFinite(value)).map(value=>Math.round(value*100)));
+  if(!known.size)return [];
+  const texts=[campaign.headline,campaign.subtitle,campaign.slogan,campaign.cta,campaign.offersTitle,campaign.badgeLabel,...(campaign.showcaseVariants??[]).filter(v=>v.enabled).flatMap(v=>[v.title,v.subtitle])].join(" \n ");
+  return [...new Set([...texts.matchAll(/R\$\s*(\d{1,4}(?:,\d{1,2})?)(?![\d.])/g)].map(match=>match[1]))]
+    .filter(value=>!known.has(Math.round(Number(value.replace(",","."))*100))).map(value=>`R$ ${Number(value.replace(",",".")).toFixed(2).replace(".",",")}`);
+}
 export function campaignForDisplay(c:VisualCampaign|null):VisualCampaign|null {
  if(!c)return null;
  if(c.destination==="url"&&!customerPagePath(c.destinationUrl))c={...c,destination:"offers",destinationUrl:""};

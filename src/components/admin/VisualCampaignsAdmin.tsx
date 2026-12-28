@@ -14,7 +14,7 @@ import { prepareCampaignBanner } from "@/lib/campaignImageClient";
 import {
   DEFAULT_VISUAL_CAMPAIGNS, SCOPE_OPTIONS, brazilDate, campaignStatusLabel, chooseVisualCampaign, compareForAdmin,
   colorContrast, fullThemeContrast, campaignAppearance, isDateISO, normalizeCampaignList, normalizeVisualCampaign,
-  type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage, customerPagePath } from "@/lib/visualCampaigns";
+  type CampaignPalette, type CampaignScope, type VisualCampaign, type ShowcaseVariant, resolveShowcaseVariant, validCampaignImage, customerPagePath, campaignTextPrices } from "@/lib/visualCampaigns";
 import { Archive, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Eye, ImagePlus, Monitor, PauseCircle, Plus, RotateCcw, Save, Smartphone, Sparkles, X } from "lucide-react";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { BaoNote } from "@/components/ui/BaoNote";
@@ -189,6 +189,7 @@ export function VisualCampaignsAdmin(){
        {value:"menu",label:"Cardápio"},{value:"url",label:"Página do próprio site"},{value:"none",label:"Sem ação"}
      ]}/></div>
      {selected.destination==="url"&&<label className={styles.wide}>Caminho interno (ex.: /nossa-familia)<input value={selected.destinationUrl} onChange={e=>patch({destinationUrl:e.target.value})} placeholder="/"/>{!customerPagePath(selected.destinationUrl)&&<small role="alert">Esta página não existe no site. Escolha outro destino.</small>}</label>}
+     {(()=>{const wrong=campaignTextPrices(selected,catalogSource==="hybrid"?catalogProducts:[]);return wrong.length?<p className={styles.wide} role="alert">O texto da campanha cita {wrong.join(" e ")}, que não é o preço de nenhum item do cardápio. O cliente sempre paga o preço do cardápio: confira antes de publicar.</p>:null;})()}
      <label>Texto do botão<input value={selected.cta} maxLength={45} onChange={e=>patch({cta:e.target.value})}/></label>
      <label>Nome da seção de ofertas<input value={selected.offersTitle} maxLength={100} onChange={e=>patch({offersTitle:e.target.value})}/></label>
      <label>Etiqueta promocional<input value={selected.badgeLabel} maxLength={36} onChange={e=>patch({badgeLabel:e.target.value})}/></label>
