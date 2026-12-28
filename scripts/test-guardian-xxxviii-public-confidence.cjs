@@ -138,7 +138,7 @@ function load(p,modules){const mod={exports:{}};const js=ts.transpileModule(read
  const adminDb={doc:key=>({key,get:async()=>snapshot(key)}),runTransaction:async work=>{const staged=[];let queued=0;const tx={get:async ref=>snapshot(ref.key),set:(ref,value,options)=>staged.push([ref.key,value,options]),queue:()=>queued++};const result=await work(tx);if(transactionFailure)throw Error("OFFLINE");for(const [key,value,options] of staged){dbData.set(key,JSON.parse(JSON.stringify(options?.merge?{...dbData.get(key),...value}:value)));writes++;}retireCalls+=queued;return result}};
  const route=load("src/app/api/admin/visual-campaigns/route.ts",{
  "next/server":{NextResponse:{json:(body,opts={})=>({body,status:opts.status??200,headers:opts.headers})}},
- "node:crypto":crypto,"next/cache":{revalidateTag:()=>{if(cacheFailure)throw Error("CACHE_OFFLINE")}},
+ "node:crypto":crypto,"next/cache":{revalidateTag:()=>{if(cacheFailure)throw Error("CACHE_OFFLINE")}},"@/lib/server/edgeCache":{EDGE_TAGS:{catalog:"dfl-catalog",campaigns:"dfl-visual-campaigns"},purgeEdge:async()=>!cacheFailure},
  "firebase-admin/firestore":{FieldValue:{serverTimestamp:()=>1}},
  "@/lib/integration/server/adminAuth":{adminAuth:{verifyIdToken:async token=>({uid:"operator",email:token==="admin"?"admin@example.invalid":"other@example.invalid"})}},
  "@/lib/integration/server/admin":{adminDb},"@/lib/adminAuthorization":{isAdminEmail:email=>email==="admin@example.invalid"},"@/lib/integration/server/adminReader":{isAdminReader:async claims=>claims.email==="admin@example.invalid"},

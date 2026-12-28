@@ -31,13 +31,15 @@ s=nextHealth(s,'up',t+600000);assert.equal(s.status,'down');s=nextHealth(s,'up',
 s=nextHealth(state(),'unknown',t+300000);assert.equal(s.status,'unknown');
 s=nextHealth(state('catalog',t-17*60000),'catalog',t);assert.equal(s.status,'unknown');
 let stored=null, writes=0;const env={DFL_HEALTH:{get:async()=>stored,put:async(key,value,opts)=>{assert.equal(key,'dfl-public-health-v1');assert.equal(opts.expirationTtl,3600);stored=JSON.parse(value);writes++;}}};
-let down=true;const requests=[];const transport=async (url,opts)=>{requests.push(url);assert.equal(opts.redirect,'manual');assert.equal(opts.method,'GET');return url.endsWith('/api/public/catalog')?down?new Response('down',{status:503}):Response.json({products:[],addons:[],categories:[],generatedAt:new Date(t).toISOString()}):html();};
+let down=true;const requests=[];const transport=async (url,opts)=>{requests.push(url);assert.equal(opts.redirect,'manual');assert.equal(opts.method,'GET');return new URL(url).pathname.startsWith('/api/public/catalog')?down?new Response('down',{status:503}):Response.json({products:[],addons:[],categories:[],generatedAt:new Date(t).toISOString()}):html();};
 await monitor(env,transport,t);assert.equal(stored.status,'unknown');await monitor(env,transport,t+300000);assert.equal(stored.status,'down');assert.equal(stored.reason,'catalog');
 down=false;await monitor(env,transport,t+600000);assert.equal(stored.status,'down');await monitor(env,transport,t+900000);assert.equal(stored.status,'up');assert.equal(writes,4);
 await monitor(env,transport,t+900001);assert.equal(writes,4);
-assert(requests.every(url=>url==='https://dafamilialanches.vercel.app/'||url==='https://dafamilialanches.vercel.app/api/public/catalog'));
+assert(requests.every(url=>url==='https://dafamilialanches.vercel.app/'||/^https:\/\/dafamilialanches\.vercel\.app\/api\/public\/catalog\?monitor=\d+$/.test(url)));
+// Cada consulta do cardápio tem endereço próprio: nunca é respondida por uma cópia guardada na borda.
+const probes=requests.filter(url=>url.includes('?monitor='));assert(probes.length>0&&new Set(probes).size===probes.length);
 assert.equal((await monitor({},transport,t)).status,'unconfigured');
-const unauthorized=async(url)=>url.endsWith('/api/public/catalog')?new Response('protected',{status:403}):html();
+const unauthorized=async(url)=>new URL(url).pathname.startsWith('/api/public/catalog')?new Response('protected',{status:403}):html();
 await monitor(env,unauthorized,t+1200000);assert.equal(stored.status,'unknown');
 assert.equal((await handle(nav(),{...active,DFL_HEALTH:kv(stored)},async()=>html(),t+1200000)).status,200);
 console.log('DFL_FAILOVER_POLICY_PASS: public navigation, origin errors, no replay, no private redirects, 2-step recovery, stale/unknown safe, observe mode');

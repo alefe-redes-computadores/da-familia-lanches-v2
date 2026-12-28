@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { CAMPAIGN_HISTORY_DOC,campaignRevisionPlan } from "@/lib/campaignRevision";
 import { unavailableCampaignMedia } from "@/lib/campaignMediaCheck";
 import { revalidateTag } from "next/cache";
+import { EDGE_TAGS, purgeEdge } from "@/lib/server/edgeCache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
@@ -70,6 +71,7 @@ export async function POST(request:NextRequest) {
     // A cache invalidation failure after commit is not a failed save.
     let cacheInvalidated=true;
     try{revalidateTag("dfl-visual-campaigns",{expire:0})}catch{cacheInvalidated=false;}
+    if(!await purgeEdge(EDGE_TAGS.campaigns))cacheInvalidated=false;
     return NextResponse.json({ok:true,count:items.length,revision:result.revision,items,previous:result.previous,cacheInvalidated},{headers:noStore});
   }catch(error){
     const message=error instanceof Error?error.message:"";

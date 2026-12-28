@@ -109,7 +109,9 @@ async function check(url,transport,kind) {
 }
 export async function monitor(env,transport=fetch,now=Date.now()) {
   if(!env.DFL_HEALTH)return {status:'unconfigured'};
-  const [home,catalog]=await Promise.all([check(ORIGIN+'/',transport,'home'),check(ORIGIN+'/api/public/catalog',transport,'catalog')]);
+  // O cardápio é consultado em endereço único: a borda guarda as respostas públicas, e uma cópia guardada
+  // esconderia a queda da origem. A página inicial mede o que o cliente recebe (e pode vir da borda).
+  const [home,catalog]=await Promise.all([check(ORIGIN+'/',transport,'home'),check(ORIGIN+'/api/public/catalog?monitor='+now,transport,'catalog')]);
   const signal=home==='down'?'origin':home!=='up'?'unknown':catalog==='down'?'catalog':catalog==='up'?'up':'unknown';
   const old=await readHealth(env,now);
   // Reject out-of-order or repeated scheduler ticks; no more than one update per 4min.

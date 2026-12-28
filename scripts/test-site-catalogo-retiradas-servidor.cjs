@@ -15,6 +15,7 @@ const db={collection:n=>new Coll(n),getAll:async(...refs)=>refs.map(r=>snap(r.pa
 const mocks={
  'next/server':{NextRequest:class{},NextResponse:{json:(body,init)=>({body,status:(init&&init.status)||200})}},
  'next/cache':{revalidateTag(){}},
+ '@/lib/server/edgeCache':{EDGE_TAGS:{catalog:'dfl-catalog',campaigns:'dfl-visual-campaigns'},purgeEdge:async()=>true},
  'firebase-admin/firestore':{FieldValue:{delete:()=>DEL,serverTimestamp:()=>NOW}},
  '@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async()=>({email:'dono@exemplo.com'})}},
  '@/lib/integration/server/admin':{adminDb:db},

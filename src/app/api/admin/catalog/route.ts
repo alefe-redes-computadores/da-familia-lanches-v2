@@ -2,6 +2,7 @@ import { NextRequest,NextResponse } from"next/server";
 import { validThumbImage } from "@/lib/catalogThumb";
 import { FieldValue } from"firebase-admin/firestore";
 import { revalidateTag } from"next/cache";
+import { EDGE_TAGS,purgeEdge } from"@/lib/server/edgeCache";
 import { adminAuth } from"@/lib/integration/server/adminAuth";
 import { adminDb } from"@/lib/integration/server/admin";
 import { isAdminEmail } from"@/lib/adminAuthorization";
@@ -114,6 +115,8 @@ async function invalidate(){
  // Legacy SEO caches are expired immediately; the authoritative materialized
  // snapshot was already deleted atomically with the actual mutation.
  try{revalidateTag("public-catalog",{expire:0});}catch{/* no cached authority in the current runtime */}
+ // Só depois da gravação confirmada: cardápio, vitrine e páginas de produto na borda deixam de valer.
+ await purgeEdge(EDGE_TAGS.catalog);
 }
 export async function POST(request:NextRequest){
  try{

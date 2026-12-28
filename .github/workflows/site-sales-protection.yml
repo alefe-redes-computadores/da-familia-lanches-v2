@@ -382,6 +382,8 @@ jobs:
         run: node scripts/test-site-pix-momento.cjs
       - name: R17 convergência (retirada antiga, falas do Bão)
         run: node scripts/test-site-r17-convergencia.cjs
+      - name: Eficiência computacional (borda, purga, filtro e monitor)
+        run: node scripts/test-site-eficiencia-borda.cjs
       - name: Histórico reconhece pedido gravado na grafia antiga (R16)
         run: node scripts/test-site-historico-grafia-antiga.cjs
       - name: R15 — Bão não ignora parte do pedido

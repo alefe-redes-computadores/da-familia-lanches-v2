@@ -52,4 +52,11 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"] };
+// Só onde há o que fazer: acompanhamento, painel e o endereço administrativo. A vitrine pública não passa por aqui.
+export const config = {
+  matcher: [
+    "/acompanhar/:path*",
+    "/admin/:path*",
+    { source: "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)", has: [{ type: "host", value: "admin.dafamilialanches.com.br" }] },
+  ],
+};

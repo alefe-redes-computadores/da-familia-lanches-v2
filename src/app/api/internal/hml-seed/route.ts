@@ -1,4 +1,5 @@
 /** Centro de Homologação (servidor). Fail-closed: 404 fora da homologação. Nunca toca integrações, mensagens ou pagamentos. */
+import { EDGE_TAGS, purgeEdge } from '@/lib/server/edgeCache';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest) {
     batch.delete(adminDb.doc(HML_CATALOG_SNAPSHOT));
     batch.set(adminDb.doc(HML_CATALOG_STATE), { cleared: false, [HML_MARK]: true });
     await batch.commit();
+    await purgeEdge(EDGE_TAGS.catalog);
     return json({ ok: true, written: write.length, preserved: docs.length - write.length });
   }
   if (action === 'register-account') {
@@ -119,6 +121,7 @@ export async function POST(req: NextRequest) {
       const ref = adminDb.doc(p); const s = await ref.get();
       if (s.exists && s.data()?.[HML_MARK] === true) { await ref.delete(); deleted++; }
     }
+    await purgeEdge(EDGE_TAGS.catalog);
     if (body.reseed !== true) return json({ ok: true, deleted });
   }
   const docs = [...buildConfigDocs(now), ...buildOrders(now, uid)];
@@ -128,5 +131,6 @@ export async function POST(req: NextRequest) {
     if (typeof data.at === 'number') { const t = Timestamp.fromMillis(data.at as number); data.data = t; data.createdAt = t; delete data.at; }
     await adminDb.doc(d.path).set(data);
   }
+  await purgeEdge(EDGE_TAGS.catalog);
   return json({ ok: true, written: docs.length, synthetic: await countMarked() });
 }

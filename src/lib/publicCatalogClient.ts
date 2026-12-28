@@ -59,13 +59,14 @@ const listeners = new Set<(value: State) => void>();
 
 const emit = () => listeners.forEach((listener) => listener(state));
 
-async function load(force = false): Promise<State> {
+// `direct` pula o cache da borda (endereço próprio): usado depois de mudança do Gestor ou de recusa do pedido.
+async function load(force = false, direct = false): Promise<State> {
   if (inflight) return inflight;
   if (state.ready && !state.stale && !force && Date.now()-lastConfirmedAt<REVALIDATE_ON_RETURN_MS) return state;
   const requestedRevision=revision;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
-  const request=Promise.resolve().then(()=>fetch("/api/public/catalog", {
+  const request=Promise.resolve().then(()=>fetch(direct ? `/api/public/catalog?atual=${Date.now()}` : "/api/public/catalog", {
     headers: { Accept: "application/json" },
     cache: "no-store",
     signal:controller.signal,
@@ -185,7 +186,7 @@ export function patchPublicCatalogProduct(id: string, data: Record<string, unkno
 
 export function reloadPublicCatalog() {
   // Preserve previous error and content until a confirmed replacement arrives.
-  return load(true);
+  return load(true, true);
 }
 
 /** After a confirmed admin mutation, a previously issued GET is no longer
@@ -195,5 +196,5 @@ export function reloadPublicCatalogAfterMutation(){
   state={...state,error:state.error||"O cardápio precisa de atualização."};
   const pending=inflight;
   emit();
-  return pending?pending.then(()=>load(true)):load(true);
+  return pending?pending.then(()=>load(true,true)):load(true,true);
 }

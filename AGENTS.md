@@ -237,6 +237,15 @@ Ordem de autoridade: 1) determinações expressas do dono; 2) segurança, integr
 - Teste protege comportamento observável (valor, permissão, data, resposta), não a presença de um nome no código. Teste que descreve o defeito como esperado é corrigido junto com o defeito.
 - Gates: `test-site-composicao-contratada`, `test-site-cupom-bao-autoridade`, `test-hml-seed-gate`, `test-site-bao-simulacao`, `test-site-hml-isolamento-externo`.
 
+## Eficiência computacional (determinação permanente do dono — Guardian, "Computational Efficiency & Infrastructure", 28/12/2026)
+Vale para toda engenharia. Meta: o menor gasto sustentável de CPU, memória e invocações, sem reduzir desempenho, inteligência, funções, segurança ou confiabilidade.
+- Leitura pública repetida não acorda função: cache na borda com etiqueta e purga na mudança administrativa (`src/lib/server/edgeCache.ts`, `next.config.ts`). O navegador não guarda o cardápio; o checkout nunca lê da borda (preço e disponibilidade são relidos do cadastro na transação).
+- Validade curta sempre, para o caso de a purga falhar; nada pessoal, autenticado ou com cookie vai para a borda.
+- Monitor de disponibilidade consulta a origem com endereço próprio; cache não pode esconder queda.
+- Página dinâmica, filtro de entrada (`middleware.ts`), temporizador, worker ou agendador novo exige motivo: rodar só onde há trabalho, sair cedo quando não há o que fazer.
+- Mudança que afeta processamento é medida antes e depois, sob a mesma carga; o que não foi medido não é declarado economizado. Gate: `scripts/test-site-eficiencia-borda.cjs`.
+- Reduzir a dependência da Vercel é estudo permitido; migração de hospedagem só com autorização expressa. Contratar plano não autoriza merge nem publicação.
+
 ## Consulta sob demanda (não carregar tudo)
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-ONE-CONVERGENCIA-SITE-GPT-20261221.md` (convergência com o patrimônio GPT e estado da engenharia), `docs/DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md` (justificativas e índice de autoridade), `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md` e `docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md` (cobertura do Bão; originais em `docs/one/originais/`), `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.
