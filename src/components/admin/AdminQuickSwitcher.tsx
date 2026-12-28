@@ -12,7 +12,7 @@ import type { AdminOrder } from "@/lib/adminOrders";
 export type AdminQuickTarget =
   | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados"
   | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons"
-  | "fidelidade" | "mensageria" | "canais" | "gestao" | "relatorios";
+  | "fidelidade" | "mensageria" | "canais" | "gestao" | "relatorios" | "preferencias";
 
 type QuickAction = "attention" | "notifications" | "store" | "hml";
 type Entry = {
@@ -45,6 +45,7 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
   { id:"notifications", name:"Notificações", hint:"Permissões e status do push", group:"Ferramentas", terms:"avisos alerta celular som vibração", action:"notifications" },
+  { id:"preferencias", name:"Equipe e acesso", hint:"Quem pode entrar no painel", group:"Ferramentas", terms:"equipe permissões permissoes acesso administradores contas usuários usuarios", target:"preferencias" },
   // Só no build de homologação: é onde ficam as contas de teste e as permissões delas.
   ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [{ id:"hml" as const, name:"Centro de homologação", hint:"Equipe de teste, contas e cenários", group:"Ferramentas" as const, terms:"equipe permissões acesso contas teste cenários", action:"hml" as const }] : []),
 ];

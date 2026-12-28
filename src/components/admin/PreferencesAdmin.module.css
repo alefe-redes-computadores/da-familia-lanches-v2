@@ -26,3 +26,6 @@
 .rowText small[data-level=granted]{color:#36d887}.rowText small[data-level=denied]{color:#ff8a8a}.rowText small[data-level=default]{color:#ffcc24}
 .spin{animation:prefspin 1s linear infinite}@keyframes prefspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.team{margin:0;padding:0;list-style:none;font-size:14px}
+.team li{padding:10px 0;overflow-wrap:anywhere}
+.team li+li{border-top:1px solid rgba(148,163,184,.18)}

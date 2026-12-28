@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Check, ChevronRight, RefreshCw } from "lucide-react";
 import { haptic } from "@/lib/haptics";
+import { ADMIN_EMAILS } from "@/lib/adminAuthorization";
 import styles from "./PreferencesAdmin.module.css";
 
 type Density = "compact" | "comfortable";
@@ -64,6 +65,11 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
             </button>
           </li>
         </ul>
+      </section>
+
+      <section className={styles.block} aria-labelledby="pref-team">
+        <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Só estas contas entram no painel. Por segurança, incluir ou retirar alguém é feito pelo suporte técnico.</p></div>
+        <ul className={styles.team}>{ADMIN_EMAILS.map((email) => <li key={email}>{email}</li>)}</ul>
       </section>
     </div>
   );
