@@ -32,11 +32,15 @@ createRoot(document.getElementById("root")).render(<Fixture/>);
   assert.equal(await mainAction.getAttribute("data-dfl-action"),"primary");assert.equal(await queue.getByRole("button",{name:"Cancelar",exact:true}).getAttribute("data-dfl-action"),"danger");assert((await mainAction.boundingBox()).height>=44);assert((await printAction.boundingBox()).height>=44);await printAction.click();assert.equal(await page.evaluate(()=>printCalls),1);assert.equal(await page.evaluate(()=>calls),0);
   // Registro incompleto: o aceite fica travado, com o motivo e o caminho para resolver, até a conferência.
   await page.evaluate(()=>setIncomplete(true));
-  const held=queue.getByRole("button",{name:"Confira o que falta",exact:true});await held.waitFor();
+  // R17-S02: marcar "já conferi" deixou de valer; o aceite só libera com o conteúdo do item escrito.
+  const held=queue.getByRole("button",{name:"Preencha o que falta",exact:true});await held.waitFor();
   assert.ok(await held.isDisabled());assert.ok(await queue.getByText("Combo sintético: composição não registrada",{exact:true}).isVisible());
   assert.ok(await queue.getByRole("button",{name:"Perguntar ao cliente"}).count()<=1);
-  await queue.getByRole("checkbox",{name:"Já conferi com o cliente o que falta"}).check();assert.ok(await mainAction.isEnabled());
-  await page.evaluate(()=>setIncomplete(false));await queue.getByRole("checkbox").waitFor({state:"detached",timeout:5000});assert.equal(await queue.getByRole("checkbox").count(),0);
+  assert.equal(await queue.getByRole("checkbox").count(),0,"autodeclaração não libera");
+  const contents=queue.getByLabel("O que vai em: Combo sintético");
+  await contents.fill("ok");assert.ok(await held.isDisabled());
+  await contents.fill("2 lanches sintéticos e 1 bebida");assert.ok(await mainAction.isEnabled());
+  await page.evaluate(()=>setIncomplete(false));await contents.waitFor({state:"detached",timeout:5000});
   await page.locator("#queue").screenshot({path:"platform-browser-evidence/cx-admin-queue-"+width+".png"});
   assert.ok(await queue.getByText("R$ 67,50",{exact:true}).isVisible());
   assert.ok(await queue.getByText(/Centro/).isVisible());
