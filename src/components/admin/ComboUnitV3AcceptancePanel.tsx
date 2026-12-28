@@ -1,4 +1,5 @@
 'use client';
+import {Check} from 'lucide-react';
 import { DflNotice } from "@/components/ui/DflNotice";
 /** Read-only R249 release certification. Never renders a purchase or print action. */
 import type {ComboOrderV3Candidate} from '@/lib/comboUnitOrderV3Candidate';
@@ -9,7 +10,7 @@ export function ComboUnitV3AcceptancePanel({candidate}:{candidate:ComboOrderV3Ca
      candidate.authorization.persist!==false||candidate.acceptance.status!=='blocked')return null;
   const {acceptance,item}=candidate;
   return <section className={styles.root} aria-label="Homologação do contrato de combos versão 3" data-dfl-r249="blocked">
-    <div className={styles.header}><div><span>✦ DFL · R249 · FECHAMENTO TÉCNICO</span>
+    <div className={styles.header}><div><span>Conferência final</span>
       <h3>Contrato comercial por unidade</h3><p>O servidor confirmou as escolhas de cada lanche. A ativação continua protegida.</p></div>
       <b className={styles.flag}>Aguardando homologação</b></div>
     <div className={styles.stats}>
@@ -18,9 +19,9 @@ export function ComboUnitV3AcceptancePanel({candidate}:{candidate:ComboOrderV3Ca
       <div><small>Personalizadas</small><strong>{candidate.customizedUnitCount}</strong></div>
     </div>
     <div className={styles.checks} aria-label="Critérios da homologação">
-      <p className={styles.done}>✓ Preço recalculado no servidor</p>
-      <p className={styles.done}>✓ Identidade e totais por lanche reconciliados</p>
-      <p className={styles.done}>✓ Checkout atual preservado</p>
+      <p className={styles.done}><Check size={15} aria-hidden="true"/> Preço recalculado no servidor</p>
+      <p className={styles.done}><Check size={15} aria-hidden="true"/> Identidade e totais por lanche reconciliados</p>
+      <p className={styles.done}><Check size={15} aria-hidden="true"/> Checkout atual preservado</p>
       <p className={styles.pending}>○ API de pedidos versão 3 ainda não habilitada</p>
       <p className={styles.pending}>○ Receptor do Entregas ainda recusa a versão 3</p>
       <p className={styles.pending}>○ Persistência, relay idempotente e impressão física ainda exigem homologação</p>

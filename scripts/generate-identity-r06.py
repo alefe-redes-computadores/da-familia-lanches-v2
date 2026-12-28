@@ -1,6 +1,6 @@
 """Deriva os arquivos publicados dos masters R06 (sem redesenhar). Rodar na raiz: python3 scripts/generate-identity-r06.py"""
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAND, PUBLIC = ROOT / "brand" / "r06", ROOT / "public"
@@ -47,6 +47,40 @@ def favicon(size):
     # BOX evita o halo claro que o LANCZOS cria em 16 px.
     return canvas.resize((size, size), Image.Resampling.BOX)
 
+# Telas de abertura do iPhone instalado (retrato): largura, altura em pontos e densidade.
+IOS_SPLASH = [(375, 667, 2), (414, 896, 2), (375, 812, 3), (390, 844, 3), (393, 852, 3), (402, 874, 3), (414, 896, 3), (428, 926, 3), (430, 932, 3), (440, 956, 3)]
+
+def splash(width, height):
+    """Fundo marfim com a marca no centro, sem redesenho: a mesma abertura do Android e do PWA."""
+    mark = trimmed(load("da-familia/master-transparente.png"))
+    side = round(width * 0.46)
+    mark = mark.resize((side, round(mark.height * side / mark.width)), LANCZOS)
+    canvas = Image.new("RGBA", (width, height), IVORY)
+    canvas.alpha_composite(mark, ((width - mark.width) // 2, (height - mark.height) // 2))
+    return canvas.convert("RGB").quantize(64)
+
+def hml_band(image, inset):
+    """Faixa HML da homologação. `inset` mantém a faixa dentro da área segura dos ícones com máscara."""
+    canvas = image.convert("RGBA")
+    size = canvas.width
+    top = round(size * (1 - inset - 0.2))
+    draw = ImageDraw.Draw(canvas)
+    left = round(size * inset)
+    draw.rounded_rectangle((left, top, size - left, top + round(size * 0.18)), radius=round(size * 0.05), fill=(184, 50, 40, 255))
+    font = ImageFont.load_default(size=round(size * 0.14))
+    draw.text((size / 2, top + size * 0.09), "HML", font=font, fill=(255, 255, 255, 255), anchor="mm")
+    return canvas
+
+def homologation():
+    """Ícones exclusivos da homologação, em public/hml: os oficiais não levam marca nenhuma."""
+    out = PUBLIC / "hml"
+    out.mkdir(exist_ok=True)
+    rounded = load("da-familia/icone-arredondado.png")
+    for size in (192, 512):
+        hml_band(rounded.resize((size, size), LANCZOS), 0.05).save(out / f"icon-{size}x{size}.png", optimize=True)
+        hml_band(maskable(size), 0.2).save(out / f"icon-maskable-{size}x{size}.png", optimize=True)
+    hml_band(load("da-familia/icone-marfim.png").resize((180, 180), LANCZOS), 0.04).convert("RGB").save(out / "apple-touch-icon.png", optimize=True)
+
 def main():
     rounded = load("da-familia/icone-arredondado.png")
     for size in (192, 512):
@@ -63,6 +97,10 @@ def main():
         maskable(size).save(PUBLIC / f"admin-icon-maskable-{size}x{size}.png", optimize=True)
     load("da-familia/icone-marfim.png").resize((180, 180), LANCZOS).convert("RGB").save(PUBLIC / "admin-apple-touch-icon.png", optimize=True)
     maskable(1024).save(PUBLIC / "dfl-admin-icon-master.png", optimize=True)
+    (PUBLIC / "splash").mkdir(exist_ok=True)
+    for width, height, ratio in IOS_SPLASH:
+        splash(width * ratio, height * ratio).save(PUBLIC / "splash" / f"ios-{width * ratio}x{height * ratio}.png", optimize=True)
+    homologation()
     # DFL COMMAND: exclusivamente notificações administrativas.
     load("command/icone-arredondado.png").resize((192, 192), LANCZOS).save(PUBLIC / "command-notification-192.png", optimize=True)
     silhouette("command/notificacao.png", 96).save(PUBLIC / "admin-notification-badge.png", optimize=True)

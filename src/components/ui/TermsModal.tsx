@@ -10,7 +10,7 @@ export function TermsModal() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <ModalBase title="Política de Privacidade 🔒" onClose={closeModal}>
+    <ModalBase title="Política de Privacidade" onClose={closeModal}>
       <div className={styles.body}>
         <p className={styles.updated}>
           Última atualização: {new Date().toLocaleDateString()}

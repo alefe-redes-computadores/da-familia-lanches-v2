@@ -1,6 +1,7 @@
 "use client";
 
 /** Editor de produto em etapas. */
+import { Check, Circle } from "lucide-react";
 import { plural } from "@/lib/plural";
 import { AdminNumberField } from "@/components/admin/ui/AdminNumberField";
 import { X, Pencil, Star, LayoutGrid, SlidersHorizontal, ChevronDown } from "lucide-react";
@@ -72,7 +73,7 @@ export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCa
             ] as Array<[string, boolean, ProductEditorStep]>).map(([label, done, step]) => (
               <button type="button" key={label} data-ready={done} onClick={() => { haptic("step"); setProductStep(step); }}
                 aria-label={`${label}: ${done ? "preenchido" : "pendente"}. Ir para etapa ${step}`}>
-                <span aria-hidden="true">{done ? "✓" : "○"}</span>{label}
+                <span aria-hidden="true">{done ? <Check size={14}/> : <Circle size={14}/>}</span>{label}
               </button>
             ))}
           </div>
@@ -132,7 +133,7 @@ export function CatalogProductEditor({ model }: { model: ReturnType<typeof useCa
 
             {advancedProduct && <label className={styles.full} data-editor-step="opcoes">Endereço da foto (avançado)<input data-field="product-image" value={productDraft.image} onChange={(e) => setProductDraft({ ...productDraft, image: e.target.value, thumbImage: "" })} placeholder="/img/produto.png ou URL https://..." /><small>Normalmente você não precisa mexer aqui: use “Trocar foto” lá em cima. O endereço é preenchido sozinho.</small></label>}
         </div>
-        {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status">✓ Foto selecionada. Confira a prévia acima.</div>}
+        {productDraft.image.trim() && <div className={styles.photoReady} data-editor-step="essencial" role="status"><Check size={14} aria-hidden="true"/> Foto selecionada. Confira a prévia acima.</div>}
           <div className={styles.full} data-editor-step="venda"><OfferConference check={checkOffer({ name: productDraft.name, detailsItems: productDraft.detailsItems.split("\n").map((x) => x.trim()).filter(Boolean), id: productMode === "edit" ? productDraft.id : "", price: parseMoneyInput(productDraft.price), oldPrice: productDraft.oldPrice.trim() ? parseMoneyInput(productDraft.oldPrice) : null, disponivel: productDraft.disponivel, bundleItems: productDraft.bundleItems }, products)} previousPrice={parseMoneyInput(productDraft.oldPrice) || undefined} reason={productDraft.offerReason} onReason={(offerReason) => setProductDraft({ ...productDraft, offerReason })} /></div>
         <section className={styles.saleSection} data-editor-step="venda" aria-label="Disponibilidade">
           <AdminSwitch label="Disponível" detail={productDraft.disponivel ? "À venda no cardápio" : "Produto pausado"} checked={productDraft.disponivel} onChange={(disponivel) => setProductDraft({ ...productDraft, disponivel })} />

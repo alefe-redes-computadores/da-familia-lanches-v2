@@ -1,5 +1,6 @@
 "use client";
 
+import { Frown, Laugh, Smile } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { markExperienceAnswered, markExperienceShown, shouldAskExperience } from "@/lib/customerExperience";
 import { readGuestOrders } from "@/lib/guestContinuity";
@@ -70,9 +71,9 @@ export function CustomerExperiencePrompt() {
       <strong>{question}</strong>
       {!bad ? (
         <div>
-          <button type="button" disabled={busy} onClick={() => void send("muito_facil")}>😍 Muito fácil</button>
-          <button type="button" disabled={busy} onClick={() => void send("tranquilo")}>🙂 Tranquilo</button>
-          <button type="button" disabled={busy} onClick={() => setBad(true)}>😕 Pode melhorar</button>
+          <button type="button" disabled={busy} onClick={() => void send("muito_facil")}><Laugh size={18} aria-hidden="true" /> Muito fácil</button>
+          <button type="button" disabled={busy} onClick={() => void send("tranquilo")}><Smile size={18} aria-hidden="true" /> Tranquilo</button>
+          <button type="button" disabled={busy} onClick={() => setBad(true)}><Frown size={18} aria-hidden="true" /> Pode melhorar</button>
         </div>
       ) : (
         <>

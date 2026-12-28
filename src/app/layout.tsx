@@ -1,3 +1,4 @@
+import { APP_IDENTITY, IOS_STARTUP_IMAGES } from "@/lib/appIdentity";
 import type { Metadata, Viewport } from "next";
 // Uma só fonte para cliente e Admin, servida pelo próprio Site (OFL, 25 KB no conjunto latino).
 import "@fontsource-variable/plus-jakarta-sans";
@@ -13,17 +14,18 @@ export const metadata: Metadata = {
   alternates:{canonical:"/"},
   openGraph:{type:"website",locale:"pt_BR",siteName:"Da Família Lanches",title:SITE_TITLE,description:SITE_DESCRIPTION,url:"/",images:[{url:SITE_COVER,alt:"Lanche Bitela da Da Família Lanches"}]},
   twitter:{card:"summary_large_image",title:SITE_TITLE,description:SITE_DESCRIPTION,images:[SITE_COVER]},
-  manifest: "/manifest.json?v=r06",
+  manifest: APP_IDENTITY.manifest,
   applicationName: "Da Família Lanches",
-  appleWebApp: { capable: true, title: "Da Família", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: APP_IDENTITY.title, statusBarStyle: "default", startupImage: IOS_STARTUP_IMAGES },
+  other: { "apple-mobile-web-app-capable": "yes" },
   icons: {
     icon: [
       { url: "/favicon.ico?v=r06", sizes: "any" },
-      { url: "/icon-192x192.png?v=r06", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512x512.png?v=r06", sizes: "512x512", type: "image/png" },
+      { url: APP_IDENTITY.icon192, sizes: "192x192", type: "image/png" },
+      { url: APP_IDENTITY.icon512, sizes: "512x512", type: "image/png" },
     ],
     shortcut: "/favicon.ico?v=r06",
-    apple: [{ url: "/apple-touch-icon.png?v=r06", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: APP_IDENTITY.apple, sizes: "180x180", type: "image/png" }],
   },
 };
 

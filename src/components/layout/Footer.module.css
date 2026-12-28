@@ -2,7 +2,9 @@
 .footer{margin-top:auto;background:#191916;color:#f5f2e9;padding:32px 18px calc(34px + env(safe-area-inset-bottom))}
 .inner{width:min(720px,100%);margin:0 auto}
 .brand{display:flex;align-items:center;gap:12px}
-.brand i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#24241f;color:#f6c638;font-style:normal;font-size:13px;font-weight:var(--fw-title)}
+.brand i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:#12151a;color:#f5f3ed}
+.brand i svg{width:32px;height:auto}
+.brand p svg,.developer svg{vertical-align:-2px;color:#e2685f;fill:currentColor}
 .brand span{display:block;color:#f6c638;font-size:12px;font-weight:var(--fw-strong)}
 .brand p{margin:2px 0 0;font-size:14px;color:#f5f2e9}
 .headline{display:block;margin:18px 0 14px;font-size:20px;line-height:1.3}

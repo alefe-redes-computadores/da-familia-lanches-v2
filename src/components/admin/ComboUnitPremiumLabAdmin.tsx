@@ -3,6 +3,7 @@
  * DFL SITE R247 — painel de HOMOLOGACAO VISUAL dentro do Admin.
  * Nunca montar na loja pública; nenhuma gravação, pedido, impressão ou cobrança.
  */
+import { BrandMark } from '@/components/ui/BrandMark';
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Product } from "@/data/products";
@@ -43,9 +44,9 @@ export function ComboUnitPremiumLabAdmin({ comboId, products, addons, onClose }:
   return <div className={styles.backdrop} onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section ref={dialogRef} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="dfl-r247-title" data-dfl-combo-lab="admin-only">
       <header className={styles.topbar}>
-        <div className={styles.brand} aria-hidden="true"><span>✦</span></div>
+        <div className={styles.brand} aria-hidden="true"><BrandMark /></div>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>DFL lab <i/> Prévia administrativa</span>
+          <span className={styles.eyebrow}>Prévia administrativa</span>
           <h2 id="dfl-r247-title">Personalização de combos</h2>
         </div>
         <button ref={closeRef} className={styles.close} type="button" onClick={onClose} aria-label="Fechar laboratório de combos"><X size={18} aria-hidden="true"/></button>
@@ -62,7 +63,7 @@ export function ComboUnitPremiumLabAdmin({ comboId, products, addons, onClose }:
           </div>
           <ComboUnitBatchConfiguratorDraft key={comboId} comboId={comboId} products={products} addons={addons} initialQuantity={2}/>
         </> : <div className={styles.unavailable} role="alert">Combo não encontrado ou sem componentes cadastrados. Salve a composição primeiro e abra novamente a prévia.</div>}
-        <p className={styles.disclaimer}>DFL SITE R247 · Ferramenta de homologação administrativa. Não enviar este conteúdo à cozinha e não utilizar os preços para cobrar clientes.</p>
+        <p className={styles.disclaimer}>Ferramenta de conferência. Não enviar este conteúdo à cozinha e não utilizar os preços para cobrar clientes.</p>
       </div>
     </section>
   </div>;

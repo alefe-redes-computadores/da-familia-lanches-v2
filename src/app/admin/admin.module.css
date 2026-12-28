@@ -45,9 +45,15 @@
   height: 54px;
   flex: 0 0 54px;
   border-radius: 16px;
-  background: #14111c url('/admin-icon-192x192.png?v=r06') center/cover no-repeat;
+  display: grid;
+  place-items: center;
+  background: #1d232c;
+  color: #f5f3ed;
   box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 34px rgba(0,0,0,.32);
 }
+
+.railMark svg { width: 40px; height: auto; }
+.mobileBrandMark svg { width: 72%; height: auto; }
 
 .railBrand strong {
   display: block;
@@ -738,7 +744,10 @@
   .mobileBrandMark {
     flex: 0 0 39px;
     border-radius: 12px;
-    background: #15121d url('/admin-icon-192x192.png?v=r06') center/cover no-repeat;
+    display: grid;
+    place-items: center;
+    background: #1d232c;
+    color: #f5f3ed;
     box-shadow: 0 0 0 1px rgba(255,255,255,.08);
   }
 

@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { takeAdminFocus } from "@/lib/adminFocus";
@@ -716,7 +717,7 @@ function AdminPageContent() {
     <main className={styles.page}>
       <aside className={styles.desktopRail} aria-label="Navegação administrativa">
         <div className={styles.railBrand}>
-          <div className={styles.railMark} aria-hidden="true" />
+          <div className={styles.railMark} aria-hidden="true"><BrandMark /></div>
           <div>
             <strong>Da Família</strong>
             <span>Lanches</span>
@@ -823,7 +824,7 @@ function AdminPageContent() {
 
         <header className={styles.mobileTopbar}>
           <div className={styles.mobileBrand}>
-            <div className={styles.mobileBrandMark} aria-hidden="true" />
+            <div className={styles.mobileBrandMark} aria-hidden="true"><BrandMark /></div>
             <span><strong>Da Família</strong><small>{mobileDate} · {desktopTime}</small></span>
           </div>
           <div className={styles.mobileTopActions}>

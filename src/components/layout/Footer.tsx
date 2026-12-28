@@ -1,6 +1,7 @@
 "use client";
 
-import { Clock, MapPin, MessageCircle } from "lucide-react";
+import { Clock, Heart, MapPin, MessageCircle } from "lucide-react";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { storeAddressLine } from "@/lib/storeProfile";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
 import { channelById, channelState, groupPlatforms, type ChannelId } from "@/lib/officialChannels";
@@ -29,7 +30,7 @@ export function Footer() {
   return (
     <footer className={styles.footer} data-dfl-campaign-footer="true" data-dfl-theme-surface="true">
       <div className={styles.inner}>
-        <div className={styles.brand}><i aria-hidden="true">DFL</i><div><span>Da Família Lanches</span><p>Aqui o sabor é de casa ❤️</p></div></div>
+        <div className={styles.brand}><i aria-hidden="true"><BrandMark /></i><div><span>Da Família Lanches</span><p>Aqui o sabor é de casa <Heart size={14} aria-hidden="true" /></p></div></div>
         <strong className={styles.headline}>Feito para matar a fome de verdade.</strong>
         <ul className={styles.facts}>
           <li><MapPin size={18} aria-hidden="true"/><span>{storeAddressLine(profile)}{profile.reference ? ` · ${profile.reference}` : ""}<a href="https://www.google.com/maps/search/?api=1&query=Da+Fam%C3%ADlia+Lanches+Patos+de+Minas" target="_blank" rel="noopener noreferrer" data-brand="maps" data-brand-chip="true">Como chegar ↗</a></span></li>
@@ -43,6 +44,6 @@ export function Footer() {
         </div></section></nav>
         <div className={styles.legal}><span>© {new Date().getFullYear()} Da Família Lanches</span><nav aria-label="Informações legais"><a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a></nav></div>
       </div>
-    <p className={styles.developer}>Desenvolvido com ❤️ por Álefe Jôhsefe</p></footer>
+    <p className={styles.developer}>Desenvolvido com <Heart size={12} aria-label="carinho" /> por Álefe Jôhsefe</p></footer>
   );
 }

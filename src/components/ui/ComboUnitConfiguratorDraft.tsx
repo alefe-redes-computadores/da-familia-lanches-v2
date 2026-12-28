@@ -78,7 +78,7 @@ export function ComboUnitConfiguratorDraft({
   const labOnly=COMBO_UNIT_EDITOR_ENABLED===false;
   return <section className={styles.root} aria-label="Prévia de personalização individual dos combos" data-release="preview-only">
     <header className={styles.hero}>
-      <span className={styles.kicker}>DFL LAB · R243</span>
+      <span className={styles.kicker}>Prévia</span>
       <h2>Monte cada lanche do seu jeito</h2>
       <p>Simulação de personalização. Não altera pedidos, não envia para a cozinha e não permite cobrança.</p>
     </header>

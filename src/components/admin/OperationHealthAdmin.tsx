@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertCircle, Check, HelpCircle } from "lucide-react";
 import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { plural } from "@/lib/plural";
 import { useEffect, useMemo, useState } from "react";
@@ -23,6 +24,8 @@ type RemoteHealth = {
     messaging: { pending:number; processing:number; rawPending:number; rawProcessing:number; legacyOrIneligible:number; quarantined:number };
   };
 };
+
+const LevelIcon=({level}:{level:string})=>level==="ok"?<Check size={14} aria-label="em ordem"/>:level==="review"?<AlertCircle size={14} aria-label="revisar"/>:<HelpCircle size={14} aria-label="sem informação"/>;
 
 export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminOrder[];historyHasMore:boolean}) {
   const [remote,setRemote]=useState<RemoteHealth|null>(null);
@@ -175,7 +178,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     <section className={styles.r39Preopen} aria-label="Conferência operacional pré-abertura">
       <header><div><strong>Checklist pré-abertura</strong><small>Conferência de fila e integração. Dados de clientes não são exibidos.</small></div><b>{preopenNeedsReview===0?"Sem alertas consultados":`${plural(preopenNeedsReview, "ponto", "pontos")} para conferir`}</b></header>
       <div className={styles.r39PreopenChecks}>{preopen.map(item=><article key={item.id} data-level={item.level}>
-        <strong>{item.level==="ok"?"✓":item.level==="review"?"!":"?"} {item.title}</strong><small>{item.detail}</small>
+        <strong><LevelIcon level={item.level}/> {item.title}</strong><small>{item.detail}</small>
       </article>)}</div>
       <small>Esse resumo não substitui a conferência do catálogo, do caixa, dos horários e do recebimento de um pedido de teste.</small>
     </section>
@@ -187,7 +190,7 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
         <b>{shiftReadiness.snapshotFresh?"Consulta recente":"Consulta pendente"}</b>
       </div>
       <div className={styles.r41ShiftChecks}>{shiftReadiness.signals.map(signal=><article key={signal.id} data-level={signal.level}>
-        <strong>{signal.level==="ok"?"✓":signal.level==="review"?"!":"?"} {signal.label}</strong><small>{signal.detail}</small>
+        <strong><LevelIcon level={signal.level}/> {signal.label}</strong><small>{signal.detail}</small>
       </article>)}</div>
       <div className={styles.r41ManualTasks} aria-label="Verificações manuais de abertura">
         {([

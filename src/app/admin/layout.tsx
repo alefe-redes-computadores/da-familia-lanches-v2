@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { APP_IDENTITY, IOS_STARTUP_IMAGES } from "@/lib/appIdentity";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./admin-ui.css";
 import { AdminPwa } from "@/components/admin/AdminPwa";
@@ -13,34 +14,18 @@ export const metadata: Metadata = {
   alternates: { canonical: null },
   openGraph: null,
   twitter: null,
-  applicationName: "DFL Admin",
+  applicationName: APP_IDENTITY.adminName,
   manifest: "/admin-manifest.webmanifest?v=20",
   appleWebApp: {
     capable: true,
-    title: "DFL Admin",
+    title: APP_IDENTITY.adminTitle,
     statusBarStyle: "black-translucent",
+    startupImage: IOS_STARTUP_IMAGES,
   },
   icons: {
-    icon: [
-      {
-        url: "/admin-icon-192x192.png?v=r06",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        url: "/admin-icon-512x512.png?v=r06",
-        sizes: "512x512",
-        type: "image/png",
-      },
-    ],
-    shortcut: "/admin-icon-192x192.png?v=r06",
-    apple: [
-      {
-        url: "/admin-apple-touch-icon.png?v=r06",
-        sizes: "180x180",
-        type: "image/png",
-      },
-    ],
+    icon: APP_IDENTITY.adminIcons.filter((item) => item.purpose === "any").map((item) => ({ url: item.src, sizes: item.sizes, type: item.type })),
+    shortcut: APP_IDENTITY.adminIcons[0].src,
+    apple: [{ url: APP_IDENTITY.adminApple, sizes: "180x180", type: "image/png" }],
   },
 };
 

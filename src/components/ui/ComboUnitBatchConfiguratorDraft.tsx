@@ -65,7 +65,7 @@ function ComboBatchLabEditor({catalog,initialQuantity}:{catalog:ComboCatalogLab;
     act(()=>changeComboBatchUnits(blueprint,batch,current,scope,{field,id,enabled},catalog.capabilities));
   };
   return <section className={styles.root} data-release="preview-only" aria-label="Laboratório de combos individuais">
-    <header className={styles.head}><span>✦ DFL LAB · PRÉVIA PREMIUM</span><h2>Cada combo, do seu jeito</h2><p>Personalize cada lanche separadamente. Veja o resultado na cozinha sem alterar qualquer pedido real.</p></header>
+    <header className={styles.head}><span>Prévia</span><h2>Cada combo, do seu jeito</h2><p>Personalize cada lanche separadamente. Veja o resultado na cozinha sem alterar qualquer pedido real.</p></header>
     <div className={styles.quantity} role="group" aria-label="Quantidade de combos">
       <strong>Combos na simulação</strong>
       <button type="button" disabled={quantity<=1} aria-label="Retirar um combo" onClick={()=>{act(()=>resizeComboBatchDraft(blueprint,batch,quantity-1));setCurrent(Math.min(current,quantity-1));}}>−</button>
