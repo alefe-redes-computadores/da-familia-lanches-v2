@@ -1,5 +1,6 @@
 "use client";
 
+import { withFulfillment } from "@/lib/fulfillment";
 import { shouldReconnectOrders } from "@/lib/adminOrdersReconnect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
@@ -438,10 +439,10 @@ export function useAdminOrders(currentUser: User | null, admins: string[]) {
         const realtime = new Map<string, AdminOrder>();
 
         for (const doc of snapshot.docs) {
-          realtime.set(doc.id, {
+          realtime.set(doc.id, withFulfillment({
             id: doc.id,
             ...(doc.data() as Omit<AdminOrder, "id">),
-          });
+          }));
         }
 
         /*

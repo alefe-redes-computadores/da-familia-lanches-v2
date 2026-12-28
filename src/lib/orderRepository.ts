@@ -373,16 +373,23 @@ export async function updateOrderStatus(input: {
 async function customerSchedule(userId: string, body: Record<string, unknown>) {
   const user = auth.currentUser;
   if (!user || user.uid !== userId) throw new Error("AUTH_REQUIRED");
-  const response = await fetch("/api/customer/orders/schedule", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${await user.getIdToken()}` },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
-    cache: "no-store",
-  });
-  const data = await response.json().catch(() => null) as { ok?: boolean; changed?: boolean; error?: string } | null;
-  if (!response.ok || data?.ok !== true) throw new Error(data?.error || "SCHEDULE_UNAVAILABLE");
-  return { changed: data.changed === true };
+  const send = async () => {
+    const response = await fetch("/api/customer/orders/schedule", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20000),
+      cache: "no-store",
+    });
+    const data = await response.json().catch(() => null) as { ok?: boolean; changed?: boolean; error?: string } | null;
+    return { response, data };
+  };
+  // Repetir é seguro: cancelar o já cancelado e reagendar para o mesmo horário não mudam nada.
+  let result = await send().catch(() => null);
+  if (!result || result.response.status >= 500) result = await send().catch(() => null);
+  if (!result) throw new Error("SCHEDULE_UNAVAILABLE");
+  if (!result.response.ok || result.data?.ok !== true) throw new Error(result.data?.error || "SCHEDULE_UNAVAILABLE");
+  return { changed: result.data.changed === true };
 }
 
 export async function rescheduleCustomerOrder(input: {

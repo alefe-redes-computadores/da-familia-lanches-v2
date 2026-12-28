@@ -1,3 +1,4 @@
+import { fulfillmentOf } from "@/lib/fulfillment";
 import { composeItem, distinctName, kitchenLines } from "./orderComposition";
 import { orderItemsSnapshot } from "./integration/orderEvents";
 import { adminOrderAddress } from "./adminOrderAddress";
@@ -57,7 +58,7 @@ const section = (label: string, content: unknown) => {
 export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPaperProfile = "58", options: { example?: boolean; rememberPaper?: boolean } = {}): string {
   const order = obj(input);
   const customer = obj(order.customerSnapshot);
-  const pickup = order.tipoEntrega === "pickup";
+  const pickup = fulfillmentOf(order.tipoEntrega) === "pickup";
   const address = adminOrderAddress(order);
   const client = String(order.userName || customer.name || order.nomeCliente || "Cliente não informado");
   const phone = String(order.userPhone || customer.phone || customer.phoneE164 || order.phone || "").trim();
@@ -98,7 +99,7 @@ export function buildThermalReceiptHtml(input: unknown, startProfile: ThermalPap
   const statusComparable = status.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const isCancelled = statusComparable.includes("cancel");
   const isScheduled = statusComparable.includes("agendad");
-  const courierAllowed = order.tipoEntrega === "delivery" && !/cancel|rejeit|estorn|reembols|devolv|agendad|fraude|nao aprovado/.test(statusComparable);
+  const courierAllowed = fulfillmentOf(order.tipoEntrega) === "delivery" && !/cancel|rejeit|estorn|reembols|devolv|agendad|fraude|nao aprovado/.test(statusComparable);
   const settlement = pixPaid(order);
   const method = paymentLabel(order.metodoPagamento);
   const paymentNotice = settlement ? "Pagamento confirmado — não cobrar novamente" : "Recebimento não confirmado — conferir com a loja antes de cobrar";

@@ -1,7 +1,7 @@
 /** Bão — memória da conversa: o que o cliente já disse (pessoas, orçamento, ingredientes, restrições, bebida, preço)
  * continua valendo nas perguntas seguintes. Módulo puro: sem rede, sem gravação, sem pedido. Usa a leitura de intenção
  * do assistente (extractDFLIntent) e não duplica regras de recomendação. */
-import { readBaoPeopleCorrection } from "@/lib/baoPeople";
+import { readBaoPeopleCorrection, unglueNumbers } from "@/lib/baoPeople";
 import { extractDFLIntent } from "@/lib/dflAssistRecommendations";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import type { DeliveryBenefit } from "@/lib/one/deliveryBenefit";
@@ -40,7 +40,7 @@ export function baoBrandDrinkNote(text: string, products: readonly { name: strin
   return `${brand === "coca" || brand === "cola" ? "Coca-Cola" : brand[0].toUpperCase() + brand.slice(1)} não está disponível agora.`;
 }
 const CONVERSATION_WORDS = new Set([
-  "queremos", "querendo", "gostaria", "gostariamos", "vamos", "seremos", "somos", "sao", "dizer", "errei", "corrigindo", "corrige", "ops", "desculpa",
+  "teto", "limite", "max", "maximo", "orcamento", "queremos", "querendo", "gostaria", "gostariamos", "vamos", "seremos", "somos", "sao", "dizer", "errei", "corrigindo", "corrige", "ops", "desculpa",
   "vdd", "verdade", "muda", "mudar", "troca", "trocar", "ser", "pode", "fome", "isso", "esse", "essa", "tira", "tirar", "limite", "sim", "nao", "quero", "queria",
   "mais", "barato", "barata", "baratos", "baratas", "tambem", "agora", "mas", "ainda", "outra", "outro", "coisa", "opcao", "opcoes",
   "bebida", "bebidas", "refrigerante", "refrigerantes", "refri", "suco", "sucos", "incluida", "incluido", "junto", "vez", "que",
@@ -100,7 +100,7 @@ export function classifyBaoTurn(previous: BaoContext, text: string, known?: (wor
   if (!hasBaoConstraint(previous)) return "new";
   // Corrigir quantas pessoas não é assunto novo: orçamento, combo e o resto continuam valendo.
   if (previous.people !== null && readBaoPeopleCorrection(text) !== null) return "change";
-  const raw = String(text ?? "").slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
+  const raw = unglueNumbers(text).slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
   const terms = wantedTerms(raw, known);
   // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
   if (terms.some((word) => !previous.excluded.includes(word)) && !CONTINUES.test(said)) return "new";
@@ -117,7 +117,7 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   const kind = classifyBaoTurn(previous, text, known);
   // "Outra coisa" troca o que se procura, mas quantas pessoas vão comer continua valendo.
   if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT, people: /\b(comecar|esquece|limpar)/.test(plain(text)) ? null : previous.people }, kind };
-  const raw = String(text ?? "").slice(0, 240);
+  const raw = unglueNumbers(text).slice(0, 240);
   const said = plain(raw);
   const intent = extractDFLIntent(raw);
   const base: BaoContext = kind === "new" ? { ...EMPTY_BAO_CONTEXT, people: previous.people } : previous;

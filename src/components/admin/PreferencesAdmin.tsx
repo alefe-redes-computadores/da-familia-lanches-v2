@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Check, ChevronRight, RefreshCw } from "lucide-react";
 import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { IS_HML } from "@/lib/buildInfo";
 import { HML_ADMINS_COLLECTION, hmlAdminActive } from "@/lib/hmlAdmin";
 import { haptic } from "@/lib/haptics";
@@ -22,6 +22,7 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
   const [updating, setUpdating] = useState(false);
   // Homologação: quem tem acesso de verdade inclui as contas de teste. `null` = esta conta não pode listá-las.
   const [testers, setTesters] = useState<string[] | null>(null);
+  const me = (IS_HML && auth.currentUser?.email?.toLowerCase()) || "";
   useEffect(() => {
     if (!IS_HML) return;
     return onSnapshot(collection(db, HML_ADMINS_COLLECTION), (snap) => setTesters(snap.docs.filter((d) => hmlAdminActive(d.data())).map((d) => d.id)), () => setTesters(null));
@@ -82,7 +83,8 @@ export function PreferencesAdmin({ density, onDensity, onOpenNotifications }: { 
           <div className={styles.blockHead}><h2 id="pref-team">Equipe e acesso</h2><p>Na homologação o acesso é diferente da loja real: o proprietário faz tudo; as contas de teste liberadas consultam, cancelam e avançam pedidos (aceite, preparo, despacho e conclusão).</p></div>
           <ul className={styles.team}>
             <li>{ADMIN_EMAILS[0]} · proprietário</li>
-            {testers?.map((email) => <li key={email}>{email} · conta de teste liberada</li>)}
+            {testers?.map((email) => <li key={email}>{email} · conta de teste liberada{email === me ? " (você)" : ""}</li>)}
+            {me && me !== ADMIN_EMAILS[0] && !testers?.includes(me) && <li>{me} · você, conta de teste liberada</li>}
           </ul>
           <p className={styles.teamNote}>{testers === null ? "A lista de contas de teste só aparece para o proprietário." : testers.length ? "Liberar ou retirar é feito no Centro de Homologação." : "Nenhuma conta de teste liberada."}</p>
         </> : <>

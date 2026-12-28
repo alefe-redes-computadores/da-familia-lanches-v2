@@ -1,4 +1,5 @@
 /** O que falta no registro para a cozinha preparar e a entrega sair. Só lê o que foi gravado: não completa nada. */
+import { fulfillmentOf } from "@/lib/fulfillment";
 import { adminOrderAddress } from "./adminOrderAddress";
 import { composeOrder, missingComposition } from "./orderComposition";
 
@@ -56,7 +57,7 @@ export function preparationGaps(raw: unknown, now = Date.now()): string[] {
     const loose = recorded(itemsOf(order)[index]) ? [] : looseAddons(item);
     if (loose.length) gaps.push(`${item.name}: adicional sem lanche definido (${loose.map((addon) => addon.name).join(", ")})`);
   });
-  if (order.tipoEntrega === "delivery" && !adminOrderAddress(order).summary) gaps.push(NO_ADDRESS);
+  if (fulfillmentOf(order.tipoEntrega) === "delivery" && !adminOrderAddress(order).summary) gaps.push(NO_ADDRESS);
   const late = scheduleGap(order, now);
   if (late) gaps.push(late);
   return gaps;

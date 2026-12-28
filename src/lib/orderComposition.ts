@@ -263,7 +263,7 @@ export function composeOrder(raw: unknown): Composition {
   const order = record(raw);
   const source = Array.isArray(order.itens) ? order.itens : Array.isArray(order.items) ? order.items : list(order.itensObj);
   const items = source.filter((item) => text(record(item).name ?? record(item).nome)).map((item) => composeItem(item));
-  const pickup = order.tipoEntrega === "pickup";
+  const pickup = fulfillmentOf(order.tipoEntrega) === "pickup";
   const fee = centsOf(order.taxaEntrega);
   const delivery: Composition["delivery"] = pickup ? { kind: "pickup" } : fee === null ? { kind: "unknown" } : fee === 0 ? { kind: "free" } : { kind: "charged", cents: fee };
   const discountCents = centsOf(order.desconto) ?? 0;
@@ -323,4 +323,5 @@ export function unitComposition(value: unknown): UnitComposition | null {
     return left > 0 ? [{ id: addon.id, name: addon.name, quantity: left, unitPriceCents: addon.unitCents }] : [];
   });
   return { version: 1, sandwichesPerCombo, units, unassigned };
-}
+}import { fulfillmentOf } from "@/lib/fulfillment";
+

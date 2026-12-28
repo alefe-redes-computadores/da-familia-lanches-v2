@@ -1,3 +1,4 @@
+import { unglueNumbers } from "@/lib/baoPeople";
 import { servings } from "@/lib/sandwichServings";
 import type { Product } from "@/data/products";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -27,7 +28,7 @@ const ignored = new Set([
   "eu", "gostaria", "preciso", "me", "mostre", "mostrar", "algum", "alguma", "sugestao", "sugestoes",
   "comer", "lanche", "lanches", "sanduiche", "sanduiches", "opcao", "opcoes", "reais", "pedido",
   "combo", "combos", "promocao", "promocoes", "pessoas", "pessoa", "r", "ate", "menos", "abaixo",
-  "somos", "pra", "tenho", "tiver", "tivesse", "tivermos", "temos", "for", "fosse", "apenas", "somente", "algo", "coisa", "alguma coisa", "queria", "quer", "quero", "vou", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
+  "somos", "pra", "teto", "limite", "max", "maximo", "orcamento", "tenho", "tiver", "tivesse", "tivermos", "temos", "for", "fosse", "apenas", "somente", "algo", "coisa", "alguma coisa", "queria", "quer", "quero", "vou", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
 ]);
 const tokenize = (value: string) => normalize(value).split(" ").filter(word => word.length >= 3 && !ignored.has(word));
 /** R27: interpretação local, sem IA remota, sem consulta de preços e sem gravar dados. */
@@ -36,11 +37,11 @@ export function extractDFLIntent(query: string): {
   comboOnly: boolean; hasExclusion: boolean; excludedTerms: string[];
 } {
   const numberWords:Record<string,string>={um:"1",uma:"1",dois:"2",duas:"2","três":"3",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8"};
-  const raw = String(query ?? "").slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
+  const raw = unglueNumbers(query).slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
-  const budgetMatch = raw.match(/(?:até|ate|no máximo|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?:\s+(?:s[oó]|apenas|somente))?|s[oó] tenho|gastar|orçamento de|orcamento de|(?:subir|sobe|aumentar|aumenta|baixar|baixa|diminui|diminuir)(?:\s+o (?:limite|valor|orçamento|orcamento))?\s+(?:pra|para))\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
+  const budgetMatch = raw.match(/(?:(?:teto|limite|or[cç]amento|m[aá]x(?:imo)?)(?:\s+(?:de|é|e|eh|em|agora|fica))*|até|ate|no máximo|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?:\s+(?:s[oó]|apenas|somente))?|s[oó] tenho|gastar|orçamento de|orcamento de|(?:subir|sobe|aumentar|aumenta|baixar|baixa|diminui|diminuir)(?:\s+o (?:limite|valor|orçamento|orcamento))?\s+(?:pra|para))\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\bR\$\s*(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\b(\d{1,4}(?:[.,]\d{1,2})?)\s*reais\b/i);
   const people = peopleMatch ? Number(peopleMatch[1]) : null;

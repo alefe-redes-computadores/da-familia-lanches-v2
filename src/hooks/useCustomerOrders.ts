@@ -1,4 +1,5 @@
 "use client";
+import { withFulfillment } from "@/lib/fulfillment";
 import { useCallback,useEffect,useMemo,useState } from "react";
 import type { QueryDocumentSnapshot,Unsubscribe } from "firebase/firestore";
 import type { User } from "firebase/auth";
@@ -28,7 +29,7 @@ async function loadHistory(uid:string,current:Entry,reset=false){
   const request=fallback?query(collection(db,"Pedidos"),where("userId","==",uid),limit(FALLBACK_LIMIT)):reset||!current.cursor?query(collection(db,"Pedidos"),...filters):query(collection(db,"Pedidos"),...filters,startAfter(current.cursor));
   let snapshot;try{snapshot=await getDocs(request)}catch(reason){if(!fallback&&isMissingIndex(reason)){fallbackUids.add(uid);snapshot=await getDocs(query(collection(db,"Pedidos"),where("userId","==",uid),limit(FALLBACK_LIMIT)))}else throw reason}if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error("HISTORY_NOT_CONFIRMED");
   const usingFallback=fallbackUids.has(uid);
-  const page=snapshot.docs.map(document=>({id:document.id,...document.data()} as CustomerOrder)).filter(order=>!usingFallback||TERMINAL_STATUSES.includes(String(order.status)));
+  const page=snapshot.docs.map(document=>withFulfillment({id:document.id,...document.data()} as CustomerOrder)).filter(order=>!usingFallback||TERMINAL_STATUSES.includes(String(order.status)));
   // Atualizar a primeira página não descarta páginas antigas já confirmadas.
   const knownIds=new Set(current.state.pastOrders.map(order=>order.id));
   const preserveCursor=reset&&Boolean(current.cursor)&&current.state.pastOrders.length>=HISTORY_PAGE_SIZE&&page.some(order=>knownIds.has(order.id));
@@ -54,7 +55,7 @@ function start(uid:string,current:Entry){
  realStop=onSnapshot(activeQuery,{includeMetadataChanges:true},snapshot=>{
   if(generation!==current.generation)return;
   if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){current.state={...current.state,activeStale:true,activeLoading:false};emit(current);return;}
-  const next=snapshot.docs.map(document=>({id:document.id,...document.data()} as CustomerOrder)).filter(order=>!usingFallback||ACTIVE_STATUSES.includes(String(order.status))).sort(newestFirst);
+  const next=snapshot.docs.map(document=>withFulfillment({id:document.id,...document.data()} as CustomerOrder)).filter(order=>!usingFallback||ACTIVE_STATUSES.includes(String(order.status))).sort(newestFirst);
   const ids=new Set(next.map(order=>order.id));
   const refresh=current.activeInitialized&&current.state.activeOrders.some(order=>!ids.has(order.id));current.activeInitialized=true;
   current.state={...current.state,activeOrders:next,activeLoading:false,activeStale:false,lastConfirmedAt:Date.now(),error:""};emit(current);

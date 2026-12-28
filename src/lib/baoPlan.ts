@@ -114,7 +114,7 @@ export function readBaoModeStatement(text: string): BaoPlanMode {
 
 export function readBaoBudget(text: string): number | null {
   const said = plainSpeech(text);
-  const match = /\b(?:ate|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?: so| apenas| somente)?|so tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
+  const match = /\b(?:(?:teto|limite|orcamento|max|maximo)(?: (?:de|e|eh|em|agora|fica))*|ate|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?: so| apenas| somente)?|so tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
     ?? /\brs\s+(\d{1,4}(?:\.\d{1,2})?)\b/.exec(said) ?? /\b(\d{1,4}(?:\.\d{1,2})?) reais\b/.exec(said);
   return match ? Number(match[1]) : null;
 }

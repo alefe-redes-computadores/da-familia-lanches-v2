@@ -5,6 +5,7 @@ const route=read("src/app/api/admin/orders/route.ts");
 const hook=read("src/hooks/useAdminOrders.ts");
 const customer=read("src/hooks/useCustomerOrders.ts");
 const modal=read("src/components/ui/OrdersModal.tsx");
+const {loadTs}=require("./lib/ts-module-loader.cjs");
 const card=read("src/components/layout/OrderCard.tsx");
 const page=read("src/app/admin/page.tsx");
 // Teste executável da implementação real de readActiveOrders, sem Firebase nem clientes reais.
@@ -17,7 +18,9 @@ async function testCount(count){
  const rows=Array.from({length:count},(_,i)=>({id:String(i).padStart(4,"0"),data:()=>({status:"Pendente",data:i})}));
  const reads=[];
  const adminDb={collection(){return {where(field,op,status){assert.equal(field,"status");assert.equal(op,"==");return {orderBy(){return {limit(size){assert.equal(size,40);const get=async cursor=>{const all=status==="Pendente"?rows:[];const start=cursor?all.findIndex(r=>r.id===cursor.id)+1:0;const docs=all.slice(start,start+size);reads.push(docs.length);return {docs,size:docs.length}};return {get:()=>get(),startAfter:cursor=>({get:()=>get(cursor)})}}}}}}}}};
- const context={adminDb,FieldPath:{documentId:()=>"__name__"},ACTIVE_STATUSES:["Pendente","Pronto"],ACTIVE_PAGE_SIZE:40,sortDocs:docs=>docs.slice().reverse(),serialize:v=>v};
+ const context={adminDb,FieldPath:{documentId:()=>"__name__"},ACTIVE_STATUSES:["Pendente","Pronto"],ACTIVE_PAGE_SIZE:40,sortDocs:docs=>docs.slice().reverse(),serialize:v=>v,
+  // A leitura normaliza retirada/entrega de registros antigos; aqui vale a função real.
+  withFulfillment:loadTs("src/lib/fulfillment.ts").withFulfillment};
  const result=await vm.runInNewContext(compiled+"\nreadActiveOrders()",context);
  assert.equal(result.length,count);assert.equal(new Set(result.map(x=>x.id)).size,count);assert.ok(reads.every(n=>n<=40));
 }

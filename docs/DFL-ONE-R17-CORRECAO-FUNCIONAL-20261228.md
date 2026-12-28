@@ -30,3 +30,22 @@ mandato R17. Sem merge, produção, migração, regras de banco ou disparos reai
 Decisão expressa do dono no chat do Site: "Autorizo as contas de teste da homologação a avançar pedidos, só lá". Alcance: rotas `orders/accept` e `orders/stage`, com a mesma conferência do que falta. Vale só com o ambiente de homologação isolado, conta Google verificada, liberada e não revogada. Produção, confirmação de Pix, revisão do pedido, cardápio, mídia e mensageria seguem só com a lista permanente. Nenhuma regra do banco mudou.
 
 Certificação automática de `371b2cc`: verificações do GitHub verdes. Publicação somente na homologação.
+
+## Continuidade — parecer R17 do Muse (28/12, candidata 87cacee)
+
+Confrontado com o HEAD 98f4a96 e reproduzido em laboratório no modo de homologação (emuladores, dados do seed, grafia atual e antiga).
+
+| Achado | Estado | O que foi feito / o que se sabe |
+|---|---|---|
+| S01 cancelamento do 1013 falhou 2x | Não reproduzido | Cancelar passou no servidor com todos os formatos históricos do seed e no navegador. A causa na HML não pôde ser lida (registros do servidor duram 1 h). Feito: uma nova tentativa automática em falha de conexão (repetir é seguro) e mensagem com o motivo. |
+| S01/S06 Admin sem data e cliente com horário | Não reproduzido com dado atual | Cliente e Admin mostram o mesmo horário. A HML guarda pedidos do seed antigo, que podem não ter horário estruturado. |
+| S02 1010 "Despachar" sem endereço | Causa encontrada e corrigida | Pedidos antigos gravam `Retirada`/`Entrega`; as telas e a trava só reconheciam `pickup`/`delivery`. Leitura única em `src/lib/fulfillment.ts`; o registro não é alterado. O reparo automático do seed antigo só roda quando o cardápio é recriado. |
+| S03 Equipe não lista a conta de teste | Corrigido | A conta de teste vê a própria conta; a lista completa continua só para o proprietário. |
+| S04 `/p/5uai` | Dado da HML | O link padrão aponta para `combo-5-uai`, que não existe no cardápio fictício. O cliente vê "item indisponível" e o Admin "Sem produto". Corrige-se escolhendo o produto no Admin. |
+| S04 "campanha sem exibição" | Comportamento esperado | A única campanha ativa terminou em 30/11. |
+| S04 84,99 x 79,98 | Não reproduzido | Não identificada a tela do 79,98; pedir ao Muse o caminho exato. |
+| S05 "somos2", "combo teto38", novo horário | Causa encontrada e corrigida | Palavra grudada no número não era separada; "teto", "máx", "limite" e "orçamento" não eram lidos como valor; horário curto ("pras 21", "amanha as19") não mudava o agendamento da conversa. |
+| Reagendar enviava no toque | Corrigido | Escolhe o horário e confirma; lista com rolagem própria e botão sempre visível. |
+| S06 endereços divergentes | Parcial | Sem caso exato. A leitura de retirada antiga (que fazia o Admin tratar como entrega) foi corrigida. |
+
+Decisão de negócio em aberto (não alterada): hoje é possível despachar pedido Pix sem recebimento confirmado. Bloquear é escolha do dono.

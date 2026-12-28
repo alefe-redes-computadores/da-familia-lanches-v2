@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withFulfillment } from "@/lib/fulfillment";
 import { readHistoryPage } from "@/lib/server/adminHistory";
 import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { FieldPath } from "firebase-admin/firestore";
@@ -155,7 +156,7 @@ async function readActiveOrders() {
   const merged = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
   for (const page of pages) for (const doc of page) merged.set(doc.id, doc);
   return sortDocs([...merged.values()])
-    .map((doc) => ({
+    .map((doc) => withFulfillment({
       id: doc.id,
       ...(serialize(doc.data()) as Raw),
     }));
@@ -164,7 +165,7 @@ async function readActiveOrders() {
 /* Histórico por cursor: ver src/lib/server/adminHistory.ts. */
 async function readHistory(cursorValue: string | null) {
   const page = await readHistoryPage(adminDb.collection("Pedidos"), cursorValue, (status) => ["Finalizado", "Cancelado"].includes(looseStatus(status)));
-  return { orders: page.docs.map((doc) => ({ id: doc.id, ...(serialize(doc.data()) as Raw) })), cursor: page.cursor, hasMore: page.hasMore, scanned: page.scanned };
+  return { orders: page.docs.map((doc) => withFulfillment({ id: doc.id, ...(serialize(doc.data()) as Raw) })), cursor: page.cursor, hasMore: page.hasMore, scanned: page.scanned };
 }
 async function searchHistoryIdentifier(term: string) {
   const clean = term.trim(); if (!clean) return [];

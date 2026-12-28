@@ -374,6 +374,9 @@ jobs:
         run: node scripts/test-site-campanha-link.cjs
       - name: Bão acompanha mudanças na mesma conversa (R17)
         run: node scripts/test-site-bao-contexto-r17.cjs
+
+      - name: R17 continuidade (registros antigos, fala grudada e agendamento)
+        run: node scripts/test-site-r17-continuidade.cjs
       - name: Histórico reconhece pedido gravado na grafia antiga (R16)
         run: node scripts/test-site-historico-grafia-antiga.cjs
       - name: R15 — Bão não ignora parte do pedido
