@@ -58,3 +58,5 @@ A distinção não existia. Agora o cliente escolhe no checkout (sem pré-seleç
 - Homologação: a confirmação é registrável (somente pelo dono), sem aviso ao cliente. Produção segue a chave `DFL_BOT_PIX_CONFIRMATION_V2_ENABLED`.
 - Entregas: o evento leva `pixMoment` quando existe; o tratamento lá depende do executor do Entregas (não certificado em conjunto).
 - Não feito: trocar a modalidade de um pedido já registrado pelo Admin.
+
+Publicação HML: aplicativo do commit 9529139 (R17 + Pix), checks verdes; uma única publicação, sem produção, merge ou migração.
