@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPublicCatalogSnapshot } from "@/lib/integration/server/publicCatalogSnapshot";
+import { EDGE_TAGS, catalogEdgeSeconds, edgeCacheHeaders } from "@/lib/server/edgeCache";
 import { errorCode, finishRouteTrace, startRouteTrace } from "@/lib/server/observability";
 
 export const runtime = "nodejs";
@@ -17,6 +18,7 @@ export async function GET() {
     return NextResponse.json(payload, {
       headers: {
         "Cache-Control": "private, no-store, max-age=0",
+        ...edgeCacheHeaders(EDGE_TAGS.catalog, catalogEdgeSeconds(payload.generatedAt)),
         "x-dfl-trace-id": trace.id,
         "x-dfl-catalog-version": "budget-v2-invalidation",
       },

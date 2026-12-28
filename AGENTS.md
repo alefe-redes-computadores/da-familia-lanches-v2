@@ -21,6 +21,15 @@ Responder ao dono (Álefe, não técnico) em português simples, sem jargão.
 - Git: desenvolver na branch designada da sessão; PR e deploy só quando o dono pedir.
 - Homologação (HML): ao término de cada engenharia ONE, reutilizar o Centro de Homologação (`/hml` no `dfl-site-tracking-hml`, ver `docs/DFL-HML-SEED-MUSE-20261221.md`). A homologação independente do Muse antecede a homologação final do dono. Publicar na HML só com `[hml]` no commit.
 
+## Eficiência computacional (determinação permanente do dono — Guardian, "Computational Efficiency & Infrastructure", 28/12/2026)
+Vale para toda engenharia. Meta: o menor gasto sustentável de CPU, memória e invocações, sem reduzir desempenho, inteligência, funções, segurança ou confiabilidade.
+- Leitura pública repetida não acorda função: cache na borda com etiqueta e purga na mudança administrativa (`src/lib/server/edgeCache.ts`, `next.config.ts`). O navegador não guarda o cardápio; o checkout nunca lê da borda (preço e disponibilidade são relidos do cadastro na transação).
+- Validade curta sempre, para o caso de a purga falhar; nada pessoal, autenticado ou com cookie vai para a borda.
+- Monitor de disponibilidade consulta a origem com endereço próprio; cache não pode esconder queda.
+- Página dinâmica, filtro de entrada (`middleware.ts`), temporizador, worker ou agendador novo exige motivo: rodar só onde há trabalho, sair cedo quando não há o que fazer.
+- Mudança que afeta processamento é medida antes e depois, sob a mesma carga; o que não foi medido não é declarado economizado. Gate: `scripts/test-site-eficiencia-borda.cjs`.
+- Reduzir a dependência da Vercel é estudo permitido; migração de hospedagem só com autorização expressa. Contratar plano não autoriza merge nem publicação.
+
 ## Consulta sob demanda (não carregar tudo)
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.

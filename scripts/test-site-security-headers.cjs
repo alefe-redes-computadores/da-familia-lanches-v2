@@ -10,7 +10,9 @@ new Function('module', 'exports', 'require', out)(mod, mod.exports, require);
 const config = mod.exports.default;
 (async () => {
   const rules = await config.headers();
-  assert.equal(rules.length, 2, 'regra global + regra de CSP Report-Only');
+  assert.equal(rules.length, 5, 'regra global + regra de CSP Report-Only + três de cache na borda');
+  // As regras de cache só definem cache: nunca acrescentam, trocam ou retiram um cabeçalho de segurança.
+  for (const rule of rules.slice(2)) assert.deepEqual(rule.headers.map((h) => h.key), ['Vercel-CDN-Cache-Control', 'Vercel-Cache-Tag']);
   const keys = Object.fromEntries(rules[0].headers.map((h) => [h.key, h.value]));
   assert.equal(keys['X-Content-Type-Options'], 'nosniff');
   assert.equal(keys['X-Frame-Options'], 'SAMEORIGIN');

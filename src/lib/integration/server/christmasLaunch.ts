@@ -1,6 +1,7 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import { revalidateTag } from "next/cache";
+import { EDGE_TAGS, purgeEdge } from "@/lib/server/edgeCache";
 import { adminDb } from "@/lib/integration/server/admin";
 import { brazilDate,normalizeCampaignList } from "@/lib/visualCampaigns";
 import { CHRISTMAS_LAUNCH_MARKER,decideChristmasLaunch,isChristmasLaunchWindow } from "@/lib/christmasLaunchPolicy";
@@ -21,5 +22,5 @@ export async function applyOwnerAuthorizedChristmasLaunch(host:string){
  });
  resolved=true;
  console.info("[christmas-launch]",result);
- if(result==="activated")revalidateTag("dfl-visual-campaigns","max");
+ if(result==="activated"){revalidateTag("dfl-visual-campaigns","max");await purgeEdge(EDGE_TAGS.campaigns);}
 }

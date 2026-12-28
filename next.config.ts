@@ -39,6 +39,24 @@ export const DFL_CSP_REPORT_ONLY = [
   "report-to csp",
 ].join("; ");
 
+/**
+ * Páginas públicas montadas no servidor, reaproveitadas na borda. Os dados já são públicos (sem cookie nem conta),
+ * o navegador confirma o cardápio depois de abrir e toda mudança do Gestor apaga a etiqueta (src/lib/server/edgeCache.ts).
+ */
+const edgePage = (source: string, seconds: number, tags: string) => ({
+  source,
+  missing: [{ type: "host" as const, value: "admin.dafamilialanches.com.br" }],
+  headers: [
+    { key: "Vercel-CDN-Cache-Control", value: `public, max-age=${seconds}` },
+    { key: "Vercel-Cache-Tag", value: tags },
+  ],
+});
+export const DFL_EDGE_PAGES = [
+  edgePage("/", 300, "dfl-catalog,dfl-visual-campaigns"),
+  edgePage("/:section((?!(?:api|admin|acompanhar|ir|p|hml|_next)(?:/|$))[^/.]+)/:slug([^/.]+)", 300, "dfl-catalog"),
+  edgePage("/sitemap.xml", 3600, "dfl-catalog"),
+];
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -51,6 +69,7 @@ const nextConfig: NextConfig = {
           { key: "Reporting-Endpoints", value: 'csp="/api/csp-report"' },
         ],
       },
+      ...DFL_EDGE_PAGES,
     ];
   },
   images: {

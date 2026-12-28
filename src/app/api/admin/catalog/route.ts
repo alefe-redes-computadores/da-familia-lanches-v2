@@ -2,6 +2,7 @@ import { NextRequest,NextResponse } from"next/server";
 import { validThumbImage } from "@/lib/catalogThumb";
 import { FieldValue } from"firebase-admin/firestore";
 import { revalidateTag } from"next/cache";
+import { EDGE_TAGS, purgeEdge } from "@/lib/server/edgeCache";
 import { adminAuth } from"@/lib/integration/server/adminAuth";
 import { adminDb } from"@/lib/integration/server/admin";
 import { isAdminEmail } from"@/lib/adminAuthorization";
@@ -102,6 +103,8 @@ function addon(data:Raw){
 async function invalidate(){
  await adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT).delete().catch(()=>undefined);
  revalidateTag("public-catalog","max");
+ // Só depois da gravação confirmada: a cópia guardada na borda deixa de valer.
+ await purgeEdge(EDGE_TAGS.catalog);
 }
 export async function POST(request:NextRequest){
  try{
