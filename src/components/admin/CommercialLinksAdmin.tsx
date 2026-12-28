@@ -8,7 +8,7 @@ import { Copy, ExternalLink, Link2, PauseCircle, PlayCircle, Plus, Save, Share2,
 import { auth } from "@/lib/firebase";
 import { useCatalog } from "@/hooks/useCatalog";
 import {
-  COMMERCIAL_LINK_CODE, COMMERCIAL_LINK_STATE_LABEL, MAX_COMMERCIAL_LINKS, commercialLinkState, dayToEndISO, dayToStartISO,
+  COMMERCIAL_LINK_CODE, MAX_COMMERCIAL_LINKS, commercialLinkState, commercialLinkHealth, dayToEndISO, dayToStartISO,
   endISOToDay, slugifyLinkCode, startISOToDay, sevenDaysLabel, type CommercialLink, type CommercialLinkResultFull as CommercialLinkResult,
 } from "@/lib/commercialLinks";
 import { SITE_ORIGIN } from "@/lib/publicSiteIdentity";
@@ -120,13 +120,13 @@ export function CommercialLinksAdmin() {
     {!loaded && !notice && <p className={styles.muted}>Carregando links...</p>}
     <ul className={styles.list}>
       {items.map((l) => {
-        const state = commercialLinkState(l);
         const product = productById.get(l.productId);
+        const { state, label: stateLabel } = catalogLoading ? { state: commercialLinkState(l), label: "Conferindo" } : commercialLinkHealth(l, product);
         const open = openCode === l.code;
         return <li key={l.code} className={styles.card} data-state={state}>
           <button type="button" className={styles.cardTop} aria-expanded={open} onClick={() => setOpenCode(open ? "" : l.code)}>
             <span><strong>{l.label}</strong><small>/p/{l.code}{product ? ` · ${product.name} · ${money(product.price)}` : " · produto não encontrado"}</small></span>
-            <em className={styles.chip} data-state={state}>{COMMERCIAL_LINK_STATE_LABEL[state]}</em>
+            <em className={styles.chip} data-state={state}>{stateLabel}</em>
           </button>
           {open && <div className={styles.body}>
             <label>Nome da oferta (aparece na faixa)<input value={l.label} maxLength={80} onChange={(e) => patch(l.code, { label: e.target.value })} /></label>

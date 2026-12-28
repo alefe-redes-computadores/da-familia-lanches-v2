@@ -55,3 +55,15 @@ console.log(`DC02 links curtos: ${n} contratos OK`);
   const full = L.lastSevenDays({'2026-12-01':{view:9},'2026-12-20':{view:4},'2026-12-24':{view:1}},'view',now);
   ok(full.total===5&&full.since===null,'soma so os ultimos 7 dias');
 }
+
+// R16-S06: link sem produto (ou com produto pausado) não se apresenta como "No ar".
+{
+  const lib = require("./lib/ts-module-loader.cjs").loadTs("src/lib/commercialLinks.ts");
+  const link = { code: "x1", productId: "nao-existe", label: "Oferta", status: "active", afterEnd: "offers" };
+  const assert = require("node:assert/strict");
+  assert.equal(lib.commercialLinkHealth(link, undefined).label, "Sem produto");
+  assert.equal(lib.commercialLinkHealth(link, { disponivel: false }).label, "Produto pausado");
+  assert.equal(lib.commercialLinkHealth(link, { disponivel: true }).label, "No ar");
+  assert.equal(lib.commercialLinkHealth({ ...link, status: "paused" }, undefined).label, "Pausado");
+  console.log("OK: situação do link confere o produto");
+}

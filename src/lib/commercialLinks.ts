@@ -60,6 +60,15 @@ export function commercialLinkState(link: CommercialLink, now: number = Date.now
   return "active";
 }
 
+/** "No ar" só vale quando o cliente encontra o que comprar: sem produto, ou com ele pausado, a situação diz isso.
+ * `product` indefinido = o link aponta para algo que não está no cardápio. */
+export function commercialLinkHealth(link: CommercialLink, product: { disponivel?: boolean } | undefined, now: number = Date.now()): { state: CommercialLinkState; label: string } {
+  const state = commercialLinkState(link, now);
+  if (state === "active" && !product) return { state: "expired", label: "Sem produto" };
+  if (state === "active" && product?.disponivel === false) return { state: "paused", label: "Produto pausado" };
+  return { state, label: COMMERCIAL_LINK_STATE_LABEL[state] };
+}
+
 export const findCommercialLink = (links: CommercialLink[], code: string) =>
   links.find((link) => link.code === code.trim().toLowerCase());
 
