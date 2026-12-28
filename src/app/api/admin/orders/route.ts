@@ -21,7 +21,7 @@ const ACTIVE_STATUSES = [
 const ACTIVE_PAGE_SIZE = 40;
 const TERMINAL_STATUS_ALIASES = [
   "Finalizado", "Cancelado", "Concluído", "Concluido",
-  "Concluída", "Concluida", "Finalizada", "Canceled", "Cancelled",
+  "Concluída", "Concluida", "Finalizada", "Canceled", "Cancelled", "Entregue",
 ] as const;
 
 type Raw = Record<string, unknown>;
@@ -89,7 +89,7 @@ function looseStatus(value: unknown) {
     .trim();
 
   if (normalized.includes("cancel")) return "Cancelado";
-  if (normalized.includes("final") || normalized.includes("conclu"))
+  if (normalized.includes("final") || normalized.includes("conclu") || normalized.includes("entregue"))
     return "Finalizado";
   if (normalized.includes("agend")) return "Agendado";
   if (normalized.includes("pend")) return "Pendente";

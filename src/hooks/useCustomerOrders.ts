@@ -13,7 +13,7 @@ type Entry={state:State;listeners:Set<(state:State)=>void>;stop?:Unsubscribe;ref
 const FALLBACK_LIMIT=200,fallbackUids=new Set<string>(),isMissingIndex=(r:unknown)=>IS_HML&&(r as {code?:string})?.code==="failed-precondition";
 const errorCode=(r:unknown)=>IS_HML&&(r as {code?:string})?.code?` (código ${(r as {code:string}).code})`:"";
 const entries=new Map<string,Entry>(),LISTENER_GRACE_MS=90_000,HISTORY_PAGE_SIZE=12;
-const ACTIVE_STATUSES=["Agendado","Pendente","Em Produção","Pronto","Saiu para Entrega"],TERMINAL_STATUSES=["Finalizado","Cancelado"];
+const ACTIVE_STATUSES=["Agendado","Pendente","Em Produção","Pronto","Saiu para Entrega"],TERMINAL_STATUSES=["Finalizado","Cancelado","Entregue"];
 const newestFirst=(a:CustomerOrder,b:CustomerOrder)=>orderDateToMillis(b.data??b.createdAt??b.statusUpdatedAt)-orderDateToMillis(a.data??a.createdAt??a.statusUpdatedAt);
 const fresh=():Entry=>({state:{activeOrders:[],pastOrders:[],activeLoading:true,historyLoading:false,historyReady:false,hasMore:true,error:"",activeStale:true,lastConfirmedAt:null},listeners:new Set(),refs:0,activeInitialized:false,generation:0});
 function entry(uid:string){const old=entries.get(uid);if(old)return old;const made=fresh();entries.set(uid,made);return made}

@@ -38,3 +38,6 @@ Publicado e conferido (28/12/2026, ~11:15 UTC): commit `1500aded6564`, deploy `d
 - **Verificação no emulador:** `firestore.rules` 41 + 8 casos; `firestore.hml.rules` 60 + 8 casos.
 - **Publicação:** pelo dono, no console do Firebase (este executor não tem acesso).
 - **Reversão:** colar de volta o texto que está publicado hoje (guardar antes) ou o de `firestore.hml.rules` da 2f0f275, e publicar.
+
+## S07 — histórico sem finalizados (depois da publicação; não publicado)
+Causa provável: a primeira carga fictícia (21–22/12) gravava "Entregue"; o app lia como "Pendente" e as consultas de histórico não procuravam esse nome, então o pedido não aparecia em andamento nem no histórico (a conta do Muse mostrou 12 de 14). "Entregue" passa a valer como Finalizado (cliente, Admin, projeções). Não conferido nos dados reais da HML (exige login): confirmar após a próxima publicação. Teste: `test-site-historico-grafia-antiga.cjs`.

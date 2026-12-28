@@ -182,7 +182,7 @@ function commercialStatus(value: unknown): CommercialStatus {
   if (normalized.includes("producao")) return "Em Produção";
   if (normalized.includes("pronto")) return "Pronto";
   if (normalized.includes("saiu") || normalized.includes("entrega")) return "Saiu para Entrega";
-  if (normalized.includes("final") || normalized.includes("conclu")) return "Finalizado";
+  if (normalized.includes("final") || normalized.includes("conclu") || normalized.includes("entregue")) return "Finalizado";
   if (normalized.includes("cancel")) return "Cancelado";
   return "Pendente";
 }

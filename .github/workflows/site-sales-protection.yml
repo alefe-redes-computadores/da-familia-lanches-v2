@@ -363,6 +363,8 @@ jobs:
         run: node scripts/test-site-bao-correcao-e-multipedido.cjs
       - name: Sacola e checkout lanche a lanche (R16-S02)
         run: node scripts/test-site-r16-composicao-sacola.cjs
+      - name: Histórico reconhece pedido gravado na grafia antiga (R16)
+        run: node scripts/test-site-historico-grafia-antiga.cjs
       - name: R15 — Bão não ignora parte do pedido
         run: node scripts/test-site-r15-bao-multi.cjs
       - name: Admin — ingredientes começam pela descrição publicada

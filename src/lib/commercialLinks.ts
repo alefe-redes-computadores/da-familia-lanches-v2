@@ -124,7 +124,7 @@ export function summarizeLinkOrders(code: string, orders: { total?: unknown; sta
     const s = String(o.status || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     if (s.includes("cancel")) { cancelled++; continue; }
     made++;
-    if (s.includes("final") || s.includes("conclu")) { completed++; revenue += Number(o.total) || 0; }
+    if (s.includes("final") || s.includes("conclu") || s.includes("entregue")) { completed++; revenue += Number(o.total) || 0; }
   }
   revenue = Math.round(revenue * 100) / 100;
   return { code, orders: made, completed, cancelled, revenue, avgTicket: completed ? Math.round((revenue / completed) * 100) / 100 : 0 };

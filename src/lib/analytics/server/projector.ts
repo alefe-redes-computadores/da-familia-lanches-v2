@@ -12,7 +12,7 @@ const empty=(dateKey:string):Contribution=>({dateKey,sales:0,revenue:0,subtotal:
 const num=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)?n:0};
 const text=(v:unknown)=>typeof v==="string"?v.trim():"";
 const key=(v:unknown)=>text(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")||"nao_informado";
-const isFinal=(v:unknown)=>["finalizado","concluido","concluida","completed"].includes(key(v));
+const isFinal=(v:unknown)=>["finalizado","concluido","concluida","entregue","completed"].includes(key(v));
 const dateKey=(d:Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 function asDate(v:unknown):Date|null{if(v instanceof Timestamp)return v.toDate();if(v&&typeof v==="object"&&"toDate" in v&&typeof (v as {toDate?:unknown}).toDate==="function"){try{return (v as {toDate:()=>Date}).toDate()}catch{return null}}if(typeof v==="string"||typeof v==="number"){const d=new Date(v);return Number.isNaN(d.getTime())?null:d}return null}
 function safeMap(v:unknown):NumMap{
