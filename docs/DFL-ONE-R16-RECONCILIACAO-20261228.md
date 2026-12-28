@@ -56,3 +56,8 @@ Estados abaixo substituem a tabela inicial. "Laboratório" continua não sendo h
 | Acessibilidade | conferido em 320 | corrigidos: busca, contrastes, resumo de fidelidade e gráfico de origem. Resta o contraste da marca iFood (4,45; cor oficial) | `/acompanhar` não foi auditada |
 | Desempenho | conferido local | página inicial: script 374→375 KB, estilo 70 KB, maior elemento 288→312 ms (5 amostras, CPU 4x, emulador) | medição em aparelho real |
 | S09 D01–D05 | **não certificado** | roteiro em `DFL-HML-MUSE-RETENTATIVAS-20261225.md`, com as versões atualizadas | Muse ter acesso à HML do Site e toques nas duas homologações |
+
+## Publicação da e48aa3d na homologação do Site (28/12/2026)
+- Decisão expressa do dono: "Autorizo publicar a e48aa3d só na homologação do Site".
+- Este commit acrescenta apenas este registro (o projeto de homologação só monta mensagens com `[hml]`): o aplicativo é o da e48aa3d.
+- Sem merge, sem produção. A trava do banco continua não publicada (autorização separada). S04 não reproduzido; D01–D05 não certificado.
