@@ -92,7 +92,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
     if (!quote.rows.length) return <p className={styles.why}>Os itens dessa conta não estão disponíveis agora.</p>;
     // Falas antigas ficam como resumo: a conta que vale é sempre a mais recente.
     if (!isLast) return <p className={styles.why}>{quote.rows.map((row) => `${row.quantity}× ${row.product.name}`).join(", ")} · {currency(quote.subtotal)}</p>;
-    const mode = plan.mode === "pickup" ? "Retirada, sem taxa de entrega." : plan.mode === "delivery" ? "A taxa de entrega depende do bairro e entra ao finalizar." : "Antes de taxa de entrega, adicionais e descontos.";
+    const mode = plan.mode === "pickup" ? "Retirada, sem taxa de entrega." : plan.mode === "delivery" ? "A taxa de entrega depende do bairro e entra ao finalizar." : quote.rows.some((row) => row.addons.length || row.extra.length) ? "Antes de taxa de entrega e descontos." : "Antes de taxa de entrega, adicionais e descontos.";
     if (plan.budget !== null && turn.planIntent !== "per_person") {
       const units = quote.units, left = quote.underBudget, previous = turn.previousTotal ?? null;
       // Um item personalizado: a resposta fala dele, não de "1 item".

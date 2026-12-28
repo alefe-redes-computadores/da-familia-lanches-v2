@@ -104,4 +104,5 @@ Não conferido nesta passagem: retomada de simulação, demais famílias (client
 ### Terceira passagem (28/12/2026) — cliente logado, checkout e cozinha (360 e 430 px)
 - Meus pedidos, menu, Minha conta, endereços (com aviso de repetido), sacola, etapa de entrega do checkout, cozinha e detalhe do pedido no Admin: sem transbordamento.
 - Corrigidos: "1 item" em pedido com dois lanches (agora soma unidades); aviso do rodapé do checkout com vão entre as linhas; "Total com entrega R$ 6,00" lia como total de 6 reais (agora "Total · entrega R$ 6,00").
-- Não exercitados: etapa de pagamento do checkout, retomada do Bão em outro dia e 320 px destas telas.
+- Depois: sacola, entrega, horários e pagamento a 320 px sem transbordamento; retomada do Bão de outro dia (320 e 360 px) conforme a prancha "Sua compra está quase pronta!".
+- Corrigido: a conta com bacon já somado dizia "antes de adicionais".
