@@ -41,8 +41,22 @@ const put=(id,data)=>docs.set(`Pedidos/${id}`,data);
   let r=await call({orderId:"HML-1002",nextStatus:"Pronto"});
   assert.equal(r.status,409);assert.equal(r.body.error,"ORDER_INCOMPLETE");assert(r.body.gaps.some((g)=>g.includes("composição")));
   assert.equal(docs.get("Pedidos/HML-1002").status,"Em Produção","nada foi gravado");
-  r=await call({orderId:"HML-1002",nextStatus:"Pronto",confirmed:true});
-  assert.equal(r.status,200);assert.equal(docs.get("Pedidos/HML-1002").stageConfirmedBy,"admin1","a conferência fica registrada");
+  // R17-S02: "já conferi" não substitui a informação; o conteúdo registrado libera e fica no pedido.
+  for(const body of [{confirmed:true},{confirmed:true,registros:{0:" "}},{confirmed:true,registros:{9:"5x Uai"}}]){
+    r=await call({orderId:"HML-1002",nextStatus:"Pronto",...body});assert.equal(r.status,409,JSON.stringify(body));
+  }
+  r=await call({orderId:"HML-1002",nextStatus:"Pronto",registros:{0:"5x Uai e 1 Coca-Cola 1L"}});
+  assert.equal(r.status,200);
+  const saved=docs.get("Pedidos/HML-1002").itens[0];
+  assert.equal(saved.registroOperacional.texto,"5x Uai e 1 Coca-Cola 1L");assert.equal(saved.registroOperacional.por,"admin1","quem registrou fica gravado");assert.equal(saved.price,79.9,"o valor não muda");
+  assert.deepEqual(load("src/lib/orderComposition.ts").kitchenLines(saved),["Registrado pela loja: 5x Uai e 1 Coca-Cola 1L"],"a cozinha lê o que foi registrado");
+  // Agendado sem horário só avança com data e hora futuras registradas.
+  put("semhora001",{status:"Agendado",tipoEntrega:"pickup",itens:[uai]});
+  for(const body of [{confirmed:true},{scheduledFor:"2020-01-01T20:00"},{scheduledFor:"amanhã"}]){
+    r=await call({orderId:"semhora001",nextStatus:"Em Produção",...body});assert.equal(r.status,409,JSON.stringify(body));
+  }
+  r=await call({orderId:"semhora001",nextStatus:"Em Produção",scheduledFor:"2099-01-10T20:00"});
+  assert.equal(r.status,200);assert.equal(docs.get("Pedidos/semhora001").scheduledFor,"2099-01-10T20:00:00-03:00");
   // Sem itens: nem pronto, nem despacho, nem conclusão de retirada, mesmo marcando que conferiu.
   for(const [status,next] of [["Em Produção","Pronto"],["Pronto","Saiu para Entrega"]]){
     put("semitens01",{status,tipoEntrega:"delivery",endereco:"Rua Fictícia, 1",itens:[]});
@@ -61,7 +75,9 @@ const put=(id,data)=>docs.set(`Pedidos/${id}`,data);
   assert.equal((await call({orderId:"salto00001",nextStatus:"Finalizado"})).body.error,"ORDER_STATUS_CONFLICT");
   // Agendado sem data registrada pede conferência antes do aceite (HML-1006).
   const {stageGate}=load("src/lib/preparationGaps.ts");
-  assert(stageGate({status:"Agendado",tipoEntrega:"pickup",itens:[uai]},"Aceito").pending.some((g)=>g.includes("sem data")));
+  assert(stageGate({status:"Agendado",tipoEntrega:"pickup",itens:[uai]},"Aceito").blocked.some((g)=>g.includes("sem data")));
+  const card=fs.readFileSync("src/components/layout/OrderCard.tsx","utf8");
+  assert(card.includes("registros: records")&&card.includes("O que vai em:"),"a loja tem onde preencher o que falta");
   // A tela não grava avanço por conta própria, e a regra do banco recusa.
   const repo=fs.readFileSync("src/lib/orderRepository.ts","utf8");
   assert(repo.includes('"/api/admin/orders/stage"'));

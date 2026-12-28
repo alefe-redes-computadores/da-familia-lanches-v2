@@ -4,7 +4,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
-import { blockingGaps, needsAddress, preparationGaps } from '@/lib/preparationGaps';
+import { applyRecords, needsAddress, preparationGaps } from '@/lib/preparationGaps';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
 import { drainR27AutomaticDelivery } from '@/lib/tracking/r27AutomaticDelivery';
@@ -28,9 +28,8 @@ export async function POST(req:NextRequest) {
     uid=claims.uid;
   } catch {return json({ok:false,error:'UNAUTHORIZED'},401);}
   const body:unknown=await req.json().catch(()=>null);
-  if (!body||typeof body!=='object'||Array.isArray(body) || Object.keys(body).some(key=>!['orderId','confirmed','address'].includes(key))) return json({ok:false,error:'INVALID_REQUEST'},400);
-  // Resolução humana: o que foi conferido com o cliente e o endereço que faltava.
-  const confirmed=(body as Record<string,unknown>).confirmed===true;
+  if (!body||typeof body!=='object'||Array.isArray(body) || Object.keys(body).some(key=>!['orderId','confirmed','address','registros','scheduledFor'].includes(key))) return json({ok:false,error:'INVALID_REQUEST'},400);
+  // Resolução humana: só a informação registrada libera; marcar como conferido não substitui o que falta.
   const rawAddress=(body as Record<string,unknown>).address;
   const address=typeof rawAddress==='string'?rawAddress.replace(/\s+/g,' ').trim().slice(0,200):'';
   const orderId=(body as Record<string,unknown>).orderId;
@@ -50,9 +49,10 @@ export async function POST(req:NextRequest) {
       const acceptedAt=now.toDate().toISOString();
       // O endereço só preenche o que está vazio; o que o cliente informou nunca é trocado aqui.
       const filled=address.length>=8&&needsAddress(preparationGaps(order))?{endereco:address,enderecoRegistradoPor:uid,enderecoRegistradoEm:acceptedAt}:null;
-      const complete={...order,...filled};
+      const records=applyRecords({...order,...filled},body as Record<string,unknown>,uid,acceptedAt);
+      const complete={...order,...filled,...records};
       const gaps=preparationGaps(complete);
-      if(blockingGaps(gaps).length||(gaps.length&&!confirmed))return{state:'incomplete' as const,gaps};
+      if(gaps.length)return{state:'incomplete' as const,gaps};
       // Firestore exige TODAS as leituras antes de qualquer escrita.
       const eligible=acceptedOrderCanNotify(order,acceptedAt);
       const existingIntent=eligible ? await tx.get(intentRef) : null;
@@ -61,7 +61,15 @@ export async function POST(req:NextRequest) {
         ? buildOrderAcceptedSyncEvent({orderId,order:complete,status:current,acceptedAt}) : null;
       const syncRef=syncEvent?adminDb.collection('integration_outbox').doc(encodeURIComponent(syncEvent.event_id)):null;
       const syncSnap=syncRef?await tx.get(syncRef):null;
-      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,...filled,...(gaps.length?{acceptedWithGaps:gaps,acceptedGapsConfirmedBy:uid}:{})});
+      // Horário novo num agendado: a vaga sai do horário antigo e passa a contar no novo.
+      const moved=Boolean(records?.scheduledFor);
+      const slotOf=(value:unknown)=>{const id=String(value??'').replace(/\D/g,'').slice(0,12);return /^\d{12}$/.test(id)?adminDb.collection('schedule_slots').doc(id):null;};
+      const oldSlot=moved&&!order.scheduleSlotReleasedAt?slotOf(order.scheduledFor):null, newSlot=moved?slotOf(records?.scheduledFor):null;
+      const oldSlotSnap=oldSlot?await tx.get(oldSlot):null, newSlotSnap=newSlot?await tx.get(newSlot):null;
+      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,...filled,...records});
+      const reserved=(snap:{data:()=>FirebaseFirestore.DocumentData|undefined}|null)=>Math.max(0,Number(snap?.data()?.reserved)||0);
+      if(oldSlot)tx.set(oldSlot,{reserved:Math.max(0,reserved(oldSlotSnap)-1)},{merge:true});
+      if(newSlot)tx.set(newSlot,{scheduledFor:records?.scheduledFor,reserved:reserved(newSlotSnap)+1},{merge:true});
       if(syncEvent&&syncRef&&syncSnap&&!syncSnap.exists)tx.create(syncRef,buildOutboxRecord(syncEvent,acceptedAt));
       if (eligible && existingIntent && !existingIntent.exists) {
         tx.create(intentRef,{

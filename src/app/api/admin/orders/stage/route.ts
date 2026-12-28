@@ -4,7 +4,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
-import { isGatedStage, needsAddress, preparationGaps, stageGate } from '@/lib/preparationGaps';
+import { applyRecords, isGatedStage, needsAddress, preparationGaps, stageGate } from '@/lib/preparationGaps';
 import { canTransitionOrderStatus } from '@/lib/orderStatus';
 import { normalizarStatus } from '@/lib/orderUtils';
 import { orderDateToMillis } from '@/lib/orderCompat';
@@ -31,7 +31,7 @@ export async function POST(req:NextRequest) {
     uid=claims.uid;
   } catch {return json({ok:false,error:'UNAUTHORIZED'},401);}
   const body:unknown=await req.json().catch(()=>null);
-  if (!plain(body)||Object.keys(body).some(key=>!['orderId','nextStatus','confirmed','address','rewardPlan'].includes(key))) return json({ok:false,error:'INVALID_REQUEST'},400);
+  if (!plain(body)||Object.keys(body).some(key=>!['orderId','nextStatus','confirmed','address','rewardPlan','registros','scheduledFor'].includes(key))) return json({ok:false,error:'INVALID_REQUEST'},400);
   const orderId=body.orderId, next=String(body.nextStatus??'');
   if (typeof orderId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(orderId)) return json({ok:false,error:'INVALID_ORDER_ID'},400);
   if (!STAGES.includes(next)||!isGatedStage(next)) return json({ok:false,error:'INVALID_REQUEST'},400);
@@ -49,7 +49,9 @@ export async function POST(req:NextRequest) {
       if(!canTransitionOrderStatus(current,next,order.tipoEntrega==='pickup'))return{state:'conflict' as const,current};
       // O endereço só preenche o que está vazio; o que o cliente informou nunca é trocado.
       const filled=address.length>=8&&needsAddress(preparationGaps(order))?{endereco:address,enderecoRegistradoPor:uid,enderecoRegistradoEm:new Date().toISOString()}:null;
-      const complete={...order,...filled};
+      const records=applyRecords({...order,...filled},body,uid,new Date().toISOString());
+      const complete={...order,...filled,...records};
+      // O horário se confere pelo estado em que o pedido está agora.
       const gate=stageGate(complete,next);
       if(gate.blocked.length||(gate.pending.length&&!confirmed))return{state:'incomplete' as const,gaps:[...gate.blocked,...gate.pending]};
 
@@ -72,7 +74,7 @@ export async function POST(req:NextRequest) {
 
       const clearsDeferred=order.deliveryCommercialProjectionPending===true&&typeof order.deliveryCommercialProjectionTarget==='string'&&normalizarStatus(order.deliveryCommercialProjectionTarget)===next;
       tx.update(ref,{
-        ...filled,status:next,statusUpdatedAt:now,
+        ...filled,...records,status:next,statusUpdatedAt:now,
         statusHistory:[...(Array.isArray(order.statusHistory)?order.statusHistory:[]),{status:next,at:now}],
         ...(gate.pending.length?{stageConfirmedGaps:FieldValue.arrayUnion(...gate.pending),stageConfirmedBy:uid,stageConfirmedAt:occurredAt}:{}),
         ...(slotRef?{scheduleSlotReleasedAt:now,scheduleSlotReleasedBy:'admin_status_transition'}:{}),

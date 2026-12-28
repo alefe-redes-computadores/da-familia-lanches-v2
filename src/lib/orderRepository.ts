@@ -140,7 +140,7 @@ export async function updateOrderStatus(input: {
   orderId: string;
   nextStatus: string;
   pickup?: boolean;
-  resolution?: { confirmed?: boolean; address?: string };
+  resolution?: { confirmed?: boolean; address?: string; registros?: Record<string, string>; scheduledFor?: string };
   rewardPlan?: RewardGrantPlan | null;
   cancellation?: {
     reasonCode: OrderCancellationReasonCode;

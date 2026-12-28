@@ -25,9 +25,10 @@ const now=Date.parse("2026-12-27T12:00:00Z");
 const order={status:"Agendado",scheduledFor:"2026-12-20T22:00:00Z",tipoEntrega:"delivery",itens:[bare]};
 const gaps=g.preparationGaps(order,now);
 assert(gaps.some(x=>x.includes("composição"))&&gaps.some(x=>x.includes("Endereço"))&&gaps.some(x=>x.includes("já passou")),gaps.join("|"));
-assert.deepEqual(g.blockingGaps(gaps),["Endereço de entrega não registrado"]);
+// R17-S02: nada disso se resolve só marcando "já conferi"; precisa ser registrado.
+assert.deepEqual(g.blockingGaps(gaps),gaps);
 assert.deepEqual(g.preparationGaps({status:"Pendente",tipoEntrega:"pickup",itens:[legacy]},now),[]);
 const route=fs.readFileSync("src/app/api/admin/orders/accept/route.ts","utf8");
-assert(route.includes("blockingGaps(gaps).length||(gaps.length&&!confirmed)"),"o servidor confere antes de aceitar");
+assert(route.includes("if(gaps.length)return{state:'incomplete'"),"o servidor confere antes de aceitar");
 assert(fs.readFileSync("src/lib/orderRepository.ts","utf8").includes("!before.acceptedAt"),"iniciar preparo sem aceite passa pelo servidor");
 console.log("OK: pedido integral (R15)");

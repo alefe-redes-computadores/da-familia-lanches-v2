@@ -138,6 +138,8 @@ export const distinctName = (names: readonly string[], index: number): string =>
 /** Combo sem o que vem dentro, ou com parte da composição perdida. */
 export const missingComposition = (raw: unknown): boolean => {
   const item = record(raw);
+  // O que a loja registrou depois de falar com o cliente passa a valer como o conteúdo da linha.
+  if (text(record(item.registroOperacional).texto)) return false;
   return Number(item.compositionMissingCount) > 0 || (/^combo\b/i.test(text(item.name ?? item.nome)) && !list(item.components).length);
 };
 /** O que a cozinha precisa fazer numa linha do pedido: lanche a lanche quando há registro, senão os adicionais. */
@@ -145,6 +147,8 @@ export const kitchenLines = (raw: unknown): string[] => {
   const item = composeItem(raw);
   const lines = item.preparation.length ? [...item.preparation.filter((line) => line.key !== "same").map(preparationPhrase), ...unplacedPhrases(item)] : item.addons.map((addon) => `+ ${addonPhrase(addon)}`);
   // Falta de registro aparece na própria linha, em qualquer tela: silêncio pareceria "sem nada de diferente".
+  const noted = text(record(record(raw).registroOperacional).texto);
+  if (noted) return [`Registrado pela loja: ${noted}`, ...lines];
   return missingComposition(raw) ? ["Composição não registrada: confirme com o cliente", ...lines] : lines;
 };
 /** Porções cobradas que o registro não coloca em lanche nenhum. */

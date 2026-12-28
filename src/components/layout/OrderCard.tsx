@@ -1,8 +1,9 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
-import { isGatedStage, needsAddress, stageGate } from "@/lib/preparationGaps";
+import { isGatedStage, missingRecords, needsAddress, stageGate } from "@/lib/preparationGaps";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
@@ -45,6 +46,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const [gapsChecked, setGapsChecked] = useState(false);
   const [fixedAddress, setFixedAddress] = useState("");
+  const [records, setRecords] = useState<Record<string, string>>({});
+  const [newSchedule, setNewSchedule] = useState("");
   const cancelCloseRef = useRef<HTMLButtonElement>(null);
   const cancelDialogRef=useRef<HTMLElement>(null);
   const cancelLock=useRef(false);
@@ -212,8 +215,12 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const gaps = gate ? [...gate.blocked, ...gate.pending] : [];
   // Sem itens ou sem endereço, conferir não basta: o endereço precisa ser registrado aqui.
   const addressMissing = needsAddress(gate?.blocked ?? []), addressReady = fixedAddress.trim().length >= 8;
-  const stuck = (gate?.blocked ?? []).some((gap) => !(addressReady && needsAddress([gap])));
-  const held = gaps.length > 0 && (stuck || !gapsChecked);
+  const toRecord = gate?.blocked.length ? missingRecords(pedido) : { items: [], schedule: false };
+  const scheduleReady = Date.parse(`${newSchedule}:00-03:00`) > Date.now();
+  const recordsReady = toRecord.items.every((item) => (records[item.index] ?? "").trim().length >= 3) && (!toRecord.schedule || scheduleReady)
+    && (!addressMissing || addressReady) && (toRecord.items.length > 0 || toRecord.schedule || addressMissing);
+  // Sem itens registrados não há o que preencher: o pedido só pode ser conferido ou cancelado.
+  const held = gate?.blocked.length ? !recordsReady : gaps.length > 0 && !gapsChecked;
 
   const canCancel = !["Finalizado", "Cancelado"].includes(statusAtual)
     && canTransitionOrderStatus(statusAtual, "Cancelado", pickup);
@@ -331,7 +338,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         <ul>{gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
         {telefone && <button type="button" onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}><MessageCircle size={16} aria-hidden="true" />Perguntar ao cliente</button>}
         {addressMissing && <label className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Endereço combinado com o cliente</span><input value={fixedAddress} maxLength={200} onChange={(event) => setFixedAddress(event.target.value)} placeholder="Rua, número, bairro" /></label>}
-        <label onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={gapsChecked} onChange={(event) => setGapsChecked(event.target.checked)} />Já conferi com o cliente o que falta</label>
+        {toRecord.items.map((item) => <label key={item.index} className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>O que vai em: {item.name}</span><input value={records[item.index] ?? ""} maxLength={300} onChange={(event) => setRecords((current) => ({ ...current, [item.index]: event.target.value }))} placeholder="Escreva os lanches, bebidas e onde vai cada adicional" /></label>)}
+        {toRecord.schedule && <div className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Novo dia e horário combinados</span><AdminDateField type="datetime-local" label="Novo dia e horário combinados" value={newSchedule} onChange={setNewSchedule} /></div>}
+        {!gate?.blocked.length && <label onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={gapsChecked} onChange={(event) => setGapsChecked(event.target.checked)} />Já conferi com o cliente o que falta</label>}
       </div>}
 
       {attention && <p className={styles.attention} data-level={attention.level}><TriangleAlert size={14} aria-hidden="true" />{attention.label}</p>}
@@ -560,7 +569,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {(next || canCancel || !inspector) && (
         <div className={styles.actions}>
-          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? "Confira o que falta" : next[1]}</DflButton>}
+          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}), ...(toRecord.items.length ? { registros: records } : {}), ...(toRecord.schedule ? { scheduledFor: newSchedule } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? "Preencha o que falta" : next[1]}</DflButton>}
           {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
           {!inspector&&!terminal&&<DflButton variant="secondary" className={styles.queuePrint} onClick={event=>{event.stopPropagation();haptic("step");imprimirPedido(pedido);}}><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>}
           {canCancel && !cancelConfirm && <DflButton variant="danger" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {
