@@ -20,7 +20,8 @@ ok(client.includes('fetch("/api/orders/schedule-slots"'),"cliente ainda consulta
 ok(!client.includes('from "firebase/firestore"'),"cliente de agenda ainda depende de Firestore");
 ok(api.includes("isScheduledValueAllowed"),"criação não usa motor único");
 ok(api.includes('tx.get(adminDb.doc("settings/loja"))'),"servidor não valida funcionamento");
-ok(repo.includes("isScheduledValueAllowed"),"reagendamento não usa motor único");
+// R16: reagendar passou a ser gravado pelo servidor (a regra do banco recusa o cliente); o motor único é conferido lá.
+ok(read("src/app/api/customer/orders/schedule/route.ts").includes("isScheduledValueAllowed"),"reagendamento não usa motor único");
 ok(repo.includes("scheduleSlotReleasedBy"),"vaga não é liberada ao sair de Agendado");
 ok(repo.includes("Math.max(0, scheduleReserved - 1)"),"decremento seguro da vaga ausente");
 ok(page.includes('"agendados"'),"fila Agendados ausente");
