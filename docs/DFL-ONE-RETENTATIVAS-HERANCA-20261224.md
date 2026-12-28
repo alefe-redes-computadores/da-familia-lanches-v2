@@ -58,3 +58,6 @@ Conferido em tela, em laboratório local, cartão de quem comprou sem conta, 360
 Adaptação mantida: sem conta, o cartão não mostra o endereço na nova tentativa (imagens 13 e 21), porque o aparelho e a consulta sem conta não guardam endereço. Decisão do executor, revisável pelo dono.
 
 Não reconferido em tela nesta rodada: cliente logado, link público (desligado) e telas de endereço (55–58). "Localização já confirmada" (58) segue sem dado vindo do Entregas. Não houve ensaio entre as duas homologações.
+
+## Publicação na HML do Site — 28/12/2026
+Autorizada pelo dono: "Autorizo publicar a a50768c com [hml] só na homologação do Site". Este registro é o commit marcado; o código é o mesmo da a50768c. Produção, merge e mensagens reais continuam suspensos.
