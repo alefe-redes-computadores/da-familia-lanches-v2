@@ -7,6 +7,7 @@ import { isAdminEmail } from '@/lib/adminAuthorization';
 import { HML_ADMINS_COLLECTION, HML_REVOKED_COLLECTION, hmlAdminActive, hmlAdminEnvironment, hmlAdminIdentity, normalizeAdminEmail } from '@/lib/hmlAdmin';
 import { buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
 
+import { revertLegacyOrders } from '@/lib/hmlSeed/bootstrap';
 import { buildCatalogDocs, HML_CATALOG_COLLECTIONS, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from '@/lib/hmlSeed/catalog';
 
 export const runtime = 'nodejs';
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
   } catch { return json({ ok: false, error: 'UNAUTHORIZED' }, 401); }
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const action = body?.action;
-  const actions = ['status', 'seed', 'seed-catalog', 'reset', 'register-account'];
+  const actions = ['status', 'seed', 'seed-catalog', 'reset', 'register-account', 'revert-legacy'];
   if (!body || typeof action !== 'string' || !actions.includes(action)) return json({ ok: false, error: 'INVALID_REQUEST' }, 400);
   if (readOnly && action !== 'status') return json({ ok: false, error: 'UNAUTHORIZED' }, 401);
   // 3) Sem o gate, só o proprietário recebe o motivo do bloqueio.
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
     if (readOnly) return json(evidence);
     return json({ ...evidence, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), collections: (await adminDb.listCollections()).map(c => c.id).sort() });
   }
+  if (action === 'revert-legacy') return json({ ok: true, reverted: await revertLegacyOrders() });
   if (action === 'seed-catalog') {
     // Só grava onde não há cadastro feito à mão: documento sem a marca sintética é preservado.
     const docs = buildCatalogDocs(), current = await adminDb.getAll(...docs.map(d => adminDb.doc(d.path)));

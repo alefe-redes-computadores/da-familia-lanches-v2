@@ -407,6 +407,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {copyFailed&&<DflNotice tone="warning">Não foi possível copiar. Selecione o texto ou tente novamente.</DflNotice>}
       {isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation key={pedido.id} order={pedido} detailed={isExpanded}/>}
+      {isExpanded && !terminal && !pedido.sourceSystem && !pixPaid(pedido) && /^pix$/i.test(String(pedido.metodoPagamento ?? "").trim()) && <p className={styles.pixConfirmation} role="status">Pedido antigo, sem a origem registrada: o sistema não confere o Pix dele. Confira no extrato da conta.</p>}
       {isExpanded && (
         <div className={styles.details}>
           {inspector && !terminal && (

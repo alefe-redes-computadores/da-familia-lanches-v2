@@ -19,15 +19,19 @@ export function BaoCouponAnswer({ code, onOpenCart }: { code: string; onOpenCart
   useEffect(() => {
     if (!lines.length) return;
     const abort = new AbortController();
+    // Sem resposta (rede presa, sessão que não renova), a conferência termina com aviso em vez de girar para sempre.
+    const limit = window.setTimeout(() => { setQuote({ code, key, ok: false, failed: true }); abort.abort(); }, 8000);
     void (async () => {
       try {
         const token = user ? await user.getIdToken() : "";
         setQuote({ code, key, ...await fetchCouponQuote(code, lines, token, abort.signal) });
       } catch {
         if (!abort.signal.aborted) setQuote({ code, key, ok: false, failed: true });
+      } finally {
+        window.clearTimeout(limit);
       }
     })();
-    return () => abort.abort();
+    return () => { window.clearTimeout(limit); abort.abort(); };
     // `key` resume código, conta e sacola.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

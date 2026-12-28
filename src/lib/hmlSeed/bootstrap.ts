@@ -1,7 +1,8 @@
 import 'server-only';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
-import { buildCatalogDocs, hmlCatalogCorrections, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from './catalog';
+import { LEGACY_BACKUPS, LEGACY_STATE, LEGACY_TARGETS, LEGACY_VERSION, legacyPatch } from './legacy';
+import { buildCatalogDocs, hmlCatalogCorrections, HML_CAMPAIGN_PRODUCTS, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from './catalog';
 import { buildOrders, hmlBuildEnabled, hmlSeedGate, HML_MARK } from './policy';
 
 export const hmlAdminProjectId = (): string | undefined => {
@@ -32,12 +33,14 @@ export async function ensureHmlCatalog(): Promise<boolean> {
   return published;
 }
 
-const CORRECTIONS_VERSION = 2;
+const CORRECTIONS_VERSION = 3;
 let corrected = false;
 
 /** Ajusta o cardápio fictício que já estava publicado (cartazes com contato real, preço do Bão). Só documentos
  * marcados como fictícios e só enquanto o campo ainda tem o valor antigo: edição feita no Admin fica. */
 export async function correctHmlCatalog(): Promise<boolean> {
+  // Mesmo gancho da leitura do cardápio; uma falha aqui não impede o resto.
+  await adaptLegacyOrders().catch((error) => console.warn('[hml] adequação dos pedidos antigos falhou:', error instanceof Error ? error.message : error));
   if (corrected || !hmlCatalogBootstrapAllowed()) return false;
   const changed = await adminDb.runTransaction(async (tx) => {
     const stateRef = adminDb.doc(HML_CATALOG_STATE);
@@ -45,7 +48,12 @@ export async function correctHmlCatalog(): Promise<boolean> {
     if (Number(state.data()?.corrections) >= CORRECTIONS_VERSION) return false;
     const fixes = hmlCatalogCorrections();
     const current = await tx.getAll(...fixes.map((fix) => adminDb.doc(fix.path)));
+    const campaign = new Set(HML_CAMPAIGN_PRODUCTS.map((p) => `CatalogoProdutos/${p.id}`));
+    const offers = buildCatalogDocs().filter((d) => campaign.has(d.path));
+    const saved = await tx.getAll(...offers.map((d) => adminDb.doc(d.path)));
     let touched = false;
+    // Só num cardápio fictício já publicado, e só o que ainda não existe.
+    if (state.exists && state.data()?.cleared !== true) offers.forEach((d, i) => { if (!saved[i].exists) { tx.create(adminDb.doc(d.path), d.data); touched = true; } });
     fixes.forEach((fix, i) => {
       const data = current[i].data();
       if (data?.[HML_MARK] !== true || data[fix.field] !== fix.from) return;
@@ -58,6 +66,46 @@ export async function correctHmlCatalog(): Promise<boolean> {
   });
   corrected = true;
   return changed;
+}
+
+let adapted = false;
+
+/** Adequação única dos pedidos fictícios antigos. A cópia integral do original é gravada na mesma transação,
+ * nunca é sobrescrita, e o que foi desfeito não volta a ser aplicado. */
+export async function adaptLegacyOrders(): Promise<void> {
+  if (adapted || !hmlCatalogBootstrapAllowed()) return;
+  await adminDb.runTransaction(async (tx) => {
+    const stateRef = adminDb.doc(LEGACY_STATE);
+    const state = (await tx.get(stateRef)).data();
+    if (state?.reverted === true || Number(state?.version) >= LEGACY_VERSION) return;
+    const refs = LEGACY_TARGETS.map((id) => adminDb.doc(`Pedidos/${id}`));
+    const orders = await tx.getAll(...refs);
+    const copies = await tx.getAll(...LEGACY_TARGETS.map((id) => adminDb.doc(`${LEGACY_BACKUPS}/${id}`)));
+    const changed: string[] = [];
+    orders.forEach((order, i) => {
+      const patch = legacyPatch(order.data());
+      if (!patch) return;
+      if (!copies[i].exists) tx.create(copies[i].ref, { original: order.data(), savedAt: Timestamp.now(), [HML_MARK]: true });
+      tx.update(order.ref, patch);
+      changed.push(LEGACY_TARGETS[i]);
+    });
+    tx.set(stateRef, { version: LEGACY_VERSION, changed, appliedAt: Timestamp.now(), [HML_MARK]: true });
+  });
+  adapted = true;
+}
+
+/** Desfaz só o que a adequação acrescentou; as cópias ficam guardadas como evidência. */
+export async function revertLegacyOrders(): Promise<string[]> {
+  if (!hmlCatalogBootstrapAllowed()) return [];
+  return adminDb.runTransaction(async (tx) => {
+    const stateRef = adminDb.doc(LEGACY_STATE);
+    const changed = ((await tx.get(stateRef)).data()?.changed ?? []) as string[];
+    const orders = changed.length ? await tx.getAll(...changed.map((id) => adminDb.doc(`Pedidos/${id}`))) : [];
+    const reverted = orders.filter((order) => order.data()?.sourceSystem === 'dfl_site');
+    reverted.forEach((order) => tx.update(order.ref, { sourceSystem: FieldValue.delete() }));
+    tx.set(stateRef, { reverted: true, revertedAt: Timestamp.now() }, { merge: true });
+    return reverted.map((order) => order.id);
+  });
 }
 
 /** Pedidos fictícios gravados com a grafia antiga passam à canônica, com datas novas. Só documentos marcados; o dono do pedido é mantido. */

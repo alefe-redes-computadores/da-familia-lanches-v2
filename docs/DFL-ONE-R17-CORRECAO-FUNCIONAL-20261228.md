@@ -94,3 +94,24 @@ Também achado na reprodução: os pedidos fictícios eram gravados sem `sourceS
 oferecia conferir ou trocar o Pix, nem ao proprietário. Corrigido para as próximas cargas. Os pedidos já gravados na
 homologação continuam como estão: para certificar o Pix, fazer um pedido novo pelo Site (ou o dono repetir a carga,
 o que regrava os pedidos fictícios).
+
+## Adequação dos pedidos fictícios antigos (autorizada pelo dono em 28/12/2026, só HML)
+- Roda uma vez, na primeira leitura do cardápio, só onde o gate da carga fictícia permite (nunca em produção).
+- Acrescenta `sourceSystem: dfl_site` a HML-1001, 1004, 1005 e 1008 (só se fictício, Pix e sem origem).
+  HML-1009, 1012 e 1013 ficam antigos de propósito. Nada de datas, pagamentos ou situação.
+- Cópia integral em `hml_legacy_backups/{pedido}` na mesma transação, nunca sobrescrita.
+- Desfazer: ação `revert-legacy` da rota do Centro de Homologação (só proprietário); não volta a aplicar.
+- O app lê o antigo sem depender disso: retirada em rota vale como pronta **também no servidor** (a correção
+  anterior só ajustava a tela, e o "Concluir retirada" seria recusado), e Pix antigo sem origem mostra aviso.
+- Laboratório com a carga de 23/12: cópia, ajuste, conclusão da retirada 1004 e desfazer conferidos.
+
+## Link de campanha
+`/p/5uai` existe na medição de produção de 18/12; faltava o produto só no cardápio fictício (ausência de produto,
+não defeito do link). Entra na HML como `combo-5-uai`, nome e preço do próprio link, sem composição.
+
+## Papéis (laboratório, todas as rotas `api/admin`)
+- Cliente: recusado em tudo. Conta de teste: lê os painéis e avança pedidos; todas as outras gravações recusadas.
+- Segredos (chave Pix, avisos, acessos, mídia, push): conta de teste não lê.
+- Banco da HML (regras publicadas em 21/12, segundo o dono): a conta de teste também pode editar cardápio e cupons
+  diretamente. Não alterado. Produção não tem conta de teste.
+- Cancelamento pelo cliente: mantido só para agendados.

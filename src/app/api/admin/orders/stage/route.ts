@@ -1,5 +1,5 @@
 /** Avanço operacional (preparo, pronto, despacho e conclusão) com a conferência feita no servidor, numa única transação. */
-import { fulfillmentOf } from "@/lib/fulfillment";
+import { currentStatus, fulfillmentOf } from "@/lib/fulfillment";
 import { after, NextRequest, NextResponse } from 'next/server';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
@@ -45,7 +45,8 @@ export async function POST(req:NextRequest) {
       const snap=await tx.get(ref);
       if(!snap.exists)return{state:'not_found' as const};
       const order=snap.data()||{};
-      const current=normalizarStatus(typeof order.status==='string'?order.status:undefined);
+      const saved=currentStatus(order);
+      const current=normalizarStatus(typeof saved==='string'?saved:undefined);
       if(current===next)return{state:'existing' as const,status:current,rewardAwarded:false};
       if(!canTransitionOrderStatus(current,next,fulfillmentOf(order.tipoEntrega)==='pickup'))return{state:'conflict' as const,current};
       // O endereço só preenche o que está vazio; o que o cliente informou nunca é trocado.

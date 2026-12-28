@@ -6,11 +6,18 @@ export function fulfillmentOf(value: unknown): Fulfillment | null {
   return said === "pickup" || said === "retirada" ? "pickup" : said === "delivery" || said === "entrega" ? "delivery" : null;
 }
 
-/** Na leitura do banco: o pedido chega às telas já com a grafia atual (o registro não é alterado).
- * Retirada nunca sai para entrega: um registro antigo nesse estado é lido como pronto no balcão. */
+/** Retirada nunca sai para entrega: um registro antigo nesse estado vale como pronto no balcão.
+ * Telas e servidor leem por aqui, para o botão oferecido ser o mesmo que o servidor aceita. */
+export function currentStatus(order: object): unknown {
+  const { status, tipoEntrega } = order as { status?: unknown; tipoEntrega?: unknown };
+  return fulfillmentOf(tipoEntrega) === "pickup" && status === "Saiu para Entrega" ? "Pronto" : status;
+}
+
+/** Na leitura do banco: o pedido chega às telas já com a grafia atual (o registro não é alterado). */
 export function withFulfillment<T extends object>(order: T): T {
   const saved = (order as { tipoEntrega?: unknown }).tipoEntrega;
   const read = fulfillmentOf(saved);
-  const stranded = read === "pickup" && (order as { status?: unknown }).status === "Saiu para Entrega";
-  return (read && read !== saved) || stranded ? { ...order, tipoEntrega: read, ...(stranded ? { status: "Pronto" } : {}) } : order;
+  const status = currentStatus(order);
+  const stranded = status !== (order as { status?: unknown }).status;
+  return (read && read !== saved) || stranded ? { ...order, tipoEntrega: read, ...(stranded ? { status } : {}) } : order;
 }

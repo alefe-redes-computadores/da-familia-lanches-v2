@@ -29,6 +29,10 @@ const cleanPhoto = (id: string) => `/img/combo${([...id].reduce((sum, c) => sum 
 /** Preço confirmado pelo proprietário para o lanche Bão (23/12/2026). O preço real da loja é o do Admin. */
 const HML_PRICES: Record<string, number> = { bao: 12 };
 
+/** Oferta do link de campanha `/p/5uai`, cadastrada só no Admin real. Aqui entra com o nome e o preço do próprio link;
+ * a composição não está registrada em lugar nenhum e por isso não é inventada. */
+export const HML_CAMPAIGN_PRODUCTS: Product[] = [{ id: 'combo-5-uai', name: '5 Uai', description: 'Oferta fictícia da homologação.', price: 49.99, image: '/img/combo1.webp', category: 'promocoes', disponivel: true, promoPlacement: 'none' }];
+
 /** O que mudou no cardápio fictício já publicado: só vale enquanto o cadastro ainda tem o valor antigo. */
 export function hmlCatalogCorrections(): { path: string; field: 'image' | 'price'; from: string | number; to: string | number }[] {
   return products.flatMap((p) => [
@@ -51,7 +55,7 @@ const clean = (value: object) => ({ ...JSON.parse(JSON.stringify(value)), [HML_M
 export function buildCatalogDocs(): SeedDoc[] {
   return [
     ...FALLBACK_CATEGORIES.map((c) => ({ path: `CatalogoCategorias/${c.id}`, data: clean(c) })),
-    ...products.map((p) => ({ path: `CatalogoProdutos/${p.id}`, data: clean(sample(p)) })),
+    ...[...products, ...HML_CAMPAIGN_PRODUCTS].map((p) => ({ path: `CatalogoProdutos/${p.id}`, data: clean(sample(p)) })),
     ...ADDONS.map((a) => ({ path: `CatalogoAdicionais/${a.id}`, data: clean({ ...a, disponivel: a.disponivel !== false }) })),
   ];
 }

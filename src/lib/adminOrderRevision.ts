@@ -2,6 +2,7 @@
  * Novas linhas são exclusivamente resolvidas por autoridade no servidor.
  * Valores só mudam quando cobrança pendente e condições contratadas verificáveis permitem. */
 import { normalizarStatus } from "@/lib/orderUtils";
+import { currentStatus } from "@/lib/fulfillment";
 import { pixPaid } from "@/lib/integration/pixCustomerPolicy";
 
 type Raw=Record<string,unknown>;
@@ -12,10 +13,10 @@ const validQty=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeIntege
 const canonical=(v:unknown):unknown=>Array.isArray(v)?v.map(canonical):record(v)?Object.fromEntries(Object.keys(v as Raw).sort().map(k=>[k,canonical((v as Raw)[k])])):v??null;
 export function revisionFingerprint(order:Raw) {
   // Only commercial facts: excludes tracking positions and ephemeral transport metadata.
-  return JSON.stringify(canonical({items:order.itens,status:normalizarStatus(String(order.status??"")),subtotal:order.subtotal,total:order.total,fee:order.taxaEntrega,discount:order.desconto,coupon:order.cupom,reward:order.rewardId,payment:order.metodoPagamento,paid:pixPaid(order),paymentStatus:order.paymentStatus,statusPagamento:order.statusPagamento,change:order.trocoPara,mode:order.tipoEntrega,tracking:order.deliveryTrackingEvent,terms:order.commercialTerms,deliverySnapshot:order.deliverySnapshot,pixConfirmation:order.dflPixConfirmationAt,revision:order.commercialRevision??0}));
+  return JSON.stringify(canonical({items:order.itens,status:normalizarStatus(String(currentStatus(order)??"")),subtotal:order.subtotal,total:order.total,fee:order.taxaEntrega,discount:order.desconto,coupon:order.cupom,reward:order.rewardId,payment:order.metodoPagamento,paid:pixPaid(order),paymentStatus:order.paymentStatus,statusPagamento:order.statusPagamento,change:order.trocoPara,mode:order.tipoEntrega,tracking:order.deliveryTrackingEvent,terms:order.commercialTerms,deliverySnapshot:order.deliverySnapshot,pixConfirmation:order.dflPixConfirmationAt,revision:order.commercialRevision??0}));
 }
 export function revisionLines(order:Raw):RevisionLine[]|null {
-  if(order.sourceSystem!=="dfl_site"||!["Em Produção","Pronto"].includes(normalizarStatus(String(order.status??"")))||
+  if(order.sourceSystem!=="dfl_site"||!["Em Produção","Pronto"].includes(normalizarStatus(String(currentStatus(order)??"")))||
     (order.deliveryTrackingEvent!==undefined&&/delivery\.(completed|failed|started)|route\.(started|completed)|position_changed/i.test(String(order.deliveryTrackingEvent))))return null;
   if(!Array.isArray(order.itens)||!order.itens.length||order.itens.length>80)return null;
   const rows=order.itens.map(record);

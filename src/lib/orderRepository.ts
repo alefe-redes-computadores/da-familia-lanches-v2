@@ -11,6 +11,7 @@ import { auth, db } from "@/lib/firebase";
 import { couponAvailability, couponDiscount, normalizeCoupon } from "@/lib/coupons";
 import { normalizeReward, rewardDiscount, rewardIsExpired, type RewardGrantPlan } from "@/lib/rewards";
 import { canTransitionOrderStatus } from "@/lib/orderStatus";
+import { currentStatus } from "@/lib/fulfillment";
 import { isGatedStage } from "@/lib/preparationGaps";
 import { normalizarStatus } from "@/lib/orderUtils";
 import { orderDateToMillis } from "@/lib/orderCompat";
@@ -207,11 +208,8 @@ export async function updateOrderStatus(input: {
     // Produce the status event strictly after the latest authoritative revision.
     const now=Timestamp.fromMillis(Math.max(Date.now(),orderDateToMillis(orderData.statusUpdatedAt)+1,orderDateToMillis(orderData.commercialRevisedAt)+1));
     const occurredAt=now.toDate().toISOString();
-    const current = normalizarStatus(
-      typeof orderData.status === "string"
-        ? orderData.status
-        : undefined,
-    );
+    const saved = currentStatus(orderData);
+    const current = normalizarStatus(typeof saved === "string" ? saved : undefined);
     const next = normalizarStatus(input.nextStatus);
     // R23: aceite confirmado pelo servidor antes de chegar a esta transaction.
     const cancellation = next === "Cancelado" ? input.cancellation : null;
