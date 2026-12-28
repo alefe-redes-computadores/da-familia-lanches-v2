@@ -15,7 +15,8 @@ ok(checkout.includes('const finishOrder = async (consentChoice: boolean) => {'),
 ok((checkout.match(/whatsappNotificationsConsent: consentChoice,/g)||[]).length===2,'guest and Google use same affirmative opt-in');
 ok(!checkout.includes('checked={whatsappNotificationsConsent}')&&!checkout.includes('setWhatsappNotificationsConsent('),'no prechecked or hidden checkbox');
 ok(!/whatsappNotificationsConsent:\s*true\b/.test(checkout),'no forced consent in client payload');
-ok(checkout.includes('disabled={loading || !isOnline}'),'cannot double-submit or submit while offline');
+// As duas travas continuam exigidas; outras podem se somar (Pix sem momento escolhido).
+ok(/disabled=\{loading \|\| !isOnline( \|\||\})/.test(checkout),'cannot double-submit or submit while offline');
 ok(checkout.includes('setStep(1)')&&checkout.includes('Voltar e conferir dados'),'back navigation maintained');
 for(const marker of ['.r35NotificationChoice','.r35NotificationConfirm','.r35NotificationBack','.payTiles','.noticeBody'] /* Atualizado: classes de caixas antigas (Without/Actions) saíram; confirmação vive no DflFooterBar */)
   ok(css.includes(marker),'premium CSS present '+marker);
@@ -37,7 +38,7 @@ ok(confirmHandlers===1&&legacyHandlers===0,'single confirmation bound to a real 
 ok(!/finishOrder\((true|false)\)/.test(checkout),'no literal consent forced by any button');
 const confirmStart=checkout.indexOf('className={styles.r35NotificationConfirm}'),confirmEnd=checkout.indexOf('</DflButton>',confirmStart),confirmBlock=checkout.slice(confirmStart,confirmEnd);
 ok(confirmStart>0&&!/receiveOrderEmail|deviceNoticeActive|selectedNoticeLabels/.test(confirmBlock)&&confirmBlock.includes('Confirmar pedido'),'confirmation label/enabled state independent of channels');
-ok(/disabled=\{loading \|\| !isOnline\}/.test(confirmBlock),'cannot double-submit or submit while offline');
+ok(/disabled=\{loading \|\| !isOnline( \|\||\})/.test(confirmBlock),'cannot double-submit or submit while offline');
 ok(checkout.includes('Somente sobre este pedido, sem promoções.')&&checkout.includes('Ao confirmar, você autoriza avisos somente sobre este pedido'),'scope limited to the order, no promotions, dynamic consent');
 ok(checkout.includes('Avisos selecionados')&&checkout.includes('selectedNoticeLabels'),'dynamic summary of selected channels');
 ok(checkout.includes('Nenhum aviso selecionado. Acompanhe em Meus pedidos.'),'order tracking independent of any channel');

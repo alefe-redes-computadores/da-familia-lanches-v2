@@ -60,7 +60,8 @@ for(const [name,source] of [['Home',home],['Checkout',checkout]]){
  ok(source.includes('document.addEventListener("visibilitychange",onVisible)')&&source.includes('document.removeEventListener("visibilitychange",onVisible)'),`${name}: retoma apenas quando aba visivel`);
 }
 ok(home.includes('!isOnline && <div className={styles.connectionNotice}'),'offline exibido apenas se detectar desconexao');
-ok(checkout.includes('disabled={loading || !isOnline}'),'checkout continua impedindo envio offline');
+// A trava por desconexão continua exigida; outras travas podem se somar (Pix sem momento escolhido).
+ok(/disabled=\{loading \|\| !isOnline( \|\||\})/.test(checkout),'checkout continua impedindo envio offline');
 ok(checkout.includes('orderOutcomeUncertain'),'recuperacao de pedido incerto nao tocada');
 ok(read('src/app/api/orders/route.ts').includes('tx.create(orderRef, canonicalOrder)'),'gravacao transacional da API preservada');
 ok(read('src/store/cart.store.ts').includes('const finalPrice = commercialPrice + addonsTotal'),'formula original da store preservada');
