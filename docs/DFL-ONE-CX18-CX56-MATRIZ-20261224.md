@@ -93,3 +93,10 @@ Referências: capturas enviadas pelo dono com as composições do Bão (pagament
 | "Vocês abrem no Ano Novo?" sem horário publicado conferido | parágrafo solto, sem ação | corrigido: título, explicação, ressalva e "Confirmar com a equipe"; o laboratório não tem horário semanal conferido, por isso ele não aparece |
 
 Não conferido nesta passagem: retomada de simulação, demais famílias (cliente e Admin) e 320/430 px destes casos.
+
+### Segunda passagem (28/12/2026) — combinação, grupo, retomada e Admin
+- Combinação por lanche (combo de 5, bacon em dois) em 320 e 360 px: conforme as pranchas.
+- Grupo com orçamento: a frase "2 lanches, 1 por pessoa" aparecia dentro do primeiro item, como se fosse dele. Corrigido.
+- Reabertura da página: a janela do Bão ficava com moldura amarela inteira. Corrigido. A retomada "de onde paramos" em outro dia não foi conferida (mesma sessão restaura a conversa).
+- Admin a 360 px (Gestão, Loja e horários, Fidelidade, Central de mídia, Mensageria, Preferências, Saúde da operação, Relatórios, Cardápio): padrão escuro coerente, sem defeito evidente; Central de mídia sem armazenamento no laboratório. Cozinha e detalhe do pedido não foram reabertos nesta passagem.
+- Pendentes: cliente logado, endereços (retentativas 55–58) e 430 px.
