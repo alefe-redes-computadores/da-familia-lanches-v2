@@ -106,3 +106,7 @@ Não conferido nesta passagem: retomada de simulação, demais famílias (client
 - Corrigidos: "1 item" em pedido com dois lanches (agora soma unidades); aviso do rodapé do checkout com vão entre as linhas; "Total com entrega R$ 6,00" lia como total de 6 reais (agora "Total · entrega R$ 6,00").
 - Depois: sacola, entrega, horários e pagamento a 320 px sem transbordamento; retomada do Bão de outro dia (320 e 360 px) conforme a prancha "Sua compra está quase pronta!".
 - Corrigido: a conta com bacon já somado dizia "antes de adicionais".
+
+### Quarta passagem (28/12/2026) — folhas restantes das pranchas (s01, s02, s04–s07, s09)
+- Conferidas na tela real a 360 px: busca com "Você quis dizer", busca sem resultado, cabeçalho na rolagem, Bão sobre pagamento do pedido e troca de entrega por retirada; Admin em Campanhas, Cupons, Agendamentos, Canais oficiais e Entrega e taxas. Sem defeito evidente nem transbordamento.
+- Não refeitos nesta passagem: editor de produto, novo cupom preenchido, cupons na vitrine (laboratório sem cupom) e banner de Natal (campanha em rascunho). Continuam com a certificação anterior, a confirmar pelo Muse.
