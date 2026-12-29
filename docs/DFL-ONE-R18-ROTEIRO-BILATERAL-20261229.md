@@ -60,6 +60,10 @@ Ainda não demonstrado: um link verdadeiro emitido pelo Entregas abrindo no Site
 O link mostra etapa, linha do tempo, entrega ou retirada e o primeiro nome do motoboy; sem endereço, itens, valores ou telefone. A nova tentativa pelo link pede os 4 últimos dígitos.
 A HML fica atrás do acesso da Vercel: abrir primeiro o endereço de acesso do Muse e, no mesmo navegador, o link do pedido.
 
+### Laboratório conjunto informado pelo executor do Entregas (Entregas `526845419f5f` × Site `0769ba27`)
+Passaram: envio automático; D01; D02 (taxa aceita e registrada; recusa); D02×D04 (aceite antigo recusado, sem cobrança); D05 (o link reabre; revogado mostra "Este link foi desativado"); Pix antecipado, na entrega e troca do momento. É laboratório, **não** é teste nas duas homologações publicadas.
+Achado dele, corrigido no Site e **ainda não publicado**: depois de "Encerrar sem entregar", o link não oferecia contato; agora mostra "Falar com a loja".
+
 ## Cupom e vitrine
 1. No Admin do Site, pausar um cupom visível na vitrine (criar um fictício se não houver: a vitrine estava vazia em 29/12, 01:52 UTC).
 2. Em outro aparelho, recarregar: o cupom deve sumir na hora; no pior caso, em 2 minutos. Anotar o tempo.
