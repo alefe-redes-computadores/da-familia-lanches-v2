@@ -71,3 +71,16 @@ Certificado nas duas versões: preço novo na hora; checkout recusa preço antig
 Não alterados: VPS (frequência) e Cloudflare. Impacto avaliado: pedidos, pagamentos e retentativas não passam pelo cache (POST e rotas autenticadas). Enquanto o Worker da Cloudflare não for atualizado, a sondagem do cardápio pode receber cópia guardada e perceber uma queda até 5 min mais tarde. Atualizado, ela volta a consultar a origem (288 execuções/dia).
 
 Auditoria ONE informada pelo dono: chamadas ao cardápio 321 → 3.021/semana, com o monitor em cerca de 288/dia desde 10/12 (cerca de 2.016/semana). Portanto o crescimento de chamadas é em boa parte automático; o que foi descartado antes é crescimento de visitantes.
+
+## Chamadas periódicas da VPS (29/12/2026, diagnóstico; nada alterado)
+
+Fonte: saída de leitura da VPS colada pelo dono (timers, scripts e 24 h de log) e o código. Estimativa de CPU pelos números de 30 dias já registrados acima.
+
+| Timer | Por dia | Destino no Site | Precisa com a loja fechada | Possível ajuste |
+|---|---|---|---|---|
+| dfl-messaging-bridge (5 min) | ~280 | `POST /api/integration/messaging/worker` (claim) | Sim | 15 min fechada. Não foi encontrado no código outro envio imediato das mensagens automáticas: o atraso máximo é o intervalo |
+| dfl-live-health (5 min) | 288 | `/api/internal/live-health/receipt` | Sim | Nenhum: a prova de servidor e WhatsApp vale no máximo 10 min |
+| dfl-integration-workers (15 min) | ~95 | `POST /api/integration/worker` | Sim (recuperação, e-mails, avisos, aceite automático) | 30 min fechada; o envio do pedido ao Entregas já é imediato na criação |
+| dfl-messaging-worker (15 min) | ~95 | pelo script, vai para `DFL_MESSAGING_WORKER_URL` (não conferido; o código não indica rota do Site) | Sim | sem efeito direto no consumo do Site |
+
+Redundante de fato: a sondagem de `/acompanhar` com fila vazia (já corrigida). Estimativa dos dois ajustes, supondo 8 h de loja aberta por dia (suposição): ponte 288 → 160 e workers 96 → 64 chamadas por dia, cerca de 370 s de CPU por mês, perto de 7% do Site. Impacto: mensagens e recuperações esperam até o novo intervalo com a loja fechada; monitoramento sem mudança.
