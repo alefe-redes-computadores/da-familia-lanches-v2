@@ -2,6 +2,7 @@ import { pixMomentOf } from "@/lib/pixMoment";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
 import { NextRequest, NextResponse } from "next/server";
+import { recoverDueOutboxLater } from "@/lib/integration/server/relay";
 import { redeliveryView } from "@/lib/redelivery";
 import {isPixOrder,pixPaid} from "@/lib/integration/pixCustomerPolicy";
 import { adminDb } from "@/lib/integration/server/admin";
@@ -37,6 +38,8 @@ export async function POST(request:NextRequest){
   const order=snap.data()||{};
   if(order.customerMode!=="guest"||order.checkoutChannel!=="site"||typeof order.clientRequestId!=="string"||!safeEqual(order.clientRequestId,key))return deny();
   const status=clean(order.status,70)||"Pendente";
+  // Acompanhar o pedido também recupera avisos pendentes, sem envio novo e sem agendador.
+  recoverDueOutboxLater();
   return NextResponse.json({ok:true,status,accepted:Boolean(order.acceptedAt),paymentMethod:clean(order.metodoPagamento,20)||undefined,pixMoment:pixMomentOf(order)??undefined,...(isPixOrder(order)&&!pixPaid(order)&&clean(order.pixKeySnapshot,120)?{pixKey:clean(order.pixKeySnapshot,120)}:{}),pixConfirmed:isPixOrder(order)&&!pixPaid(order)&&pixMomentOf(order)==="entrega"?undefined:isPixOrder(order)&&pixPaid(order),
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),

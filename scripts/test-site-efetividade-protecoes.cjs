@@ -28,7 +28,7 @@ const CASES = [
   { name: "avisar o Pix volta a tirar o cliente do pedido", file: "src/components/ui/PixAdvance.tsx",
     from: "if (ok) setTold(true);", to: "if (proofUrl) window.location.assign(proofUrl);\n    if (ok) setTold(true);", test: "scripts/test-site-pix-continuidade.cjs" },
   { name: "agendamento vencido deixa de ser barrado", file: "src/lib/scheduledOrderFocus.ts",
-    from: "now - stamp > SCHEDULE_EXPIRY_MS", to: "false", test: "scripts/test-site-troco-agendamento.cjs" },
+    from: "now >= scheduleDeadline(stamp)", to: "false", test: "scripts/test-site-troco-agendamento.cjs" },
   { name: "troco volta a ler 100.50 como dez mil", file: "src/lib/money.ts",
     from: "?? /^(\\d+)\\.(\\d{1,2})$/.exec(text);", to: ";", test: "scripts/test-site-troco-agendamento.cjs" },
   { name: "Bão volta a ignorar quem desiste do combo", file: "src/lib/baoConversation.ts",

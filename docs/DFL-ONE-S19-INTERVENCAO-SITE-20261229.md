@@ -42,3 +42,11 @@ Parecer do Muse sobre a `84b06f1`, colado pelo dono. Estado por item:
 **Agendamento vencido.** A regra anterior (24 h depois do horário) foi restaurada. O prazo de 6 h publicado na `8d91eb3` foi escolha do executor, sem aprovação. Decisão do dono em aberto. Antes do vencimento, o pedido atrasado aparece como "horário chegou"; agendamento futuro segue normal.
 
 **Não certificado.** Admin, Equipe, permissões e campanhas só em testes automáticos (sem login da HML); nada em aparelho físico; fila e Pix não exercitados no par hospedado.
+
+## Publicação final controlada (29/12/2026)
+
+Decisão expressa do dono: depois do horário o agendado fica **atrasado**; o preparo só é barrado quando termina o expediente daquele horário (agenda e fuso da loja; dia sem expediente vale o fim do dia) e exige novo horário. Nada é regravado. Substitui a regra de 24 h descrita acima.
+
+**Fila, o que recupera o pendente.** Produção: o agendamento que já existe na VPS chama o trabalho de integração a cada 15 min, independente de envio novo (é a recuperação definitiva). Homologação não tem agendador: recupera com envio aceito, com aviso vindo do Entregas e com o acompanhamento de um pedido, no máximo uma vez por minuto; sem nenhum acesso, espera.
+
+Par de homologação previsto: Entregas `722a457645958f1d2d4447c4c372872429f716ec`.

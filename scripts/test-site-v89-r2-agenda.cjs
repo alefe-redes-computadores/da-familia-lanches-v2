@@ -3,7 +3,9 @@ const fs=require('node:fs'),ts=require('typescript'),vm=require('node:vm'),asser
 const f='src/lib/adminOrders.ts', src=fs.readFileSync(f,'utf8');
 const compiled=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 // S19: o prazo de vencimento vem do módulo real, não de um substituto.
-const focus={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/scheduledOrderFocus.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:focus,exports:focus.exports,Date,Intl});
+// Agenda real da loja, usada pelo vencimento do agendamento.
+const agenda={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/storeSchedule.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:agenda,exports:agenda.exports,Date,Intl});
+const focus={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/scheduledOrderFocus.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:focus,exports:focus.exports,Date,Intl,require:()=>agenda.exports});
 const m={exports:{}};vm.runInNewContext(compiled,{module:m,exports:m.exports,Date,Intl,Set,require:p=>p.endsWith('scheduledOrderFocus')?focus.exports:p.endsWith('orderCompat')?{orderDateToMillis:()=>Date.now(),normalizeText:s=>s.toLowerCase()}:{normalizarStatus:x=>x}},{filename:f});
 const {scheduledOrderUrgency}=m.exports,now=Date.parse('2026-10-25T19:00:00-03:00');
 const p=(status,s)=>({status,scheduledFor:s});

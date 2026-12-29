@@ -36,7 +36,7 @@ export function ageLabel(order: AdminOrder, now = Date.now()) {
     const scheduled = Date.parse(order.scheduledFor);
     if (Number.isFinite(scheduled)) {
       const diff = Math.ceil((scheduled - now) / 60000);
-      if (diff <= 0) return isExpiredSchedule(order.scheduledFor, now) ? "horário venceu" : "horário chegou";
+      if (diff <= 0) return isExpiredSchedule(order.scheduledFor, now) ? "horário venceu" : "atrasado";
       if (diff < 60) return `em ${diff} min`;
       if (diff < 1440) {
         const hours = Math.floor(diff / 60);
@@ -106,7 +106,7 @@ export function scheduledOrderUrgency(order: AdminOrder, now = Date.now()): null
   return {
     level: elapsed >= 15 ? "high" : "medium",
     label: elapsed < 1 ? "Horário agendado chegou" : elapsed < 60 ?
-      `Agendamento há ${elapsed} min` : `Agendamento há ${Math.floor(elapsed / 60)}h`,
+      `Atrasado há ${elapsed} min` : `Atrasado há ${Math.floor(elapsed / 60)}h`,
     detail: "Confirme a fila e inicie o preparo quando apropriado. Status não alterado.",
   };
 }

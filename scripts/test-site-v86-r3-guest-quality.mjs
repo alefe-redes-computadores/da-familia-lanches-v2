@@ -38,16 +38,17 @@ const response={NextResponse:{json:(body,opts={})=>({body,status:opts.status??20
 const generated=ts.transpileModule(src("src/app/api/customer/guest-order-status/route.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 // 26/12: os módulos puros da rota são os verdadeiros (nova entrega e Pix), não simulações.
 const real=(name)=>{const out={};new Function("require","exports",ts.transpileModule(src("src/"+name.slice(2)+".ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(real,out);return out;};
-const ex={};new Function("require","exports",generated)((name)=>name.startsWith("@/lib/")&&name!=="@/lib/integration/server/admin"?real(name):name==="node:crypto"?crypto:name==="next/server"?response:name==="@/lib/integration/server/admin"?adm:(()=>{throw Error("unexpected import "+name)})(),ex);
+let recoveries=0;
+const ex={};new Function("require","exports",generated)((name)=>name==="@/lib/integration/server/relay"?{recoverDueOutboxLater(){recoveries+=1;}}:name.startsWith("@/lib/")&&name!=="@/lib/integration/server/admin"?real(name):name==="node:crypto"?crypto:name==="next/server"?response:name==="@/lib/integration/server/admin"?adm:(()=>{throw Error("unexpected import "+name)})(),ex);
 const post=async(orderId,trackingKey)=>ex.POST({text:async()=>JSON.stringify({orderId,trackingKey})});
 const k="guest-private-uuid-1234567890123456789";
 const user=`guest_${crypto.createHash("sha256").update(k).digest("hex").slice(0,24)}`;
 const id=`site_${crypto.createHash("sha256").update(user+":"+k).digest("hex").slice(0,40)}`;
 stored={...stored,clientRequestId:k};
 let result=await post(id,"invalid-secret-1234567890123456789");
-assert.equal(result.status,404);assert.equal(reads,0,"chave falsa nunca deve consultar Firebase");
+assert.equal(result.status,404);assert.equal(reads,0,"chave falsa nunca deve consultar Firebase");assert.equal(recoveries,0,"acesso negado não mexe na fila");
 result=await post(id,k);assert.equal(result.status,200);assert.equal(result.body.status,"Em Produção");
 assert.equal(reads,1);assert.ok(!("endereco" in result.body)&&!("userPhone" in result.body));
 stored={...stored,customerMode:"google"};result=await post(id,k);assert.equal(result.status,404);
-assert.equal(reads,2);console.log("✓ API guest isolada: negativa 0 reads, status válido, Google recusado, privacidade sem PII");
+assert.equal(reads,2);assert.equal(recoveries,1,"acompanhar um pedido válido recupera avisos pendentes, sem envio novo");console.log("✓ API guest isolada: negativa 0 reads, status válido, Google recusado, privacidade sem PII");
 console.log(`V86 R3 — ${checks.length} contratos estáticos + API isolada OK`);

@@ -5,6 +5,8 @@ import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { isOrderOperator } from '@/lib/integration/server/adminReader';
 import { applyRecords, needsAddress, preparationGaps } from '@/lib/preparationGaps';
+import { rememberStoreCalendar } from '@/lib/scheduledOrderFocus';
+import { normalizeStoreSettings } from '@/lib/storeSchedule';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
 import { drainR27AutomaticDelivery } from '@/lib/tracking/r27AutomaticDelivery';
@@ -37,6 +39,8 @@ export async function POST(req:NextRequest) {
   try {
     const ref=adminDb.collection('Pedidos').doc(orderId);
     const intentRef=adminDb.collection(AUTO_ACCEPT_COLLECTION).doc(orderId);
+    // O vencimento do agendamento segue a agenda publicada pela loja; sem leitura, vale a agenda padrão.
+    try{const store=await adminDb.doc('settings/loja').get();rememberStoreCalendar(store.exists?normalizeStoreSettings(store.data()):null);}catch{rememberStoreCalendar(null);}
     const result=await adminDb.runTransaction(async tx=>{
       const snap=await tx.get(ref);
       if(!snap.exists)return{state:'not_found' as const};

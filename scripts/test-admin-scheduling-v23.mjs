@@ -28,7 +28,7 @@ ok(page.includes('"agendados"'),"fila Agendados ausente");
 ok(page.includes('tab === "agendados" ? status === "Agendado"'),"Agendados não está isolado");
 ok(!page.includes('["Pendente", "Em Produção", "Agendado"].includes'),"Agendado ainda misturado na Cozinha");
 ok(page.includes("<span>Agendados</span>"),"navegação Agendados ausente");
-ok(orders.includes('status === "Agendado"')&&orders.includes("horário chegou"),"tempo de agenda ausente");
+ok(orders.includes('status === "Agendado"')&&orders.includes('"atrasado"'),"tempo de agenda ausente");
 ok(checkout.includes("scheduleError"),"erro de agenda ainda aparece como falta de vaga");
 const listenerCount=(hook.match(/onSnapshot\s*\(/g)||[]).length;
 ok(listenerCount===1,`listener Firestore mudou: ${listenerCount}`);

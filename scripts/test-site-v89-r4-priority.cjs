@@ -3,7 +3,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('n
 const ts=require(path.join(process.cwd(),'node_modules/typescript'));
 const src=fs.readFileSync('src/lib/scheduledOrderFocus.ts','utf8');
 const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-const exp={};vm.runInNewContext(js,{module:{exports:exp},exports:exp,Date,Number},{filename:'schedule.mock.cjs'});
+// Agenda real da loja, usada pelo vencimento do agendamento.
+const agenda={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/storeSchedule.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:agenda,exports:agenda.exports,Date,Intl});
+const exp={};vm.runInNewContext(js,{module:{exports:exp},exports:exp,Date,Number,require:()=>agenda.exports},{filename:'schedule.mock.cjs'});
 const now=Date.parse('2026-10-25T22:30:00-03:00');
 assert.equal(exp.isOverdueScheduledOrder('Agendado','2026-10-25T22:30:00-03:00',now),true);
 assert.equal(exp.isOverdueScheduledOrder('Agendado','2026-10-25T22:31:00-03:00',now),false);

@@ -11,6 +11,7 @@ import { consumeRedeliveryDecision } from "@/lib/integration/server/redelivery";
 import { consumeContactCorrection } from "@/lib/integration/server/contactCorrection";
 import { projectEntregasNativeDeliveryEvent } from "@/lib/analytics/server/projector";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
+import { recoverDueOutboxLater } from "@/lib/integration/server/relay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,8 @@ export async function POST(request: NextRequest) {
       eventId: request.headers.get("x-dfl-event-id"),
       expectedEventId: event.event_id,
     });
+    // O Entregas acabou de falar com o Site: depois da resposta, recupera o que ficou pendente (no máximo 1 vez por minuto).
+    recoverDueOutboxLater();
 
     if(event.event_type==="delivery.payment_confirmed"){
       const result=await consumePixConfirmation(event);
