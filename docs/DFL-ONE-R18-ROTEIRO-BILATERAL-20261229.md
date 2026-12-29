@@ -7,7 +7,7 @@
 | Sistema | Endereço | Versão no ar | Como conferir |
 |---|---|---|---|
 | Site HML | `https://dfl-site-tracking-hml.vercel.app` | `0769ba27d9d5` (mesma árvore da `1087791`; o commit só marca a publicação) | `/api/health`, lido às 01:52 UTC |
-| Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `593208db8071`, informada pelo executor do Entregas; a correção `f9571bd506cd` (PR #33) ainda não está publicada | `/api/system/release` |
+| Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `593208db8071`, informada pelo executor do Entregas; a candidata `6d2aae6a5fea` (código da correção `f9571bd506cd`, PR #33) ainda não está publicada | `/api/system/release` |
 
 Retorno do Site, se preciso: `dpl_B8vsZyUujQKkEZfSqntrYMBAnrGD` (`0bb79e23f2b1`). Publicação atual: `dpl_3m5e5G31LKwZS7egEma9Dqb3rXfu`.
 Anotar as duas versões antes de começar; se uma mudar no meio, recomeçar o caso.
@@ -25,13 +25,22 @@ Para Pix, fazer **pedido novo pelo Site**: os pedidos `HML-10xx` não aceitam co
 6. Segundo pedido, "na entrega": sai com recebimento pendente nos dois lados.
 7. Terceiro pedido: "Trocar para Pix antecipado" e depois voltar. O momento muda nos dois lados; valor e situação do pagamento não mudam.
 
-O executor do Entregas informa: Pix conferido em laboratório conjunto contra o Site `0bb79e23` (12 + 13 cenários e isolamento). Contra a `0769ba27`, repetição pedida.
+O executor do Entregas informa: Pix conferido em laboratório conjunto contra o Site `0bb79e23` (12 + 13 cenários e isolamento). Contra a `0769ba27`, ele informa 12 + 13 cenários e isolamento aprovados. No navegador (contra a `0bb79e23`): Pix, falha, pedido do cliente, confirmação e conclusão. Taxa, recusa, encerramento e link D05 não foram repetidos no navegador.
 
 ## Retentativas D01–D04
 Seguir `DFL-HML-MUSE-RETENTATIVAS-20261225.md` (etapas, casos e critérios), pelo "Meus pedidos" da conta do cliente, com estas diferenças:
 - O Site envia cada ação ao Entregas sozinho; não há botão a tocar no Site. O caminho do retorno Entregas → Site deve seguir o que o executor do Entregas registrar para a candidata dele. Se depender de um botão que só existe na homologação, anotar: isso não comprova o envio automático da produção.
 - Com o Entregas em `593208db8071`, segundo o executor dele, saída, falha e conclusão feitas pela conta de teste só chegam ao Site pelo botão manual em "Retornos à loja": o Site pode parecer desatualizado e até aceitar trocar para Pix antecipado depois da saída. A `f9571bd506cd` torna o envio automático. **Fazer o ensaio depois dela.**
 - A HML do Site não tem o agendador de reenvio da produção: falha de transporte não é retentada sozinha ali.
+
+### Toques no Entregas (informados pelo executor do Entregas, com pedido novo feito no Site)
+- Entrar: `/hml` › "Entrar com a conta de administrador de teste". "Preparar / restaurar cenários" só se os cenários não estiverem lá (não repetir sem necessidade). "Ligar ensaio" uma vez, no início do D05.
+- Saída: Caixa de Entrada (Site) › "Vincular rota" › "Criar nova rota" › motoboy › "Criar rota e vincular" › "Conferir e iniciar rota".
+- Link: no pedido, "Histórico e acompanhamento" › "Emitir link privado" › "Copiar link para o cliente".
+- D01: "Não consegui entregar"; cliente "Pedir nova tentativa" + 4 dígitos; em Retornos, escolher a rota › "Reinserir na rota selecionada".
+- D02: repetir a falha; "Cobrar nova taxa de entrega" R$ 5,00 › "Propor taxa ao cliente"; para recusa, "Recusar".
+- D03: só conferir a prévia em Retornos. D04: "Encerrar sem entregar" › "Confirmar encerramento". D05: reemitir e "Revogar link".
+- Na `593208db8071`, tocar "Homologação: enviar atualizações ao Site" (em Retornos) depois de cada ação da loja; na candidata nova é automático.
 
 ## D05 (link reutilizável) — bloqueado na HML do Site
 `/api/customer/tracking-capability` responde `{"enabled":false}` (lido em 29/12, 01:52 UTC): o acompanhamento público está desligado na HML do Site (`DFL_SITE_TRACKING_ENABLED`). Sem ele, o link não abre no Site, mesmo com "Ligar ensaio" no Entregas.
