@@ -102,7 +102,8 @@ function addon(data:Raw){
 }
 async function invalidate(){
  await adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT).delete().catch(()=>undefined);
- revalidateTag("public-catalog","max");
+ // Expira na hora: servir uma última vez a cópia antiga faria a borda guardá-la por mais 5 minutos.
+ revalidateTag("public-catalog",{expire:0});
  // Só depois da gravação confirmada: a cópia guardada na borda deixa de valer.
  await purgeEdge(EDGE_TAGS.catalog);
 }

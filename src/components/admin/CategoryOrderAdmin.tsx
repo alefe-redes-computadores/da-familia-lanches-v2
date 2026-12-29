@@ -7,6 +7,8 @@ import { db } from "@/lib/firebase";
 import { useCatalogCategories } from "@/hooks/useCatalogCategories";
 import { CATALOG_CATEGORIES_COLLECTION } from "@/lib/catalogCategories";
 import { haptic } from "@/lib/haptics";
+import { publicarMudancaNoSite } from "@/lib/publicarCardapio";
+import { reloadPublicCatalogAfterMutation } from "@/lib/publicCatalogClient";
 import styles from "./CategoryOrderAdmin.module.css";
 
 export function CategoryOrderAdmin() {
@@ -36,6 +38,8 @@ export function CategoryOrderAdmin() {
       const batch=writeBatch(db);
       ids.forEach((id,index)=>batch.set(doc(db,CATALOG_CATEGORIES_COLLECTION,id),{sortOrder:index,updatedAt:serverTimestamp()},{merge:true}));
       await batch.commit();
+      await publicarMudancaNoSite();
+      void reloadPublicCatalogAfterMutation();
       setOrder([]);
       setFeedback("Ordem pública das categorias atualizada.");
       haptic("success");

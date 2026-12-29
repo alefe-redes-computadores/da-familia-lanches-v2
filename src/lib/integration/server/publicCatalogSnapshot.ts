@@ -1,5 +1,4 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
 import { adminDb } from "@/lib/integration/server/admin";
 import {
   CATALOG_ADDONS_COLLECTION,
@@ -20,7 +19,6 @@ const SNAPSHOT_MAX_AGE_MS = 60 * 60 * 1000;
 // is filled, and the entry lives up to REVALIDATE_SECONDS more. Beyond this
 // bound the snapshot is still treated as unverified (noindex + static fallback).
 export const SEO_SNAPSHOT_MAX_AGE_MS = 2 * 60 * 60 * 1000;
-const CATALOG_CACHE_REVALIDATE_SECONDS = 900;
 
 export type CatalogSnapshot = {
   products: Array<{ id: string; data: FirebaseFirestore.DocumentData }>;
@@ -47,50 +45,28 @@ export function isFreshCatalogSnapshot(value: unknown, maxAgeMs: number = SNAPSH
 }
 
 async function rebuildCatalogSnapshot(): Promise<CatalogSnapshot> {
-  const trace = startRouteTrace("public.catalog.firestore_rebuild");
-
-  const [products, addons, categories] = await Promise.all([
-    adminDb.collection(CATALOG_PRODUCTS_COLLECTION).get(),
-    adminDb.collection(CATALOG_ADDONS_COLLECTION).get(),
-    adminDb.collection(CATALOG_CATEGORIES_COLLECTION).get(),
-  ]);
-
-  const payload: CatalogSnapshot = {
-    products: products.docs.map((document) => ({
-      id: document.id,
-      data: document.data(),
-    })),
-    addons: addons.docs.map((document) => ({
-      id: document.id,
-      data: document.data(),
-    })),
-    categories: categories.docs.map((document) => ({
-      id: document.id,
-      data: document.data(),
-    })),
-    generatedAt: new Date().toISOString(),
-  };
-
-  // Materialização compartilhada no próprio Firestore:
-  // cold starts/instâncias diferentes passam a pagar 1 leitura em vez de
-  // varrer três coleções inteiras. Falha de escrita não derruba o catálogo.
-  try {
-    await adminDb
-      .collection(SNAPSHOT_COLLECTION)
-      .doc(SNAPSHOT_DOCUMENT)
-      .set(payload, { merge: false });
-  } catch (error) {
-    console.warn("[public.catalog] snapshot materializado não persistido", error);
-  }
-
-  finishRouteTrace(trace, "ok", {
-    firestoreDocuments: products.size + addons.size + categories.size,
-    products: products.size,
-    addons: addons.size,
-    categories: categories.size,
-    materialized: true,
+  const trace=startRouteTrace("public.catalog.firestore_rebuild");
+  const ref=adminDb.collection(SNAPSHOT_COLLECTION).doc(SNAPSHOT_DOCUMENT);
+  // Query reads and materialization share one transaction. A catalog mutation
+  // deletes this very document in its own atomic commit; stale rebuilds retry.
+  const payload=await adminDb.runTransaction(async tx=>{
+    const existing=await tx.get(ref);
+    if(isFreshCatalogSnapshot(existing.data()))return existing.data() as CatalogSnapshot;
+    const [products,addons,categories]=await Promise.all([
+      tx.get(adminDb.collection(CATALOG_PRODUCTS_COLLECTION)),
+      tx.get(adminDb.collection(CATALOG_ADDONS_COLLECTION)),
+      tx.get(adminDb.collection(CATALOG_CATEGORIES_COLLECTION)),
+    ]);
+    const value:CatalogSnapshot={
+      products:products.docs.map(doc=>({id:doc.id,data:doc.data()})),
+      addons:addons.docs.map(doc=>({id:doc.id,data:doc.data()})),
+      categories:categories.docs.map(doc=>({id:doc.id,data:doc.data()})),
+      generatedAt:new Date().toISOString(),
+    };
+    tx.set(ref,value,{merge:false});
+    return value;
   });
-
+  finishRouteTrace(trace,"ok",{firestoreDocuments:payload.products.length+payload.addons.length+payload.categories.length,materialized:true});
   return payload;
 }
 
@@ -129,7 +105,7 @@ async function readCatalog(): Promise<CatalogSnapshot> {
 }
 
 // One in-flight refresh per runtime; the existing shared materialization
-// and Next cache remain authoritative across requests. No independent SEO scan.
+// remains authoritative across requests. No independent SEO scan.
 let refreshInFlight: Promise<CatalogSnapshot> | null = null;
 function readSharedCatalog(): Promise<CatalogSnapshot> {
   if (refreshInFlight) return refreshInFlight;
@@ -142,7 +118,7 @@ function readSharedCatalog(): Promise<CatalogSnapshot> {
   return pending;
 }
 
-export const getPublicCatalogSnapshot = unstable_cache(readSharedCatalog, ["public-catalog-v3-budget"], {
-  revalidate: CATALOG_CACHE_REVALIDATE_SECONDS,
-  tags: ["public-catalog"],
-});
+// Lê sempre a materialização oficial (1 leitura): depois de uma mudança confirmada, nunca serve a cópia anterior.
+export async function getPublicCatalogSnapshot():Promise<CatalogSnapshot>{
+  return readSharedCatalog();
+}

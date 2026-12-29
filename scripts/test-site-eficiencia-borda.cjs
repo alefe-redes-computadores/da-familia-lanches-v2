@@ -101,5 +101,20 @@ const check = (name, fn) => Promise.resolve().then(fn).then(() => { passed.push(
   await check('monitor de disponibilidade nunca lê cópia guardada', () => {
     assert.match(read('contingency/cloudflare-failover/worker.mjs'), /ORIGIN\+'\/api\/public\/catalog\?monitor='\+now/);
   });
+  await check('quem grava direto no banco também apaga a cópia guardada', async () => {
+    const route = read('src/app/api/admin/publicar-cardapio/route.ts');
+    assert.match(route, /isAdminEmail\(admin\.email\)/);
+    assert.match(route, /purgeEdge\(EDGE_TAGS\.catalog\)/);
+    const writers = fs.readdirSync(path.join(root, 'src/components/admin')).filter((f) => f.endsWith('.tsx'));
+    for (const file of writers) {
+      const code = read('src/components/admin/' + file);
+      const direct = /(setDoc|updateDoc|deleteDoc|writeBatch|runTransaction)\(/.test(code);
+      const publicContent = /CATALOG_(PRODUCTS|ADDONS|CATEGORIES)_COLLECTION/.test(code);
+      if (direct && publicContent) assert.match(code, /publicarMudancaNoSite\(\)/, file);
+    }
+  });
+  await check('salvar no painel expira o cardápio na hora, sem servir a cópia antiga uma última vez', () => {
+    assert.match(read('src/app/api/admin/catalog/route.ts'), /revalidateTag\("public-catalog",\{expire:0\}\)/);
+  });
   console.log(`EFICIENCIA_BORDA_PASS: ${passed.length} verificações`);
 })().catch((error) => { console.error(error); process.exit(1); });
