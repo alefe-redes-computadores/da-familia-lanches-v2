@@ -599,7 +599,7 @@ function AdminPageContent() {
 
   // DFL-R71-AUTH-RESTORE: nao mostrar Google enquanto Firebase restaura a sessao.
   if (authLoading) {
-    return <div className={styles.statePage}><BrandOpening variant="command" label="Restaurando sua sessão segura…" /></div>;
+    return <div className={styles.statePage}><BrandOpening variant="command" label="Restaurando sua sessão segura…" continued /></div>;
   }
   if (!currentUser) {
     return <AdminAuthGate />;
@@ -1196,7 +1196,7 @@ function AdminPageContent() {
 
 export default function AdminPage() {
   return (
-    <Suspense fallback={<AdminPanelLoading />}>
+    <Suspense fallback={<div className={styles.statePage}><BrandOpening variant="command" label="Restaurando sua sessão segura…" immediate /></div>}>
       <AdminPageContent />
     </Suspense>
   );

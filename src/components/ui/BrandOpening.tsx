@@ -5,9 +5,13 @@
 import styles from "./BrandOpening.module.css";
 import { COMMAND_NAME_PATHS, COMMAND_SIGNATURE } from "./commandName";
 
-export function BrandOpening({ label = "Carregando", size = 132, variant = "familia" }: { label?: string; size?: number; variant?: "familia" | "command" }) {
+export function BrandOpening({ label = "Carregando", size = 132, variant = "familia", continued = false, immediate = false }: { label?: string; size?: number; variant?: "familia" | "command";
+  /** Segunda espera da mesma abertura: não repete a entrada, para a marca não piscar. */
+  continued?: boolean;
+  /** Abertura da própria página: a espera é certa, então pinta já, sem o atraso que evita piscar. */
+  immediate?: boolean }) {
   const signature = variant === "command" ? COMMAND_SIGNATURE : "#FFCC24";
-  return <div className={styles.opening} role="status" aria-live="polite" aria-busy="true">
+  return <div className={[styles.opening, continued ? styles.continued : "", immediate ? styles.immediate : ""].join(" ").trim()} role="status" aria-live="polite" aria-busy="true">
     <svg width={size} height={Math.round(size * 84 / 108)} viewBox="6 26 108 84" aria-hidden="true" focusable="false">
       <g className={styles.mark} fill="currentColor"><path fillRule="evenodd" d="M17 32 H36 L48 44 V55 L38 65 H17 Z M26 41 V56 H34 L39 51 V47 L33 41 Z" /><path d="M54 32 H80 V40 H63 V46 H76 V54 H63 V65 H54 Z M86 32 H95 V56 H106 V65 H86 Z" /></g>
       {variant === "command"
