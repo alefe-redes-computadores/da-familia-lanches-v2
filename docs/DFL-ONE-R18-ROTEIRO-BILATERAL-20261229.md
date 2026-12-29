@@ -7,7 +7,7 @@
 | Sistema | Endereço | Versão no ar | Como conferir |
 |---|---|---|---|
 | Site HML | `https://dfl-site-tracking-hml.vercel.app` | `0769ba27d9d5` (mesma árvore da `1087791`; o commit só marca a publicação) | `/api/health`, lido às 01:52 UTC |
-| Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `593208db8071`, informada pelo executor do Entregas; a candidata `6d2aae6a5fea` (código da correção `f9571bd506cd`, PR #33) ainda não está publicada | `/api/system/release` |
+| Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `526845419f5f`, conferida pelo Site às 02:35 UTC | `/api/system/release` |
 
 Retorno do Site, se preciso: `dpl_B8vsZyUujQKkEZfSqntrYMBAnrGD` (`0bb79e23f2b1`). Publicação atual: `dpl_3oC1hXB6sCowedFSDxfbF1LCDg6p`.
 Anotar as duas versões antes de começar; se uma mudar no meio, recomeçar o caso.
@@ -30,7 +30,7 @@ O executor do Entregas informa: Pix conferido em laboratório conjunto contra o 
 ## Retentativas D01–D04
 Seguir `DFL-HML-MUSE-RETENTATIVAS-20261225.md` (etapas, casos e critérios), pelo "Meus pedidos" da conta do cliente, com estas diferenças:
 - O Site envia cada ação ao Entregas sozinho; não há botão a tocar no Site. O caminho do retorno Entregas → Site deve seguir o que o executor do Entregas registrar para a candidata dele. Se depender de um botão que só existe na homologação, anotar: isso não comprova o envio automático da produção.
-- Com o Entregas em `593208db8071`, segundo o executor dele, saída, falha e conclusão feitas pela conta de teste só chegam ao Site pelo botão manual em "Retornos à loja": o Site pode parecer desatualizado e até aceitar trocar para Pix antecipado depois da saída. A `f9571bd506cd` torna o envio automático. **Fazer o ensaio depois dela.**
+- Na `526845419f5f` o envio de saída, falha, retorno e conclusão ao Site é automático também para a conta de teste (informado pelo executor do Entregas; o botão fica como reserva). Se precisar do botão, registrar como falha do envio automático.
 - A HML do Site não tem o agendador de reenvio da produção: falha de transporte não é retentada sozinha ali.
 
 ### Toques no Entregas (informados pelo executor do Entregas, com pedido novo feito no Site)
@@ -40,7 +40,7 @@ Seguir `DFL-HML-MUSE-RETENTATIVAS-20261225.md` (etapas, casos e critérios), pel
 - D01: "Não consegui entregar"; cliente "Pedir nova tentativa" + 4 dígitos; em Retornos, escolher a rota › "Reinserir na rota selecionada".
 - D02: repetir a falha; "Cobrar nova taxa de entrega" R$ 5,00 › "Propor taxa ao cliente"; para recusa, "Recusar".
 - D03: só conferir a prévia em Retornos. D04: "Encerrar sem entregar" › "Confirmar encerramento". D05: reemitir e "Revogar link".
-- Na `593208db8071`, tocar "Homologação: enviar atualizações ao Site" (em Retornos) depois de cada ação da loja; na candidata nova é automático.
+- Não tocar no botão manual de envio: o envio é automático nesta versão.
 
 ## D05 (link reutilizável)
 Acompanhamento público ligado **só na HML do Site** em 29/12 (autorizado pelo proprietário); mesma `0769ba27` republicada (`dpl_3oC1hXB6sCowedFSDxfbF1LCDg6p`). Reverter: `DFL_SITE_TRACKING_ENABLED=0` e republicar.
