@@ -54,4 +54,3 @@ console.log("OK: momento do Pix");
  const required=route.indexOf('throw new Error("PAYMENT_PIX_MOMENT_REQUIRED")');
  assert(required>route.indexOf("if (existingOrder.exists)"),"a repetição de pedido antigo não é invalidada");
  assert(required<route.indexOf("tx.create(")||required<route.indexOf("tx.set("),"recusa antes de gravar");}
-

@@ -45,7 +45,7 @@ await say("Tem bacon no Frango?");await page.getByText(/Não consegui confirmar 
 await say("e até 70 reais");await page.waitForFunction(()=>/Para 4 pessoas · só combos · com bebida · sem bacon · até R\$\s?70,00/.test([...document.querySelectorAll("[data-bao-context]")].pop()?.dataset.baoContext??""));
 // acompanhamento de pedido e pagamento: sem conta → orientação segura; com conta → só o que consta no pedido, sem inventar
 await say("Cadê meu pedido?");await help().waitFor();await page.getByText(/entre na sua conta/).waitFor();assert.equal(await page.getByText(/Seu pedido$/).count(),0,"sem conta não afirma estado de pedido");
-await page.evaluate(()=>{setUser({uid:"lab"});setOrders({activeOrders:[{id:"pedlab123456",status:"Em Produção",metodoPagamento:"pix",sourceSystem:"dfl_site"}]})});
+await page.evaluate(()=>{setUser({uid:"lab"});setOrders({activeOrders:[{id:"pedlab123456",status:"Em Produção",metodoPagamento:"pix",pixMoment:"antecipado",sourceSystem:"dfl_site"}]})});
 await say("O meu pix já foi confirmado?");await page.getByText(/ainda não consta como confirmado/).waitFor();await page.getByText(/Em preparo/).first().waitFor();
 await page.evaluate(()=>setOrders({activeOrders:[{id:"pedlab123456",status:"Saiu para Entrega",metodoPagamento:"pix",sourceSystem:"dfl_site",pago:true}]}));
 await say("quanto tempo demora meu pedido?");await page.getByText(/Saiu para entrega/).first().waitFor();await page.getByText(/ainda não tem um horário confirmado/).waitFor();

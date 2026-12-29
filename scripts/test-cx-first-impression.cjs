@@ -39,7 +39,7 @@ const unavailable=[...items,p('bad','Combo indisponível',10,{bundleItems:[{prod
 assert(!engine.recommendDFLProducts(unavailable,{query:'combo'}).some(x=>['bad','cycle'].includes(x.product.id)));
 console.log('CX ASSIST PASS — recovery before commerce, contextual payment and address, compound exclusions and unavailable components');
 
-for(const [file,min] of [['CheckoutModal',5],['ProductDetailsModal',1],['CartModal',3],['RewardsModal',2],['AccountModal',4],['OrderSuccessModal',4]]){const source=read('src/components/ui/'+file+'.tsx');const tree=ts.createSourceFile(file+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(tree.parseDiagnostics.length,0,file);assert((source.match(/<DflButton\b/g)||[]).length>=min,file+' shared action coverage');}
+for(const [file,min] of [['CheckoutModal',5],['ProductDetailsModal',1],['CartModal',3],['RewardsModal',2],['AccountModal',4],['OrderSuccessModal',4]]){/* R19: as ações do Pix saíram da confirmação para a peça compartilhada com Meus pedidos. */const source=read('src/components/ui/'+file+'.tsx')+(file==='OrderSuccessModal'?read('src/components/ui/PixAdvance.tsx'):'');const tree=ts.createSourceFile(file+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(tree.parseDiagnostics.length,0,file);assert((source.match(/<DflButton\b/g)||[]).length>=min,file+' shared action coverage');}
 console.log('CX ONE DESIGN — native action migration and syntax coverage');
 
 // Guest history explains continuity progressively; no polling budget or repeat warning on every card.
