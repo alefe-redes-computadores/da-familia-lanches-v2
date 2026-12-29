@@ -780,7 +780,7 @@ function AdminPageContent() {
 
       <div className={styles.workspace} data-mode={isOrderTab ? "operation" : "management"} data-r37-stage={tab} data-density={density}>
         {alarmeAtivo && (
-          <button className={styles.alarm} onClick={pararAlarme}>
+          <button className={styles.alarm} data-order-alarm onClick={pararAlarme}>
             NOVO PEDIDO <span>toque para silenciar</span>
           </button>
         )}

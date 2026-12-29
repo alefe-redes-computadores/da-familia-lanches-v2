@@ -256,6 +256,9 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
   await scenario("Admin a 360px: sem rolagem lateral, sem texto cortado, marca inteira e medidas de referência", async () => {
     const view = await openAdmin(360), page = view.page;
     await page.screenshot({ path: path.join(EVIDENCE, "admin-pedidos-360.png") });
+    // Com o alarme tocando, a configuração do aparelho não disputa o topo.
+    if (await page.locator("[data-order-alarm]").count()) assert.equal(await page.locator('[aria-label="Configuração do DFL COMMAND"]:visible').count(), 0, "dois avisos no topo");
+    assert.equal(await page.getByText("--/-- --:--").count(), 0, "data ausente impressa como traços");
     const got = await geometry(page);
     const cut = await page.evaluate(() => [...document.querySelectorAll("header *, main *")].filter((element) => {
       const style = getComputedStyle(element);

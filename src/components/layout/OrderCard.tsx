@@ -290,7 +290,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         <span className={styles.status}><span className={styles.statusDot} aria-hidden="true" />{statusAtual === "Finalizado" ? (pickup?"Pedido retirado":"Pedido entregue") : statusAtual === "Cancelado" ? "Pedido cancelado" : accepted ? (statusAtual === "Agendado" ? "Agendado e aceito" : "Aceito · aguardando preparo") : statusTitle(pedido.status, pickup)}</span>
         <span className={styles.time}>
           <b>{ageLabel(pedido)}</b>
-          <span>{formatarData(pedido.data)}</span>
+          {formatarData(pedido.data)!=="--/-- --:--"&&<span>{formatarData(pedido.data)}</span>}
         </span>
       </header>
 

@@ -15,4 +15,4 @@
 .primary{background:#ffcc24;color:#151005}
 .dismiss{padding:0;background:transparent;color:#e8ecef;text-decoration:underline;text-underline-offset:3px}
 /* Atrás de um detalhe aberto o aviso não é alcançável: sai do fluxo e devolve a altura ao pedido. */
-:global(body:has([aria-modal="true"])) .setup{display:none}
+:global(body:has([aria-modal="true"])) .setup,:global(body:has([data-order-alarm])) .setup{display:none}
