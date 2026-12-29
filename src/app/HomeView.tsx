@@ -467,10 +467,11 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
         <div className={styles.orderSlot}>
           {currentUser && <ActiveOrderBanner />}
           {currentUser && <LastOrderCard />}
-          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><span>Seu pedido neste aparelho</span><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status)),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong><small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
+          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status)),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong>{isGuestPixPending(guestLastOrder)&&<span>Pix antecipado ainda não confirmado</span>}<small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
-        {!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />}
+        {/* Pesquisa espera quando há Pix pendente: opinião não disputa com pendência. */}
+        {!currentUser && guestLastOrder && !search.trim() && !isGuestPixPending(guestLastOrder) && <CustomerExperiencePrompt />}
         {/* O acompanhamento real já é exibido por ActiveOrderBanner; histórico permanece em Meus pedidos. */}
         {activeCategory === "todos" && !search.trim() && !offersConfirmed && <div className={styles.offersReserve} aria-hidden="true" data-testid="offers-reserve" />}
         {activeCategory === "todos" && !search.trim() && showcaseProducts.length > 0 && (

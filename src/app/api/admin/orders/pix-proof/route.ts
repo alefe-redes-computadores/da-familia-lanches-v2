@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
-import { isPixOperator } from '@/lib/integration/server/adminReader';
+import { isAdminEmail } from '@/lib/adminAuthorization';
 import { isPixOrder, pixPaid, validPixCopyAt } from '@/lib/integration/pixCustomerPolicy';
 
 export const runtime = 'nodejs';
@@ -14,7 +14,8 @@ export async function POST(req: NextRequest) {
   let uid = '', name = '';
   try {
     const actor = await adminAuth.verifyIdToken(bearer, true);
-    if (!actor.email || !(await isPixOperator(actor))) return reply({ ok: false }, 403);
+    // Grava dado: só administrador permanente (a conta de teste da homologação não registra).
+    if (!actor.email || !isAdminEmail(actor.email)) return reply({ ok: false }, 403);
     uid = actor.uid; name = String(actor.name || 'Equipe').slice(0, 80);
   } catch { return reply({ ok: false }, 401); }
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;

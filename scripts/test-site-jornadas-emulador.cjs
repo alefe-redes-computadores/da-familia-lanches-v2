@@ -284,6 +284,23 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     await view.context.close();
   });
 
+  await scenario("página inicial com Pix pendente: um cartão do pedido, sem pesquisa nem convite disputando", async () => {
+    const context = await browser.newContext({ ...devices["Pixel 7"], viewport: { width: 360, height: 780 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem("dfl:guest-orders:v1", JSON.stringify([{ id: "site_" + "a".repeat(40), status: "Em Produção", total: 38.99, metodoPagamento: "pix", pixMoment: "antecipado", pixConfirmed: false, trackingKey: "chave-ficticia-home-0001", createdAt: Date.now(), deliveryMode: "delivery", customerName: "Cliente Fictício", items: [{ name: "Uai", quantity: 1 }] }]));
+      localStorage.setItem("dfl:customer-pwa-visits-v2", "4");
+    });
+    await page.goto(base + "/", { waitUntil: "load" });
+    await page.getByText("Pix antecipado ainda não confirmado").first().waitFor();
+    await page.waitForTimeout(3000);
+    assert.equal(await page.getByText("Pix antecipado ainda não confirmado").count(), 1, "um aviso só");
+    assert.equal(await page.getByRole("region", { name: "Pesquisa de experiência" }).count(), 0, "pesquisa disputando com a pendência");
+    assert.equal(await page.getByText("Da Família sempre à mão").count(), 0, "convite disputando com a pendência");
+    await page.screenshot({ path: path.join(EVIDENCE, "inicio-pix-pendente.png") });
+    await context.close();
+  });
+
   await scenario("desempenho: peso de JavaScript da vitrine e do Admin dentro do orçamento", async () => {
     const budget = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/performance-budget.json`, "utf8"));
     const measured = {};

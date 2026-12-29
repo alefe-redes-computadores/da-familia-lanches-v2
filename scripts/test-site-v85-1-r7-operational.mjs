@@ -34,7 +34,7 @@ const newDelivery=adminOrderAddress({addressSnapshot:{street:'Rua Original',numb
 ok(newDelivery.summary.startsWith('Rua Revisada, 11'),'snapshot novo de entrega tem prioridade quando completo');
 const page=read('src/app/HomeView.tsx');
 ok(page.includes('const currentUser = useAuthStore') && page.includes('!currentUser && guestLastOrder && !["Finalizado","Cancelado"]'),'card de convidado oculto em conta Google autenticada');
-ok(page.includes('!currentUser && guestLastOrder && !search.trim() && <CustomerExperiencePrompt />'),'prompt de convidado oculto em conta Google autenticada');
+/* R19: a pesquisa também espera o Pix pendente; continua só para convidado. */ok(page.includes('!currentUser && guestLastOrder && !search.trim() && !isGuestPixPending(guestLastOrder) && <CustomerExperiencePrompt />'),'prompt de convidado oculto em conta Google autenticada');
 const receipt=read('src/lib/thermalReceipt.ts');
 ok(receipt.includes('adminOrderAddress(order)'),'ticket R6 reutiliza endereco canonico corrigido');
 ok(receipt.includes("printButton.addEventListener('click',function(){window.print();})"),'impressao segue manual e explicita');
