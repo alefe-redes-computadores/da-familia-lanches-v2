@@ -41,7 +41,7 @@
   color:#ffcc24;
   font-size:12px;
   font-weight:var(--fw-title);
-  letter-spacing:.08em;
+  
 }
 
 .eyebrow{
@@ -171,7 +171,7 @@
 /* DFL-R56-REPEAT-DIALOG */
 .repeatBackdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(6,9,14,.76);backdrop-filter:blur(7px)}
 .repeatDialog{width:min(100%,420px);box-sizing:border-box;padding:22px;border:1px solid #505058;border-radius:22px;background:#191a1f;color:#f7f5ef;box-shadow:0 25px 75px #0008}
-.repeatEyebrow{font-size:12px;font-weight:var(--fw-title);letter-spacing:.12em;color:#ffcd44}
+.repeatEyebrow{font-size:12px;font-weight:var(--fw-title);color:#ffcd44}
 .repeatDialog h2{margin:9px 0 7px;font-size:21px;line-height:1.2}
 .repeatDialog p{margin:0 0 20px;font-size:14px;line-height:1.55;color:#d1d0d3}
 .repeatActions{display:grid;grid-template-columns:1fr 1fr;gap:9px}

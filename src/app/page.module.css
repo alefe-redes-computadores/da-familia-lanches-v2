@@ -103,7 +103,7 @@
 
 /* DFL SITE V90-RECENT-PRODUCTS */
 .recentSection{margin:0 0 20px;padding:13px 14px 14px;border:1px solid rgba(31,25,14,.10);border-radius:16px;background:var(--ui-surface);box-shadow:0 6px 18px rgba(24,20,11,.035)}
-.recentHeading{display:flex;justify-content:space-between;align-items:end;gap:9px;margin-bottom:11px}.recentHeading span{font-size:12px;font-weight:var(--fw-title);letter-spacing:.10em;color:var(--ui-accent)}.recentHeading h2{font-size:19px;margin:3px 0 0;color:var(--ui-text)}.recentHeading small{color:var(--ui-text-3);font-size:12px}
+.recentHeading{display:flex;justify-content:space-between;align-items:end;gap:9px;margin-bottom:11px}.recentHeading span{font-size:12px;font-weight:var(--fw-title);color:var(--ui-accent)}.recentHeading h2{font-size:19px;margin:3px 0 0;color:var(--ui-text)}.recentHeading small{color:var(--ui-text-3);font-size:12px}
 .recentRail{display:flex;gap:9px;overflow-x:auto;overscroll-behavior-inline:contain;padding:0 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .recentRail button{flex:0 0 225px;display:flex;align-items:center;gap:10px;min-width:0;min-height:76px;padding:7px;border-radius:16px;border:1px solid var(--ui-line);background:var(--ui-page);text-align:left;cursor:pointer;scroll-snap-align:start;color:var(--ui-text)}
 .recentImage{flex:0 0 64px;height:62px;overflow:hidden;border-radius:12px;background:var(--ui-fill)}.recentImage img{display:block;width:100%;height:100%;object-fit:cover}

@@ -3,7 +3,7 @@
 .root *{box-sizing:border-box}
 .root :is(button,select,textarea):focus-visible{outline:3px solid #bd902e;outline-offset:2px}
 .hero{display:grid;gap:5px;padding:16px 15px;border-radius:16px;background:linear-gradient(130deg,#1b1916,#322417);color:#fff7e7}
-.kicker{font-size:12px;letter-spacing:.08em;font-weight:var(--fw-strong);color:#e9bd69}
+.kicker{font-size:12px;font-weight:var(--fw-strong);color:#e9bd69}
 .hero h2{font-size:19px;line-height:1.25;margin:0;font-weight:var(--fw-title);letter-spacing:-.02em}
 .hero p{font-size:12px;line-height:1.5;margin:0;color:#eadcc5}
 .group{min-width:0;display:grid;gap:13px;border:1px solid var(--lab-line);border-radius:16px;background:var(--ui-page);padding:14px}

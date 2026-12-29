@@ -15,7 +15,7 @@
 .media>b,.media>span {position:absolute;top:12px;left:12px;z-index:1;padding:7px 10px;border-radius:999px;background:var(--ui-action);color:var(--ui-text);font-size:12px;font-weight:var(--fw-title)}
 .media>span {background:#26231d;color:#fff}
 .summary {display:flex;flex-direction:column;min-width:0;padding:24px 25px 21px}
-.kicker,.compositionHead>span,.relatedHead span {display:block;font-size:12px;font-weight:var(--fw-title);letter-spacing:.1em}
+.kicker,.compositionHead>span,.relatedHead span {display:block;font-size:12px;font-weight:var(--fw-title);}
 .summary h1 {margin:7px 0 9px;font-size:clamp(28px,3.5vw,43px);line-height:1.06;letter-spacing:-.04em}
 .summary>p {margin:0;color:var(--ui-text-3);font-size:14px;line-height:1.5}
 .buyRow {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px;min-width:0}
@@ -57,7 +57,7 @@
 .relatedGrid em {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin-top:5px;color:#a6a6a6;font-size:12px;font-style:normal;line-height:1.35;overflow-wrap:anywhere}
 .relatedGrid b {margin-top:auto;padding-top:8px;color:#ffcc24;font-size:12px;white-space:nowrap}
 .state {min-height:50dvh;display:grid;place-content:center;text-align:center;gap:12px;padding:30px}
-.state span {font-weight:var(--fw-title);letter-spacing:.12em}
+.state span {font-weight:var(--fw-title);}
 .state h1,.state p {margin:0}
 .state a {margin-top:10px}
 .primaryAction:focus-visible,.share:focus-visible,.inCart:focus-visible,.breadcrumb a:focus-visible,.relatedGrid a:focus-visible,.shareFallback button:focus-visible,.shareFallback a:focus-visible {outline:3px solid #b78000;outline-offset:3px}

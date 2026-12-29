@@ -67,3 +67,14 @@ AGENTS.md como fonte única; proteção de vendas obrigatória na PR (testes de 
 
 Também: ajuda do Bão em uma linha quando o pedido está em rota; convite na conta só com histórico e sem outro aviso.
 Limites: inventário de toasts, faixas e avisos de outras áreas (ex.: notificações bloqueadas e alarme de pedido novo no Admin) não foi feito; V24 não chegou em imagem; conta logada e rota sem captura própria.
+
+## R19 — continuação terminal (29/12, tarde)
+
+| Frente | Feito no Site | Limite honesto |
+|---|---|---|
+| Aviso "já paguei" | Evento `order.pix_payment_informed` ao Entregas, ligado por `DFL_SITE_PIX_INFORMED_EVENT_ENABLED` (desligado por padrão) | Só ligar depois que a HML do Entregas aceitar o tipo; par não testado |
+| Comprovante | A loja registra em "Conferir Pix" (só administrador); nunca marca pago | Vem por WhatsApp: o sistema não detecta sozinho e não envia ao Entregas |
+| Início | Pix pendente: um cartão; pesquisa e convite esperam | — |
+| Admin | Alarme de pedido novo sem faixa concorrente; uma linha por situação do Pix | Demais toasts e faixas do Admin não inventariados |
+| Padrão visual | Pedido em andamento e pedido de convidado no claro (V27); 21 rótulos espaçados removidos, com trava | Formulários e janelas sem reconstrução própria nesta rodada |
+| Referências | V01–V03 e V25–V28 comparadas | V04, V05 e V24 nunca chegaram como imagem neste chat |
