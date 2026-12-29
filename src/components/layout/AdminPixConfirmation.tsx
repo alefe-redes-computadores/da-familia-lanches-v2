@@ -7,7 +7,7 @@ import {fulfillmentOf} from '@/lib/fulfillment';
 import { DflNotice } from "@/components/ui/DflNotice";
 import { DflContextAction } from "@/components/ui/DflButton";
 import {useEffect,useRef,useState} from 'react';
-import {CheckCircle2,Clock3,CopyCheck,Wallet,LoaderCircle,Repeat} from 'lucide-react';
+import {CheckCircle2,Clock3,CopyCheck,ReceiptText,Wallet,LoaderCircle,Repeat} from 'lucide-react';
 import {useAuthStore} from '@/store/auth.store';
 import {haptic} from '@/lib/haptics';
 import {isPixOrder,pixPaid,validPixCopyAt} from '@/lib/integration/pixCustomerPolicy';
@@ -28,6 +28,9 @@ export function AdminPixConfirmation({order,detailed=false,blocking=false}:{orde
  useEffect(()=>{setConfirmed(false);setArmed(false);setError('');},[order.id]);
  const paid=pixPaid(order)||confirmed,amount=Math.round(Number(order.total)*100),copied=validPixCopyAt(order.pixKeyCopiedAt)?order.pixKeyCopiedAt:null;
  const informed=!paid&&validPixCopyAt(order.pixPaymentInformedAt);
+ const [proofMarked,setProofMarked]=useState('');
+ useEffect(()=>{setProofMarked('');},[order.id]);
+ const proofAt=validPixCopyAt(order.pixProofReceivedAt)?String(order.pixProofReceivedAt):proofMarked;
  const [swap,setSwap]=useState(false);
  useEffect(()=>{setSwap(false);},[order.id,order.pixMoment]);
  const moment=pixMomentOf(order),pickup=fulfillmentOf(order.tipoEntrega)==='pickup',target=moment==='entrega'?'antecipado' as const:'entrega' as const;
@@ -36,12 +39,17 @@ export function AdminPixConfirmation({order,detailed=false,blocking=false}:{orde
  const change=async()=>{if(lock.current||!user)return;lock.current=true;setBusy(true);setError('');
  try{const token=await user.getIdToken();const response=await fetch('/api/admin/orders/pix-moment',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({orderId:order.id,from:moment,to:target}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw Error(data.error||'Não foi possível trocar agora.');setSwap(false);haptic('success');}catch(e){setError(e instanceof Error?e.message:'Não foi possível trocar agora.');}finally{lock.current=false;setBusy(false);}};
  if(!eligible)return null;
+ const registerProof=async()=>{if(lock.current||!user)return;lock.current=true;setBusy(true);setError('');
+ try{const token=await user.getIdToken();const response=await fetch('/api/admin/orders/pix-proof',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({orderId:order.id}),cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw Error(data.error||'Não foi possível registrar agora.');setProofMarked(data.pixProofReceivedAt);haptic('success');}
+ catch(e){setError(e instanceof Error?e.message:'Não foi possível registrar agora.');}finally{lock.current=false;setBusy(false);}};
  const save=async()=>{if(lock.current||!enabled||!user||!Number.isSafeInteger(amount)||amount<=0)return;lock.current=true;setBusy(true);setError('');
  try{const token=await user.getIdToken();const response=await fetch('/api/admin/orders/confirm-pix',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({orderId:order.id,amountCents:amount,notifyCustomer:true}),cache:'no-store'});const data=await response.json();if(!response.ok||data.ok!==true)throw Error(data.error||'Não foi possível confirmar.');setConfirmed(true);setArmed(false);haptic('success');}catch(e){setError(e instanceof Error?e.message:'Falha de confirmação.');}finally{lock.current=false;setBusy(false);}};
  return <section aria-label="Conferência Pix" className={styles.pixConfirmation} onClick={e=>e.stopPropagation()}>
   {/* No cartão fechado o cabeçalho já diz "Cobrar na entrega"; a linha só aparece quando há algo novo a saber. */}
   {(detailed||paid||informed||(moment==='antecipado'&&!blocking))&&<div className={styles.pixConfirmationStatus} data-paid={paid}>{paid?<CheckCircle2 size={16}/>:<Clock3 size={16}/>} {paid?'Pix confirmado · não cobrar':informed?(blocking?'Cliente avisou que pagou · confira para liberar':'Cliente avisou que pagou · confira'):blocking?'Pix antecipado · confirme para liberar':moment==='antecipado'?'Pix antecipado · aguardando confirmação':pixOnDeliveryLabel(pickup)+' · receber pelo QR Code'}</div>}
   {copied&&(detailed||!informed)&&<div className={styles.pixConfirmationCopy}><CopyCheck size={15}/><span>Chave copiada pelo cliente · {new Date(copied).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Copiar não comprova pagamento.</span></div>}
+  {!paid&&proofAt&&<div className={styles.pixConfirmationCopy}><ReceiptText size={15}/><span>Comprovante recebido · {new Date(proofAt).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Falta conferir o crédito na conta.</span></div>}
+  {!paid&&!proofAt&&detailed&&owner&&user&&<button type="button" disabled={busy} onClick={()=>void registerProof()}><ReceiptText size={15}/> Registrar comprovante recebido</button>}
   {!paid&&user&&!owner&&<small role="status">Só o responsável pela loja confere ou troca o Pix. Esta conta não tem essa permissão.</small>}
   {!paid&&!enabled&&(owner||!user)&&<><small role="status">{availability==='checking'?'Verificando disponibilidade da confirmação Pix…':availability==='off'?'Confirmação Pix temporariamente desativada.':'Não foi possível verificar a disponibilidade. O pagamento continua pendente.'}</small>{availability==='unavailable'&&<button type="button" onClick={()=>{if(user)rolloutChecks.delete(user.uid);setRetry(n=>n+1);}}>Tentar novamente</button>}</>}
   {!paid&&enabled&&(!armed?<DflContextAction icon={Wallet} disabled={!user||!Number.isSafeInteger(amount)||amount<=0} onClick={()=>{setArmed(true);haptic('step');}}>Conferir Pix</DflContextAction>:<><small>Confirme somente após verificar o crédito de {(amount/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} na conta.</small><small>O aviso segue a autorização de WhatsApp registrada no pedido.</small><button type="button" disabled={busy} onClick={()=>void save()}>{busy?<LoaderCircle size={15}/>:<CheckCircle2 size={15}/>} {busy?'Confirmando…':'Confirmar recebimento'}</button><button type="button" disabled={busy} onClick={()=>setArmed(false)}>Cancelar</button></>)}

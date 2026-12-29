@@ -36,8 +36,14 @@ export async function POST(req:NextRequest){
     const seen=enabled?await tx.get(out):null;
     // "Já fiz o Pix" abre a conferência da loja; nada é marcado como recebido.
     if(informed){
-      if(!pixPaid(order)&&!validPixCopyAt(order.pixPaymentInformedAt))tx.update(ref,{pixPaymentInformedAt:new Date().toISOString()});
-      return {eventId:''};
+      if(pixPaid(order))return {eventId:''};
+      const told=validPixCopyAt(order.pixPaymentInformedAt)?String(order.pixPaymentInformedAt):null,informedAt=told??new Date().toISOString();
+      // O aviso ao Entregas fica desligado até o receptor do ambiente aceitar o tipo.
+      const informedId='pix-informed-v1-'+hash(id),informedRef=adminDb.collection('integration_outbox').doc(informedId);
+      const emit=process.env.DFL_SITE_PIX_INFORMED_EVENT_ENABLED==='true'&&!(await tx.get(informedRef)).exists;
+      if(!told)tx.update(ref,{pixPaymentInformedAt:informedAt});
+      if(emit)tx.create(informedRef,buildOutboxRecord(buildIntegrationEvent({event_id:informedId,event_type:'order.pix_payment_informed',entity_type:'order',entity_id:id,source_system:'dfl_site',occurred_at:informedAt,payload:{orderId:id,deliveryId:'site-order-v1__'+encodeURIComponent(id),informedAt}}),informedAt));
+      return {eventId:emit?informedId:''};
     }
     if(!recorded)tx.update(ref,{pixKeyCopiedAt:at});
     if(enabled&&seen&&!seen.exists)tx.create(out,buildOutboxRecord(event,at));

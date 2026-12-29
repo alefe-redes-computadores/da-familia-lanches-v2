@@ -140,6 +140,24 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     assert.equal(told.status, 200, told.text);
     const informed = (await db.doc(`Pedidos/${id}`).get()).data();
     assert.ok(informed.pixPaymentInformedAt && !informed.isPaid && informed.paymentStatus !== "paid" && !informed.pixConfirmationStatus, "avisar não é pagar");
+    // Contrato com o Entregas: mesmo pedido, só o horário, uma vez.
+    await call("POST", "/api/customer/pix-key-copied", { body: { orderId: id, trackingKey: key, informed: true } });
+    const event = (await db.doc(`integration_outbox/pix-informed-v1-${sha(id)}`).get()).data();
+    assert.equal(event.event_type, "order.pix_payment_informed");
+    assert.equal(event.entity_id, id);
+    assert.deepEqual(event.payload, { orderId: id, deliveryId: `site-order-v1__${id}`, informedAt: informed.pixPaymentInformedAt });
+    assert.equal(event.occurred_at, informed.pixPaymentInformedAt);
+
+    // Comprovante: só a loja registra; registrar não é receber.
+    assert.equal((await call("POST", "/api/admin/orders/pix-proof", { body: { orderId: id } })).status, 401);
+    assert.equal((await call("POST", "/api/admin/orders/pix-proof", { token: await signIn("cliente-ficticio@example.invalid"), body: { orderId: id } })).status, 403);
+    const admin = await signIn(adminEmail);
+    const proof = await call("POST", "/api/admin/orders/pix-proof", { token: admin, body: { orderId: id } });
+    assert.equal(proof.status, 200, proof.text);
+    const again = await call("POST", "/api/admin/orders/pix-proof", { token: admin, body: { orderId: id } });
+    assert.equal(again.json.changed, false);
+    const proved = (await db.doc(`Pedidos/${id}`).get()).data();
+    assert.ok(proved.pixProofReceivedAt && proved.pixProofReceivedBy.uid && !proved.isPaid && !proved.pago && proved.paymentStatus !== "paid", "comprovante não é pagamento");
   });
 
   await scenario("sinal do Bão: aceita termo válido e recusa o que foge do formato", async () => {

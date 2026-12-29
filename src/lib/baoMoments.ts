@@ -29,3 +29,4 @@ export function baoInstallDecision(input: { pixPending: boolean }): BaoInstallDe
 export const BAO_PIX_PENDING_LINE = { title: "Falta só o Pix", text: "Já pagou? A equipe vai conferir o pagamento." } as const;
 /** Depois que o cliente avisa, a mesma pendência muda de fala: não se pede de novo o que já foi feito. */
 export const BAO_PIX_INFORMED_LINE = { title: "Aviso recebido", text: "A equipe vai conferir o seu Pix." } as const;
+export const BAO_PIX_PROOF_LINE={title:"Comprovante recebido",text:"A equipe ainda vai conferir o crédito."};
