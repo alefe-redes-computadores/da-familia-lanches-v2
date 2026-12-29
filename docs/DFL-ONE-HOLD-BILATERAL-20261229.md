@@ -2,7 +2,7 @@
 
 Mandato colado pelo proprietário: "Terminal Bilateral Convergence", PR #188, sobre a candidata `0bb79e2`.
 O parecer do Muse não foi recebido pelo executor do Site: os itens abaixo seguem a lista do mandato.
-**Nada aqui foi publicado nem homologado.** A HML do Site continua na `0bb79e2`.
+**Publicado depois na HML do Site (`0769ba27`, conteúdo da `1087791`); ainda não homologado.** Estado vigente: `DFL-ONE-R18-ROTEIRO-BILATERAL-20261229.md`.
 
 | # | Bloqueador | O que mudou | Conferido em | Falta |
 |---|---|---|---|---|

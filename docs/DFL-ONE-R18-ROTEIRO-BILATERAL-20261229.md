@@ -1,0 +1,61 @@
+# R18 — continuidade operacional: estado e roteiro para o Muse (29/12/2026, UTC)
+
+**Sem merge, sem produção, sem mensagens reais. Nada abaixo é homologação: o ensaio nas duas homologações ainda não foi executado.**
+
+## Versões
+
+| Sistema | Endereço | Versão no ar | Como conferir |
+|---|---|---|---|
+| Site HML | `https://dfl-site-tracking-hml.vercel.app` | `0769ba27d9d5` (mesma árvore da `1087791`; o commit só marca a publicação) | `/api/health`, lido às 01:52 UTC |
+| Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `593208db8071`, informada pelo executor do Entregas; há candidata nova em preparação | `/api/system/release` |
+
+Retorno do Site, se preciso: `dpl_B8vsZyUujQKkEZfSqntrYMBAnrGD` (`0bb79e23f2b1`). Publicação atual: `dpl_3m5e5G31LKwZS7egEma9Dqb3rXfu`.
+Anotar as duas versões antes de começar; se uma mudar no meio, recomeçar o caso.
+
+## Regras do ensaio
+Somente dados fictícios. Não usar "Preparar dados", "Restaurar cenários" nem "Reset". Não enviar mensagem a ninguém.
+Para Pix, fazer **pedido novo pelo Site**: os pedidos `HML-10xx` não aceitam confirmação de Pix.
+
+## Pix (Site → Entregas)
+1. No Site, pedido de entrega com Pix, escolhendo "antecipado". Antes de escolher o momento, o pedido não segue.
+2. Recarregar a página na revisão: voltam a etapa, o momento do Pix e, se houver, o agendamento.
+3. No Admin do Site (conta de teste liberada), nos detalhes: o despacho fica travado até o Pix confirmado.
+4. No Entregas: o pedido aparece com Pix antecipado pendente e não sai. Registrar o que a tela mostra.
+5. No Admin do Site: "Conferir Pix" e confirmar. Esperado: "Pix confirmado · não cobrar" no Admin; Entregas libera a saída, sem cobrar de novo. Nenhum aviso ao cliente.
+6. Segundo pedido, "na entrega": sai com recebimento pendente nos dois lados.
+7. Terceiro pedido: "Trocar para Pix antecipado" e depois voltar. O momento muda nos dois lados; valor e situação do pagamento não mudam.
+
+## Retentativas D01–D04
+Seguir `DFL-HML-MUSE-RETENTATIVAS-20261225.md` (etapas, casos e critérios), pelo "Meus pedidos" da conta do cliente, com estas diferenças:
+- O Site envia cada ação ao Entregas sozinho; não há botão a tocar no Site. O caminho do retorno Entregas → Site deve seguir o que o executor do Entregas registrar para a candidata dele. Se depender de um botão que só existe na homologação, anotar: isso não comprova o envio automático da produção.
+- A HML do Site não tem o agendador de reenvio da produção: falha de transporte não é retentada sozinha ali.
+
+## D05 (link reutilizável) — bloqueado na HML do Site
+`/api/customer/tracking-capability` responde `{"enabled":false}` (lido em 29/12, 01:52 UTC): o acompanhamento público está desligado na HML do Site (`DFL_SITE_TRACKING_ENABLED`). Sem ele, o link não abre no Site, mesmo com "Ligar ensaio" no Entregas.
+Para destravar: ligar essa chave só no projeto HML do Site e publicar de novo o mesmo conteúdo. Depende de autorização do proprietário para a nova publicação. Depois: "Ligar ensaio", abrir, reabrir, nova taxa, encerrar, "Desligar ensaio" e conferir que o link revogado não abre.
+
+## Cupom e vitrine
+1. No Admin do Site, pausar um cupom visível na vitrine (criar um fictício se não houver: a vitrine estava vazia em 29/12, 01:52 UTC).
+2. Em outro aparelho, recarregar: o cupom deve sumir na hora; no pior caso, em 2 minutos. Anotar o tempo.
+3. Sacola, checkout e Bão devem recusar o cupom pausado com o mesmo motivo.
+
+Visto em laboratório local; a purga na borda só pode ser comprovada neste passo.
+
+## Pareceres do Muse
+Recebidos pelo Site: R17 (HML `87cacee`) e Convergência (HML `32c20a453a75`). O confronto item a item está em `DFL-ONE-R17-CORRECAO-FUNCIONAL-20261228.md`.
+**O texto do parecer terminal sobre a `0bb79e2` não foi encontrado** (anexos desta conversa, Drive e e-mail): os itens dele foram tratados pela lista do mandato, em `DFL-ONE-HOLD-BILATERAL-20261229.md`.
+
+Itens dos dois pareceres recebidos que continuam sem fechamento:
+
+| Item | Situação |
+|---|---|
+| Cancelamento do 1013 falhou duas vezes | Não reproduzido; há nova tentativa automática e motivo na tela |
+| Preço 84,99 x 79,98 | Não reproduzido; falta o caminho exato |
+| Sacola com selo 2 e rótulo 0 | Não reproduzido; falta o caminho exato |
+| Conta sem endereços x checkout; endereços divergentes | Não reproduzido por inteiro; falta o caso exato |
+| Bão com texto incoerente | Falta a frase exata |
+| Papéis da equipe na HML publicada | Conferidos só em laboratório |
+| D01–D05 | Não executados nas homologações |
+
+## Relato
+Para cada passo: versão dos dois lados, código do pedido fictício, esperado × obtido, captura. Sem captura, "não verificado".

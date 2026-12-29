@@ -1,5 +1,7 @@
 # Roteiro do Muse — ensaio bilateral de retentativas (Site HML × Entregas HML)
 
+**Versões e diferenças vigentes (29/12/2026): ler antes `DFL-ONE-R18-ROTEIRO-BILATERAL-20261229.md`.**
+
 **Estado em 25/12/2026: NÃO EXECUTADO.** Nenhum dos dois executores alcança a homologação por rede para criar o pedido; precisa de navegador. Nada abaixo é resultado obtido.
 
 Acessos: os mesmos já autorizados e entregues pelo proprietário por canal privado. Nenhum segredo neste documento. Somente dados fictícios; nunca produção; **não** usar "Preparar dados", "Restaurar cenários" nem "Reset".
