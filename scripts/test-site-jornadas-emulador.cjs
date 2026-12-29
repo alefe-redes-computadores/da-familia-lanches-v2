@@ -98,6 +98,52 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     assert.ok(saved.acceptedAt && !saved.isPaid && saved.paymentStatus !== "paid" && !saved.pixMoment, "nada financeiro foi inventado");
   });
 
+  await scenario("Admin autorizado: diagnósticos respondem e não expõem telefone", async () => {
+    await db.doc("integration_notification_intents/jornada-intent").set({ status: "failed", order_id: "JORNADA-SEM-MOMENTO", phone: "5534999999999", customer_phone: "5534999999999", last_error: "timeout 5534999999999", created_at: new Date().toISOString() });
+    for (const route of ["/api/admin/messaging", "/api/admin/operation-health", "/api/admin/dfl360-operations", "/api/admin/dfl360-certification", "/api/admin/messaging-ready-audit?orderId=JORNADA-SEM-MOMENTO"]) {
+      const got = await call("GET", route, { token: admin });
+      assert.equal(got.status, 200, `${route}: ${got.status} ${got.text.slice(0, 120)}`);
+      assert.doesNotMatch(got.text, /34999999999/, `${route} expõe telefone`);
+    }
+  });
+
+  await scenario("envios reais desligados: reenvio e recuperação recusam até o administrador", async () => {
+    const retry = await call("POST", "/api/admin/messaging/retry", { token: admin, body: { action: "retry", id: "jornada-intent" } });
+    assert.equal(retry.json?.error, "MANUAL_RETRY_OFF");
+    const recovery = await call("POST", "/api/admin/orders/messaging-recovery", { token: admin, body: { action: "review", orderId: "JORNADA-SEM-MOMENTO" } });
+    assert.equal(recovery.json?.code, "OFF");
+    assert.equal((await call("GET", "/api/integration/outbox/drain")).json?.enabled, false);
+  });
+
+  await scenario("revisão de pedido sem confirmação do Entregas não altera o pedido", async () => {
+    const before = (await db.doc("Pedidos/JORNADA-SEM-MOMENTO").get()).data();
+    // Laboratório sem ligação configurada com o Entregas: a revisão fica indisponível e nada é gravado.
+    for (const body of [{ capability: true }, { base: "x", attempt: "jornada-tentativa-0001", lines: [] }]) {
+      const got = await call("POST", "/api/admin/orders/revise", { token: admin, body: { orderId: "JORNADA-SEM-MOMENTO", ...body } });
+      assert.equal(got.json?.error, "REVISION_UNAVAILABLE", got.text);
+    }
+    const after = (await db.doc("Pedidos/JORNADA-SEM-MOMENTO").get()).data();
+    assert.deepEqual([after.total, after.itens], [before.total, before.itens]);
+  });
+
+  await scenario("chave Pix copiada registra a cópia, nunca o pagamento, e só para o dono do pedido", async () => {
+    const sha = (value) => require("node:crypto").createHash("sha256").update(value).digest("hex");
+    const key = "chave-ficticia-jornada-0001", uid = `guest_${sha(key).slice(0, 24)}`, id = `site_${sha(`${uid}:${key}`).slice(0, 40)}`;
+    await db.doc(`Pedidos/${id}`).set({ userId: uid, clientRequestId: key, customerMode: "guest", checkoutChannel: "site", sourceSystem: "dfl_site", metodoPagamento: "pix", total: 29.99, status: "Pendente" });
+    const other = await call("POST", "/api/customer/pix-key-copied", { body: { orderId: id, trackingKey: "outra-chave-ficticia-0002" } });
+    assert.equal(other.status, 404);
+    const own = await call("POST", "/api/customer/pix-key-copied", { body: { orderId: id, trackingKey: key } });
+    assert.equal(own.status, 200, own.text);
+    const saved = (await db.doc(`Pedidos/${id}`).get()).data();
+    assert.ok(saved.pixKeyCopiedAt && !saved.isPaid && saved.paymentStatus !== "paid" && saved.status === "Pendente");
+  });
+
+  await scenario("sinal do Bão: aceita termo válido e recusa o que foge do formato", async () => {
+    assert.equal((await call("POST", "/api/customer/bao-signal", { body: { kind: "search", term: "x-bacon" } })).status, 204);
+    assert.equal((await call("POST", "/api/customer/bao-signal", { body: { kind: "outro", term: "x" } })).status, 400);
+    assert.equal((await call("POST", "/api/customer/bao-signal", { body: { kind: "search", term: "a".repeat(400) } })).status, 413);
+  });
+
   const browser = await chromium.launch();
   const weigh = async (route, width = 412) => {
     const context = await browser.newContext({ ...devices["Pixel 7"], viewport: { width, height: 800 }, serviceWorkers: "block" });
@@ -130,6 +176,63 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
       }
     });
   }
+
+  // Admin no celular: parecer Muse reprovou densidade e marca cortada em 360px.
+  const openAdmin = async (width) => {
+    const view = await weigh("/", width), page = view.page;
+    const key = /apiKey: "([^"]+)"/.exec(fs.readFileSync(`${ROOT}/src/lib/firebaseAuth.ts`, "utf8"))[1];
+    const session = await (await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: adminEmail, password: "teste-local-123", returnSecureToken: true }),
+    })).json();
+    await page.evaluate(async ({ key, email, session }) => {
+      const database = await new Promise((done, fail) => { const request = indexedDB.open("firebaseLocalStorageDb", 1); request.onupgradeneeded = () => request.result.createObjectStore("firebaseLocalStorage", { keyPath: "fbase_key" }); request.onsuccess = () => done(request.result); request.onerror = () => fail(request.error); });
+      await new Promise((done, fail) => {
+        const transaction = database.transaction("firebaseLocalStorage", "readwrite");
+        transaction.objectStore("firebaseLocalStorage").put({ fbase_key: `firebase:authUser:${key}:[DEFAULT]`, value: { uid: session.localId, email, emailVerified: true, isAnonymous: false, providerData: [], stsTokenManager: { refreshToken: session.refreshToken, accessToken: session.idToken, expirationTime: Date.now() + 3600000 }, createdAt: String(Date.now()), lastLoginAt: String(Date.now()), apiKey: key, appName: "[DEFAULT]" } });
+        transaction.oncomplete = done; transaction.onerror = () => fail(transaction.error);
+      });
+    }, { key, email: adminEmail, session });
+    await page.goto(`${base}/admin`, { waitUntil: "load" }); await page.locator("main button").filter({ visible: true }).first().waitFor({ timeout: 30000 }); await page.waitForTimeout(5000);
+    await page.screenshot({ path: path.join(EVIDENCE, `admin-aberto-${width}.png`) });
+    assert.match(await page.locator("body").innerText(), /COMMAND/, "o painel não abriu");
+    return view;
+  };
+  // Referências controladas de tela: mudam só por edição deliberada deste arquivo, nunca sozinhas.
+  const reference = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/visual-reference.json`, "utf8"));
+  const measure = (page, selectors) => page.evaluate((list) => Object.fromEntries(list.map(([name, selector]) => {
+    const element = [...document.querySelectorAll(selector)].find((item) => item.getBoundingClientRect().width > 0);
+    if (!element) return [name, null];
+    const box = element.getBoundingClientRect(), style = getComputedStyle(element);
+    return [name, { height: Math.round(box.height), font: Math.round(parseFloat(style.fontSize)) }];
+  })), selectors);
+  const compare = (screen, got) => {
+    console.log("     medidas", screen, JSON.stringify(got));
+    const wrong = [];
+    for (const [name, expected] of Object.entries(reference.screens[screen].expected)) {
+      const actual = got[name];
+      if (!actual) wrong.push(`${name}: sumiu`);
+      else if (Math.abs(actual.height - expected.height) > reference.tolerancePx || actual.font !== expected.font) wrong.push(`${name}: ${actual.height}px/${actual.font}px, referência ${expected.height}px/${expected.font}px`);
+    }
+    assert.deepEqual(wrong, [], screen);
+  };
+
+  await scenario("referência: medidas da vitrine a 360px", async () => {
+    const view = await weigh("/", 360);
+    compare("vitrine", await measure(view.page, reference.screens.vitrine.selectors));
+    await view.context.close();
+  });
+  await scenario("Admin a 360px: sem rolagem lateral, sem texto cortado, marca inteira e medidas de referência", async () => {
+    const view = await openAdmin(360), page = view.page;
+    await page.screenshot({ path: path.join(EVIDENCE, "admin-pedidos-360.png") });
+    const got = await geometry(page);
+    const cut = await page.evaluate(() => [...document.querySelectorAll("header *, main *")].filter((element) => {
+      const style = getComputedStyle(element);
+      return !element.children.length && element.textContent.trim() && element.getBoundingClientRect().width > 4 && style.overflow === "hidden" && element.scrollWidth > element.clientWidth + 2;
+    }).map((element) => element.textContent.trim().slice(0, 40)));
+    assert.ok(got.overflow <= 0, `rolagem lateral ${got.overflow}px`); assert.deepEqual(cut, [], "texto cortado"); assert.deepEqual(view.errors, []);
+    compare("admin", await measure(page, reference.screens.admin.selectors));
+    await view.context.close();
+  });
 
   await scenario("desempenho: peso de JavaScript da vitrine e do Admin dentro do orçamento", async () => {
     const budget = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/performance-budget.json`, "utf8"));

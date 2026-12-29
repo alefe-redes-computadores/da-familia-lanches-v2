@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// Q10: cada reincidência já reprovada é plantada de propósito numa cópia do código; a proteção correspondente
+// TEM de reprovar. Proteção que continua verde com o defeito dentro não protege nada.
+const assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const ROOT = path.resolve(__dirname, "..");
+
+const CASES = [
+  { name: "cupom 'futuro' de teste vence em dias e passa a valer", file: "src/lib/hmlSeed/policy.ts",
+    from: "FUTURE_COUPON_DAYS = 365", to: "FUTURE_COUPON_DAYS = 7", test: "scripts/test-hml-seed-gate.cjs" },
+  { name: "servidor aceita cupom antes da validade", file: "src/lib/couponPolicy.ts",
+    from: "rules.startsAt && rules.startsAt > now", to: "false && rules.startsAt", test: "scripts/test-site-cupom-bao-autoridade.cjs" },
+  { name: "Pix sem momento libera as etapas sem conferir", file: "src/lib/preparationGaps.ts",
+    from: "if (pixMomentPending(order)) gaps.push(PIX_MOMENT_UNKNOWN);", to: "", test: "scripts/test-site-pix-momento.cjs" },
+  { name: "Bão volta a tratar a sacola como item do cardápio", file: "src/lib/baoBag.ts",
+    from: "const said = plainSpeech(text);", to: "const said = \"\";", test: "scripts/test-site-bao-sacola-multi.cjs" },
+  { name: "Bão volta a perder a segunda pergunta", file: "src/lib/baoMultiIntent.ts",
+    from: "aceit[a-z]+|", to: "", test: "scripts/test-site-bao-sacola-multi.cjs" },
+  // Nome montado em partes: citado por inteiro aqui, contaria como "teste que cita a rota".
+  { name: "tela nova sem nenhum teste", file: ["src/app/api", "sem" + "-protecao", "route.ts"].join("/"),
+    create: "export async function GET(){return new Response('ok')}\n", test: "scripts/test-site-governanca-qualidade.cjs" },
+  { name: "teste retirado da execução automática", file: "scripts/test-site-solto.cjs",
+    create: "process.exit(0)\n", test: "scripts/test-site-governanca-qualidade.cjs" },
+];
+
+const copy = fs.mkdtempSync(path.join(os.tmpdir(), "dfl-efetividade-"));
+fs.cpSync(ROOT, copy, { recursive: true, filter: (source) => !/[\\/](node_modules|\.next|\.git|platform-browser-evidence)$/.test(source) });
+fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(copy, "node_modules"), "dir");
+const run = (test) => spawnSync(process.execPath, [test], { cwd: copy, timeout: 120000, encoding: "utf8" }).status;
+
+const weak = [];
+try {
+  for (const item of CASES) {
+    const target = path.join(copy, item.file);
+    assert.equal(run(item.test), 0, `${item.test} precisa passar sem defeito plantado`);
+    const original = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;
+    if (item.create) { fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, item.create); }
+    else {
+      // Se o trecho mudou, o caso precisa ser atualizado junto: nunca é pulado em silêncio.
+      assert.ok(original?.includes(item.from), `caso desatualizado (${item.name}): trecho não está em ${item.file}`);
+      fs.writeFileSync(target, original.replace(item.from, item.to));
+    }
+    if (run(item.test) === 0) weak.push(`${item.name} → ${item.test} continuou verde`);
+    else console.log("DETECTOU", item.name);
+    if (original === null) fs.rmSync(target); else fs.writeFileSync(target, original);
+  }
+} finally { fs.rmSync(copy, { recursive: true, force: true }); }
+assert.deepEqual(weak, [], "proteções que não detectam o defeito");
+console.log(`OK efetividade: ${CASES.length} defeitos plantados, ${CASES.length} detectados`);

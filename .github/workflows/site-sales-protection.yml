@@ -33,6 +33,8 @@ jobs:
         run: npm ci
       - name: Governanca de qualidade (cobertura de telas, APIs e testes)
         run: node scripts/test-site-governanca-qualidade.cjs
+      - name: Protecoes detectam defeitos plantados
+        run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)
         run: node scripts/run-regression-suite.cjs
       - name: Bao responde a sacola e multiplas perguntas

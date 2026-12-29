@@ -1,0 +1,82 @@
+{
+ "nota": "Medidas aprovadas em 29/12/2026 (altura e letra). Não se atualizam sozinhas: mudança de tela exige editar aqui e dizer no commit o motivo.",
+ "tolerancePx": 4,
+ "screens": {
+  "vitrine": {
+   "selectors": [
+    [
+     "cabecalho",
+     "header"
+    ],
+    [
+     "busca",
+     "[role=searchbox]"
+    ],
+    [
+     "titulo",
+     "main h2"
+    ],
+    [
+     "produto",
+     "button[aria-label^='Ver e personalizar']"
+    ]
+   ],
+   "expected": {
+    "cabecalho": {
+     "height": 72,
+     "font": 16
+    },
+    "busca": {
+     "height": 23,
+     "font": 16
+    },
+    "titulo": {
+     "height": 23,
+     "font": 19
+    },
+    "produto": {
+     "height": 291,
+     "font": 16
+    }
+   }
+  },
+  "admin": {
+   "selectors": [
+    [
+     "cabecalho",
+     "header"
+    ],
+    [
+     "marca",
+     "header strong"
+    ],
+    [
+     "titulo",
+     "main h1, main h2"
+    ],
+    [
+     "acao",
+     "main button"
+    ]
+   ],
+   "expected": {
+    "cabecalho": {
+     "height": 60,
+     "font": 16
+    },
+    "marca": {
+     "height": 26,
+     "font": 12
+    },
+    "titulo": {
+     "height": 25,
+     "font": 22
+    },
+    "acao": {
+     "height": 44,
+     "font": 16
+    }
+   }
+  }
+ }
+}

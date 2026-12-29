@@ -3,23 +3,40 @@
 ## Já existia
 AGENTS.md como fonte única; proteção de vendas obrigatória na PR (testes de dinheiro, pedido, permissão, isolamento da HML, composição, fundação do Bão, eficiência); Centro de Homologação; homologação independente do Muse.
 
-## Lacunas achadas
-155 testes antigos fora da esteira; 23 telas/APIs sem teste que as cite (lista em `scripts/data/quality-exceptions.json`, incluindo cópia da chave Pix, revisão de pedido no Admin e várias de mensageria); nada impedia tela nova sem teste, nem tirar teste da esteira.
+## Lacunas achadas no levantamento e o que foi feito
+- 155 testes antigos fora da execução: todos voltaram (executor `scripts/run-regression-suite.cjs`, em toda PR). Sete expectativas obsoletas atualizadas com a mesma proteção; nenhum teste removido. A suíte pegou um atributo duplicado na busca.
+- 23 telas/APIs sem teste: todas exercitadas nas jornadas. Comportamento com usuário autorizado: diagnósticos do Admin, envios desligados, revisão de pedido, chave Pix copiada, sinal do Bão. As demais de integração (chamadas entre servidores) só têm provada a recusa de quem não tem credencial: **parcial**.
 
-## Criado agora
-`scripts/test-site-governanca-qualidade.cjs`, na proteção de vendas. Provado com cinco regressões plantadas: API nova sem teste; teste solto; teste retirado da proteção; arquivo de teste apagado; `continue-on-error`.
+## Mecanismos
+- `test-site-governanca-qualidade.cjs`: cobertura e integridade (listas de exceção zeradas).
+- `test-site-jornadas-emulador.cjs` (workflow `site-jornadas.yml`, emulador e navegador): rotas, reincidências, telas, medidas de referência, peso.
+- `test-site-efetividade-protecoes.cjs`: planta 7 defeitos já reprovados e exige que a proteção reprove.
+
+## Parecer Muse 2fb029f: achado → proteção
+| Achado | Causa raiz | Correção | Proteção permanente | Antes × depois (laboratório) |
+|---|---|---|---|---|
+| Pix sem momento libera aceite/conclusão | Regra só valia quando o momento existia | Etapas pedem conferência; aceite no servidor; nada vira pago | pix-momento, jornada, defeito plantado | 645669c falha; atual passa |
+| Cupom "futuro" aceito | Carga de teste usava +7 dias e venceu; servidor estava certo | +365 dias e renovação da carga; vigência visível no Admin | hml-seed-gate, cupom-bao-autoridade, jornada, plantado | recusado no servidor |
+| Frete "a confirmar" x total fechado | Rodapé ignorava bairro fora da tabela | "Total estimado" | jornada | 645669c falha; atual passa |
+| Bão: sacola virava busca de item; sem cupom | Não havia intenção de total da sacola | `baoBag` + resposta com cupom | bao-sacola-multi, jornada, plantado | responde com cupom |
+| Bão perdia a 2ª pergunta | "vocês aceitam" não separava perguntas | Separador ampliado | bao-sacola-multi, plantado | responde as duas |
+| Admin cortado no celular | Marca sem quebra em até 400px | Marca quebra em duas linhas | jornada a 360px | 476 KB e marca cortada antes |
+| Números sem escopo (links) | Zero de links lido como total da loja | Texto de alcance | contrato na tela | texto presente |
 
 ## Situação por item (Q01–Q12)
 | Item | Situação |
 |---|---|
-| Q01 Design | Parcial: só a fundação do Bão tem gate |
-| Q02 Regressão visual | Não implementado: comparação de telas é manual |
-| Q03 Jornada | Parcial: laboratório local, fora da esteira |
-| Q04 Relações, Q05 Capacidades, Q06 Inteligência, Q07 Desempenho, Q08 Impacto | Parcial: testes por área; desempenho sem medição automática |
-| Q09 Cobertura | Implementado, por citação da rota (não prova que o teste é bom) |
-| Q10 Eficácia | Parcial: provado só para o gate novo |
+| Q01 Design | Parcial: fundação do Bão e medidas de vitrine/Admin |
+| Q02 Regressão visual | Parcial: rolagem, texto cortado e medidas de referência em vitrine, privacidade e Admin. Não compara imagem; demais telas sem referência |
+| Q03 Jornada | Parcial: compra até a etapa 1, Bão, aceite, chave Pix; falta pedido completo até a entrega e conta |
+| Q04 Relações, Q05 Capacidades, Q06 Inteligência, Q08 Impacto | Parcial: testes por área |
+| Q07 Desempenho | Parcial: orçamento de peso de JavaScript (vitrine e Admin); tempo não é medido na esteira |
+| Q09 Cobertura | Implementado: nenhuma tela/API sem teste; profundidade varia |
+| Q10 Eficácia | Implementado para 7 defeitos conhecidos; não vale para o restante |
 | Q11 Integridade | Implementado para testes e esteira |
 | Q12 Sucessão | Parcial: documentos e memória |
 
 ## Limites
-O gate não julga a qualidade do teste nem da tela. Um teste que só cita a rota satisfaz a cobertura. Laboratório vivo de componentes não foi criado.
+- "Sincronizando" inconsistente e o texto exato "receita0 pedidos10 sucesso0" não foram reproduzidos. A densidade do Admin foi tratada só em parte.
+- Retentativa (inserir em rota acusa mudança em outro aparelho) é do Entregas; o par bilateral não está certificado.
+- O gate não julga a qualidade da tela. Jornadas não substituem homologação. Laboratório vivo de componentes não foi criado.

@@ -251,6 +251,7 @@ Vale para todo o ecossistema ONE, executores, sucessores e projetos futuros. O a
 - **Regra que falhou se conserta na fiscalização, não se repete no texto.** Causas vistas em 29/12: regra só na tela sem teste negativo no servidor (momento do Pix), texto fixo no lugar de estado real (painel da HML), condição de tempo sem teste (cupom futuro), teste que só procura palavra no código, teste fora da esteira. Correção nova exige teste de comportamento que falhe sem ela.
 - **Gate executável:** `scripts/test-site-governanca-qualidade.cjs` (na proteção de vendas) barra tela/API sem teste na esteira, teste fora da esteira, lista da proteção encolhida, teste chamado que sumiu e falha ignorada. Exceções só em `scripts/data/quality-exceptions.json`, que só diminui. Afrouxar o gate exige justificativa registrada.
 - Não exercitado = NÃO CERTIFICADO; CI verde não é homologação; baseline não se atualiza sozinho.
+- **Antirreincidência (determinação do dono, 29/12/2026):** candidata só é dita pronta com as jornadas (`site-jornadas.yml`) e os defeitos plantados (`test-site-efetividade-protecoes.cjs`) verdes. Cada reprovação nova de homologação vira cenário nesses dois antes de ser dada como corrigida. Medidas em `scripts/data/visual-reference.json` e orçamento em `performance-budget.json` só mudam por edição com motivo no commit.
 - Cobertura atual, lacunas e limites: `docs/DFL-ONE-GOVERNANCA-QUALIDADE-CONTINUA-20261229.md`.
 
 ## Consulta sob demanda (não carregar tudo)
