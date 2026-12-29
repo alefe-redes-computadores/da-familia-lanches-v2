@@ -78,3 +78,10 @@ Limites: inventário de toasts, faixas e avisos de outras áreas (ex.: notifica�
 | Admin | Alarme de pedido novo sem faixa concorrente; uma linha por situação do Pix | Demais toasts e faixas do Admin não inventariados |
 | Padrão visual | Pedido em andamento e pedido de convidado no claro (V27); 21 rótulos espaçados removidos, com trava | Formulários e janelas sem reconstrução própria nesta rodada |
 | Referências | V01–V03 e V25–V28 comparadas | V04, V05 e V24 nunca chegaram como imagem neste chat |
+
+### Passada final de avisos (29/12, noite)
+
+- Percorridas no laboratório as áreas do Admin: as cinco abas e os itens de Gestão que abriram. "Mensageria" e "Saúde da operação" não abriram pela sonda: sem revisão visual nesta passada.
+- Corrigido: "Loja e horários" dizia quatro vezes que o funcionamento não estava confirmado (um deles o selo do topo, que fica); sacola repetia "adicionado".
+- Decisão do executor, para não duplicar: sem botão "Quero antecipar o Pix" no Bão do checkout (a opção já está logo acima, V26); sem Bão na personalização enquanto não houver benefício concreto; sacola sem cupom aplicável segue sem Bão (V25).
+- Cartão "Loja não confirmada" na aba Gestão mantido: é a porta de entrada para resolver; o selo do topo é só estado.

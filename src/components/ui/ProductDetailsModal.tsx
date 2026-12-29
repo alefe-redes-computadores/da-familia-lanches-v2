@@ -239,7 +239,7 @@ export function ProductDetailsModal() {
     haptic("add");
     confirmed.current = true;
     clearProductDraft(owner, product.id);
-    showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades adicionadas à sacola.` : "1 unidade adicionada à sacola.", kind: "add", actionLabel: "Ver sacola", onAction: () => openModal("cart") });
+    showCartToast({ title: `${product.name} adicionado`, message: added > 1 ? `${added} unidades na sacola.` : "Está na sua sacola.", kind: "add", actionLabel: "Ver sacola", onAction: () => openModal("cart") });
     // R55: adicionar um item nao interrompe a compra com login.
     // Google continua opcional no carrinho e em Meus Pedidos.
     closeModal();
