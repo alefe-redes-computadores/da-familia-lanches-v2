@@ -45,6 +45,8 @@ jobs:
         run: node scripts/test-site-troco-agendamento.cjs
       - name: S19 - correcoes sucessivas ao Bao
         run: node scripts/test-site-bao-correcoes-sucessivas.cjs
+      - name: S19 - estado do visitante e preferencia de avisos
+        run: node scripts/test-site-s19-estado-preferencia.cjs
       - name: Protecoes detectam defeitos plantados
         run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)

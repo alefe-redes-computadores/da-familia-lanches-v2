@@ -23,7 +23,8 @@ ok(rescue.includes("navigator.share"), "rescue oferece compartilhamento nativo")
 ok(rescue.includes("navigator.clipboard"), "rescue oferece cópia");
 ok(rescue.includes("whatsappUrl"), "rescue preserva WhatsApp");
 // 26/12: a tela de sucesso passou a ter o próprio caminho de WhatsApp (já assim em produção).
-ok(success.includes("openWhatsAppSupport") && success.includes("data.whatsappUrl"), "sucesso mantém o caminho de resgate pelo WhatsApp");
+// S19: o resgate é um link em outra aba; a página do pedido não é substituída.
+ok(/<a[^>]*href=\{data\.whatsappUrl\}[^>]*target="_blank"/.test(success), "sucesso mantém o caminho de resgate pelo WhatsApp");
 ok(success.includes("rescueMessage"), "sucesso recebe snapshot da mensagem");
 ok(checkout.includes("rescueMessage: whatsappMessage"), "checkout entrega mensagem canônica");
 // Identidade R06 (dono, 23/12): o Admin usa a marca Da Família; "DFL COMMAND" só nas notificações.
