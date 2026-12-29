@@ -35,6 +35,7 @@ ok(/não confirma entrega no whatsapp/i.test(page),'nao confunde enfileirado com
    {data:()=>({messaging_source:'entregas',status:'pending',created_at:'2026-11-04T12:00:00Z'})},
  ];
  const modules={
+   '@/lib/integration/server/config':{isRelayEnabled:()=>false},
    'next/server':{NextResponse:{json:(body,opts)=>({body,opts})}},
    '@/lib/integration/server/adminAuth':{adminAuth:{verifyIdToken:async token=>{verified++; if(token==='bad')throw Error('bad');return {email:token==='owner'?'admin@example.com':'other@example.com'};}}},
    '@/lib/integration/server/admin':{adminDb:{collection:()=>{queries++;return {orderBy:()=>({limit:n=>{assert.equal(n,100);return {get:async()=>({size:documents.length,docs:documents})}}})}}}},

@@ -9,6 +9,7 @@ const ok = (v, label) => {
 const reverse = read("src/lib/integration/server/reversePersistence.ts");
 const repo = read("src/lib/orderRepository.ts");
 const admin = read("src/app/admin/page.tsx");
+const stage = read("src/app/api/admin/orders/stage/route.ts");
 
 ok(
   reverse.includes('if (type === "delivery.out_for_delivery") return "Saiu para Entrega";'),
@@ -21,8 +22,9 @@ ok(
 );
 
 ok(
-  repo.indexOf("if (current === next)") <
-    repo.indexOf("ORDER_STATUS_CONFLICT:"),
+  // Vale nas duas autoridades: a transação local e a rota de etapas do servidor.
+  repo.indexOf("if (current === next)") < repo.indexOf("ORDER_STATUS_CONFLICT:${current}->${next}") &&
+    stage.indexOf("if(current===next)") > 0 && stage.indexOf("if(current===next)") < stage.indexOf("state:'conflict'"),
   "idempotência acontece antes do conflito",
 );
 

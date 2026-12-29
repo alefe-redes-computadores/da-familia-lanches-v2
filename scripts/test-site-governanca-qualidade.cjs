@@ -9,9 +9,15 @@ const wf = workflows.join("\n");
 // Só conta teste realmente executado (todos os arquivos de um comando "node ..."), não o que aparece em filtro de caminho.
 const invoked = (text) => new Set([...text.matchAll(/\bnode [^\n]*/g)].flatMap((l) => l[0].match(/scripts\/[A-Za-z0-9_.-]+\.(?:cjs|mjs)/g) || []));
 const run = invoked(wf);
+// Suíte reconciliada: conta como executada só quando a esteira chama o executor; a lista não encolhe em silêncio.
+const suite = JSON.parse(fs.readFileSync(at("scripts/data/regression-suite.json"), "utf8")).testes;
+assert.ok(run.has("scripts/run-regression-suite.cjs"), "a suíte reconciliada precisa rodar na esteira");
+assert.ok(suite.length >= Number("155"), `suíte reconciliada encolheu: ${suite.length} de 155`);
+assert.deepStrictEqual(suite.filter((f) => !fs.existsSync(at(f))), [], "a suíte lista teste que não existe");
+suite.forEach((f) => run.add(f));
 const exc = JSON.parse(fs.readFileSync(at("scripts/data/quality-exceptions.json"), "utf8"));
 // Tetos congelados em 29/12/2026: as listas só podem diminuir.
-const TETO_TESTES = Number("155");
+const TETO_TESTES = Number("0");
 const TETO_ROTAS = Number("23");
 assert.ok(exc.testesForaDaEsteira.length <= TETO_TESTES, "lista de testes fora da esteira cresceu");
 assert.ok(exc.rotasSemTeste.length <= TETO_ROTAS, "lista de rotas sem teste cresceu");

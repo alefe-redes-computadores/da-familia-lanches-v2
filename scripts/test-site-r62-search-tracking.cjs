@@ -21,11 +21,11 @@ ok(eligible(accepted,'+553499999999'),'telefone BR de oito digitos valido pelo c
 for(const p of ['',undefined,'5534999999999','+55349999999','+55349999999990',null,{},'abc'])ok(!eligible(accepted,p),'telefone invalido bloqueado');
 for(const scope of ['*','all','', 'authorized_clients'])if(scope)ok(!eligible({...accepted,DFL_SITE_TRACKING_AUTO_SCOPE:scope},other),'escopo estranho bloqueado');
 // A prancha pede uma superfície de busca só (26/12): sem lista suspensa; os resultados abaixo são a sugestão.
-ok(!home.includes('dfl-search-preview')&&home.includes('role="searchbox"')&&home.includes('aria-controls="dfl-search-results"'),'busca unica e acessivel');
+ok(!home.includes('dfl-search-preview')&&home.includes('role="searchbox"')&&/aria-controls=("dfl-search-results"|\{search\.trim\(\) \? "dfl-search-results")/.test(home),'busca unica e acessivel');
 ok(home.includes('rankCatalogProducts('),'resultados do catalogo local');
 ok(home.includes('onKeyDown={(event) => { if (event.key === "Enter")')&&home.includes('submitCatalogSearch()'),'enter leva aos resultados');
 ok(home.includes('id="dfl-search-results"')&&home.includes('target.scrollIntoView'),'navegacao vai aos resultados');
-ok(home.includes('setSearchSubmitSeq(value => value + 1)') && home.includes('[catalogLoading, deferredSearch, search, searchSubmitSeq]'),'Enter rola mesmo ao repetir busca existente');
+ok(home.includes('setSearchSubmitSeq(value => value + 1)') && /\[(?:engine, )?catalogLoading, deferredSearch, search, searchSubmitSeq\]/.test(home),'Enter rola mesmo ao repetir busca existente');
 ok(home.includes('!search.trim() && activeCategory === "todos" && campaignMatchesCatalogOffer'),'banner nao esconde resultados');
 ok(home.includes('!search.trim() && activeCategory === "todos" && (\n        <div className={styles.orderSlot}>'),'card de pedido nao compete com busca');
 ok(css.includes('scroll-margin-top:calc(142px'),'offset sticky');
