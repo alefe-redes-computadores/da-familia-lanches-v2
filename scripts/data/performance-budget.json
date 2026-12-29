@@ -1,0 +1,7 @@
+{
+ "nota": "Bytes de JavaScript pedidos em 3,5s ao abrir a tela. Vitrine: medido 473793 (29/12) mais 8%. Admin varia com o carregamento tardio (436763 e 476224 medidos); limite é o maior mais 8%.",
+ "javascriptBytes": {
+  "/": 511700,
+  "/admin": 515000
+ }
+}

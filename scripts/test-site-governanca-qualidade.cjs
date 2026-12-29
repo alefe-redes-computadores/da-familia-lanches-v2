@@ -15,10 +15,13 @@ assert.ok(run.has("scripts/run-regression-suite.cjs"), "a suíte reconciliada pr
 assert.ok(suite.length >= Number("155"), `suíte reconciliada encolheu: ${suite.length} de 155`);
 assert.deepStrictEqual(suite.filter((f) => !fs.existsSync(at(f))), [], "a suíte lista teste que não existe");
 suite.forEach((f) => run.add(f));
+// Jornadas reais: contam quando a esteira chama o roteiro que as executa.
+if (/run-journeys\.sh/.test(wf)) invoked(fs.readFileSync(at("tools/run-journeys.sh"), "utf8")).forEach((f) => run.add(f));
+assert.ok(run.has("scripts/test-site-jornadas-emulador.cjs"), "as jornadas reais precisam rodar em toda PR");
 const exc = JSON.parse(fs.readFileSync(at("scripts/data/quality-exceptions.json"), "utf8"));
 // Tetos congelados em 29/12/2026: as listas só podem diminuir.
 const TETO_TESTES = Number("0");
-const TETO_ROTAS = Number("23");
+const TETO_ROTAS = Number("0");
 assert.ok(exc.testesForaDaEsteira.length <= TETO_TESTES, "lista de testes fora da esteira cresceu");
 assert.ok(exc.rotasSemTeste.length <= TETO_ROTAS, "lista de rotas sem teste cresceu");
 
@@ -38,6 +41,8 @@ const naProtecao = invoked(gate).size;
 assert.ok(naProtecao >= PISO_PROTECAO, `lista de testes da proteção encolheu: ${naProtecao} de ${PISO_PROTECAO}`);
 
 const registered = all.filter((f) => run.has(f)).map((f) => fs.readFileSync(at(f), "utf8"));
+// O contrato anônimo é exercitado pelas jornadas, rota por rota, contra o app no ar.
+registered.push(fs.readFileSync(at("scripts/data/anonymous-route-contract.json"), "utf8"));
 const names = (f) => {
   const url = f.replace("src/app", "").replace(/\/(page\.tsx|route\.ts)$/, "");
   return [f, f.replace("src/", ""), ...(url.length > 1 ? [`${url}'`, `${url}"`, `${url}\``, `${url}?`, `${url}/route`, `${url}/page`] : [])];
@@ -45,4 +50,4 @@ const names = (f) => {
 const known = new Set(exc.rotasSemTeste);
 const blind = walk("src/app").filter((f) => /\/(page\.tsx|route\.ts)$/.test(f) && !known.has(f) && !registered.some((t) => names(f).some((n) => t.includes(n))));
 assert.deepStrictEqual(blind, [], `tela ou API sem nenhum teste na esteira: ${blind.join(", ")}`);
-console.log(`OK governança: ${registered.length} testes na esteira, ${exc.testesForaDaEsteira.length} antigos fora e ${exc.rotasSemTeste.length} rotas sem teste declarados`);
+console.log(`OK governança: ${registered.length - 1} testes na esteira, ${exc.testesForaDaEsteira.length} antigos fora e ${exc.rotasSemTeste.length} rotas sem teste declarados`);

@@ -1,29 +1,5 @@
 {
  "nota": "Exceções explícitas do gate de qualidade. Só diminuem: item novo precisa de teste registrado, não de entrada aqui.",
  "testesForaDaEsteira": [],
- "rotasSemTeste": [
-  "src/app/99food-premium/route.ts",
-  "src/app/acompanhar/api/session/revoke/route.ts",
-  "src/app/api/address/preview/route.ts",
-  "src/app/api/address/street-suggest/route.ts",
-  "src/app/api/admin/dfl360-certification/route.ts",
-  "src/app/api/admin/dfl360-operations/route.ts",
-  "src/app/api/admin/messaging-ready-audit/route.ts",
-  "src/app/api/admin/messaging/retry/route.ts",
-  "src/app/api/admin/messaging/route.ts",
-  "src/app/api/admin/operation-health/route.ts",
-  "src/app/api/admin/orders/messaging-recovery/route.ts",
-  "src/app/api/admin/orders/revise/route.ts",
-  "src/app/api/customer/bao-signal/route.ts",
-  "src/app/api/customer/pix-key-copied/route.ts",
-  "src/app/api/integration/analytics/route.ts",
-  "src/app/api/integration/diagnostic/order-trace/route.ts",
-  "src/app/api/integration/manual-recovery-review/route.ts",
-  "src/app/api/integration/manual-tracking/route.ts",
-  "src/app/api/integration/messaging-commission/route.ts",
-  "src/app/api/integration/messaging/worker/route.ts",
-  "src/app/api/integration/outbox/drain/route.ts",
-  "src/app/api/internal/tracking/bridge/route.ts",
-  "src/app/ifood-premium/route.ts"
- ]
+ "rotasSemTeste": []
 }

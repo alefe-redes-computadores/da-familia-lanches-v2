@@ -1,0 +1,32 @@
+{
+ "nota": "Status que cada rota responde sem credencial, observado em laboratório.",
+ "routes": {
+  "GET /99food-premium": 302,
+  "POST /acompanhar/api/session/revoke": 404,
+  "POST /api/address/preview": 503,
+  "POST /api/address/street-suggest": 503,
+  "GET /api/admin/dfl360-certification": 401,
+  "GET /api/admin/dfl360-operations": 401,
+  "GET /api/admin/messaging-ready-audit": 401,
+  "GET /api/admin/messaging/retry": 405,
+  "POST /api/admin/messaging/retry": 401,
+  "GET /api/admin/messaging": 401,
+  "GET /api/admin/operation-health": 401,
+  "POST /api/admin/orders/messaging-recovery": 401,
+  "POST /api/admin/orders/revise": 401,
+  "POST /api/customer/bao-signal": 400,
+  "POST /api/customer/pix-key-copied": 400,
+  "GET /api/integration/analytics": 401,
+  "POST /api/integration/analytics": 401,
+  "GET /api/integration/diagnostic/order-trace": 401,
+  "POST /api/integration/manual-recovery-review": 403,
+  "POST /api/integration/manual-tracking": 403,
+  "GET /api/integration/messaging-commission": 405,
+  "POST /api/integration/messaging-commission": 413,
+  "POST /api/integration/messaging/worker": 401,
+  "GET /api/integration/outbox/drain": 200,
+  "POST /api/integration/outbox/drain": 503,
+  "POST /api/internal/tracking/bridge": 404,
+  "GET /ifood-premium": 302
+ }
+}
