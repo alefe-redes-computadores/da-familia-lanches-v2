@@ -46,7 +46,7 @@ export function PixAdvance({ orderId, pixKey, proofUrl, informed = false }: { or
       if (current()) {
         setCopied(true); haptic("step");
         window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => { if (current()) setCopied(false); }, 1800);
+        timer.current = window.setTimeout(() => { if (current()) setCopied(false); }, 6000);
       }
       if (orderId && receipt.current !== orderId) void record(false).then((ok) => { if (ok) receipt.current = orderId; });
     } catch { if (current()) { setFailed(true); haptic("error"); } }
@@ -68,6 +68,7 @@ export function PixAdvance({ orderId, pixKey, proofUrl, informed = false }: { or
     <div className={styles.box}>
       <label className={styles.key}><span>Chave Pix</span><input readOnly value={pixKey} aria-label="Chave PIX" /></label>
       <DflContextAction icon={Copy} surface="light" disabled={busy} onClick={() => void copy()}>{copied ? "Chave copiada" : busy ? "Copiando…" : "Copiar chave Pix"}</DflContextAction>
+      {copied && <p className={styles.note} role="status">Chave copiada. Cole no app do seu banco; copiar ainda não é pagar.</p>}
       {failed && <DflNotice tone="warning">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</DflNotice>}
       {!told && <DflButton variant="secondary" surface="light" className={styles.done} disabled={telling} onClick={() => void tell()}><Check size={18} aria-hidden="true" /> {telling ? "Avisando…" : "Já fiz o Pix"}</DflButton>}
       {tellFailed && <DflNotice tone="warning">Não conseguimos avisar a loja agora. Tente de novo ou envie o comprovante.</DflNotice>}

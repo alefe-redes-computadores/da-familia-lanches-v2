@@ -322,7 +322,6 @@
 .catalogRecoverySuggestions small{font-size:12px;font-weight:var(--fw-strong)}
 .catalogRecoverySuggestions>div{display:flex;flex-wrap:wrap;gap:8px}
 .catalogRecoverySuggestions button{min-height:44px;max-width:100%;padding:0 14px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:13px;cursor:pointer}
-.emptyFoot{margin:8px 0 0;font-size:12px}
 /* Sem resultado, a própria tela explica: a contagem fica só para leitor de tela. */
 .searchSummary[data-empty]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* Movimento só com mouse fino: a foto do item responde ao passar. */

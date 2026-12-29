@@ -610,10 +610,11 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
         {!catalogLoading && catalogProducts.length > 0 && filtered.length === 0 && (
           <div className={styles.empty}>
             {/* Item em falta: o aviso do Bão já diz tudo; nada de "não achei" por cima. */}
-            {!paused && <>
+            {/* Busca sem resultado tem uma voz só: quando o Bão responde, não há título repetindo o mesmo. */}
+            {!paused && !baoOffersSearch && <>
               {search.trim() && <SearchX size={40} strokeWidth={1.8} aria-hidden="true" />}
-              <strong>{intentRecovery ? "Uai, com esse valor não deu." : search.trim() && !relationQuery ? "Não encontrei uma opção exata" : "Nenhum item encontrado."}</strong>
-              <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.":search.trim() ? "Nenhum produto corresponde diretamente à sua pesquisa." : "Tente outra categoria ou volte ao cardápio completo."}</span>
+              <strong>{intentRecovery ? "Uai, com esse valor não deu." : "Nenhum item encontrado."}</strong>
+              <span>{intentRecovery ? "Nada no cardápio cabe nesse pedido agora." : relationQuery?"Não consegui confirmar essa composição no cardápio publicado. Confira com a equipe antes de escolher.": "Tente outra categoria ou volte ao cardápio completo."}</span>
             </>}
             {/* Prancha ER10: o Bão diz o que não achou e oferece dois caminhos do próprio cardápio. */}
             {!paused && baoOffersSearch && <div className={styles.emptyBao}>
@@ -632,7 +633,6 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
             </div>}
             {intentRecovery && <button type="button" className={styles.recoveryMain} onClick={() => { setSearch(intentRecovery.query); setActiveCategory("todos"); }}>{intentRecovery.label}</button>}
             <button type="button" className={intentRecovery ? styles.recoveryQuiet : undefined} onClick={() => { setSearch(""); setActiveCategory("todos"); }}>Ver cardápio completo</button>
-            {search.trim() && <p className={styles.emptyFoot}>Alternativas baseadas exclusivamente no catálogo disponível.</p>}
           </div>
         )}
       </div>

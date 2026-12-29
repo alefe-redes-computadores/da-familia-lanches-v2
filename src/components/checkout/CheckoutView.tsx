@@ -262,7 +262,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                 aria-checked={receiveWhatsappUpdates}
                 aria-label="Receber avisos deste pedido pelo WhatsApp"
                 className={styles.r39NotificationSwitch}
-                onClick={() => setReceiveWhatsappUpdates(previous => !previous)}
+                onClick={() => setReceiveWhatsappUpdates(!receiveWhatsappUpdates)}
                 disabled={loading||orderOutcomeUncertain}
               >
                 <span className={styles.channelIcon} data-brand="whatsapp"><MessageCircle size={20} aria-hidden="true"/></span>
