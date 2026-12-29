@@ -246,6 +246,13 @@ Vale para toda engenharia. Meta: o menor gasto sustentável de CPU, memória e i
 - Mudança que afeta processamento é medida antes e depois, sob a mesma carga; o que não foi medido não é declarado economizado. Gate: `scripts/test-site-eficiencia-borda.cjs`.
 - Reduzir a dependência da Vercel é estudo permitido; migração de hospedagem só com autorização expressa. Contratar plano não autoriza merge nem publicação.
 
+## Qualidade contínua por construção (determinação permanente do dono, 29/12/2026 — "Continuous Quality Enforcement & Quality by Construction")
+Vale para todo o ecossistema ONE, executores, sucessores e projetos futuros. O aprovado é piso; nenhuma evolução melhora uma dimensão (visual, relações, capacidades, inteligência, integridade, segurança, desempenho, acessibilidade, continuidade, rastreabilidade, eficiência) sacrificando outra em silêncio. Relações ficam no dado **e** na experiência (identidade, origem, histórico, ligados, ações). Autonomia técnica delegada para regras, testes, gates, CI e componentes; merge, produção, migração, custo novo e integração externa seguem exigindo autorização.
+- **Regra que falhou se conserta na fiscalização, não se repete no texto.** Causas vistas em 29/12: regra só na tela sem teste negativo no servidor (momento do Pix), texto fixo no lugar de estado real (painel da HML), condição de tempo sem teste (cupom futuro), teste que só procura palavra no código, teste fora da esteira. Correção nova exige teste de comportamento que falhe sem ela.
+- **Gate executável:** `scripts/test-site-governanca-qualidade.cjs` (na proteção de vendas) barra tela/API sem teste na esteira, teste fora da esteira, lista da proteção encolhida, teste chamado que sumiu e falha ignorada. Exceções só em `scripts/data/quality-exceptions.json`, que só diminui. Afrouxar o gate exige justificativa registrada.
+- Não exercitado = NÃO CERTIFICADO; CI verde não é homologação; baseline não se atualiza sozinho.
+- Cobertura atual, lacunas e limites: `docs/DFL-ONE-GOVERNANCA-QUALIDADE-CONTINUA-20261229.md`.
+
 ## Consulta sob demanda (não carregar tudo)
 `docs/DFL-CHECKPOINT-*.md`, `docs/DFL-ONE-CONVERGENCIA-SITE-GPT-20261221.md` (convergência com o patrimônio GPT e estado da engenharia), `docs/DFL-ONE-GOVERNANCA-TESTES-AUTORIDADE-20261222.md` (justificativas e índice de autoridade), `docs/DFL-ONE-BAO-MOMENTOS-B01-B19-20261222.md` e `docs/DFL-ONE-BAO-ADMIN-BA01-BA28-20261222.md` (cobertura do Bão; originais em `docs/one/originais/`), `docs/DFL-SITE-R247-PREMIUM-ADMIN-LAB.md`, `docs/integration/messaging-gold-v95/LEIA-ME*`.
 No Entregas, a referência de design é `docs/ONE-PREMIUM-DESIGN-DNA.md` daquele repositório.

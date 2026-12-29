@@ -1,0 +1,42 @@
+// Gate de governança (Q09 cobertura e Q11 integridade): o que entra no produto não fica invisível à fiscalização.
+const fs = require("fs");
+const assert = require("assert");
+const root = process.argv[2] || ".";
+const at = (p) => `${root}/${p}`;
+const walk = (d) => fs.readdirSync(at(d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+const workflows = walk(".github/workflows").map((f) => fs.readFileSync(at(f), "utf8"));
+const wf = workflows.join("\n");
+// Só conta teste realmente executado (todos os arquivos de um comando "node ..."), não o que aparece em filtro de caminho.
+const invoked = (text) => new Set([...text.matchAll(/\bnode [^\n]*/g)].flatMap((l) => l[0].match(/scripts\/[A-Za-z0-9_.-]+\.(?:cjs|mjs)/g) || []));
+const run = invoked(wf);
+const exc = JSON.parse(fs.readFileSync(at("scripts/data/quality-exceptions.json"), "utf8"));
+// Tetos congelados em 29/12/2026: as listas só podem diminuir.
+const TETO_TESTES = Number("155");
+const TETO_ROTAS = Number("23");
+assert.ok(exc.testesForaDaEsteira.length <= TETO_TESTES, "lista de testes fora da esteira cresceu");
+assert.ok(exc.rotasSemTeste.length <= TETO_ROTAS, "lista de rotas sem teste cresceu");
+
+const all = fs.readdirSync(at("scripts")).filter((f) => /^(test-.*\.(cjs|mjs)|.*\.test\.mjs)$/.test(f)).map((f) => `scripts/${f}`);
+const legacy = new Set(exc.testesForaDaEsteira);
+const loose = all.filter((f) => !run.has(f) && !legacy.has(f));
+assert.deepStrictEqual(loose, [], `teste fora da esteira (registre no workflow): ${loose.join(", ")}`);
+const gone = [...wf.matchAll(/node (scripts\/[A-Za-z0-9_.-]*test[A-Za-z0-9_.-]*\.(?:cjs|mjs))/g)].map((m) => m[1]).filter((f) => !fs.existsSync(at(f)));
+assert.deepStrictEqual(gone, [], `esteira chama teste que não existe: ${gone.join(", ")}`);
+
+const gate = fs.readFileSync(at(".github/workflows/site-sales-protection.yml"), "utf8");
+assert.ok(!/continue-on-error:\s*true/.test(gate) && !/scripts\/test-[^\n]*\|\|\s*(true|:)/.test(gate), "a proteção de vendas não pode ignorar falha");
+
+// Piso: a proteção que roda em toda PR não perde testes em silêncio.
+const PISO_PROTECAO = Number("288");
+const naProtecao = invoked(gate).size;
+assert.ok(naProtecao >= PISO_PROTECAO, `lista de testes da proteção encolheu: ${naProtecao} de ${PISO_PROTECAO}`);
+
+const registered = all.filter((f) => run.has(f)).map((f) => fs.readFileSync(at(f), "utf8"));
+const names = (f) => {
+  const url = f.replace("src/app", "").replace(/\/(page\.tsx|route\.ts)$/, "");
+  return [f, f.replace("src/", ""), ...(url.length > 1 ? [`${url}'`, `${url}"`, `${url}\``, `${url}?`, `${url}/route`, `${url}/page`] : [])];
+};
+const known = new Set(exc.rotasSemTeste);
+const blind = walk("src/app").filter((f) => /\/(page\.tsx|route\.ts)$/.test(f) && !known.has(f) && !registered.some((t) => names(f).some((n) => t.includes(n))));
+assert.deepStrictEqual(blind, [], `tela ou API sem nenhum teste na esteira: ${blind.join(", ")}`);
+console.log(`OK governança: ${registered.length} testes na esteira, ${exc.testesForaDaEsteira.length} antigos fora e ${exc.rotasSemTeste.length} rotas sem teste declarados`);

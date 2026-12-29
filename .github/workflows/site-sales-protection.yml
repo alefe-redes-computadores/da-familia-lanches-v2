@@ -31,6 +31,8 @@ jobs:
           cache: npm
       - name: Dependencias (lockfile)
         run: npm ci
+      - name: Governanca de qualidade (cobertura de telas, APIs e testes)
+        run: node scripts/test-site-governanca-qualidade.cjs
       - name: Testar fluxo real da API com Firestore simulado
         run: node scripts/test-site-sales-critical-r1.cjs
       - name: Validar autoridade da loja no backend e corrida de fechamento
