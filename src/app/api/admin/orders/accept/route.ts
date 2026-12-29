@@ -57,7 +57,8 @@ export async function POST(req:NextRequest) {
       const eligible=acceptedOrderCanNotify(order,acceptedAt);
       const existingIntent=eligible ? await tx.get(intentRef) : null;
       // Rollout gate: receiver must be released first. No dependency on WhatsApp.
-      const syncEvent=process.env.DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'&&order.sourceSystem==='dfl_site'
+      // Na homologação o aceite sempre vai ao Entregas de teste: chave DFL_BOT_ ali bloqueia a carga de cenários.
+      const syncEvent=(process.env.DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'||process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION==='1')&&order.sourceSystem==='dfl_site'
         ? buildOrderAcceptedSyncEvent({orderId,order:complete,status:current,acceptedAt}) : null;
       const syncRef=syncEvent?adminDb.collection('integration_outbox').doc(encodeURIComponent(syncEvent.event_id)):null;
       const syncSnap=syncRef?await tx.get(syncRef):null;

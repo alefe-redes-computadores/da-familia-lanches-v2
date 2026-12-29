@@ -37,6 +37,8 @@ jobs:
         run: node scripts/test-site-design-acoes.cjs
       - name: Aviso do Pix ao Entregas sem ligar o robo
         run: node scripts/test-site-pix-aviso-entregas.cjs
+      - name: Homologacao sem chave do robo
+        run: node scripts/test-site-hml-sem-chave-bot.cjs
       - name: Protecoes detectam defeitos plantados
         run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)
