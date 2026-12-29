@@ -17,3 +17,16 @@ export function discountOnBase(type: string, value: number, base: number) {
   const raw = type === "percent" ? base * value / 100 : value;
   return roundMoney(Math.min(base, Math.max(0, raw)));
 }
+
+/** "Troco para quanto?" tem uma leitura só, na tela e no servidor: centavos, `null` quando vazio e `NaN` quando
+ * não é um valor. Ponto é milhar antes de três dígitos ("1.000") e centavo antes de um ou dois ("100.50"). */
+export function parseChangeCents(raw: unknown): number | null {
+  const text = String(raw ?? "").replace(/^\s*R\$\s*/i, "").trim();
+  if (!text) return null;
+  const match = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(text) ?? /^(\d+)\.(\d{1,2})$/.exec(text);
+  if (!match) return Number.NaN;
+  const cents = Number(match[1].replace(/\./g, "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents > 0 && cents <= 10_000_000 ? cents : Number.NaN;
+}
+/** Grafia gravada no pedido, sem milhar, legível por todos os consumidores. */
+export const changeText = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");

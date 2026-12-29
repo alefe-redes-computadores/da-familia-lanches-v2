@@ -1,5 +1,6 @@
 /** O que falta no registro para a cozinha preparar e a entrega sair. Só lê o que foi gravado: não completa nada. */
 import { fulfillmentOf } from "./fulfillment";
+import { isExpiredSchedule } from "./scheduledOrderFocus";
 import { pixMomentOf } from "./pixMoment";
 import { pixPaid } from "./integration/pixCustomerPolicy";
 import { adminOrderAddress } from "./adminOrderAddress";
@@ -19,12 +20,12 @@ const recorded = (item: unknown) => Boolean(String((item as { registroOperaciona
 const itemName = (item: Row) => String(item.name ?? item.nome ?? "Item");
 const isScheduled = (order: Row) => String(order.status ?? "").toLowerCase() === "agendado";
 const looseAddons = (view: ReturnType<typeof composeOrder>["items"][number]) => view.sandwiches > 1 ? view.addons.filter((addon) => !addon.distribution || addon.distribution.unassigned > 0) : [];
-/** Agendamento sem data, ou vencido há mais de um dia: o horário combinado já não vale. */
+/** Agendamento sem data ou vencido: o horário combinado já não vale. */
 const scheduleGap = (order: Row, now: number): string => {
   if (!isScheduled(order)) return "";
   const scheduled = Date.parse(String(order.scheduledFor ?? ""));
   if (!Number.isFinite(scheduled)) return "Pedido agendado sem data e horário registrados";
-  return now - scheduled > 86_400_000 ? `Horário agendado já passou (${new Date(scheduled).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })})` : "";
+  return isExpiredSchedule(order.scheduledFor, now) ? `Horário agendado já passou (${new Date(scheduled).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })})` : "";
 };
 
 /** Campos que a loja precisa preencher: as linhas sem conteúdo definido e o horário do agendamento. */

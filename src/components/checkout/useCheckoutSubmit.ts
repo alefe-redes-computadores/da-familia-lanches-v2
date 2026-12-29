@@ -91,6 +91,11 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
       setAddressEditorOpen(true); focusCheckoutIssue(!isPickup && !districtInspection.valid ? "district" : "address");
       return;
     }
+    if (method === "dinheiro" && Number.isNaN(cashValue)) {
+      submittingRef.current=false;
+      setErrorMessage("Escreva o troco só com o valor, por exemplo 100,00.");
+      return;
+    }
     if (method === "dinheiro" && cashValue !== null && cashValue < total) {
       submittingRef.current=false;
       setErrorMessage(`O valor para troco precisa ser pelo menos ${money(total)}.`);
@@ -435,6 +440,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         setErrorMessage("Revise o cupom ou benefício antes de confirmar. Sua sacola foi preservada.");
       } else if (code === "PAYMENT_PIX_MOMENT_REQUIRED") {
         setErrorMessage("Escolha quando você paga o Pix e confirme de novo. Se a opção não aparecer, atualize a página; sua sacola fica guardada.");
+      } else if (code === "PAYMENT_CHANGE_INVALID" || code === "PAYMENT_CHANGE_SHORT") {
+        setErrorMessage(`Confira o troco: informe um valor de pelo menos ${money(total)}. Sua sacola foi preservada.`);
       } else if (code === "PAYMENT_DISABLED") {
         setErrorMessage("Essa forma de pagamento não está mais disponível. Escolha outra; sua sacola foi preservada.");
       } else if (code === "ADDON_PLACEMENT_REQUIRED") {

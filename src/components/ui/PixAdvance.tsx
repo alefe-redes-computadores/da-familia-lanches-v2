@@ -2,7 +2,7 @@
 /** Antecipar o Pix é opção do cliente, na confirmação e depois em "Meus pedidos". Copiar a chave ou avisar que
  * pagou nunca confirma o recebimento: o aviso só abre a conferência da loja. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Copy, MessageCircle, QrCode } from "lucide-react";
+import { Check, Copy, MessageCircle, QrCode } from "lucide-react";
 import { DflButton, DflContextAction } from "./DflButton";
 import { DflNotice } from "./DflNotice";
 import { copyConfirmedText } from "@/lib/copyConfirmedText";
@@ -11,13 +11,18 @@ import { useAuthStore } from "@/store/auth.store";
 import { haptic } from "@/lib/haptics";
 import styles from "./PixAdvance.module.css";
 
+/** O aviso continua valendo ao reabrir o pedido neste aparelho, antes mesmo de o servidor devolver o registro. */
+const toldKey = (orderId: string) => `dfl:pix-avisado:${orderId}`;
+const wasTold = (orderId?: string) => { try { return Boolean(orderId && window.localStorage.getItem(toldKey(orderId))); } catch { return false; } };
+const rememberTold = (orderId: string) => { try { window.localStorage.setItem(toldKey(orderId), "1"); } catch { /* armazenamento opcional */ } };
+
 export function PixAdvance({ orderId, pixKey, proofUrl, informed = false }: { orderId?: string; pixKey: string; proofUrl?: string; informed?: boolean }) {
   const currentUser = useAuthStore((state) => state.currentUser);
-  const [copied, setCopied] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [told, setTold] = useState(informed);
+  const [copied, setCopied] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [told, setTold] = useState(informed), [telling, setTelling] = useState(false), [tellFailed, setTellFailed] = useState(false);
   const copying = useRef(false), receipt = useRef(""), timer = useRef<number | undefined>(undefined), identity = useRef(orderId), mounted = useRef(true);
   identity.current = orderId;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; window.clearTimeout(timer.current); }; }, []);
-  useEffect(() => { window.clearTimeout(timer.current); setCopied(false); setFailed(false); setTold(informed); }, [orderId, pixKey, informed]);
+  useEffect(() => { window.clearTimeout(timer.current); setCopied(false); setFailed(false); setTellFailed(false); setTold(informed || wasTold(orderId)); }, [orderId, pixKey, informed]);
 
   /** Registro opcional para a loja: nunca segura o botão nem diz que o dinheiro entrou. */
   const record = async (paymentInformed: boolean) => {
@@ -48,12 +53,15 @@ export function PixAdvance({ orderId, pixKey, proofUrl, informed = false }: { or
     finally { copying.current = false; if (mounted.current) setBusy(false); }
   };
 
+  /** Avisar a loja não tira o cliente do pedido: registra aqui e o comprovante vai por um link, quando ele quiser. */
   const tell = async () => {
-    haptic("step");
+    if (telling) return;
+    haptic("step"); setTelling(true); setTellFailed(false);
     const ok = await record(true);
-    if (mounted.current && ok) setTold(true);
-    // A noopener window may return null even when it opened. Navigate exactly once.
-    if (proofUrl) window.location.assign(proofUrl);
+    if (ok && orderId) rememberTold(orderId);
+    if (!mounted.current || identity.current !== orderId) return;
+    setTelling(false);
+    if (ok) setTold(true); else { setTellFailed(true); haptic("error"); }
   };
 
   return (
@@ -61,8 +69,10 @@ export function PixAdvance({ orderId, pixKey, proofUrl, informed = false }: { or
       <label className={styles.key}><span>Chave Pix</span><input readOnly value={pixKey} aria-label="Chave PIX" /></label>
       <DflContextAction icon={Copy} surface="light" disabled={busy} onClick={() => void copy()}>{copied ? "Chave copiada" : busy ? "Copiando…" : "Copiar chave Pix"}</DflContextAction>
       {failed && <DflNotice tone="warning">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</DflNotice>}
-      <DflButton variant="secondary" surface="light" className={styles.done} onClick={() => void tell()}><MessageCircle size={18} aria-hidden="true" /> Já fiz o Pix</DflButton>
-      <p className={styles.note}>{told ? "Avisamos a loja. O pagamento só conta depois que ela conferir." : proofUrl ? "Envie o comprovante. O pagamento só conta depois que a loja conferir." : "O pagamento só conta depois que a loja conferir."}</p>
+      {!told && <DflButton variant="secondary" surface="light" className={styles.done} disabled={telling} onClick={() => void tell()}><Check size={18} aria-hidden="true" /> {telling ? "Avisando…" : "Já fiz o Pix"}</DflButton>}
+      {tellFailed && <DflNotice tone="warning">Não conseguimos avisar a loja agora. Tente de novo ou envie o comprovante.</DflNotice>}
+      <p className={styles.note} role="status">{told ? "Avisamos a loja. O pagamento só conta depois que ela conferir." : "O pagamento só conta depois que a loja conferir."}</p>
+      {proofUrl && (told || tellFailed) && <a className={styles.proof} href={proofUrl} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> Enviar comprovante no WhatsApp</a>}
     </div>
   );
 }

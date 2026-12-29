@@ -1,4 +1,5 @@
 import { orderDateToMillis, normalizeText } from "./orderCompat";
+import { isExpiredSchedule } from "./scheduledOrderFocus";
 import { normalizarStatus } from "./orderUtils";
 
 export type AdminOrder = Record<string, any> & { id: string };
@@ -35,7 +36,7 @@ export function ageLabel(order: AdminOrder, now = Date.now()) {
     const scheduled = Date.parse(order.scheduledFor);
     if (Number.isFinite(scheduled)) {
       const diff = Math.ceil((scheduled - now) / 60000);
-      if (diff <= 0) return "horário chegou";
+      if (diff <= 0) return isExpiredSchedule(order.scheduledFor, now) ? "horário venceu" : "horário chegou";
       if (diff < 60) return `em ${diff} min`;
       if (diff < 1440) {
         const hours = Math.floor(diff / 60);
@@ -100,6 +101,7 @@ export function scheduledOrderUrgency(order: AdminOrder, now = Date.now()): null
   if (normalizarStatus(order.status) !== "Agendado" || typeof order.scheduledFor !== "string") return null;
   const scheduled = Date.parse(order.scheduledFor);
   if (!Number.isFinite(scheduled) || scheduled > now) return null;
+  if (isExpiredSchedule(order.scheduledFor, now)) return { level: "high", label: "Horário agendado venceu", detail: "Combine um novo horário com o cliente ou cancele o pedido." };
   const elapsed = Math.floor((now - scheduled) / 60_000);
   return {
     level: elapsed >= 15 ? "high" : "medium",

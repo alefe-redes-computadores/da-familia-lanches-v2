@@ -44,7 +44,7 @@ export const dynamic = "force-dynamic";
 type Raw = Record<string, unknown>;
 type CartLine = { id: string; quantity: number; selectedAddons: Array<{ id: string }>; observation: string; upsellSourceId?: string; unitRemovals?: unknown; unitAdditions?: unknown };
 const MAX_BODY = 180_000;
-import { discountOnBase, roundMoney, toCents as cents } from "@/lib/money";
+import { discountOnBase, roundMoney, toCents as cents, changeText, parseChangeCents } from "@/lib/money";
 import { comboUnits, describeUnitChoices, normalizeUnitRemovals, normalizeUnitAdditions, unitAccepts } from "@/lib/comboRemovals";
 const text = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const object = (value: unknown): Raw => value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
@@ -412,6 +412,10 @@ export async function POST(request: NextRequest) {
       if (!method) throw new Error("PAYMENT_INVALID");
       const paymentSnap = await tx.get(adminDb.doc(`settings/${PAYMENT_FACTS_DOC}`));
       if (normalizePaymentFacts(paymentSnap.exists ? paymentSnap.data() : null).disabledMethods.includes(method as CheckoutPaymentMethod)) throw new Error("PAYMENT_DISABLED");
+      // Troco é conferido aqui: texto que não é valor, ou menor que o total, não vira pedido.
+      const change = method === "dinheiro" ? parseChangeCents(incoming.trocoPara) : null;
+      if (Number.isNaN(change)) throw new Error("PAYMENT_CHANGE_INVALID");
+      if (change !== null && change < cents(total)) throw new Error("PAYMENT_CHANGE_SHORT");
       let pixKey = "";
       if (method === "pix") {
         // Sem escolha, o Pix é na entrega ou retirada; valor desconhecido não é interpretado.
@@ -429,7 +433,7 @@ export async function POST(request: NextRequest) {
         clientRequestId,
         requestFingerprint, userName: text(incoming.userName, 120) || text(decoded?.name, 120) || "Cliente", userEmail: decoded?.email || "", userPhone: phone,
         itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, ...(couponSnapshot && discount > 0 ? { couponSnapshot } : {}), rewardId: rewardId || null, total,
-        metodoPagamento: method, ...(method === "pix" ? { pixMoment: isPixMoment(incoming.pixMoment) ? incoming.pixMoment : "entrega" } : {}), trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
+        metodoPagamento: method, ...(method === "pix" ? { pixMoment: isPixMoment(incoming.pixMoment) ? incoming.pixMoment : "entrega" } : {}), trocoPara: change === null ? null : changeText(change), observacao: text(incoming.observacao, 300) || null,
         endereco: deliveryMode === "pickup" ? "RETIRADA NO LOCAL" : [
           [text(delivery.street, 180), text(delivery.number, 30)].filter(Boolean).join(", "),
           district ? `- ${district}` : "",

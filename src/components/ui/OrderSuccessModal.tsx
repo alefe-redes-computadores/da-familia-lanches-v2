@@ -77,13 +77,6 @@ export function OrderSuccessModal() {
   const isPix = data.paymentMethod === "pix" && Boolean(data.pixKey) && data.pixMoment === "antecipado";
   const onDelivery = data.paymentMethod === "pix" && !isPix;
 
-  const openWhatsAppSupport = () => {
-    if (!data.whatsappUrl) return;
-    haptic("step");
-    // A noopener window may return null even when it opened. Navigate exactly once.
-    window.location.assign(data.whatsappUrl);
-  };
-
   const confirmClear = () => {
     if (!clearArmed) {
       setClearArmed(true);
@@ -166,15 +159,17 @@ export function OrderSuccessModal() {
         {currentUser&&data.orderId&&(data.deliveryMode==="pickup"||(data.deliveryMode==="delivery"&&process.env.NEXT_PUBLIC_DFL_CUSTOMER_DELIVERY_PUSH_ENABLED==="true"))&&<CustomerPushPreference deliveryMode={data.deliveryMode} key={currentUser.uid+":"+data.orderId} user={currentUser} orderId={data.orderId} tone="light"/>}
 
         {data.whatsappUrl && !isPix && (
-          <button
+          <a
             className={styles.support}
             data-brand="whatsapp"
-            type="button"
-            onClick={openWhatsAppSupport}
+            href={data.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => haptic("step")}
           >
             <span>Precisa falar com a gente?</span>
             <strong>Chamar no WhatsApp</strong>
-          </button>
+          </a>
         )}
 
         {data.localReceiptUnavailable&&<div className={styles.cartDecision} role="status"><strong>Guarde a referência {ref}</strong><p>O pedido foi registrado, mas o comprovante não pôde ser salvo neste aparelho. Sua tentativa foi mantida. Confira antes de fazer outro pedido.</p></div>}

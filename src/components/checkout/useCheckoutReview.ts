@@ -12,6 +12,8 @@ import { flagField } from "@/lib/fieldFeedback";
 import { clearCheckoutDraft } from "@/lib/checkoutDraft";
 import type { useCheckoutCoupon } from "@/components/checkout/useCheckoutCoupon";
 
+import { parseChangeCents } from "@/lib/money";
+
 export function useCheckoutReview(m: ReturnType<typeof useCheckoutCoupon>) {
   const { openModal, items, clearCart, currentUser, scopeMatches, submittingRef, orderAttemptRef, setPendingAttempts, numberInputRef, r35NameRef, r35PhoneRef, r35StreetRef, districtInputRef, scheduleSectionRef, orderAttemptStorageKey, clearOrderAttempt, setStep, setLoading, chosenDeliveryMode, setCepExpanded, setAddressEditorOpen, troco, setErrorMessage, setFallbackWhatsAppUrl, orderOutcomeUncertain, setOrderOutcomeUncertain, shopClosed, pickupOnly, maintenance, setScheduleSlots, scheduledFor, setScheduledFor, wantsSchedule, setWantsSchedule, isOnline, isPickup, addressReady, phoneReady, nameReady, readiness } = m;
   const focusCheckoutIssue = (kind: "address" | "schedule" | "district") => {
@@ -23,10 +25,8 @@ export function useCheckoutReview(m: ReturnType<typeof useCheckoutCoupon>) {
     }, 60);
   };
   const cashValue = useMemo(() => {
-    if (!troco.trim()) return null;
-    const normalized = troco.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
-    const value = Number(normalized);
-    return Number.isFinite(value) ? value : null;
+    const cents = parseChangeCents(troco);
+    return cents === null ? null : cents / 100;
   }, [troco]);
   // R35: acesso ao proximo campo; nao envia pedido nem ignora validacao original.
   const flagPendingRef = useRef(false);

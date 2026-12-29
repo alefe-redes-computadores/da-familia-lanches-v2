@@ -18,7 +18,7 @@
 .pixAmount{display:grid;gap:2px}.pixAmount span{font-size:14px;color:var(--ui-text-2)}.pixAmount strong{font-size:38px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .primary{min-height:52px;width:100%;font-size:15px}
 .link{min-height:48px;border:0;background:transparent;color:var(--ui-accent);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
-.support{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;min-height:48px;padding:6px 2px;border:0;background:transparent;color:var(--ui-text-2);font:inherit;font-size:14px;cursor:pointer}.support strong{color:var(--ui-success);font-weight:var(--fw-strong)}
+.support{text-decoration:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;min-height:48px;padding:6px 2px;border:0;background:transparent;color:var(--ui-text-2);font:inherit;font-size:14px;cursor:pointer}.support strong{color:var(--ui-success);font-weight:var(--fw-strong)}
 .cartDecision{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--ui-line);text-align:left;font-size:14px;line-height:1.5;color:var(--ui-text-2)}.cartDecision strong{color:var(--ui-text)}.cartDecision p{margin:2px 0 0}
 .cartActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cartActions button{min-height:48px}
 .clearedNotice{padding:2px 0 2px 12px;border-left:3px solid #1c6b3a;text-align:left;font-size:14px;color:var(--ui-text-2)}

@@ -71,17 +71,6 @@ export function OrderRescueActions({
     }
   };
 
-  const openWhatsApp = () => {
-    if (!whatsappUrl) return;
-    haptic("success");
-    const opened = window.open(
-      whatsappUrl,
-      "_blank",
-      "noopener,noreferrer",
-    );
-    if (!opened) window.location.href = whatsappUrl;
-  };
-
   return (
     <section
       className={`${styles.rescue} ${compact ? styles.compact : ""}`}
@@ -98,15 +87,17 @@ export function OrderRescueActions({
 
       <div className={styles.actions}>
         {whatsappUrl && (
-          <button
-            type="button"
+          <a
             className={styles.whatsapp}
             data-brand="whatsapp" data-brand-chip="light"
-            onClick={openWhatsApp}
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => haptic("success")}
           >
             <b>WhatsApp</b>
             <small>Enviar pedido</small>
-          </button>
+          </a>
         )}
 
         <button type="button" onClick={copy}>

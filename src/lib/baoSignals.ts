@@ -46,6 +46,7 @@ export const REFUSAL_LABELS: Record<string, string> = {
   SCHEDULE_UNAVAILABLE: "horário de agendamento indisponível",
   STORE_PICKUP_ONLY: "tentativa de entrega em modo somente retirada",
   PAYMENT_DISABLED: "forma de pagamento desligada",
+  PAYMENT_CHANGE_SHORT: "troco menor que o total do pedido",
 };
 export const refusalKey = (code: string) => code.startsWith("COUPON_") ? "COUPON_INVALID" : code.startsWith("SCHEDULE_") && code !== "SCHEDULE_REQUIRED" ? "SCHEDULE_UNAVAILABLE" : code;
 
