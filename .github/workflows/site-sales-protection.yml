@@ -39,10 +39,12 @@ jobs:
         run: node scripts/test-site-pix-aviso-entregas.cjs
       - name: Homologacao sem chave do robo
         run: node scripts/test-site-hml-sem-chave-bot.cjs
-      - name: S19: pedido não é substituído por canal externo
+      - name: S19 - pedido não é substituído por canal externo
         run: node scripts/test-site-pix-continuidade.cjs
-      - name: S19: troco e agendamento vencido
+      - name: S19 - troco e agendamento vencido
         run: node scripts/test-site-troco-agendamento.cjs
+      - name: S19 - correcoes sucessivas ao Bao
+        run: node scripts/test-site-bao-correcoes-sucessivas.cjs
       - name: Protecoes detectam defeitos plantados
         run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)

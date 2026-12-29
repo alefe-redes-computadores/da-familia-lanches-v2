@@ -1,7 +1,7 @@
 /** Bão — memória da conversa: o que o cliente já disse (pessoas, orçamento, ingredientes, restrições, bebida, preço)
  * continua valendo nas perguntas seguintes. Módulo puro: sem rede, sem gravação, sem pedido. Usa a leitura de intenção
  * do assistente (extractDFLIntent) e não duplica regras de recomendação. */
-import { readBaoPeopleCorrection, unglueNumbers } from "@/lib/baoPeople";
+import { DROP_BUDGET, readBaoPeople, readBaoPeopleCorrection, readBaoPeopleDelta, readBaoBudgetDelta, speakMoney, unglueNumbers } from "@/lib/baoPeople";
 import { extractDFLIntent } from "@/lib/dflAssistRecommendations";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import type { DeliveryBenefit } from "@/lib/one/deliveryBenefit";
@@ -53,6 +53,8 @@ const CONVERSATION_WORDS = new Set([
   "indicam", "indicaria", "recomendam", "recomendaria", "recomendo", "sugerem", "sugeriria", "escolhe", "escolho", "escolheria", "escolheriam", "escolheu", "deles", "delas", "desses", "dessas", "destes", "destas", "dos", "das", "venha", "vem", "vir", "indica", "indique", "sugere", "sugira", "recomende", "levar", "leva", "gastando", "gastar", "dar", "algum", "alguma", "mim",
   "explica", "explique", "explicar", "porque", "por", "cada", "cabeca", "pessoa", "motivo", "subir", "sobe", "aumentar", "aumenta", "baixar", "baixa", "entao", "maximo", "minimo",
   "tiver", "tivesse", "tivermos", "temos", "apenas", "somente", "amanha", "hoje", "domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado", "feira", "hora", "horas", "agendar", "agendado", "orcamento",
+  "colocar", "coloca", "deixar", "deixa", "botar", "bota", "por", "volta", "voltar", "mesmo", "passar", "disso", "chegou", "chegaram", "eu", "meu", "meus", "minha", "minhas", "esposa", "esposo", "marido", "mulher", "namorada", "namorado", "filho", "filhos", "filha", "filhas", "crianca", "criancas", "casal", "amigo", "amigos", "adulto", "adultos",
+  "nem", "pro", "aumentar", "diminui", "diminuir", "abaixa", "reduz", "conto", "contos", "pila", "reais", "real", "tenho",
   "tanto", "faz", "precisa", "esquece", "esquecer", "compensa", "vale", "pena", "abaixo", "acima", "menos",
 ]);
 const SANDWICH = /\b(lanches?|sanduiches?|artesana(?:l|is)|hamburgueres|burgers)\b|^(?:(?:quero|queria|tem|um|uma|o|qual|quais|me ve) )*(?:hamburguer|burger)\b/;
@@ -80,6 +82,18 @@ export function isBaoRestart(text: string) { return /\b(comecar de novo|comecar 
 export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.budget !== null || ctx.comboOnly || ctx.withDrink || ctx.terms.length || ctx.excluded.length || ctx.drinksOnly || ctx.sandwichOnly || ctx.line || ctx.sort !== "relevance");
 
 export type BaoTurnKind = "restart" | "new" | "refine" | "change";
+/** Desfazer algo que já foi dito é correção, nunca assunto novo. */
+const DROP_COMBO = /\b(nao quero (?:mais )?combo|sem combo|tira o combo|esquece o combo|nao precisa (?:ser |de )?(?:um )?combo|so lanche|lanche solto)\b/;
+const DRINK_WORD = "(?:bebidas?|refrigerantes?|refris?|sucos?)";
+const DROP_DRINK = new RegExp(`\\b(?:sem (?:a |uma |nenhuma )?|nao (?:quero|precisa) (?:mais )?(?:de )?(?:a |uma )?|(?:tira|tirar|esquece) (?:a |o )?)${DRINK_WORD}\\b`);
+const BRING_BACK = /(?<!nao )\b(?:pode(?: (?:colocar|deixar|botar|por|vir com|ter))?|volta|voltar|esquece|deixa)\s+(?:(?:com|o|a|os|as)\s+)?([a-z]{3,})/g;
+const DROP_WORD = /\b(?:esquece|tira|tirar|tanto faz|nao precisa (?:de |ter )?)\s*(?:(?:o|a|os|as)\s+)?([a-z]{3,})/g;
+/** "Troca a coca por guaraná" substitui o que foi pedido; o resto da conversa continua. */
+const SWAP = /\btroc(?:a|ar|que)\s+(?:o |a |os |as )?([a-z]{3,})\s+(?:por|pela|pelo)\s+(?:um |uma |o |a )?([a-z]{3,})/;
+const BACK_TO = /\bvolt(?:a|ar|ando)\s+(?:pro|pra|para o|para a|ao|aos)\s+(lanches?|combos?)\b/;
+const broughtBack = (said: string, excluded: readonly string[]) => [...said.matchAll(BRING_BACK)].map((match) => match[1]).filter((word) => excluded.includes(word));
+/** "Menos de 50 não, até 70": o valor negado não conta. */
+const withoutDenied = (text: string) => text.replace(/\b(?:(?:menos de|até|ate|teto de|limite de)\s+(?:R\$\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*reais)?|(?:R\$\s*)?\d{1,4}(?:[.,]\d{1,2})?\s*reais)\s+n[aã]o\s*[,;]?\s*/gi, "");
 const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word) && !/^\d+(?:h\d*|hs)?$/.test(word));
 const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
 
@@ -99,7 +113,10 @@ export function classifyBaoTurn(previous: BaoContext, text: string, known?: (wor
   if (isBaoRestart(text)) return "restart";
   if (!hasBaoConstraint(previous)) return "new";
   // Corrigir quantas pessoas não é assunto novo: orçamento, combo e o resto continuam valendo.
-  if (previous.people !== null && readBaoPeopleCorrection(text) !== null) return "change";
+  if (previous.people !== null && (readBaoPeopleCorrection(text) !== null || readBaoPeopleDelta(text) !== null)) return "change";
+  const told = plain(text);
+  const dropsTerm = [...told.matchAll(DROP_WORD)].some((match) => previous.terms.includes(match[1]) || previous.excluded.includes(match[1]));
+  if (DROP_BUDGET.test(told) || DROP_COMBO.test(told) || DROP_DRINK.test(told) || SWAP.test(told) || BACK_TO.test(told) || readBaoBudgetDelta(text) !== null || dropsTerm || broughtBack(told, previous.excluded).length) return "change";
   const raw = unglueNumbers(text).slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
   const terms = wantedTerms(raw, known);
   // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
@@ -117,20 +134,27 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   const kind = classifyBaoTurn(previous, text, known);
   // "Outra coisa" troca o que se procura, mas quantas pessoas vão comer continua valendo.
   if (kind === "restart") return { ctx: { ...EMPTY_BAO_CONTEXT, people: /\b(comecar|esquece|limpar)/.test(plain(text)) ? null : previous.people }, kind };
-  const raw = unglueNumbers(text).slice(0, 240);
+  const raw = withoutDenied(unglueNumbers(speakMoney(text)).slice(0, 240));
   const said = plain(raw);
   const intent = extractDFLIntent(raw);
   const base: BaoContext = kind === "new" ? { ...EMPTY_BAO_CONTEXT, people: previous.people } : previous;
   const next: BaoContext = { ...base, terms: [...base.terms], excluded: [...base.excluded] };
   const corrected = previous.people !== null ? readBaoPeopleCorrection(raw) : null;
   if (corrected !== null) return { ctx: { ...next, people: corrected }, kind };
-  if (intent.people) next.people = intent.people;
-  if (intent.budget !== null) next.budget = intent.budget;
-  const noCombo = /\b(nao quero combo|sem combo|so lanche|lanche solto)\b/.test(said);
+  const delta = previous.people !== null ? readBaoPeopleDelta(raw) : null;
+  if (delta !== null) return { ctx: { ...next, people: Math.max(1, previous.people! + delta) }, kind };
+  const group = readBaoPeople(raw) ?? intent.people;
+  if (group) next.people = group;
+  const budgetDelta = readBaoBudgetDelta(raw);
+  if (DROP_BUDGET.test(said)) next.budget = null;
+  else if (budgetDelta !== null) { if (previous.budget !== null) next.budget = Math.max(0, previous.budget + budgetDelta); }
+  else if (intent.budget !== null) next.budget = intent.budget;
+  const noCombo = DROP_COMBO.test(said);
   if (noCombo) next.comboOnly = false; else if (intent.comboOnly) next.comboOnly = true;
   // "lanches até 15" depois de "combos": o assunto mudou para lanche.
   else if (/\blanches?\b/.test(said) && !/\b(combos?|promoc)/.test(said)) next.comboOnly = false;
-  if (/\bsem (?:a |uma |nenhuma )?(?:bebidas?|refrigerantes?|refri)\b/.test(said)) next.withDrink = false;
+  const dropDrink = DROP_DRINK.test(said);
+  if (dropDrink) next.withDrink = false;
   else if (/\b(?:com|e|incluindo|inclui|incluida|mais uma|tambem)\s+(?:uma |a |um |o )?(?:bebidas?|refrigerantes?|refri|sucos?)\b|\bbebida (?:incluida|junto)\b/.test(said)) next.withDrink = true;
   if (CHEAP.test(said)) { next.sort = "cheapest"; delete next.perPerson; }
   else if (PRICEY.test(said)) { next.sort = "expensive"; delete next.perPerson; }
@@ -139,9 +163,13 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   next.excluded = [...new Set([...next.excluded, ...excluded])];
   let terms = wantedTerms(raw, known);
   // "tira o bacon" derruba o pedido anterior de bacon; "tanto faz o bacon" só deixa de exigir.
-  const indifferent = [...said.matchAll(/\b(?:esquece|tanto faz|nao precisa (?:de |ter )?)\s*(?:o |a |os |as )?([a-z]{3,})/g)].map((match) => match[1]);
+  const indifferent = [...said.matchAll(DROP_WORD)].map((match) => match[1]);
+  // "pode colocar cebola", "volta a cebola": a retirada é desfeita sem virar exigência.
+  const returned = broughtBack(said, next.excluded);
+  // "tira a coca" desiste da bebida pedida; não é ingrediente a retirar do lanche.
+  next.excluded = next.excluded.filter((word) => !returned.includes(word) && !(BRAND_DRINK.test(word) && indifferent.includes(word)));
   next.terms = next.terms.filter((word) => !next.excluded.includes(word) && !indifferent.includes(word));
-  terms = terms.filter((word) => !indifferent.includes(word) && !excluded.includes(word));
+  terms = terms.filter((word) => !indifferent.includes(word) && !excluded.includes(word) && !returned.includes(word));
   // "com bacon" / "pode ter bacon": a preferência mudou, então a restrição antiga sai.
   const allowed = terms.filter((word) => next.excluded.includes(word));
   if (allowed.length) { next.excluded = next.excluded.filter((word) => !allowed.includes(word)); if (/\b(pode ter|aceito)\b/.test(said)) terms = terms.filter((word) => !allowed.includes(word)); }
@@ -155,7 +183,8 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
     terms = terms.filter((word) => !BRAND_DRINK.test(word));
     next.terms = next.terms.filter((word) => !BRAND_DRINK.test(word));
   }
-  if (drinkWord && !drinkAlong && !terms.length) { next.drinksOnly = true; next.comboOnly = false; next.withDrink = false; next.terms = []; }
+  if (dropDrink) delete next.drinksOnly;
+  else if (drinkWord && !drinkAlong && !terms.length) { next.drinksOnly = true; next.comboOnly = false; next.withDrink = false; next.terms = []; }
   else if (terms.length || intent.comboOnly || next.withDrink) delete next.drinksOnly;
   // O assunto e a linha valem até o cliente trocar de assunto (bebida) ou recomeçar.
   if (next.drinksOnly) { delete next.sandwichOnly; delete next.line; }
@@ -165,6 +194,22 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
     if (line) next.line = line;
   }
   if (terms.length) next.terms = CONTINUES.test(said) && kind !== "new" ? [...new Set([...next.terms, ...terms])] : terms;
+  const swap = SWAP.exec(said);
+  if (swap && !CONVERSATION_WORDS.has(swap[2])) {
+    const [, out, into] = swap;
+    const asked = previous.terms.includes(out);
+    next.terms = [...new Set([...previous.terms.filter((word) => word !== out), into])];
+    next.excluded = next.excluded.filter((word) => word !== into);
+    // Trocar um ingrediente que vem no lanche é tirar um e pedir o outro; bebida trocada só substitui.
+    if (!asked && !BRAND_DRINK.test(out)) next.excluded = [...new Set([...next.excluded, out])];
+    delete next.drinksOnly;
+  }
+  const back = BACK_TO.exec(said);
+  if (back) {
+    delete next.drinksOnly;
+    next.terms = next.terms.filter((word) => word !== "pro");
+    if (back[1].startsWith("combo")) { next.comboOnly = true; delete next.sandwichOnly; } else { next.comboOnly = false; next.sandwichOnly = true; }
+  }
   return { ctx: next, kind };
 }
 export const mergeBaoTurn = (previous: BaoContext, text: string): BaoContext => mergeBaoTurnWithKind(previous, text).ctx;

@@ -1,4 +1,4 @@
-import { unglueNumbers } from "@/lib/baoPeople";
+import { unglueNumbers, speakMoney } from "@/lib/baoPeople";
 import { servings } from "@/lib/sandwichServings";
 import type { Product } from "@/data/products";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -37,7 +37,7 @@ export function extractDFLIntent(query: string): {
   comboOnly: boolean; hasExclusion: boolean; excludedTerms: string[];
 } {
   const numberWords:Record<string,string>={um:"1",uma:"1",dois:"2",duas:"2","três":"3",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8"};
-  const raw = unglueNumbers(query).slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
+  const raw = unglueNumbers(speakMoney(query)).slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
@@ -50,9 +50,9 @@ export function extractDFLIntent(query: string): {
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
   // "tira o bacon", "que não tenha tomate", "não venha com cebola": a mesma restrição dita de outro jeito.
-  const exclusionPattern = /\b(?:sem|n[aã]o quero|n[aã]o quer|n[aã]o gosta de|n[aã]o gosto de|n[aã]o tenha|n[aã]o venha com|n[aã]o venha|n[aã]o leve|n[aã]o pode ter|retirar|tirar|tira|tire)\s+(?:(?:o|a|os|as|nenhum|nenhuma)\s+)?([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos|tenho|somos|mas|qual|quais|que|por|até|abaixo|explica|um|uma|mais|coca|cocas|kuat|fanta|guaran[aá]|sprite|pepsi|suco|sucos|refri|refris|refrigerante|refrigerantes|bebida|bebidas|lanche|lanches)(?![a-zA-ZÀ-ÿ]))[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  const exclusionPattern = /\b(?:sem|n[aã]o quero|n[aã]o quer|n[aã]o gosta de|n[aã]o gosto de|n[aã]o tenha|n[aã]o venha com|n[aã]o venha|n[aã]o leve|n[aã]o pode ter|retirar|tirar|tira|tire)\s+(?:(?:o|a|os|as|nenhum|nenhuma)\s+)?([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+|\s+nem\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos|tenho|somos|mas|qual|quais|que|por|até|abaixo|explica|um|uma|mais|coca|cocas|kuat|fanta|guaran[aá]|sprite|pepsi|suco|sucos|refri|refris|refrigerante|refrigerantes|bebida|bebidas|lanche|lanches)(?![a-zA-ZÀ-ÿ]))[a-zA-ZÀ-ÿ]{3,})*)/gi;
   const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
-    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
+    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+nem\s+|\s+/).filter(word=>word!=="e"&&word!=="nem"))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
   const hasExclusion = excludedTerms.length > 0;
   const words = raw.replace(/\b(?:nunca comprei aqui|primeira vez aqui|primeira compra)\b/gi," ")

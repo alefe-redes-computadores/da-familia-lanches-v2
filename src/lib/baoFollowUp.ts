@@ -23,6 +23,7 @@ export function normalizeBaoSpeech(text: string): string {
   return fixed || String(text ?? "").trim();
 }
 
+import { DROP_BUDGET } from "@/lib/baoPeople";
 const plain = (text: string) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9$]+/g, " ").trim();
 
 export type BaoFollowUp =
@@ -44,7 +45,7 @@ export function parseBaoFollowUp(text: string): BaoFollowUp {
   if (!said) return null;
   if (/^(sim|s|isso|pode|pode ser|quero|quero sim|claro|bora|manda|ok|blz|beleza)$/.test(said)) return { type: "yes" };
   if (/^(nao|n|nao quero|agora nao|nenhum|nenhuma|deixa|deixa pra la)$/.test(said)) return { type: "no" };
-  if (/\b(sem limite|qualquer preco|qualquer valor|nao importa o (preco|valor)|tanto faz o (preco|valor))\b/.test(said) || /^(tira|tirar|esquece|sem) (o |esse )?(limite|orcamento)/.test(said)) return { type: "dropBudget" };
+  if (DROP_BUDGET.test(said) || /^sem (o |esse )?orcamento/.test(said)) return { type: "dropBudget" };
   if (/^(o |a )?mais car[oa]s?$/.test(said)) return { type: "expensive" };
   if (/\b(desses|dessas|deles|delas|dos dois|das duas|dos tres)\b/.test(said) && /\b(mais barat\w+|mais em conta)\b/.test(said)) return { type: "cheapest" };
   const without = /^(?:e )?(?:pode )?(?:tirar?|sem) (?:o |a |os |as )?([a-z]{3,}) (?:nele|nela|dele|dela|desse|dessa|nesse|nessa)$/.exec(said);

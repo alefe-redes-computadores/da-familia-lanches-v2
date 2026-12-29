@@ -4,7 +4,7 @@
 import type { Product } from "@/data/products";
 import { SEARCH_ALIASES, singularWord, typoDistance } from "@/lib/catalogLexicon";
 import { isBaoDiscovery, isBaoGenericAsk } from "@/lib/baoConversation";
-import { MAX_UNITS, numberOf, plainSpeech, readBaoPeople, readBaoPeopleCorrection } from "@/lib/baoPeople";
+import { MAX_UNITS, numberOf, plainSpeech, readBaoBudgetDelta, readBaoPeople, readBaoPeopleCorrection, speakMoney } from "@/lib/baoPeople";
 export { plainSpeech, readBaoPeople };
 
 export type BaoPlanLine = { productId: string; quantity: number; without: string[];
@@ -115,7 +115,9 @@ export function readBaoModeStatement(text: string): BaoPlanMode {
 }
 
 export function readBaoBudget(text: string): number | null {
-  const said = plainSpeech(text);
+  // Variação ("aumenta 10 reais") não é um limite novo: quem conhece o limite anterior faz a conta.
+  if (readBaoBudgetDelta(text) !== null) return null;
+  const said = plainSpeech(speakMoney(text));
   const match = /\b(?:(?:teto|limite|orcamento|max|maximo)(?: (?:de|e|eh|em|agora|fica))*|ate|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?: so| apenas| somente)?|so tenho|gastar|orcamento de|limite de)\s+(?:rs\s+)?(\d{1,4}(?:\.\d{1,2})?)\b(?!\s*(?:pessoas?|amigos?|lanches?|horas?|min))/.exec(said)
     ?? /\brs\s+(\d{1,4}(?:\.\d{1,2})?)\b/.exec(said) ?? /\b(\d{1,4}(?:\.\d{1,2})?) reais\b/.exec(said);
   return match ? Number(match[1]) : null;
@@ -318,7 +320,8 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   // "O mais barato com bacon, até R$ 15" é pedido de escolha: não vira conta nem pergunta de item.
   if (!previous.pending?.length && isBaoDiscovery(text) && !mentions.some((mention) => mention.quantity !== null)) return none;
   if (!previous.pending?.length && isBaoGenericAsk(text)) return none;
-  const mode = readBaoMode(text), budget = readBaoBudget(text), people = readBaoPeople(text) ?? (previous.people !== null ? readBaoPeopleCorrection(text) : null);
+  const delta = readBaoBudgetDelta(text);
+  const mode = readBaoMode(text), budget = delta !== null && previous.budget !== null ? Math.max(0, previous.budget + delta) : readBaoBudget(text), people = readBaoPeople(text) ?? (previous.people !== null ? readBaoPeopleCorrection(text) : null);
   const active = previous.lines.length > 0;
   const correcting = CORRECTION.test(said);
   const changed: BaoPlanTurn["changed"] = [];
