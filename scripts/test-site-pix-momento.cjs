@@ -35,7 +35,7 @@ assert.equal(c.pixMomentRefusal(order({pixMoment:"antecipado",isPaid:true}),"ent
 assert.equal(c.pixMomentRefusal(order({status:"Finalizado"}),"entrega"),"finished");
 assert.equal(c.pixMomentRefusal(order({metodoPagamento:"dinheiro"}),"entrega"),"not_pix");
 const route=read("src/app/api/admin/orders/pix-moment/route.ts");
-assert.match(route,/isAdminEmail\(actor\.email\)/,"autoridade no servidor");
+assert.match(route,/await isPixOperator\(actor\)/,"autoridade no servidor (produção: só permanente; conta de teste só na HML, mandato de 29/12)");
 assert.match(route,/byUid: uid, byName: name/,"histórico com responsável");
 assert.match(route,/paymentMomentOnly: true/);
 assert.doesNotMatch(route,/isPaid|paymentStatus|total:/,"a troca não mexe em valor nem em situação do pagamento");

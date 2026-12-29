@@ -6,7 +6,8 @@ import { dangerouslyDeleteByTag } from "@vercel/functions";
  * guardar nada e o checkout nunca lê daqui (preço e disponibilidade são relidos do cadastro na transação do pedido).
  * Toda mudança administrativa apaga a etiqueta; se a purga falhar, a validade curta limita a defasagem.
  */
-export const EDGE_TAGS = { catalog: "dfl-catalog", campaigns: "dfl-visual-campaigns" } as const;
+export const EDGE_TAGS = { catalog: "dfl-catalog", campaigns: "dfl-visual-campaigns", promotions: "dfl-promotions" } as const;
+export const PROMOTIONS_EDGE_SECONDS = 120;
 export const CATALOG_EDGE_SECONDS = 300;
 export const CAMPAIGNS_EDGE_SECONDS = 120;
 const CATALOG_CLIENT_LIMIT_MS = 60 * 60_000;

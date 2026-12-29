@@ -4,7 +4,7 @@ import { classifyBaoService } from "@/lib/baoService";
 import { isBaoCouponQuestion, isBaoDeliveryQuestion } from "@/lib/baoConversation";
 import { plainSpeech } from "@/lib/baoPeople";
 
-const BOUNDARY = /(?<=[?!;])\s+|(?<=\.)\s+(?=\D)|[,]?\s+(?:e tamb[eé]m|e ainda|al[eé]m disso)\s+|(?:,\s*(?:e\s+)?|\s+e\s+)(?=(?:cad[eê]|onde|quanto|qual|quais|quero|queria|queremos|tem\s|meu pedido|meu pix|meu pagamento|a (?:taxa|entrega))(?![a-zà-ú]))/i;
+const BOUNDARY = /(?<=[?!;])\s+|(?<=\.)\s+(?=\D)|[,]?\s+(?:e tamb[eé]m|e ainda|al[eé]m disso)\s+|(?:,\s*(?:e\s+)?|\s+e\s+)(?=(?:cad[eê]|onde|quanto|qual|quais|quero|queria|queremos|tem\s|meu pedido|meu pix|meu pagamento|a (?:taxa|entrega)|(?:voc[eê]s\s+|vcs\s+)?entrega(?:m|is)?)(?![a-zà-ú]))/i;
 
 /** Assunto de um trecho; vazio quando ele só completa o anterior ("até 100 reais"). */
 function subject(part: string): string {

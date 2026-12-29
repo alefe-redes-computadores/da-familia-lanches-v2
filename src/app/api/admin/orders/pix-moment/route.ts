@@ -3,7 +3,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
-import { isAdminEmail } from '@/lib/adminAuthorization';
+import { isPixOperator } from '@/lib/integration/server/adminReader';
 import { buildOrderUpdatedEvent } from '@/lib/integration/orderEvents';
 import { buildOutboxRecord } from '@/lib/integration/contracts';
 import { drainIntegrationOutboxEvent } from '@/lib/integration/server/relay';
@@ -20,8 +20,8 @@ export async function POST(req: NextRequest) {
   let uid = '', name = '';
   try {
     const actor = await adminAuth.verifyIdToken(bearer, true);
-    // Mesma autoridade da conferência do Pix: conta de teste que só avança pedidos não mexe no pagamento.
-    if (!actor.email || !isAdminEmail(actor.email)) return reply({ ok: false }, 403);
+    // Mesma autoridade da conferência do Pix (em produção, só administrador permanente).
+    if (!actor.email || !(await isPixOperator(actor))) return reply({ ok: false }, 403);
     uid = actor.uid; name = String(actor.name || 'Equipe').slice(0, 80);
   } catch { return reply({ ok: false }, 401); }
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;

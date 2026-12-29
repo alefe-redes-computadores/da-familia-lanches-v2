@@ -15,9 +15,13 @@ assert(h.hmlAdminActive({active:true})&&!h.hmlAdminActive({active:false})&&!h.hm
 const read=f=>fs.readFileSync('src/app/api/admin/'+f+'/route.ts','utf8');
 // avançar pedido: liberado à conta de teste só na HML (decisão do dono, 28/12/2026), e apenas nestas duas rotas
 for(const f of ['orders/accept','orders/stage'])assert(/await isOrderOperator\(claims\)/.test(read(f)),f+' usa a autoridade de operação');
-for(const f of ['orders/relay','orders/revise','orders/confirm-pix','messaging/retry','media','catalog','push'])assert(!/isOrderOperator/.test(read(f)),f+' não avança pedido');
-for(const f of ['orders/relay','orders/revise','orders/confirm-pix','orders/messaging-recovery','messaging/retry','media','catalog','catalog-image','visual-campaign-image','push','combo-unit-quote'])assert(!/isAdminReader/.test(read(f)),f+' não pode aceitar conta de teste');
+for(const f of ['orders/relay','orders/revise','messaging/retry','media','catalog','push'])assert(!/isOrderOperator/.test(read(f)),f+' não avança pedido');
+for(const f of ['orders/relay','orders/revise','orders/messaging-recovery','messaging/retry','media','catalog','catalog-image','visual-campaign-image','push','combo-unit-quote'])assert(!/isAdminReader/.test(read(f)),f+' não pode aceitar conta de teste');
 for(const f of ['commercial-links','visual-campaigns']){const s=read(f);assert(/authenticate\(request, true\)/.test(s.slice(s.indexOf('export async function GET'),s.indexOf('export async function POST'))));assert(!/authenticate\(request, true\)/.test(s.slice(s.indexOf('export async function POST'))),f+' POST');}
+// Pix: autoridade própria, restrita à homologação pela mesma conferência (mandato do dono, 29/12/2026).
+for(const f of ['orders/confirm-pix','orders/pix-moment'])assert(/await isPixOperator\(actor\)/.test(read(f)),f+' usa a autoridade de Pix');
+assert(/requestNotice=permanent&&synced&&notify===true&&/.test(read('orders/confirm-pix')),'conta de teste nunca dispara aviso ao cliente');
+assert(/isPixOperator = \(claims[^)]*\)[^\n]*=> isAdminReader\(claims\)/.test(fs.readFileSync('src/lib/integration/server/adminReader.ts','utf8')),'Pix segue a conferência que falha fechada fora da HML');
 const rules=fs.readFileSync('firestore.rules','utf8')+fs.readFileSync('storage.rules','utf8');
 assert(!/hml_admins|musehomologacao/i.test(rules),'produção intacta');
 assert(!/musehomologacao/i.test(fs.readFileSync('src/lib/adminAuthorization.ts','utf8')+fs.readFileSync('firestore.hml.rules','utf8')),'liberação é configurável, não fixa');

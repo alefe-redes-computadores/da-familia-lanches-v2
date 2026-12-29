@@ -36,10 +36,13 @@ assert.equal(link.productId,offer.data.id,"o link de campanha tem produto no car
 assert.ok(link.label.includes(String(offer.data.price).replace(".",",")),"o preço é o do próprio link");
 assert.equal(offer.data.bundleItems,undefined,"sem composição inventada");
 assert.ok(!products.some((p)=>p.id==="combo-5-uai"),"a oferta fica só na homologação");
-assert.match(require("node:fs").readFileSync("src/components/layout/bao-chat/BaoCouponAnswer.tsx","utf8"),/setTimeout\(\(\) => \{ setQuote\(\{[^}]*failed: true/,"a conferência do cupom tem prazo");
+assert.match(require("node:fs").readFileSync("src/components/ui/useCouponQuote.ts","utf8"),/setTimeout\(\(\) => \{ setQuote\(\{[^}]*failed: true/,"a conferência do cupom tem prazo");
 // Papéis: quem grava é só o proprietário; a conta de teste da homologação avança pedidos (aceite e etapas) e lê.
 const fsx=require("node:fs"),walk=(d)=>fsx.readdirSync(d,{withFileTypes:true}).flatMap((e)=>e.isDirectory()?walk(`${d}/${e.name}`):e.name==="route.ts"?[`${d}/${e.name}`]:[]);
 for(const file of walk("src/app/api/admin")){const source=fsx.readFileSync(file,"utf8"),writes=/export async function (POST|PUT|PATCH|DELETE)/.test(source),stage=/orders\/(accept|stage)\/route\.ts$/.test(file);
   assert.equal(source.includes("isOrderOperator"),stage,`avanço de pedido só em aceite e etapas: ${file}`);
-  if(writes&&!stage)assert.match(source,/isAdminEmail|verifyAdmin|requireAdmin|isAdmin\b/,`rota que grava exige administrador permanente: ${file}`);}
+  // Mandato de 29/12: as duas rotas de Pix aceitam a conta de teste só na homologação (isAdminReader, fechada fora dela).
+  const pix=/orders\/(confirm-pix|pix-moment)\/route\.ts$/.test(file);
+  assert.equal(source.includes("isPixOperator"),pix,`autoridade de Pix só nas rotas de Pix: ${file}`);
+  if(writes&&!stage&&!pix)assert.match(source,/isAdminEmail|verifyAdmin|requireAdmin|isAdmin\b/,`rota que grava exige administrador permanente: ${file}`);}
 console.log("OK: convergência R17");

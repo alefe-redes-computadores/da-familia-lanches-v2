@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const admin = bearer ? await adminAuth.verifyIdToken(bearer, true).catch(() => null) : null;
   if (!admin || !isAdminEmail(admin.email)) return NextResponse.json({ ok: false, error: "AUTH_REQUIRED" }, { status: 401, headers: noStore });
   await adminDb.collection("public_materialized").doc("catalog_v1").delete().catch(() => undefined);
-  try { revalidateTag("public-catalog", { expire: 0 }); revalidateTag("dfl-store-status", { expire: 0 }); } catch { /* sem autoridade em cache neste ambiente */ }
-  const purged = await purgeEdge(EDGE_TAGS.catalog);
+  try { revalidateTag("public-catalog", { expire: 0 }); revalidateTag("dfl-store-status", { expire: 0 }); revalidateTag("public-promotions", { expire: 0 }); } catch { /* sem autoridade em cache neste ambiente */ }
+  const purged = (await Promise.all([purgeEdge(EDGE_TAGS.catalog), purgeEdge(EDGE_TAGS.promotions)])).every(Boolean);
   return NextResponse.json({ ok: true, purged }, { headers: noStore });
 }

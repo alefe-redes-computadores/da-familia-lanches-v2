@@ -32,7 +32,7 @@ button.product{min-height:64px;cursor:pointer;touch-action:manipulation}
 .photo img{width:100%;height:100%;object-fit:cover}
 .tileCard strong{font-size:14px;line-height:1.3;font-weight:var(--fw-title);overflow-wrap:anywhere}
 .tileCard b{font-size:16px;font-variant-numeric:tabular-nums}
-.tileCard small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px;line-height:1.4;color:var(--bao-muted)}
+.tileCard small{display:block;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--bao-muted)}
 
 .tileCard .go{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:13px;font-weight:var(--fw-title);color:var(--bao-accent)}
 .benefit{composes:tagIdentity from "./BaoControls.module.css";margin-top:4px}

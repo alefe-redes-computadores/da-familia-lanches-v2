@@ -12,7 +12,7 @@ import { getDeliveryTableCached, money } from "@/components/checkout/checkoutSha
 import type { useCheckoutPricing } from "@/components/checkout/useCheckoutPricing";
 
 export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
-  const { items, currentUser, scopeMatches, customerEditingRef, orderAttemptRef, dropoff, setDropoff, setPendingAttempts, couponCodeRef, deliveryFeeRequestRef, orderAttemptStorageKey, step, setStep, chosenDeliveryMode, setDeliveryMode, customerName, setCustomerName, userPhone, setUserPhone, cep, setCep, rua, setRua, bairro, setBairro, numero, setNumero, complemento, setComplemento, referencia, setReferencia, setManualMode, setAddressEditorOpen, setDeliveryFee, setDeliveryStatus, setConfirmedFeeDistrict, setConfiguredDistricts, method, setMethod, troco, setTroco, orderObservation, setOrderObservation, receiveOrderEmail, setReceiveOrderEmail, emailChoiceExplicit, setEmailChoiceExplicit, couponCode, setCouponCode, reapplyCouponRef, manualAppliedCouponCode, setCommercialSettings, setErrorMessage, setOrderOutcomeUncertain, deliveryMode, scheduledFor, setScheduledFor, setDraftRecovered, setDraftRecoveredAge, draftHydratedRef, guestDraftOffer, setGuestDraftOffer, setGuestDraftError, isPickup, addressReady, phoneReady, nameReady } = m;
+  const { items, currentUser, scopeMatches, customerEditingRef, orderAttemptRef, dropoff, setDropoff, setPendingAttempts, couponCodeRef, deliveryFeeRequestRef, orderAttemptStorageKey, step, setStep, chosenDeliveryMode, setDeliveryMode, customerName, setCustomerName, userPhone, setUserPhone, cep, setCep, rua, setRua, bairro, setBairro, numero, setNumero, complemento, setComplemento, referencia, setReferencia, setManualMode, setAddressEditorOpen, setDeliveryFee, setDeliveryStatus, setConfirmedFeeDistrict, setConfiguredDistricts, method, setMethod, pixMoment, setPixMoment, troco, setTroco, orderObservation, setOrderObservation, receiveOrderEmail, setReceiveOrderEmail, emailChoiceExplicit, setEmailChoiceExplicit, couponCode, setCouponCode, reapplyCouponRef, manualAppliedCouponCode, setCommercialSettings, setErrorMessage, setOrderOutcomeUncertain, deliveryMode, scheduledFor, setScheduledFor, setWantsSchedule, setDraftRecovered, setDraftRecoveredAge, draftHydratedRef, guestDraftOffer, setGuestDraftOffer, setGuestDraftError, isPickup, addressReady, phoneReady, nameReady } = m;
   // R54: somente apresentacao. Identificadores e tabela comercial nao mudam.
   const displayDistrict = (value: string) => value.trim().toLocaleLowerCase("pt-BR")
     .replace(/(^|[\s-])([a-zà-ÿ])/g, (_whole, separator: string, letter: string) => separator + letter.toLocaleUpperCase("pt-BR"));
@@ -80,6 +80,7 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
     setComplemento(draft.complemento || "");
     setReferencia(draft.referencia || "");
     setMethod(draft.method);
+    setPixMoment(draft.method === "pix" ? draft.pixMoment ?? "" : "");
     setTroco(draft.troco || "");
     setOrderObservation(draft.orderObservation || "");
     setDropoff(DROPOFF_PLACES.find(p => p.value === draft.dropoff)?.value ?? "");
@@ -92,6 +93,8 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
     setCouponCode(recoveredCoupon);
     reapplyCouponRef.current = draft.couponApplied ? recoveredCoupon : "";
     setScheduledFor(draft.scheduledFor || "");
+    // Sem isto o horário aparecia na tela, mas o pedido seguia como imediato.
+    if (draft.scheduledFor) setWantsSchedule(true);
 
     if (draft.rua || draft.bairro) {
       setManualMode(true);
@@ -154,6 +157,7 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
         complemento,
         referencia,
         method,
+        pixMoment,
         troco,
         orderObservation,
         receiveOrderEmail,
@@ -182,6 +186,7 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
     complemento,
     referencia,
     method,
+    pixMoment,
     troco,
     orderObservation,
     receiveOrderEmail,

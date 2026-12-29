@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/integration/server/admin";
 import { errorCode, finishRouteTrace, startRouteTrace } from "@/lib/server/observability";
+import { EDGE_TAGS, PROMOTIONS_EDGE_SECONDS, edgeCacheHeaders } from "@/lib/server/edgeCache";
 
 export const runtime = "nodejs";
 
@@ -12,28 +13,41 @@ const readPromotions = unstable_cache(async () => {
     ? snapshot.data()!.items as Array<Record<string, unknown>>
     : [];
 
-  const items = raw.map((item) => {
-    const millis = (value: unknown) => {
-      if (value && typeof value === "object" && "toMillis" in value && typeof (value as { toMillis?: unknown }).toMillis === "function") {
-        return Number((value as { toMillis: () => number }).toMillis());
-      }
-      return typeof value === "number" ? value : null;
-    };
-    return { ...item, startsAt: millis(item.startsAt), expiresAt: millis(item.expiresAt) };
+  const millis = (value: unknown) => {
+    if (value && typeof value === "object" && "toMillis" in value && typeof (value as { toMillis?: unknown }).toMillis === "function") {
+      return Number((value as { toMillis: () => number }).toMillis());
+    }
+    return typeof value === "number" ? value : null;
+  };
+  // A vitrine só escolhe QUAIS códigos aparecem; valor, pausa e validade vêm do cadastro de cada cupom.
+  const codes = [...new Set(raw.map((item) => String(item.code ?? "").trim().toUpperCase()).filter((code) => /^[A-Z0-9_-]{1,32}$/.test(code)))].slice(0, 12);
+  const coupons = codes.length ? await adminDb.getAll(...codes.map((code) => adminDb.collection("Cupons").doc(code))) : [];
+  const items = coupons.flatMap((coupon) => {
+    if (!coupon.exists) return [];
+    const data = coupon.data() as Record<string, unknown>;
+    if (data.ativo !== true && data.active !== true) return [];
+    return [{
+      code: coupon.id, active: true, type: data.tipo ?? data.type, value: data.valor ?? data.percent, minOrder: data.minOrder ?? data.pedidoMinimo,
+      description: data.description ?? data.descricao, startsAt: millis(data.startsAt ?? data.inicio), expiresAt: millis(data.expiresAt ?? data.validade),
+      firstPurchaseOnly: data.firstPurchaseOnly === true || data.primeiraCompra === true,
+      stackWithPromotions: data.stackWithPromotions ?? data.cumulativoComPromocoes,
+      maxUses: data.maxUses ?? data.limiteTotal, perCustomerLimit: data.perCustomerLimit ?? data.limitePorCliente,
+    }];
   });
 
   finishRouteTrace(trace, "ok", { firestoreDocuments: snapshot.exists ? 1 : 0, promotions: items.length });
   return { items, generatedAt: new Date().toISOString() };
-}, ["public-promotions-v2"], { revalidate: 3600, tags: ["public-promotions"] });
+}, ["public-promotions-v3"], { revalidate: 3600, tags: ["public-promotions"] });
 
 export async function GET() {
   const trace = startRouteTrace("public.promotions.request");
   try {
     const payload = await readPromotions();
-    finishRouteTrace(trace, "ok", { cachePolicy: "3600s" });
+    finishRouteTrace(trace, "ok", { cachePolicy: "edge-120s" });
     return NextResponse.json(payload, {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        ...edgeCacheHeaders(EDGE_TAGS.promotions, PROMOTIONS_EDGE_SECONDS),
         "x-dfl-trace-id": trace.id,
       },
     });

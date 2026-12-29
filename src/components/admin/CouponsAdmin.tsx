@@ -1,5 +1,6 @@
 "use client";
 
+import { publicarMudancaNoSite } from "@/lib/publicarCardapio";
 import { couponUsageSummary } from "@/lib/adminInsights";
 import type { AdminOrder } from "@/lib/adminOrders";
 import { BaoNote } from "@/components/ui/BaoNote";
@@ -282,6 +283,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         const written = (await getDoc(doc(db, "Cupons", code)).catch(() => null))?.data();
         if (written) setLastChange({ code, label: `${code} alterado`, kind: "saved", previous, mark: couponMark(written) });
       }
+      await publicarMudancaNoSite();
       if (draftName) clearDraft(draftName);
       setEditor(emptyEditor());
       setEditorOpen(false);
@@ -317,6 +319,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         { ativo: nextActive, updatedAt: serverTimestamp() },
         { merge: true },
       );
+      await publicarMudancaNoSite();
       setCoupons((current) =>
         current.map((item) =>
           item.code === coupon.code ? { ...item, active: nextActive } : item,
@@ -357,6 +360,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
         show({ tone: "success", title: "Mudança desfeita", message: lastChange.code, key: "coupon-undo" });
       }
       setLastChange(null);
+      await publicarMudancaNoSite();
       await load(true);
     } catch (error) {
       console.error("[admin/coupons/undo]", error);
@@ -381,6 +385,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
     try {
       const previous = (await getDoc(doc(db, "Cupons", coupon.code))).data();
       await deleteDoc(doc(db, "Cupons", coupon.code));
+      await publicarMudancaNoSite();
       setLastChange(previous ? { code: coupon.code, label: `${coupon.code} excluído`, kind: "removed", previous, mark: couponMark(undefined) } : null);
       setCoupons((current) =>
         current.filter((item) => item.code !== coupon.code),

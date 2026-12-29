@@ -2,6 +2,7 @@
 import {pixMomentOf,pixOnDeliveryLabel} from '@/lib/pixMoment';
 import {pixMomentRefusal} from '@/lib/pixMomentChange';
 import {isAdminEmail} from '@/lib/adminAuthorization';
+import {IS_HML} from '@/lib/buildInfo';
 import {fulfillmentOf} from '@/lib/fulfillment';
 import { DflNotice } from "@/components/ui/DflNotice";
 import {useEffect,useRef,useState} from 'react';
@@ -20,8 +21,8 @@ export function AdminPixConfirmation({order,detailed=false}:{order:Record<string
  const [retry,setRetry]=useState(0);
  const eligible=isPixOrder(order),persistedPaid=pixPaid(order);
  const enabled=availability==='enabled';
- // Conferir e trocar o Pix é só de quem tem acesso permanente: para os demais não há o que consultar nem repetir.
- const owner=isAdminEmail(user?.email);
+ // Conferir e trocar o Pix: acesso permanente; na homologação, também a conta de teste liberada. O servidor decide.
+ const owner=isAdminEmail(user?.email)||IS_HML;
  useEffect(()=>{let alive=true;setAvailability('checking');if(user&&owner&&eligible&&!persistedPaid){void pixRollout(user).then(value=>{if(alive)setAvailability(value)});}else if(!user)setAvailability('unavailable');return()=>{alive=false;};},[user,owner,order.id,eligible,persistedPaid,retry]);
  useEffect(()=>{setConfirmed(false);setArmed(false);setError('');},[order.id]);
  const paid=pixPaid(order)||confirmed,amount=Math.round(Number(order.total)*100),copied=validPixCopyAt(order.pixKeyCopiedAt)?order.pixKeyCopiedAt:null;

@@ -28,6 +28,8 @@ import { CartToast } from "@/components/ui/CartToast";
 import { useUIStore } from "@/store/ui";
 import { useOverlayBackButton } from "@/hooks/useOverlayBackButton";
 import { useAuthStore } from "@/store/auth.store";
+import { useCartStore } from "@/store/cart.store";
+import { checkoutWasOpen, rememberCheckoutOpen } from "@/lib/checkoutResume";
 import { auth } from "@/lib/firebaseAuth";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -108,6 +110,19 @@ function CommerceShell({ children }: Props) {
     setCurrentUser(user);
     setLoading(false);
   }), [setCurrentUser, setLoading]);
+
+  // Recarregar no meio do checkout volta para ele, depois que a conta é conhecida; a etapa vem do rascunho.
+  const authLoading = useAuthStore((state) => state.loading);
+  const [resumeChecked, setResumeChecked] = useState(false);
+  useEffect(() => {
+    if (authLoading || resumeChecked) return;
+    setResumeChecked(true);
+    if (!isAdmin && !useUIStore.getState().activeModal && checkoutWasOpen() && useCartStore.getState().items.length > 0)
+      useUIStore.getState().openModal("checkout");
+  }, [authLoading, resumeChecked, isAdmin]);
+  useEffect(() => useUIStore.subscribe((state, previous) => {
+    if (state.activeModal !== previous.activeModal) rememberCheckoutOpen(state.activeModal === "checkout");
+  }), []);
 
   useEffect(() => {
     if (isAdmin && activeModal) closeModal();

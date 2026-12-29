@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),ts=require("typescript"),crypto=require("node:crypto");
 function load(path,imports={}){const m={exports:{}};new Function("module","exports","require",ts.transpileModule(fs.readFileSync(path,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,id=>{if(!(id in imports))throw Error(id);return imports[id]});return m.exports}
-const compat=load("src/lib/orderCompat.ts"),pix=load("src/lib/integration/pixCustomerPolicy.ts"),reader=load("src/lib/server/readBoundedJson.ts"),policy=load("src/lib/integration/server/guestOrderClaimPolicy.ts",{"server-only":{},"node:crypto":crypto,"@/lib/orderCompat":compat,"@/lib/integration/pixCustomerPolicy":pix});
+const compat=load("src/lib/orderCompat.ts"),pix=load("src/lib/integration/pixCustomerPolicy.ts"),reader=load("src/lib/server/readBoundedJson.ts"),moment=load("src/lib/pixMoment.ts"),policy=load("src/lib/integration/server/guestOrderClaimPolicy.ts",{"server-only":{},"node:crypto":crypto,"@/lib/orderCompat":compat,"@/lib/integration/pixCustomerPolicy":pix,"@/lib/pixMoment":moment});
 const orders=new Map(),claims=new Map();let reads=0,writes=0,fail=false;
 const snap=(collection,id)=>({id,exists:(collection==="Pedidos"?orders:claims).has(id),data:()=> (collection==="Pedidos"?orders:claims).get(id)});
 const sha=s=>crypto.createHash("sha256").update(s).digest("hex");

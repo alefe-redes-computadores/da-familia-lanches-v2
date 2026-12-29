@@ -1,6 +1,7 @@
 "use client";
 
 /** Envio do pedido: uma única autoridade de gravação. */
+import { rememberCoupon } from "@/lib/couponCart";
 import { addressKey } from "@/lib/savedAddresses";
 import { noteBaoOrder } from "@/lib/baoSignalClient";
 import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
@@ -58,6 +59,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
       })));
       if (submittedCart !== currentCart) return false;
       clearCart();
+      rememberCoupon("");
       return true;
     };
     submittingRef.current=true;
@@ -172,11 +174,11 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         const guestMessage=buildOrderWhatsAppMessage({pixMoment,registered:true,orderId:created.id,customerName:customerName.trim()||"Cliente",phone:userPhone.trim(),items:items.map((item)=>({quantity:item.quantity,name:item.name,price:item.price,addons:item.selectedAddons?.map((addon)=>addon.name)??[],observation:item.observation})),deliveryMode,address:isPickup?"Retirada no balcão":finalAddress,district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),subtotal,deliveryFee:finalFee,discount:safeDiscount,couponCode:appliedCouponCode,total,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:troco,orderObservation,scheduledLabel:isClosed?scheduleHumanLabel(selectedSchedule):undefined});
         const whatsappUrl=businessWhatsAppUrl(guestMessage);
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:chosenDeliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
-        const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
+        const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
         noteBaoOrder();
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"&&pixMoment==="antecipado"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,...(isScheduledOrder?{scheduledLabel:scheduleHumanLabel(selectedSchedule)}:{}),deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"&&pixMoment==="antecipado"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }
 
@@ -304,7 +306,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
 
       openModal("order-success", {
         orderId: created.id,
-        isScheduled: isClosed,
+        isScheduled: isScheduledOrder,
+        scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : undefined,
         deliveryMode,
         total,
         whatsappUrl,
@@ -331,6 +334,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
           openModal("order-success", {
             orderId: confirmedOrderId,
             isScheduled: (shopClosed || wantsSchedule) && Boolean(scheduledFor),
+            scheduledLabel: (shopClosed || wantsSchedule) && scheduledFor ? scheduleHumanLabel(scheduledFor) : undefined,
             deliveryMode,
             total,
             whatsappUrl: "",
@@ -359,6 +363,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
           openModal("order-success", {
             orderId: resolved.orderId,
             isScheduled: Boolean(resolved.receipt?.scheduledFor),
+            scheduledLabel: resolved.receipt?.scheduledFor ? scheduleHumanLabel(resolved.receipt.scheduledFor) : undefined,
             deliveryMode: resolved.receipt?.deliveryMode,
             total: resolved.receipt?.total,
             whatsappUrl: "",
@@ -427,6 +432,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
           .catch(() => setScheduleError("Não conseguimos carregar horários. Tente novamente em instantes."))
           .finally(() => setScheduleLoading(false));
       } else if (code.startsWith("COUPON_") || code.startsWith("REWARD_")) {
+        rememberCoupon("");
         setAppliedCouponCode("");
         setAppliedRewardId("");
         setDiscount(0);

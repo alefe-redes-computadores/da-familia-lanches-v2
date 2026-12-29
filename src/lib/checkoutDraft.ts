@@ -1,3 +1,4 @@
+import type { PixMoment } from "@/lib/pixMoment"; // só o tipo: o rascunho não carrega outros módulos
 export type CheckoutDraft = {
   version: 2;
   updatedAt: number;
@@ -12,6 +13,8 @@ export type CheckoutDraft = {
   complemento: string;
   referencia: string;
   method: "pix" | "cartao" | "dinheiro";
+  /** Quando o cliente escolheu pagar o Pix. Rascunho sem a escolha não presume nenhuma. */
+  pixMoment?: PixMoment | "";
   troco: string;
   orderObservation: string;
   receiveOrderEmail?: boolean;
@@ -45,6 +48,7 @@ function isValidDraft(value: unknown): value is CheckoutDraft {
   if(draft.receiveOrderEmailExplicit!==undefined&&typeof draft.receiveOrderEmailExplicit!=="boolean")return false;
   if(draft.couponApplied!==undefined&&typeof draft.couponApplied!=="boolean")return false;
   if(draft.dropoff!==undefined&&typeof draft.dropoff!=="string")return false;
+  if(draft.pixMoment!==undefined&&draft.pixMoment!==""&&draft.pixMoment!=="antecipado"&&draft.pixMoment!=="entrega")return false;
   return DRAFT_FIELDS.every((key) => typeof draft[key] === "string" && (draft[key] as string).length <= 1024);
 }
 

@@ -15,6 +15,13 @@ function adminProjectId(): string | undefined {
 export const isOrderOperator = (claims: AdminClaims & { uid?: string }) => isAdminReader(claims);
 
 /**
+ * Pode CONFERIR e TROCAR o momento do Pix: administradores permanentes, ou conta de teste liberada na homologação
+ * (mandato do dono em 29/12/2026, "autoridade Pix restrita ao ambiente HML"). Em produção é só a lista permanente.
+ * A conta de teste nunca dispara aviso ao cliente.
+ */
+export const isPixOperator = (claims: AdminClaims & { uid?: string }) => isAdminReader(claims);
+
+/**
  * Pode LER superfícies do Admin: administradores permanentes, ou conta de teste liberada na homologação.
  * Use somente em leituras. Rotas que gravam ou têm efeito externo continuam exigindo `isAdminEmail`.
  */

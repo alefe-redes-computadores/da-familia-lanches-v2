@@ -22,7 +22,9 @@ assert.equal(mentionedCouponCode("cupom NATAL vale?"), "NATAL");
 for (const plain of ["tem cupom?", "quero uma coca 2L", "lanche de 120g", "tem algum desconto hoje"]) assert.equal(mentionedCouponCode(plain), "", plain);
 
 for (const file of ["src/app/api/coupons/quote/route.ts", "src/app/api/orders/route.ts"]) assert.match(fs.readFileSync(file, "utf8"), /couponMillis/, file);
-assert.match(fs.readFileSync("src/components/layout/bao-chat/BaoCouponAnswer.tsx", "utf8"), /fetchCouponQuote/, "o Bão usa a regra do servidor");
+// A conferência virou um gancho compartilhado por sacola e Bão (mandato de 29/12: uma conta só).
+assert.match(fs.readFileSync("src/components/layout/bao-chat/BaoCouponAnswer.tsx", "utf8"), /useCouponQuote\(code\)/);
+assert.match(fs.readFileSync("src/components/ui/useCouponQuote.ts", "utf8"), /fetchCouponQuote/, "o Bão usa a regra do servidor");
 const service = fs.readFileSync("src/lib/couponQuoteClient.ts", "utf8");
 assert.deepEqual(service.match(/\/api\/[a-z/_-]+/g), ["/api/coupons/quote"], "o serviço do Bão só faz a prévia de cupom");
 console.log("OK cupom: data única, futuro barrado e Bão conferindo o código");

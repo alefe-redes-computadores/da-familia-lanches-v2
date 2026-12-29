@@ -7,7 +7,7 @@ export type PromotionOpportunity =
   | { kind: "near"; coupon: PublicPromotion; missing: number };
 
 const KEY = "dfl-public-promotions-v2";
-const TTL = 10 * 60 * 1000;
+const TTL = 2 * 60 * 1000;
 let memory: { expiresAt: number; items: PublicPromotion[] } | null = null;
 let inflight: Promise<PublicPromotion[]> | null = null;
 

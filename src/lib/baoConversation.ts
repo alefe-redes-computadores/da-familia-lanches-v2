@@ -36,7 +36,7 @@ export function baoBrandDrinkNote(text: string, products: readonly { name: strin
   const brand = BRAND_DRINK.exec(said)![0].replace(/s$/, "");
   const found = products.filter((item) => item.category === "bebidas" && plain(item.name).includes(brand));
   const drink = found.filter((item) => item.disponivel !== false).sort((a, b) => a.price - b.price)[0];
-  if (drink) return `A bebida vai à parte: ${drink.name}, ${money(drink.price)}. É só incluir na sacola.`;
+  if (drink) return `A bebida vai à parte, fora da conta abaixo: ${drink.name}, ${money(drink.price)}. É só incluir na sacola.`;
   return `${brand === "coca" || brand === "cola" ? "Coca-Cola" : brand[0].toUpperCase() + brand.slice(1)} não está disponível agora.`;
 }
 const CONVERSATION_WORDS = new Set([
@@ -507,7 +507,9 @@ export function baoPriceAnswer(found: readonly { id: string; name: string; price
 
 /** "O que vem no Apruma?", "ingredientes do Trem", "o Uai leva o quê?": o cliente quer a composição de um item. */
 export function parseBaoCompositionQuestion(text: string): string | null {
-  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "");
+  const said = plain(String(text ?? "").slice(0, 240)).replace(/[^a-z0-9]+/g, " ").trim().replace(/ (?:hoje|agora|ai|por favor)$/, "")
+    // "me conta o que vem no…", "queria saber o que tem no…": o pedido de explicação não muda a pergunta.
+    .replace(/^(?:(?:voce )?(?:pode )?(?:me )?(?:conta|contar|fala|falar|diz|dizer|explica|explicar|mostra|mostrar)(?: ai| pra mim)? |(?:eu )?(?:queria|quero|gostaria de) saber )/, "");
   const match = /^(?:e )?(?:(?:o que|oque|oq) (?:que )?(?:vem|tem|leva|vai)|(?:quais? (?:sao |e )?(?:os )?)?ingredientes?|do que e feito) (?:(?:no|na|em|do|da|de|o|a) )?(.+)$/.exec(said)
     ?? /^(?:o |a )?(.+?) (?:vem com o que|vem o que|leva o que|tem o que)$/.exec(said);
   const subject = match?.[1]?.replace(/^(?:o |a )?(?:lanche|hamburguer) /, "").trim();

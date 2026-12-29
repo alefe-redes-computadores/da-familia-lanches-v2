@@ -22,6 +22,8 @@ import { Banknote, Bike, Check, Copy, CreditCard, Info, MessageCircle, QrCode, S
 type SuccessData = {
   orderId?: string;
   isScheduled?: boolean;
+  /** Dia e horário combinados, já escritos como o cliente os escolheu. */
+  scheduledLabel?: string;
   deliveryMode?: "delivery" | "pickup";
   total?: number;
   whatsappUrl?: string;
@@ -172,7 +174,7 @@ export function OrderSuccessModal() {
         {data.orderId&&<CommunicationNotice context="success"/>}
         {/* Pranchas CX50/CX51: resumo em linhas; registrado não significa pago. */}
         <dl className={styles.receipt} aria-label="Resumo do pedido">
-          <div>{data.deliveryMode==="pickup"?<ShoppingBag size={20} aria-hidden="true"/>:<Bike size={20} aria-hidden="true"/>}<dt>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}<small>Pedido <b>{ref}</b></small></dt><dd/></div>
+          <div>{data.deliveryMode==="pickup"?<ShoppingBag size={20} aria-hidden="true"/>:<Bike size={20} aria-hidden="true"/>}<dt>{data.deliveryMode === "pickup" ? "Retirada" : "Entrega"}{data.isScheduled ? " agendada" : ""}{data.isScheduled && data.scheduledLabel && <small data-scheduled-for>{data.scheduledLabel}</small>}<small>Pedido <b>{ref}</b></small></dt><dd/></div>
           {!isPix&&(data.paymentMethod==="cartao"||data.paymentMethod==="dinheiro")&&<div>
             {data.paymentMethod==="cartao"?<CreditCard size={20} aria-hidden="true"/>:<Banknote size={20} aria-hidden="true"/>}
             <dt>{data.paymentMethod==="cartao"?"Cartão":"Dinheiro"} {data.deliveryMode==="pickup"?"na retirada":"na entrega"}<small>Pagamento no recebimento</small></dt>
