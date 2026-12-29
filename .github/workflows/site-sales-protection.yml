@@ -49,6 +49,7 @@ jobs:
         run: node scripts/test-site-s19-estado-preferencia.cjs
       - name: S19 - fila de avisos se recupera
         run: node scripts/test-site-fila-recuperacao.cjs
+        run: node scripts/test-site-r19-convergencia-muse.cjs
       - name: Protecoes detectam defeitos plantados
         run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)

@@ -1,5 +1,6 @@
 "use client";
 import { cancellationEffects } from "@/lib/cancellationEffects";
+import { changeLine } from "@/lib/money";
 import { describeAgreement } from "@/lib/orderAgreement";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
@@ -566,7 +567,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                   </div>
                 )}
                 {paymentLabel(pedido.metodoPagamento) === "DINHEIRO" && Number.isFinite(troco) && troco > 0 &&
-                  <span className={styles.cash}>Troco para {formatBRL(troco)}</span>}
+                  <span className={styles.cash}>{changeLine(pedido.trocoPara ?? pedido.troco, pedido.total) || `Troco para ${formatBRL(troco)}`}</span>}
               </div>
             </div>
           )}

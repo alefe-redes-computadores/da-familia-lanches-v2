@@ -16,7 +16,7 @@ const checks=[
  ["consulta só modal aberto e visível",src("src/components/ui/OrdersModal.tsx").includes('document.visibilityState!=="visible"')],
  ["sem polling acelerado",src("src/components/ui/OrdersModal.tsx").includes("90000")],
  ["poucas consultas",src("src/components/ui/OrdersModal.tsx").includes("Math.min(3,pending.length)")],
- ["sem vazamento de credencial na URL",src("src/components/ui/OrdersModal.tsx").includes('method:"POST"')],
+ ["sem vazamento de credencial na URL",src("src/lib/guestOrderRefresh.ts").includes('method: "POST"')&&src("src/components/ui/OrdersModal.tsx").includes("refreshGuestOrder(order)")],
  ["status legado rotulado",src("src/components/ui/OrdersModal.tsx").includes("Última informação salva neste aparelho")],
  ["modais carregados sob demanda",src("src/components/layout/AppShell.tsx").includes("dynamic(() => import(\"@/components/ui/CheckoutModal\")")],
  ["admin diagnóstico sem Firebase",!src("src/components/admin/CatalogQualityPanel.tsx").includes("firebase/")],

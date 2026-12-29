@@ -92,7 +92,9 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
     couponCodeRef.current = recoveredCoupon;
     setCouponCode(recoveredCoupon);
     reapplyCouponRef.current = draft.couponApplied ? recoveredCoupon : "";
-    setScheduledFor(draft.scheduledFor || "");
+    // Horário que já passou não volta do rascunho: o cliente escolhe outro.
+    const draftSchedule = draft.scheduledFor && !(Date.parse(draft.scheduledFor) < Date.now()) ? draft.scheduledFor : "";
+    setScheduledFor(draftSchedule);
     // Sem isto o horário aparecia na tela, mas o pedido seguia como imediato.
     if (draft.scheduledFor) setWantsSchedule(true);
 

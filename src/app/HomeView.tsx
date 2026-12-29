@@ -1,6 +1,7 @@
 "use client";
 
 import { pausedReason } from "@/lib/comboAvailability";
+import { needsGuestRefresh, refreshGuestOrder } from "@/lib/guestOrderRefresh";
 import { publicOrderPresentation, sitePublicStage } from "@/lib/publicOrderProjection";
 import { BaoHint, BaoNote } from "@/components/ui/BaoNote";
 import { ChevronLeft, ChevronRight, Search, Tag, X, SearchX, Sparkles, ArrowRight } from "lucide-react";
@@ -292,6 +293,15 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
     syncGuest(); window.addEventListener("dfl:guest-continuity",syncGuest);
     return()=>window.removeEventListener("dfl:guest-continuity",syncGuest);
   }, []);
+  // O aviso do pedido na página inicial acompanha a loja mesmo sem abrir "Meus pedidos" (lá quem consulta é a janela).
+  const guestPendingId = !currentUser && activeModal !== "orders" && guestLastOrder && needsGuestRefresh(guestLastOrder) ? guestLastOrder.id : null;
+  useEffect(()=>{
+    if(!guestPendingId)return;
+    const refresh=()=>{ if(document.visibilityState!=="visible"||navigator.onLine===false)return; const order=readGuestOrders().find(o=>o.id===guestPendingId); if(order&&needsGuestRefresh(order))void refreshGuestOrder(order).catch(()=>{/* mantém o último estado confirmado */}); };
+    refresh(); const timer=window.setInterval(refresh,90000);
+    window.addEventListener("online",refresh); document.addEventListener("visibilitychange",refresh);
+    return()=>{window.clearInterval(timer);window.removeEventListener("online",refresh);document.removeEventListener("visibilitychange",refresh);};
+  }, [guestPendingId]);
   useEffect(() => {
     const online=()=>setIsOnline(true), offline=()=>setIsOnline(false);
     const syncConnectivity=()=>setIsOnline(navigator.onLine);
@@ -467,7 +477,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
         <div className={styles.orderSlot}>
           {currentUser && <ActiveOrderBanner />}
           {currentUser && <LastOrderCard />}
-          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status),guestLastOrder.accepted===true),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong>{isGuestPixPending(guestLastOrder)&&<span>Pix antecipado ainda não confirmado</span>}<small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
+          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status),guestLastOrder.accepted===true,guestLastOrder.scheduledFor),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong>{isGuestPixPending(guestLastOrder)&&<span>Pix antecipado ainda não confirmado</span>}<small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
         {/* Pesquisa espera quando há Pix pendente: opinião não disputa com pendência. */}

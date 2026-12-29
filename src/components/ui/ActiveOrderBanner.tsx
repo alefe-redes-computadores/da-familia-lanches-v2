@@ -28,7 +28,7 @@ export function ActiveOrderBanner(){
  const routeTime=trackingPositionObservedAt(order.deliveryTrackingPositionRevision,orderDateToDate(order.deliveryTrackingLastEventAt));
  const routeFresh=isPublicRouteFresh(routeTime?.getTime(),activeStale,now);
  const routeStale=tracking.visible&&(tracking.tone==="next"||tracking.tone==="route")&&!routeFresh;
- const publicState=publicOrderPresentation(sitePublicStage(status,Boolean(order.acceptedAt)),pickup?"pickup":"delivery",routeFresh);
+ const publicState=publicOrderPresentation(sitePublicStage(status,Boolean(order.acceptedAt),order.scheduledFor),pickup?"pickup":"delivery",routeFresh);
  return <section className={`${styles.banner} ${tracking.visible?styles.tracking:""}`} data-tone={routeStale?"commercial":tracking.visible?tracking.tone:"commercial"} aria-label="Pedido em andamento">
   <div className={styles.top}><div><span className={styles.eyebrow}>{routeStale?"Rota em atualização":tracking.visible?tracking.eyebrow:(status==="Agendado"?"Pedido agendado":"Pedido em andamento")}</span><strong>{routeStale?"Última posição registrada":tracking.visible?tracking.title:publicState.title}</strong></div><span className={styles.id}>#{String(order.id).slice(-8).toUpperCase()}</span></div>
   <p>{routeStale?"A rota ainda precisa de uma nova atualização. A posição pode ter mudado.":tracking.visible?tracking.description:publicState.description}</p>{tracking.detail&&!routeStale&&<div className={styles.deliveryDetail}>{tracking.detail}</div>}{tracking.visible&&tracking.tone==="issue"&&<a className={styles.deliveryHelp} href={businessWhatsAppUrl(`Oi! Quero falar sobre a entrega do pedido #${String(order.id).slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}

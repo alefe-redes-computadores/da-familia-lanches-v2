@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { BrandOpening } from '@/components/ui/BrandOpening';
 import { BrandMark } from '@/components/ui/BrandMark';
 import styles from './TrackingExperience.module.css';
-import {publicOrderPresentation} from '@/lib/publicOrderProjection';
+import {isLateSchedule,publicOrderPresentation} from '@/lib/publicOrderProjection';
 
 type State = {contract:'dfl.tracking.public';version:1;order:{label:string;origin_label:string;fulfillment:'delivery'|'pickup';scheduled_for?:string};status:string;as_of:string;freshness:string;timeline:{id:string;kind:string;title:string;at:string}[];progress:null|{status:'verified';current_stop_number:number|null;planned_customer_stop_number:number|null;total_physical_stops:number;stops_ahead:number|null;is_next_stop:boolean};courier:{first_name:string}|null;terminal:boolean};
 const humanTime=(v:string)=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
@@ -173,7 +173,8 @@ export function TrackingExperience(){
   };
   const stale=state?.freshness!=='fresh';
   const pickup=state?.order.fulfillment==='pickup';
-  const publicState=publicOrderPresentation(state?.status??'unknown',pickup?'pickup':'delivery',!stale);
+  const stage=state?.status==='scheduled'&&isLateSchedule(state.order.scheduled_for)?'scheduled_late':state?.status??'unknown';
+  const publicState=publicOrderPresentation(stage,pickup?'pickup':'delivery',!stale);
   const origin=state?r74Origin(state.order.origin_label):null;
   const OriginIcon=origin?.Icon;
   const r48Timeline=state?r48VisibleTimeline(state.timeline):[];
@@ -181,7 +182,7 @@ export function TrackingExperience(){
   const r48Observed=new Set((state?.timeline||[]).map(e=>e.kind));
   // Sem atualização recente nunca vira localização atual (prancha CX55): o último estado aparece como passado.
   const outdated=Boolean(state&&stale&&!state.terminal);
-  const confirmedTitle=publicOrderPresentation(state?.status??'unknown',pickup?'pickup':'delivery',true).title;
+  const confirmedTitle=publicOrderPresentation(stage,pickup?'pickup':'delivery',true).title;
   const heroTitle=outdated?'Aguardando atualização':pickup&&state?.status==='ready'?'Prontinho para buscar!':state?.status==='delivered'&&!pickup?'Pedido entregue!':publicState.title;
   const barSteps=pickup?[0,1,2,3,5]:[0,1,2,3,4,5];
   return <div className={styles.page}><main className={styles.wrap}>

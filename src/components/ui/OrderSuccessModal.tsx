@@ -132,7 +132,7 @@ export function OrderSuccessModal() {
             <dt>{data.paymentMethod==="cartao"?"Cartão":"Dinheiro"} {data.deliveryMode==="pickup"?"na retirada":"na entrega"}<small>Pagamento no recebimento</small></dt>
             <dd>{total!==null?money(total):""}</dd>
           </div>}
-          {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Troco para {money(data.changeFor)}</dt><dd>{money(data.changeFor-total)}</dd></div>}
+          {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Seu troco (para {money(data.changeFor)})</dt><dd>{money(data.changeFor-total)}</dd></div>}
           {onDelivery&&<div>
             <QrCode size={20} aria-hidden="true"/>
             <dt>{data.deliveryMode==="pickup"?"Pix na retirada":"Pix na entrega"}<small>{pixTold?PIX_TOLD_LINE:"Pague pelo QR Code ao receber"}</small></dt>

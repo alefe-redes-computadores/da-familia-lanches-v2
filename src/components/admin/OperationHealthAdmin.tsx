@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Check, HelpCircle } from "lucide-react";
+import { DflContextAction } from "@/components/ui/DflButton";
 import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { plural } from "@/lib/plural";
 import { useEffect, useMemo, useState } from "react";
@@ -35,6 +36,8 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   const [clockMs,setClockMs]=useState(()=>Date.now());
   const [manualChecks,setManualChecks]=useState({storefront:false,catalog:false,hours:false,inbox:false});
   const [copyStatus,setCopyStatus]=useState("");
+  const [resendNote,setResendNote]=useState("");
+  const [resending,setResending]=useState(false);
   const [notifPermission,setNotifPermission]=useState<string>("unknown");
   useEffect(()=>{setNotifPermission(typeof Notification==="undefined"?"unsupported":Notification.permission);},[]);
   useEffect(()=>{
@@ -56,6 +59,20 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
   const tracking=active.filter(order=>Boolean(order.deliveryTrackingEvent||order.deliveryTrackingLastEventAt));
   const deferred=active.filter(order=>order.deliveryCommercialProjectionPending===true);
 
+  const resend=async()=>{
+    if(resending)return;
+    setResending(true);setResendNote("");haptic("step");
+    try{
+      const user=auth.currentUser;
+      if(!user)throw new Error("Sessão administrativa indisponível.");
+      const response=await fetch("/api/admin/orders/relay-pending",{method:"POST",headers:{Authorization:`Bearer ${await user.getIdToken()}`},signal:AbortSignal.timeout(30000)});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok||!data?.ok)throw new Error(data?.error||"Não foi possível reenviar agora.");
+      setResendNote(data.claimed?`${data.sent} de ${data.claimed} enviado${data.claimed===1?"":"s"}${data.failed?". Os demais voltam a tentar depois do intervalo.":"."}`:"Nada vencido para enviar agora. Quem falhou há pouco aguarda o intervalo.");
+      await checkIntegration();
+    }catch(error){setResendNote(error instanceof Error?error.message:"Não foi possível reenviar agora.");}
+    finally{setResending(false);}
+  };
   const checkIntegration=async()=>{
     if(checking)return;
     setChecking(true);setRemoteError("");setClockMs(Date.now());setCopyStatus("");haptic("step");
@@ -150,6 +167,8 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
         <button type="button" className={styles.verifyBtn} disabled={checking} onClick={()=>void checkIntegration()}>{checking?"Consultando…":"Verificar"}</button>
       </div>
       {(remote||remoteError||troubled.length>0)&&<ul className={styles.services} aria-label="Resultado por serviço">{(remote||remoteError?services:troubled).map(({id,name,Icon,level,label})=><li key={id} data-level={level}><Icon size={20} aria-hidden="true"/><span>{name}</span><b>{label}</b></li>)}</ul>}
+      {remote&&remote.integration.outbox.pending+remote.integration.outbox.failed>0&&<DflContextAction icon={RefreshCw} disabled={resending} onClick={()=>void resend()}>{resending?"Reenviando…":"Reenviar avisos pendentes ao Entregas"}</DflContextAction>}
+      {resendNote&&<small role="status">{resendNote}</small>}
     </section>
     <details data-dfl-fold="" className={styles.advanced}><summary><div><span>diagnóstico completo</span><strong><Wrench size={18} aria-hidden="true"/>Detalhes avançados</strong></div></summary><div className={styles.advancedBody}>
     <header>

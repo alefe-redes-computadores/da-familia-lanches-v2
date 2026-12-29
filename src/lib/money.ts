@@ -30,3 +30,15 @@ export function parseChangeCents(raw: unknown): number | null {
 }
 /** Grafia gravada no pedido, sem milhar, legível por todos os consumidores. */
 export const changeText = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+
+/** Troco já calculado, em centavos: `null` quando não há valor para troco ou ele não cobre o total. */
+export function changeDue(changeFor: unknown, total: unknown): number | null {
+  const cents = parseChangeCents(changeFor), owed = Number(total);
+  if (cents === null || Number.isNaN(cents) || !Number.isFinite(owed) || owed <= 0 || cents < toCents(owed)) return null;
+  return (cents - toCents(owed)) / 100;
+}
+export function changeLine(changeFor: unknown, total: unknown): string {
+  const due = changeDue(changeFor, total);
+  if (due === null) return "";
+  return due === 0 ? "Valor exato, sem troco" : `Troco para ${money((parseChangeCents(changeFor) as number) / 100)} · troco de ${money(due)}`;
+}

@@ -34,6 +34,7 @@ import { SchedulePicker } from "@/components/ui/checkout/SchedulePicker";
 import { scheduleHumanLabel } from "@/lib/orderScheduling";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { money } from "@/components/checkout/checkoutShared";
+import { changeDue, changeLine } from "@/lib/money";
 import type { useCheckoutSubmit } from "@/components/checkout/useCheckoutSubmit";
 import { DflContextAction } from "@/components/ui/DflButton";
 
@@ -249,6 +250,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
             {method === "cartao" && <p className={styles.payNote}>{cardAccepted || "A loja ainda não informou as bandeiras aceitas. Se precisar, confirme antes de fechar."}</p>}
             {method === "dinheiro" && <DflField label="Troco para quanto?" aside={<span>opcional</span>}><input className={dflInput} placeholder="Ex.: 100,00" value={troco} onChange={(event) => setTroco(event.target.value)} inputMode="decimal"/></DflField>}
             {method === "dinheiro" && cashValue !== null && (Number.isNaN(cashValue) || cashValue < total) && <DflNotice tone="warning">{Number.isNaN(cashValue) ? "Escreva o troco só com o valor, por exemplo 100,00." : `O valor para troco precisa ser pelo menos ${money(total)}.`}</DflNotice>}
+            {method === "dinheiro" && freightConfirmed && changeDue(troco, total) !== null && <p className={styles.payNote} role="status">{changeLine(troco, total)}</p>}
 
             <CommunicationNotice context="checkout" enabled={receiveWhatsappUpdates}/>
             {/* R35: uma acao afirmativa para opt-in; a outra conclui sem WhatsApp. */}

@@ -407,6 +407,25 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     await view.context.close();
   });
 
+  await scenario("convidado: a página inicial avisa o agendado atrasado e acompanha a loja sem abrir Meus pedidos", async () => {
+    const context = await browser.newContext({ ...devices["Pixel 7"], viewport: { width: 360, height: 780 } });
+    const page = await context.newPage();
+    let status = "Agendado";
+    await page.route("**/api/customer/guest-order-status", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, status }) }));
+    await page.addInitScript(() => {
+      localStorage.setItem("dfl:guest-orders:v1", JSON.stringify([{ id: "site_" + "b".repeat(40), status: "Agendado", scheduledFor: new Date(Date.now() - 9 * 3600000).toISOString(), scheduledLabel: "hoje", total: 38.99, trackingKey: "chave-ficticia-home-0002", createdAt: Date.now() - 10 * 3600000, deliveryMode: "delivery", customerName: "Cliente Fictício", items: [{ name: "Uai", quantity: 1 }] }]));
+      localStorage.setItem("dfl:customer-pwa-visits-v2", "4");
+    });
+    await page.goto(base + "/", { waitUntil: "load" });
+    await page.getByText("Agendamento atrasado").first().waitFor();
+    await page.screenshot({ path: path.join(EVIDENCE, "inicio-agendado-atrasado.png") });
+    status = "Em Produção";
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await page.getByText("Em preparo").first().waitFor();
+    assert.equal(await page.getByText("Agendamento atrasado").count(), 0);
+    await context.close();
+  });
+
   await scenario("ação contextual: mesma anatomia no Cliente e no Admin, cada um no seu tema", async () => {
     console.log("     contextual", JSON.stringify(contextual));
     assert.ok(contextual.admin && contextual.client, "as duas telas precisam ter sido medidas");

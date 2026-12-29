@@ -1,0 +1,36 @@
+/** Parecer do Muse no par 4db01e4 × 722a457: troco calculado, agendado atrasado para o cliente, aviso de convidado
+ * atualizado fora de "Meus pedidos", limite do Bão removível e uma versão só em todo lugar. */
+const assert = require("node:assert/strict"), fs = require("node:fs"), { loadTs } = require("./lib/ts-module-loader.cjs");
+
+const money = loadTs("src/lib/money.ts"), plain = (text) => text.replace(/\u00a0/g, " ");
+assert.equal(money.changeDue("100,00", 66.97), 33.03);
+assert.equal(plain(money.changeLine("100", 66.97)), "Troco para R$ 100,00 · troco de R$ 33,03");
+assert.equal(money.changeLine("66,97", 66.97), "Valor exato, sem troco");
+for (const [asked, total] of [["50", 66.97], ["", 66.97], ["abc", 66.97], ["100", 0], [null, 10]]) assert.equal(money.changeLine(asked, total), "", `${asked}/${total}`);
+
+const view = loadTs("src/lib/publicOrderProjection.ts");
+const past = new Date(Date.now() - 9 * 3600000).toISOString(), ahead = new Date(Date.now() + 3600000).toISOString();
+assert.equal(view.sitePublicStage("Agendado", false, past), "scheduled_late");
+assert.equal(view.sitePublicStage("Agendado", true, past), "scheduled_late");
+assert.equal(view.sitePublicStage("Agendado", false, ahead), "scheduled");
+assert.equal(view.sitePublicStage("Agendado", false, undefined), "scheduled");
+assert.equal(view.sitePublicStage("Em Produção", false, past), "preparing", "quem já começou não está atrasado por agendamento");
+assert.match(view.publicOrderPresentation("scheduled_late", "delivery").description, /já passou/);
+
+const bao = loadTs("src/lib/baoConversation.ts");
+const say = (turns) => turns.reduce((ctx, text) => bao.mergeBaoTurn(ctx, text), bao.EMPTY_BAO_CONTEXT);
+const first = ["somos 4, combo até 80"];
+assert.deepEqual([say(first).budget, say(first).comboOnly], [80, true]);
+assert.equal(say([...first, "sem limite"]).budget, null);
+assert.equal(say([...first, "sem limite"]).people, 4, "tirar o limite não apaga o resto");
+assert.equal(say([...first, "sem combo"]).comboOnly, false);
+assert.equal(say([...first, "sem combo"]).budget, 80);
+const source = (path) => fs.readFileSync(path, "utf8");
+// O aviso da página inicial consulta a loja pela mesma leitura de "Meus pedidos".
+for (const path of ["src/app/HomeView.tsx", "src/components/ui/OrdersModal.tsx"]) assert.match(source(path), /refreshGuestOrder\(order\)/, path);
+assert.match(source("src/lib/buildInfo.ts"), /slice\(0, 12\)/, "selo na tela com os mesmos 12 caracteres de /api/health");
+console.log("ok site-r19-convergencia-muse");
+// Reenvio pelo Admin: só quem administra, pelo mesmo envio, sem reativar falhas definitivas.
+const resend = source("src/app/api/admin/orders/relay-pending/route.ts");
+assert.ok(resend.indexOf("status: 401") < resend.indexOf("await drainIntegrationOutbox()"), "autenticação antes do reenvio");
+assert.match(source("src/components/admin/OperationHealthAdmin.tsx"), /orders\/relay-pending/);

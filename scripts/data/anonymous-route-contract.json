@@ -9,6 +9,7 @@
   "GET /api/admin/dfl360-operations": 401,
   "GET /api/admin/messaging-ready-audit": 401,
   "GET /api/admin/messaging/retry": 405,
+  "POST /api/admin/orders/relay-pending": 401,
   "POST /api/admin/messaging/retry": 401,
   "GET /api/admin/messaging": 401,
   "GET /api/admin/operation-health": 401,

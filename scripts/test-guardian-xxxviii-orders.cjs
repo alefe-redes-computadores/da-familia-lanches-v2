@@ -42,7 +42,9 @@ for(const count of [1,3,4,20]){
  for(let i=0;i<Math.ceil(count/3);i++){const batch=run();assert.ok(batch.length<=3);assert.equal(new Set(batch).size,batch.length);batch.forEach(id=>seen.add(id));}
  assert.equal(seen.size,count);
 }
-assert.match(modal,/trackingKey:order.trackingKey/);
+assert.match(modal,/refreshGuestOrder\(order\)/);
+// A consulta do convidado tem uma leitura só (lib/guestOrderRefresh), sempre com a chave do aparelho.
+assert.match(require("node:fs").readFileSync("src/lib/guestOrderRefresh.ts","utf8"),/trackingKey: order.trackingKey/);
 assert.doesNotMatch(modal,/statusProgress\(/);
 assert.match(card,/generalNote/);assert.match(card,/notedItems/);assert.match(card,/Recebimento não confirmado/);
 assert.match(card,/Ver observação geral/);assert.match(card,/toggleDetails\("itens"\)/);assert.match(card,/Concluir retirada/);assert.match(card,/addressFields/);assert.match(page,/initialTab=\{inspectorSelection/);
