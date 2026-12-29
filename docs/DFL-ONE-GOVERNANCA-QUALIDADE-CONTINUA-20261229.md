@@ -85,3 +85,12 @@ Limites: inventário de toasts, faixas e avisos de outras áreas (ex.: notifica�
 - Corrigido: "Loja e horários" dizia quatro vezes que o funcionamento não estava confirmado (um deles o selo do topo, que fica); sacola repetia "adicionado".
 - Decisão do executor, para não duplicar: sem botão "Quero antecipar o Pix" no Bão do checkout (a opção já está logo acima, V26); sem Bão na personalização enquanto não houver benefício concreto; sacola sem cupom aplicável segue sem Bão (V25).
 - Cartão "Loja não confirmada" na aba Gestão mantido: é a porta de entrada para resolver; o selo do topo é só estado.
+
+### Reconciliação das referências (29/12, noite) — sem mudança de código
+
+| Ref. | Situação | Observação |
+|---|---|---|
+| V04 conferência do Pix no Admin | Equivalente pela descrição ("Conferir Pix", recebimento só confirmado pela loja) | Imagem não recebida neste chat |
+| V05 autoridade financeira, composição e cozinha | Equivalente pela descrição (`pixMoment.ts`, `orderComposition.ts`, travas no servidor) | Imagem não recebida neste chat |
+| V24 Bão na personalização | Equivalente: retirar, adicionar e anotar estão na própria tela; escolhas pedidas ao Bão chegam preenchidas; no combo há resumo do Bão | Sem cartão "Personalizar com o Bão" no lanche avulso (decisão alinhada pelo Guardian: silêncio sem contribuição útil). Conferido pelo código, sem captura do lanche avulso |
+| V25–V28 | Já comparadas | Sem botões repetidos no Pix (V26) |
