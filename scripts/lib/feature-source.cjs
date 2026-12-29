@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, "../..");
 const AREAS = {
   "src/components/ui/CheckoutModal.tsx": ["src/components/checkout", ["checkoutShared", "useCheckoutSession", "useCheckoutForm", "useCheckoutPricing", "useCheckoutDraft", "useCheckoutStore", "useCheckoutAddress", "useCheckoutCoupon", "useCheckoutReview", "useCheckoutSubmit", "CheckoutView"]],
   "src/components/admin/CatalogAdmin.tsx": ["src/components/admin/catalog", ["catalogShared", "useCatalogState", "useCatalogInsights", "useCatalogMaintenance", "useCatalogProductEditor", "useCatalogCategoryActions", "useCatalogAddonActions", "useCatalogSheets", "CatalogAdminView", "CatalogProductsPanel", "CatalogCategoriesPanel", "CatalogAddonsPanel", "CatalogAdvancedTools", "CatalogCategoryEditor", "CatalogRestoreDialog", "CatalogStandardizeDialog", "CatalogProductEditor", "CatalogAddonEditor"]],
-  "src/components/layout/DFLAssistOffers.tsx": ["src/components/layout/bao-chat", ["baoChatShared", "useBaoSources", "useBaoAnswers", "useBaoContinuity", "useBaoAsk", "useBaoCards", "useBaoPlanCards", "BaoConversationView", "BaoContextBar", "BaoHome", "BaoTurn", "BaoCouponAnswer", "BaoComposer"]],
+  "src/components/layout/DFLAssistOffers.tsx": ["src/components/layout/bao-chat", ["baoChatShared", "useBaoSources", "useBaoAnswers", "useBaoContinuity", "useBaoAsk", "useBaoCards", "useBaoPlanCards", "BaoConversationView", "BaoContextBar", "BaoHome", "BaoTurn", "BaoCouponAnswer", "BaoBagAnswer", "BaoComposer"]],
 };
 const read = fs.readFileSync;
 const modules = (dir, names) => {

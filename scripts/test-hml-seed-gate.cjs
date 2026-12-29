@@ -26,6 +26,13 @@ const mine=orders.filter(o=>o.data.userId==='uid-teste-123');assert.equal(new Se
 assert(new Set(orders.map(o=>o.data.tipoEntrega)).size>=2&&new Set(orders.map(o=>o.data.metodoPagamento)).size>=3&&new Set(orders.map(o=>o.data.status)).size>=5,'variedade de pedidos');
 assert(docs.filter(d=>d.path.startsWith('Cupons/')).length>=5,'cupons válidos e de erro');
 assert(P.validUid('abc123_-XY')&&!P.validUid('a/b')&&!P.validUid('x'));
+// Cenário "cupom futuro" não envelhece: o fictício intocado que já começou volta ao futuro; escolha feita no Admin fica.
+const d0=86400000,fake={hmlSynthetic:true};
+const futuro=docs.find(d=>d.path==='Cupons/HMLFUTURO').data;assert(futuro.inicio.__ms-now>=300*d0,'futuro continua futuro durante a homologação');
+assert.equal(P.agedFutureCoupon(fake,now-d0,now),now+P.FUTURE_COUPON_DAYS*d0,'o que já começou é renovado');
+assert.equal(P.agedFutureCoupon(fake,now+200*d0,now),null,'o que ainda está longe não muda');
+assert.equal(P.agedFutureCoupon({...fake,startsAt:1},now-d0,now),null,'data escolhida no Admin fica');
+assert.equal(P.agedFutureCoupon({},now-d0,now),null,'cupom não fictício nunca é tocado');
 const route=fs.readFileSync('src/app/api/internal/hml-seed/route.ts','utf8');
 assert(route.indexOf('hmlBuildEnabled(env())')<route.indexOf('verifyIdToken'),'rota inexistente (404) antes de qualquer autenticação');
 assert(route.indexOf('hmlSeedGate(')<route.indexOf('adminDb.'),'gate completo antes de qualquer acesso ao banco');

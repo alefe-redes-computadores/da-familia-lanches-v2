@@ -26,6 +26,7 @@ import { isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 import { baoVoice, browserVoiceMemory } from "@/lib/baoVoice";
 import { type BaoContext, isBaoRanked, dropFromBaoContext, baoSubjectProducts, isBaoDeliveryQuestion, parseBaoQuantityRequest, parseBaoPriceQuestion, parseBaoCompositionQuestion, parseBaoListQuestion, parseBaoIngredientQuestion, parseBaoCompareQuestion, baoDeliveryAnswer, baoQuantityAnswer, baoPriceAnswer, baoListAnswer, mergeBaoTurnWithKind, baoBrandDrinkNote, baoCompositionAnswer, EMPTY_BAO_CONTEXT, baoCompareUnknown, isBaoCouponQuestion, isBaoGreeting, isBaoThanks, baoContinuityNote } from "@/lib/baoConversation";
 import { splitBaoIntents } from "@/lib/baoMultiIntent";
+import { isBaoBagTotalQuestion } from "@/lib/baoBag";
 import { parseBaoMine } from "@/lib/baoMine";
 import { EMPTY_BAO_PLAN, findBaoMentions, quoteBaoPlan, readBaoPlanTurn, isBaoPerPersonQuestion, readBaoModeStatement, readBaoPeople, readBaoBudget, readBaoMode } from "@/lib/baoPlan";
 import { asksOfficialChannels } from "@/components/layout/DFLAssistHelpDesk";
@@ -56,6 +57,8 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
       ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
+    // Sacola: resposta ao vivo, antes de qualquer busca no cardápio. Com código citado, vale a resposta do cupom.
+    if (!forced && isBaoBagTotalQuestion(value) && !mentionedCouponCode(value)) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "total" }); }
     if (!forced && turns.length && isBaoHistoryAsk(typed)) { sendBaoOutcome("answered"); return guide(`Nesta conversa você perguntou: ${turns.slice(-3).map((item) => `“${item.text}”`).join(", ")}.`, []); }
     // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
     const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;

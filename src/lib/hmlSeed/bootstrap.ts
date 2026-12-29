@@ -3,7 +3,8 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { LEGACY_BACKUPS, LEGACY_STATE, LEGACY_TARGETS, LEGACY_VERSION, legacyPatch } from './legacy';
 import { buildCatalogDocs, hmlCatalogCorrections, HML_CAMPAIGN_PRODUCTS, HML_CATALOG_SNAPSHOT, HML_CATALOG_STATE } from './catalog';
-import { buildOrders, hmlBuildEnabled, hmlSeedGate, HML_MARK } from './policy';
+import { agedFutureCoupon, buildOrders, hmlBuildEnabled, hmlSeedGate, HML_MARK } from './policy';
+import { couponMillis } from "@/lib/couponPolicy";
 
 export const hmlAdminProjectId = (): string | undefined => {
   try { const id = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '{}').project_id; if (typeof id === 'string' && id) return id; } catch { /* sem credencial legível */ }
@@ -33,7 +34,7 @@ export async function ensureHmlCatalog(): Promise<boolean> {
   return published;
 }
 
-const CORRECTIONS_VERSION = 3;
+const CORRECTIONS_VERSION = 4;
 let corrected = false;
 
 /** Ajusta o cardápio fictício que já estava publicado (cartazes com contato real, preço do Bão). Só documentos
@@ -51,6 +52,8 @@ export async function correctHmlCatalog(): Promise<boolean> {
     const campaign = new Set(HML_CAMPAIGN_PRODUCTS.map((p) => `CatalogoProdutos/${p.id}`));
     const offers = buildCatalogDocs().filter((d) => campaign.has(d.path));
     const saved = await tx.getAll(...offers.map((d) => adminDb.doc(d.path)));
+    const future = await tx.get(adminDb.doc('Cupons/HMLFUTURO'));
+    const renewedStart = agedFutureCoupon(future.data(), couponMillis(future.data()?.inicio), Date.now());
     let touched = false;
     // Só num cardápio fictício já publicado, e só o que ainda não existe.
     if (state.exists && state.data()?.cleared !== true) offers.forEach((d, i) => { if (!saved[i].exists) { tx.create(adminDb.doc(d.path), d.data); touched = true; } });
@@ -60,6 +63,8 @@ export async function correctHmlCatalog(): Promise<boolean> {
       tx.update(current[i].ref, { [fix.field]: fix.to, ...(fix.field === 'image' ? { thumbImage: '' } : {}) });
       touched = true;
     });
+    // Leitura antes das escritas: a transação exige essa ordem.
+    if (renewedStart !== null) tx.update(future.ref, { inicio: Timestamp.fromMillis(renewedStart), inicioAnterior: future.data()?.inicio ?? null });
     tx.set(stateRef, { corrections: CORRECTIONS_VERSION }, { merge: true });
     if (touched) tx.delete(adminDb.doc(HML_CATALOG_SNAPSHOT));
     return touched;

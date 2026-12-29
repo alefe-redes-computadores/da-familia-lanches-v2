@@ -41,7 +41,7 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
       const rate = Number(found?.taxa);
       if (found && Number.isFinite(rate) && rate >= 0) {
         setDeliveryFee(rate);
-        setDeliveryStatus(`Taxa de referência para ${displayDistrict(found.nome || district)}: ${money(rate)}. Isenções e descontos são calculados no resumo do pedido.`);
+        setDeliveryStatus(`Taxa de referência para ${displayDistrict(found.nome || district)}: ${money(rate)}.`);
       } else {
         setDeliveryFee(configuredDefaultFee);
         setDeliveryStatus("Não encontramos esse bairro na tabela de entrega. Confira o nome ou escolha uma sugestão. O valor exibido ainda precisa de confirmação.");

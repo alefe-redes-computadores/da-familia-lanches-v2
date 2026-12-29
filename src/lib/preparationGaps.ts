@@ -6,6 +6,8 @@ import { adminOrderAddress } from "./adminOrderAddress";
 import { composeOrder, missingComposition } from "./orderComposition";
 
 export const PIX_UNCONFIRMED = "Pix antecipado ainda não confirmado";
+/** Pedido antigo sem a escolha: não se presume nem se trava; alguém confirma com o cliente antes de sair. */
+export const PIX_MOMENT_UNKNOWN = "Pix sem momento informado: confirme se o cliente paga antes ou ao receber";
 const NO_ITEMS = "Itens não registrados", NO_ADDRESS = "Endereço de entrega não registrado";
 /** Tudo que falta para preparar ou entregar precisa ser registrado: marcar "já conferi" não vale como informação. */
 export const blockingGaps = (gaps: readonly string[]): string[] => [...gaps];
@@ -66,6 +68,13 @@ export function preparationGaps(raw: unknown, now = Date.now()): string[] {
   return gaps;
 }
 
+/** Vale do aceite à conclusão, até alguém conferir uma vez: aceitar ou concluir sem olhar era o que o parecer apontou. */
+export function pixMomentPending(raw: unknown): boolean {
+  const order = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const seen = [order.acceptedWithGaps, order.stageConfirmedGaps].some((list) => Array.isArray(list) && list.includes(PIX_MOMENT_UNKNOWN));
+  return !seen && /^pix$/i.test(String(order.metodoPagamento ?? "").trim()) && pixMomentOf(order) === null && !pixPaid(order);
+}
+
 export type OrderStage = "Aceito" | "Em Produção" | "Pronto" | "Saiu para Entrega" | "Finalizado";
 export const isGatedStage = (next: string): next is OrderStage => ["Aceito", "Em Produção", "Pronto", "Saiu para Entrega", "Finalizado"].includes(next);
 export type StageGate = { gaps: string[]; pending: string[]; blocked: string[] };
@@ -82,5 +91,6 @@ export function stageGate(raw: unknown, next: OrderStage, now = Date.now()): Sta
   // Pix antecipado só sai confirmado (despacho; na retirada, a entrega ao cliente). Pix na entrega sai pendente.
   const leaving = next === (fulfillmentOf(order.tipoEntrega) === "pickup" ? "Finalizado" : "Saiu para Entrega");
   if (leaving && !left && pixMomentOf(order) === "antecipado" && !pixPaid(order)) blocked.push(PIX_UNCONFIRMED);
+  if (pixMomentPending(order)) gaps.push(PIX_MOMENT_UNKNOWN);
   return { gaps, blocked, pending: gaps.filter((gap) => !blocked.includes(gap) && !seen.has(gap)) };
 }

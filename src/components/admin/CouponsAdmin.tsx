@@ -79,6 +79,13 @@ function couponState(item: StoreCoupon, now: number): Exclude<CouponFilter,"all"
   if (item.startsAt && item.startsAt.toMillis() > now) return "scheduled";
   return "active";
 }
+const shortDate = (at: Timestamp) => at.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" });
+/** Início e fim juntos: só "Sem validade" escondia desde quando o cupom estava valendo. */
+function couponValidity(item: StoreCoupon) {
+  const from = item.startsAt ? `Desde ${shortDate(item.startsAt)}` : "", to = item.expiresAt ? `até ${shortDate(item.expiresAt)}` : "";
+  if (from && to) return `${from} ${to}`;
+  return to ? `Até ${shortDate(item.expiresAt!)}` : from ? `${from} · sem término` : "Sem início nem término";
+}
 function couponSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g," ");
 }
@@ -647,7 +654,7 @@ export function CouponsAdmin({ pedidos = null }: { pedidos?: AdminOrder[] | null
                             <p className={styles.meta}>
                               <span className={styles.statusPill} data-status={currentState}>{status}</span>
                               {coupon.minOrder > 0 ? <span>Mínimo {adminMoneyBRL(coupon.minOrder)}</span> : null}
-                              <span>{coupon.expiresAt ? `Até ${coupon.expiresAt.toDate().toLocaleDateString("pt-BR", { dateStyle: "short" })}` : "Sem validade"}</span>
+                              <span>{couponValidity(coupon)}</span>
                             </p>
                             {coupon.description ? <small className={styles.couponDesc}>{coupon.description}</small> : null}
                             {pedidos && usage.byCode.get(coupon.code) ? <small className={styles.couponDesc}>{usage.byCode.get(coupon.code)!.uses} {usage.byCode.get(coupon.code)!.uses === 1 ? "uso" : "usos"} · {adminMoneyBRL(usage.byCode.get(coupon.code)!.discount)} de desconto nos pedidos carregados</small> : null}

@@ -3,7 +3,7 @@ import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
-import { isGatedStage, missingRecords, needsAddress, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
+import { isGatedStage, missingRecords, needsAddress, PIX_MOMENT_UNKNOWN, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
 import { pixMomentName, pixMomentOf, pixOnDeliveryLabel } from "@/lib/pixMoment";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
@@ -574,7 +574,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {(next || canCancel || !inspector) && (
         <div className={styles.actions}>
-          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}), ...(toRecord.items.length ? { registros: records } : {}), ...(toRecord.schedule ? { scheduledFor: newSchedule } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? (gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix" : "Preencha o que falta") : next[1]}</DflButton>}
+          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}), ...(toRecord.items.length ? { registros: records } : {}), ...(toRecord.schedule ? { scheduledFor: newSchedule } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? (gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix" : gaps.every((gap) => gap === PIX_MOMENT_UNKNOWN) ? "Confira o Pix primeiro" : "Preencha o que falta") : next[1]}</DflButton>}
           {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
           {!inspector&&!terminal&&<DflButton variant="secondary" className={styles.queuePrint} onClick={event=>{event.stopPropagation();haptic("step");imprimirPedido(pedido);}}><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>}
           {canCancel && !cancelConfirm && <DflButton variant="danger" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {

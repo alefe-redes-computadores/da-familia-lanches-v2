@@ -50,6 +50,8 @@ export function useCheckoutPricing(m: ReturnType<typeof useCheckoutForm>) {
   const districtInspection = useMemo(() => inspectDistrict(bairro, configuredDistricts), [bairro, configuredDistricts]);
   const districtSuggestions = districtInspection.suggestions;
   const districtKnownToTable = configuredDistricts.some(name => normalizeDistrict(name) === normalizeDistrict(bairro));
+  /** Bairro fora da tabela: a taxa padrão entra na conta, mas a tela não a apresenta como fechada. */
+  const feeProvisional = !isPickup && freightConfirmed && finalFee > 0 && !districtKnownToTable;
   // R38: busca a tabela em cache somente quando o cliente abre a lista.
   // Se a consulta falhar, o preenchimento manual e a lista referencial continuam disponiveis.
   const openDistrictCatalog = () => {
@@ -70,5 +72,5 @@ export function useCheckoutPricing(m: ReturnType<typeof useCheckoutForm>) {
     scheduleRequired: shopClosed || wantsSchedule, scheduleSelected: Boolean(scheduledFor),
   }), [isPickup, customerName, userPhone, bairro, districtInspection.valid, rua, numero, cep, items.length, shopClosed, wantsSchedule, scheduledFor]);
 
-  return { ...m, isScheduledOrderNow, windowOptions, agreementPayload, agreementSummary, subtotal, isPickup, benefit, freeThreshold, freightConfirmed, hasFreeDelivery, missingForFreeDelivery, finalFee, manualReviewNeeded, appliedCouponCode, appliedRewardId, safeDiscount, discountBaseNote, linkedMessage, total, phoneDigits, districtInspection, districtSuggestions, districtKnownToTable, openDistrictCatalog, addressReady, phoneReady, nameReady, canAdvance, readiness };
+  return { ...m, isScheduledOrderNow, windowOptions, agreementPayload, agreementSummary, subtotal, isPickup, benefit, freeThreshold, freightConfirmed, feeProvisional, hasFreeDelivery, missingForFreeDelivery, finalFee, manualReviewNeeded, appliedCouponCode, appliedRewardId, safeDiscount, discountBaseNote, linkedMessage, total, phoneDigits, districtInspection, districtSuggestions, districtKnownToTable, openDistrictCatalog, addressReady, phoneReady, nameReady, canAdvance, readiness };
 }

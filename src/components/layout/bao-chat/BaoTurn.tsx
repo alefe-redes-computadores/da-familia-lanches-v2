@@ -14,6 +14,7 @@ import { DFLAssistHelpDesk } from "@/components/layout/DFLAssistHelpDesk";
 import styles from "@/components/layout/DFLAssist.module.css";
 import { Turn } from "@/components/layout/bao-chat/baoChatShared";
 import type { useBaoPlanCards } from "@/components/layout/bao-chat/useBaoPlanCards";
+import { BaoBagAnswer } from "./BaoBagAnswer";
 
 export function BaoTurn({ model, turn, index }: { model: ReturnType<typeof useBaoPlanCards>; turn: Turn; index: number }) {
   const { products, listed, knowledge, openProduct, storeProfile, turns, lastRef, catalogReady, productLookup, results, economy, openOrder, liveHelp, rated, rate, addTurn, runSuggestion, productCard, opener, renderIngredient, renderMode, renderOrder, renderPlan, renderPrice, renderFee, renderCompare, renderCoupon, renderDelivery, renderAsk, onOpenCart, onOpenOrders, onTour, ask, cartItems, liveIngredient, shopStatus } = model;
@@ -59,6 +60,7 @@ export function BaoTurn({ model, turn, index }: { model: ReturnType<typeof useBa
     {turn.kind === "order" && turn.order && (index === lastOrderIndex ? renderOrder(turn.order, turn.id) : <p className={styles.why}>A situação atualizada do pedido está mais abaixo.</p>)}
     {turn.kind === "ingredient" && turn.ingredient && renderIngredient(turn, index === firstNoteIndex)}
     {turn.kind === "bag" && <div className={styles.say} role="status"><p className={styles.lead}>{turn.note}</p></div>}
+    {turn.kind === "total" && <BaoBagAnswer onOpenCart={onOpenCart} />}
     {turn.kind === "compare" && turn.pair && renderCompare(turn.pair, turn.ctx.excluded)}
     {turn.kind === "discover" && (() => {
       const response = composeBaoDiscovery(products);

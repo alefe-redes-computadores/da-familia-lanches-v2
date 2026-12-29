@@ -35,7 +35,7 @@ export type Turn = {
   query?: string;
   /** Atalhos oferecidos junto da resposta (esclarecimento ou próximo passo). */
   next?: string[];
-  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback" | "mode" | "mine" | "worth" | "discover";
+  kind: "ask" | "help" | "channels" | "greeting" | "delivery" | "ingredient" | "order" | "bag" | "total" | "compare" | "coupon" | "plan" | "price" | "fee" | "feedback" | "mode" | "mine" | "worth" | "discover";
   mode?: "pickup" | "delivery";
   help?: DFLHelpAnswer; econ?: BaoEconomy; ingredient?: BaoIngredientAnswer; order?: BaoOrderQuestion; voice: string; note?: string; pair?: [string, string]; feedback?: BaoFeedbackKind; mine?: BaoMine;
   /** Pedido combinado na conversa até esta fala (vale para as próximas). */

@@ -25,6 +25,16 @@ export type SeedDoc = { path: string; data: Record<string, unknown> };
 const mark = (data: Record<string, unknown>) => ({ ...data, [HML_MARK]: true, hmlSeedVersion: HML_SEED_VERSION });
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+/** Um cenário "futuro" não pode vencer no meio da homologação: a carga de 21/12 marcou 7 dias e o cupom passou a valer. */
+export const FUTURE_COUPON_DAYS = 365;
+
+/** Cupom de teste "futuro" que já começou (ou está para começar) volta a ser futuro. Só o fictício e intocado:
+ * data escolhida no Admin grava `startsAt`, e essa escolha fica. Devolve o novo início em milissegundos, ou null. */
+export function agedFutureCoupon(data: Record<string, unknown> | undefined, inicioMs: number | null, nowMs: number): number | null {
+  if (data?.[HML_MARK] !== true || data.startsAt != null || inicioMs === null) return null;
+  return inicioMs > nowMs + 30 * 86400000 ? null : nowMs + FUTURE_COUPON_DAYS * 86400000;
+}
+
 /** Documentos de configuração e promoções sintéticos. Cardápio, combos, adicionais e campanhas vêm do código do Site (fallback). */
 export function buildConfigDocs(nowMs: number): SeedDoc[] {
   const day = 86400000;
@@ -42,7 +52,7 @@ export function buildConfigDocs(nowMs: number): SeedDoc[] {
   coupon('HML5OFF', { tipo: 'fixed', valor: 5, minOrder: 30, descricao: 'R$ 5 a partir de R$ 30 (HML)' });
   coupon('HMLINATIVO', { ativo: false, descricao: 'Cupom inativo (teste de erro)' });
   coupon('HMLEXPIRADO', { validade: { __ms: nowMs - day }, descricao: 'Cupom expirado (teste de erro)' });
-  coupon('HMLFUTURO', { inicio: { __ms: nowMs + 7 * day }, descricao: 'Cupom que ainda não começou (teste de erro)' });
+  coupon('HMLFUTURO', { inicio: { __ms: nowMs + FUTURE_COUPON_DAYS * day }, descricao: 'Cupom que ainda não começou (teste de erro)' });
   return docs;
 }
 
