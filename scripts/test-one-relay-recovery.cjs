@@ -9,7 +9,7 @@ const config={enabled:true,targetUrl:'https://fixture.invalid',signingSecret:'fi
 const mocks={'server-only':{},'node:crypto':crypto,'./admin':{adminDb},'firebase/firestore':{doc:()=>{throw Error('client writes forbidden in relay lab')}},'@/lib/firebase':{db:{}},'./config':{getRelayConfig:()=>config,assertRelayRuntimeReady:c=>c},
  './messagingProjection':{ensureCommercialMessagingIntent:async()=>{if(projectionFails)throw Error('fixture message unavailable');return {}}},
  './messagingFastLane':{drainMessagingIntentFastLane:async()=>({attempted:false})},
- '@/lib/analytics/server/projector':{projectOrderEvent:async()=>{}}};
+ '@/lib/analytics/server/projector':{projectOrderEvent:async()=>{}},'next/server':{after:()=>{}}};
 const cache=new Map();
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;
  const m={exports:{}};cache.set(file,m);

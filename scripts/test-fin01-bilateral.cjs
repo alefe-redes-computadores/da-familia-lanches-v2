@@ -10,7 +10,7 @@ function load(root,file,mocks={},extra=''){
  assert(!(result.diagnostics||[]).some(d=>d.category===ts.DiagnosticCategory.Error),file);
  const m={exports:{}};
  new Function('require','module','exports','process','crypto','console',result.outputText)(id=>{
-  if(Object.hasOwn(mocks,id))return mocks[id];if(id==='server-only')return {};if(id==='node:crypto')return crypto;throw Error('Unexpected import '+id+' in '+file);
+  if(Object.hasOwn(mocks,id))return mocks[id];if(id==='server-only')return {};if(id==='next/server')return {after:()=>{}};if(id==='node:crypto')return crypto;throw Error('Unexpected import '+id+' in '+file);
  },m,m.exports,{env},crypto.webcrypto,quiet);
  return m.exports;
 }
