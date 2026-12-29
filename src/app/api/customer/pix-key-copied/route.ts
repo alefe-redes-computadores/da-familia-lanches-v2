@@ -31,7 +31,8 @@ export async function POST(req:NextRequest){
     const recorded=validPixCopyAt(order.pixKeyCopiedAt);
     const at=recorded?String(order.pixKeyCopiedAt):new Date().toISOString(),eventId='pix-copy-v1-'+hash(id);
     const event=buildIntegrationEvent({event_id:eventId,event_type:'order.pix_key_copied',entity_type:'order',entity_id:id,source_system:'dfl_site',occurred_at:at,payload:{orderId:id,deliveryId:'site-order-v1__'+encodeURIComponent(id),copiedAt:at}});
-    const enabled=process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true';
+    // Avisar o Entregas não liga o robô: a mensagem ao cliente tem trava própria (DFL_BOT_PIX_COPIED_ENABLED).
+    const enabled=process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true'||process.env.DFL_SITE_PIX_INFORMED_EVENT_ENABLED==='true';
     const out=adminDb.collection('integration_outbox').doc(eventId);
     const seen=enabled?await tx.get(out):null;
     // "Já fiz o Pix" abre a conferência da loja; nada é marcado como recebido.
