@@ -1,5 +1,5 @@
 "use client";
-import{useEffect,useMemo,useRef,useState}from"react";import{Check,Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck,Pencil}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{auth,db}from"@/lib/firebase";
+import{useEffect,useMemo,useRef,useState}from"react";import{Check,Save,Plus,Trash2,Bot,DoorOpen,DoorClosed,FlaskConical,ShoppingBag,MessageCircle,ShieldCheck,Pencil}from"lucide-react";import{doc,serverTimestamp,runTransaction}from"firebase/firestore";import{auth,db}from"@/lib/firebase";import{publicarMudancaNoSite}from"@/lib/publicarCardapio";
 import{DAYS,evaluateStoreStatus,resolveOperationalNotice,normalizeOperationalNotice,normalizeStoreSettings,prepareOperationalNotice,operationalNoticeMaxMinutes,OPERATIONAL_EDITORIAL_TITLES,OPERATIONAL_EDITORIAL_SUPPORT,type OperationalNoticeKind,type DayKey,type StoreException,type StoreMode,type StoreSettings}from"@/lib/storeSchedule";
 import { ChangeHistory } from "./ChangeHistory";
 import { recordChange } from "@/lib/changeHistoryClient";
@@ -53,7 +53,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
     if(!clear&&!next)throw Error("OPERATION_CHANGED");
     tx.set(ref,{operationalNotice:next,updatedAt:serverTimestamp()},{merge:true});
    });
-   setNoticeNow(Date.now());setMsg(clear?"Aviso retirado.":"Configuração do aviso confirmada na nuvem; o site atualiza pela leitura existente.");
+   void publicarMudancaNoSite();setNoticeNow(Date.now());setMsg(clear?"Aviso retirado.":"Configuração do aviso confirmada na nuvem; o site atualiza pela leitura existente.");
   }catch(error){setMsg(error instanceof Error&&error.message==="NOTICE_CONFLICT"?"Falha: outro aviso foi alterado. Confira o estado efetivo antes de tentar novamente.":"Não foi possível confirmar o aviso. Confira o funcionamento e tente novamente.");}
   finally{noticeLock.current=false;setBusy(false);}
  };
@@ -84,7 +84,7 @@ export function StoreOperationAdmin(){const confirm=useAdminConfirm();const {sho
    if(fields.includes("schedule")||!scheduleDirty){scheduleBase.current=merged.schedule;setS(merged);editingSchedule.current=false;}
    else setS({...merged,schedule:s.schedule});
    recordChange("store",previous);
-   setMsg(text);haptic("success");return true;
+   void publicarMudancaNoSite();setMsg(text);haptic("success");return true;
   }catch(e){setMsg(e instanceof Error&&e.message==="STORE_SETTINGS_CONFLICT"?"Outra alteração foi publicada. Confira a configuração atual; suas edições foram preservadas.":"Falha ao salvar funcionamento.");haptic("error");return false}
   finally{saveLock.current=false;setBusy(false)}
  };

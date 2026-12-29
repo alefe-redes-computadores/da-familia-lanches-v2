@@ -3,6 +3,7 @@
 import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { useEffect, useRef, useState } from "react";
 import { doc, serverTimestamp, runTransaction } from "firebase/firestore";
+import { publicarMudancaNoSite } from "@/lib/publicarCardapio";
 import { Bot, DoorOpen, DoorClosed, FlaskConical, X, Store, CheckCircle2, ShoppingBag } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
@@ -56,7 +57,7 @@ export function AdminQuickStoreControl({ open, settings, confirmed, stateLabel, 
     setBusy(mode);setMessage("");haptic("step");
     try{
       await runTransaction(db,async tx=>{const ref=doc(db,"settings","loja"),snap=await tx.get(ref);if(!snap.exists())throw Error("OPERATION_UNCONFIRMED");const current=normalizeStoreSettings(snap.data());if(current.mode!==settings.mode&&current.mode!==mode)throw Error("STORE_SETTINGS_CONFLICT");if(current.mode!==mode)tx.set(ref,{mode,updatedAt:serverTimestamp()},{merge:true});});
-      setMessage("Modo atualizado.");haptic("success");
+      void publicarMudancaNoSite();setMessage("Modo atualizado.");haptic("success");
       // R101: a escrita ja foi confirmada; sem espera artificial apos o commit.
       onClose();
     }catch(error){

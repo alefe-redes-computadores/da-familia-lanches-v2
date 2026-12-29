@@ -9,7 +9,7 @@ const readSettings = unstable_cache(async () => {
   if (!snap.exists) return null;
   const { mode, timezone, schedule, exceptions, operationalNotice } = normalizeStoreSettings(snap.data());
   return JSON.parse(JSON.stringify({ mode, timezone, schedule, exceptions, operationalNotice: operationalNotice ?? null }));
-}, ["dfl-store-status-v1"], { revalidate: 30 });
+}, ["dfl-store-status-v1"], { revalidate: 30, tags: ["dfl-store-status"] });
 
 export async function readPublicStoreStatus() {
   const settings = await readSettings();
