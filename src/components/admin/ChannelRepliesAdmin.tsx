@@ -51,6 +51,7 @@ export function ChannelPerformanceAdmin({ channels }: { channels: OfficialChanne
       <summary>Resultados dos seus links</summary>
       {failed ? <p>Não consegui carregar agora. <button type="button" className={styles.copy} onClick={() => void load()}>Tentar de novo</button></p>
         : !results ? <p>Carregando…</p> : <>
+          <p data-scope="links">Só o que veio dos links de entrada, desde o início. Não é o total da loja.</p>
           <dl className={styles.metrics}>
             <div><dt>Acessos</dt><dd>{total.views}</dd></div>
             {week && <div><dt>{sevenDaysLabel(week)}</dt><dd>{week.total}</dd></div>}
@@ -64,7 +65,7 @@ export function ChannelPerformanceAdmin({ channels }: { channels: OfficialChanne
           </div>)}
           {insight && <BaoNote><p>{insight}</p></BaoNote>}
           {exits.length > 0 && <p>Cliques para fora: {exits.map((e) => `${e.label} ${e.clicks}`).join(" · ")}</p>}
-          <small>Desde o início. Acessos são aproximados; pedidos feitos dentro dos aplicativos não aparecem aqui.</small>
+          <small>Conta desde o início, sem o filtro de período acima, e só quem entrou por um destes links. Acessos são aproximados; pedidos feitos dentro dos aplicativos não aparecem aqui.</small>
         </>}
     </details>
   );

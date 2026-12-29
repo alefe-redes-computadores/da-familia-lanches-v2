@@ -1960,3 +1960,13 @@
 
 /* Aviso de pedido novo tocando com um detalhe aberto: a gaveta encolhe e o aviso não cobre o fechar. */
 .workspace:has(> .alarm) { --sheet-max: calc(100dvh - 68px - env(safe-area-inset-top)); }
+
+/* Parecer 2fb029f: a marca e a data aparecem inteiras no celular; quem cede espaço é o selo da loja. */
+@media(max-width:400px){
+  .mobileTopbar .mobileBrand{min-width:0;flex:1 1 auto;gap:7px}
+  .mobileTopbar .mobileBrand > span{min-width:0}
+  .mobileTopbar .mobileBrand strong{white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:.02em;line-height:1.1}
+  .mobileTopbar .mobileBrand small{white-space:nowrap;font-size:12px}
+  .mobileTopbar .mobileTopActions{flex:0 0 auto;gap:5px}
+  .mobileTopbar .mobileStore small{display:none}
+}
