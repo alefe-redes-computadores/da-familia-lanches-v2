@@ -343,6 +343,12 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     const both = await dialog().innerText();
     assert.match(both, /sem taxa para Centro Teste/i, "o bairro citado é respondido"); assert.match(both, /cartão/i);
     await page.screenshot({ path: path.join(EVIDENCE, "bao.png") });
+    // S19-R03: correções sucessivas na conversa real valem sobre o que foi dito antes.
+    await ask("somos 3, até 60 conto");
+    const raised = await ask("pode aumentar 10 reais");
+    console.log("     bão corrigido", JSON.stringify(raised.slice(0, 260)));
+    assert.match(raised, /R\$\s*70/, "o limite somado vale"); assert.doesNotMatch(raised, /R\$\s*10,00/, "variação virou limite");
+    await page.screenshot({ path: path.join(EVIDENCE, "bao-correcoes.png") });
     assert.deepEqual(view.errors, [], "erro de tela");
     await view.context.close();
   });
@@ -375,9 +381,18 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     await page.getByRole("button", { name: "Antecipar o Pix" }).first().click(); await page.getByRole("button", { name: /Copiar chave/ }).waitFor();
     await page.getByRole("button", { name: /Copiar chave/ }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(EVIDENCE, "pedido-antecipar.png") });
+    // S19-R01/R02: avisar que pagou não tira o cliente do pedido, e o aviso sobrevive à recarga.
+    const here = page.url();
+    await page.getByRole("button", { name: "Já fiz o Pix" }).first().click(); await page.waitForTimeout(2500);
+    assert.equal(page.url(), here, "avisar o Pix não muda de página");
+    await page.getByRole("link", { name: "Enviar comprovante no WhatsApp" }).first().waitFor();
+    assert.equal(await page.getByRole("button", { name: "Já fiz o Pix" }).count(), 0, "o aviso não é pedido de novo");
+    assert.equal(await page.getByText("Pague pelo QR Code ao receber").count(), 0, "depois do aviso não manda pagar de novo");
+    await page.screenshot({ path: path.join(EVIDENCE, "pix-avisado.png") });
     await page.getByRole("button", { name: "Acompanhar meu pedido" }).click(); await page.waitForTimeout(2500);
     await page.screenshot({ path: path.join(EVIDENCE, "meus-pedidos-pix.png") });
-    await page.getByRole("button", { name: "Antecipar o Pix" }).first().waitFor();
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(3000);
+    assert.equal(await page.getByRole("button", { name: "Já fiz o Pix" }).count(), 0, "após recarregar, o aviso segue registrado");
     assert.deepEqual(view.errors, [], "erro de tela");
     await view.context.close();
   });

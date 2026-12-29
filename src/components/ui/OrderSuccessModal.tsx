@@ -1,6 +1,6 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
-import { PixAdvance, PixOffer } from "@/components/ui/PixAdvance";
+import { PIX_TOLD_LINE, PixAdvance, PixOffer, usePixTold } from "@/components/ui/PixAdvance";
 
 import { useEffect, useRef, useState } from "react";
 import { historicalOrderTotal } from "@/lib/orderCompat";
@@ -51,6 +51,7 @@ export function OrderSuccessModal() {
   const currentUser=useAuthStore(s=>s.currentUser);
   const total=historicalOrderTotal(data);
   const seasonal=campaignMessage(campaign,"confirmation",{nome:currentUser?.displayName,pedido:data.orderId?.slice(-8).toUpperCase()});
+  const pixTold = usePixTold(data.orderId);
   const [cartCleared, setCartCleared] = useState(false);
   const [clearArmed, setClearArmed] = useState(false);
   // R20: o convite de PWA so aparece apos dois pedidos realmente registrados
@@ -111,13 +112,13 @@ export function OrderSuccessModal() {
           {data.isScheduled
             ? "Pedido agendado"
             : isPix
-              ? "Pedido recebido. Falta o Pix!"
+              ? pixTold ? "Pedido recebido. Pix em conferência" : "Pedido recebido. Falta o Pix!"
               : "Pedido recebido"}
         </h2>
 
         <p className={styles.lead}>
           {isPix
-            ? "Só falta o pagamento. Você já pode acompanhar seu pedido em Meus pedidos."
+            ? pixTold ? "A loja vai conferir o pagamento. Você acompanha em Meus pedidos." : "Só falta o pagamento. Você já pode acompanhar seu pedido em Meus pedidos."
             : "Agora é com a gente. Você acompanha cada etapa em Meus pedidos."}
         </p>
         {seasonal&&<p className={styles.season}>{seasonal}</p>}
@@ -134,7 +135,7 @@ export function OrderSuccessModal() {
           {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Troco para {money(data.changeFor)}</dt><dd>{money(data.changeFor-total)}</dd></div>}
           {onDelivery&&<div>
             <QrCode size={20} aria-hidden="true"/>
-            <dt>{data.deliveryMode==="pickup"?"Pix na retirada":"Pix na entrega"}<small>Pague pelo QR Code ao receber</small></dt>
+            <dt>{data.deliveryMode==="pickup"?"Pix na retirada":"Pix na entrega"}<small>{pixTold?PIX_TOLD_LINE:"Pague pelo QR Code ao receber"}</small></dt>
             <dd>{total!==null?money(total):""}</dd>
           </div>}
           {!isPix&&!data.paymentMethod&&total!==null&&<div><span/><dt>Total</dt><dd>{money(total)}</dd></div>}

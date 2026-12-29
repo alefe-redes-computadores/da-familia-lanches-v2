@@ -14,7 +14,26 @@ import styles from "./PixAdvance.module.css";
 /** O aviso continua valendo ao reabrir o pedido neste aparelho, antes mesmo de o servidor devolver o registro. */
 const toldKey = (orderId: string) => `dfl:pix-avisado:${orderId}`;
 const wasTold = (orderId?: string) => { try { return Boolean(orderId && window.localStorage.getItem(toldKey(orderId))); } catch { return false; } };
-const rememberTold = (orderId: string) => { try { window.localStorage.setItem(toldKey(orderId), "1"); } catch { /* armazenamento opcional */ } };
+const TOLD_EVENT = "dfl:pix-avisado";
+const rememberTold = (orderId: string) => { try { window.localStorage.setItem(toldKey(orderId), "1"); } catch { /* armazenamento opcional */ } window.dispatchEvent(new Event(TOLD_EVENT)); };
+
+/** Depois do aviso, nenhuma outra linha da tela pode continuar mandando pagar ao receber. */
+export function usePixTold(orderId?: string, informed = false) {
+  const [told, setTold] = useState(informed);
+  useEffect(() => {
+    const read = () => setTold(informed || wasTold(orderId));
+    read(); window.addEventListener(TOLD_EVENT, read);
+    return () => window.removeEventListener(TOLD_EVENT, read);
+  }, [orderId, informed]);
+  return told;
+}
+export const PIX_TOLD_LINE = "Aviso de pagamento enviado. Aguarde a loja conferir antes de pagar de novo.";
+
+/** Linha de "Meus pedidos" para quem paga ao receber. */
+export function PixLater({ orderId, informed, label, className }: { orderId: string; informed?: boolean; label: string; className?: string }) {
+  const told = usePixTold(orderId, informed);
+  return <p className={className}>{told ? PIX_TOLD_LINE : `${label}: você paga pelo QR Code ao receber.`}</p>;
+}
 
 export function PixAdvance({ orderId, pixKey, proofUrl, informed = false }: { orderId?: string; pixKey: string; proofUrl?: string; informed?: boolean }) {
   const currentUser = useAuthStore((state) => state.currentUser);
