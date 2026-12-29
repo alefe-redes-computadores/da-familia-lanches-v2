@@ -37,7 +37,7 @@ const readPromotions = unstable_cache(async () => {
 
   finishRouteTrace(trace, "ok", { firestoreDocuments: snapshot.exists ? 1 : 0, promotions: items.length });
   return { items, generatedAt: new Date().toISOString() };
-}, ["public-promotions-v3"], { revalidate: 3600, tags: ["public-promotions"] });
+}, ["public-promotions-v3"], { revalidate: PROMOTIONS_EDGE_SECONDS, tags: ["public-promotions"] }); // validade curta: se a purga falhar, o cupom antigo some em minutos
 
 export async function GET() {
   const trace = startRouteTrace("public.promotions.request");
