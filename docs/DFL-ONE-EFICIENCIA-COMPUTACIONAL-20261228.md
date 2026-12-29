@@ -84,3 +84,6 @@ Fonte: saída de leitura da VPS colada pelo dono (timers, scripts e 24 h de log)
 | dfl-messaging-worker (15 min) | ~95 | pelo script, vai para `DFL_MESSAGING_WORKER_URL` (não conferido; o código não indica rota do Site) | Sim | sem efeito direto no consumo do Site |
 
 Redundante de fato: a sondagem de `/acompanhar` com fila vazia (já corrigida). Estimativa dos dois ajustes, supondo 8 h de loja aberta por dia (suposição): ponte 288 → 160 e workers 96 → 64 chamadas por dia, cerca de 370 s de CPU por mês, perto de 7% do Site. Impacto: mensagens e recuperações esperam até o novo intervalo com a loja fechada; monitoramento sem mudança.
+
+## Publicação na homologação (29/12/2026)
+Decisão expressa do dono no chat do Site: "Autorizo publicar a cc202a5 só na homologação e renovar o link". Mesmo aplicativo da cc202a5 (este commit só acrescenta este registro). Sem merge, produção, trava do banco ou mensagens reais.
