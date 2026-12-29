@@ -1,0 +1,4 @@
+{"build":"main","visitsPerHour":30,"pedidos":144,"execucoes":144,"daBorda":0,"cpuMs":850,"repeticoes":[710,870,850]}
+{"build":"hotfix","visitsPerHour":30,"pedidos":144,"execucoes":60,"daBorda":84,"cpuMs":400,"repeticoes":[390,420,400]}
+{"build":"main","visitsPerHour":360,"pedidos":1354,"execucoes":1354,"daBorda":0,"cpuMs":5540,"repeticoes":[5480,5970,5540]}
+{"build":"hotfix","visitsPerHour":360,"pedidos":1354,"execucoes":60,"daBorda":1294,"cpuMs":400,"repeticoes":[420,400,400]}
