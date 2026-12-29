@@ -9,7 +9,7 @@
 | Site HML | `https://dfl-site-tracking-hml.vercel.app` | `0769ba27d9d5` (mesma árvore da `1087791`; o commit só marca a publicação) | `/api/health`, lido às 01:52 UTC |
 | Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `593208db8071`, informada pelo executor do Entregas; a candidata `6d2aae6a5fea` (código da correção `f9571bd506cd`, PR #33) ainda não está publicada | `/api/system/release` |
 
-Retorno do Site, se preciso: `dpl_B8vsZyUujQKkEZfSqntrYMBAnrGD` (`0bb79e23f2b1`). Publicação atual: `dpl_3m5e5G31LKwZS7egEma9Dqb3rXfu`.
+Retorno do Site, se preciso: `dpl_B8vsZyUujQKkEZfSqntrYMBAnrGD` (`0bb79e23f2b1`). Publicação atual: `dpl_3oC1hXB6sCowedFSDxfbF1LCDg6p`.
 Anotar as duas versões antes de começar; se uma mudar no meio, recomeçar o caso.
 
 ## Regras do ensaio
@@ -42,9 +42,23 @@ Seguir `DFL-HML-MUSE-RETENTATIVAS-20261225.md` (etapas, casos e critérios), pel
 - D03: só conferir a prévia em Retornos. D04: "Encerrar sem entregar" › "Confirmar encerramento". D05: reemitir e "Revogar link".
 - Na `593208db8071`, tocar "Homologação: enviar atualizações ao Site" (em Retornos) depois de cada ação da loja; na candidata nova é automático.
 
-## D05 (link reutilizável) — bloqueado na HML do Site
-`/api/customer/tracking-capability` responde `{"enabled":false}` (lido em 29/12, 01:52 UTC): o acompanhamento público está desligado na HML do Site (`DFL_SITE_TRACKING_ENABLED`). Sem ele, o link não abre no Site, mesmo com "Ligar ensaio" no Entregas.
-Para destravar: ligar essa chave só no projeto HML do Site e publicar de novo o mesmo conteúdo. Depende de autorização do proprietário para a nova publicação. Depois: "Ligar ensaio", abrir, reabrir, nova taxa, encerrar, "Desligar ensaio" e conferir que o link revogado não abre.
+## D05 (link reutilizável)
+Acompanhamento público ligado **só na HML do Site** em 29/12 (autorizado pelo proprietário); mesma `0769ba27` republicada (`dpl_3oC1hXB6sCowedFSDxfbF1LCDg6p`). Reverter: `DFL_SITE_TRACKING_ENABLED=0` e republicar.
+
+Conferido às 02:22 UTC, sem nenhum pedido real:
+
+| Chamada | Resultado |
+|---|---|
+| `/api/customer/tracking-capability` | `{"enabled":true}` |
+| `/acompanhar` | 200 |
+| estado sem sessão | 401 |
+| link inventado | 404, cookies apagados |
+| envio de outra origem | 404 |
+| nova tentativa sem sessão | 404 |
+
+Ainda não demonstrado: um link verdadeiro emitido pelo Entregas abrindo no Site.
+O link mostra etapa, linha do tempo, entrega ou retirada e o primeiro nome do motoboy; sem endereço, itens, valores ou telefone. A nova tentativa pelo link pede os 4 últimos dígitos.
+A HML fica atrás do acesso da Vercel: abrir primeiro o endereço de acesso do Muse e, no mesmo navegador, o link do pedido.
 
 ## Cupom e vitrine
 1. No Admin do Site, pausar um cupom visível na vitrine (criar um fictício se não houver: a vitrine estava vazia em 29/12, 01:52 UTC).
@@ -52,6 +66,8 @@ Para destravar: ligar essa chave só no projeto HML do Site e publicar de novo o
 3. Sacola, checkout e Bão devem recusar o cupom pausado com o mesmo motivo.
 
 Visto em laboratório local; a purga na borda só pode ser comprovada neste passo.
+
+**Não certificar este passo na `0769ba27`:** os registros da HML mostram a barreira de isolamento bloqueando o cache de dados da Vercel. Sem cache, o cupom some na hora por outro motivo, e isso não vale para a produção. Corrigido em `09bc822` (a mensagem desse commit saiu trocada: é a correção da barreira, com teste; checks verdes), **ainda não publicado**.
 
 ## Pareceres do Muse
 Recebidos pelo Site: R17 (HML `87cacee`) e Convergência (HML `32c20a453a75`). O confronto item a item está em `DFL-ONE-R17-CORRECAO-FUNCIONAL-20261228.md`.
