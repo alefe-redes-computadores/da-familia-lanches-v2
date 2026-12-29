@@ -36,6 +36,10 @@ function configuration() {
     return { origin: u.origin, tenant, kid, secret, key };
   } catch { return null; }
 }
+/** Só o estado, nunca o valor: desligado, ligado com configuração incompleta, ou pronto. */
+export function trackingReadiness(): 'off' | 'incomplete' | 'ready' {
+  return !trackingEnabled() ? 'off' : configuration() ? 'ready' : 'incomplete';
+}
 export function isSafeTrackingRequest(request: NextRequest, write: boolean) {
   const host = request.headers.get('host') || '';
   const forwardedHost = request.headers.get('x-forwarded-host') || '';

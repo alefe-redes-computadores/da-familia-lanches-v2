@@ -44,3 +44,23 @@ console.log("OK: bloqueadores do HOLD bilateral");
   require("node:assert/strict").match(source, /if \(view\) return <RedeliveryBox[\s\S]*return answered \? <a [^>]*data-contact="loja" href=\{businessWhatsAppUrl\(/);
   console.log("ok link encerrado oferece a loja");
 }
+
+// Vitrine pública: cupom futuro, vencido ou sem valor não aparece; a borda não passa da próxima virada.
+{
+  const assert = require("node:assert/strict");
+  const { loadTs } = require("./lib/ts-module-loader.cjs");
+  const { offerableNow } = loadTs("src/lib/couponWindow.ts");
+  const { couponMillis } = loadTs("src/lib/couponPolicy.ts");
+  const now = Date.parse("2026-12-29T15:00:00Z"), at = (iso) => couponMillis(iso);
+  const coupon = (code, startsAt = null, expiresAt = null, value = 5) => ({ code, value, startsAt, expiresAt });
+  const list = [coupon("LIVRE"), coupon("FUTURO", now + 7 * 86400000), coupon("VENCIDO", null, now - 1), coupon("ZERO", null, null, 0), coupon("ULTIMO", now - 1000, now),
+    coupon("TEXTO", at("2026-12-29T13:00:00-03:00")), coupon("SEGUNDOS", null, couponMillis({ seconds: now / 1000 - 1 }))];
+  assert.deepEqual(offerableNow(list, now, 120).items.map((item) => item.code), ["LIVRE", "ULTIMO"], "fim inclusivo; fuso e timestamp legado respeitados");
+  assert.equal(offerableNow(list, now, 120).seconds, 0, "vence no próximo milissegundo: a borda não guarda");
+  assert.equal(offerableNow([coupon("A", now + 30000)], now, 120).seconds, 30);
+  assert.equal(offerableNow([coupon("A")], now, 120).seconds, 120, "sem virada, mantém a validade curta de sempre");
+  const route = require("node:fs").readFileSync("src/app/api/public/promotions/route.ts", "utf8");
+  assert.match(route, /offerableNow\(cached\.items, Date\.now\(\)/);
+  assert.match(route, /couponMillis\(data\.startsAt \?\? data\.inicio\)/);
+  console.log("ok vitrine só oferece cupom vigente");
+}

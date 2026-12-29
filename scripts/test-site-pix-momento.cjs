@@ -41,3 +41,9 @@ assert.match(route,/paymentMomentOnly: true/);
 assert.doesNotMatch(route,/isPaid|paymentStatus|total:/,"a troca não mexe em valor nem em situação do pagamento");
 assert.match(read("src/lib/integration/server/messagingProjection.ts"),/paymentMomentOnly === true\) return null/,"sem aviso repetido de etapa");
 console.log("OK: momento do Pix");
+
+// Compra nova em Pix sem o momento é recusada pelo servidor, depois da recuperação de pedido já gravado.
+{const route=read("src/app/api/orders/route.ts");
+ const required=route.indexOf('throw new Error("PAYMENT_PIX_MOMENT_REQUIRED")');
+ assert(required>route.indexOf("if (existingOrder.exists)"),"a repetição de pedido antigo não é invalidada");
+ assert(required<route.indexOf("tx.create(")||required<route.indexOf("tx.set("),"recusa antes de gravar");}

@@ -183,7 +183,7 @@ function input(override={}){
  const discount=override.discountAmount||0;
  const order={clientRequestId:id,itens:[{id:'sale-test',quantity:q,selectedAddons:addons.map(id=>({id})),observation:''}],
    userName:'Cliente Teste',userPhone:'(34) 99999-9275',subtotal:cost,taxaEntrega:fee,desconto:discount,total:cost+fee-discount,
-   endereco:mode==='pickup'?'RETIRADA NO LOCAL':'Rua de Teste, 15 - Centro',tipoEntrega:mode,metodoPagamento:'pix',
+   endereco:mode==='pickup'?'RETIRADA NO LOCAL':'Rua de Teste, 15 - Centro',tipoEntrega:mode,metodoPagamento:'pix',pixMoment:'entrega',
    isAgendamento:override.scheduled||false,scheduledFor:override.scheduled?'2026-11-01T19:00:00-03:00':null,
    customerSnapshot:{name:'Cliente Teste'},deliverySnapshot:mode==='pickup'?null:{cep:'38700-000',street:override.street??'Rua de Teste',number:'15',district:override.district||'Centro',complement:'',reference:''}};
  return {subtotal:cost,order,...(override.discountCode?{discount:{code:override.discountCode,expectedDiscount:discount}}:{})};
@@ -221,6 +221,17 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
    const result=await call(p);assert.equal(result.status,409);assert.equal(result.body.error,'PHONE_INVALID');
    assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
   }
+ });
+ await check('Pix sem momento ou com momento inválido é recusado sem gravar nada',async()=>{
+  for(const [mode,moment] of [['pickup',undefined],['delivery','agora'],['pickup','']]){
+   const p=input({deliveryMode:mode});if(moment===undefined)delete p.order.pixMoment;else p.order.pixMoment=moment;
+   const before=docs.size,afterN=actions.after.length;const r=await call(p);
+   assert.equal(r.status,409,JSON.stringify(r.body));assert.equal(r.body.error,'PAYMENT_PIX_MOMENT_REQUIRED');assert.equal(docs.size,before);
+   assert(!docs.has('Pedidos/'+r.body.id));
+  }
+ });
+ await check('Pix antecipado e na entrega gravam o momento escolhido',async()=>{
+  for(const moment of ['antecipado','entrega']){const p=input();p.order.pixMoment=moment;const r=await call(p);assert.equal(r.status,201);assert.equal(docs.get('Pedidos/'+r.body.id).pixMoment,moment);}
  });
  await check('Idempotencia: mesmo request retorna 200 e nao duplica filas',async()=>{
   const p=input();const created=await call(p);assert.equal(created.status,201);

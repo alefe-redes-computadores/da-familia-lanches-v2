@@ -399,7 +399,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         <button type="button" className={styles.historyFoot} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>
           <span className={styles.historyPay} data-tone={statusAtual === "Cancelado" ? "muted" : isPixOrder(pedido) ? (pixPaid(pedido) ? "ok" : "warn") : "plain"}>
             {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? <CircleCheck size={16} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />) : <CreditCard size={16} aria-hidden="true" />}
-            {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : pixMomentOf(pedido) === "entrega" ? `${pixOnDeliveryLabel(pickup)} · a receber` : "Pix pendente") : paymentLabel(pedido.metodoPagamento)}
+            {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : pixMomentOf(pedido) === "entrega" ? `${pixOnDeliveryLabel(pickup)} · a receber` : pixMomentOf(pedido) === "antecipado" ? "Pix pendente" : "Pix pendente · sem momento informado") : paymentLabel(pedido.metodoPagamento)}
           </span>
           <span className={styles.historyToggle}>{isExpanded ? "Fechar" : "Detalhes"}<ChevronDown size={16} aria-hidden="true" data-open={isExpanded} /></span>
         </button>

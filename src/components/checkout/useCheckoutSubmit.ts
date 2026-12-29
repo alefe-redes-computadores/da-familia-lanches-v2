@@ -438,6 +438,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         setDiscount(0);
         setCouponMessage("O cupom ou benefício mudou desde a validação. Aplique o código novamente.");
         setErrorMessage("Revise o cupom ou benefício antes de confirmar. Sua sacola foi preservada.");
+      } else if (code === "PAYMENT_PIX_MOMENT_REQUIRED") {
+        setErrorMessage("Escolha quando você paga o Pix e confirme de novo. Se a opção não aparecer, atualize a página; sua sacola fica guardada.");
       } else if (code === "PAYMENT_DISABLED") {
         setErrorMessage("Essa forma de pagamento não está mais disponível. Escolha outra; sua sacola foi preservada.");
       } else if (code === "ADDON_PLACEMENT_REQUIRED") {

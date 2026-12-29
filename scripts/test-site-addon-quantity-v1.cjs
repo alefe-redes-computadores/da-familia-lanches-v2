@@ -185,7 +185,7 @@ function input(override={}){
  const discount=override.discountAmount||0;
  const order={clientRequestId:id,itens:[{id:'sale-test',quantity:q,selectedAddons:addons.map(id=>({id})),observation:''}],
    userName:'Cliente Teste',userPhone:'(34) 99999-9275',subtotal:cost,taxaEntrega:fee,desconto:discount,total:cost+fee-discount,
-   endereco:mode==='pickup'?'RETIRADA NO LOCAL':'Rua de Teste, 15 - Centro',tipoEntrega:mode,metodoPagamento:'pix',
+   endereco:mode==='pickup'?'RETIRADA NO LOCAL':'Rua de Teste, 15 - Centro',tipoEntrega:mode,metodoPagamento:'pix',pixMoment:'entrega',
    isAgendamento:override.scheduled||false,scheduledFor:override.scheduled?'2026-11-01T19:00:00-03:00':null,
    customerSnapshot:{name:'Cliente Teste'},deliverySnapshot:mode==='pickup'?null:{cep:'38700-000',street:override.street??'Rua de Teste',number:'15',district:override.district||'Centro',complement:'',reference:''}};
  return {subtotal:cost,order,...(override.discountCode?{discount:{code:override.discountCode,expectedDiscount:discount}}:{})};
@@ -201,7 +201,7 @@ const prices={cheese:3,egg:1.99,bacon:2.99};
 function line(ids,quantity=1){
  const unit=20+ids.reduce((n,id)=>n+prices[id],0);const cost=unit*quantity;
  const id=nextAttempt();
- return {subtotal:cost,order:{clientRequestId:id,itens:[{id:'sale-test',quantity,selectedAddons:ids.map(i=>({id:i})),observation:''}],userName:'Cliente Teste',userPhone:'(34) 99999-9275',subtotal:cost,taxaEntrega:0,desconto:0,total:cost,endereco:'RETIRADA NO LOCAL',tipoEntrega:'pickup',metodoPagamento:'pix',isAgendamento:false,scheduledFor:null,customerSnapshot:{name:'Cliente Teste'},deliverySnapshot:null}};
+ return {subtotal:cost,order:{clientRequestId:id,itens:[{id:'sale-test',quantity,selectedAddons:ids.map(i=>({id:i})),observation:''}],userName:'Cliente Teste',userPhone:'(34) 99999-9275',subtotal:cost,taxaEntrega:0,desconto:0,total:cost,endereco:'RETIRADA NO LOCAL',tipoEntrega:'pickup',metodoPagamento:'pix',pixMoment:'entrega',isAgendamento:false,scheduledFor:null,customerSnapshot:{name:'Cliente Teste'},deliverySnapshot:null}};
 }
 (async()=>{
  await check('helpers: agrupar, descrever e contar unidades',async()=>{

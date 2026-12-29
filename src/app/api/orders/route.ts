@@ -414,6 +414,9 @@ export async function POST(request: NextRequest) {
       if (normalizePaymentFacts(paymentSnap.exists ? paymentSnap.data() : null).disabledMethods.includes(method as CheckoutPaymentMethod)) throw new Error("PAYMENT_DISABLED");
       let pixKey = "";
       if (method === "pix") {
+        // Compra nova em Pix diz quando paga, na entrega e na retirada. A repetição de um pedido já gravado
+        // foi devolvida acima, então pedido antigo continua recuperável.
+        if (!isPixMoment(incoming.pixMoment)) throw new Error("PAYMENT_PIX_MOMENT_REQUIRED");
         const pixSnap = await tx.get(adminDb.doc(PIX_KEY_DOC));
         pixKey = currentPixKey(pixSnap.exists ? pixSnap.data() : undefined, BUSINESS_CONTACT.pixKey);
         if (!pixKey) throw new Error("PAYMENT_UNAVAILABLE");

@@ -56,6 +56,11 @@ const page=fs.readFileSync('src/app/hml/page.tsx','utf8');assert(page.includes('
  assert(/\.toastHost\{position:fixed/.test(css2),'toast visível sem rolar a tela');}
 // Grafia canônica do Site: com outra, cliente, Admin e fidelidade contam diferente.
 assert(orders.every(o=>['delivery','pickup'].includes(o.data.tipoEntrega)&&['Pendente','Em Produção','Pronto','Saiu para Entrega','Finalizado','Agendado','Cancelado'].includes(o.data.status)&&o.data.itens.every(i=>i.name&&i.quantity>0&&i.price>0)),'pedidos fictícios canônicos');
+// Painel factual: o estado do acompanhamento vem da configuração, e a leitura não grava nem envia nada.
+{const panel=fs.readFileSync('src/lib/hmlSeed/panel.ts','utf8');
+ assert(!/state: 'off', note/.test(route)&&route.includes('homologationPanels('),'o painel não fixa o acompanhamento como desligado');
+ assert(panel.includes('trackingReadiness()')&&!/\.(set|update|delete|create|add)\(|fetch\(/.test(panel),'painel só lê');
+ assert(!/process\.env\.[A-Z_]*(SECRET|KEY)[A-Z_]*(?!\?\.trim\(\)\))[,}]/.test(panel),'segredo nunca sai no painel');}
 console.log('ok hml seed gate');
 
 // Cardápio fictício: publicado com disponibilidade explícita e marca sintética.

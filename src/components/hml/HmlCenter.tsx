@@ -10,7 +10,7 @@ import { HmlTestAdmins } from './HmlTestAdmins';
 import { CheckCircle2, Circle } from 'lucide-react';
 import styles from './HmlCenter.module.css';
 
-type Status = { ok: boolean; ready: boolean; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+type Status = { ok: boolean; ready: boolean; integration?: { configured: boolean; enabled: boolean; automationAccess: boolean; queue: { pending: number; failed: number; dead: number; sent: number } }; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
 
 // O motivo técnico continua visível nos detalhes; a pessoa lê o que aconteceu.
 const BLOCKED: Record<string, string> = {
@@ -90,7 +90,8 @@ export function HmlCenter() {
               {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca' : ''}</li>}
               {status.catalog && <li>Cardápio publicado: {status.catalog.CatalogoProdutos} produtos · {status.catalog.CatalogoAdicionais} adicionais · {status.catalog.CatalogoCategorias} categorias</li>}
               {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')} <small>(o total de pedidos inclui os que não são da conta de teste; na conta aparecem só os dela)</small></li>}
-              {status.tracking && <li>Acompanhamento: <b>{status.tracking.state === 'off' ? 'desligado' : status.tracking.state}</b> — {status.tracking.note}</li>}
+              {status.tracking && <li>Acompanhamento: <b>{({ off: 'desligado', incomplete: 'incompleto', ready: 'ligado' } as Record<string, string>)[status.tracking.state] ?? status.tracking.state}</b> — {status.tracking.note}</li>}
+              {status.integration && <li>Envio ao Entregas: <b>{status.integration.configured && status.integration.enabled ? 'ligado' : status.integration.configured ? 'configurado, mas desligado' : 'sem configuração'}</b> — acesso automático {status.integration.automationAccess ? 'configurado' : 'ausente'}; fila: {status.integration.queue.sent} enviados, {status.integration.queue.pending} aguardando, {status.integration.queue.failed} com falha, {status.integration.queue.dead} desistidos. Falha não é reenviada sozinha na homologação.</li>}
             </ul>
             <details className={styles.details}>
               <summary>Detalhes técnicos</summary>
