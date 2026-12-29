@@ -68,4 +68,10 @@ try {
   }
 } finally { fs.rmSync(copy, { recursive: true, force: true }); }
 assert.deepEqual(weak, [], "proteções que não detectam o defeito");
+// Uma esteira com chave repetida é recusada inteira pelo GitHub e nenhuma proteção dela roda: conferido aqui, fora dela.
+const workflows = ".github/workflows";
+for (const name of fs.readdirSync(workflows)) {
+  const steps = fs.readFileSync(`${workflows}/${name}`, "utf8").split(/^\s*- (?=name:|uses:|run:)/m).slice(1);
+  for (const step of steps) assert.ok((step.match(/^(?: {8})?run:/gm) ?? []).length <= 1, `${name}: passo com dois "run:"\n${step.slice(0, 200)}`);
+}
 console.log(`OK efetividade: ${CASES.length} defeitos plantados, ${CASES.length} detectados`);
