@@ -37,3 +37,10 @@ assert.match(baoBrandDrinkNote("um lanche e uma coca", [{ name: "Coca-Cola 200ml
 assert.doesNotMatch(read("src/components/ui/bao/BaoProduct.module.css"), /line-clamp/);
 
 console.log("OK: bloqueadores do HOLD bilateral");
+
+// Link de acompanhamento depois do retorno encerrado: sem pedido de nova tentativa, sobra o contato com a loja.
+{
+  const source = require("node:fs").readFileSync("src/components/tracking/PublicRedelivery.tsx", "utf8");
+  require("node:assert/strict").match(source, /if \(view\) return <RedeliveryBox[\s\S]*return answered \? <a [^>]*data-contact="loja" href=\{businessWhatsAppUrl\(/);
+  console.log("ok link encerrado oferece a loja");
+}
