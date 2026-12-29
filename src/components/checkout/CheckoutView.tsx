@@ -12,7 +12,7 @@ import { DflStepper, DflSegmented, DflRow, DflSection, DflField, dflInput, DflLi
 import { DROPOFF_PLACES } from "@/lib/orderAgreement";
 import { CommunicationNotice } from "@/components/health/CommunicationNotice";
 import { CheckoutNoticeChannels } from "@/components/ui/CheckoutNoticeChannels";
-import { Bike, ShoppingBag, Clock, Plus, Map as MapIcon, Handshake, MessageSquare, ShieldCheck, RefreshCw, Ticket, ChevronRight, QrCode, CreditCard, Banknote, Bell, MessageCircle, Check, House, RotateCcw } from "lucide-react";
+import { CalendarClock, Pencil, MapPin, ClipboardList, Bike, ShoppingBag, Clock, Plus, Map as MapIcon, Handshake, MessageSquare, ShieldCheck, RefreshCw, Ticket, ChevronRight, QrCode, CreditCard, Banknote, Bell, MessageCircle, Check, House, RotateCcw } from "lucide-react";
 import { ModalBase } from "@/components/ui/ModalBase";
 import { CheckoutAssistHelp } from "@/components/ui/CheckoutAssistHelp";
 import { StreetSuggestions } from "@/components/ui/StreetSuggestions";
@@ -34,6 +34,7 @@ import { scheduleHumanLabel } from "@/lib/orderScheduling";
 import { DflNotice } from "@/components/ui/DflNotice";
 import { money } from "@/components/checkout/checkoutShared";
 import type { useCheckoutSubmit } from "@/components/checkout/useCheckoutSubmit";
+import { DflContextAction } from "@/components/ui/DflButton";
 
 export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckoutSubmit> }) {
   const { closeModal, openModal, items, currentUser, profile, profileLoading, customerEditingRef, submittingRef, orderAttemptRef, dropoff, setDropoff, preferredWindow, setPreferredWindow, agreementOpen, setAgreementOpen, independentCartRef, pendingAttempts, separatePurchaseOffer, setSeparatePurchaseOffer, numberInputRef, r35NameRef, r35PhoneRef, r35StreetRef, districtInputRef, districtManuallyEditedRef, scheduleSectionRef, cepLookupRef, cepRequestRef, deliveryFeeRequestRef, step, setStep, loading, setLoading, setDeliveryMode, customerName, setCustomerName, userPhone, setUserPhone, cep, setCep, rua, setRua, bairro, setBairro, numero, setNumero, complemento, setComplemento, referencia, setReferencia, manualMode, setManualMode, cepExpanded, setCepExpanded, addressPickerOpen, setAddressPickerOpen, addressEditorOpen, setAddressEditorOpen, selectedAddressId, deliveryFee, deliveryStatus, setDeliveryStatus, setConfirmedFeeDistrict, configuredDistricts, method, setMethod, pixMoment, setPixMoment, paymentOptions, cardAccepted, troco, setTroco, orderObservation, setOrderObservation, receiveWhatsappUpdates, setReceiveWhatsappUpdates, receiveOrderEmail, setReceiveOrderEmail, setEmailChoiceExplicit, setDeviceNoticeActive, selectedNoticeLabels, couponCode, setAppliedCouponCode, setAppliedRewardId, setDiscount, setManualEvidence, linked, couponMessage, setCouponMessage, couponChecking, errorMessage, setErrorMessage, fallbackWhatsAppUrl, orderOutcomeUncertain, setOrderOutcomeUncertain, shopClosed, pickupOnly, deliveryMode, maintenance, checkoutBlocked, scheduleSlots, scheduledFor, setScheduledFor, scheduleExpanded, setScheduleExpanded, showAddressMap, setShowAddressMap, wantsSchedule, setWantsSchedule, scheduleLoading, scheduleError, isOnline, draftRecovered, setDraftRecovered, draftRecoveredAge, guestDraftOffer, setGuestDraftOffer, guestDraftError, setGuestDraftError, isScheduledOrderNow, windowOptions, agreementSummary, subtotal, isPickup, benefit, freeThreshold, freightConfirmed, feeProvisional, hasFreeDelivery, missingForFreeDelivery, finalFee, manualReviewNeeded, appliedCouponCode, safeDiscount, discountBaseNote, linkedMessage, total, districtInspection, districtSuggestions, districtKnownToTable, openDistrictCatalog, addressReady, phoneReady, nameReady, canAdvance, readiness, calculateDeliveryFee, retryFreight, importGuestDraft, selectSavedAddress, startNewCheckoutAddress, savedAddresses, selectedSavedAddress, addressLimitReached, matchingSavedAddress, handleSearchCep, changeCouponCode, applyCoupon, focusCheckoutIssue, flagPendingRef, focusNextCheckoutField, finalReview, referenceOpen, setReferenceOpen, noteOpen, setNoteOpen, noticesOpen, setNoticesOpen, recoverAttempt, finishOrder } = m;
@@ -54,7 +55,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
           <p>Não envie novamente nem finalize pelo WhatsApp enquanto esta tentativa não for esclarecida. Confira Meus Pedidos e, se necessário, confirme diretamente com a loja antes de fazer outra compra.</p>
           {pendingAttempts.length>0?pendingAttempts.map((entry,index)=><button key={entry.key} type="button" disabled={loading} onClick={()=>void recoverAttempt(entry.key)}>Conferir pedido {pendingAttempts.length>1?index+1:""}</button>):<button type="button" disabled={loading} onClick={()=>void recoverAttempt()}>Conferir pedido</button>}
           {separatePurchaseOffer&&<><p>Uma compra anterior ainda pode chegar à loja. Só prossiga se esta sacola for uma compra separada.</p><button type="button" disabled={loading} onClick={()=>{independentCartRef.current=separatePurchaseOffer;setSeparatePurchaseOffer(null);setOrderOutcomeUncertain(false);setErrorMessage("Compra separada selecionada. Revise e confirme; a tentativa anterior continuará disponível para consulta.");}}>Continuar com outra compra</button></>}
-          <button type="button" onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</button>
+          <DflContextAction surface="light" icon={ClipboardList} onClick={() => { haptic("step"); openModal("orders"); }}>Conferir Meus Pedidos</DflContextAction>
         </section>}
         <DflStepper steps={[isPickup?"Retirada e contato":"Entrega e contato","Revisão e pagamento"]} current={step}/>
         {errorMessage && <div className={styles.errorFallback}><DflNotice tone="error">{errorMessage}</DflNotice>{!maintenance && !pickupOnly && !orderOutcomeUncertain && fallbackWhatsAppUrl && !orderAttemptRef.current && !hasUnresolvedCheckoutFence() && <div className={styles.contingency}><span>Finalização alternativa</span><strong>Seu pedido continua completo</strong><p>Os itens e os dados preenchidos foram preservados. Você pode tentar novamente ou enviar o pedido já organizado para confirmação pelo WhatsApp.</p><DflButton brand="whatsapp" surface="light" onClick={() => { haptic("success"); window.location.href = fallbackWhatsAppUrl; }}>Continuar no WhatsApp</DflButton><small>O envio não é automático: confira a mensagem e toque em enviar.</small></div>}</div>}
@@ -85,12 +86,12 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                     <span className={styles.locationMark} aria-hidden="true"><House size={18} /></span>
                     <div><span className={styles.addressLabelRow}><b>{selectedSavedAddress?.label || matchingSavedAddress?.label || "Endereço deste pedido"}</b>{selectedSavedAddress?.isDefault && <em>Padrão</em>}</span><strong>{rua}, {numero}</strong><span>{bairro}{cep ? ` · CEP ${cep}` : ""}</span>{complemento && <small>{complemento}</small>}{!selectedSavedAddress && !matchingSavedAddress && <small data-address-temporary>{!currentUser ? "Usado só neste pedido." : addressLimitReached ? "Usado só neste pedido: sua conta já tem 3 endereços salvos." : "Ainda não está salvo na sua conta: será guardado quando você enviar o pedido."}</small>}</div>
                   </div>
-                  <button className={styles.editAddress} type="button" onClick={() => {
+                  <DflContextAction surface="light" icon={Pencil} onClick={() => {
                     customerEditingRef.current = true;
                     setAddressPickerOpen(false);
                     setAddressEditorOpen(true);
-                  }}>Editar este endereço</button>
-                  <button className={styles.changeAddress} type="button" onClick={()=>setAddressPickerOpen(true)}><span><strong>Receber em outro endereço</strong><small>Escolha outro endereço salvo ou cadastre um novo</small></span><b aria-hidden="true"><ChevronRight size={18}/></b></button>
+                  }}>Editar este endereço</DflContextAction>
+                  <DflContextAction surface="light" icon={MapPin} onClick={()=>setAddressPickerOpen(true)}>Receber em outro endereço</DflContextAction>
                 </>}
                 {addressPickerOpen && <div className={styles.addressSheet} role="dialog" aria-modal="true" aria-label="Escolha um endereço">
                   <button className={styles.addressSheetBackdrop} type="button" aria-label="Fechar" onClick={()=>setAddressPickerOpen(false)} />
@@ -140,7 +141,7 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                   <details className={styles.addressHelpDisclosure}>
                      <summary>Precisa de ajuda com o endereço?</summary>
                      <div className={styles.addressHelpActions}>
-                     {bairro.trim() && districtInspection.valid && <button type="button" onClick={() => void calculateDeliveryFee(bairro)} disabled={loading} aria-label="Consultar novamente a taxa para o bairro informado">Consultar taxa deste bairro</button>}
+                     {bairro.trim() && districtInspection.valid && <DflContextAction compact surface="light" icon={RefreshCw} onClick={() => void calculateDeliveryFee(bairro)} disabled={loading} aria-label="Consultar novamente a taxa para o bairro informado">Consultar taxa deste bairro</DflContextAction>}
                       {!bairro.trim() && <a href={businessWhatsAppUrl("Olá! Preciso de ajuda para identificar meu bairro ou preencher o endereço no site. Esta mensagem é somente um pedido de orientação; não estou enviando nem confirmando uma compra.")} target="_blank" rel="noopener noreferrer">Não encontrou seu bairro? Pedir ajuda</a>}
                       {bairro.trim() && <a href={businessWhatsAppUrl(buildDistrictSupportMessage(bairro))} target="_blank" rel="noopener noreferrer">Conferir este bairro com atendimento</a>}
                      <small>Você pode continuar preenchendo manualmente. O WhatsApp acima é só atendimento: não envia a sacola nem registra pedido.</small>
@@ -169,12 +170,12 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
                 {scheduledFor && !scheduleExpanded ? (
                   <div className={styles.scheduleSelected} role="status" aria-label="Horario do pedido selecionado">
                     <strong><Check size={14} aria-hidden="true"/> {scheduleHumanLabel(scheduledFor)}</strong>
-                    <button type="button" onClick={() => setScheduleExpanded(true)}>Alterar horário</button>
+                    <DflContextAction compact surface="light" icon={CalendarClock} onClick={() => setScheduleExpanded(true)}>Alterar horário</DflContextAction>
                   </div>
                 ) : !scheduleExpanded ? (
-                  <button type="button" className={styles.r55ScheduleReveal} onClick={() => setScheduleExpanded(true)}>
+                  <DflContextAction surface="light" icon={CalendarClock} onClick={() => setScheduleExpanded(true)}>
                     Ver horários disponíveis
-                  </button>
+                  </DflContextAction>
                 ) : scheduleLoading ? (
                   <p>Carregando horários…</p>
                 ) : scheduleSlots.length ? (
@@ -217,14 +218,14 @@ export function CheckoutView({ model: m }: { model: ReturnType<typeof useCheckou
               <div><strong>{orderOutcomeUncertain?<><ShieldCheck size={20} aria-hidden="true"/>Estamos verificando seu pedido</>:finalReview.title}</strong><p>{finalReview.message}</p>{orderOutcomeUncertain&&<p className={styles.doNotRepeat}>Não faça outro pedido ainda. Assim você não compra nem paga duas vezes.</p>}</div>
               {!finalReview.ready && !orderOutcomeUncertain && <button type="button" onClick={() => setStep(1)}>Corrigir dados</button>}
               {orderOutcomeUncertain && <button type="button" className={styles.verifyOrder} onClick={() => void recoverAttempt()} disabled={loading}><RefreshCw size={17} aria-hidden="true"/>{loading?"Verificando…":"Verificar pedido"}</button>}
-              {orderOutcomeUncertain && <button type="button" onClick={() => openModal("orders")}>Conferir Meus Pedidos</button>}
+              {orderOutcomeUncertain && <DflContextAction surface="light" icon={ClipboardList} onClick={() => openModal("orders")}>Conferir Meus Pedidos</DflContextAction>}
             </section>}
             <section className={styles.receiveCard}><div><strong>{customerName || (isPickup ? "Retirada no balcão" : "Entrega no endereço")}</strong><span>{isPickup ? "Retirada no balcão · sem taxa de entrega" : `${rua}, ${numero} - ${bairro}${complemento ? ` · ${complemento}` : ""}${referencia ? ` · Ref.: ${referencia}` : ""}`}</span><small>{userPhone}</small>{scheduledFor&&(shopClosed||wantsSchedule)&&<small data-scheduled-for>{isPickup ? "Retirada agendada" : "Entrega agendada"}: {scheduleHumanLabel(scheduledFor)}</small>}{!isPickup&&agreementSummary&&<small>Pedido para a entrega: {agreementSummary}</small>}</div><button type="button" onClick={() => setStep(1)}>Editar</button></section>
             {priceNotice}
             <section className={styles.r77ItemsReview} aria-labelledby="r77-checkout-items-title">
               <div className={styles.r77ItemsReviewHead}>
                 <div><strong id="r77-checkout-items-title">Itens do pedido</strong></div>
-                <button type="button" onClick={() => openModal("cart")} disabled={loading}>Editar itens</button>
+                <DflContextAction compact surface="light" icon={ShoppingBag} onClick={() => openModal("cart")} disabled={loading}>Editar itens</DflContextAction>
               </div>
               <ul className={styles.r77ItemsReviewList}>
                 {items.map((item) => <li key={item.cartId}>

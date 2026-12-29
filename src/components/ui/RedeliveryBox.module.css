@@ -10,7 +10,6 @@
 .primary,.secondary{justify-self:stretch;min-height:48px;padding:0 16px;border-radius:16px;font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
 .primary{border:0;background:var(--ui-action);color:var(--ui-text)}
 .secondary{border:1px solid var(--ui-line);background:transparent;color:var(--ui-text)}
-a.secondary{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .primary:disabled,.secondary:disabled{opacity:.6;cursor:default}
 .box .error{color:var(--ui-danger)}
 .box .sent{color:var(--ui-text)}

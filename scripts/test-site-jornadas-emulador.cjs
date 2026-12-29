@@ -52,6 +52,7 @@ async function seed() {
     metodoPagamento: "pix", status: "Pendente", data: Timestamp.now(), createdAt: Timestamp.now(), ...extra,
   });
   await order("JORNADA-SEM-MOMENTO", {});
+  await order("JORNADA-PERGUNTAR", { metodoPagamento: "card", endereco: "", telefone: "34900000000" });
 }
 
 /** Rotas sem teste próprio: sem credencial nenhuma entrega dado nem quebra. `expected` é o contrato observado. */
@@ -151,7 +152,10 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     const errors = []; page.on("pageerror", (error) => errors.push(error.message));
     let bytes = 0;
     page.on("response", async (response) => {
-      if (response.url().startsWith(base) && /\.js(\?|$)/.test(response.url())) bytes += (await response.body().catch(() => Buffer.alloc(0))).length;
+      if (response.url().startsWith(base) && /\.js(\?|$)/.test(response.url())) {
+        // Somar depois do await: antes, respostas simultâneas se sobrescreviam.
+        const size = (await response.body().catch(() => Buffer.alloc(0))).length; bytes += size;
+      }
     });
     await page.goto(base + route, { waitUntil: "load" }); await page.waitForTimeout(3500);
     return { context, page, errors, bytes: () => bytes };
@@ -176,6 +180,13 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
       }
     });
   }
+
+  // As duas ações do achado R19, medidas nas telas reais: mesma anatomia nos dois temas.
+  const contextual = {};
+  const anatomy = (locator) => locator.evaluate((element) => {
+    const style = getComputedStyle(element), box = element.getBoundingClientRect();
+    return { height: Math.round(box.height), radius: style.borderTopLeftRadius, border: style.borderTopWidth, font: style.fontSize, weight: style.fontWeight, icons: element.querySelectorAll("svg").length, background: style.backgroundColor };
+  });
 
   // Admin no celular: parecer Muse reprovou densidade e marca cortada em 360px.
   const openAdmin = async (width) => {
@@ -231,6 +242,12 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     }).map((element) => element.textContent.trim().slice(0, 40)));
     assert.ok(got.overflow <= 0, `rolagem lateral ${got.overflow}px`); assert.deepEqual(cut, [], "texto cortado"); assert.deepEqual(view.errors, []);
     compare("admin", await measure(page, reference.screens.admin.selectors));
+    const ask = page.getByRole("button", { name: "Perguntar ao cliente" }).first();
+    await ask.scrollIntoViewIfNeeded(); contextual.admin = await anatomy(ask);
+    await page.screenshot({ path: path.join(EVIDENCE, "acao-contextual-admin.png") });
+    const held = page.getByRole("button", { name: "Confira o Pix primeiro" }).first();
+    assert.equal(await held.isDisabled(), true);
+    assert.deepEqual(await held.evaluate((element) => { const style = getComputedStyle(element); return [style.backgroundImage, style.backgroundColor]; }), ["none", "rgb(35, 38, 43)"], "ação bloqueada parece disponível");
     await view.context.close();
   });
 
@@ -238,7 +255,9 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     const budget = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/performance-budget.json`, "utf8"));
     const measured = {};
     for (const [route, limit] of Object.entries(budget.javascriptBytes)) {
-      const view = await weigh(route); measured[route] = view.bytes(); await view.context.close();
+      // Parte do código baixa depois da abertura: espera fixa antes de somar.
+      const view = await weigh(route); await view.page.waitForTimeout(12000);
+      measured[route] = view.bytes(); await view.context.close();
       console.log("     peso", route, measured[route], "limite", limit);
       assert.ok(measured[route] > 0 && measured[route] <= limit, `${route}: ${measured[route]} bytes, limite ${limit}`);
     }
@@ -251,6 +270,9 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     await page.getByText(/^(Carrinho|Sacola)$/).last().click(); await page.waitForTimeout(1500);
     await page.getByRole("button", { name: /Finalizar|Continuar|Fechar pedido|Ir para/ }).last().click(); await page.waitForTimeout(2000);
     const dialog = () => page.locator("[role=dialog]").last();
+    const schedule = page.getByRole("button", { name: "Ver horários disponíveis" });
+    await schedule.scrollIntoViewIfNeeded(); contextual.client = await anatomy(schedule);
+    await page.screenshot({ path: path.join(EVIDENCE, "acao-contextual-cliente.png") });
     const district = async (name) => { await page.getByLabel(/^Bairro/).first().fill(name); await page.getByLabel(/^Bairro/).first().blur(); await page.waitForTimeout(2000); return dialog().innerText(); };
     assert.match(await district("Jardim Fic"), /Total estimado/i, "bairro fora da tabela não fecha o total");
     const listed = await district("Jardim Fictício");
@@ -273,6 +295,12 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     await view.context.close();
   });
 
+  await scenario("ação contextual: mesma anatomia no Cliente e no Admin, cada um no seu tema", async () => {
+    console.log("     contextual", JSON.stringify(contextual));
+    assert.ok(contextual.admin && contextual.client, "as duas telas precisam ter sido medidas");
+    assert.deepEqual(contextual.client, contextual.admin);
+    assert.equal(contextual.client.icons, 2, "ícone e seta"); assert.ok(contextual.client.height >= 48);
+  });
   await browser.close();
   const failed = results.filter((result) => !result.ok);
   console.log(`Jornadas: ${results.length - failed.length} de ${results.length} passaram`);

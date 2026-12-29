@@ -19,6 +19,10 @@ const CASES = [
   // Nome montado em partes: citado por inteiro aqui, contaria como "teste que cita a rota".
   { name: "tela nova sem nenhum teste", file: ["src/app/api", "sem" + "-protecao", "route.ts"].join("/"),
     create: "export async function GET(){return new Response('ok')}\n", test: "scripts/test-site-governanca-qualidade.cjs" },
+  { name: "ação contextual volta a ser botão solto", file: "src/components/layout/OrderCard.tsx",
+    from: "Perguntar ao cliente</DflContextAction>", to: "Perguntar ao cliente</button>", test: "scripts/test-site-design-acoes.cjs" },
+  { name: "tela ganha botão fora do sistema", file: "src/components/layout/OrderCard.tsx",
+    from: "Perguntar ao cliente</DflContextAction>", to: "Perguntar ao cliente</DflContextAction><button>x</button><button>y</button><button>z</button>", test: "scripts/test-site-design-acoes.cjs" },
   { name: "teste retirado da execução automática", file: "scripts/test-site-solto.cjs",
     create: "process.exit(0)\n", test: "scripts/test-site-governanca-qualidade.cjs" },
 ];

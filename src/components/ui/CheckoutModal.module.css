@@ -479,8 +479,7 @@
 .scheduleCard{color:var(--ui-text)}
 .scheduleSelected{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface)}
 .scheduleSelected>strong{font-size:14px;color:var(--ui-text);line-height:1.5}
-.scheduleSelected>button,.scheduleNow{min-height:44px;border:1px solid #ac8a36;border-radius:12px;padding:8px 11px;background:var(--ui-accent-fill);color:var(--ui-text);font-size:13px;font-weight:var(--fw-title);cursor:pointer}
-.scheduleNow{width:100%;background:transparent;color:var(--ui-text)}
+.scheduleNow{width:100%;min-height:44px;border:1px solid #ac8a36;border-radius:12px;padding:8px 11px;font-size:13px;font-weight:var(--fw-title);cursor:pointer;background:transparent;color:var(--ui-text)}
 @media(max-width:540px){
   .body{padding:12px 13px;scroll-padding-bottom:90px}
   .stack{gap:9px}
@@ -490,7 +489,7 @@
   .addressForm{gap:9px}
   .scheduleCard{padding:11px;gap:8px}
   .scheduleSelected{padding:9px;flex-wrap:wrap}
-  .scheduleSelected>button{flex:1 0 120px}
+  .scheduleSelected>[data-dfl-action]{flex:1 0 120px}
 }
 @media(prefers-reduced-motion:reduce){.scheduleSelected{scroll-behavior:auto}}
 
@@ -521,9 +520,6 @@
 @media(prefers-reduced-motion:reduce){.r35NotificationConfirm{transition:none;animation:none}}
 
 /* DFL SITE R55 — COMPRA FACIL E ADMIN ENXUTO */
-.r55ScheduleReveal{display:block;min-height:48px;width:100%;padding:11px 15px;border:1px solid #b9903c;border-radius:12px;background:var(--ui-accent-fill);color:var(--ui-text);font-size:13px;font-weight:var(--fw-title)}
-.r55ScheduleReveal:focus-visible{outline:3px solid #dba71d;outline-offset:2px}
-@media(max-width:540px){.r55ScheduleReveal{min-height:48px}}
 
 /* DFL R63 — checkout direto e progressivo */
 .r63CouponDisclosure{border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);overflow:hidden}
@@ -635,10 +631,6 @@
 
 /* ONE: endereço salvo — ações como linhas leves (sem botão preto/amarelo), aviso de frete como texto. */
 .confirmAddress{width:100%;min-height:48px}
-.editAddress,.changeAddress{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:6px 2px;border:0;border-top:1px solid var(--ui-line);background:transparent;color:var(--ui-text);font:inherit;text-align:left;cursor:pointer}
-.editAddress{font-size:14px;font-weight:var(--fw-strong);color:var(--ui-accent)}
-.changeAddress span{display:grid;gap:1px}.changeAddress strong{font-size:14px;font-weight:600}.changeAddress small{font-size:13px;color:var(--ui-text-3)}.changeAddress b{font-size:20px;color:var(--ui-accent)}
-.editAddress:focus-visible,.changeAddress:focus-visible{outline:3px solid #c89510;outline-offset:2px}
 .freightProgress{margin:0;padding:0;border:0;background:transparent;font-size:13px;line-height:1.5;color:var(--ui-text-2)}.freightProgress strong{color:var(--ui-text)}
 
 /* Aviso de endereço e entrega: uma linha discreta (a classe existia só no código). */

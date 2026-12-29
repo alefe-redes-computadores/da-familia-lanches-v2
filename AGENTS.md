@@ -252,6 +252,7 @@ Vale para todo o ecossistema ONE, executores, sucessores e projetos futuros. O a
 - **Gate executável:** `scripts/test-site-governanca-qualidade.cjs` (na proteção de vendas) barra tela/API sem teste na esteira, teste fora da esteira, lista da proteção encolhida, teste chamado que sumiu e falha ignorada. Exceções só em `scripts/data/quality-exceptions.json`, que só diminui. Afrouxar o gate exige justificativa registrada.
 - Não exercitado = NÃO CERTIFICADO; CI verde não é homologação; baseline não se atualiza sozinho.
 - **Antirreincidência (determinação do dono, 29/12/2026):** candidata só é dita pronta com as jornadas (`site-jornadas.yml`) e os defeitos plantados (`test-site-efetividade-protecoes.cjs`) verdes. Cada reprovação nova de homologação vira cenário nesses dois antes de ser dada como corrigida. Medidas em `scripts/data/visual-reference.json` e orçamento em `performance-budget.json` só mudam por edição com motivo no commit.
+- **Sistema de design executável (dono, 29/12/2026, R19):** ação que abre ou resolve algo dentro de um cartão ou aviso usa `DflContextAction`; botão novo nasce em `DflButton`/`BaoSelect`/`BaoControls`. Gate `scripts/test-site-design-acoes.cjs`: a contagem de botões soltos só diminui. Melhoria compartilhável vai para o componente, não para a tela.
 - Cobertura atual, lacunas e limites: `docs/DFL-ONE-GOVERNANCA-QUALIDADE-CONTINUA-20261229.md`.
 
 ## Consulta sob demanda (não carregar tudo)

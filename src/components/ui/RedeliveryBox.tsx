@@ -3,12 +3,13 @@
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { saveUserAddresses } from "@/lib/userProfile";
 import { addressOfOrder } from "@/lib/savedAddresses";
-import { MapPin, Truck } from "lucide-react";
+import { MessageCircle, MapPin, Truck } from "lucide-react";
 import { useState } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { redeliveryCopy, type RedeliveryView } from "@/lib/redelivery";
 import { businessWhatsAppUrl } from "@/lib/businessContact";
 import styles from "./RedeliveryBox.module.css";
+import { DflContextAction } from "@/components/ui/DflButton";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -81,12 +82,12 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
         ? paid && <p className={styles.sent}>Nenhum valor pendente.</p>
         : <p className={styles.sent}>{paid ? "Você não precisa pagar o pedido de novo." : "Se você já pagou o pedido, falta só a nova taxa. Na dúvida, fale com a loja."}</p>}
     </> : null}
-    {(current.state === "declined" || current.state === "refused") && <a className={styles.secondary} href={businessWhatsAppUrl(publicLink ? "Oi! Quero combinar uma nova tentativa do meu pedido." : `Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
+    {(current.state === "declined" || current.state === "refused") && <DflContextAction surface="light" icon={MessageCircle} href={businessWhatsAppUrl(publicLink ? "Oi! Quero combinar uma nova tentativa do meu pedido." : `Oi! Quero combinar uma nova tentativa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</DflContextAction>}
     {current.state === "fee_pending" && <>{publicLink && <label>4 últimos números do telefone do pedido<input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" value={digits} onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>}<button type="button" className={styles.primary} disabled={busy || (publicLink && digits.length !== 4)} onClick={() => void send({ action: "accept_fee", version: current.version, feeCents: current.feeCents })}>{busy ? "Enviando…" : "Aceitar a taxa"}</button>
-      <a className={styles.secondary} href={businessWhatsAppUrl(publicLink ? "Oi! Tenho uma dúvida sobre a nova taxa do meu pedido." : `Oi! Tenho uma dúvida sobre a nova taxa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a></>}
+      <DflContextAction surface="light" icon={MessageCircle} href={businessWhatsAppUrl(publicLink ? "Oi! Tenho uma dúvida sobre a nova taxa do meu pedido." : `Oi! Tenho uma dúvida sobre a nova taxa do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</DflContextAction></>}
     {(current.state === "offer" || current.state === "waiting" || current.state === "declined") && !open &&
       <button type="button" className={current.state === "offer" ? styles.primary : styles.secondary} onClick={() => { setNote(current.sent?.note ?? ""); setReference(current.sent?.reference ?? ""); setLocation(null); setDropLocation(false); setOpen(true); }}>{current.state === "offer" ? "Pedir nova tentativa" : current.state === "waiting" ? "Completar o recado" : "Pedir de novo"}</button>}
-    {help && !open && current.state === "offer" && <a className={styles.secondary} href={businessWhatsAppUrl(`Oi! Quero falar sobre a entrega do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</a>}
+    {help && !open && current.state === "offer" && <DflContextAction surface="light" icon={MessageCircle} href={businessWhatsAppUrl(`Oi! Quero falar sobre a entrega do pedido #${orderId.slice(-8).toUpperCase()}.`)} target="_blank" rel="noreferrer">Falar com a loja</DflContextAction>}
     {open && <form onSubmit={(event) => { event.preventDefault(); // Só vai o que mudou: campo intocado preserva o que já foi enviado; apagar um campo preenchido remove de propósito.
       const before = current.sent;
       // Depois da recusa, repetir o mesmo recado não reabre o pedido: avisa em vez de fechar sem acontecer nada.

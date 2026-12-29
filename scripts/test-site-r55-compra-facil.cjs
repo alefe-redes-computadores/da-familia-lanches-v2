@@ -50,5 +50,5 @@ ok(
   x.drawer.includes('"Em manutenção · Pedidos temporariamente indisponíveis"'),
   'modo manutenção é dito com clareza no cabeçalho e no menu (pedidos indisponíveis), sem fingir loja aberta'
 );
-ok(x.checkout.includes('<DflFooterBar')&&x.checkoutCss.includes('.r55ScheduleReveal'),'estilos do checkout progressivo');
+ok(x.checkout.includes('<DflFooterBar')&&x.checkout.includes('DflContextAction surface="light" icon={CalendarClock}'),'estilos do checkout progressivo');
 console.log(`R55 SITE: ${checks} contratos locais aprovados; sem rede e sem pedidos reais.`);

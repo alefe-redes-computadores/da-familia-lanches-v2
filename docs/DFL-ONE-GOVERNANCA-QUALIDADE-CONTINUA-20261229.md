@@ -20,7 +20,7 @@ AGENTS.md como fonte única; proteção de vendas obrigatória na PR (testes de 
 | Frete "a confirmar" x total fechado | Rodapé ignorava bairro fora da tabela | "Total estimado" | jornada | 645669c falha; atual passa |
 | Bão: sacola virava busca de item; sem cupom | Não havia intenção de total da sacola | `baoBag` + resposta com cupom | bao-sacola-multi, jornada, plantado | responde com cupom |
 | Bão perdia a 2ª pergunta | "vocês aceitam" não separava perguntas | Separador ampliado | bao-sacola-multi, plantado | responde as duas |
-| Admin cortado no celular | Marca sem quebra em até 400px | Marca quebra em duas linhas | jornada a 360px | 476 KB e marca cortada antes |
+| Admin cortado no celular | Marca sem quebra em até 400px | Marca quebra em duas linhas | jornada a 360px | marca cortada antes |
 | Números sem escopo (links) | Zero de links lido como total da loja | Texto de alcance | contrato na tela | texto presente |
 
 ## Situação por item (Q01–Q12)
@@ -40,3 +40,12 @@ AGENTS.md como fonte única; proteção de vendas obrigatória na PR (testes de 
 - "Sincronizando" inconsistente e o texto exato "receita0 pedidos10 sucesso0" não foram reproduzidos. A densidade do Admin foi tratada só em parte.
 - Retentativa (inserir em rota acusa mudança em outro aparelho) é do Entregas; o par bilateral não está certificado.
 - O gate não julga a qualidade da tela. Jornadas não substituem homologação. Laboratório vivo de componentes não foi criado.
+
+## Sistema de design (mandatos R19)
+**Causa:** o sistema compartilhado não tinha a "ação contextual"; cada tela desenhava a sua (checkout preenchido, Admin contornado, endereço como linha solta, retentativa como botão cinza).
+**Correção:** `DflContextAction` (em `components/ui/DflButton`): ícone Lucide, texto, seta; contorno dourado; tema claro no Cliente e escuro no Admin; versão compacta para ação em linha; também serve como link. Estilos isolados removidos.
+**Consumidores:** checkout (horários, alterar horário, editar endereço, outro endereço, editar itens, Meus Pedidos, taxa do bairro), pedido no Admin (perguntar ao cliente) e retentativa (conversa com a loja, 3 estados).
+**Achado na inspeção das capturas:** o botão bloqueado "Confira o Pix primeiro" estava desativado, mas pintado de verde pelo estilo do Admin; agora ação bloqueada é neutra em qualquer tom (conferido na jornada).
+**Peso:** vitrine 1.468.283 e Admin 1.877.878 bytes, contra 1.467.977 e 1.877.222 na 645669c (mesma medição): sem diferença relevante. A primeira medição desta entrega somava errado (respostas simultâneas se sobrescreviam) e a "falha de peso" atribuída à versão antiga não vale: contra ela as jornadas originais reprovam 2 de 9 (Pix sem momento e frete/Bão).
+**Proteção:** `test-site-design-acoes.cjs` (família numa só autoridade; botões fora do sistema só diminuem: 686 em 146 arquivos), 2 defeitos plantados e jornada que mede as duas telas reais (mesma altura, raio, borda, letra, ícones).
+**Limites, não certificados:** o inventário migrado é uma família; os 686 botões restantes não foram revisados. O Bão mantém a autoridade própria (`BaoControls`, ação sem caixa dentro do balão). Formulários, cabeçalhos, cartões, modais e navegação não foram reconciliados nesta rodada. Não há ação "consultar cupons" no app hoje. A retentativa não foi conferida em captura.

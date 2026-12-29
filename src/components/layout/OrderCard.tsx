@@ -28,6 +28,7 @@ import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { AdminPixConfirmation } from "./AdminPixConfirmation";
 import { AdminOrderRevision } from "./AdminOrderRevision";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { DflContextAction } from "@/components/ui/DflButton";
 
 const MESSAGE_STATUS: Record<string, string> = {
   sent: "Enviada", delivered: "Entregue", read: "Lida", pending: "Aguardando envio", queued: "Aguardando envio",
@@ -337,7 +338,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       {gaps.length > 0 && <div className={styles.gaps} role="alert">
         <strong><TriangleAlert size={16} aria-hidden="true" />{gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix para liberar" : "Falta informação neste pedido"}</strong>
         <ul>{gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
-        {telefone && <button type="button" onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}><MessageCircle size={16} aria-hidden="true" />Perguntar ao cliente</button>}
+        {telefone && <DflContextAction icon={MessageCircle} onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}>Perguntar ao cliente</DflContextAction>}
         {addressMissing && <label className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Endereço combinado com o cliente</span><input value={fixedAddress} maxLength={200} onChange={(event) => setFixedAddress(event.target.value)} placeholder="Rua, número, bairro" /></label>}
         {toRecord.items.map((item) => <label key={item.index} className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>O que vai em: {item.name}</span><input value={records[item.index] ?? ""} maxLength={300} onChange={(event) => setRecords((current) => ({ ...current, [item.index]: event.target.value }))} placeholder="Lanches, bebida e trocas" /></label>)}
         {toRecord.schedule && <div className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Novo dia e horário combinados</span><AdminDateField type="datetime-local" label="Novo dia e horário combinados" value={newSchedule} onChange={setNewSchedule} /></div>}
