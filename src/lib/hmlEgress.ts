@@ -7,6 +7,9 @@ const ANY_METHOD = [
   /(^|\.)(invalid|internal)$/,
   /(^|\.)googleapis\.com$/,
   /^dfl-(site|entregas)-tracking-[a-z0-9-]+\.vercel\.app$/,
+  // Cache de dados da própria plataforma: o endereço chega por cabeçalho, não por variável. Sem ele a
+  // homologação nunca guarda nem invalida o cardápio, e a consistência passa aqui sem valer para a produção.
+  /^[a-z0-9]+\.suspense-cache\.vercel-infra\.com$/,
 ];
 /** Leitura pública (imagens, listas de arquivos e endereços). Nunca envio. */
 const READ_ONLY = [/^raw\.githubusercontent\.com$/, /^api\.github\.com$/, /^media\.dafamilialanches\.com\.br$/, /^api\.geoapify\.com$/];

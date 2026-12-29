@@ -28,6 +28,9 @@ for(const [url,method] of [['https://bwggczkzsqcdeayyysmx.supabase.co/functions/
 for(const [url,method] of [['https://dfl-entregas-tracking-hml.vercel.app/api/integration/events','POST'],['https://firestore.googleapis.com/v1/x','POST'],['https://oauth2.googleapis.com/token','POST'],['https://media.dafamilialanches.com.br/a.webp','GET'],['https://api.github.com/repos/a/b/releases','GET'],['http://127.0.0.1:8080/x','POST'],['https://messaging.hml.invalid/x','POST']])
   assert.equal(egress.hmlAllowsRequest(url,method),true,'saída necessária '+method+' '+url);
 assert.equal(egress.hmlAllowsRequest('https://cache.vercel.example/x','POST',new Set(['cache.vercel.example'])),true,'cache da plataforma');
+assert.equal(egress.hmlAllowsRequest('https://iad1.suspense-cache.vercel-infra.com/v1/suspense-cache/x','POST'),true,'cache de dados da plataforma');
+for(const url of ['https://suspense-cache.vercel-infra.com.example.com/x','https://api.vercel-infra.com/x','https://a.b.suspense-cache.vercel-infra.com/x'])
+  assert.equal(egress.hmlAllowsRequest(url,'POST'),false,'só o cache é liberado: '+url);
 let sent=0;const target={fetch:async()=>{sent++;return 'ok';}};
 assert.equal(egress.installHmlEgressGuard({},target),false,'produção intacta');
 assert.equal(egress.installHmlEgressGuard({NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION:'1'},target),true);
