@@ -28,9 +28,11 @@ assert.equal(rec.recommendDFLProducts([],{query:"burger"}).length,0,"catálogo v
 const ord=loadTs("src/lib/baoOrderStatus.ts");
 const q=ord.parseBaoOrderQuestion("meu pix caiu?");
 assert.equal(q&&q.kind,"payment");
-const pend={id:"ped123456",status:"Pendente",sourceSystem:"dfl_site",metodoPagamento:"pix",tipoEntrega:"delivery"};
+const pend={id:"ped123456",status:"Pendente",sourceSystem:"dfl_site",metodoPagamento:"pix",pixMoment:"antecipado",tipoEntrega:"delivery"};
 const a=ord.describeBaoOrders(q,{loading:false,stale:false,error:"",orders:[pend]});
 assert(a.lines.join(" ").includes("não consta como confirmado"),"Pix pendente não é dado como pago");
+// R19 (dono, 29/12): sem antecipação é na entrega, sem pagamento registrado.
+assert(ord.describeBaoOrders(q,{loading:false,stale:false,error:"",orders:[{...pend,pixMoment:undefined}]}).lines.join(" ").includes("não há pagamento registrado"),"Pix na entrega não é dado como pago");
 assert(!/confirmado no pedido/.test(a.lines.join(" ")),"sem confirmação falsa");
 const paga=ord.describeBaoOrders(q,{loading:false,stale:false,error:"",orders:[{...pend,isPaid:true}]});
 assert(/pagamento confirmado no pedido/.test(paga.lines.join(" ")),"pago confirma apenas quando o pedido informa");

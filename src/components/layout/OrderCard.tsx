@@ -3,7 +3,7 @@ import { cancellationEffects } from "@/lib/cancellationEffects";
 import { describeAgreement } from "@/lib/orderAgreement";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
-import { isGatedStage, missingRecords, needsAddress, PIX_MOMENT_UNKNOWN, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
+import { isGatedStage, missingRecords, needsAddress, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
 import { pixMomentName, pixMomentOf, pixOnDeliveryLabel } from "@/lib/pixMoment";
 import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
@@ -109,7 +109,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const agreed = describeAgreement(pedido.agreement).join(" · ");
   const notedItems = itens.filter(item => composeItem(item).note);
   const itemNoteLabel = notedItems.length === 1 ? "1 item com observação" : `${notedItems.length} itens com observação`;
-  const paymentState = statusAtual === "Cancelado" ? "Pedido cancelado" : pixPaid(pedido) ? "Pagamento confirmado" : "Recebimento não confirmado";
+  const paymentState = statusAtual === "Cancelado" ? "Pedido cancelado" : pixPaid(pedido) ? "Pagamento confirmado" : statusAtual !== "Finalizado" && pixMomentOf(pedido) === "antecipado" ? "Aguardando o Pix" : statusAtual !== "Finalizado" && pixMomentOf(pedido) === "entrega" ? `Cobrar na ${pickup ? "retirada" : "entrega"}` : "Recebimento não confirmado";
   // R36: deliveryStopsAhead e deliveryIsNextStop são dados brutos; não
   // exibir posição ou próxima parada sem início e contagem confiável.
   const logisticsPosition = adminDeliveryPosition(pedido);
@@ -316,7 +316,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         <div className={styles.summaryTotal}>
           <strong>{formatBRL(total)}</strong>
           {!terminal && <span>{paymentLabel(pedido.metodoPagamento)}</span>}
-          {!terminal&&!(isPixOrder(pedido)&&!pixPaid(pedido))&&<small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small>}
+          {!terminal&&<small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small>}
         </div>
       </div>
 
@@ -335,9 +335,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </p>
       )}
 
-      {gaps.length > 0 && <div className={styles.gaps} role="alert">
-        <strong><TriangleAlert size={16} aria-hidden="true" />{gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix para liberar" : "Falta informação neste pedido"}</strong>
-        <ul>{gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
+      {gaps.some((gap) => gap !== PIX_UNCONFIRMED) && <div className={styles.gaps} role="alert">
+        <strong><TriangleAlert size={16} aria-hidden="true" />Falta informação neste pedido</strong>
+        <ul>{gaps.filter((gap) => gap !== PIX_UNCONFIRMED).map((gap) => <li key={gap}>{gap}</li>)}</ul>
         {telefone && <DflContextAction icon={MessageCircle} onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}>Perguntar ao cliente</DflContextAction>}
         {addressMissing && <label className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Endereço combinado com o cliente</span><input value={fixedAddress} maxLength={200} onChange={(event) => setFixedAddress(event.target.value)} placeholder="Rua, número, bairro" /></label>}
         {toRecord.items.map((item) => <label key={item.index} className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>O que vai em: {item.name}</span><input value={records[item.index] ?? ""} maxLength={300} onChange={(event) => setRecords((current) => ({ ...current, [item.index]: event.target.value }))} placeholder="Lanches, bebida e trocas" /></label>)}
@@ -400,14 +400,14 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         <button type="button" className={styles.historyFoot} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>
           <span className={styles.historyPay} data-tone={statusAtual === "Cancelado" ? "muted" : isPixOrder(pedido) ? (pixPaid(pedido) ? "ok" : "warn") : "plain"}>
             {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? <CircleCheck size={16} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />) : <CreditCard size={16} aria-hidden="true" />}
-            {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : pixMomentOf(pedido) === "entrega" ? `${pixOnDeliveryLabel(pickup)} · a receber` : pixMomentOf(pedido) === "antecipado" ? "Pix pendente" : "Pix pendente · sem momento informado") : paymentLabel(pedido.metodoPagamento)}
+            {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : pixMomentOf(pedido) === "entrega" ? `${pixOnDeliveryLabel(pickup)} · a receber` : "Pix pendente") : paymentLabel(pedido.metodoPagamento)}
           </span>
           <span className={styles.historyToggle}>{isExpanded ? "Fechar" : "Detalhes"}<ChevronDown size={16} aria-hidden="true" data-open={isExpanded} /></span>
         </button>
       )}
 
       {copyFailed&&<DflNotice tone="warning">Não foi possível copiar. Selecione o texto ou tente novamente.</DflNotice>}
-      {isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation key={pedido.id} order={pedido} detailed={isExpanded}/>}
+      {isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation key={pedido.id} order={pedido} detailed={isExpanded} blocking={gaps.includes(PIX_UNCONFIRMED)}/>}
       {isExpanded && !terminal && !pedido.sourceSystem && !pixPaid(pedido) && /^pix$/i.test(String(pedido.metodoPagamento ?? "").trim()) && <p className={styles.pixConfirmation} role="status">Pedido antigo, sem a origem registrada: o sistema não confere o Pix dele. Confira no extrato da conta.</p>}
       {isExpanded && (
         <div className={styles.details}>
@@ -575,7 +575,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {(next || canCancel || !inspector) && (
         <div className={styles.actions}>
-          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}), ...(toRecord.items.length ? { registros: records } : {}), ...(toRecord.schedule ? { scheduledFor: newSchedule } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? (gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix" : gaps.every((gap) => gap === PIX_MOMENT_UNKNOWN) ? "Confira o Pix primeiro" : "Preencha o que falta") : next[1]}</DflButton>}
+          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}), ...(toRecord.items.length ? { registros: records } : {}), ...(toRecord.schedule ? { scheduledFor: newSchedule } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? (gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix" : "Preencha o que falta") : next[1]}</DflButton>}
           {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
           {!inspector&&!terminal&&<DflButton variant="secondary" className={styles.queuePrint} onClick={event=>{event.stopPropagation();haptic("step");imprimirPedido(pedido);}}><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>}
           {canCancel && !cancelConfirm && <DflButton variant="danger" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {

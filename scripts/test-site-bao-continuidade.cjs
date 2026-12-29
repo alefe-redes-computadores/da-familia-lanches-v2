@@ -174,8 +174,11 @@ assert.equal(os.describeBaoOrders({kind:'status',asksEta:false},{...base,loading
 const lim=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,stale:true,orders:[{id:'a1',status:'Pendente',metodoPagamento:'pix',sourceSystem:'dfl_site',isPaid:true}]});
 assert.equal(lim.state,'limited');assert(!/confirmado no pedido/.test(lim.text+lim.lines.join(' ')),'dado não confirmado nunca vira "pago"');assert(/prefiro não dizer/.test(lim.text));
 assert.equal(os.describeBaoOrders({kind:'status',asksEta:false},base).state,'empty');
-const pixOpen=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'ped123456',status:'Pendente',metodoPagamento:'pix',sourceSystem:'dfl_site'}]});
+const pixOpen=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'ped123456',status:'Pendente',metodoPagamento:'pix',pixMoment:'antecipado',sourceSystem:'dfl_site'}]});
 assert(/ainda não consta como confirmado/.test(pixOpen.lines[0])&&/Não considere pago/.test(pixOpen.lines[0]),'Pix sem confirmação não é dado como pago');
+// R19 (dono, 29/12): sem antecipação é na entrega, e continua sem ser dado como pago.
+const pixLater=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'ped123457',status:'Pendente',metodoPagamento:'pix',sourceSystem:'dfl_site'}]});
+assert(/na entrega/i.test(pixLater.lines[0])&&/não há pagamento registrado/.test(pixLater.lines[0]),'Pix na entrega não vira pago nem pendência');
 const pixPaidAns=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'ped123456',status:'Em Produção',metodoPagamento:'pix',sourceSystem:'dfl_site',pago:true}]});
 assert(/pagamento confirmado no pedido/.test(pixPaidAns.lines[0])&&/Em preparo/.test(pixPaidAns.lines[0]));
 const cash=os.describeBaoOrders({kind:'payment',asksEta:false},{...base,orders:[{id:'x',status:'Pronto',tipoEntrega:'pickup',metodoPagamento:'dinheiro'}]});

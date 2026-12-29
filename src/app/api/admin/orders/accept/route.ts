@@ -1,10 +1,10 @@
 /** R23 — aceite comercial no backend, transação Firestore idempotente. */
 import { after, NextRequest, NextResponse } from 'next/server';
-import {FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { isOrderOperator } from '@/lib/integration/server/adminReader';
-import { applyRecords, needsAddress, PIX_MOMENT_UNKNOWN, pixMomentPending, preparationGaps } from '@/lib/preparationGaps';
+import { applyRecords, needsAddress, preparationGaps } from '@/lib/preparationGaps';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
 import { drainR27AutomaticDelivery } from '@/lib/tracking/r27AutomaticDelivery';
@@ -53,9 +53,6 @@ export async function POST(req:NextRequest) {
       const complete={...order,...filled,...records};
       const gaps=preparationGaps(complete);
       if(gaps.length)return{state:'incomplete' as const,gaps};
-      // Conferência humana, não bloqueio: nada sobre o pagamento é gravado como certo.
-      const pix=pixMomentPending(complete);
-      if(pix&&(body as Record<string,unknown>).confirmed!==true)return{state:'incomplete' as const,gaps:[PIX_MOMENT_UNKNOWN]};
       // Firestore exige TODAS as leituras antes de qualquer escrita.
       const eligible=acceptedOrderCanNotify(order,acceptedAt);
       const existingIntent=eligible ? await tx.get(intentRef) : null;
@@ -69,7 +66,7 @@ export async function POST(req:NextRequest) {
       const slotOf=(value:unknown)=>{const id=String(value??'').replace(/\D/g,'').slice(0,12);return /^\d{12}$/.test(id)?adminDb.collection('schedule_slots').doc(id):null;};
       const oldSlot=moved&&!order.scheduleSlotReleasedAt?slotOf(order.scheduledFor):null, newSlot=moved?slotOf(records?.scheduledFor):null;
       const oldSlotSnap=oldSlot?await tx.get(oldSlot):null, newSlotSnap=newSlot?await tx.get(newSlot):null;
-      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,...filled,...records,...(pix?{stageConfirmedGaps:FieldValue.arrayUnion(PIX_MOMENT_UNKNOWN)}:{})});
+      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,...filled,...records});
       const reserved=(snap:{data:()=>FirebaseFirestore.DocumentData|undefined}|null)=>Math.max(0,Number(snap?.data()?.reserved)||0);
       if(oldSlot)tx.set(oldSlot,{reserved:Math.max(0,reserved(oldSlotSnap)-1)},{merge:true});
       if(newSlot)tx.set(newSlot,{scheduledFor:records?.scheduledFor,reserved:reserved(newSlotSnap)+1},{merge:true});

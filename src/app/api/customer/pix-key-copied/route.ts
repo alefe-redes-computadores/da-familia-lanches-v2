@@ -4,7 +4,7 @@ import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { buildIntegrationEvent,buildOutboxRecord } from '@/lib/integration/contracts';
 import { drainIntegrationOutboxEvent } from '@/lib/integration/server/relay';
-import { isPixOrder,validPixCopyAt } from '@/lib/integration/pixCustomerPolicy';
+import { isPixOrder,pixPaid,validPixCopyAt } from '@/lib/integration/pixCustomerPolicy';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -14,8 +14,8 @@ const eq=(a:string,b:string)=>timingSafeEqual(Buffer.from(hash(a),'hex'),Buffer.
 export async function POST(req:NextRequest){
  try{
   const raw=await req.text();if(!raw||raw.length>500)return reply(false,400);
-  const p=JSON.parse(raw) as Record<string,unknown>,id=p.orderId,key=p.trackingKey;
-  if(typeof id!=='string'||!/^site_[a-f0-9]{40}$/.test(id)||Object.keys(p).some(k=>k!=='orderId'&&k!=='trackingKey'))return reply(false,400);
+  const p=JSON.parse(raw) as Record<string,unknown>,id=p.orderId,key=p.trackingKey,informed=p.informed===true;
+  if(typeof id!=='string'||!/^site_[a-f0-9]{40}$/.test(id)||Object.keys(p).some(k=>k!=='orderId'&&k!=='trackingKey'&&k!=='informed'))return reply(false,400);
   const bearer=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'').trim()||'';
   let uid:string;
   if(typeof key==='string'&&/^[A-Za-z0-9_-]{16,80}$/.test(key)&&!bearer){
@@ -34,6 +34,11 @@ export async function POST(req:NextRequest){
     const enabled=process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true';
     const out=adminDb.collection('integration_outbox').doc(eventId);
     const seen=enabled?await tx.get(out):null;
+    // "Já fiz o Pix" abre a conferência da loja; nada é marcado como recebido.
+    if(informed){
+      if(!pixPaid(order)&&!validPixCopyAt(order.pixPaymentInformedAt))tx.update(ref,{pixPaymentInformedAt:new Date().toISOString()});
+      return {eventId:''};
+    }
     if(!recorded)tx.update(ref,{pixKeyCopiedAt:at});
     if(enabled&&seen&&!seen.exists)tx.create(out,buildOutboxRecord(event,at));
     return {eventId:enabled?eventId:''};

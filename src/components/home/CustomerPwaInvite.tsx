@@ -68,7 +68,7 @@ export function CustomerPwaInvite({permanent=false,orderConfirmed=false,hold=fal
       <div className={styles.top}><div><strong>Da Família sempre à mão</strong><small className={styles.tip}>Uma dica do Bão</small><p>Peça em um toque direto da tela inicial e acompanhe o preparo ou retirada. Avisos de cupons serão opcionais quando disponíveis.</p></div>
         {!permanent&&<button type="button" className={styles.close} onClick={dismiss} aria-label="Não mostrar convite agora"><X size={18} aria-hidden="true"/></button>}
       </div>
-      <div className={styles.actions}><button type="button" onClick={() => void install()}>Adicionar ao celular</button>{!permanent&&<button type="button" onClick={dismiss}>Agora não</button>}</div>
+      <div className={styles.actions} data-after-order={orderConfirmed||undefined}><button type="button" onClick={() => void install()}>Adicionar ao celular</button>{!permanent&&<button type="button" onClick={dismiss}>Agora não</button>}</div>
       {howTo && (ios?<p className={styles.instructions} role="status">1. No Safari, toque em <strong>Compartilhar</strong>. 2. Escolha <strong>Adicionar à Tela de Início</strong> e confirme.</p>:<p className={styles.instructions} role="status">No Chrome, abra o menu ⋮ e procure <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>. Em outros navegadores, use a opção equivalente do menu de compartilhamento. Se estiver em guia anônima, tente uma janela normal.</p>)}
     </section>
   );

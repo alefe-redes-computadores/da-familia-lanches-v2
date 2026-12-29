@@ -1,8 +1,8 @@
 "use client";
 import { DflButton } from "@/components/ui/DflButton";
+import { PixAdvance, PixOffer } from "@/components/ui/PixAdvance";
 
 import { useEffect, useRef, useState } from "react";
-import { copyConfirmedText } from "@/lib/copyConfirmedText";
 import { historicalOrderTotal } from "@/lib/orderCompat";
 import {CommunicationNotice} from "@/components/health/CommunicationNotice";
 import { CustomerPwaInvite } from "@/components/home/CustomerPwaInvite";
@@ -12,12 +12,11 @@ import { useUIStore } from "@/store/ui";
 import { useCartStore } from "@/store/cart.store";
 import { haptic } from "@/lib/haptics";
 import { useAuthStore } from "@/store/auth.store";
-import { readGuestOrders } from "@/lib/guestContinuity";
 import styles from "./OrderSuccessModal.module.css";
 import { useVisualCampaign } from "@/components/layout/VisualCampaignProvider";
 import { campaignMessage } from "@/lib/campaignMessages";
 import { DflNotice } from "@/components/ui/DflNotice";
-import { Banknote, Bike, Check, Copy, CreditCard, Info, MessageCircle, QrCode, ShoppingBag } from "lucide-react";
+import { Banknote, Bike, Check, CreditCard, QrCode, ShoppingBag } from "lucide-react";
 
 type SuccessData = {
   orderId?: string;
@@ -49,15 +48,7 @@ export function OrderSuccessModal() {
   const data = (modalData ?? {}) as SuccessData;
 
   const campaign=useVisualCampaign();
-  const [copied, setCopied] = useState(false);
   const currentUser=useAuthStore(s=>s.currentUser);
-  const [copyError,setCopyError]=useState(false);
-  const [copyBusy,setCopyBusy]=useState(false);
-  const copying=useRef(false),receipt=useRef<string|null>(null),telemetryPending=useRef(new Set<string>()),copyTimer=useRef<number|undefined>(undefined);
-  const identity=useRef(data.orderId);identity.current=data.orderId;
-  const mounted=useRef(false);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;window.clearTimeout(copyTimer.current);};},[]);
-  useEffect(()=>{window.clearTimeout(copyTimer.current);setCopied(false);setCopyError(false);},[data.orderId,data.pixKey]);
   const total=historicalOrderTotal(data);
   const seasonal=campaignMessage(campaign,"confirmation",{nome:currentUser?.displayName,pedido:data.orderId?.slice(-8).toUpperCase()});
   const [cartCleared, setCartCleared] = useState(false);
@@ -82,42 +73,9 @@ export function OrderSuccessModal() {
     ? `#${data.orderId.slice(-8).toUpperCase()}`
     : "Pedido";
 
-  const isPix =
-    data.paymentMethod === "pix" &&
-    Boolean(data.pixKey);
-
-  const copyPix = async () => {
-    if (!data.pixKey||copying.current) return;
-    copying.current=true;setCopyBusy(true);setCopyError(false);
-    const orderId=data.orderId;
-    const current=()=>mounted.current&&identity.current===orderId;
-    try {
-      if(!await copyConfirmedText(data.pixKey)){if(current()){setCopyError(true);haptic("error");}return;}
-      if(current()){
-        setCopied(true);haptic("step");
-        window.clearTimeout(copyTimer.current);
-        copyTimer.current=window.setTimeout(()=>{if(current())setCopied(false)},1800);
-      }
-      if(orderId&&receipt.current!==orderId&&!telemetryPending.current.has(orderId)){
-        telemetryPending.current.add(orderId);
-        // Optional receipt must never hold the clipboard button hostage.
-        void (async()=>{
-          const controller=new AbortController();
-          const timeout=window.setTimeout(()=>controller.abort(),8000);
-          try{
-            const guestKey=readGuestOrders().find(o=>o.id===orderId)?.trackingKey;
-            const token=guestKey?null:await currentUser?.getIdToken();
-            if(!controller.signal.aborted&&(guestKey||token)){
-              const res=await fetch("/api/customer/pix-key-copied",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({orderId,...(guestKey?{trackingKey:guestKey}:{})}),cache:"no-store",keepalive:true,signal:controller.signal});
-              if(res.ok)receipt.current=orderId;
-            }
-          }catch{/* Copy result is independent from optional telemetry. */}
-          finally{window.clearTimeout(timeout);telemetryPending.current.delete(orderId);}
-        })();
-      }
-    }catch{if(current()){setCopyError(true);haptic("error");}}
-    finally{copying.current=false;if(mounted.current)setCopyBusy(false);}
-  };
+  // "Falta o Pix" só quando o cliente escolheu antecipar. Na entrega, antecipar é um toque opcional.
+  const isPix = data.paymentMethod === "pix" && Boolean(data.pixKey) && data.pixMoment === "antecipado";
+  const onDelivery = data.paymentMethod === "pix" && !isPix;
 
   const openWhatsAppSupport = () => {
     if (!data.whatsappUrl) return;
@@ -181,7 +139,7 @@ export function OrderSuccessModal() {
             <dd>{total!==null?money(total):""}</dd>
           </div>}
           {!isPix&&data.paymentMethod==="dinheiro"&&typeof data.changeFor==="number"&&total!==null&&data.changeFor>total&&<div><span/><dt>Troco para {money(data.changeFor)}</dt><dd>{money(data.changeFor-total)}</dd></div>}
-          {!isPix&&data.paymentMethod==="pix"&&data.pixMoment==="entrega"&&<div>
+          {onDelivery&&<div>
             <QrCode size={20} aria-hidden="true"/>
             <dt>{data.deliveryMode==="pickup"?"Pix na retirada":"Pix na entrega"}<small>Pague pelo QR Code ao receber</small></dt>
             <dd>{total!==null?money(total):""}</dd>
@@ -189,23 +147,15 @@ export function OrderSuccessModal() {
           {!isPix&&!data.paymentMethod&&total!==null&&<div><span/><dt>Total</dt><dd>{money(total)}</dd></div>}
         </dl>
 
-        {isPix && (
+        {(isPix||onDelivery)&&<PixOffer anticipated={isPix} orderId={data.orderId} pixKey={data.pixKey}>
           <section className={styles.pixFlow} aria-label="Pagamento via Pix">
-            <header><strong><QrCode size={18} aria-hidden="true"/> Pagamento via Pix</strong><span>Pendente</span></header>
+            <header><strong><QrCode size={18} aria-hidden="true"/> {isPix?"Pix antecipado":"Antecipar o Pix"}</strong><span>Não confirmado</span></header>
             <div className={styles.pixAmount}><span>Valor a pagar</span><strong>{total!==null ? money(total) : "Valor do pedido"}</strong></div>
-            <div className={styles.pixKey}>
-              <label><span>Chave Pix</span><input readOnly value={data.pixKey} aria-label="Chave PIX"/></label>
-            </div>
-            <DflButton variant="primary" surface="light" className={styles.copyKey} disabled={copyBusy} onClick={() => void copyPix()}>
-              <Copy size={18} aria-hidden="true"/> {copied?"Chave copiada":copyBusy?"Copiando…":"Copiar chave Pix"}
-            </DflButton>
-            {copyError&&<DflNotice tone="warning">Não foi possível copiar automaticamente. Selecione a chave acima e copie manualmente.</DflNotice>}
-            {data.whatsappUrl && <button className={styles.proof} type="button" onClick={openWhatsAppSupport}><MessageCircle size={18} aria-hidden="true"/> Enviar comprovante pelo WhatsApp</button>}
-            <p className={styles.pixNote}><Info size={16} aria-hidden="true"/> O pagamento ainda não é confirmado automaticamente; a equipe confirma depois do Pix.</p>
+            <PixAdvance orderId={data.orderId} pixKey={data.pixKey??""} proofUrl={data.whatsappUrl}/>
           </section>
-        )}
+        </PixOffer>}
 
-        <DflButton variant={isPix?"secondary":"primary"} surface="light"
+        <DflButton variant="primary" surface="light"
           className={styles.primary}
           type="button"
           onClick={openOrders}

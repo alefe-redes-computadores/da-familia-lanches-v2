@@ -7,7 +7,8 @@ const read = (file) => fs.readFileSync(file, "utf8");
 
 // 1. O rascunho guarda o momento do Pix e a retomada devolve o agendamento marcado.
 const draft = read("src/components/checkout/useCheckoutDraft.ts");
-assert.match(draft, /setPixMoment\(draft\.method === "pix" \? draft\.pixMoment \?\? "" : ""\)/);
+// R19 (dono, 29/12): o rascunho devolve a antecipação escolhida; sem ela vale o padrão (na entrega).
+assert.match(draft, /setPixMoment\(draft\.method === "pix" && draft\.pixMoment === "antecipado" \? "antecipado" : "entrega"\)/);
 assert.match(draft, /if \(draft\.scheduledFor\) setWantsSchedule\(true\)/, "agendamento retomado não vira pedido imediato");
 assert.match(read("src/components/layout/AppShell.tsx"), /checkoutWasOpen\(\)/);
 

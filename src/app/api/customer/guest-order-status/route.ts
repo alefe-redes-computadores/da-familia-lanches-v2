@@ -37,7 +37,7 @@ export async function POST(request:NextRequest){
   const order=snap.data()||{};
   if(order.customerMode!=="guest"||order.checkoutChannel!=="site"||typeof order.clientRequestId!=="string"||!safeEqual(order.clientRequestId,key))return deny();
   const status=clean(order.status,70)||"Pendente";
-  return NextResponse.json({ok:true,status,paymentMethod:clean(order.metodoPagamento,20)||undefined,pixMoment:pixMomentOf(order)??undefined,pixConfirmed:isPixOrder(order)&&!pixPaid(order)&&pixMomentOf(order)==="entrega"?undefined:isPixOrder(order)&&pixPaid(order),
+  return NextResponse.json({ok:true,status,paymentMethod:clean(order.metodoPagamento,20)||undefined,pixMoment:pixMomentOf(order)??undefined,...(isPixOrder(order)&&!pixPaid(order)&&clean(order.pixKeySnapshot,120)?{pixKey:clean(order.pixKeySnapshot,120)}:{}),pixConfirmed:isPixOrder(order)&&!pixPaid(order)&&pixMomentOf(order)==="entrega"?undefined:isPixOrder(order)&&pixPaid(order),
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),
    ...(typeof order.deliveryResumedAttemptId==="string"&&order.deliveryResumedAttemptId?{deliveryResumed:true,resumedFeeCents:resumedRedeliveryCharge(order),...(resumedRedeliveryPaid(order)?{resumedFeePaid:true}:{})}:{}),

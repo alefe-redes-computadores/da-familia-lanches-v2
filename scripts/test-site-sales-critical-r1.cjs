@@ -222,13 +222,14 @@ async function check(name,fn){try{await fn();++ok;console.log('✓',name);}catch
    assert.equal(docs.size,before);assert.equal(actions.after.length,jobs);
   }
  });
- await check('Pix sem momento ou com momento inválido é recusado sem gravar nada',async()=>{
-  for(const [mode,moment] of [['pickup',undefined],['delivery','agora'],['pickup','']]){
+ await check('Pix sem escolha vale como na entrega; valor desconhecido não grava nada',async()=>{
+  for(const [mode,moment] of [['pickup',undefined],['delivery',''],]){
    const p=input({deliveryMode:mode});if(moment===undefined)delete p.order.pixMoment;else p.order.pixMoment=moment;
-   const before=docs.size,afterN=actions.after.length;const r=await call(p);
-   assert.equal(r.status,409,JSON.stringify(r.body));assert.equal(r.body.error,'PAYMENT_PIX_MOMENT_REQUIRED');assert.equal(docs.size,before);
-   assert(!docs.has('Pedidos/'+r.body.id));
+   const r=await call(p);assert.equal(r.status,201,JSON.stringify(r.body));const saved=docs.get('Pedidos/'+r.body.id);
+   assert.equal(saved.pixMoment,'entrega');assert(!saved.isPaid&&saved.paymentStatus!=='paid');
   }
+  const p=input();p.order.pixMoment='agora';const before=docs.size,afterN=actions.after.length;const r=await call(p);
+  assert.equal(r.status,409,JSON.stringify(r.body));assert.equal(r.body.error,'PAYMENT_PIX_MOMENT_REQUIRED');assert.equal(docs.size,before);assert.equal(actions.after.length,afterN);
  });
  await check('Pix antecipado e na entrega gravam o momento escolhido',async()=>{
   for(const moment of ['antecipado','entrega']){const p=input();p.order.pixMoment=moment;const r=await call(p);assert.equal(r.status,201);assert.equal(docs.get('Pedidos/'+r.body.id).pixMoment,moment);}

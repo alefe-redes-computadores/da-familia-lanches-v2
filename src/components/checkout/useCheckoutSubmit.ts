@@ -91,11 +91,6 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
       setAddressEditorOpen(true); focusCheckoutIssue(!isPickup && !districtInspection.valid ? "district" : "address");
       return;
     }
-    if (method === "pix" && !pixMoment) {
-      submittingRef.current=false;
-      setErrorMessage(isPickup ? "Escolha se o Pix será agora ou na retirada." : "Escolha se o Pix será agora ou na entrega.");
-      return;
-    }
     if (method === "dinheiro" && cashValue !== null && cashValue < total) {
       submittingRef.current=false;
       setErrorMessage(`O valor para troco precisa ser pelo menos ${money(total)}.`);
@@ -178,7 +173,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         if(!scopeMatches())return;
         const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
         noteBaoOrder();
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,...(isScheduledOrder?{scheduledLabel:scheduleHumanLabel(selectedSchedule)}:{}),deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"&&pixMoment==="antecipado"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,...(isScheduledOrder?{scheduledLabel:scheduleHumanLabel(selectedSchedule)}:{}),deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
         submittingRef.current=false; setLoading(false); return;
       }
 
@@ -291,7 +286,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         discount: safeDiscount,
         couponCode: appliedCouponCode,
         total,
-        paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
+        paymentMethod: method, ...(method === "pix" ? { pixMoment } : {}),
         changeFor: troco,
         orderObservation,
         scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : undefined,
@@ -311,9 +306,9 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         deliveryMode,
         total,
         whatsappUrl,
-        paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
+        paymentMethod: method, ...(method === "pix" ? { pixMoment } : {}),
         changeFor: method === "dinheiro" ? cashValue ?? undefined : undefined,
-        pixKey: method === "pix" && pixMoment === "antecipado" ? created.pixKey : undefined,
+        pixKey: method === "pix" ? created.pixKey : undefined,
         cartPreserved: !cartCleared,
         rescueMessage: whatsappMessage,
       });
@@ -338,8 +333,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
             deliveryMode,
             total,
             whatsappUrl: "",
-            paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
-            pixKey: method === "pix" && pixMoment === "antecipado" ? confirmedPixKey : undefined,
+            paymentMethod: method, ...(method === "pix" ? { pixMoment } : {}),
+            pixKey: method === "pix" ? confirmedPixKey : undefined,
             cartPreserved: true,
           });
         } catch {
@@ -399,7 +394,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         discount: safeDiscount,
         couponCode: appliedCouponCode,
         total,
-        paymentMethod: method, ...(method === "pix" && pixMoment ? { pixMoment } : {}),
+        paymentMethod: method, ...(method === "pix" ? { pixMoment } : {}),
         changeFor: troco,
         orderObservation,
         scheduledLabel: (shopClosed || wantsSchedule) && scheduledFor ? scheduleHumanLabel(scheduledFor) : undefined,

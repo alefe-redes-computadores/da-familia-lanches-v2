@@ -38,7 +38,7 @@ export function useCheckoutForm(m: ReturnType<typeof useCheckoutSession>) {
  // DFL-R38-REACTIVE-DISTRICTS
   const [method, setMethod] = useState<PaymentMethod>("pix");
   // Sem pré-seleção: a escolha do cliente é o que decide se o pedido espera o Pix para sair.
-  const [pixMoment, setPixMoment] = useState<PixMoment | "">("");
+  const [pixMoment, setPixMoment] = useState<PixMoment>("entrega");
   // Meios ligados agora no Admin; se o escolhido foi desligado, passa para o primeiro disponível.
   const paymentFacts = usePaymentFacts();
   const paymentOptions = enabledMethods(paymentFacts);

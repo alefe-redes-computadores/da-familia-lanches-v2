@@ -206,6 +206,18 @@ Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
 - Antes de cada família de telas e ao mudar de área, reabrir e olhar as imagens GOLD correspondentes; renderizar a tela real, comparar lado a lado, ajustar e levar o mesmo padrão às telas sem desenho. Registrar no commit quais referências e telas foram comparadas.
 - Pedido de combo é íntegro nas três pontas: origem (porção cobrada nasce com o lanche; o servidor recusa sem ele), transporte (composição, escolhas e endereço gravados e enviados) e destino (Admin e impressão mostram conteúdo e mudanças; registro incompleto trava o aceite até a conferência). Desativar botão sozinho não encerra o problema.
 
+## Autoridade do Pix e referências V01–V03 (determinação do dono — Guardian R19 P01–P06 e S01–S05, 29/12/2026)
+- Escolher Pix não é informação faltando: sem antecipação pedida, é a receber na entrega ou retirada (já vem marcado), sem travar preparo nem despacho e sem exigir pergunta ao cliente. Autoridade: `src/lib/pixMoment.ts`.
+- Antecipar é opcional e fica disponível na confirmação e em "Meus pedidos". Antecipado escolhido continua saindo só confirmado (regra de 28/12).
+- Modalidade, intenção, chave copiada, pagamento informado e recebimento confirmado são estados diferentes; só a conferência da loja confirma. "Conferir Pix" é a ação contextual (`DflContextAction`); alerta permanente só diante de inconsistência real.
+- Referências aprovadas: checkout (V01), pedido confirmado (V02), card do Entregas (V03) e card do Admin.
+
+## Uma ocorrência, um aviso; Bão contextual (determinação do dono — Guardian R19 S06–S13 e C01–C12, 29/12/2026)
+- Antes de criar aviso, verificar o que já existe. Uma ocorrência tem uma autoridade e um estado; o Bão substitui ou assume o aviso existente, não soma outro. Impedimento, alerta crítico e confirmação obrigatória não são substituídos.
+- Intensidade proporcional: informação, recomendação, pendência, advertência, impedimento, falha e sucesso não se confundem; recomendação nunca trava. A mesma pendência muda de fala quando o estado muda e some quando resolvida.
+- Bão só onde há benefício concreto (personalização, sacola com cupom real, Pix, acompanhamento, conta), com a identidade oficial, sem inventar preço, benefício ou estado. Referências V24–V28 são piso.
+- Proteção: jornadas (antecipado mostra o Pix num lugar só; confirmação e "Meus pedidos") e `test-site-bao-momentos.cjs`.
+
 ## Proteções permanentes (não enfraquecer)
 - Bot comercial do Site + integração Entregas apenas; bot financeiro (dfl-finance) não se mistura (credenciais, sessões, filas). Não mexer na UI/repo do Entregas sem ordem.
 - Nunca enviar mensagens de teste a clientes reais; não reativar dead letters; preservar idempotência, consentimento, RLS; não copiar dados de clientes.

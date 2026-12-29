@@ -214,13 +214,13 @@
 .cash { color: #f4c86a; font-size: 14px; font-weight: var(--fw-strong); }
 
 /* Pix e avisos ao cliente */
-.pixConfirmation { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(148, 163, 184, .07); font-size: 13px; line-height: 1.4; }
+.pixConfirmation { display: grid; gap: 8px; font-size: 13px; line-height: 1.4; }
 .pixConfirmationStatus { display: flex; align-items: center; gap: 7px; color: #f4c86a; font-weight: var(--fw-strong); }
 .pixConfirmationStatus[data-paid="true"] { color: #5fe0a0; }
 .pixConfirmationCopy { display: flex; gap: 7px; color: var(--muted); font-size: 12px; }
 .pixConfirmationCopy svg { flex: none; }
 .pixConfirmation small { color: var(--muted); font-size: 12px; }
-.card .pixConfirmation button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255,204,36, .4); border-radius: 12px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
+.card .pixConfirmation button:not([class]) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border: 1px solid rgba(255,204,36, .4); border-radius: 12px; background: transparent; color: #ffd873; font-weight: var(--fw-strong); }
 
 /* revisar produtos após cancelar por indisponibilidade */
 .cancelConfirmPanel { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }

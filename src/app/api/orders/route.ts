@@ -414,9 +414,8 @@ export async function POST(request: NextRequest) {
       if (normalizePaymentFacts(paymentSnap.exists ? paymentSnap.data() : null).disabledMethods.includes(method as CheckoutPaymentMethod)) throw new Error("PAYMENT_DISABLED");
       let pixKey = "";
       if (method === "pix") {
-        // Compra nova em Pix diz quando paga, na entrega e na retirada. A repetição de um pedido já gravado
-        // foi devolvida acima, então pedido antigo continua recuperável.
-        if (!isPixMoment(incoming.pixMoment)) throw new Error("PAYMENT_PIX_MOMENT_REQUIRED");
+        // Sem escolha, o Pix é na entrega ou retirada; valor desconhecido não é interpretado.
+        if (incoming.pixMoment && !isPixMoment(incoming.pixMoment)) throw new Error("PAYMENT_PIX_MOMENT_REQUIRED");
         const pixSnap = await tx.get(adminDb.doc(PIX_KEY_DOC));
         pixKey = currentPixKey(pixSnap.exists ? pixSnap.data() : undefined, BUSINESS_CONTACT.pixKey);
         if (!pixKey) throw new Error("PAYMENT_UNAVAILABLE");
@@ -430,7 +429,7 @@ export async function POST(request: NextRequest) {
         clientRequestId,
         requestFingerprint, userName: text(incoming.userName, 120) || text(decoded?.name, 120) || "Cliente", userEmail: decoded?.email || "", userPhone: phone,
         itens: canonicalItems.map(stripUndefinedOrderFields), subtotal, taxaEntrega: fee, desconto: discount, cupom: discount > 0 && code ? code : null, ...(couponSnapshot && discount > 0 ? { couponSnapshot } : {}), rewardId: rewardId || null, total,
-        metodoPagamento: method, ...(method === "pix" && isPixMoment(incoming.pixMoment) ? { pixMoment: incoming.pixMoment } : {}), trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
+        metodoPagamento: method, ...(method === "pix" ? { pixMoment: isPixMoment(incoming.pixMoment) ? incoming.pixMoment : "entrega" } : {}), trocoPara: method === "dinheiro" ? text(incoming.trocoPara, 40) || null : null, observacao: text(incoming.observacao, 300) || null,
         endereco: deliveryMode === "pickup" ? "RETIRADA NO LOCAL" : [
           [text(delivery.street, 180), text(delivery.number, 30)].filter(Boolean).join(", "),
           district ? `- ${district}` : "",

@@ -5,6 +5,7 @@ import { inspectDistrict } from "@/lib/addressIntelligence";
 import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { duplicateAddresses, unifyAddresses } from "@/lib/savedAddresses";
 import { BaoNote } from "@/components/ui/BaoNote";
+import { useCustomerOrderStats } from "@/hooks/useCustomerOrderStats";
 import { cleanAfterSignOut } from "@/store/signOutCleanup";
 import { DflButton } from "@/components/ui/DflButton";
 import { CustomerEmailPreference } from "@/components/home/CustomerEmailPreference";
@@ -39,6 +40,7 @@ function addressKind(label:string){
 export function AccountModal() {
   const closeModal = useUIStore((state) => state.closeModal);
   const openModal = useUIStore((state) => state.openModal);
+  const orderStats = useCustomerOrderStats();
   const currentUser = useAuthStore((state) => state.currentUser);
   const { profile, loading: profileLoading, confirmed: profileConfirmed } = useUserProfile(currentUser);
   const hydratedRef = useRef("");
@@ -232,6 +234,8 @@ export function AccountModal() {
             <em className={styles.connected}><ShieldCheck size={13} aria-hidden="true"/>Conta conectada</em>
           </div>
         </section>
+
+        {orderStats.initialized && !orderStats.error && orderStats.total > 0 && !(profileConfirmed && duplicateAddresses(profile?.addresses || []).length > 1) && <BaoNote tone="light" action={{ label: "Explorar meus pedidos", onClick: () => openModal("orders") }}>Quer pedir de novo aquele lanche que você gostou? Confiro o preço e a disponibilidade de hoje.</BaoNote>}
 
         <nav className={styles.accountNav}><button type="button" onClick={() => openModal("orders")}><ClipboardList size={20} aria-hidden="true"/><span>Meus pedidos</span><small>Acompanhe seus pedidos e histórico</small><b><ChevronRight size={18} aria-hidden="true"/></b></button><button type="button" onClick={() => openModal("rewards")}><Gift size={20} aria-hidden="true"/><span>Minhas recompensas</span><small>Cupons e fidelidade</small><b><ChevronRight size={18} aria-hidden="true"/></b></button></nav>
 

@@ -58,10 +58,11 @@ ok(
   "atalho discreto de suporte ausente",
 );
 
+// R19 (V02 aprovado): o envio do comprovante é a ação "Já fiz o Pix", compartilhada com "Meus pedidos".
+const pixAdvance = read("src/components/ui/PixAdvance.tsx");
 ok(
-  success.includes(
-    "Enviar comprovante pelo WhatsApp",
-  ),
+  success.includes("proofUrl={data.whatsappUrl}") && pixAdvance.includes("Já fiz o Pix") &&
+    pixAdvance.includes("window.location.assign(proofUrl)") && pixAdvance.includes("Envie o comprovante"),
   "fluxo PIX perdeu envio de comprovante",
 );
 

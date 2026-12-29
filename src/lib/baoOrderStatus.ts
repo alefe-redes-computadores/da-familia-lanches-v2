@@ -85,7 +85,7 @@ const scheduledLabel = (order: Record<string, any>) => {
 export function baoOrderPaymentLine(order: Record<string, any>) {
   const status = normalizarStatus(order.status);
   if (status === "Cancelado") return "Pedido cancelado: nenhum pagamento a acompanhar por aqui.";
-  if (isPixOrder(order) && !pixPaid(order) && pixMomentOf(order) === "entrega") return `${pixOnDeliveryLabel(order.tipoEntrega === "pickup")}: você paga pelo QR Code ao receber. Ainda não há pagamento registrado.`;
+  if (isPixOrder(order) && !pixPaid(order) && pixMomentOf(order) === "entrega") return `${pixOnDeliveryLabel(order.tipoEntrega === "pickup")}: você paga pelo QR Code ao receber. Ainda não há pagamento registrado. Se preferir, dá para antecipar em Meus pedidos.`;
   if (isPixOrder(order)) return pixPaid(order) ? "Pix: pagamento confirmado no pedido." : "Pix: o pagamento ainda não consta como confirmado. Não considere pago até a confirmação aparecer no pedido.";
   const label = paymentLabel(order.metodoPagamento);
   return label === "NÃO INFORMADO" ? "A forma de pagamento não está registrada neste pedido." : `Forma escolhida: ${label.charAt(0) + label.slice(1).toLowerCase()}. É só a escolha feita no pedido: não confirma recebimento.`;

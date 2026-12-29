@@ -15,8 +15,8 @@ export function isPixPaymentPending(order: Record<string, unknown>): boolean {
 }
 
 /** Pedido de convidado (memória do aparelho): só considera pendente quando o aparelho já registrou `pixConfirmed === false`. */
-export function isGuestPixPending(order: { status: string; pixConfirmed?: boolean }): boolean {
-  return order.pixConfirmed === false && !FINAL.has(normalizarStatus(order.status));
+export function isGuestPixPending(order: { status: string; pixConfirmed?: boolean; pixMoment?: string }): boolean {
+  return order.pixMoment === "antecipado" && order.pixConfirmed === false && !FINAL.has(normalizarStatus(order.status));
 }
 
 export type BaoInstallDecision = { offer: boolean; reason: "pix_pending" | "ok" };
@@ -27,3 +27,5 @@ export function baoInstallDecision(input: { pixPending: boolean }): BaoInstallDe
 
 /** Linha contextual do Bão para pedido com Pix pendente (texto aprovado pelo dono). */
 export const BAO_PIX_PENDING_LINE = { title: "Falta só o Pix", text: "Já pagou? A equipe vai conferir o pagamento." } as const;
+/** Depois que o cliente avisa, a mesma pendência muda de fala: não se pede de novo o que já foi feito. */
+export const BAO_PIX_INFORMED_LINE = { title: "Aviso recebido", text: "A equipe vai conferir o seu Pix." } as const;

@@ -80,7 +80,7 @@ export function useCheckoutDraft(m: ReturnType<typeof useCheckoutPricing>) {
     setComplemento(draft.complemento || "");
     setReferencia(draft.referencia || "");
     setMethod(draft.method);
-    setPixMoment(draft.method === "pix" ? draft.pixMoment ?? "" : "");
+    setPixMoment(draft.method === "pix" && draft.pixMoment === "antecipado" ? "antecipado" : "entrega");
     setTroco(draft.troco || "");
     setOrderObservation(draft.orderObservation || "");
     setDropoff(DROPOFF_PLACES.find(p => p.value === draft.dropoff)?.value ?? "");

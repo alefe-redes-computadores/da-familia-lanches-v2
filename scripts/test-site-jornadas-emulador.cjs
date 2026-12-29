@@ -52,7 +52,8 @@ async function seed() {
     metodoPagamento: "pix", status: "Pendente", data: Timestamp.now(), createdAt: Timestamp.now(), ...extra,
   });
   await order("JORNADA-SEM-MOMENTO", {});
-  await order("JORNADA-PERGUNTAR", { metodoPagamento: "card", endereco: "", telefone: "34900000000" });
+  await order("JORNADA-PERGUNTAR", { metodoPagamento: "card", endereco: "", userPhone: "34900000000" });
+  await order("JORNADA-ANTECIPADO", { pixMoment: "antecipado", status: "Pronto", userName: "Cliente Antecipado" });
 }
 
 /** Rotas sem teste próprio: sem credencial nenhuma entrega dado nem quebra. `expected` é o contrato observado. */
@@ -90,13 +91,11 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     assert.equal(valid.json?.ok, true);
   });
 
-  await scenario("Pix sem momento: aceite exige conferência e nunca marca pago", async () => {
-    const first = await call("POST", "/api/admin/orders/accept", { token: admin, body: { orderId: "JORNADA-SEM-MOMENTO" } });
-    assert.equal(first.status, 409); assert.match(first.json.gaps.join(), /sem momento/);
-    const second = await call("POST", "/api/admin/orders/accept", { token: admin, body: { orderId: "JORNADA-SEM-MOMENTO", confirmed: true } });
-    assert.equal(second.status, 200, second.text);
+  await scenario("Pix sem escolha: aceite segue sem pergunta e nada financeiro é inventado", async () => {
+    const got = await call("POST", "/api/admin/orders/accept", { token: admin, body: { orderId: "JORNADA-SEM-MOMENTO" } });
+    assert.equal(got.status, 200, got.text);
     const saved = (await db.doc("Pedidos/JORNADA-SEM-MOMENTO").get()).data();
-    assert.ok(saved.acceptedAt && !saved.isPaid && saved.paymentStatus !== "paid" && !saved.pixMoment, "nada financeiro foi inventado");
+    assert.ok(saved.acceptedAt && !saved.isPaid && saved.paymentStatus !== "paid" && !saved.pixMoment);
   });
 
   await scenario("Admin autorizado: diagnósticos respondem e não expõem telefone", async () => {
@@ -137,6 +136,10 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     assert.equal(own.status, 200, own.text);
     const saved = (await db.doc(`Pedidos/${id}`).get()).data();
     assert.ok(saved.pixKeyCopiedAt && !saved.isPaid && saved.paymentStatus !== "paid" && saved.status === "Pendente");
+    const told = await call("POST", "/api/customer/pix-key-copied", { body: { orderId: id, trackingKey: key, informed: true } });
+    assert.equal(told.status, 200, told.text);
+    const informed = (await db.doc(`Pedidos/${id}`).get()).data();
+    assert.ok(informed.pixPaymentInformedAt && !informed.isPaid && informed.paymentStatus !== "paid" && !informed.pixConfirmationStatus, "avisar não é pagar");
   });
 
   await scenario("sinal do Bão: aceita termo válido e recusa o que foge do formato", async () => {
@@ -245,9 +248,21 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     const ask = page.getByRole("button", { name: "Perguntar ao cliente" }).first();
     await ask.scrollIntoViewIfNeeded(); contextual.admin = await anatomy(ask);
     await page.screenshot({ path: path.join(EVIDENCE, "acao-contextual-admin.png") });
-    const held = page.getByRole("button", { name: "Confira o Pix primeiro" }).first();
+    const check = page.getByRole("button", { name: "Conferir Pix" }).first();
+    await check.scrollIntoViewIfNeeded(); assert.equal((await anatomy(check)).icons, 2, "Conferir Pix é a ação contextual");
+    await page.screenshot({ path: path.join(EVIDENCE, "admin-conferir-pix.png") });
+    assert.equal(await page.getByText(/sem momento/).count(), 0, "escolher Pix não vira pendência");
+    const held = page.getByRole("button", { name: "Preencha o que falta" }).first();
     assert.equal(await held.isDisabled(), true);
     assert.deepEqual(await held.evaluate((element) => { const style = getComputedStyle(element); return [style.backgroundImage, style.backgroundColor]; }), ["none", "rgb(35, 38, 43)"], "ação bloqueada parece disponível");
+    // Uma ocorrência, um lugar: o antecipado sem confirmação aparece só no bloco do Pix.
+    await page.getByRole("button", { name: /Expedição/ }).first().click(); await page.waitForTimeout(1200);
+    const waiting = page.getByRole("button", { name: "Aguardando o Pix" }).first(); await waiting.scrollIntoViewIfNeeded();
+    assert.equal(await waiting.isDisabled(), true, "antecipado sem confirmação não sai");
+    assert.equal(await page.getByText("Pix antecipado · confirme para liberar").count(), 0, "o cartão fechado repetia o mesmo aviso");
+    assert.equal(await page.getByText("Pix antecipado ainda não confirmado").count(), 0, "pendência repetida");
+    assert.equal(await page.getByText("Aguardando o Pix para liberar", { exact: true }).count(), 0, "segundo aviso do mesmo Pix");
+    await page.screenshot({ path: path.join(EVIDENCE, "admin-antecipado.png") });
     await view.context.close();
   });
 
@@ -278,7 +293,6 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     const listed = await district("Jardim Fictício");
     assert.match(listed, /Total · entrega R\$\s*5,00/); assert.doesNotMatch(listed, /Total estimado/);
     await page.screenshot({ path: path.join(EVIDENCE, "checkout.png") });
-    await page.getByRole("button", { name: /Fechar/ }).last().click(); await page.waitForTimeout(800);
     for (let i = 0; i < 3 && await page.locator("[role=dialog]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(600); }
     await page.evaluate(() => window.dispatchEvent(new Event("dfl:assist-open"))); await page.waitForTimeout(2500);
     const ask = async (question) => {
@@ -291,6 +305,41 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     const both = await dialog().innerText();
     assert.match(both, /sem taxa para Centro Teste/i, "o bairro citado é respondido"); assert.match(both, /cartão/i);
     await page.screenshot({ path: path.join(EVIDENCE, "bao.png") });
+    assert.deepEqual(view.errors, [], "erro de tela");
+    await view.context.close();
+  });
+
+  await scenario("Pix no checkout e na confirmação: na retirada já vem marcado e antecipar é opcional", async () => {
+    const view = await weigh("/"), page = view.page;
+    await page.getByRole("button", { name: "Ver e personalizar Combo Família Uai" }).first().click(); await page.waitForTimeout(1200);
+    await page.getByRole("button", { name: /Adicionar/ }).last().click(); await page.waitForTimeout(1200);
+    await page.getByText(/^(Carrinho|Sacola)$/).last().click(); await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: /Finalizar|Continuar|Fechar pedido|Ir para/ }).last().click(); await page.waitForTimeout(2000);
+    // A forma de pagamento fica na segunda etapa; na retirada não há endereço para preencher.
+    await page.getByRole("button", { name: /Retirada|Retirar/ }).first().click();
+    await page.getByLabel(/nome/i).first().fill("Cliente Fictício"); await page.getByLabel(/WhatsApp|telefone|celular/i).first().fill("34900000000");
+    const slots = page.getByRole("button", { name: "Ver horários disponíveis" });
+    if (await slots.count()) { await slots.click(); await page.waitForTimeout(2500); await page.getByRole("button", { name: /\b\d{2}:\d{2}\b/ }).first().click(); await page.waitForTimeout(800); }
+    await page.getByRole("button", { name: "Continuar" }).last().click(); await page.waitForTimeout(2500);
+    await page.screenshot({ path: path.join(EVIDENCE, "checkout-etapa2.png") });
+    await page.getByRole("button", { name: "Pix", exact: true }).click();
+    const onDelivery = page.getByRole("button", { name: "Pagar na retirada" }); await onDelivery.scrollIntoViewIfNeeded();
+    assert.equal(await onDelivery.getAttribute("aria-pressed"), "true", "pagar ao receber já vem marcado");
+    assert.equal(await page.getByRole("button", { name: "Antecipar pagamento" }).getAttribute("aria-pressed"), "false");
+    assert.equal(await page.getByRole("button", { name: "Confirmar pedido" }).isDisabled(), false, "escolher Pix não trava a compra");
+    await page.getByText(/Pode ficar tranquilo/).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(EVIDENCE, "checkout-pix.png") });
+    // Pedido fictício no emulador: a confirmação diz "na retirada", oferece antecipar e não mostra a chave sem pedido.
+    await page.getByRole("button", { name: "Confirmar pedido" }).click(); await page.waitForTimeout(5000);
+    await page.screenshot({ path: path.join(EVIDENCE, "pedido-confirmado.png") });
+    await page.getByRole("button", { name: "Antecipar o Pix" }).first().waitFor();
+    assert.equal(await page.getByRole("button", { name: /Copiar chave/ }).count(), 0, "a chave só aparece para quem pede para antecipar");
+    await page.getByRole("button", { name: "Antecipar o Pix" }).first().click(); await page.getByRole("button", { name: /Copiar chave/ }).waitFor();
+    await page.getByRole("button", { name: /Copiar chave/ }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(EVIDENCE, "pedido-antecipar.png") });
+    await page.getByRole("button", { name: "Acompanhar meu pedido" }).click(); await page.waitForTimeout(2500);
+    await page.screenshot({ path: path.join(EVIDENCE, "meus-pedidos-pix.png") });
+    await page.getByRole("button", { name: "Antecipar o Pix" }).first().waitFor();
     assert.deepEqual(view.errors, [], "erro de tela");
     await view.context.close();
   });

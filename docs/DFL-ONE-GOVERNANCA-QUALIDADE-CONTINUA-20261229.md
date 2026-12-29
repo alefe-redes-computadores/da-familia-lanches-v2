@@ -49,3 +49,21 @@ AGENTS.md como fonte única; proteção de vendas obrigatória na PR (testes de 
 **Peso:** vitrine 1.468.283 e Admin 1.877.878 bytes, contra 1.467.977 e 1.877.222 na 645669c (mesma medição): sem diferença relevante. A primeira medição desta entrega somava errado (respostas simultâneas se sobrescreviam) e a "falha de peso" atribuída à versão antiga não vale: contra ela as jornadas originais reprovam 2 de 9 (Pix sem momento e frete/Bão).
 **Proteção:** `test-site-design-acoes.cjs` (família numa só autoridade; botões fora do sistema só diminuem: 686 em 146 arquivos), 2 defeitos plantados e jornada que mede as duas telas reais (mesma altura, raio, borda, letra, ícones).
 **Limites, não certificados:** o inventário migrado é uma família; os 686 botões restantes não foram revisados. O Bão mantém a autoridade própria (`BaoControls`, ação sem caixa dentro do balão). Formulários, cabeçalhos, cartões, modais e navegação não foram reconciliados nesta rodada. Não há ação "consultar cupons" no app hoje. A retentativa não foi conferida em captura.
+
+## Pix: correção de autoridade (R19 P01–P06 / S01–S05)
+- **Causa:** a trava "Pix sem momento", criada na correção do parecer M, tratou o padrão do negócio como informação ausente.
+- **Correção:** `pixMomentOf` passa a responder "na entrega ou retirada" sem escolha; a trava saiu do aceite e das etapas; checkout já marca "Pagar na entrega"; antecipar virou opção (`PixOffer`/`PixAdvance`) na confirmação e em "Meus pedidos"; "Já fiz o Pix" grava só o aviso (`pixPaymentInformedAt`).
+- **Proteção:** testes de momento do Pix e de venda crítica atualizados (a regra antiga foi substituída pelo dono); defeitos plantados "Pix volta a ser informação faltando" e "antecipado sai sem confirmação"; jornadas com padrão marcado, aceite sem pergunta, aviso que não paga e "Conferir Pix" contextual.
+- **Limites:** o Entregas ainda não recebe o "avisou que pagou" (sem evento novo no contrato); comprovante enviado pelo WhatsApp não é registrado como recebido; V04 e V05 citadas na aprovação não chegaram a este chat; nada foi certificado em homologação.
+
+## Comunicação sem avisos concorrentes (R19 C01–C12) e Bão contextual (S06–S13)
+| Ocorrência | Antes | Agora |
+|---|---|---|
+| Pix antecipado sem confirmação (cartão do Admin) | alerta + linha + botão + etiqueta | etiqueta, "Conferir Pix" e botão travado |
+| Cliente avisou que pagou | aviso, chave copiada e pedido de novo | uma linha; a fala do cliente vira "Aviso recebido" |
+| Pix na entrega (convidado) | tratado como pendente | sem pendência |
+| Explicação do Pix no checkout | parágrafo solto, opções sob "Dinheiro" | fala do Bão junto do Pix |
+| Convite de instalação após o pedido | segundo botão amarelo | ação secundária |
+
+Também: ajuda do Bão em uma linha quando o pedido está em rota; convite na conta só com histórico e sem outro aviso.
+Limites: inventário de toasts, faixas e avisos de outras áreas (ex.: notificações bloqueadas e alarme de pedido novo no Admin) não foi feito; V24 não chegou em imagem; conta logada e rota sem captura própria.
