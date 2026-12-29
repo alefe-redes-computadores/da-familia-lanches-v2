@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { isIntegrationEventEnvelope, type IntegrationEventEnvelope } from "../contracts";
 import { assertRelayRuntimeReady, getRelayConfig } from "./config";
 import {
@@ -238,6 +239,21 @@ export async function drainIntegrationOutbox(): Promise<RelayDrainResult> {
   return processClaimed(claimed, config);
 }
 
+/** Recuperação de falhas transitórias sem agendador novo: reenvia o que já venceu a espera. O registro decide
+ * o resto (trava por tentativa, espera crescente, limite de tentativas e fila de falhas definitivas). */
+export const RECOVERY_INTERVAL_MS = 60_000;
+let lastRecovery = 0;
+export async function recoverDueOutbox(now = Date.now()): Promise<RelayDrainResult | null> {
+  if (now - lastRecovery < RECOVERY_INTERVAL_MS || !getRelayConfig().enabled) return null;
+  lastRecovery = now;
+  return drainIntegrationOutbox();
+}
+/** Depois da resposta, nunca no caminho do cliente. Fora de um pedido (teste, script) não faz nada. */
+export function recoverDueOutboxLater() {
+  try { after(() => recoverDueOutbox().then(() => undefined).catch(() => console.warn("[integration/relay] recuperacao adiada"))); }
+  catch { /* sem requisição em andamento */ }
+}
+
 export async function drainIntegrationOutboxEvent(eventId: string): Promise<RelayDrainResult> {
   const config = assertRelayRuntimeReady(getRelayConfig());
   const claimed = await claimOutboxEvent(eventId, config);
@@ -254,7 +270,10 @@ export async function drainIntegrationOutboxEvent(eventId: string): Promise<Rela
     };
   }
 
-  return processClaimed([claimed], config);
+  const outcome = await processClaimed([claimed], config);
+  // Envio aceito prova que o destino está de pé: é a hora de recuperar o que ficou para trás.
+  if (outcome.sent > 0) recoverDueOutboxLater();
+  return outcome;
 }
 
 export async function replaySentIntegrationOutboxEvent(eventId: string) {

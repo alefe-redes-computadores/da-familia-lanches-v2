@@ -47,6 +47,8 @@ jobs:
         run: node scripts/test-site-bao-correcoes-sucessivas.cjs
       - name: S19 - estado do visitante e preferencia de avisos
         run: node scripts/test-site-s19-estado-preferencia.cjs
+      - name: S19 - fila de avisos se recupera
+        run: node scripts/test-site-fila-recuperacao.cjs
       - name: Protecoes detectam defeitos plantados
         run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)

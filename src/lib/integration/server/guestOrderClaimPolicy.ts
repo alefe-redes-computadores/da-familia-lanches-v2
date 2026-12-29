@@ -30,5 +30,5 @@ export function projectLinkedGuestOrder(orderId:string,order:Record<string,unkno
  const updatedAt=orderDateToMillis(order.statusUpdatedAt)||null;
  const method=normalizePaymentMethod(order.metodoPagamento);
  const items=getOrderItems(order).map(item=>({name:clean(item.name,160),quantity:item.quantity}));
- return {id:orderId,status,total,createdAt,updatedAt,deliveryMode:order.tipoEntrega==="pickup"?"pickup":order.tipoEntrega==="delivery"?"delivery":null,scheduledLabel:clean(order.scheduledLabel,100)||null,method:method==="outro"?null:method,pixMoment:pixMomentOf(order),pixConfirmed:status!=="Cancelado"&&isPixOrder(order)&&pixPaid(order),items:items.slice(0,80),itemLines:items.length};
+ return {id:orderId,status,accepted:Boolean(order.acceptedAt),total,createdAt,updatedAt,deliveryMode:order.tipoEntrega==="pickup"?"pickup":order.tipoEntrega==="delivery"?"delivery":null,scheduledLabel:clean(order.scheduledLabel,100)||null,method:method==="outro"?null:method,pixMoment:pixMomentOf(order),pixConfirmed:status!=="Cancelado"&&isPixOrder(order)&&pixPaid(order),items:items.slice(0,80),itemLines:items.length};
 }

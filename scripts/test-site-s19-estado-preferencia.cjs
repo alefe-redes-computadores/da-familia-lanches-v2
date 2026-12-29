@@ -10,6 +10,12 @@ pref.saveWhatsAppChoice("a",false);
 assert.equal(loadTs("src/lib/noticePreference.ts").readWhatsAppChoice("a"),false,"recusa vale após recarregar");
 assert.equal(pref.readWhatsAppChoice("b"),true,"a escolha de uma conta não passa para outra");
 
+// Aparelho novo com conta: vale a recusa registrada no último pedido; sem registro, segue o padrão.
+assert.equal(pref.inheritedWhatsAppChoice("novo",false),false);
+assert.equal(pref.inheritedWhatsAppChoice("novo",undefined),true);
+pref.saveWhatsAppChoice("novo",true);
+assert.equal(pref.inheritedWhatsAppChoice("novo",false),true,"a escolha deste aparelho prevalece");
+
 const guest=loadTs("src/lib/guestContinuity.ts"),view=loadTs("src/lib/publicOrderProjection.ts");
 guest.rememberGuestOrder({id:"p1",trackingKey:"k".repeat(32),status:"Pendente",total:30,deliveryMode:"delivery",createdAt:Date.now(),customerName:"Teste",items:[{name:"Uai",quantity:1}]});
 const title=()=>{const o=guest.readGuestOrders().find(x=>x.id==="p1");return view.publicOrderPresentation(view.sitePublicStage(o.status,o.accepted===true),"delivery").title};

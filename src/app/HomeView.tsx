@@ -467,7 +467,7 @@ export default function Home({ seedStatus = null }: { seedStatus?: ShopStatus | 
         <div className={styles.orderSlot}>
           {currentUser && <ActiveOrderBanner />}
           {currentUser && <LastOrderCard />}
-          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status)),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong>{isGuestPixPending(guestLastOrder)&&<span>Pix antecipado ainda não confirmado</span>}<small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
+          {!currentUser && guestLastOrder && !["Finalizado","Cancelado"].includes(normalizarStatus(guestLastOrder.status)) && <button type="button" className={styles.guestOrderCard} onClick={()=>openModal("orders")}><strong>{publicOrderPresentation(sitePublicStage(normalizarStatus(guestLastOrder.status),guestLastOrder.accepted===true),guestLastOrder.deliveryMode==="pickup"?"pickup":"delivery").title}</strong>{isGuestPixPending(guestLastOrder)&&<span>Pix antecipado ainda não confirmado</span>}<small>{guestLastOrder.scheduledLabel ? `${guestLastOrder.scheduledLabel} · Ver detalhes do pedido` : "Ver detalhes do pedido"}</small></button>}
         </div>
         )}
         {/* Pesquisa espera quando há Pix pendente: opinião não disputa com pendência. */}

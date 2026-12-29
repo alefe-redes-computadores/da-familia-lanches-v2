@@ -349,6 +349,16 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     console.log("     bão corrigido", JSON.stringify(raised.slice(0, 260)));
     assert.match(raised, /R\$\s*70/, "o limite somado vale"); assert.doesNotMatch(raised, /R\$\s*10,00/, "variação virou limite");
     await page.screenshot({ path: path.join(EVIDENCE, "bao-correcoes.png") });
+    // Parecer do Muse: correção composta numa frase só, sobre um grupo de quatro.
+    await ask("somos 4 pessoas até 80 reais");
+    await ask("correção 2 teto38 bebida sem queijo presunto");
+    const summary = await dialog().innerText();
+    const reply = summary.slice(summary.lastIndexOf("correção 2 teto38")).replace(/\s+/g, " ");
+    assert.match(reply, /Casal|2 pessoas/, "resposta para duas pessoas: " + reply);
+    assert.match(reply, /R\$\s*38,00/, "teto corrigido: " + reply);
+    assert.doesNotMatch(reply, /4 pessoas|4 ×|R\$\s*80/, "contexto anterior substituído: " + reply);
+    assert.doesNotMatch(await dialog().locator("details summary").filter({ hasText: "Sua compra" }).innerText(), /4 pessoas|80,00/, "a barra Sua compra acompanha a correção");
+    await page.screenshot({ path: path.join(EVIDENCE, "bao-composta.png") });
     assert.deepEqual(view.errors, [], "erro de tela");
     await view.context.close();
   });

@@ -2,7 +2,8 @@
 
 /** Campos do formulário e estado de tela. */
 import type { PixMoment } from "@/lib/pixMoment";
-import { readWhatsAppChoice, saveWhatsAppChoice } from "@/lib/noticePreference";
+import { inheritedWhatsAppChoice, saveWhatsAppChoice } from "@/lib/noticePreference";
+import { useLastCustomerOrder } from "@/hooks/useLastCustomerOrder";
 import { usePaymentFacts } from "@/hooks/usePaymentFacts";
 import { enabledMethods, categorySentence } from "@/lib/paymentFacts";
 import { useState, useEffect, useRef } from "react";
@@ -52,7 +53,8 @@ export function useCheckoutForm(m: ReturnType<typeof useCheckoutSession>) {
   // O opt-in só é gravado pelo clique na ação afirmativa específica de confirmação.
   const [receiveWhatsappUpdates, setWhatsappState] = useState(true);
   const noticeScope = currentUser?.uid ?? "";
-  useEffect(() => { setWhatsappState(readWhatsAppChoice(noticeScope)); }, [noticeScope]);
+  const lastConsent = (useLastCustomerOrder(currentUser).lastOrder as { whatsappNotificationsConsent?: unknown } | null)?.whatsappNotificationsConsent;
+  useEffect(() => { setWhatsappState(inheritedWhatsAppChoice(noticeScope, lastConsent)); }, [noticeScope, lastConsent]);
   const setReceiveWhatsappUpdates = (next: boolean) => { setWhatsappState(next); saveWhatsAppChoice(noticeScope, next); };
   // VIS-CX05: e-mail começa desmarcado e só vale por escolha explícita; preferência explícita anterior é restaurada do rascunho.
   const [receiveOrderEmail,setReceiveOrderEmail]=useState(false);

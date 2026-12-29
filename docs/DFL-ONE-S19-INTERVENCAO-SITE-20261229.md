@@ -20,3 +20,25 @@ O relatório do Muse não foi encontrado; os cenários foram reconstituídos pel
 - Recusa do WhatsApp fica no aparelho, não acompanha a conta em outro aparelho.
 - HML do Site não reenvia sozinha a fila de avisos ao Entregas.
 - Certificação hospedada (contas de teste) e em aparelho físico: não executadas por este executor (sem login).
+
+## Gate Enforcement II (29/12/2026)
+
+Parecer do Muse sobre a `84b06f1`, colado pelo dono. Estado por item:
+
+| Item do parecer | Estado |
+|---|---|
+| "Já fiz o Pix" navegava e repetia; cópia com retorno fraco; avisos voltavam ao padrão | corrigido na `8d91eb3`; jornadas confirmam |
+| Correção composta continuava em 4 pessoas | reproduzido na tela: a conta montada antes e a barra "Sua compra" ficavam com 4 pessoas. Corrigido; jornada e teste com variações |
+| Pergunta do Pix junto da correção se perdia | corrigido (duas respostas) |
+| Troco 20 para total 34,99 sem alerta | aviso agora aparece no próprio campo, antes de confirmar |
+| Aceito na linha do tempo, "recebido" no detalhe | página inicial, faixa de convidado e pedidos vinculados passam a considerar o aceite |
+| Agendados antigos (1006/1011/1013) | ver regra abaixo |
+| Busca vazia | tratada na `8d91eb3` |
+
+**Fila de avisos.** Não há agendador novo. Depois de um envio aceito pelo Entregas, o Site reenvia, após a resposta, o que ficou pendente e já venceu a espera (no máximo uma varredura por minuto por instância). Espera crescente, limite de 8 tentativas e fila de falha definitiva já existiam. Limite: sem nenhum envio novo, o pendente espera o próximo; em produção o agendamento da VPS continua como está. Protegido por `scripts/test-site-fila-recuperacao.cjs`.
+
+**Preferência de avisos.** Fica no aparelho. Com conta, um aparelho sem escolha herda a recusa registrada no último pedido **finalizado**; visitante não tem de onde reconstruir.
+
+**Agendamento vencido.** A regra anterior (24 h depois do horário) foi restaurada. O prazo de 6 h publicado na `8d91eb3` foi escolha do executor, sem aprovação. Decisão do dono em aberto. Antes do vencimento, o pedido atrasado aparece como "horário chegou"; agendamento futuro segue normal.
+
+**Não certificado.** Admin, Equipe, permissões e campanhas só em testes automáticos (sem login da HML); nada em aparelho físico; fila e Pix não exercitados no par hospedado.

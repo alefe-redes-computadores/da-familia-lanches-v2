@@ -43,3 +43,19 @@ ctx=say(["quero algo pra 3 até 75 sem cebola"]);
 assert.equal(say(["esquece o valor"],ctx).budget,null);
 n=say(["agora quero só bebida","volta pro lanche"],ctx);assert.equal(n.budget,75);assert.equal(n.people,3);assert.deepEqual(n.excluded,["cebola"]);assert.ok(!n.drinksOnly&&n.sandwichOnly);
 console.log("ok site-bao-correcoes-sucessivas (dinheiro e trocas)");
+
+// Parecer do Muse (84b06f1): correção composta. Várias formas de dizer a mesma coisa.
+for(const turns of [
+ ["somos 4","na verdade somos 2, teto 38, com bebida, sem queijo e sem presunto"],
+ ["somos 4 pessoas até 80","correção 2 teto38 bebida sem queijo presunto"],
+ ["somos 4","agora 2 pessoas, no máximo 38 reais, quero refri, nada de queijo nem presunto"],
+ ["somos 4 até 38","corrigindo: dois, com uma bebida e tira queijo e presunto"],
+ ["quatro pessoas","é só pra mim e minha esposa, 38 conto, com refrigerante, sem queijo, presunto"],
+ ["somos 4","são 2 e o teto é 38","com bebida","sem queijo","e sem presunto"],
+]){const x=say(turns);assert.deepEqual([x.people,x.budget,x.withDrink,x.excluded,x.terms],[2,38,true,["queijo","presunto"],[]],turns.join(" | "));}
+assert.equal(say(["agora um lanche até 20"],say(["somos 4"])).people,4,"item não vira número de pessoas");
+console.log("ok site-bao-correcoes-sucessivas (composta)");
+
+const {splitBaoIntents}=loadTs('src/lib/baoMultiIntent.ts');
+for(const t of ["correção 2 teto38 bebida sem queijo presunto, aceitam pix?","somos 2 até 38 sem queijo e posso pagar no pix?"]){const parts=splitBaoIntents(t);assert.equal(parts.length,2,"pedido corrigido e pergunta do Pix: "+t);assert.match(parts[1],/pix/i);}
+console.log("ok site-bao-correcoes-sucessivas (com pergunta do Pix)");

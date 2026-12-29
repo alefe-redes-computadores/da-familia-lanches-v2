@@ -88,3 +88,21 @@ export function readBaoBudgetDelta(text: string): number | null {
   if (!match) return null;
   return /^(dimin|abaix|baix|reduz)/.test(match[1]) ? -Number(match[2]) : Number(match[2]);
 }
+
+const INGREDIENT = "(?:queijo|presunto|bacon|cebola|tomate|alface|ovo|milho|salsicha|calabresa|maionese|molho|picles|mussarela|cheddar|catupiry|frango|pimenta)s?";
+const LIST = new RegExp(`\\b(sem|tira|tirar|nem)\\s+((?:o\\s+|a\\s+)?${INGREDIENT})((?:\\s*,?\\s+(?:e\\s+|nem\\s+)?(?:o\\s+|a\\s+)?${INGREDIENT}(?![\\p{L}]))+)`, "giu");
+/** A fala como se diz: dinheiro por extenso ou gíria, "nada de X" e lista de retiradas sem vírgula. */
+export function speakBao(text: string): string {
+  return speakMoney(text).replace(/\bnada de\b/gi, "sem").replace(LIST, (_, verb: string, first: string, rest: string) =>
+    `${verb} ${first}${rest.split(/\s*,\s*|\s+/).filter((word) => word && !/^(e|nem|o|a)$/i.test(word)).map((word) => ` e ${word}`).join("")}`);
+}
+/** Quantas pessoas, corrigido no meio de uma frase maior ("correção 2, teto 38…", "são 2 e o teto é 38"). */
+export function readBaoInlinePeople(text: string): number | null {
+  const match = new RegExp(`\\b(?:correcao|corrigindo|corrige|errei|na verdade|na vdd|quer dizer|somos|sao|seremos)\\s+(?:(?:somos|sao|e|so)\\s+)?${COUNT}\\b(?!\\.\\d)(?!\\s*(?:reais|real|conto|lanches?|combos?|cocas?|refri\\w*|sucos?|bebidas?|horas?|h\\b|unidades?|x\\b))`).exec(plainSpeech(text));
+  const value = numberOf(match?.[1]);
+  return value && value >= 1 && value <= MAX_UNITS ? value : null;
+}
+/** O grupo foi corrigido junto com o que ele quer (retirada ou bebida): é um pedido novo, não um ajuste da conta anterior. */
+export function isBaoRestatement(text: string): boolean {
+  return readBaoInlinePeople(text) !== null && /\b(sem|tira\w*|nada de|bebidas?|refri\w*|cocas?|sucos?)\b/.test(plainSpeech(text));
+}

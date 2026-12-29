@@ -1,4 +1,4 @@
-import { unglueNumbers, speakMoney } from "@/lib/baoPeople";
+import { unglueNumbers, speakBao } from "@/lib/baoPeople";
 import { servings } from "@/lib/sandwichServings";
 import type { Product } from "@/data/products";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
@@ -37,7 +37,7 @@ export function extractDFLIntent(query: string): {
   comboOnly: boolean; hasExclusion: boolean; excludedTerms: string[];
 } {
   const numberWords:Record<string,string>={um:"1",uma:"1",dois:"2",duas:"2","três":"3",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8"};
-  const raw = unglueNumbers(speakMoney(query)).slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
+  const raw = unglueNumbers(speakBao(query)).slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);

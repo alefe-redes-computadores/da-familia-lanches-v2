@@ -7,6 +7,7 @@ import { isBaoDrinkAsk, isBaoWorthQuestion, composeBaoDrinks } from "@/lib/baoRe
 import { readBaoCustomize } from "@/lib/baoSuggestions";
 import { isBaoComposed, recomposeBaoGroup, composeBaoGroupPlan } from "@/lib/baoSimulation";
 import { readBaoSchedule, readBaoBareDay, baoScheduleReply, type BaoSchedule } from "@/lib/baoSchedule";
+import { isBaoRestatement } from "@/lib/baoPeople";
 import { servings } from "@/lib/dflAssistRecommendations";
 import { pausedReason } from "@/lib/comboAvailability";
 import { useRef, useEffect, useState } from "react";
@@ -53,7 +54,9 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     const id = (turns[turns.length - 1]?.id ?? 0) + 1;
     const eventId = `bao-turn-${id}-${value}`;
     let turn: Turn;
-    const commit = (made: Turn) => { const next = made.plan || !made.id ? made : { ...made, plan: [...turns].reverse().find((item) => item.plan)?.plan }; const missed = next.kind === "help" && next.help?.action === "human" && !next.help.taught; const said = ` ${plainTerm(typed)} `; for (const lesson of [...(knowledge?.aliases ?? []).filter((item) => item.active && said.includes(` ${item.term} `)), ...(next.kind === "help" && next.help?.taught ? [findAnswer(next.text, knowledge)] : [])]) if (lesson) sendBaoLearned(lesson.term, !missed); sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
+    // Grupo corrigido por inteiro: a conta montada antes deixa de valer em toda a tela (conversa e "Sua compra").
+    const restates = (said: string) => isBaoRestatement(said) && !findBaoMentions(products, said).length;
+    const commit = (made: Turn) => { const next = made.plan || !made.id ? made : { ...made, plan: restates(value) ? EMPTY_BAO_PLAN : [...turns].reverse().find((item) => item.plan)?.plan }; const missed = next.kind === "help" && next.help?.action === "human" && !next.help.taught; const said = ` ${plainTerm(typed)} `; for (const lesson of [...(knowledge?.aliases ?? []).filter((item) => item.active && said.includes(` ${item.term} `)), ...(next.kind === "help" && next.help?.taught ? [findAnswer(next.text, knowledge)] : [])]) if (lesson) sendBaoLearned(lesson.term, !missed); sendBaoTopic(baoTopicOf(next.text), next.kind === "help" && next.help?.action === "human"); if (next.kind === "ask") sendBaoParty(next.ctx.people); setTurns((current) => [...current, next]); setDraft(""); setShowAll(false); setHelpOpen(false); };
     const view = (rows: Product[], text: string, extra?: Partial<Turn>) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "ingredient", query: value,
       ingredient: { text, rows: rows.map((product) => ({ id: product.id, name: product.name, action: "Ver", kind: "view" as const })) }, ...extra });
     const guide = (lead: string, next: string[]) => commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "greeting", note: lead, next });
@@ -61,7 +64,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     if (!forced && isBaoBagTotalQuestion(value) && !mentionedCouponCode(value)) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "total" }); }
     if (!forced && turns.length && isBaoHistoryAsk(typed)) { sendBaoOutcome("answered"); return guide(`Nesta conversa você perguntou: ${turns.slice(-3).map((item) => `“${item.text}”`).join(", ")}.`, []); }
     // O pedido da conversa vem antes de qualquer busca: quantidades, correções e contas valem sobre o que já foi dito.
-    const lastPlan = [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
+    const lastPlan = restates(value) ? EMPTY_BAO_PLAN : [...turns].reverse().find((item) => item.plan)?.plan ?? EMPTY_BAO_PLAN;
     // Agendamento e "e sábado?": continuam o assunto em vez de virar busca no cardápio.
     if (!forced) {
       const talked = turns.reduce<BaoSchedule | null>((found, item) => readBaoSchedule(item.text, found) ?? found, null);

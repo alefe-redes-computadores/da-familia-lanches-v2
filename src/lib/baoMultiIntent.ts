@@ -2,7 +2,7 @@
 import { parseBaoOrderQuestion } from "@/lib/baoOrderStatus";
 import { classifyBaoService } from "@/lib/baoService";
 import { isBaoCouponQuestion, isBaoDeliveryQuestion } from "@/lib/baoConversation";
-import { plainSpeech } from "@/lib/baoPeople";
+import { isBaoRestatement, plainSpeech, speakBao } from "@/lib/baoPeople";
 
 const BOUNDARY = /(?<=[?!;])\s+|(?<=\.)\s+(?=\D)|[,]?\s+(?:e tamb[eé]m|e ainda|al[eé]m disso)\s+|(?:,\s*(?:e\s+)?|\s+e\s+)(?=(?:cad[eê]|onde|quanto|qual|quais|quero|queria|queremos|tem\s|meu pedido|meu pix|meu pagamento|a (?:taxa|entrega)|(?:voc[eê]s\s+|vcs\s+)?entrega(?:m|is)?|(?:voc[eê]s\s+|vcs\s+)?aceit[a-z]+|posso pagar|d[aá] pr[ao] pagar)(?![a-zà-ú]))/i;
 
@@ -13,6 +13,7 @@ function subject(part: string): string {
   if (/\b(?:entrega|frete)\b/.test(said) && /\b(?:quanto|taxa|valor|preco|tem|fazem|frete)\b/.test(said) && !/\b(?:combos?|lanches?)\b/.test(said)) return "delivery";
   if (/\b(?:horario|que horas|aberto|abre|fecha)\b/.test(said)) return "hours";
   if (/\b(?:combos?|lanches?|somos \d|quero|queria|queremos|sugere|sugestao|indica|quanto (?:custa|sai|e) (?:o|a|um|uma))\b/.test(said) && !isBaoDeliveryQuestion(part)) return "shop";
+  if (isBaoRestatement(speakBao(part))) return "shop";
   if (isBaoDeliveryQuestion(part)) return "delivery";
   if (isBaoCouponQuestion(part)) return "coupon";
   return classifyBaoService(part) ?? "";
