@@ -1,15 +1,19 @@
 # R18 — continuidade operacional: estado e roteiro para o Muse (29/12/2026, UTC)
 
-**Sem merge, sem produção, sem mensagens reais. Nada abaixo é homologação: o ensaio nas duas homologações ainda não foi executado.**
+**Candidata entregue para homologação independente. Sem merge, sem produção, sem mensagens reais. Nada abaixo é homologação: o ensaio nas duas homologações ainda não foi executado.**
 
 ## Versões
 
 | Sistema | Endereço | Versão no ar | Como conferir |
 |---|---|---|---|
-| Site HML | `https://dfl-site-tracking-hml.vercel.app` | `0769ba27d9d5` (mesma árvore da `1087791`; o commit só marca a publicação) | `/api/health`, lido às 01:52 UTC |
+| Site HML | `https://dfl-site-tracking-hml.vercel.app` | `fa3608b67457` (mesma árvore da `ce78458`; o commit só marca a publicação) | `/api/health`, lido às 11:03 UTC |
 | Entregas HML | `https://dfl-entregas-tracking-hml.vercel.app` | `526845419f5f`, conferida pelo Site às 02:35 UTC | `/api/system/release` |
 
-Retorno do Site, se preciso: `dpl_B8vsZyUujQKkEZfSqntrYMBAnrGD` (`0bb79e23f2b1`). Publicação atual: `dpl_3oC1hXB6sCowedFSDxfbF1LCDg6p`.
+Retorno do Site, se preciso: `dpl_3oC1hXB6sCowedFSDxfbF1LCDg6p` (`0769ba27d9d5`). Publicação atual: `dpl_9CBuf4dXH2PhLhdCPMfyuaMTrk26`.
+
+## Acesso (29/12)
+As duas homologações ficam atrás do acesso da Vercel. O proprietário entrega ao Muse os dois endereços de acesso (não ficam neste documento). O do Site vence em 29/12 às 20:31 e o do Entregas em 30/12 às 00:18 (fuso não informado, provável UTC). Abrir os dois no mesmo navegador antes de começar.
+Cenários: no Entregas, só foram exercitados em laboratório; o que está carregado na HML hospedada **não foi conferido**. Se faltar, faixa "Homologação" › Opções › "Carregar cenários"; não repetir sem necessidade. A rota deve nascer de um pedido novo ("Reinserir" só lista rotas reais abertas). Entrar exige conta de teste.
 Anotar as duas versões antes de começar; se uma mudar no meio, recomeçar o caso.
 
 ## Regras do ensaio
@@ -62,7 +66,7 @@ A HML fica atrás do acesso da Vercel: abrir primeiro o endereço de acesso do M
 
 ### Laboratório conjunto informado pelo executor do Entregas (Entregas `526845419f5f` × Site `0769ba27`)
 Passaram: envio automático; D01; D02 (taxa aceita e registrada; recusa); D02×D04 (aceite antigo recusado, sem cobrança); D05 (o link reabre; revogado mostra "Este link foi desativado"); Pix antecipado, na entrega e troca do momento. É laboratório, **não** é teste nas duas homologações publicadas.
-Achado dele, corrigido no Site e **ainda não publicado**: depois de "Encerrar sem entregar", o link não oferecia contato; agora mostra "Falar com a loja".
+Achado dele, corrigido e publicado no Site: depois de "Encerrar sem entregar", o link mostra "Falar com a loja". Visto em navegador local; falta repetir D02 recusa/encerramento com os dois apps.
 
 ## Cupom e vitrine
 1. No Admin do Site, pausar um cupom visível na vitrine (criar um fictício se não houver: a vitrine estava vazia em 29/12, 01:52 UTC).
@@ -71,7 +75,7 @@ Achado dele, corrigido no Site e **ainda não publicado**: depois de "Encerrar s
 
 Visto em laboratório local; a purga na borda só pode ser comprovada neste passo.
 
-**Não certificar este passo na `0769ba27`:** os registros da HML mostram a barreira de isolamento bloqueando o cache de dados da Vercel. Sem cache, o cupom some na hora por outro motivo, e isso não vale para a produção. Corrigido em `09bc822` (a mensagem desse commit saiu trocada: é a correção da barreira, com teste; checks verdes), **ainda não publicado**.
+A correção da barreira da HML, que bloqueava o cache da Vercel, está publicada: nos registros desta publicação, de 10:56 a 11:03 UTC, não apareceu bloqueio. Este passo já pode ser feito.
 
 ## Pareceres do Muse
 Recebidos pelo Site: R17 (HML `87cacee`) e Convergência (HML `32c20a453a75`). O confronto item a item está em `DFL-ONE-R17-CORRECAO-FUNCIONAL-20261228.md`.
