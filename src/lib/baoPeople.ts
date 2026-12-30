@@ -68,7 +68,9 @@ export function readBaoPeopleCorrection(text: string): number | null {
 }
 
 /** Desistir do limite de valor: a mesma leitura na conversa, no pedido montado e nas continuações. */
-export const DROP_BUDGET = /\b(sem (?:o )?(?:limite|teto)|(?:tira|tirar|esquece) (?:o |esse )?(?:limite|teto|orcamento|valor|preco)|nao (?:quero|tem|precisa de) (?:mais )?limite|qualquer (?:preco|valor)|nao importa o (?:preco|valor)|tanto faz o (?:preco|valor)|pode passar (?:disso|do limite|do valor))\b/;
+/** Os jeitos de mandar retirar uma condição; vale para orçamento, combo, bebida e ingrediente. */
+export const DROP_VERB = "(?:tir(?:a|e|ar|ou)|remov(?:a|e|er)|retir(?:a|e|ar)|esquec(?:a|e|er)|desconsider(?:a|e|ar)|ignor(?:a|e|ar)|liber(?:a|e|ar))";
+export const DROP_BUDGET = new RegExp(`\\b(sem (?:o )?(?:limite|teto)|${DROP_VERB} (?:o |esse |este |meu )?(?:limite|teto|orcamento|valor|preco)|nao (?:quero|tem|precisa de) (?:mais )?limite|qualquer (?:preco|valor)|nao importa o (?:preco|valor)|tanto faz o (?:preco|valor)|pode passar (?:disso|do limite|do valor))\\b`);
 
 const TENS: Record<string, number> = { vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, cinquentinha: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100 };
 const UNITS: Record<string, number> = { um: 1, dois: 2, tres: 3, "três": 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };

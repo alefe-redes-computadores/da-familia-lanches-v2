@@ -1,7 +1,7 @@
 /** Bão — memória da conversa: o que o cliente já disse (pessoas, orçamento, ingredientes, restrições, bebida, preço)
  * continua valendo nas perguntas seguintes. Módulo puro: sem rede, sem gravação, sem pedido. Usa a leitura de intenção
  * do assistente (extractDFLIntent) e não duplica regras de recomendação. */
-import { DROP_BUDGET, readBaoPeople, readBaoPeopleCorrection, readBaoPeopleDelta, readBaoBudgetDelta, readBaoInlinePeople, speakBao, unglueNumbers } from "@/lib/baoPeople";
+import { DROP_BUDGET, DROP_VERB, readBaoPeople, readBaoPeopleCorrection, readBaoPeopleDelta, readBaoBudgetDelta, readBaoInlinePeople, speakBao, unglueNumbers } from "@/lib/baoPeople";
 import { extractDFLIntent } from "@/lib/dflAssistRecommendations";
 import type { DFLHelpAnswer } from "@/lib/dflAssistGuidance";
 import type { DeliveryBenefit } from "@/lib/one/deliveryBenefit";
@@ -84,30 +84,40 @@ export const hasBaoConstraint = (ctx: BaoContext) => Boolean(ctx.people || ctx.b
 
 export type BaoTurnKind = "restart" | "new" | "refine" | "change";
 /** Desfazer algo que já foi dito é correção, nunca assunto novo. */
-const DROP_COMBO = /\b(nao quero (?:mais )?combo|sem combo|tira o combo|esquece o combo|nao precisa (?:ser |de )?(?:um )?combo|so lanche|lanche solto)\b/;
+const DROP_COMBO = new RegExp(`\\b(nao quero (?:mais )?combo|sem combo|${DROP_VERB} (?:o )?combos?|nao precisa (?:ser |de )?(?:um )?combo|so lanche|lanche solto)\\b`);
 const DRINK_WORD = "(?:bebidas?|refrigerantes?|refris?|sucos?)";
-const DROP_DRINK = new RegExp(`\\b(?:sem (?:a |uma |nenhuma )?|nao (?:quero|precisa) (?:mais )?(?:de )?(?:a |uma )?|(?:tira|tirar|esquece) (?:a |o )?)${DRINK_WORD}\\b`);
+const DROP_DRINK = new RegExp(`\\b(?:sem (?:a |uma |nenhuma )?|nao (?:quero|precisa) (?:mais )?(?:de )?(?:a |uma )?|${DROP_VERB} (?:a |o )?)${DRINK_WORD}\\b`);
 const BRING_BACK = /(?<!nao )\b(?:pode(?: (?:colocar|deixar|botar|por|vir com|ter))?|volta|voltar|esquece|deixa)\s+(?:(?:com|o|a|os|as)\s+)?([a-z]{3,})/g;
-const DROP_WORD = /\b(?:esquece|tira|tirar|tanto faz|nao precisa (?:de |ter )?)\s*(?:(?:o|a|os|as)\s+)?([a-z]{3,})/g;
+const DROP_WORD = new RegExp(`\\b(?:${DROP_VERB}|tanto faz|nao precisa (?:de |ter )?)\\s*(?:(?:o|a|os|as)\\s+)?([a-z]{3,})`, "g");
+/** "Limpa os filtros", "não precisa tirar nada": as preferências saem; o grupo continua o mesmo. */
+const CLEAR_TASTES = new RegExp(`\\b(?:nao (?:precisa|quero) (?:tirar|retirar|remover) nada|pode (?:vir|ser) (?:completo|com tudo que vem)|${DROP_VERB}(?: (?:as|os|essas|esses|minhas|meus|todas as|todos os))? (?:preferencias?|restricoes|restricao))\\b`);
+const CLEAR_ALL = new RegExp(`\\b(?:(?:${DROP_VERB}|limp(?:a|e|ar))(?: (?:os|todos os|esses))? filtros?|sem filtros?)\\b`);
 /** "Troca a coca por guaraná" substitui o que foi pedido; o resto da conversa continua. */
 const SWAP = /\btroc(?:a|ar|que)\s+(?:o |a |os |as )?([a-z]{3,})\s+(?:por|pela|pelo)\s+(?:um |uma |o |a )?([a-z]{3,})/;
 const BACK_TO = /\bvolt(?:a|ar|ando)\s+(?:pro|pra|para o|para a|ao|aos)\s+(lanches?|combos?)\b/;
 const broughtBack = (said: string, excluded: readonly string[]) => [...said.matchAll(BRING_BACK)].map((match) => match[1]).filter((word) => excluded.includes(word));
 /** "Menos de 50 não, até 70": o valor negado não conta. */
 const withoutDenied = (text: string) => text.replace(/\b(?:(?:menos de|até|ate|teto de|limite de)\s+(?:R\$\s*)?\d{1,4}(?:[.,]\d{1,2})?(?:\s*reais)?|(?:R\$\s*)?\d{1,4}(?:[.,]\d{1,2})?\s*reais)\s+n[aã]o\s*[,;]?\s*/gi, "");
-const stripConversation = (terms: string[]) => terms.filter((word) => !CONVERSATION_WORDS.has(word) && !/^\d+(?:h\d*|hs)?$/.test(word));
+// Referência ("o dele", "o mesmo") é gramática, não gosto: classe fechada do português, não uma lista de frases.
+const REFERENCE_WORD = /^(?:(?:n|d)?(?:el[ea]s?)|(?:n|d)?(?:ess[ea]s?|est[ea]s?|aquel[ea]s?)|aquilo|disso|disto|daquilo|nisso|meus?|minhas?|teus?|tuas?|seus?|suas?|noss[oa]s?|mesm[oa]s?|outr[oa]s?|tod[oa]s?|cujos?|igual|iguais|parecid[oa]s?)$/;
+// Verbos que mandam na conversa ("remover", "mostra", "retira"), em qualquer conjugação comum.
+const COMMAND_WORD = /^(?:remov|retir|mostr|apag|limp|esquec|desconsider|ignor|liber|cancel|anul|desfaz|fal|diss|exib|list|busc|procur|v[eê]j)(?:a|e|o|i|ar|er|ir|ou|ei|am|em|ado|ada|ido|ida|ando|endo)?$|^(?:ver|vi|tire|tira|tirar|tirou|faz|fazer)$/;
+const isConversationWord = (word: string) => CONVERSATION_WORDS.has(word) || REFERENCE_WORD.test(word) || COMMAND_WORD.test(word);
+const stripConversation = (terms: string[]) => terms.filter((word) => !isConversationWord(word) && !/^\d+(?:h\d*|hs)?$/.test(word));
+/** O cliente pediu a palavra como coisa do cardápio: "com jaca", "tem jaca?", "lanche de jaca" ou só "jaca". */
+const askedFor = (said: string, word: string) => new RegExp(`\\b(?:com|de|tem|algum|alguma|sabor|recheio|quero|queria)\\s+(?:(?:o|a|um|uma|muito|bastante)\\s+)?${word}`).test(said)
+  || new RegExp(`^\\W*${word}s?\\W*$`).test(said);
 const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
 
 /** Distingue o que o cliente fez: recomeçou, trouxe uma intenção nova, refinou o pedido ou mudou algo que já tinha dito. */
-/** Ingredientes pedidos de verdade. Numa frase que já traz outro critério, palavra que o cardápio não conhece e que
- * não veio depois de "com" é jeito de falar, não filtro. */
+/** Ingredientes pedidos de verdade: o que o cardápio conhece ou o cliente pediu como coisa do cardápio.
+ * O resto é jeito de falar e nunca vira filtro. */
 function wantedTerms(text: string, known?: (word: string) => boolean): string[] {
   const said = plain(text), intent = extractDFLIntent(text);
   let terms = stripConversation(intent.terms);
   if (AS_SUBJECT.test(said)) terms = terms.filter((word) => !/^(?:hamburguer|burger)$/.test(word));
-  const qualified = CHEAP.test(said) || PRICEY.test(said) || PER_HEAD.test(said) || isBaoWhy(said) || intent.budget !== null || intent.people !== null || intent.hasExclusion;
-  if (!known || !qualified) return terms;
-  return terms.filter((word) => known(word) || new RegExp(`\\bcom (?:o |a |muito |bastante )?${word}`).test(said));
+  if (!known) return terms;
+  return terms.filter((word) => known(word) || askedFor(said, word));
 }
 
 export function classifyBaoTurn(previous: BaoContext, text: string, known?: (word: string) => boolean): BaoTurnKind {
@@ -117,7 +127,7 @@ export function classifyBaoTurn(previous: BaoContext, text: string, known?: (wor
   if (previous.people !== null && (readBaoPeopleCorrection(text) !== null || readBaoPeopleDelta(text) !== null || readBaoInlinePeople(text) !== null)) return "change";
   const told = plain(text);
   const dropsTerm = [...told.matchAll(DROP_WORD)].some((match) => previous.terms.includes(match[1]) || previous.excluded.includes(match[1]));
-  if (DROP_BUDGET.test(told) || DROP_COMBO.test(told) || DROP_DRINK.test(told) || SWAP.test(told) || BACK_TO.test(told) || readBaoBudgetDelta(text) !== null || dropsTerm || broughtBack(told, previous.excluded).length) return "change";
+  if (CLEAR_ALL.test(told) || CLEAR_TASTES.test(told) || DROP_BUDGET.test(told) || DROP_COMBO.test(told) || DROP_DRINK.test(told) || SWAP.test(told) || BACK_TO.test(told) || readBaoBudgetDelta(text) !== null || dropsTerm || broughtBack(told, previous.excluded).length) return "change";
   const raw = unglueNumbers(text).slice(0, 240), said = plain(raw), intent = extractDFLIntent(raw);
   const terms = wantedTerms(raw, known);
   // Ingrediente novo sem "e com…" é outro assunto: restrições antigas não acompanham.
@@ -139,7 +149,8 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   const said = plain(raw);
   const intent = extractDFLIntent(raw);
   const base: BaoContext = kind === "new" ? { ...EMPTY_BAO_CONTEXT, people: previous.people } : previous;
-  const next: BaoContext = { ...base, terms: [...base.terms], excluded: [...base.excluded] };
+  // Conversa guardada antes pode trazer palavra que nunca foi gosto: ela sai na próxima fala.
+  const next: BaoContext = { ...base, terms: stripConversation(base.terms), excluded: stripConversation(base.excluded) };
   // A correção de pessoas não encerra a leitura: teto, bebida e retiradas da mesma frase continuam valendo.
   const corrected = previous.people !== null ? readBaoPeopleCorrection(raw) ?? readBaoInlinePeople(raw) : null;
   const alsoSays = intent.budget !== null || intent.hasExclusion || /\b(sem|tira|bebidas?|refri\w*|cocas?|sucos?|combos?|com|teto|maximo|barat\w*)\b/.test(said);
@@ -163,7 +174,7 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   if (CHEAP.test(said)) { next.sort = "cheapest"; delete next.perPerson; }
   else if (PRICEY.test(said)) { next.sort = "expensive"; delete next.perPerson; }
   if (PER_HEAD.test(said)) { next.perPerson = true; if (next.sort === "relevance") next.sort = "cheapest"; }
-  const excluded = intent.excludedTerms.filter((word) => !/^combos?$/.test(word) && !/^bebidas?$/.test(word) && !CONVERSATION_WORDS.has(word));
+  const excluded = intent.excludedTerms.filter((word) => !/^combos?$/.test(word) && !/^bebidas?$/.test(word) && !isConversationWord(word));
   next.excluded = [...new Set([...next.excluded, ...excluded])];
   let terms = wantedTerms(raw, known);
   // "tira o bacon" derruba o pedido anterior de bacon; "tanto faz o bacon" só deixa de exigir.
@@ -210,6 +221,8 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
     if (!asked && !BRAND_DRINK.test(out)) next.excluded = [...new Set([...next.excluded, out])];
     delete next.drinksOnly;
   }
+  if (CLEAR_TASTES.test(said) || CLEAR_ALL.test(said)) { next.terms = []; next.excluded = []; }
+  if (CLEAR_ALL.test(said)) { next.budget = null; next.comboOnly = false; next.withDrink = false; delete next.sandwichOnly; delete next.line; delete next.drinksOnly; }
   const back = BACK_TO.exec(said);
   if (back) {
     delete next.drinksOnly;
