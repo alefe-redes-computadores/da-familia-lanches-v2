@@ -1,0 +1,16 @@
+// R23: relatório nunca culpa o Entregas pelo resumo do próprio Site e nunca mostra zero para valor desconhecido.
+const fs = require("fs"), ts = require("typescript"), assert = require("node:assert/strict");
+const load = (file) => { const mod = { exports: {} }; new Function("module", "exports", "require", ts.transpileModule(fs.readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(mod, mod.exports, () => ({})); return mod.exports; };
+const { readEntregasSummary, centsLabel } = load("src/lib/entregasSummary.ts");
+const read = readEntregasSummary({ ok: true, from: "2026-12-30", to: "2026-12-30", complete: false, totals: { feesCents: 500, dailyCents: null, changeCents: -1, collectedCents: { pix: 2099 } },
+  drivers: [{ name: "Motoboy Teste", deliveries: 2, totalCents: 1000, settled: false }] });
+assert.equal(read.totals.feesCents, 500); assert.equal(read.totals.dailyCents, null); assert.equal(read.totals.changeCents, null);
+assert.equal(read.totals.collectedCents.dinheiro, null); assert.equal(read.drivers[0].totalCents, 1000); assert.equal(read.drivers[0].dailyCents, null);
+assert.equal(centsLabel(null), "não informado"); assert.match(centsLabel(2099), /20,99/); assert.equal(readEntregasSummary({ ok: false }), null);
+for (const route of ["src/app/api/admin/reports/entregas/route.ts", "src/app/api/admin/reports/refresh/route.ts"]) {
+  const code = fs.readFileSync(route, "utf8");
+  assert.ok(code.indexOf("isOrderOperator(claims)") > 0 && code.indexOf("isOrderOperator(claims)") < code.lastIndexOf("try {"), `${route}: confere o acesso antes de agir`);
+}
+assert.match(fs.readFileSync("src/lib/baoDomains.ts", "utf8"), /resumo da loja ainda não foi montado/);
+assert.match(fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx", "utf8"), /api\/admin\/reports\/refresh/);
+console.log("OK relatórios e acertos");

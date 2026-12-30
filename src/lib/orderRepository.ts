@@ -1,4 +1,5 @@
-import { getDoc,
+import { sendAdminAction } from "@/lib/adminOrderRequest";
+import { getDoc, getDocFromServer,
   collection,
   doc,
   runTransaction,
@@ -137,6 +138,11 @@ async function relayOrderStatusEvent(
   }
 }
 
+async function savedStage(orderId: string): Promise<string | null> {
+  const saved = currentStatus((await getDocFromServer(doc(db, "Pedidos", orderId))).data() ?? {});
+  return typeof saved === "string" ? normalizarStatus(saved) : null;
+}
+
 export async function updateOrderStatus(input: {
   orderId: string;
   nextStatus: string;
@@ -155,21 +161,19 @@ export async function updateOrderStatus(input: {
   const accept = async () => {
     const user = auth.currentUser;
     if (!user) throw new Error("AUTH_REQUIRED");
-    const token = await user.getIdToken();
-    const response = await fetch("/api/admin/orders/accept", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    const { httpOk, data, retried } = await sendAdminAction({
+      path: "/api/admin/orders/accept",
       body: JSON.stringify({ orderId: input.orderId, ...input.resolution }),
-      signal: AbortSignal.timeout(10000),
-      cache: "no-store",
+      timeoutMs: 10000,
+      token: (force) => user.getIdToken(force),
+      confirm: () => savedStage(input.orderId),
+      expected: "Aceito",
     });
-    const data = await response.json().catch(() => null) as
-      {ok?:boolean;changed?:boolean;status?:string;rewardAwarded?:boolean;error?:string;gaps?:string[]}|null;
     if (data?.error === "ORDER_INCOMPLETE") throw new Error(`Falta conferir antes de aceitar: ${(data.gaps ?? []).join("; ") || "o registro está incompleto"}.`);
-    if (!response.ok || data?.ok !== true || typeof data.status !== "string") {
+    if (!httpOk || data?.ok !== true || typeof data.status !== "string") {
       throw new Error(data?.error || "ACCEPTANCE_UNAVAILABLE");
     }
-    return { changed: data.changed === true, status: data.status, rewardAwarded: false };
+    return { changed: retried || data.changed === true, status: data.status, rewardAwarded: false };
   };
   if (input.nextStatus === "Aceito") return accept();
   // Preparo, pronto, despacho e conclusão: só o servidor avança o pedido, depois de conferir o registro.
@@ -182,20 +186,18 @@ export async function updateOrderStatus(input: {
     }
     const user = auth.currentUser;
     if (!user) throw new Error("AUTH_REQUIRED");
-    const token = await user.getIdToken();
-    const response = await fetch("/api/admin/orders/stage", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    const { httpOk, data, retried } = await sendAdminAction({
+      path: "/api/admin/orders/stage",
       body: JSON.stringify({ orderId: input.orderId, nextStatus: advance, ...input.resolution, ...(input.rewardPlan ? { rewardPlan: input.rewardPlan } : {}) }),
-      signal: AbortSignal.timeout(15000),
-      cache: "no-store",
+      timeoutMs: 15000,
+      token: (force) => user.getIdToken(force),
+      confirm: () => savedStage(input.orderId),
+      expected: advance,
     });
-    const data = await response.json().catch(() => null) as
-      {ok?:boolean;changed?:boolean;status?:string;rewardAwarded?:boolean;error?:string;gaps?:string[];current?:string}|null;
     if (data?.error === "ORDER_INCOMPLETE") throw new Error(`Falta conferir antes de avançar: ${(data.gaps ?? []).join("; ") || "o registro está incompleto"}.`);
     if (data?.error === "ORDER_STATUS_CONFLICT") throw new Error(`ORDER_STATUS_CONFLICT:${data.current ?? ""}->${advance}`);
-    if (!response.ok || data?.ok !== true || typeof data.status !== "string") throw new Error(data?.error || "STAGE_UNAVAILABLE");
-    return { changed: data.changed === true, status: data.status, rewardAwarded: data.rewardAwarded === true };
+    if (!httpOk || data?.ok !== true || typeof data.status !== "string") throw new Error(data?.error || "STAGE_UNAVAILABLE");
+    return { changed: retried || data.changed === true, status: data.status, rewardAwarded: data.rewardAwarded === true };
   }
 
   const orderRef = doc(db, "Pedidos", input.orderId);

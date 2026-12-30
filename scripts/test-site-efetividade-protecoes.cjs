@@ -19,6 +19,10 @@ const CASES = [
   { name: "Bão volta a perder a segunda pergunta", file: "src/lib/baoMultiIntent.ts",
     from: "aceit[a-z]+|", to: "", test: "scripts/test-site-bao-sacola-multi.cjs" },
   // Nome montado em partes: citado por inteiro aqui, contaria como "teste que cita a rota".
+  { name: "resposta perdida volta a virar falha sem conferir o servidor", file: "src/lib/adminOrderRequest.ts",
+    from: "if (saved === input.expected)", to: "if (false)", test: "scripts/test-site-admin-confirmacao-etapa.cjs" },
+  { name: "relatório volta a culpar o Entregas pelo resumo do Site", file: "src/lib/baoDomains.ts",
+    from: "O resumo da loja ainda não foi montado.", to: "Os dados do Entregas não chegaram.", test: "scripts/test-site-relatorios-acertos.cjs" },
   { name: "tela nova sem nenhum teste", file: ["src/app/api", "sem" + "-protecao", "route.ts"].join("/"),
     create: "export async function GET(){return new Response('ok')}\n", test: "scripts/test-site-governanca-qualidade.cjs" },
   { name: "ação contextual volta a ser botão solto", file: "src/components/layout/OrderCard.tsx",

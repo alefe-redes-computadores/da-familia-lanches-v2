@@ -17,6 +17,8 @@ import styles from "./AdminAuthGate.module.css";
 
 type Props = {
   deniedEmail?: string | null;
+  /** Por que uma sessão que estava aberta acabou. */
+  notice?: string | null;
 };
 
 function getAuthCode(error: unknown) {
@@ -62,6 +64,7 @@ function createGoogleProvider() {
 
 export function AdminAuthGate({
   deniedEmail,
+  notice,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [errorCode, setErrorCode] = useState("");
@@ -167,6 +170,7 @@ export function AdminAuthGate({
           </div>
         </header>
 
+        {notice ? <p role="status">{notice}</p> : null}
         {deniedEmail ? (
           <>
             <span className={styles.denied}>

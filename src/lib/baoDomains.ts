@@ -15,7 +15,7 @@ export function baoMedia(input: { failed: boolean; r2Available: boolean; githubA
 
 export function baoReports(input: { partial: boolean }): BaoFinding | null {
   if (!input.partial) return null;
-  return { tag: "Atenção", title: "Sua visão de vendas está parcial", text: "Os dados do Entregas não chegaram. Estes números são só dos pedidos do Site, não o total da operação.", action: "Tentar reconectar" };
+  return { tag: "Atenção", title: "Sua visão de vendas está parcial", text: "O resumo da loja ainda não foi montado. Estes números são só dos pedidos do Site carregados aqui, não o total da operação.", action: "Montar o resumo" };
 }
 
 export function baoIngredients(input: { eligible: number; missingIngredients: number; toConfirm: number; missingRemovals: number }): BaoFinding | null {

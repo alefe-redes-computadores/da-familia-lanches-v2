@@ -166,6 +166,14 @@ function AdminPageContent() {
     }
   }, [authLoading, currentUser, loading]);
   const authorized = Boolean(currentUser?.email && admins.includes(currentUser.email));
+  // A sessão é a do navegador: sair ou entrar com outra conta em outra aba encerra a do Admin. A tela diz isso.
+  const adminSeen = useRef<string | null>(null);
+  if (authorized) adminSeen.current = currentUser?.email ?? null;
+  const sessionNotice = !authLoading && !authorized && adminSeen.current
+    ? (currentUser?.email
+      ? `A conta ${currentUser.email} entrou neste navegador e substituiu a sessão do Admin (${adminSeen.current}). Entre de novo com a conta da loja.`
+      : "A sessão do Admin foi encerrada neste navegador (saída nesta ou em outra aba, ou acesso vencido). Entre novamente.")
+    : null;
   const { settings: adminStoreSettings,ready:storeReady,error:storeError } = useAdminStoreSettings(authorized);
   const storeConfirmed=storeReady&&!storeError;
   const storeStatus = useMemo(() => evaluateStoreStatus(adminStoreSettings), [adminStoreSettings]);
@@ -351,7 +359,7 @@ function AdminPageContent() {
     const stuckTimer = window.setTimeout(() => {
       showFeedback({ key: statusFeedbackKey, tone: "error", title: "Sem confirmação ainda", message: "Não dá para afirmar que a etapa foi gravada. Confira o cartão antes de tocar de novo." });
       setOptimisticStatuses((current) => { const next = { ...current }; delete next[id]; return next; });
-    }, 20000);
+    }, 35000); // cobre o envio, uma repetição e a conferência no servidor
     haptic("step");
 
     try {
@@ -608,7 +616,7 @@ function AdminPageContent() {
     return <div className={styles.statePage}><BrandOpening variant="command" label="Restaurando sua sessão segura…" continued /></div>;
   }
   if (!currentUser) {
-    return <AdminAuthGate />;
+    return <AdminAuthGate notice={sessionNotice} />;
   }
 
   if (testAdmin === undefined) return null; // conferindo a liberação da conta de teste (só na homologação)
@@ -617,6 +625,7 @@ function AdminPageContent() {
     return (
       <AdminAuthGate
         deniedEmail={currentUser.email}
+        notice={sessionNotice}
       />
     );
   }
@@ -655,7 +664,7 @@ function AdminPageContent() {
       ? `Abre ${nextOpenLabel}`
       : storeStatus.message;
 
-  const storeState = !storeConfirmed?{label:"Não confirmada",tone:"maintenance",detail:"Aguardando confirmação do funcionamento na nuvem."}:storeStatus.mode === "test_open"
+  const storeState = !storeConfirmed?{label:"A confirmar",tone:"maintenance",detail:"Aguardando confirmação do funcionamento na nuvem."}:storeStatus.mode === "test_open"
     ? { label: "Manutenção", tone: "maintenance", detail: storeStatus.message }
     : storeStatus.mode === "platforms_pickup_only"
       ? { label: "Modo Plataformas", tone: storeStatus.isOpen ? "open" : "closed", detail: storeStatus.message }
@@ -852,7 +861,7 @@ function AdminPageContent() {
             aria-label={`Loja ${storeState.label}. ${storeState.detail}`}
           >
             <i />
-            <span><b>{storeState.label}</b><small>{!storeConfirmed?"conferindo":storeStatus.mode === "test_open" ? "teste" : storeStatus.source === "manual" ? "manual" : "agenda"}</small></span>
+            <span><b>{storeState.label}</b><small>{!storeConfirmed?"loja":storeStatus.mode === "test_open" ? "teste" : storeStatus.source === "manual" ? "manual" : "agenda"}</small></span>
           </button>
           </div>
         </header>

@@ -779,7 +779,7 @@
   }
 
   .mobileStore span { display: flex; flex-direction: column; }
-  .mobileStore b { font-size: 12px; line-height: 1; }
+  .mobileStore b { font-size: 12px; line-height: 1; white-space: nowrap; }
   .mobileStore small {
     margin-top: 3px;
     color: #8f7275;

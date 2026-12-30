@@ -35,6 +35,10 @@ jobs:
         run: node scripts/test-site-governanca-qualidade.cjs
       - name: Site x Entregas convergence
         run: node scripts/test-site-convergencia-bilateral.cjs
+      - name: Admin stage confirmation
+        run: node scripts/test-site-admin-confirmacao-etapa.cjs
+      - name: Admin reports and settlement
+        run: node scripts/test-site-relatorios-acertos.cjs
       - name: Sistema de design (acoes e botoes)
         run: node scripts/test-site-design-acoes.cjs
       - name: Aviso do Pix ao Entregas sem ligar o robo

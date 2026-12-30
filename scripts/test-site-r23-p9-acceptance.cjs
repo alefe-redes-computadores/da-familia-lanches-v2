@@ -30,7 +30,7 @@ ok(!exp.acceptedOrderCanNotify({...base,whatsappNotificationsConsentRevokedAt:at
 ok(exp.terminalOrDifferentAcceptance({...base,acceptedAt:at,status:'Finalizado'},at),'bloqueia terminal');
 ok(exp.terminalOrDifferentAcceptance({...base,acceptedAt:'2026-11-08T14:00:00.000Z'},at),'bloqueia alteracao de aceite');
 ok(!exp.terminalOrDifferentAcceptance({...base,acceptedAt:at},at),'aceite estavel');
-ok(repo.includes('if (input.nextStatus === "Aceito") return accept();')&&repo.includes('fetch("/api/admin/orders/accept"'),'aceite usa api autentica');
+ok(repo.includes('if (input.nextStatus === "Aceito") return accept();')&&repo.includes('path: "/api/admin/orders/accept"')&&fs.readFileSync('src/lib/adminOrderRequest.ts','utf8').includes('authorization: `Bearer ${token}`'),'aceite usa api autentica');
 ok(!repo.includes('acceptedBy: "admin"'),'browser nao forja auditoria');
 ok(endpoint.includes('verifyIdToken')&&endpoint.includes('await isOrderOperator(claims)')&&fs.readFileSync('src/lib/integration/server/adminReader.ts','utf8').includes('isAdminEmail(claims.email)'),'endpoint exige conta admin (ou conta de teste liberada na homologação)');
 ok(endpoint.includes('adminDb.runTransaction')&&endpoint.includes('tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,'),'aceite e fila atomicos');
