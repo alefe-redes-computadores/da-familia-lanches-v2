@@ -9,6 +9,10 @@ export async function recordEntregasSync(orderId: string, status: string, eventI
     const snap = await tx.get(ref);
     // Uma resposta atrasada de etapa antiga não cobre a situação atual.
     if (!snap.exists || snap.data()?.status !== status) return;
+    const previous = snap.data()?.entregasSync;
+    // Um ACK legado sem resultado não apaga evidência para o mesmo evento.
+    if (previous?.eventId === eventId && previous.outcome !== "not_sent" &&
+        (outcome === "not_sent" || outcome === "received")) return;
     tx.update(ref, { entregasSync: { status, eventId, outcome, reason, at: new Date().toISOString() } });
   });
 }

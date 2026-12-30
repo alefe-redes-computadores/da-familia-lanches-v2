@@ -196,3 +196,9 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 
 ### Preservação
 - Pix, `change_for` nulo em Pix, identidade, isolamento, `DDABFC5C` (R$ 20,99 concluído bilateral sem crash), `site-summary` e idempotência preservados integralmente. Sem merge, sem produção, sem APK novo.
+
+### R27 — continuidade bilateral diferencial
+- Entregas preservado: `5dc9daa96045a03631663d55b8bab41a9cf61582`; laboratório terminal real de saída/CAS, checklist, retorno/reinserção/segunda saída e ACK concorrente aprovado com banco simulado.
+- Site: o relay perdia o resultado operacional do ACK ao retentar a projeção e podia registrar `not_sent` depois do 2xx confirmado. Resultado e motivo passam a integrar a mesma transação de ACK da outbox; a projeção local é recuperável sem repetir transporte, com lease preservado. ACK histórico sem resultado permanece recebido sem aplicação comprovada. Asserção textual R228 obsoleta reconciliada com o contrato e teste comportamental.
+- Evidência local: cinco classificações com falha de mensageria e retry, falha da projeção de sync e recuperação sem POST duplicado; FIN01 bilateral (HMAC/handlers reais, bancos simulados), convergência bilateral, fila, 155/155 suíte reconciliada e TypeScript. Não equivale a homologação autenticada.
+- Muse: verificar #05C2AF9E sem editar histórico; segunda saída histórica e nova, contador Atenção/Operação, aplicação e retentativa dos recibos, visita/autoupdate, BOT, D/E e residuais cumulativos. Sem merge, produção ou APK.

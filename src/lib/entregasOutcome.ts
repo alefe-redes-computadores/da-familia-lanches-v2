@@ -2,9 +2,9 @@
 export type EntregasOutcome = "applied" | "already_applied" | "pending" | "refused" | "received" | "not_sent";
 const KNOWN = ["applied", "already_applied", "pending", "refused"];
 
-export function entregasOutcome(ack: unknown): { outcome: EntregasOutcome; reason: string } {
+export function entregasOutcome(ack: unknown): { outcome: Exclude<EntregasOutcome, "not_sent">; reason: string } {
   const value = (ack ?? {}) as { outcome?: unknown; outcome_reason?: unknown };
-  const outcome = KNOWN.includes(String(value.outcome)) ? String(value.outcome) as EntregasOutcome : "received";
+  const outcome = KNOWN.includes(String(value.outcome)) ? String(value.outcome) as Exclude<EntregasOutcome, "not_sent"> : "received";
   return { outcome, reason: typeof value.outcome_reason === "string" ? value.outcome_reason.slice(0, 80) : "" };
 }
 

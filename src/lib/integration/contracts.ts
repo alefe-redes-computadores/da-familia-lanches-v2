@@ -1,4 +1,5 @@
 // src/lib/integration/contracts.ts
+import type { EntregasOutcome } from "../entregasOutcome";
 
 export type IntegrationSourceSystem =
   | "dfl_site"
@@ -87,6 +88,8 @@ export interface IntegrationOutboxRecord<
   transport_acknowledged_at?: string;
   transport_first_attempt_at?: string;
   transport_http_status?: number;
+  transport_outcome?: Exclude<EntregasOutcome, "not_sent">;
+  transport_outcome_reason?: string;
   created_at: string;
   updated_at: string;
 }

@@ -140,16 +140,20 @@ async function processClaimed(
   for (const item of claimed) {
     const eventId = item.record.event_id;
     const startedAtMs = Date.now();
+    let transportConfirmed = Boolean(item.record.transport_acknowledged_at);
     try {
       const event = eventFromOutbox(item.record as unknown as Record<string, unknown>);
       // Logistica e persistencia da mensagem iniciam juntas.
       // Uma espera de WhatsApp jamais antecede o POST ao Entregas.
       const previouslyAcknowledged = Boolean(item.record.transport_acknowledged_at);
       const firstAttemptAt = new Date().toISOString();
-      const transport: Promise<{ status: number; outcome: EntregasOutcome; reason: string }> = previouslyAcknowledged
-        ? Promise.resolve({ status: Number(item.record.transport_http_status) || 200, outcome: "received" as EntregasOutcome, reason: "previously_acknowledged" })
-        : sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs).then(async (ack) => {
-            if (event.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String((event.payload as { status?: unknown }).status ?? ""), eventId, ack.outcome, ack.reason).catch(() => null);
+      const transport = previouslyAcknowledged
+        ? Promise.resolve({ status: Number(item.record.transport_http_status) || 200, ...entregasOutcome({
+            outcome: item.record.transport_outcome,
+            outcome_reason: item.record.transport_outcome_reason,
+          }) })
+        : sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs).then((ack) => {
+            transportConfirmed = true;
             return ack;
           });
       const projection = event.event_type==="order.payment_confirmed"
@@ -177,7 +181,7 @@ async function processClaimed(
 
       if (transportOutcome.status === "fulfilled" && !previouslyAcknowledged) {
         const acknowledged = await markOutboxTransportAcknowledged(
-          item, config.workerId, transportOutcome.value.status, firstAttemptAt,
+          item, config.workerId, transportOutcome.value, firstAttemptAt,
         );
         if (!acknowledged) {
           await lane;
@@ -187,6 +191,10 @@ async function processClaimed(
       if (transportOutcome.status === "rejected") {
         await lane;
         throw transportOutcome.reason;
+      }
+      // O ACK durável precede a projeção local. Retry da projeção não reenvia HTTP.
+      if (event.event_type === "order.updated") {
+        await recordEntregasSync(String(item.record.entity_id), String((event.payload as { status?: unknown }).status ?? ""), eventId, transportOutcome.value.outcome, transportOutcome.value.reason);
       }
       // Quando a mensagem nao pode sequer ser persistida, retemos o evento
       // para retry SEM repetir o HTTP ja reconhecido pelo Entregas.
@@ -242,7 +250,7 @@ async function processClaimed(
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha desconhecida no relay.";
-      if (item.record.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String(((item.record.payload || {}) as { status?: unknown }).status ?? ""), eventId, "not_sent").catch(() => null);
+      if (!transportConfirmed && item.record.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String(((item.record.payload || {}) as { status?: unknown }).status ?? ""), eventId, "not_sent").catch(() => null);
       await markOutboxFailed(item, config.workerId, message, config.maxAttempts);
       if (String(item.record.event_type).startsWith("order.redelivery_") && isRedeliveryRefusal(message)) {
         await recordRedeliveryRefusal(String(item.record.entity_id), (item.record.payload || {}) as Record<string, unknown>).catch(() => null);

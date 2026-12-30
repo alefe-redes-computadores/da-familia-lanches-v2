@@ -154,9 +154,10 @@ export async function claimOutboxBatch(options: {
 export async function markOutboxTransportAcknowledged(
   claimed: ClaimedOutboxEvent,
   workerId: string,
-  status: number,
+  ack: { status: number; outcome: Exclude<import("../../entregasOutcome").EntregasOutcome, "not_sent">; reason: string },
   firstAttemptAt: string,
 ): Promise<boolean> {
+  const { status, outcome, reason } = ack;
   if (!Number.isInteger(status) || status < 200 || status >= 300) {
     throw new Error("Somente HTTP 2xx permite reconhecimento da logística.");
   }
@@ -171,6 +172,8 @@ export async function markOutboxTransportAcknowledged(
       transport_acknowledged_at: now,
       transport_first_attempt_at: firstAttemptAt,
       transport_http_status: status,
+      transport_outcome: outcome,
+      transport_outcome_reason: reason,
       updated_at: now,
     });
     return true;

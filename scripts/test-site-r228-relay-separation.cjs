@@ -13,7 +13,7 @@ const checks = [
   ["transporte inicia antes do processamento de fast-lane", relay.indexOf("const transport = previouslyAcknowledged") < relay.indexOf("drainMessagingIntentFastLane(projectionOutcome.value.intentId)")],
   ["transporte reconhecido antes do status sent", relay.indexOf("await markOutboxTransportAcknowledged") < relay.indexOf("await markOutboxSent(item")],
   ["ack 2xx persistido com lease", outbox.includes("record.locked_by !== workerId") && outbox.includes("transport_acknowledged_at: now")],
-  ["retry nao reenvia transporte reconhecido", relay.includes("previouslyAcknowledged") && relay.includes("? Promise.resolve(Number(item.record.transport_http_status) || 200)")],
+  ["retry nao reenvia transporte reconhecido", relay.includes("previouslyAcknowledged") && relay.includes("outcome: item.record.transport_outcome") && relay.includes(": sendEvent(")],
   ["mensagem falha em fila, sem reset do 2xx", relay.includes("projectionOutcome.status === \"rejected\"") && relay.includes("throw projectionOutcome.reason")],
   ["status sent nao depende de fast-lane", relay.indexOf("await markOutboxSent(item") < relay.indexOf("const effects = await Promise.allSettled([lane, analytics])")],
   ["analytics isolado do retry HTTP", relay.indexOf("await markOutboxSent(item") < relay.indexOf("? projectOrderEvent(event)")],
