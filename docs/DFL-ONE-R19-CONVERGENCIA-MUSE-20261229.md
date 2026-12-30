@@ -96,3 +96,17 @@ Repetir só o que reprovou:
 **Limitação da HML:** canais reais desligados; reenvio automático de fila só por evento ou acesso.
 **Não certificado:** par hospedado; aparelho; link privado sem login; BOT com retentativa ligada (segue desligada e não foi reconferido nesta rodada); queda de sessão.
 **Dependência de produção:** publicar Site e Entregas compatíveis; regras do banco; ativação do BOT; destinos reais dos links.
+
+## R22 (30/12/2026): convergência para produção (sobre o parecer R21 HOLD)
+
+| Item | Situação |
+| --- | --- |
+| S01 Pix sem confirmação | Site: baixa pelo Admin passa a confirmar o Pix na entrega e avisa o Entregas. Baixa pelo Entregas depende de ele enviar `delivery.payment_confirmed` (o Site aceita; lido no código). Implementado, sem laboratório bilateral |
+| S02 "Confirmando na nuvem" presa | Causa: o desfecho não usava a chave do aviso de progresso, que ficava na tela. Corrigido; conferência no servidor ganhou prazo. Tempos por etapa não medidos na HML |
+| S03 combos HML-1008/1004 | Dados fictícios antigos sem composição; aviso correto, nada alterado |
+| S04 4 registros não fictícios | Aguardando coleções e identificadores do Entregas. P0 aberto |
+| S05 relatórios | Sem mudança; acertos não certificados no par |
+| S06 link de visitante | Envio automático não registrou execução na HML (nenhum log `tracking/fastlane`); indício de chave desligada, não comprovado |
+| S07 BOT | Sem mudança; item desistido não reenviado |
+
+**Produção: não elegível** (S01 sem laboratório bilateral, S04 aberto). Rollback HML: deployment de `52d957d4`.

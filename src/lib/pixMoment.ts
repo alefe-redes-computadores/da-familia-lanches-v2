@@ -17,3 +17,7 @@ export function customerPaymentLine(method: unknown, moment: unknown, paid: bool
   if (paid) return "Pix confirmado";
   return moment === "antecipado" ? "Pix antecipado · aguardando confirmação" : `${pixOnDeliveryLabel(pickup)} (QR Code ao receber)`;
 }
+/** Baixa autorizada de pedido com Pix na entrega vale como recebimento (dono, 30/12/2026). Antecipado continua
+ * exigindo conferência antes da saída; retorno, cancelamento e tentativa frustrada não passam por aqui. */
+export const pixReceivedOnDelivery = (order: Record<string, unknown>, nextStatus: string, paid: boolean) =>
+  nextStatus === "Finalizado" && !paid && pixMomentOf(order) === "entrega" && Math.round(Number(order.total) * 100) > 0;

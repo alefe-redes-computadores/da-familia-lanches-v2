@@ -12,7 +12,11 @@ import { canTransitionOrderStatus } from '@/lib/orderStatus';
 import { normalizarStatus } from '@/lib/orderUtils';
 import { orderDateToMillis } from '@/lib/orderCompat';
 import { buildOrderUpdatedEvent } from '@/lib/integration/orderEvents';
-import { buildOutboxRecord } from '@/lib/integration/contracts';
+import { buildIntegrationEvent, buildOutboxRecord } from '@/lib/integration/contracts';
+import { createHash } from 'node:crypto';
+import { pixReceivedOnDelivery } from '@/lib/pixMoment';
+import { pixPaid } from '@/lib/integration/pixCustomerPolicy';
+import { IS_HML } from '@/lib/buildInfo';
 import { drainIntegrationOutboxEvent } from '@/lib/integration/server/relay';
 
 export const runtime='nodejs';
@@ -81,15 +85,22 @@ export async function POST(req:NextRequest) {
       const eventRef=adminDb.collection('integration_outbox').doc(encodeURIComponent(event.event_id));
       const eventSnap=await tx.get(eventRef);
 
+      // Mesmo identificador da conferência manual: nunca há dois recebimentos do mesmo pedido.
+      const received=pixReceivedOnDelivery(complete,next,pixPaid(order));
+      const pixId='pix-site-admin-v1-'+createHash('sha256').update(orderId).digest('hex');
+      const pixRef=received&&(IS_HML||process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true')?adminDb.collection('integration_outbox').doc(pixId):null;
+      const pixSeen=pixRef?await tx.get(pixRef):null;
       const clearsDeferred=order.deliveryCommercialProjectionPending===true&&typeof order.deliveryCommercialProjectionTarget==='string'&&normalizarStatus(order.deliveryCommercialProjectionTarget)===next;
       tx.update(ref,{
-        ...filled,...records,...resolution,status:next,statusUpdatedAt:now,statusOrigin:'site_admin',
+        ...filled,...records,...resolution,status:next,
+        ...(received?{isPaid:true,paymentStatus:'paid',dflPixConfirmationAt:occurredAt,dflPixConfirmationEventId:pixId,dflPixConfirmationSource:'site_baixa',dflPixConfirmedBy:uid,dflPixNotifyRequested:false}:{}),statusUpdatedAt:now,statusOrigin:'site_admin',
         statusHistory:[...(Array.isArray(order.statusHistory)?order.statusHistory:[]),{status:next,at:now}],
         ...(gate.pending.length?{stageConfirmedGaps:FieldValue.arrayUnion(...gate.pending),stageConfirmedBy:uid,stageConfirmedAt:occurredAt}:{}),
         ...(slotRef?{scheduleSlotReleasedAt:now,scheduleSlotReleasedBy:'admin_status_transition'}:{}),
         ...(clearsDeferred?{deliveryCommercialProjectionPending:false,deliveryCommercialProjectionTarget:null,deliveryCommercialProjectionEventId:null,deliveryCommercialProjectionEventType:null,deliveryCommercialProjectionAt:null}:{}),
       });
       if(!eventSnap.exists)tx.create(eventRef,buildOutboxRecord(event));
+      if(pixRef&&!pixSeen?.exists)tx.create(pixRef,buildOutboxRecord(buildIntegrationEvent({event_id:pixId,event_type:'order.payment_confirmed',occurred_at:occurredAt,source_system:'dfl_site',entity_type:'order',entity_id:orderId,correlation_id:orderId,payload:{orderId,deliveryId:'site-order-v1__'+encodeURIComponent(orderId),confirmedAt:occurredAt,amountCents:Math.round(Number(order.total)*100),method:'pix',paid:true,confirmationSource:'site_admin',notifyCustomer:false}}),occurredAt));
       if(slotRef)tx.set(slotRef,{reserved:Math.max(0,count(slotSnap?.data()?.reserved)-1),updatedAt:FieldValue.serverTimestamp()},{merge:true});
       const awarded=Boolean(rewardRef&&reward&&rewardSnap&&!rewardSnap.exists);
       if(awarded&&rewardRef&&reward)tx.set(rewardRef,{...(reward.data as Record<string,unknown>),earnedAt:FieldValue.serverTimestamp()});
@@ -98,15 +109,15 @@ export async function POST(req:NextRequest) {
         const base=stored.initialized===true?{total:count(stored.totalOrders),completed:count(stored.completedOrders),cancelled:count(stored.cancelledOrders)}:{total:count(seed.total),completed:count(seed.completed),cancelled:count(seed.cancelled)};
         tx.set(summaryRef,{version:2,initialized:true,totalOrders:Math.max(base.total,1),completedOrders:base.completed+1,cancelledOrders:base.cancelled,lastOrderId:orderId,lastCompletedOrderId:orderId,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       }
-      return{state:'changed' as const,status:next,rewardAwarded:awarded,eventId:event.event_id};
+      return{state:'changed' as const,status:next,rewardAwarded:awarded,eventId:event.event_id,pixEventId:pixRef?pixId:null};
     });
     if(result.state==='not_found')return json({ok:false,error:'ORDER_NOT_FOUND'},404);
     if(result.state==='incomplete')return json({ok:false,error:'ORDER_INCOMPLETE',gaps:result.gaps},409);
     if(result.state==='conflict')return json({ok:false,error:'ORDER_STATUS_CONFLICT',current:result.current},409);
     if(result.state==='reward_mismatch')return json({ok:false,error:'REWARD_USER_MISMATCH'},409);
     if(result.state==='changed'){
-      const id=result.eventId;
-      after(async()=>{await drainIntegrationOutboxEvent(id).catch(()=>null);});
+      const ids=[result.eventId,...(result.pixEventId?[result.pixEventId]:[])];
+      after(async()=>{for(const id of ids)await drainIntegrationOutboxEvent(id).catch(()=>null);});
     }
     return json({ok:true,changed:result.state==='changed',status:result.status,rewardAwarded:result.rewardAwarded});
   } catch(error) {

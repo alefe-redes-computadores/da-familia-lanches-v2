@@ -385,6 +385,7 @@ function AdminPageContent() {
       });
 
       showFeedback({
+          key: statusFeedbackKey,
         tone: result.changed ? "success" : "info",
         title: result.rewardAwarded
           ? "Pedido concluído + fidelidade"
@@ -445,6 +446,7 @@ function AdminPageContent() {
           transition.split("->")[0] || "";
 
         showFeedback({
+          key: statusFeedbackKey,
           tone: "info",
           title: "Fila sincronizada",
           message: current
@@ -453,12 +455,14 @@ function AdminPageContent() {
         });
       } else if (message === "UNAUTHORIZED" && testAdmin) {
         showFeedback({
+          key: statusFeedbackKey,
           tone: "info",
           title: "Conta de teste sem permissão",
           message: "O pedido foi preservado. Confira com o proprietário se esta conta continua liberada.",
         });
       } else {
         showFeedback({
+          key: statusFeedbackKey,
           tone: "error",
           title: "Não foi possível atualizar",
           message: `O pedido foi preservado. ${adminErrorMessage(error, "Tente novamente em instantes.")}`,

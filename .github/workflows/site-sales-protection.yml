@@ -39,6 +39,8 @@ jobs:
         run: node scripts/test-site-admin-confirmacao-etapa.cjs
       - name: Admin reports and settlement
         run: node scripts/test-site-relatorios-acertos.cjs
+      - name: Bloqueadores R22
+        run: node scripts/test-site-r22-bloqueadores.cjs
       - name: Sistema de design (acoes e botoes)
         run: node scripts/test-site-design-acoes.cjs
       - name: Aviso do Pix ao Entregas sem ligar o robo

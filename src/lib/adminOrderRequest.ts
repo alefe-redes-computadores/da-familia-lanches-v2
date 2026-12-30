@@ -11,6 +11,7 @@ export async function sendAdminAction(input: {
   /** Lê a etapa gravada direto no servidor (nunca o cache do aparelho). */
   confirm: () => Promise<string | null>;
   expected: string;
+  confirmTimeoutMs?: number;
   send?: typeof fetch;
 }): Promise<{ httpOk: boolean; data: AdminActionReply | null; retried: boolean }> {
   const send = input.send ?? fetch;
@@ -36,7 +37,8 @@ export async function sendAdminAction(input: {
       last = null;
     }
   }
-  const saved = await input.confirm().catch(() => null);
+  // A conferência também tem prazo: leitura presa não pode segurar a tela indefinidamente.
+  const saved = await Promise.race([input.confirm().catch(() => null), new Promise<null>((done) => setTimeout(done, input.confirmTimeoutMs ?? 6000, null))]);
   if (saved === input.expected) return { httpOk: true, data: { ok: true, changed: true, status: saved }, retried: true };
   if (!last) throw new Error("Sem resposta do servidor e a etapa não consta gravada. Confira a internet e toque de novo.");
   return { ...last, retried: true };
