@@ -28,7 +28,7 @@ type RemoteHealth = {
 
 const LevelIcon=({level}:{level:string})=>level==="ok"?<Check size={14} aria-label="em ordem"/>:level==="review"?<AlertCircle size={14} aria-label="revisar"/>:<HelpCircle size={14} aria-label="sem informação"/>;
 
-export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminOrder[];historyHasMore:boolean}) {
+export function OperationHealthAdmin({ pedidos, historyHasMore, now: sharedNow }:{pedidos:AdminOrder[];historyHasMore:boolean;now?:number}) {
   const [remote,setRemote]=useState<RemoteHealth|null>(null);
   const [checking,setChecking]=useState(false);
   const [remoteError,setRemoteError]=useState("");
@@ -53,9 +53,10 @@ export function OperationHealthAdmin({ pedidos, historyHasMore }:{pedidos:AdminO
     for(const order of pedidos){const stage=normalizarStatus(order.status);if(counts.has(stage))counts.set(stage,(counts.get(stage)??0)+1);}
     return stages.map(stage=>({stage,count:counts.get(stage)??0}));
   },[pedidos]);
-  const now=Date.now();
-  const active=pedidos.filter(order=>["Pendente","Em Produção","Agendado","Pronto","Saiu para Entrega"].includes(normalizarStatus(order.status)));
-  const attentionIds=attentionOrderIds(active,now),attention=active.filter(order=>attentionIds.has(String(order.id)));
+  const effectiveNow=sharedNow??clockMs;
+  const active=useMemo(()=>pedidos.filter(order=>["Pendente","Em Produção","Agendado","Pronto","Saiu para Entrega"].includes(normalizarStatus(order.status))),[pedidos]);
+  const attentionIds=useMemo(()=>attentionOrderIds(pedidos,effectiveNow),[pedidos,effectiveNow]);
+  const attention=useMemo(()=>active.filter(order=>attentionIds.has(String(order.id))),[active,attentionIds]);
   const tracking=active.filter(order=>Boolean(order.deliveryTrackingEvent||order.deliveryTrackingLastEventAt));
   const deferred=active.filter(order=>order.deliveryCommercialProjectionPending===true);
 

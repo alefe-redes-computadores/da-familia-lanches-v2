@@ -171,19 +171,23 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 
 **Baseline:** Site `e16e0e3a` (PR #188) × Entregas `59749ad3` (PR #33). **Muse:** HOLD.
 
-### 1. Atenção `14 × lista 11 × saúde 12` — **CORRIGIDO no Site**
-- **Arquivo:** `src/app/admin/page.tsx` linhas 550 (`attentionOnly`) e 579 (`priorityOrder`).
-- **Causa:** `counts.attention` (linha 520) usava `attentionOrderIds(operationalPedidos, now)`, que **inclui pedidos `Agendado` atrasados**, enquanto o filtro `attentionOnly` e `priorityOrder` aceitavam apenas `["Pendente", "Em Produção", "Pronto", "Saiu para Entrega"]`, descartando os `Agendado` da lista exibida. Já `OperationHealthAdmin.tsx:57-58` avaliava `attentionOrderIds(active, now)` sobre `pedidos` (universo diferente de `operationalPedidos`, incluindo `Agendado`).
-- **Correção:** adicionado `"Agendado"` em `attentionOnly` (linha 550) e `priorityOrder` (linha 579) para alinhar o filtro ao contador canônico `counts.attention`.
+### 1. Atenção `14 × lista 11 × saúde 12` — **CORRIGIDO no Site (unificado)**
+- **Arquivos:** `src/app/admin/page.tsx` linhas 550 (`attentionOnly`), 579 (`priorityOrder`), 1026 (`BaoGestorCard`), 1028 (`OperationHealthAdmin`) e `src/components/admin/OperationHealthAdmin.tsx`.
+- **Causa:** `counts.attention` (linha 520) usava `attentionOrderIds(operationalPedidos, now)`, que **inclui pedidos `Agendado` atrasados**. O filtro `attentionOnly` e `priorityOrder` descartavam `"Agendado"` (corrigido em `fa2976e3`). Em seguida, `OperationHealthAdmin` (e `BaoGestorCard`) ainda recebiam `pedidos` bruto em vez de `operationalPedidos`, e `OperationHealthAdmin` calculava `Date.now()` próprio no render.
+- **Correção:** `page.tsx:1026,1028` passa `operationalPedidos` e o relógio compartilhado `now={now}` para `OperationHealthAdmin`; o componente memoiza `active`, `attentionIds` e `attention` sobre a mesma população e `effectiveNow = sharedNow ?? clockMs`, preservando isolamento e filtros legítimos.
 
-### 2. Divergência `#05C2AF9E` (Site `Pronto` × Entregas `Aceito`) — **CAUSA RASTREADA / REQUER EVIDÊNCIA DE OUTBOX**
-- **Caminho Site (`src/app/api/admin/orders/stage/route.ts:71,83,119`):** `Pronto` grava `order.updated` na `integration_outbox` com `occurredAt = max(Date.now(), statusUpdatedAt+1, commercialRevisedAt+1)` e tenta drenar em `after(() => drainIntegrationOutboxEvent(id).catch(() => null))`. Na HML **não existe agendador de 15 min**: se o envio assíncrono em `after()` falhar transitoriamente ou ficar pendente, o Entregas permanece com o último evento aplicado (`Aceito`) até reenvio manual em *Saúde da operação → Reenviar avisos pendentes ao Entregas*.
-- **Caminho Entregas (`lib/integration/server/siteOrderPersistence.ts:749-755,779`):** `acceptanceOnly` grava `site_order_accepted_at` e `'Aceito'` na timeline; `incomingWins` (linha 598) compara `incoming.time > current.time`.
-- **Ação pendente (HML autenticada):** conferir o status do evento `order.updated` (`Pronto`) de `site_81fc...05c2af9e` na `integration_outbox` do Site antes de alterar qualquer regra de ordenação.
+### 2. Divergência `#05C2AF9E` (Site `Pronto` × Entregas `Aceito`) — **OUTBOX CONFIRMADO ENTREGUE (`HTTP 201`) / NÃO ALTERADO ÀS CEGAS**
+- **Evidência real dos logs de runtime do Vercel (`dfl-site-tracking-hml`, 30/12/2026):** os 4 eventos de `site_81fc98ec1d7fcaa4206328f786d2cefd05c2af9e` saíram da outbox do Site e receberam **HTTP `201` (`alreadyAcknowledged: false`)** do Entregas:
+  1. `19:32:42.314Z` `POST /api/orders` → `evt-v1__order.created__site_81fc98ec1d7fcaa4206328f786d2cefd05c2af9e__created` (`201`, `originalEventAt: 19:32:39.244Z`).
+  2. `19:33:17.717Z` `POST /api/admin/orders/accept` → `...__commercial-acceptance-v1` (`201`, `originalEventAt: 19:33:15.998Z`).
+  3. `19:33:29.249Z` `POST /api/admin/orders/stage` → `...__status-1798659207970` (`201`, `originalEventAt: 19:33:27.970Z`).
+  4. `19:33:44.827Z` `POST /api/admin/orders/stage` → `...__status-1798659223652` (`201`, `originalEventAt: 19:33:43.652Z`).
+- **Diagnóstico:** **não** é evento não entregue nem recusado com 4xx/5xx. Como `dfl-entregas/lib/integration/server/siteOrderPersistence.ts:958` retorna HTTP `201` mesmo quando `applyIncoming === false` (`outcome: 'refused', outcome_reason: 'stale_revision'`), e o log de relay do Site não imprime `outcome`, a próxima verificação exata é ler o recibo `integration_inbox` de `...__status-1798659223652` no Firestore do Entregas (sem alterar ordenação/autoridade bilateral antes dessa leitura).
 
-### 3. Bloqueio de saída de rota no Entregas (checklist 4/4 → conflito de versão → reload 0/4 `Montando`) — **HANDOFF PARA ENTREGAS**
-- **Arquivos/linhas no Entregas:** `store/useAppStore.ts:1569-1575` (`startRoute`), `lib/operation/route-departure-readiness.ts:65-84` (`reconcileDepartureSignature`), `lib/operation/remoteOperationGuards.ts:56-67` (`SITE_NOTICE_FIELDS`).
-- **Evidência:** mesmo após `setRouteDepartureReady` usar `nextEntityRevision` (`59749ad3`), `startRoute` continua lançando `RouteDepartureConflict` quando algum pedido da rota possui campo não listado em `SITE_NOTICE_FIELDS` alterado pelo servidor/Site, e `recoverRouteDepartureConflict` chama `initData()`, recarregando o estado anterior e zerando o checklist. Não mascarado no Site.
+### 3. Bloqueio de saída de rota no Entregas (checklist 4/4 → conflito de versão → reload 0/4 `Montando`) — **CORRIGIDO no Entregas**
+- **Causas encontradas e fechadas no Entregas:**
+  1. `lib/operation/remoteOperationGuards.ts` (`isRevisionOnlyAdvance`): `Object.keys(v)` incluía chaves próprias com valor `undefined` (que `sanitizeForFirebase` omite no Firestore), gerando falso `RouteDepartureConflict` em `setRouteDepartureReady`/`startRoute`/`observedWithSiteNotices`. Corrigido ignorando apenas `undefined` (`null`, `false`, `0`, mudanças materiais e relógio antigo seguem recusados).
+  2. `components/routes/RouteDepartureChecklist.tsx`: o rascunho de checkboxes ficava apenas em `useState`, perdendo `4/4` após conflito/reload. Agora persiste apenas os fingerprints das tarefas não contextuais em `sessionStorage` (`dfl-departure-draft-v1:<routeId>`), revalidados integralmente por `matchingDepartureTasks` contra os fatos vivos e limpos ao confirmar/preparar/iniciar.
 
 ### 4. Bão aberto / exclusão / composição estruturada
 - `EXCLUSION_FAMILIES` (`src/lib/dflAssistRecommendations.ts`) permanece preservado (`test-site-r26-bao-exclusions.cjs`).

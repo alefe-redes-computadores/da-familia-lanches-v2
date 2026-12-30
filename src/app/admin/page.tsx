@@ -1023,9 +1023,9 @@ function AdminPageContent() {
         ) : tab === "gestao" ? (
           <section className={styles.management}><div className={styles.sectionHeading}><div><h2>Saúde da operação</h2></div></div><AdminSectionBoundary section="Saúde e relatórios" onBack={() => setTab("cozinha")}>
             <AdminSectionBoundary section="Fechamento do turno" onBack={() => setTab("cozinha")}><ShiftClosingCard pedidos={operationalPedidos} ready={ordersReady} stale={Boolean(activeError)} onRetry={retryActive} storeMode={storeConfirmed?storeStatus.mode:undefined} onGo={(next) => { setAttentionOnly(false); setTab(next); }} /></AdminSectionBoundary>
-            <div id="bao-gestor" /><AdminSectionBoundary section="Bão Gestor" onBack={() => setTab("cozinha")}><BaoGestorCard pedidos={pedidos} ready={ordersReady} historyHasMore={historyHasMore} onGo={(target) => { setTab(target); setAttentionOnly(false); setBaoReturn(true); }} /></AdminSectionBoundary>
+            <div id="bao-gestor" /><AdminSectionBoundary section="Bão Gestor" onBack={() => setTab("cozinha")}><BaoGestorCard pedidos={operationalPedidos} ready={ordersReady} historyHasMore={historyHasMore} onGo={(target) => { setTab(target); setAttentionOnly(false); setBaoReturn(true); }} /></AdminSectionBoundary>
             <AdminSectionBoundary
-                section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={pedidos} historyHasMore={historyHasMore} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
+                section={"Saúde da operação"} onBack={() => setTab("cozinha")}>{ordersReady?<OperationHealthAdmin pedidos={operationalPedidos} historyHasMore={historyHasMore} now={now} />:<p>Indicadores aguardando a confirmação dos pedidos.</p>}</AdminSectionBoundary>
             <AdminSectionBoundary
                 section={"Experiência dos clientes"} onBack={() => setTab("cozinha")}><CustomerExperienceAdmin /></AdminSectionBoundary>
             <details className={styles.supportOnly}><summary>Diagnóstico para suporte</summary><AdminSectionBoundary
