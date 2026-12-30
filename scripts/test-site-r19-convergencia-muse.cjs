@@ -29,6 +29,9 @@ const source = (path) => fs.readFileSync(path, "utf8");
 // O aviso da página inicial consulta a loja pela mesma leitura de "Meus pedidos".
 for (const path of ["src/app/HomeView.tsx", "src/components/ui/OrdersModal.tsx"]) assert.match(source(path), /refreshGuestOrder\(order\)/, path);
 assert.match(source("src/lib/buildInfo.ts"), /slice\(0, 12\)/, "selo na tela com os mesmos 12 caracteres de /api/health");
+// Reenvio desligado no ambiente não pode aparecer como falha da conferência.
+const recovery=fs.readFileSync("src/components/layout/SiteMessagingRecovery.tsx","utf8"),route=fs.readFileSync("src/app/api/admin/orders/messaging-recovery/route.ts","utf8");
+assert.match(route,/code:'OFF'/);assert.match(recovery,/code==="OFF"/);assert.match(recovery,/desligado neste ambiente/);
 console.log("ok site-r19-convergencia-muse");
 // Reenvio pelo Admin: só quem administra, pelo mesmo envio, sem reativar falhas definitivas.
 const resend = source("src/app/api/admin/orders/relay-pending/route.ts");

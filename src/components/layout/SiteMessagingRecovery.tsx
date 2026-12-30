@@ -12,13 +12,14 @@ export function SiteMessagingRecovery({orderId}:{orderId:string}){
   const token=await auth.currentUser?.getIdToken();
   if(!token)throw Error("session");
   const res=await fetch("/api/admin/orders/messaging-recovery",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({orderId,...body}),cache:"no-store",signal:AbortSignal.timeout(15000)});
-  const data=await res.json();if(!res.ok||data?.ok!==true)throw Error("review");
+  const data=await res.json();if(data?.code==="OFF")throw Error("off");
+  if(!res.ok||data?.ok!==true)throw Error("review");
   return data;
  };
  async function inspect(){
   setBusy(true);setMessage("");setReview(null);setSelection([]);setConsent(false);
   try{const data=await post({action:"review"});setReview(data);if(!data.stages.length)setMessage("Nenhuma etapa atual disponível para solicitação.");}
-  catch{setMessage("Não foi possível conferir a elegibilidade. Nenhum envio solicitado.");}finally{setBusy(false);}
+  catch(error){setMessage(error instanceof Error&&error.message==="off"?"O reenvio de avisos está desligado neste ambiente. Nenhum envio solicitado.":"Não foi possível conferir a elegibilidade. Nenhum envio solicitado.");}finally{setBusy(false);}
  }
  async function submit(){
   if(!review||!consent||!selection.length||busy)return;
