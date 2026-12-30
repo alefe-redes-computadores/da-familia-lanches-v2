@@ -14,3 +14,20 @@ O texto integral do parecer não foi recebido pelo executor: os diagnósticos ab
 | 7. Pix bilateral e D01–D05 hospedados | Ausência de exercício, não falha demonstrada | — | — | Não certificado; pedido ao executor do Entregas |
 
 Próximos passos: publicar a candidata só na HML, pedir ao Entregas a conferência do par e ao Muse o reteste dos itens 1 a 6.
+
+## Rodada causal (30/12/2026) — parecer HOLD da 4f6d169c05f0
+
+Recebido só o resumo colado pelo dono (S01–S07). Ramo `claude/lucid-bell-5r2q6o` = `claude/dazzling-brown-nhjuyu`, PR #188. HML continua na 4f6d169c05f0 até nova autorização. Sem merge, produção ou mensagens reais.
+
+| Item | Causa confirmada | Correção | Prova | Situação |
+|---|---|---|---|---|
+| Bão | Palavra desconhecida virava filtro de ingrediente em frase sem outro critério ("dele", "remover", "mostra"); "remover o teto" não era lido como retirada e abria assunto novo, apagando combo e retiradas | O cardápio decide o que vira filtro (ou pedido explícito "com/tem X"); referências e verbos de conversa nunca são gosto; um só conjunto de verbos de retirada; retirada uma a uma em "Sua compra"; contexto antigo se limpa na fala seguinte | `test-site-bao-preferencia-autentica.cjs` | Corrigido, falta homologar |
+| Reenvio | A HML não tem `DFL_BOT_RECOVERY_ENABLED`, `DFL_MESSAGING_MANUAL_RETRY_ENABLED`, dono do reenvio nem serviço de mensagens; "Conferir avisos" respondia OFF e a tela dizia "não foi possível conferir" | A tela diz que o reenvio está desligado no ambiente. Variáveis não foram ligadas (`DFL_BOT_*` bloqueia a carga do `/hml`) | `test-site-r19-convergencia-muse.cjs`; duplicidade em `test-site-bot-recovery.cjs` (duas autorizações simultâneas, um aviso) | Envio real na HML impossível por isolamento; só laboratório |
+| Link privado | A emissão não fica no Site: é no Entregas, Mais › Acompanhamento › "Emitir link privado". O Site abre o link e permite colar em "Meus pedidos" | Nenhuma no Site | Código das duas pontas | Falta exercitar no par |
+| Atualização sem navegar | Link: 30 s; visitante na página inicial: 90 s e ao voltar à aba; cliente com conta: ao vivo | — | Jornada do visitante; código | Falta homologar |
+| Preparo antecipado | Regra aprovada registrada: atrasado após o horário e preparo barrado no fim do expediente. Não há regra aprovada que impeça começar ANTES do horário | Nenhuma (não se inventa regra) | `src/lib/preparationGaps.ts` | Decisão do dono |
+| Registros não fictícios | O painel conta todo documento sem marca sintética; compra feita pelo fluxo normal não recebe a marca. Origem dos 2 registros NÃO confirmada (sem acesso ao banco daqui). Comunicação real: a HML não tem endereço nem chave de envio | `/hml` › Detalhes técnicos passa a listar origem, data e consentimento de cada um, sem dado pessoal e sem escrita | `test-site-hml-origem-sem-marca.cjs` | Ver após publicar |
+
+Gates locais: regressão 155/155, proteções sem falha, 18/18 defeitos plantados detectados, 20/20 jornadas, tipos e build.
+
+Próximos passos: CI na PR 188 → autorização para publicar na HML → ler a origem dos registros no `/hml` → reteste com o Entregas (link privado e Pix) depois da correção de rotas dele.
