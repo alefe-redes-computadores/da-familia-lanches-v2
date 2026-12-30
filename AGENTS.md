@@ -212,6 +212,10 @@ Complementa as seções de desenhos, DNA e Bão acima; não substitui nenhuma.
 - Modalidade, intenção, chave copiada, pagamento informado e recebimento confirmado são estados diferentes; só a conferência da loja confirma. "Conferir Pix" é a ação contextual (`DflContextAction`); alerta permanente só diante de inconsistência real.
 - Referências aprovadas: checkout (V01), pedido confirmado (V02), card do Entregas (V03) e card do Admin.
 
+## Pix: confirmação sem repetição (determinação do dono — R22, 30/12/2026)
+- Antecipado é confirmado antes da saída e nunca reconfirmado. Na entrega não se confirma antes: a baixa autorizada (Admin ou Entregas) vale como recebido, o Site converge e reenvia até a confirmação de recepção, sem duplicar.
+- Retorno, cancelamento e tentativa frustrada não confirmam pagamento. Gate: `scripts/test-site-r22-bloqueadores.cjs`.
+
 ## Uma ocorrência, um aviso; Bão contextual (determinação do dono — Guardian R19 S06–S13 e C01–C12, 29/12/2026)
 - Antes de criar aviso, verificar o que já existe. Uma ocorrência tem uma autoridade e um estado; o Bão substitui ou assume o aviso existente, não soma outro. Impedimento, alerta crítico e confirmação obrigatória não são substituídos.
 - Intensidade proporcional: informação, recomendação, pendência, advertência, impedimento, falha e sucesso não se confundem; recomendação nunca trava. A mesma pendência muda de fala quando o estado muda e some quando resolvida.
