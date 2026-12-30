@@ -54,3 +54,26 @@ Achado do laboratório do par (Entregas, 30/12): com o link aberto, depois de "E
 8. Admin › pedido › "Conferir avisos": deve dizer que o reenvio está desligado neste ambiente.
 
 Achado do Entregas no par `62140699d82c` × `810295f88207` (laboratório, só a tentativa sem taxa; link do visitante atualizou sozinho): em "Meus pedidos", com a tentativa confirmada e ainda sem nova saída, o aviso seguia mandando "Peça uma nova tentativa". Corrigido em `deliveryTracking.ts` (todos os estados depois do pedido) e, em "Meus pedidos", só a caixa da tentativa conta o andamento. O APK 771 fala com produção: o par na HML se certifica pela web do Entregas, que o dono congelou em `810295f88207`.
+
+## R19 Final (30/12/2026): candidata para o Muse
+
+**Site HML:** `de119625f47b` (`dpl_7My68SGdNpC8e8Ry3xCkndWMhGTS`, `/api/health` conferido). Difere de `8b5067e` só na cor do aviso de preparo antecipado. **Entregas HML:** `cae8f49eff80`, informado e conferido pelo executor dele.
+
+**Antes de testar:** em `/hml` do Entregas tocar "Preparar / restaurar cenários" (sem isso o link privado não inclui pedido do Site).
+
+Repetir só o que reprovou:
+1. Pedido feito na HML leva a marca de teste nos dois lados.
+2. Entrega que voltou: "Finalizado" no Admin exige confirmar a entrega em nova tentativa; o Entregas conclui sem marcar pago.
+3. "Saiu para Entrega" pela loja: o cliente lê que a loja registrou a saída, sem posição inventada.
+4. Cartão do Admin diz quando o Entregas não aplicou, recusou ou não recebeu.
+5. Link privado do pedido do Site, como visitante, sem login.
+6. Agendado: aviso discreto antes da hora, sem bloquear; vencido diz o que fazer.
+7. Teto de adicionais explicado; aviso de envio termina em 20 s sem confirmação.
+8. `/pedir`, `/insta`, `/whats`, `/ifood` (na HML os canais reais ficam desligados).
+
+**Conferido em laboratório:** 155 testes de regressão, proteções, 20 jornadas e checks do GitHub em `8b5067e`; par com o Entregas, segundo o executor dele; cartão do Admin agendado em largura de celular.
+**Não conferido:** par hospedado; telas do cliente dos itens 6 e 7 por captura; aparelho físico.
+**Limite conhecido:** depois de um retorno, com o Entregas fora do ar, o Site não tem ação de "nova saída"; só permite finalizar confirmando a nova tentativa.
+
+**BOT:** `worker` v98 e `ingest` v79 publicados com retentativa desligada. Certificação real só depois da ativação, que espera a produção de Site e Entregas.
+**Links em produção:** respondem 404 hoje; passam a funcionar quando esta versão for publicada em produção.
