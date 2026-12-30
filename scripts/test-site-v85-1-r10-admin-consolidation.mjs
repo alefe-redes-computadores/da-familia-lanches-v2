@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {attentionOrderIds}=require('./lib/ts-module-loader.cjs').loadTs('src/lib/adminNoticeList.ts');
+const now=Date.parse('2026-12-30T18:00:00Z'), iso=delta=>new Date(now+delta*60000).toISOString();
+const scheduled=[{id:'late',status:'Agendado',scheduledFor:iso(-10),createdAt:iso(-60)},{id:'future',status:'Agendado',scheduledFor:iso(60),createdAt:iso(-60)},{id:'done',status:'Finalizado',createdAt:iso(-60)},{id:'cancelled',status:'Cancelado',createdAt:iso(-60)}];
+assert.deepEqual([...attentionOrderIds(scheduled,now)],['late']);
 const read=p=>fs.readFileSync(p,'utf8');
 const admin=read('src/app/admin/page.tsx'),css=read('src/app/admin/admin.module.css'),feedback=read('src/components/home/CustomerExperiencePrompt.tsx');
 // DFL R5 R4: validar o comportamento e as dependencias, nao a quantidade literal de filtros.
@@ -18,7 +24,7 @@ const tests=[
  ['relogio operacional pausa no segundo plano',admin.includes('if (document.visibilityState === "visible") setNow(Date.now())')],
  ['relogio atualiza na volta ao PWA e limpa listener',admin.includes('visibilitychange", updateClock')&&admin.includes('removeEventListener("visibilitychange", updateClock)')],
  ['prioridade operacional encontra mais antigo em alerta',admin.includes('sort((a, b) => (orderAgeMinutes(b, now) ?? 0) - (orderAgeMinutes(a, now) ?? 0))')],
- ['atencao nao inclui agendados nem concluidos',admin.includes('"Pendente", "Em Produção", "Pronto", "Saiu para Entrega"')],
+ ['atencao inclui agendado vencido e exclui futuro/concluidos/cancelados',admin.includes('attentionOrderIds(operationalPedidos, now).size')&&filteredMemo.includes('attentionOrderIds([pedido], now).size')&&admin.includes('"Pendente", "Agendado", "Em Produção", "Pronto", "Saiu para Entrega"')],
  ['notificacao mobile acessivel e informa contagem',admin.includes('counts.attention} pedidos precisam de atenção')],
  ['acoes mobile mantem toque confortavel',/\.primaryNav button \{[^}]*height: 4[4-9]px/.test(css)],
  ['feedback bloqueia disparo em duplicidade',feedback.includes('submitting.current = true')&&feedback.includes('if (!id || submitting.current) return')],

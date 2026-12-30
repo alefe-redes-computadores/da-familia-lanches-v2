@@ -29,7 +29,9 @@ assert(orders.includes('planOrderRepeat(order,products,addons)')&&fs.readFileSyn
 // Atualizado: repetir pedido agora usa plano verificado por assinatura (cardápio e carrinho iguais ao da confirmação) e troca os itens de uma vez.
 assert(orders.includes('repeatTarget.plan!==plan.signature')&&orders.includes('repeatTarget.cart!==cartSignature(')&&orders.includes('replaceItems(plan.items)'));
 assert(health.includes('stageSummary=useMemo')&&health.includes('pedidos já carregados'));
-assert(!/fetch\(|getDocs\(|onSnapshot\(/.test(health.split('// R36: contagem por etapa')[1].split('const now=Date.now();')[0]));
+const localCounts=health.split('// R36: contagem por etapa')[1].split('  const resend=')[0];
+assert(localCounts.includes('attentionOrderIds(pedidos,effectiveNow)')&&localCounts.includes('sharedNow??clockMs'));
+assert(!/fetch\(|getDocs\(|onSnapshot\(/.test(localCounts),'contagens locais não consultam API ou banco');
 assert(pulse.includes('navigator.clipboard.writeText')&&pulse.includes('sem dados de clientes'));
 for(const p of [unit,'src/components/ui/CheckoutModal.tsx','src/components/ui/OrdersModal.tsx','src/components/admin/OperationHealthAdmin.tsx','src/components/admin/CatalogConversionPulse.tsx']){
  const ast=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
