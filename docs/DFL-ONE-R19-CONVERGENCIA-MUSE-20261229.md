@@ -144,3 +144,5 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 | S08 Regras | Ordem de publicação e volta (seção acima) | leitura das regras e do service worker | Executar na janela produtiva |
 
 **Residual aberto:** par publicado (Pix, D01–D05, acertos), datas dos quatro, variáveis de acompanhamento da produção, BOT, pendências GOLD de campanhas/canais/Equipe não reexaminadas nesta rodada, e no Entregas: contadores da Home e busca do Ligeiro (informado pelo executor dele). **Produção: não elegível.**
+
+**Publicação (30/12/2026):** o dono autorizou publicar a candidata `83d9182a` só na HML ("Terminal HML Delivery"). A marca `[hml]` é exigida pelo projeto; este commit muda só este documento, o código é o de `83d9182a`. Sem merge, produção, regras produtivas ou envios reais.
