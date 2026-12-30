@@ -467,7 +467,7 @@ async function hydrate(docId:string, data:Record<string,unknown>):Promise<Projec
       total,
       items,
       payment_method:eventType==='order.payment_confirmed'||eventType==='order.pix_copied'?'pix':text(order.metodoPagamento)||null,
-      change_for:order.trocoPara??null,
+      change_for:eventType==='order.payment_confirmed'||eventType==='order.pix_copied'||text(order.metodoPagamento).toLowerCase().includes('pix')?null:order.trocoPara??null,
 
       // Messaging V12 — fatos comerciais opcionais.
       // Mantemos aliases tolerantes sem alterar o contrato do Pedido.

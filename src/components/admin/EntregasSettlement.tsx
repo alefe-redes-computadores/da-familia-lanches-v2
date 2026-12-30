@@ -32,7 +32,7 @@ export function EntregasSettlement({ from, to, all = false }: { from: string; to
           ["Recebido em Pix", summary.totals.collectedCents.pix], ["Recebido em dinheiro", summary.totals.collectedCents.dinheiro], ["Recebido em cartão", summary.totals.collectedCents.cartao], ["Acerto pendente", summary.totals.pendingSettlementCents]] as const)
           .map(([name, value]) => <div key={name}><span>{name}</span><b>{centsLabel(value)}</b></div>)}
       </div>
-      <div className={styles.ranking}>{summary.drivers.length ? summary.drivers.map((driver) => <div key={driver.name}>
+      <div className={styles.ranking}>{summary.drivers.length ? summary.drivers.map((driver, index) => <div key={`${driver.name}-${index}`}>
         <span>{driver.name}{driver.deliveries === null ? "" : ` · ${driver.deliveries} ${driver.deliveries === 1 ? "entrega" : "entregas"}`}{driver.settled === false ? " · a acertar" : driver.settled ? " · acertado" : ""}</span>
         <b>{centsLabel(driver.totalCents)}</b>
       </div>) : <p>Nenhum acerto de motoboy no período.</p>}</div>

@@ -146,3 +146,23 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 **Residual aberto:** par publicado (Pix, D01–D05, acertos), datas dos quatro, variáveis de acompanhamento da produção, BOT, pendências GOLD de campanhas/canais/Equipe não reexaminadas nesta rodada, e no Entregas: contadores da Home e busca do Ligeiro (informado pelo executor dele). **Produção: não elegível.**
 
 **Publicação (30/12/2026):** o dono autorizou publicar a candidata `83d9182a` só na HML ("Terminal HML Delivery"). A marca `[hml]` é exigida pelo projeto; este commit muda só este documento, o código é o de `83d9182a`. Sem merge, produção, regras produtivas ou envios reais.
+
+## R25 — Convergência bilateral (30/12/2026)
+
+**Base:** Site `b8718349` (PR #188) × Entregas `8b067e14` (PR #33). Sem merge, produção, regras produtivas ou mensagens reais.
+
+### Auditoria causal e correções reais no Site
+- **`src/lib/integration/server/messagingProjection.ts`:** `change_for` enviava `order.trocoPara` cru mesmo em eventos `order.payment_confirmed`, `order.pix_copied` ou pedidos `pix`, permitindo vazamento de troco residual após conversão dinheiro→Pix. Corrigido para `null` nos eventos/pedidos Pix; dinheiro preservado. Regressão dedicada: `scripts/test-site-r25-pix-no-change.cjs`.
+- **`src/components/admin/EntregasSettlement.tsx`:** chave React `key={driver.name}` podia colidir quando dois motoboys compartilham o mesmo nome de exibição; ajustado para ``key={`${driver.name}-${index}`}``.
+- **`scripts/test-fin01-bilateral.cjs`:** harness bilateral desatualizado frente ao Entregas atual (`@/lib/integration/server/siteFetch` e `isSitePixSignal` em `sitePixCopy`). Atualizado para carregar o `siteFetch.ts` real do Entregas e validar `isSitePixSignal`; executado contra o par real `8b067e14` × Site HEAD (**PASS**: HMAC real, HTTP handlers dos dois repos, flag OFF, ACK falso, event ID incorreto, recibos atômicos, conversão dinheiro→Pix e replay).
+
+### Confronto dos demais achados R18/R19/R22/R23 no código atual
+- **Pix sem momento (`orders/route.ts`):** padrão `"entrega"` quando omitido; valor inválido recusado com `PAYMENT_PIX_MOMENT_REQUIRED`.
+- **Confirmação Pix desvinculada do BOT (`confirm-pix/route.ts`, `pixConfirmation.ts`):** registro financeiro sempre válido com qualquer chave `DFL_BOT_*`; notificação ao cliente restrita a administrador permanente + flag.
+- **Reenvio manual (`relay-pending/route.ts`, `OperationHealthAdmin.tsx`):** restrito a `isAdminEmail`; informa claramente quando desligado no ambiente.
+- **Relatórios integrados (`reports/entregas/route.ts`, `entregasSummary.ts`):** round-trip em memória com `buildSiteSummary` do Entregas **PASS** (completo, parcial/`null` preservado como `"não informado"`, sem PII, `all: true` sem recorte de 92 dias).
+- **Bão, preferências, busca, combo, fila e bloqueadores R22:** suítes `test-site-bao-preferencia-autentica`, `test-site-bao-correcoes-sucessivas`, `test-site-bao-momentos`, `test-site-bao-fundacao`, `test-site-fila-recuperacao`, `test-site-hold-bilateral`, `test-site-composicao-contratada` e `test-site-busca-inteligente` **PASS**.
+
+### Pendências que permanecem com impedimento real (sem falso verde)
+- **Certificação hospedada (Muse autenticado):** par HML Site × Entregas (Pix bilateral, D01–D05, link privado visitante com autoupdate e revogação, comparação visual GOLD, confirmação de `/api/health` e `/api/system/release` — ambos protegidos por Vercel Authentication / HTTP 302).
+- **Dependências externas / produção:** evento histórico desistido do BOT (não localizado nos repos); agendador VPS de 15 min e envio real (desligados na HML por isolamento); ordem produtiva de publicação e `firestore.rules`.
