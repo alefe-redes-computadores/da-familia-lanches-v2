@@ -21,6 +21,20 @@ assert.doesNotMatch(fs.readFileSync("src/lib/integration/server/pixConfirmation.
 assert.doesNotMatch(fs.readFileSync("src/app/api/admin/orders/confirm-pix/route.ts", "utf8"), /error:'Sincronização Pix/);
 assert.match(route, /const pixRef=received\?adminDb/);
 
+// HML: a compra de teste anterior à marca é explicada; depois dela, falta de marca continua sendo alerta.
+{
+  const js = ts.transpileModule(fs.readFileSync("src/lib/hmlSeed/policy.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const mod = { exports: {} };
+  new Function("require", "module", "exports", js)(() => ({}), mod, mod.exports);
+  const { foreignOrigin, HML_ORDER_MARK_SINCE: since } = mod.exports, uids = new Set(["t"]);
+  const at = (millis, extra = {}) => foreignOrigin("Pedidos", "abc123", { userId: "t", sourceSystem: "dfl_site", data: { toMillis: () => millis }, ...extra }, uids);
+  assert.equal(at(since - 60000).beforeMark, true);
+  assert.ok(at(since - 60000).createdAt, "a data do pedido aparece no painel");
+  assert.equal(at(since + 60000).beforeMark, false);
+  assert.equal(at(since - 60000, { userId: "outro" }).beforeMark, false);
+  assert.equal(at(since - 60000, { sourceSystem: undefined }).beforeMark, false);
+}
+
 // Todo desfecho da mudança de etapa substitui o aviso "Confirmando na nuvem" (mesma chave).
 const page = fs.readFileSync("src/app/admin/page.tsx", "utf8");
 const flow = page.slice(page.indexOf("const statusFeedbackKey"), page.indexOf("window.clearTimeout(slowConfirmationTimer);"));

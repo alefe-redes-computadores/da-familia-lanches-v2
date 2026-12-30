@@ -122,3 +122,8 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 - Admin antigo ainda aberto depois das regras: a mudança de etapa é recusada pelo banco, nada é gravado; reabrir resolve. Cliente não é afetado (grava só pelo servidor).
 - **Voltar atrás, nesta ordem:** 1) regras anteriores (`git show 9bea23c55b14:firestore.rules`); 2) Site `43cc8ff80ca8`.
 - Service worker do Admin busca a rede primeiro; o cache só vale sem conexão.
+
+### R22: os quatro "não fictícios" (verificação do dono, 30/12, 11h19)
+- Finais 21B42F, A9DA76, EBDD9F e 1351D8, coleção Pedidos, "conta de teste registrada", base `dfl-finance` no servidor e no navegador.
+- Causa provável (datas dos quatro ainda não vistas): a marca passou a ser gravada na publicação `8b5067e` (30/12, 11h22 UTC); antes disso toda compra de teste saía sem ela. A compra pela única rota de criação já grava a marca.
+- O painel agora mostra a data e separa "anterior à marca". Nada é apagado nem remarcado; pedido de teste sem marca criado depois continua como alerta.

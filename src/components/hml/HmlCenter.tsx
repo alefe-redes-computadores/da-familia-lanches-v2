@@ -10,7 +10,7 @@ import { HmlTestAdmins } from './HmlTestAdmins';
 import { CheckCircle2, Circle } from 'lucide-react';
 import styles from './HmlCenter.module.css';
 
-type Status = { ok: boolean; ready: boolean; integration?: { configured: boolean; enabled: boolean; automationAccess: boolean; queue: { pending: number; failed: number; dead: number; sent: number } }; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; foreignDetails?: { collection: string; ref: string; createdAt: string | null; origin: string; whatsappConsent: boolean }[]; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+type Status = { ok: boolean; ready: boolean; integration?: { configured: boolean; enabled: boolean; automationAccess: boolean; queue: { pending: number; failed: number; dead: number; sent: number } }; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; foreignDetails?: { collection: string; ref: string; createdAt: string | null; origin: string; beforeMark?: boolean; whatsappConsent: boolean }[]; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
 
 // O motivo técnico continua visível nos detalhes; a pessoa lê o que aconteceu.
 const BLOCKED: Record<string, string> = {
@@ -87,7 +87,7 @@ export function HmlCenter() {
             <p className={styles.state} data-ready={ready}>{ready ? <CheckCircle2 size={18} aria-hidden="true" /> : <Circle size={18} aria-hidden="true" />}<b>{ready ? 'Preparação pronta' : `Preparação bloqueada: ${BLOCKED[status.reason || ''] ?? 'confira os detalhes técnicos'}`}</b></p>
             <ul>
               <li>Ambiente: <b>{ready ? 'Homologação isolada (HML)' : 'não liberado'}</b> · versão <b>{status.version?.sha}</b></li>
-              {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{Object.values(status.foreign).some(v => v > 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca' : ''}</li>}
+              {status.foreign && <li>Documentos não fictícios (nunca alterados): {Object.entries(status.foreign).map(([k, v]) => `${k} ${v}`).join(' · ')}{(status.foreignDetails?.filter((e) => e.beforeMark).length ?? 0) > 0 ? ` — ${status.foreignDetails?.filter((e) => e.beforeMark).length} são compras de conta de teste feitas antes de a marca existir` : ''}{Object.values(status.foreign).reduce((a, b) => a + b, 0) > (status.foreignDetails?.filter((e) => e.beforeMark).length ?? 0) ? ' — atenção: existem dados que não são de teste; o reset não os toca' : ''}</li>}
               {status.catalog && <li>Cardápio publicado: {status.catalog.CatalogoProdutos} produtos · {status.catalog.CatalogoAdicionais} adicionais · {status.catalog.CatalogoCategorias} categorias</li>}
               {status.synthetic && <li>Dados sintéticos: {Object.entries(status.synthetic).map(([k, v]) => `${k} ${v}`).join(' · ')} <small>(o total de pedidos inclui os que não são da conta de teste; na conta aparecem só os dela)</small></li>}
               {status.tracking && <li>Acompanhamento: <b>{({ off: 'desligado', incomplete: 'incompleto', ready: 'ligado' } as Record<string, string>)[status.tracking.state] ?? status.tracking.state}</b> — {status.tracking.note}</li>}
@@ -96,7 +96,7 @@ export function HmlCenter() {
             <details className={styles.details}>
               <summary>Detalhes técnicos</summary>
               <ul>
-                {status.foreignDetails?.map((entry) => <li key={`${entry.collection}-${entry.ref}`}>Sem marca: {entry.collection} final {entry.ref} · {entry.origin}{entry.createdAt ? ` · ${new Date(entry.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : ''}{entry.whatsappConsent ? ' · aceitou avisos' : ''}</li>)}
+                {status.foreignDetails?.map((entry) => <li key={`${entry.collection}-${entry.ref}`}>Sem marca: {entry.collection} final {entry.ref} · {entry.origin}{entry.beforeMark ? ' · anterior à marca' : ''}{entry.createdAt ? ` · ${new Date(entry.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : ''}{entry.whatsappConsent ? ' · aceitou avisos' : ''}</li>)}
                 <li>Base do servidor: {status.version?.adminProject} · do navegador: {status.version?.clientProject}</li>
                 {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
                 {!ready && <li>Motivo informado: {status.reason}</li>}

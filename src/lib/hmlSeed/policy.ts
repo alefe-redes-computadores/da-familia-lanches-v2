@@ -87,15 +87,19 @@ export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
 export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;
 export const RESET_DOC_PATHS = ['settings/loja', 'settings/commercial', 'settings/delivery', 'settings/orderScheduling', 'TaxasDeEntrega/bairros/lista/tabela', 'RecompensasConfig/loyalty'] as const;
 export const FORBIDDEN_WRITE_PREFIXES = ['integration_', 'AdminPushDispatches', 'analytics_'] as const;
+/** Desde quando a homologação grava a marca no pedido criado pela compra (publicação de 8b5067e). */
+export const HML_ORDER_MARK_SINCE = Date.parse('2026-12-30T11:22:05Z');
 /** De onde veio um registro sem a marca sintética. Só metadado: nunca nome, telefone, e-mail ou endereço. */
 export function foreignOrigin(collection: string, id: string, data: Record<string, unknown>, testUids: ReadonlySet<string>) {
   const owner = String(data.userId ?? data.customerUid ?? data.uid ?? '');
   const origin = owner && testUids.has(owner) ? 'conta de teste registrada'
     : data.sourceSystem === 'dfl_site' ? (owner ? 'compra pelo Site com conta não registrada no ensaio' : 'compra pelo Site sem conta')
     : data.sourceSystem ? `sistema ${String(data.sourceSystem).slice(0, 20)}` : 'sem origem gravada';
-  const at = data.createdAt as { toMillis?: () => number } | string | number | undefined;
+  const at = (data.createdAt ?? data.data) as { toMillis?: () => number } | string | number | undefined;
   const millis = typeof at === 'object' && at?.toMillis ? at.toMillis() : Date.parse(String(at ?? '')) || Number(at) || 0;
-  return { collection, ref: id.slice(-6).toUpperCase(), createdAt: millis ? new Date(millis).toISOString() : null, origin,
+  // Só explica, não remarca: compra de conta de teste anterior à marca. Depois dela, falta de marca é defeito.
+  const beforeMark = collection === 'Pedidos' && data.sourceSystem === 'dfl_site' && testUids.has(owner) && millis > 0 && millis < HML_ORDER_MARK_SINCE;
+  return { collection, beforeMark, ref: id.slice(-6).toUpperCase(), createdAt: millis ? new Date(millis).toISOString() : null, origin,
     whatsappConsent: data.whatsappNotificationsConsent === true };
 }
 export const validUid = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(v);
