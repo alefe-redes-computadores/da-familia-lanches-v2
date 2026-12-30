@@ -275,6 +275,8 @@
 
 /* Registro incompleto: o impedimento fica junto da ação que ele trava, com o caminho para resolver. */
 .earlyNote { margin: 0; color: #f4c86a; font-size: 12px; }
+/* Informação, não problema: neutro, para não competir com os avisos de atenção. */
+.earlyNote[role="note"] { color: var(--muted); }
 .gaps { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: rgba(244, 200, 106, .1); color: #f4c86a; font-size: 13px; }
 .gaps strong { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: var(--fw-strong); }
 .card .gaps ul { display: grid; gap: 4px; color: var(--ink); }
