@@ -10,7 +10,7 @@ import { HmlTestAdmins } from './HmlTestAdmins';
 import { CheckCircle2, Circle } from 'lucide-react';
 import styles from './HmlCenter.module.css';
 
-type Status = { ok: boolean; ready: boolean; integration?: { configured: boolean; enabled: boolean; automationAccess: boolean; queue: { pending: number; failed: number; dead: number; sent: number } }; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
+type Status = { ok: boolean; ready: boolean; integration?: { configured: boolean; enabled: boolean; automationAccess: boolean; queue: { pending: number; failed: number; dead: number; sent: number } }; reason?: string; version?: { sha: string; env: string; adminProject: string | null; clientProject: string | null }; accounts?: { uid: string; email: string }[]; synthetic?: Record<string, number>; catalog?: Record<string, number>; readOnly?: boolean; foreign?: Record<string, number>; foreignDetails?: { collection: string; ref: string; createdAt: string | null; origin: string; whatsappConsent: boolean }[]; collections?: string[]; scenarios?: { id: string; label: string; ready: boolean }[]; tracking?: { state: string; note: string } };
 
 // O motivo técnico continua visível nos detalhes; a pessoa lê o que aconteceu.
 const BLOCKED: Record<string, string> = {
@@ -96,6 +96,7 @@ export function HmlCenter() {
             <details className={styles.details}>
               <summary>Detalhes técnicos</summary>
               <ul>
+                {status.foreignDetails?.map((entry) => <li key={`${entry.collection}-${entry.ref}`}>Sem marca: {entry.collection} final {entry.ref} · {entry.origin}{entry.createdAt ? ` · ${new Date(entry.createdAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}` : ''}{entry.whatsappConsent ? ' · aceitou avisos' : ''}</li>)}
                 <li>Base do servidor: {status.version?.adminProject} · do navegador: {status.version?.clientProject}</li>
                 {status.collections && <li>Coleções existentes: {status.collections.join(', ') || 'nenhuma'}</li>}
                 {!ready && <li>Motivo informado: {status.reason}</li>}

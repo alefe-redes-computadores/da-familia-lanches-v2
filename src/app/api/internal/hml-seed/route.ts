@@ -6,7 +6,7 @@ import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminApp, adminDb } from '@/lib/integration/server/admin';
 import { isAdminEmail } from '@/lib/adminAuthorization';
 import { HML_ADMINS_COLLECTION, HML_REVOKED_COLLECTION, hmlAdminActive, hmlAdminEnvironment, hmlAdminIdentity, normalizeAdminEmail } from '@/lib/hmlAdmin';
-import { buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
+import { foreignOrigin, buildConfigDocs, buildOrders, hmlBuildEnabled, hmlSeedGate, mayResetJourney, maskEmail, validUid, HML_ACCOUNTS_COLLECTION, HML_MARK, RESET_COLLECTIONS, RESET_DOC_PATHS, FORBIDDEN_WRITE_PREFIXES, SCENARIOS } from '@/lib/hmlSeed/policy';
 
 import { revertLegacyOrders } from '@/lib/hmlSeed/bootstrap';
 import { homologationPanels } from '@/lib/hmlSeed/panel';
@@ -65,10 +65,14 @@ export async function POST(req: NextRequest) {
 
   const countForeign = async () => Object.fromEntries(await Promise.all(RESET_COLLECTIONS.map(async c => { const all = (await adminDb.collection(c).count().get()).data().count; const own = (await adminDb.collection(c).where(HML_MARK, '==', true).count().get()).data().count; return [c, all - own]; })));
 
+  // Origem de cada documento sem marca (até 25 por coleção), somente leitura.
+  const foreignDetails = async () => (await Promise.all(RESET_COLLECTIONS.map(async c => (await adminDb.collection(c).limit(500).get()).docs
+    .filter(d => d.data()?.[HML_MARK] !== true).slice(0, 25).map(d => foreignOrigin(c, d.id, d.data(), registered))))).flat();
+
   if (action === 'status') {
     const scenarios = await Promise.all(SCENARIOS.map(async s => { const d = await adminDb.doc(s.path).get(); return { id: s.id, label: s.label, ready: d.exists && d.data()?.[HML_MARK] === true }; }));
     const catalog = Object.fromEntries(await Promise.all(HML_CATALOG_COLLECTIONS.map(async c => [c, (await adminDb.collection(c).count().get()).data().count])));
-    const evidence = { ok: true, ready: true, readOnly, version, catalog, synthetic: await countMarked(), foreign: await countForeign(), scenarios, ...await homologationPanels(adminDb) };
+    const evidence = { ok: true, ready: true, readOnly, version, catalog, synthetic: await countMarked(), foreign: await countForeign(), foreignDetails: await foreignDetails(), scenarios, ...await homologationPanels(adminDb) };
     if (readOnly) return json(evidence);
     return json({ ...evidence, accounts: accountsSnap.docs.map(d => ({ uid: d.id, email: maskEmail(d.data().email) })), collections: (await adminDb.listCollections()).map(c => c.id).sort() });
   }

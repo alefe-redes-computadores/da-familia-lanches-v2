@@ -51,6 +51,10 @@ jobs:
         run: node scripts/test-site-fila-recuperacao.cjs
       - name: R19 - convergencia do parecer Muse
         run: node scripts/test-site-r19-convergencia-muse.cjs
+      - name: Bao - preferencia somente do que foi pedido
+        run: node scripts/test-site-bao-preferencia-autentica.cjs
+      - name: HML - origem dos registros sem marca
+        run: node scripts/test-site-hml-origem-sem-marca.cjs
       - name: Protecoes detectam defeitos plantados
         run: node scripts/test-site-efetividade-protecoes.cjs
       - name: Suite reconciliada (testes antigos)
