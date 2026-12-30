@@ -13,6 +13,10 @@ for (const [route, guard] of [["src/app/api/admin/reports/entregas/route.ts", "i
 }
 assert.match(fs.readFileSync("src/lib/baoDomains.ts", "utf8"), /resumo da loja ainda não foi montado/);
 assert.match(fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx", "utf8"), /api\/admin\/reports\/refresh/);
-// Contrato do Entregas: no máximo 92 dias por consulta.
-assert.match(fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx", "utf8"), /:shift\(92\),to:/);
+// "Tudo" é todo o histórico: sem recorte de dias nas vendas, no resumo montado nem na consulta ao Entregas.
+const report = fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx", "utf8"), hook = fs.readFileSync("src/hooks/useAnalyticsReportsV2.ts", "utf8");
+assert.match(report, /all=\{period==="all"\}/); assert.doesNotMatch(report, /shift\((92|365)\)/); assert.match(report, /while\(cursor\)/);
+assert.match(hook, /history==="all"\?getDocs\(collection\(db,"analytics_daily_v2"\)\)/); assert.doesNotMatch(hook, /366/);
+assert.match(fs.readFileSync("src/app/api/admin/reports/entregas/route.ts", "utf8"), /all \? \{ all: true, to \}/);
+assert.match(fs.readFileSync("src/app/api/admin/reports/refresh/route.ts", "utf8"), /nextCursor/);
 console.log("OK relatórios e acertos");

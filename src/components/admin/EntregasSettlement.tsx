@@ -6,26 +6,25 @@ import { centsLabel, type EntregasSummary } from "@/lib/entregasSummary";
 import styles from "@/components/layout/RelatoriosAdmin.module.css";
 
 /** Acertos calculados pelo Entregas, no mesmo período dos relatórios. */
-export function EntregasSettlement({ from, to, longest = false }: { from: string; to: string; longest?: boolean }) {
+export function EntregasSettlement({ from, to, all = false }: { from: string; to: string; all?: boolean }) {
   const [state, setState] = useState<{ summary?: EntregasSummary; error?: string }>({});
   const load = useCallback(async (signal?: AbortSignal) => {
     setState({});
     try {
       const token = await auth.currentUser?.getIdToken();
       if (!token) throw new Error("UNAUTHORIZED");
-      const response = await fetch(`/api/admin/reports/entregas?from=${from}&to=${to}`, { headers: { authorization: `Bearer ${token}` }, cache: "no-store", signal });
+      const response = await fetch(`/api/admin/reports/entregas?${all ? "all=1" : `from=${from}`}&to=${to}`, { headers: { authorization: `Bearer ${token}` }, cache: "no-store", signal });
       const data = await response.json().catch(() => null) as { ok?: boolean; summary?: EntregasSummary; error?: string } | null;
       setState(data?.ok && data.summary ? { summary: data.summary } : { error: data?.error || "ENTREGAS_UNAVAILABLE" });
     } catch { if (!signal?.aborted) setState({ error: "ENTREGAS_UNAVAILABLE" }); }
-  }, [from, to]);
+  }, [from, to, all]);
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
   const { summary, error } = state;
   return <section className={styles.panel}>
     <header><div><h3>Entregas e acertos</h3></div>{summary && !summary.complete ? <small>parcial</small> : null}</header>
-    {/* O Entregas responde no máximo 92 dias por consulta. */}
-    {longest ? <p>Aqui entram os últimos 92 dias.</p> : null}
+    {summary && all ? <p>Todo o histórico, desde {summary.from.split("-").reverse().join("/")}.</p> : null}
     {!summary && !error ? <p role="status">Consultando o Entregas…</p> : null}
-    {error ? <><p role="status">{error === "NOT_AVAILABLE_YET" ? "O Entregas ainda não publica este resumo." : "Não consegui consultar o Entregas agora. Nenhum valor foi presumido."}</p>
+    {error ? <><p role="status">{error === "NOT_AVAILABLE_YET" ? "O Entregas ainda não publica este resumo." : error === "ALL_NOT_SUPPORTED" || error === "TOO_LARGE" ? "O total de todo o histórico não está disponível no Entregas. Escolha um período menor; nenhum recorte é mostrado como total." : "Não consegui consultar o Entregas agora. Nenhum valor foi presumido."}</p>
       <DflButton onClick={() => void load()}>Consultar de novo</DflButton></> : null}
     {summary ? <>
       <div className={styles.stats}>
