@@ -35,6 +35,11 @@ assert.match(box,/publicLink && response\.status === 404\) \{ setEnded\(true\)/)
 // Reenvio desligado no ambiente não pode aparecer como falha da conferência.
 const recovery=fs.readFileSync("src/components/layout/SiteMessagingRecovery.tsx","utf8"),route=fs.readFileSync("src/app/api/admin/orders/messaging-recovery/route.ts","utf8");
 assert.match(route,/code:'OFF'/);assert.match(recovery,/code==="OFF"/);assert.match(recovery,/desligado neste ambiente/);
+// Decisão do dono (30/12): a loja pode começar um agendado antes do horário; só o vencido trava.
+const gaps = loadTs("src/lib/preparationGaps.ts");
+const early = { status: "Agendado", scheduledFor: ahead, tipoEntrega: "pickup", itens: [{ name: "Refrigerante", quantity: 1, price: 8 }] };
+assert.deepEqual(gaps.stageGate(early, "Em Produção").blocked.filter((gap) => /agendad|Horário/i.test(gap)), []);
+assert.ok(gaps.stageGate({ ...early, scheduledFor: new Date(Date.now() - 72 * 3600000).toISOString() }, "Em Produção").blocked.some((gap) => /já passou/.test(gap)));
 console.log("ok site-r19-convergencia-muse");
 // Reenvio pelo Admin: só quem administra, pelo mesmo envio, sem reativar falhas definitivas.
 const resend = source("src/app/api/admin/orders/relay-pending/route.ts");

@@ -33,3 +33,22 @@ Gates locais: regressão 155/155, proteções sem falha, 18/18 defeitos plantado
 Próximos passos: CI na PR 188 → autorização para publicar na HML → ler a origem dos registros no `/hml` → reteste com o Entregas (link privado e Pix) depois da correção de rotas dele.
 
 Achado do laboratório do par (Entregas, 30/12): com o link aberto, depois de "Encerrar sem entregar", "Aceitar a taxa" respondia com erro genérico. Agora a oferta sai e a tela diz que a loja encerrou a tentativa (`RedeliveryBox`). O mesmo laboratório informou como aprovados, contra a 4f6d169: retentativa sem e com taxa, recusa do aceite antigo, Pix nos dois sentidos e o reenvio após queda do Entregas (1 enviado, sem duplicar). A causa de "A rota foi atualizada" é do Entregas e foi corrigida lá.
+
+## Publicação da rodada causal (30/12/2026)
+
+- Publicada na HML do Site: `62140699d82c` (dpl_F7me171N1KHDtPExZGAtRWrS5hpP; `/api/health` conferido). Retorno: dpl_DcJzBaHNxZUuWsyzW47NYpxgHSCX (4f6d169c05f0). Entregas HML: `810295f88207`.
+- Autorização do dono: publicações seguintes só na HML, na PR 188, após gates e isolamento, sem pedir de novo dentro do mandato "Controlled HML Release & Terminal Certification". Sem merge, produção ou mensagens reais.
+- Decisão do dono: a loja pode iniciar o preparo antes do horário agendado; nenhum bloqueio novo. Encerra a pendência acima. Coberto em `test-site-r19-convergencia-muse.cjs`.
+- Isolamento conferido nas variáveis do projeto HML (só nomes e valores de chaves liga/desliga): nenhum endereço ou chave de serviço de mensagens; `DFL_BOT_PIX_CONFIRMATION_V2_ENABLED`, `DFL_BOT_PIX_SYNC_ENABLED` e `DFL_BOT_ACCEPTANCE_SYNC_ENABLED` desligadas.
+- Mensageria: serviço indisponível na HML. Reenvio e agendador produtivo de 15 min ficam para o Caderno Vivo.
+
+### Roteiro para o Muse (par `62140699d82c` × `810295f88207`, nada certificado ainda no hospedado)
+
+1. Bão: montar uma compra, dizer "o dele sem queijo", "remover o teto"; as opções voltam, o combo continua e "Sua compra" deixa tirar cada preferência.
+2. Link privado: no Entregas, Mais › Acompanhamento › "Emitir link privado"; abrir como visitante e como cliente com conta; mudar a etapa e esperar sem navegar (link 30 s, página inicial 90 s).
+3. Nova tentativa sem taxa e com taxa.
+4. Encerrar a tentativa no Entregas com o link aberto e tocar "Aceitar a taxa": a oferta sai e aparece "A loja encerrou essa tentativa".
+5. Pix nos dois sentidos; D01–D05; conferir que nada duplica.
+6. Agendado: iniciar preparo antes do horário deve funcionar; vencido continua travado.
+7. `/hml` › Detalhes técnicos: anotar origem, data e consentimento dos registros "Sem marca". Não excluir.
+8. Admin › pedido › "Conferir avisos": deve dizer que o reenvio está desligado neste ambiente.
