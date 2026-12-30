@@ -77,3 +77,22 @@ Repetir só o que reprovou:
 
 **BOT:** `worker` v98 e `ingest` v79 publicados com retentativa desligada. Certificação real só depois da ativação, que espera a produção de Site e Entregas.
 **Links em produção:** respondem 404 hoje; passam a funcionar quando esta versão for publicada em produção.
+
+## R23 (30/12/2026): última homologação conjunta em HML
+
+**Site HML:** `52d957d4` (PR 188). **Entregas HML:** `9e82f7a8`, informado pelo executor dele (conferir `/api/system/release`). Substitui o roteiro R19 acima.
+
+**Defeitos corrigidos (implementados, conferidos em laboratório, não certificados na HML)**
+- Saída marcada pelo Site: passa a operar no Entregas (lado do Entregas).
+- Etapa sem resposta: o Admin repete uma vez e confere o registro antes de afirmar qualquer coisa.
+- Sessão encerrada: a tela diz o motivo. A causa da queda do Muse não foi comprovada; na HML o cliente e o Admin dividem o mesmo endereço e a mesma sessão.
+- Relatórios: o aviso culpava o Entregas pelo resumo do próprio Site. "Montar o resumo" percorre todos os pedidos (só o dono; a conta de teste lê).
+- "Tudo": histórico inteiro em vendas e acertos; sem recorte apresentado como total.
+- Acertos do Entregas no Admin do Site; valor desconhecido aparece como "não informado".
+- Contraste de `/ir/[canal]` e selo do topo do Admin.
+
+**Roteiro:** pedido novo, saída pelo Site, alocar e concluir no Entregas; aceitar e avançar etapas no Admin; baixa na primeira tentativa; Relatórios em "Hoje" e "Tudo" (comparar acertos com o Entregas); `/ir/whats`; selo do topo; repetir só o que reprovou antes.
+
+**Limitação da HML:** canais reais desligados; reenvio automático de fila só por evento ou acesso.
+**Não certificado:** par hospedado; aparelho; link privado sem login; BOT com retentativa ligada (segue desligada e não foi reconferido nesta rodada); queda de sessão.
+**Dependência de produção:** publicar Site e Entregas compatíveis; regras do banco; ativação do BOT; destinos reais dos links.
