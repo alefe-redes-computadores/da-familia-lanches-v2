@@ -547,7 +547,7 @@ function AdminPageContent() {
       .filter((pedido) => {
         const status = normalizarStatus(pedido.status);
         const inTab = attentionOnly
-          ? ["Pendente", "Em Produção", "Pronto", "Saiu para Entrega"].includes(status)
+          ? ["Pendente", "Agendado", "Em Produção", "Pronto", "Saiu para Entrega"].includes(status)
           : tab === "cozinha" ? ["Pendente", "Em Produção"].includes(status) :
           tab === "agendados" ? status === "Agendado" :
           tab === "expedicao" ? ["Pronto", "Saiu para Entrega"].includes(status) :
@@ -576,7 +576,7 @@ function AdminPageContent() {
   const priorityOrder = useMemo(() =>
     operationalPedidos
       .filter((pedido) =>
-        ["Pendente", "Em Produção", "Pronto", "Saiu para Entrega"].includes(
+        ["Pendente", "Agendado", "Em Produção", "Pronto", "Saiu para Entrega"].includes(
           normalizarStatus(pedido.status),
         ) && attentionOrderIds([pedido], now).size > 0)
       .sort((a, b) => (orderAgeMinutes(b, now) ?? 0) - (orderAgeMinutes(a, now) ?? 0))[0] ?? null,

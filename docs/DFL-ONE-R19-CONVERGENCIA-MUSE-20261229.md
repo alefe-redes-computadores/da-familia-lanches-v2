@@ -166,3 +166,28 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 ### Pendências que permanecem com impedimento real (sem falso verde)
 - **Certificação hospedada (Muse autenticado):** par HML Site × Entregas (Pix bilateral, D01–D05, link privado visitante com autoupdate e revogação, comparação visual GOLD, confirmação de `/api/health` e `/api/system/release` — ambos protegidos por Vercel Authentication / HTTP 302).
 - **Dependências externas / produção:** evento histórico desistido do BOT (não localizado nos repos); agendador VPS de 15 min e envio real (desligados na HML por isolamento); ordem produtiva de publicação e `firestore.rules`.
+
+## R26 — Intervenção Direcionada Final (30/12/2026, cota crítica)
+
+**Baseline:** Site `e16e0e3a` (PR #188) × Entregas `59749ad3` (PR #33). **Muse:** HOLD.
+
+### 1. Atenção `14 × lista 11 × saúde 12` — **CORRIGIDO no Site**
+- **Arquivo:** `src/app/admin/page.tsx` linhas 550 (`attentionOnly`) e 579 (`priorityOrder`).
+- **Causa:** `counts.attention` (linha 520) usava `attentionOrderIds(operationalPedidos, now)`, que **inclui pedidos `Agendado` atrasados**, enquanto o filtro `attentionOnly` e `priorityOrder` aceitavam apenas `["Pendente", "Em Produção", "Pronto", "Saiu para Entrega"]`, descartando os `Agendado` da lista exibida. Já `OperationHealthAdmin.tsx:57-58` avaliava `attentionOrderIds(active, now)` sobre `pedidos` (universo diferente de `operationalPedidos`, incluindo `Agendado`).
+- **Correção:** adicionado `"Agendado"` em `attentionOnly` (linha 550) e `priorityOrder` (linha 579) para alinhar o filtro ao contador canônico `counts.attention`.
+
+### 2. Divergência `#05C2AF9E` (Site `Pronto` × Entregas `Aceito`) — **CAUSA RASTREADA / REQUER EVIDÊNCIA DE OUTBOX**
+- **Caminho Site (`src/app/api/admin/orders/stage/route.ts:71,83,119`):** `Pronto` grava `order.updated` na `integration_outbox` com `occurredAt = max(Date.now(), statusUpdatedAt+1, commercialRevisedAt+1)` e tenta drenar em `after(() => drainIntegrationOutboxEvent(id).catch(() => null))`. Na HML **não existe agendador de 15 min**: se o envio assíncrono em `after()` falhar transitoriamente ou ficar pendente, o Entregas permanece com o último evento aplicado (`Aceito`) até reenvio manual em *Saúde da operação → Reenviar avisos pendentes ao Entregas*.
+- **Caminho Entregas (`lib/integration/server/siteOrderPersistence.ts:749-755,779`):** `acceptanceOnly` grava `site_order_accepted_at` e `'Aceito'` na timeline; `incomingWins` (linha 598) compara `incoming.time > current.time`.
+- **Ação pendente (HML autenticada):** conferir o status do evento `order.updated` (`Pronto`) de `site_81fc...05c2af9e` na `integration_outbox` do Site antes de alterar qualquer regra de ordenação.
+
+### 3. Bloqueio de saída de rota no Entregas (checklist 4/4 → conflito de versão → reload 0/4 `Montando`) — **HANDOFF PARA ENTREGAS**
+- **Arquivos/linhas no Entregas:** `store/useAppStore.ts:1569-1575` (`startRoute`), `lib/operation/route-departure-readiness.ts:65-84` (`reconcileDepartureSignature`), `lib/operation/remoteOperationGuards.ts:56-67` (`SITE_NOTICE_FIELDS`).
+- **Evidência:** mesmo após `setRouteDepartureReady` usar `nextEntityRevision` (`59749ad3`), `startRoute` continua lançando `RouteDepartureConflict` quando algum pedido da rota possui campo não listado em `SITE_NOTICE_FIELDS` alterado pelo servidor/Site, e `recoverRouteDepartureConflict` chama `initData()`, recarregando o estado anterior e zerando o checklist. Não mascarado no Site.
+
+### 4. Bão aberto / exclusão / composição estruturada
+- `EXCLUSION_FAMILIES` (`src/lib/dflAssistRecommendations.ts`) permanece preservado (`test-site-r26-bao-exclusions.cjs`).
+- **Pendente:** reproduzir e capturar a frase exata do Muse onde o Bão aberto roteou solicitação operacional como consulta à sacola (`baoService.ts`/`baoFollowUp.ts`) e conferir o payload de composição estruturada de `#05C2AF9E`.
+
+### Preservação
+- Pix, `change_for` nulo em Pix, identidade, isolamento, `DDABFC5C` (R$ 20,99 concluído bilateral sem crash), `site-summary` e idempotência preservados integralmente. Sem merge, sem produção, sem APK novo.
