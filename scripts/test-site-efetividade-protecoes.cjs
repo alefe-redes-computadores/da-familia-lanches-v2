@@ -41,6 +41,8 @@ const CASES = [
     from: "if (outcome.sent > 0) recoverDueOutboxLater();", to: "", test: "scripts/test-site-fila-recuperacao.cjs" },
   { name: "Bão volta a largar o resto da frase ao corrigir pessoas", file: "src/lib/baoConversation.ts",
     from: "if (corrected !== null && !alsoSays)", to: "if (corrected !== null)", test: "scripts/test-site-bao-correcoes-sucessivas.cjs" },
+  { name: "nova tentativa confirmada volta a mandar pedir outra", file: "src/lib/deliveryTracking.ts",
+    from: "if(asked) return", to: "if(false) return", test: "scripts/test-site-r19-convergencia-muse.cjs" },
   { name: "teste retirado da execução automática", file: "scripts/test-site-solto.cjs",
     create: "process.exit(0)\n", test: "scripts/test-site-governanca-qualidade.cjs" },
 ];

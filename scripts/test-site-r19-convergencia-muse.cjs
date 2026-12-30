@@ -40,6 +40,14 @@ const gaps = loadTs("src/lib/preparationGaps.ts");
 const early = { status: "Agendado", scheduledFor: ahead, tipoEntrega: "pickup", itens: [{ name: "Refrigerante", quantity: 1, price: 8 }] };
 assert.deepEqual(gaps.stageGate(early, "Em Produção").blocked.filter((gap) => /agendad|Horário/i.test(gap)), []);
 assert.ok(gaps.stageGate({ ...early, scheduledFor: new Date(Date.now() - 72 * 3600000).toISOString() }, "Em Produção").blocked.some((gap) => /já passou/.test(gap)));
+// Par 62140699 × 810295f: com a tentativa confirmada, o aviso não manda pedir outra.
+const track = loadTs("src/lib/deliveryTracking.ts");
+const failed = { status: "Saiu para Entrega", tipoEntrega: "delivery", deliveryTrackingEvent: "delivery.failed", deliveryRedeliveryContract: "redelivery_request_v1", deliveryFailedAttemptId: "a1" };
+assert.match(track.deliveryTrackingPresentation(failed).description, /Peça uma nova tentativa/);
+for (const [status, feeState, title] of [["requested", "none", "Aguardando a loja"], ["confirmed", "none", "Nova tentativa confirmada"], ["confirmed", "proposed", "A loja espera sua resposta"], ["declined", "none", "Fale com a loja"]]) {
+  const shown = track.deliveryTrackingPresentation({ ...failed, redelivery: { attemptId: "a1", version: 1, status, feeState, feeCents: feeState === "none" ? null : 500 } });
+  assert.equal(shown.title, title); assert.doesNotMatch(shown.description, /Peça uma nova tentativa/);
+}
 console.log("ok site-r19-convergencia-muse");
 // Reenvio pelo Admin: só quem administra, pelo mesmo envio, sem reativar falhas definitivas.
 const resend = source("src/app/api/admin/orders/relay-pending/route.ts");

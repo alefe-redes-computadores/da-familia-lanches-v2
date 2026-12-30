@@ -52,3 +52,5 @@ Achado do laboratório do par (Entregas, 30/12): com o link aberto, depois de "E
 6. Agendado: iniciar preparo antes do horário deve funcionar; vencido continua travado.
 7. `/hml` › Detalhes técnicos: anotar origem, data e consentimento dos registros "Sem marca". Não excluir.
 8. Admin › pedido › "Conferir avisos": deve dizer que o reenvio está desligado neste ambiente.
+
+Achado do Entregas no par `62140699d82c` × `810295f88207` (laboratório, só a tentativa sem taxa; link do visitante atualizou sozinho): em "Meus pedidos", com a tentativa confirmada e ainda sem nova saída, o aviso seguia mandando "Peça uma nova tentativa". Corrigido em `deliveryTracking.ts` (todos os estados depois do pedido) e, em "Meus pedidos", só a caixa da tentativa conta o andamento. O APK 771 fala com produção: o par na HML se certifica pela web do Entregas, que o dono congelou em `810295f88207`.

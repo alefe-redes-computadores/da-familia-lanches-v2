@@ -1,5 +1,5 @@
 import { normalizarStatus } from "@/lib/orderUtils";
-import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
+import { redeliveryView, resumedRedeliveryCharge, resumedRedeliveryPaid, type RedeliveryState } from "@/lib/redelivery";
 
 type OrderLike = Record<string, unknown>;
 export type DeliveryTrackingPresentation = {
@@ -33,6 +33,16 @@ function resumedDetail(order:OrderLike){
   const note=fee===null?"":settled&&fee>0?"Taxa da nova tentativa já paga.":fee>0?`Taxa da nova tentativa: ${(fee/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}, a pagar na entrega.`:"Nova tentativa sem cobrança adicional.";
   return [paymentGuidance(order),note].filter(Boolean).join(" ")||null;
 }
+/** Depois que o cliente pede a nova tentativa, o aviso da falha diz em que pé está: não manda pedir de novo. */
+const AFTER_REQUEST:Partial<Record<RedeliveryState,[tone:"issue"|"done",title:string,description:string]>>={
+  waiting:["issue","Aguardando a loja","A loja confirma se a nova tentativa é possível."],
+  fee_pending:["issue","A loja espera sua resposta","A nova tentativa só sai se você aceitar a taxa."],
+  confirmed:["done","Nova tentativa confirmada","Quando a entrega sair de novo, aparece aqui."],
+  fee_accepted:["done","Nova tentativa confirmada","Quando a entrega sair de novo, aparece aqui."],
+  fee_paid:["done","Nova tentativa confirmada","Quando a entrega sair de novo, aparece aqui."],
+  declined:["issue","Fale com a loja","A nova tentativa não foi confirmada."],
+  refused:["issue","Fale com a loja","A nova tentativa não foi registrada pelo Site."],
+};
 export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPresentation{
   const status=normalizarStatus(typeof order.status === 'string' ? order.status : undefined);
   const pickup=order.tipoEntrega==="pickup";
@@ -51,6 +61,8 @@ export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPr
   if(pickup||status==="Cancelado"||(status==="Finalizado"&&!operationalCompleted)||(!event&&!operationalCompleted)) return {visible:false,terminal:false,tone:"route",eyebrow:"",title:"",description:"",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(!operationalCompleted&&order.deliveryTrackingPositionState==="unassigned"&&event!=="delivery.failed")return {visible:true,terminal:false,tone:"route",eyebrow:"ENTREGA EM ORGANIZAÇÃO",title:"Aguardando rota",description:"A equipe está organizando a entrega. Ainda não há posição de rota confirmada.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(operationalCompleted) return {visible:true,terminal:true,tone:"done",eyebrow:"ENTREGA CONCLUÍDA",title:"Pedido entregue ✓",description:"A operação marcou esta entrega como concluída.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
+  const asked=event==="delivery.failed"?AFTER_REQUEST[redeliveryView(order)?.state??"offer"]:undefined;
+  if(asked) return {visible:true,terminal:false,tone:asked[0],eyebrow:"NOVA TENTATIVA",title:asked[1],description:asked[2],detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(event==="delivery.failed") return {visible:true,terminal:false,tone:"issue",eyebrow:"ENTREGA NÃO CONCLUÍDA",title:"Precisamos da sua ajuda",description:order.deliveryRedeliveryContract==="redelivery_request_v1"?"Não conseguimos concluir a entrega. Peça uma nova tentativa abaixo; nada muda sem a confirmação da loja.":"Não conseguimos concluir a entrega. Fale com a loja para combinar uma nova tentativa; nada muda sem a confirmação dela.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(event==="route.completed")return {visible:true,terminal:false,tone:"issue",eyebrow:"ROTA ENCERRADA",title:"Situação da entrega a confirmar",description:"A rota foi encerrada, mas a conclusão deste pedido ainda não foi confirmada.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   // Depois de uma ocorrência, só o despacho confirmado pelo Entregas diz que voltou para a rua.
