@@ -6,7 +6,7 @@ import { centsLabel, type EntregasSummary } from "@/lib/entregasSummary";
 import styles from "@/components/layout/RelatoriosAdmin.module.css";
 
 /** Acertos calculados pelo Entregas, no mesmo período dos relatórios. */
-export function EntregasSettlement({ from, to }: { from: string; to: string }) {
+export function EntregasSettlement({ from, to, longest = false }: { from: string; to: string; longest?: boolean }) {
   const [state, setState] = useState<{ summary?: EntregasSummary; error?: string }>({});
   const load = useCallback(async (signal?: AbortSignal) => {
     setState({});
@@ -22,6 +22,8 @@ export function EntregasSettlement({ from, to }: { from: string; to: string }) {
   const { summary, error } = state;
   return <section className={styles.panel}>
     <header><div><h3>Entregas e acertos</h3></div>{summary && !summary.complete ? <small>parcial</small> : null}</header>
+    {/* O Entregas responde no máximo 92 dias por consulta. */}
+    {longest ? <p>Aqui entram os últimos 92 dias.</p> : null}
     {!summary && !error ? <p role="status">Consultando o Entregas…</p> : null}
     {error ? <><p role="status">{error === "NOT_AVAILABLE_YET" ? "O Entregas ainda não publica este resumo." : "Não consegui consultar o Entregas agora. Nenhum valor foi presumido."}</p>
       <DflButton onClick={() => void load()}>Consultar de novo</DflButton></> : null}
