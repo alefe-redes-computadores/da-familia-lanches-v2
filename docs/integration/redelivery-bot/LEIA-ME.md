@@ -1,6 +1,10 @@
 # Retentativa (D03): mensagens automáticas — candidata, desligada e não publicada (26/12/2026)
 
-Nada aqui foi aplicado no Supabase nem ligado em Site ou Entregas. Publicar e ligar dependem de autorização específica do dono.
+**Estado em 30/12/2026:** SQL aplicada; `dfl-messaging-worker` publicado como v98 e `dfl-messaging-ingest` como v79, com as mensagens de retentativa **desligadas** (nenhuma variável foi alterada). Conferido: as duas recusam chamada sem credencial (401) e a rodada agendada das 11:45 UTC respondeu 200. O agendador de 15 min é o timer da VPS (não é o pg_cron). Não exercitado: envio real de retentativa.
+
+**Publicação e retorno:** cada função é um `index.ts` que importa `deploy/*.ts` deste repositório, travado no commit `a8c75f6bfaf8da558c1033ca1cdb1a198bf6942e`. Para voltar, publicar de novo trocando por `deploy/worker.v97.ts` e `deploy/ingest.v78.ts` (mesmo commit, `verify_jwt` desligado).
+
+**Ativação (autorizada pelo dono em 30/12/2026, condicionada):** só depois dos testes de compatibilidade, repetição, agendamento e duplicidade e junto com a publicação em produção das versões compatíveis do Site e do Entregas. Sem reenviar mensagens antigas. Passos 4 e 5 abaixo.
 
 ## O que mudou em relação ao robô em produção
 
