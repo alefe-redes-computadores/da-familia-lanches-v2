@@ -386,6 +386,15 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
     // Pedido fictício no emulador: a confirmação diz "na retirada", oferece antecipar e não mostra a chave sem pedido.
     await page.getByRole("button", { name: "Confirmar pedido" }).click(); await page.waitForTimeout(5000);
     await page.screenshot({ path: path.join(EVIDENCE, "pedido-confirmado.png") });
+    // R22-S04: a compra nova do combo grava o que vem nele, na ficha que a cozinha, a impressão e o Entregas leem.
+    const bought = (await db.collection("Pedidos").get()).docs.map((d) => d.data()).flatMap((o) => (o.itens ?? []).filter((i) => /Combo Família Uai/.test(i.name)));
+    assert.ok(bought.length > 0, "o pedido do combo foi gravado");
+    for (const item of bought) {
+      assert.ok(item.components?.length > 1, "o combo leva os componentes: " + JSON.stringify(item.components));
+      assert.ok(item.components.every((c) => c.name && c.quantity > 0));
+      assert.ok(item.components.some((c) => /bebida|refrigerante/i.test(c.category ?? "") || /kuat|coca|guaran|refri|suco/i.test(c.name)), "a bebida vai junto: " + item.components.map((c) => c.name).join(", "));
+      assert.equal(item.compositionMissingCount ?? 0, 0, "nada ficou sem identificar");
+    }
     await page.getByRole("button", { name: "Antecipar o Pix" }).first().waitFor();
     assert.equal(await page.getByRole("button", { name: /Copiar chave/ }).count(), 0, "a chave só aparece para quem pede para antecipar");
     await page.getByRole("button", { name: "Antecipar o Pix" }).first().click(); await page.getByRole("button", { name: /Copiar chave/ }).waitFor();

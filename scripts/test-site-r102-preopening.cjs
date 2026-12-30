@@ -65,7 +65,7 @@ check(rewards.includes('const [summarySnapshot, configSnapshot] = await Promise.
 check(checkout.includes('confirmedOrderId = created.id;') && checkout.includes('orderAttemptRef.current'), 'checkout so confirma apos ID persistido');
 check(checkout.includes('orderOutcomeNeedsReview') && checkout.includes('orderAttemptRef.current'), 'recuperacao de resultados incertos preservada');
 check(orderRoute.includes('tx.create(orderRef, canonicalOrder)') && orderRoute.includes('requestFingerprint') && orderRoute.includes('clientRequestId'), 'servidor guarda idempotencia e criacao atomica');
-check(repo.includes('await runTransaction(db, async (transaction) =>') && repo.includes('ensureIntegrationEventInTransaction('), 'status e fila de integracao transacionais');
+check(repo.includes('runTransaction(db, async (transaction) =>') && repo.includes('ensureIntegrationEventInTransaction('), 'status e fila de integracao transacionais');
 for(const f of ['test-site-sales-critical-r1.cjs','test-site-sales-operation-r2.cjs','test-site-sales-recovery-r3.cjs','test-site-r102-preopening.cjs']){
  check(android.includes('node scripts/'+f), 'Android protege '+f);
 }

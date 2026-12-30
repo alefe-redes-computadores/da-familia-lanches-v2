@@ -46,5 +46,20 @@ assert.equal(flow.split("showFeedback({").length, flow.split("key: statusFeedbac
   await assert.rejects(sendAdminAction({ path: "/x", body: "{}", timeoutMs: 50, expected: "Pronto", confirmTimeoutMs: 80,
     token: async () => "t", send: async () => { throw new Error("rede"); }, confirm: () => new Promise(() => {}) }), /não consta gravada/);
   assert.ok(Date.now() - started < 1000, "a conferência presa tem prazo");
+
+  // Acesso preso: nada é enviado, a promessa termina e a tela pode ser liberada.
+  let sent = 0;
+  const gravado = async () => null;
+  await assert.rejects(sendAdminAction({ path: "/x", body: "{}", timeoutMs: 50, tokenTimeoutMs: 30, confirmTimeoutMs: 30, expected: "Pronto",
+    token: () => new Promise(() => {}), send: async () => { sent += 1; throw new Error(); }, confirm: gravado }), /não consta gravada/);
+  assert.equal(sent, 0, "sem acesso não há envio");
+  // Resposta perdida com gravação feita: a conferência reconhece, sem terceiro envio.
+  const ack = await sendAdminAction({ path: "/x", body: "{}", timeoutMs: 50, expected: "Pronto", token: async () => "t",
+    send: async () => { sent += 1; throw new Error("rede"); }, confirm: async () => "Pronto" });
+  assert.equal(ack.data.status, "Pronto");
+  assert.equal(sent, 2);
+  // Toda espera antes e durante a gravação tem prazo.
+  assert.match(page, /within\(prepareOrderSummaryTransition\(/);
+  assert.match(fs.readFileSync("src/lib/orderRepository.ts", "utf8"), /within\(runTransaction\(/);
   console.log("OK bloqueadores R22");
 })().catch((error) => { console.error(error); process.exit(1); });

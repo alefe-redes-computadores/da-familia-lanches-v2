@@ -1,4 +1,4 @@
-import { sendAdminAction } from "@/lib/adminOrderRequest";
+import { sendAdminAction, within } from "@/lib/adminOrderRequest";
 import { getDoc, getDocFromServer,
   collection,
   doc,
@@ -181,7 +181,8 @@ export async function updateOrderStatus(input: {
   if (isGatedStage(advance)) {
     // Iniciar o preparo de um pedido ainda não aceito registra o aceite antes (mesma conferência).
     if (advance === "Em Produção") {
-      const before = (await getDoc(doc(db, "Pedidos", input.orderId))).data();
+      // Sem leitura a tempo, segue: o servidor recusa o que não estiver aceito.
+      const before = (await within(getDoc(doc(db, "Pedidos", input.orderId)), 5000, "ORDER_READ_TIMEOUT").catch(() => null))?.data();
       if (before && !before.acceptedAt && ["Pendente", "Agendado"].includes(normalizarStatus(String(before.status ?? "")))) await accept();
     }
     const user = auth.currentUser;
@@ -201,7 +202,7 @@ export async function updateOrderStatus(input: {
   }
 
   const orderRef = doc(db, "Pedidos", input.orderId);
-  const result = await runTransaction(db, async (transaction) => {
+  const result = await within(runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(orderRef);
     if (!snapshot.exists()) throw new Error("ORDER_NOT_FOUND");
 
@@ -351,7 +352,7 @@ export async function updateOrderStatus(input: {
       rewardAwarded: false,
       eventId: event.event_id,
     };
-  });
+  }), 20000, "Sem confirmação da gravação. Confira o cartão antes de tocar de novo.");
 
   if (
     result.changed &&

@@ -1,4 +1,5 @@
 "use client";
+import { within } from "@/lib/adminOrderRequest";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { adminErrorMessage } from "@/lib/adminErrorMessage";
 import { useDialogKeys } from "@/hooks/useDialogKeys";
@@ -369,10 +370,10 @@ function AdminPageContent() {
           nextLabel === "Finalizado" ||
           nextLabel === "Cancelado"
         )
-          ? await prepareOrderSummaryTransition(
+          ? await within(prepareOrderSummaryTransition(
               pedido,
               nextLabel,
-            )
+            ), 10000, "Não deu para conferir a fidelidade a tempo; nada foi enviado. Toque de novo.")
           : null;
 
       const result = await updateOrderStatus({
