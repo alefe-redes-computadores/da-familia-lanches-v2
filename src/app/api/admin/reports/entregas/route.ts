@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
-import { isOrderOperator } from '@/lib/integration/server/adminReader';
+import { isAdminReader } from '@/lib/integration/server/adminReader';
 import { hmlAccessHeaders } from '@/lib/integration/server/relay';
 import { integrationSignature } from '@/lib/integration/server/signature';
 import { readEntregasSummary } from '@/lib/entregasSummary';
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || '';
   try {
     const claims = bearer ? await adminAuth.verifyIdToken(bearer, true) : null;
-    if (!claims?.email || !(await isOrderOperator(claims))) return reply({ ok: false, error: 'UNAUTHORIZED' }, 401);
+    if (!claims?.email || !(await isAdminReader(claims))) return reply({ ok: false, error: 'UNAUTHORIZED' }, 401);
   } catch { return reply({ ok: false, error: 'UNAUTHORIZED' }, 401); }
   const from = req.nextUrl.searchParams.get('from') || '', to = req.nextUrl.searchParams.get('to') || '';
   if (!DAY.test(from) || !DAY.test(to) || from > to) return reply({ ok: false, error: 'INVALID_PERIOD' }, 400);

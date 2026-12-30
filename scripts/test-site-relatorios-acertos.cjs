@@ -7,9 +7,9 @@ const read = readEntregasSummary({ ok: true, from: "2026-12-30", to: "2026-12-30
 assert.equal(read.totals.feesCents, 500); assert.equal(read.totals.dailyCents, null); assert.equal(read.totals.changeCents, null);
 assert.equal(read.totals.collectedCents.dinheiro, null); assert.equal(read.drivers[0].totalCents, 1000); assert.equal(read.drivers[0].dailyCents, null);
 assert.equal(centsLabel(null), "não informado"); assert.match(centsLabel(2099), /20,99/); assert.equal(readEntregasSummary({ ok: false }), null);
-for (const route of ["src/app/api/admin/reports/entregas/route.ts", "src/app/api/admin/reports/refresh/route.ts"]) {
+for (const [route, guard] of [["src/app/api/admin/reports/entregas/route.ts", "isAdminReader(claims)"], ["src/app/api/admin/reports/refresh/route.ts", "isAdminEmail(claims.email)"]]) {
   const code = fs.readFileSync(route, "utf8");
-  assert.ok(code.indexOf("isOrderOperator(claims)") > 0 && code.indexOf("isOrderOperator(claims)") < code.lastIndexOf("try {"), `${route}: confere o acesso antes de agir`);
+  assert.ok(code.indexOf(guard) > 0 && code.indexOf(guard) < code.lastIndexOf("try {"), `${route}: confere o acesso antes de agir`);
 }
 assert.match(fs.readFileSync("src/lib/baoDomains.ts", "utf8"), /resumo da loja ainda não foi montado/);
 assert.match(fs.readFileSync("src/components/layout/RelatoriosAdmin.tsx", "utf8"), /api\/admin\/reports\/refresh/);

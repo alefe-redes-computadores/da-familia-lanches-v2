@@ -11,7 +11,7 @@ assert.match(media({failed:true}).title,/Não consegui verificar/);
 assert.match(media({githubAvailable:false}).text,/cópia de segurança não respondeu.*incompletos/i);
 assert.match(media({review:1}).title,/^1 imagem pede/);
 assert.equal(baoReports({partial:false}),null);
-assert.match(baoReports({partial:true}).text,/só dos pedidos do Site, não o total/);
+assert.match(baoReports({partial:true}).text,/só dos pedidos do Site carregados aqui, não o total/);
 const ing=(o)=>baoIngredients({eligible:16,missingIngredients:0,toConfirm:0,missingRemovals:0,...o});
 assert.equal(ing({}),null);assert.equal(baoIngredients({eligible:0,missingIngredients:0,toConfirm:0,missingRemovals:0}),null);
 assert.equal(ing({missingIngredients:10}).action,"Ver 10 lanches sem ingredientes");
