@@ -18,14 +18,14 @@ import { projectOrderEvent } from "@/lib/analytics/server/projector";
 import { isRedeliveryRefusal } from "../../redelivery";
 import { recordRedeliveryRefusal } from "./redeliveryRefusal";
 import { recordEntregasSync } from "./entregasSync";
-import { entregasOutcome } from "../../entregasOutcome";
+import { entregasOutcome, type EntregasOutcome } from "../../entregasOutcome";
 
 export interface RelayDrainResult {
   claimed: number;
   sent: number;
   failed: number;
   deadLetterCandidates: number;
-  results: Array<{ eventId: string; ok: boolean; status?: number; error?: string }>;
+  results: Array<{ eventId: string; ok: boolean; status?: number; outcome?: EntregasOutcome; outcomeReason?: string; error?: string }>;
 }
 
 function eventFromOutbox(record: Record<string, unknown>): IntegrationEventEnvelope {
@@ -146,11 +146,11 @@ async function processClaimed(
       // Uma espera de WhatsApp jamais antecede o POST ao Entregas.
       const previouslyAcknowledged = Boolean(item.record.transport_acknowledged_at);
       const firstAttemptAt = new Date().toISOString();
-      const transport = previouslyAcknowledged
-        ? Promise.resolve(Number(item.record.transport_http_status) || 200)
+      const transport: Promise<{ status: number; outcome: EntregasOutcome; reason: string }> = previouslyAcknowledged
+        ? Promise.resolve({ status: Number(item.record.transport_http_status) || 200, outcome: "received" as EntregasOutcome, reason: "previously_acknowledged" })
         : sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs).then(async (ack) => {
             if (event.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String((event.payload as { status?: unknown }).status ?? ""), eventId, ack.outcome, ack.reason).catch(() => null);
-            return ack.status;
+            return ack;
           });
       const projection = event.event_type==="order.payment_confirmed"
         ? transport.then(()=>ensureCommercialMessagingIntent(event))
@@ -177,7 +177,7 @@ async function processClaimed(
 
       if (transportOutcome.status === "fulfilled" && !previouslyAcknowledged) {
         const acknowledged = await markOutboxTransportAcknowledged(
-          item, config.workerId, transportOutcome.value, firstAttemptAt,
+          item, config.workerId, transportOutcome.value.status, firstAttemptAt,
         );
         if (!acknowledged) {
           await lane;
@@ -200,8 +200,9 @@ async function processClaimed(
         await lane;
         throw new Error("Lease alterado antes do fechamento da outbox.");
       }
+      const ack = transportOutcome.value;
       result.sent++;
-      result.results.push({ eventId, ok: true, status: transportOutcome.value });
+      result.results.push({ eventId, ok: true, status: ack.status, outcome: ack.outcome, ...(ack.reason ? { outcomeReason: ack.reason } : {}) });
 
       // Analytics e fast-lane sao pos-ack: falhas nao mudam uma entrega 2xx
       // para failed, nem geram um POST duplicado a cada retry analitico.
@@ -214,12 +215,31 @@ async function processClaimed(
           eventId, kind: effects[1].reason instanceof Error ? effects[1].reason.name : "unknown",
         });
       }
-      console.info("[integration/relay] entrega reconhecida", {
-        eventId, status: transportOutcome.value,
+      const classification = ack.outcome === "applied"
+        ? "applied"
+        : ack.outcome === "already_applied"
+          ? "already_applied"
+          : ack.outcome === "refused"
+            ? "legitimate_discard"
+            : ack.outcome === "pending"
+              ? "pending_application"
+              : "http_only_unverified";
+      const logPayload = {
+        eventId,
+        status: ack.status,
+        httpConfirmed: true,
+        outcome: ack.outcome,
+        ...(ack.reason ? { outcomeReason: ack.reason } : {}),
+        classification,
         alreadyAcknowledged: previouslyAcknowledged,
         originalEventAt: event.occurred_at,
         durationMs: Date.now() - startedAtMs,
-      });
+      };
+      if (ack.outcome === "refused" || ack.outcome === "pending" || ack.outcome === "received") {
+        console.warn("[integration/relay] http confirmado sem aplicacao comprovada", logPayload);
+      } else {
+        console.info("[integration/relay] entrega reconhecida", logPayload);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha desconhecida no relay.";
       if (item.record.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String(((item.record.payload || {}) as { status?: unknown }).status ?? ""), eventId, "not_sent").catch(() => null);
