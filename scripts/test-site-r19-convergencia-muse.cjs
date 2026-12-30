@@ -29,6 +29,9 @@ const source = (path) => fs.readFileSync(path, "utf8");
 // O aviso da página inicial consulta a loja pela mesma leitura de "Meus pedidos".
 for (const path of ["src/app/HomeView.tsx", "src/components/ui/OrdersModal.tsx"]) assert.match(source(path), /refreshGuestOrder\(order\)/, path);
 assert.match(source("src/lib/buildInfo.ts"), /slice\(0, 12\)/, "selo na tela com os mesmos 12 caracteres de /api/health");
+// Tela antiga depois do encerramento: a oferta sai e o cliente fala com a loja.
+const box=fs.readFileSync("src/components/ui/RedeliveryBox.tsx","utf8");
+assert.match(box,/publicLink && response\.status === 404\) \{ setEnded\(true\)/);assert.match(box,/A loja encerrou essa tentativa/);
 // Reenvio desligado no ambiente não pode aparecer como falha da conferência.
 const recovery=fs.readFileSync("src/components/layout/SiteMessagingRecovery.tsx","utf8"),route=fs.readFileSync("src/app/api/admin/orders/messaging-recovery/route.ts","utf8");
 assert.match(route,/code:'OFF'/);assert.match(recovery,/code==="OFF"/);assert.match(recovery,/desligado neste ambiente/);

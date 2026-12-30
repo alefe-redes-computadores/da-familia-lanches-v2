@@ -31,6 +31,8 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
   const [locating, setLocating] = useState<"" | "asking" | "failed">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Pelo link, "não existe mais" quer dizer que a loja encerrou a tentativa: a oferta antiga sai da tela.
+  const [ended, setEnded] = useState(false);
   // A resposta do servidor vale até a leitura do pedido alcançar a mesma versão.
   const current = sent && sent.version > view.version ? sent : view;
   const copy = redeliveryCopy(current);
@@ -43,6 +45,7 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
       if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
       const response = await fetch(publicLink ? "/acompanhar/api/redelivery" : "/api/customer/redelivery", { method: "POST", headers, cache: "no-store", signal: AbortSignal.timeout(15000), body: JSON.stringify(publicLink ? { phoneLast4: digits, ...body } : { orderId, ...(user ? {} : { trackingKey }), ...body }) });
       const data = await response.json().catch(() => null) as { ok?: boolean; redelivery?: RedeliveryView | null } | null;
+      if (publicLink && response.status === 404) { setEnded(true); return; }
       if (!response.ok || !data?.ok) throw Error(response.status === 409 ? "changed" : response.status === 403 ? "phone" : response.status === 429 ? "blocked" : "failed");
       if (data.redelivery) { setSent(data.redelivery); onChange?.(data.redelivery); }
       setOpen(false);
@@ -61,6 +64,11 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
       (position) => { setLocation({ lat: position.coords.latitude, lng: position.coords.longitude }); setLocating(""); },
       () => setLocating("failed"), { enableHighAccuracy: true, timeout: 10000 });
   };
+
+  if (ended) return <section className={styles.box} aria-live="polite">
+    <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Truck size={22} strokeWidth={1.8}/></span><span><strong>A loja encerrou essa tentativa</strong><p>Nada foi cobrado por este toque. Fale com a loja para combinar o que fazer.</p></span></div>
+    <DflContextAction surface="light" icon={MessageCircle} href={businessWhatsAppUrl("Oi! Quero falar sobre a entrega do meu pedido.")} target="_blank" rel="noreferrer">Falar com a loja</DflContextAction>
+  </section>;
 
   return <section className={styles.box} aria-live="polite">
     {underIssue && current.state === "offer" ? <p>{copy.text}</p> : <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Truck size={22} strokeWidth={1.8}/></span><span><strong>{copy.title}</strong><p>{copy.text}</p></span></div>}

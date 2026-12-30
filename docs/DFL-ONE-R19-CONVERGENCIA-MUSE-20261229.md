@@ -31,3 +31,5 @@ Recebido só o resumo colado pelo dono (S01–S07). Ramo `claude/lucid-bell-5r2q
 Gates locais: regressão 155/155, proteções sem falha, 18/18 defeitos plantados detectados, 20/20 jornadas, tipos e build.
 
 Próximos passos: CI na PR 188 → autorização para publicar na HML → ler a origem dos registros no `/hml` → reteste com o Entregas (link privado e Pix) depois da correção de rotas dele.
+
+Achado do laboratório do par (Entregas, 30/12): com o link aberto, depois de "Encerrar sem entregar", "Aceitar a taxa" respondia com erro genérico. Agora a oferta sai e a tela diz que a loja encerrou a tentativa (`RedeliveryBox`). O mesmo laboratório informou como aprovados, contra a 4f6d169: retentativa sem e com taxa, recusa do aceite antigo, Pix nos dois sentidos e o reenvio após queda do Entregas (1 enviado, sem duplicar). A causa de "A rota foi atualizada" é do Entregas e foi corrigida lá.
