@@ -16,7 +16,6 @@ import { buildIntegrationEvent, buildOutboxRecord } from '@/lib/integration/cont
 import { createHash } from 'node:crypto';
 import { pixReceivedOnDelivery } from '@/lib/pixMoment';
 import { pixPaid } from '@/lib/integration/pixCustomerPolicy';
-import { IS_HML } from '@/lib/buildInfo';
 import { drainIntegrationOutboxEvent } from '@/lib/integration/server/relay';
 
 export const runtime='nodejs';
@@ -88,7 +87,7 @@ export async function POST(req:NextRequest) {
       // Mesmo identificador da conferência manual: nunca há dois recebimentos do mesmo pedido.
       const received=pixReceivedOnDelivery(complete,next,pixPaid(order));
       const pixId='pix-site-admin-v1-'+createHash('sha256').update(orderId).digest('hex');
-      const pixRef=received&&(IS_HML||process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true')?adminDb.collection('integration_outbox').doc(pixId):null;
+      const pixRef=received?adminDb.collection('integration_outbox').doc(pixId):null;
       const pixSeen=pixRef?await tx.get(pixRef):null;
       const clearsDeferred=order.deliveryCommercialProjectionPending===true&&typeof order.deliveryCommercialProjectionTarget==='string'&&normalizarStatus(order.deliveryCommercialProjectionTarget)===next;
       tx.update(ref,{

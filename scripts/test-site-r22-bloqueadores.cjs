@@ -13,6 +13,14 @@ const route = fs.readFileSync("src/app/api/admin/orders/stage/route.ts", "utf8")
 assert.match(route, /pixReceivedOnDelivery\(complete,next,pixPaid\(order\)\)/);
 assert.match(route, /event_type:'order\.payment_confirmed'/);
 
+// Pedido já pago recebe o aviso do Entregas como processado, sem depender de chave do robô.
+assert.match(fs.readFileSync("src/lib/integration/server/pixConfirmation.ts", "utf8"), /\n  if\(\(o\.isPaid===true[^\n]*&&existing\)\{/);
+
+// O recebimento nunca depende de chave do robô (dono, R22): só o aviso ao cliente tem trava.
+assert.doesNotMatch(fs.readFileSync("src/lib/integration/server/pixConfirmation.ts", "utf8"), /DFL_BOT_PIX_SYNC_ENABLED/);
+assert.doesNotMatch(fs.readFileSync("src/app/api/admin/orders/confirm-pix/route.ts", "utf8"), /error:'Sincronização Pix/);
+assert.match(route, /const pixRef=received\?adminDb/);
+
 // Todo desfecho da mudança de etapa substitui o aviso "Confirmando na nuvem" (mesma chave).
 const page = fs.readFileSync("src/app/admin/page.tsx", "utf8");
 const flow = page.slice(page.indexOf("const statusFeedbackKey"), page.indexOf("window.clearTimeout(slowConfirmationTimer);"));

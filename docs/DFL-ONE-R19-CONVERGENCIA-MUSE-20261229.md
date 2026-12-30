@@ -115,3 +115,10 @@ Repetir só o que reprovou:
 Código real do Site (`af27038`) e do Entregas (`c7347a19`, leitura) executado um contra o outro, com banco simulado: baixa no Entregas aplicada no Site e baixa no Site aplicada no Entregas, repetição sem duplicar nos dois sentidos. Não cobre publicação, fila real, credenciais nem reenvio após queda.
 
 Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e relay ligado (também é o ponto de rollback).
+
+### R22: Pix sem robô e troca segura das regras (30/12/2026)
+- Recepção, confirmação manual e baixa registram o pagamento com qualquer chave `DFL_BOT_*`; só o aviso ao cliente continua travado. Pedido já pago recebe o aviso do Entregas como processado.
+- **Publicar, nesta ordem:** 1) Site (o Admin novo funciona com as regras atuais); 2) conferir `/api/health`; 3) fechar e reabrir o Admin em todos os aparelhos; 4) publicar `firestore.rules` do HEAD.
+- Admin antigo ainda aberto depois das regras: a mudança de etapa é recusada pelo banco, nada é gravado; reabrir resolve. Cliente não é afetado (grava só pelo servidor).
+- **Voltar atrás, nesta ordem:** 1) regras anteriores (`git show 9bea23c55b14:firestore.rules`); 2) Site `43cc8ff80ca8`.
+- Service worker do Admin busca a rede primeiro; o cache só vale sem conexão.

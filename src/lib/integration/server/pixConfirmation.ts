@@ -18,7 +18,7 @@ export function parsePixConfirmation(event:IntegrationEventEnvelope){
  return {orderId,deliveryId,confirmedAt,amountCents:Number(amountCents),...(conversion?{cashToPixV1:true as const}:{})};
 }
 export async function consumePixConfirmation(event:IntegrationEventEnvelope){
- if(process.env.DFL_BOT_PIX_SYNC_ENABLED!=="true"&&process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION!=='1')throw Error("Sincronização Pix desativada.");
+ // Receber o dinheiro não é função do robô: a confirmação vale com qualquer chave. O aviso ao cliente tem trava própria.
  const fingerprint=integrationEventFingerprint(event);
  const p=parsePixConfirmation(event),inbox=adminDb.collection("integration_inbox").doc(event.event_id),orderRef=adminDb.collection("Pedidos").doc(p.orderId);
  const mirrorId="pix-site-v1-"+createHash("sha256").update(event.event_id).digest("hex");
@@ -44,7 +44,8 @@ export async function consumePixConfirmation(event:IntegrationEventEnvelope){
   }
   const existing=text(o.dflPixConfirmationAt);
   // An independent admin confirmation may win the race. Never overwrite its proof or notify choice.
-  if((o.dflPixConfirmationSource==="site_baixa"||process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==="true"||process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION==='1')&&(o.isPaid===true||o.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(norm(o.paymentStatus||o.statusPagamento)))&&existing){
+  // Pagamento já registrado nunca pede reconfirmação: o aviso é recebido como processado, com qualquer chave.
+  if((o.isPaid===true||o.pago===true||["paid","pago","approved","aprovado","confirmed","confirmado"].includes(norm(o.paymentStatus||o.statusPagamento)))&&existing){
     const now=new Date().toISOString();
     tx.create(inbox,{event_id:event.event_id,event_type:event.event_type,source_system:event.source_system,entity_type:event.entity_type,entity_id:event.entity_id,schema_version:event.schema_version,event_fingerprint_v1:fingerprint,status:"processed",local_entity_type:"order",local_entity_id:p.orderId,received_at:now,processed_at:now,updated_at:now});
     return {already_processed:false};

@@ -14,7 +14,8 @@ assert.equal(hmlSeedGate({ ...hml, DFL_BOT_PIX_SYNC_ENABLED: "true" }, "dfl-fina
 const consume = (flag) => load("src/lib/integration/server/pixConfirmation.ts", () => ({}), flag ? { NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION: flag } : {})
   .consumePixConfirmation({}).then(() => "ok", (e) => String(e.message));
 (async () => {
-  assert.match(await consume(""), /desativada/, "fora da homologação vale a chave");
+  // R22 (dono): receber o dinheiro não depende do robô, em nenhum ambiente.
+  assert.doesNotMatch(await consume(""), /desativada/, "a recepção do pagamento vale sem chave");
   assert.doesNotMatch(await consume("1"), /desativada/);
   assert.match(fs.readFileSync("src/app/api/admin/orders/accept/route.ts", "utf8"), /DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'\|\|process\.env\.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION==='1'/);
   console.log("OK homologação sem chave do robô");

@@ -7,20 +7,18 @@ import {isPixOperator} from '@/lib/integration/server/adminReader';
 import {buildIntegrationEvent,buildOutboxRecord} from '@/lib/integration/contracts';
 import {drainIntegrationOutboxEvent} from '@/lib/integration/server/relay';
 import {isPixOrder,pixPaid,pixNoticeAuthorized} from '@/lib/integration/pixCustomerPolicy';
-import {IS_HML} from '@/lib/buildInfo';
 export const runtime='nodejs';export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 export async function GET(req:NextRequest){
  const bearer=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'').trim()||'';
- try{const actor=await adminAuth.verifyIdToken(bearer,true);if(!actor.email||!(await isPixOperator(actor)))return reply({ok:false},403);return reply({ok:true,enabled:IS_HML||process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true'});}catch{return reply({ok:false},401);}
+ try{const actor=await adminAuth.verifyIdToken(bearer,true);if(!actor.email||!(await isPixOperator(actor)))return reply({ok:false},403);return reply({ok:true,enabled:true});}catch{return reply({ok:false},401);}
 }
 export async function POST(req:NextRequest){
  const bearer=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'').trim()||'';
  let uid:string,permanent=false;
  try{const actor=await adminAuth.verifyIdToken(bearer,true);if(!actor.email||!(await isPixOperator(actor)))return reply({ok:false},403);uid=actor.uid;permanent=isAdminEmail(actor.email);}catch{return reply({ok:false},401);}
- // Na homologação a confirmação é sempre registrável (sem aviso ao cliente); em produção vale a chave.
+ // O registro do recebimento vale sempre; a chave do robô só decide se o cliente é avisado.
  const synced=process.env.DFL_BOT_PIX_CONFIRMATION_V2_ENABLED==='true';
- if(!synced&&!IS_HML)return reply({ok:false,error:'Sincronização Pix ainda não habilitada.'},503);
  try{
   const raw=await req.text();if(!raw||raw.length>350)return reply({ok:false},400);
   const p=JSON.parse(raw) as Record<string,unknown>,orderId=p.orderId,notify=p.notifyCustomer,expected=p.amountCents;
