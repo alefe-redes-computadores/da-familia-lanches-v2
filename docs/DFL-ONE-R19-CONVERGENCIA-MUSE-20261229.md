@@ -110,3 +110,8 @@ Repetir só o que reprovou:
 | S07 BOT | Sem mudança; item desistido não reenviado |
 
 **Produção: não elegível** (S01 sem laboratório bilateral, S04 aberto). Rollback HML: deployment de `52d957d4`.
+
+### R22: conferência do Pix entre os dois códigos (30/12/2026)
+Código real do Site (`af27038`) e do Entregas (`c7347a19`, leitura) executado um contra o outro, com banco simulado: baixa no Entregas aplicada no Site e baixa no Site aplicada no Entregas, repetição sem duplicar nos dois sentidos. Não cobre publicação, fila real, credenciais nem reenvio após queda.
+
+Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e relay ligado (também é o ponto de rollback).
