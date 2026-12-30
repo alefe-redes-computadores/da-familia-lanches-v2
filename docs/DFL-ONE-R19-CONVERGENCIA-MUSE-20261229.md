@@ -127,3 +127,20 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 - Finais 21B42F, A9DA76, EBDD9F e 1351D8, coleção Pedidos, "conta de teste registrada", base `dfl-finance` no servidor e no navegador.
 - Causa provável (datas dos quatro ainda não vistas): a marca passou a ser gravada na publicação `8b5067e` (30/12, 11h22 UTC); antes disso toda compra de teste saía sem ela. A compra pela única rota de criação já grava a marca.
 - O painel agora mostra a data e separa "anterior à marca". Nada é apagado nem remarcado; pedido de teste sem marca criado depois continua como alerta.
+
+## R22 terminal (30/12/2026) — continuidade
+
+**Código:** `cd8e2d95` (PR #188; `claude/lucid-bell-5r2q6o` = `claude/dazzling-brown-nhjuyu`), 11 verificações do GitHub verdes; local 155/155 e proteções sem falha. Este parágrafo entra em commit só de documento. HML segue `52d957d4`; produção `43cc8ff80ca8`. Entregas conferido: `b694420d`.
+
+| Item | Feito | Prova | Falta |
+|---|---|---|---|
+| S01 Pix | Sem dependência do BOT; pedido pago reconhece o aviso | Código das duas pontas em banco simulado (ida, volta, repetição, simultâneo, BOT desligado) | Par publicado |
+| S02 Nuvem | Prazo em acesso, leitura prévia, fidelidade, gravação direta e conferência; acesso preso não envia; tempos no console | `test-site-r22-bloqueadores.cjs` | Medir na HML. Sessão: o Admin divide o login do navegador com o Site; entrar com outra conta em outra aba a encerra (a tela já explica) |
+| S03 Sem marca | Painel separa "anterior à marca" (antes de 30/12 11h22 UTC) e mostra data | teste R22 | Datas dos quatro no `/hml` publicado; procedência não comprovada até lá |
+| S04 Combo | Jornada real confere componentes e bebida do combo comprado | `test-site-jornadas-emulador.cjs`, `test-site-composicao-contratada.cjs` | HML-1004/1008 seguem históricos; conferir no Entregas publicado |
+| S05 Relatórios | Sem mudança | testes de relatórios na suíte | Acertos conferidos no par publicado |
+| S06 Link | Sem defeito no código do Site identificado. Envio automático exige `..._AUTO_ACCEPT/ISSUE/PROVIDER_CERTIFIED` e provedor, que a HML não tem (isolamento). Link manual: Entregas › Mais › Acompanhamento | leitura de `automaticInitialHandoff.ts`, `r27ProviderPolicy.ts` e variáveis da HML | Exercitar D01–D05 no par; conferir as variáveis AUTO na produção |
+| S07 BOT | Sem mudança; item desistido não reenviado | — | Decidir no ambiente com mensageria |
+| S08 Regras | Ordem de publicação e volta (seção acima) | leitura das regras e do service worker | Executar na janela produtiva |
+
+**Residual aberto:** par publicado (Pix, D01–D05, acertos), datas dos quatro, variáveis de acompanhamento da produção, BOT, pendências GOLD de campanhas/canais/Equipe não reexaminadas nesta rodada, e no Entregas: contadores da Home e busca do Ligeiro (informado pelo executor dele). **Produção: não elegível.**
