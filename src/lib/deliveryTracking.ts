@@ -59,6 +59,8 @@ export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPr
   const isNext=!operationalCompleted&&status!=="Finalizado"&&(eventProvesNext||(positionVerified&&stopsAhead===0));
   const validStopsAhead=positionVerified?stopsAhead:null;
   if(pickup||status==="Cancelado"||(status==="Finalizado"&&!operationalCompleted)||(!event&&!operationalCompleted)) return {visible:false,terminal:false,tone:"route",eyebrow:"",title:"",description:"",detail:null,stopsAhead:null,totalStops:null,isNext:false};
+  // A loja registrou a saída sem rota no Entregas: a tela não pode dizer "aguardando rota" ao lado de "saiu".
+  if(!operationalCompleted&&status==="Saiu para Entrega"&&order.statusOrigin==="site_admin"&&!departed&&event!=="delivery.failed")return {visible:true,terminal:false,tone:"route",eyebrow:"SAIU PARA ENTREGA",title:"Seu pedido saiu",description:"A loja registrou a saída. A posição na rota ainda não está disponível.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(!operationalCompleted&&order.deliveryTrackingPositionState==="unassigned"&&event!=="delivery.failed")return {visible:true,terminal:false,tone:"route",eyebrow:"ENTREGA EM ORGANIZAÇÃO",title:"Aguardando rota",description:"A equipe está organizando a entrega. Ainda não há posição de rota confirmada.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   if(operationalCompleted) return {visible:true,terminal:true,tone:"done",eyebrow:"ENTREGA CONCLUÍDA",title:"Pedido entregue ✓",description:"A operação marcou esta entrega como concluída.",detail:null,stopsAhead:null,totalStops:null,isNext:false};
   const asked=event==="delivery.failed"?AFTER_REQUEST[redeliveryView(order)?.state??"offer"]:undefined;

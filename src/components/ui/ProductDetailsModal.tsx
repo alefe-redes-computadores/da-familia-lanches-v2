@@ -308,6 +308,7 @@ export function ProductDetailsModal() {
         {allowAddons && (
           <section className={styles.section}>
             <div className={styles.sectionTitle}><div><strong>{hasBundle ? "Deixe do seu jeito" : "Deixe ainda mais gostoso"}</strong><span>{hasBundle && limits.min === 0 ? "Adicionais do combo: escolha quais e em qual lanche vão" : addonPolicyHint(product)}</span></div><b className={styles.cx02Count} aria-live="polite">{selectedAddons.length===0?(limits.max<20?`até ${limits.max}`:""):limits.max<20?`${selectedAddons.length} de ${limits.max}`:`${selectedAddons.length} ${selectedAddons.length===1?"adicionado":"adicionados"}`}</b></div>
+            {limits.max > 0 && selectedAddons.length >= limits.max && <p className={styles.pcReplicate} role="status">Limite de {limits.max} {limits.max === 1 ? "adicional" : "adicionais"} atingido. Tire um para escolher outro.</p>}
             {comboAddons && <ComboAsk units={units} addons={productAddons} choice={{ ids: selectedAddons.map((item) => item.id), keys: removed }} max={limits.max} onChange={setChoice} />}
             {comboAddons ? <ComboAddons note={comboSummary ? <BaoNote tone="light">{comboSummary}</BaoNote> : null} units={units} addons={productAddons} choice={{ ids: selectedAddons.map((item) => item.id), keys: removed }} max={limits.max}
               onChange={setChoice} onLimit={() => setAddonNotice(`Limite de ${limits.max} adicional(is) atingido.`)} /> :

@@ -5,7 +5,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
 import { isOrderOperator } from '@/lib/integration/server/adminReader';
-import { applyRecords, isGatedStage, needsAddress, preparationGaps, stageGate } from '@/lib/preparationGaps';
+import { applyRecords, isGatedStage, needsAddress, openReturn, preparationGaps, stageGate } from '@/lib/preparationGaps';
 import { rememberStoreCalendar } from '@/lib/scheduledOrderFocus';
 import { normalizeStoreSettings } from '@/lib/storeSchedule';
 import { canTransitionOrderStatus } from '@/lib/orderStatus';
@@ -61,6 +61,9 @@ export async function POST(req:NextRequest) {
       const gate=stageGate(complete,next);
       if(gate.blocked.length||(gate.pending.length&&!confirmed))return{state:'incomplete' as const,gaps:[...gate.blocked,...gate.pending]};
 
+      // Conclusão manual depois de um retorno: fica registrado quem afirmou a nova tentativa e qual foi a anterior.
+      const resolution=next==='Finalizado'&&openReturn(order)?{returnResolution:{kind:'delivered_new_attempt',attemptId:String(order.deliveryFailedAttemptId??'')||null,by:uid,at:new Date().toISOString()}}:null;
+
       // O evento de status sai sempre depois da última revisão do pedido.
       const now=Timestamp.fromMillis(Math.max(Date.now(),orderDateToMillis(order.statusUpdatedAt)+1,orderDateToMillis(order.commercialRevisedAt)+1));
       const occurredAt=now.toDate().toISOString();
@@ -74,13 +77,13 @@ export async function POST(req:NextRequest) {
       const reward=plan&&plain(plan.reward)&&plain(plan.reward.data)&&/^[A-Za-z0-9_-]{1,120}$/.test(String(plan.reward.id))?plan.reward:null;
       const rewardRef=reward?adminDb.doc(`Usuarios/${userId}/RecompensasRecebidas/${String(reward.id)}`):null;
       const rewardSnap=rewardRef?await tx.get(rewardRef):null;
-      const event=buildOrderUpdatedEvent({orderId,order:complete,status:next,occurredAt,occurrenceId:`status-${now.toMillis()}`});
+      const event=buildOrderUpdatedEvent({orderId,order:{...complete,...resolution},status:next,occurredAt,occurrenceId:`status-${now.toMillis()}`});
       const eventRef=adminDb.collection('integration_outbox').doc(encodeURIComponent(event.event_id));
       const eventSnap=await tx.get(eventRef);
 
       const clearsDeferred=order.deliveryCommercialProjectionPending===true&&typeof order.deliveryCommercialProjectionTarget==='string'&&normalizarStatus(order.deliveryCommercialProjectionTarget)===next;
       tx.update(ref,{
-        ...filled,...records,status:next,statusUpdatedAt:now,
+        ...filled,...records,...resolution,status:next,statusUpdatedAt:now,statusOrigin:'site_admin',
         statusHistory:[...(Array.isArray(order.statusHistory)?order.statusHistory:[]),{status:next,at:now}],
         ...(gate.pending.length?{stageConfirmedGaps:FieldValue.arrayUnion(...gate.pending),stageConfirmedBy:uid,stageConfirmedAt:occurredAt}:{}),
         ...(slotRef?{scheduleSlotReleasedAt:now,scheduleSlotReleasedBy:'admin_status_transition'}:{}),

@@ -17,6 +17,8 @@ import { drainMessagingIntentFastLane } from "./messagingFastLane";
 import { projectOrderEvent } from "@/lib/analytics/server/projector";
 import { isRedeliveryRefusal } from "../../redelivery";
 import { recordRedeliveryRefusal } from "./redeliveryRefusal";
+import { recordEntregasSync } from "./entregasSync";
+import { entregasOutcome } from "../../entregasOutcome";
 
 export interface RelayDrainResult {
   claimed: number;
@@ -117,7 +119,7 @@ async function sendEvent(targetUrl: string, signingSecret: string, event: Integr
     if(ack?.ok!==true || ack?.accepted!==true || typeof ack?.already_processed!=="boolean" ||
        response.headers.get("x-dfl-event-id")!==event.event_id)
       throw new Error("ONE_TRANSPORT_ACK_UNCONFIRMED");
-    return response.status;
+    return { status: response.status, ...entregasOutcome(ack) };
   } finally {
     clearTimeout(timer);
   }
@@ -146,7 +148,10 @@ async function processClaimed(
       const firstAttemptAt = new Date().toISOString();
       const transport = previouslyAcknowledged
         ? Promise.resolve(Number(item.record.transport_http_status) || 200)
-        : sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs);
+        : sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs).then(async (ack) => {
+            if (event.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String((event.payload as { status?: unknown }).status ?? ""), eventId, ack.outcome, ack.reason).catch(() => null);
+            return ack.status;
+          });
       const projection = event.event_type==="order.payment_confirmed"
         ? transport.then(()=>ensureCommercialMessagingIntent(event))
         : ensureCommercialMessagingIntent(event);
@@ -217,6 +222,7 @@ async function processClaimed(
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha desconhecida no relay.";
+      if (item.record.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String(((item.record.payload || {}) as { status?: unknown }).status ?? ""), eventId, "not_sent").catch(() => null);
       await markOutboxFailed(item, config.workerId, message, config.maxAttempts);
       if (String(item.record.event_type).startsWith("order.redelivery_") && isRedeliveryRefusal(message)) {
         await recordRedeliveryRefusal(String(item.record.entity_id), (item.record.payload || {}) as Record<string, unknown>).catch(() => null);
@@ -281,6 +287,6 @@ export async function replaySentIntegrationOutboxEvent(eventId: string) {
   const record = await readSentOutboxEvent(eventId);
   if (!record) return { replayed: false, eventId, status: 404, error: "Evento sent não encontrado." };
   const event = eventFromOutbox(record as unknown as Record<string, unknown>);
-  const status = await sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs);
+  const { status } = await sendEvent(config.targetUrl!, config.signingSecret!, event, config.requestTimeoutMs);
   return { replayed: true, eventId, status };
 }

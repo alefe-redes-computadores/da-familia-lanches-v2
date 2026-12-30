@@ -19,6 +19,7 @@ function relay(env, response) {
     "./signature": { integrationSignature: () => "x" }, "./messagingProjection": { ensureCommercialMessagingIntent: async () => ({}) },
     "./messagingFastLane": { drainMessagingIntentFastLane: async () => ({}) }, "@/lib/analytics/server/projector": { projectOrderEvent: async () => null },
     "../../redelivery": { isRedeliveryRefusal: () => false }, "./redeliveryRefusal": { recordRedeliveryRefusal: async () => null },
+    "./entregasSync": { recordEntregasSync: async () => {} }, "../../entregasOutcome": { entregasOutcome: () => ({ outcome: "received", reason: "" }) },
   };
   const mod = { exports: {} };
   const fetch = async (_url, init) => response(init.headers["x-dfl-event-id"]);

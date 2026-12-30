@@ -167,7 +167,7 @@ fakeModules['@/lib/businessContact']={BUSINESS_CONTACT:{pixKey:'34900000000'}};
 fakeModules['@/lib/baoSignals']={REFUSAL_LABELS:{},refusalKey:(c)=>c};fakeModules['@/lib/server/baoSignals']={recordBaoSignal:async()=>{}};
 const exportsObject={};
 const sandboxModule={exports:exportsObject};
-function fakeRequire(name){ if(name==='node:crypto') return crypto; if(Object.hasOwn(fakeModules,name)) return fakeModules[name]; throw Error(`Sales gate: unexpected import ${name}`); }
+function fakeRequire(name){ if(name==='node:crypto') return crypto; if(name==='@/lib/hmlSeed/policy')return{isHmlOrderRuntime:()=>false};if(Object.hasOwn(fakeModules,name)) return fakeModules[name]; throw Error(`Sales gate: unexpected import ${name}`); }
 new Function('require','module','exports','console',compiled.outputText)(fakeRequire,sandboxModule,exportsObject,{info(){},log(){},warn(){},error(){}});
 const route=sandboxModule.exports.POST;
 assert.equal(typeof route,'function','Real POST export detected');

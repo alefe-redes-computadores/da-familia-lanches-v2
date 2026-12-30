@@ -35,6 +35,7 @@ import { inspectDistrict, matchDeliveryRate } from "@/lib/addressIntelligence";
 import { streetNeedsClarification } from "@/lib/streetNameSafety";
 import { drainIntegrationOutboxEvent } from "@/lib/integration/server/relay";
 import { errorCode,finishRouteTrace,startRouteTrace } from "@/lib/server/observability";
+import { isHmlOrderRuntime } from "@/lib/hmlSeed/policy";
 import { ADDON_QUANTITY_CONTRACT_VERSION, addonQuantityEnabled, addonUnitsHaveRepeats, groupAddonUnits } from "@/lib/addonQuantity";
 
 
@@ -447,6 +448,7 @@ export async function POST(request: NextRequest) {
         commercialTerms:{version:1,mode:deliveryMode,district:deliveryMode==="pickup"?"":district,deliveryBaseFee,deliveryThreshold,discount:discountTerms},
         scheduledFor: isScheduled ? scheduledFor : null, scheduledLabel: isScheduled ? text(incoming.scheduledLabel, 100) : null,
         scheduleWindowMinutes: isScheduled ? 30 : null, sourceSystem: "dfl_site", orderSchemaVersion: 3,
+        ...(isHmlOrderRuntime(process.env) ? { hmlSynthetic: true } : {}),
         customerMode,
         checkoutChannel: "site",
         handoffChannel: decoded ? null : "whatsapp",

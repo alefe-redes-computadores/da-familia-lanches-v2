@@ -4,6 +4,7 @@ import { changeLine } from "@/lib/money";
 import { describeAgreement } from "@/lib/orderAgreement";
 import { AdminDateField } from "@/components/admin/ui/AdminDateField";
 import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
+import { entregasSyncLine } from "@/lib/entregasOutcome";
 import { isGatedStage, missingRecords, needsAddress, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
 import { pixMomentName, pixMomentOf, pixOnDeliveryLabel } from "@/lib/pixMoment";
 import { OrderComposition } from "@/components/ui/OrderComposition";
@@ -335,6 +336,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           <span>{scheduledUrgency.detail}</span>
         </p>
       )}
+
+      {entregasSyncLine(pedido) && <p className={styles.earlyNote} role="status">{entregasSyncLine(pedido)}</p>}
+      {statusAtual === "Agendado" && accepted && scheduledAt > Date.now() + 30 * 60_000 && <p className={styles.earlyNote} role="note">Ainda não é o horário combinado. Pode começar o preparo se quiser.</p>}
 
       {gaps.some((gap) => gap !== PIX_UNCONFIRMED) && <div className={styles.gaps} role="alert">
         <strong><TriangleAlert size={16} aria-hidden="true" />Falta informação neste pedido</strong>

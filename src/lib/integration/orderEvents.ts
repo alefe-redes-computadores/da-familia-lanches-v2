@@ -31,6 +31,8 @@ export type DflSiteOrderEventPayloadV1 = {
   orderId: string;
   sourceSystem: "dfl_site";
   orderSchemaVersion: number;
+  hmlSynthetic?: true;
+  returnResolution?: { kind: "delivered_new_attempt"; attemptId: string | null; at: string };
   userId: string;
   customerMode: "google" | "guest";
   checkoutChannel: "site" | "whatsapp";
@@ -262,6 +264,11 @@ const deliverySnapshotFromOrder = (
   };
 };
 
+const returnResolutionOf=(value:unknown)=>{
+  const saved=value as {kind?:unknown;attemptId?:unknown;at?:unknown}|null|undefined;
+  return saved?.kind==='delivered_new_attempt'?{returnResolution:{kind:'delivered_new_attempt' as const,attemptId:typeof saved.attemptId==='string'?saved.attemptId:null,at:String(saved.at??'')}}:{};
+};
+
 export function buildDflSiteOrderPayloadV1(
   orderId: string,
   rawOrder: Record<string, unknown>,
@@ -282,6 +289,9 @@ export function buildDflSiteOrderPayloadV1(
     orderSchemaVersion:
       Number(rawOrder.orderSchemaVersion) ||
       2,
+    // Só a homologação marca; a afirmação de nova tentativa leva a tentativa anterior e a hora, sem o operador.
+    ...(rawOrder.hmlSynthetic===true?{hmlSynthetic:true as const}:{}),
+    ...returnResolutionOf(rawOrder.returnResolution),
     userId: text(rawOrder.userId),
     customerMode: rawOrder.customerMode === "guest" ? "guest" : "google",
     checkoutChannel: rawOrder.checkoutChannel === "whatsapp" ? "whatsapp" : "site",

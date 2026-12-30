@@ -7,6 +7,9 @@ import { adminOrderAddress } from "./adminOrderAddress";
 import { composeOrder, missingComposition } from "./orderComposition";
 
 export const PIX_UNCONFIRMED = "Pix antecipado ainda não confirmado";
+/** A entrega voltou e ninguém registrou a nova saída: concluir assim exige a loja afirmar que houve nova tentativa. */
+export const RETURN_OPEN = "A entrega voltou para a loja: confirme só se ela foi entregue em uma nova tentativa";
+export const openReturn = (raw: unknown) => { const order = (raw ?? {}) as Row; return order.deliveryTrackingEvent === "delivery.failed" && fulfillmentOf(order.tipoEntrega) !== "pickup"; };
 const NO_ITEMS = "Itens não registrados", NO_ADDRESS = "Endereço de entrega não registrado";
 /** Tudo que falta para preparar ou entregar precisa ser registrado: marcar "já conferi" não vale como informação. */
 export const blockingGaps = (gaps: readonly string[]): string[] => [...gaps];
@@ -83,5 +86,7 @@ export function stageGate(raw: unknown, next: OrderStage, now = Date.now()): Sta
   // Pix antecipado só sai confirmado (despacho; na retirada, a entrega ao cliente). Pix na entrega sai pendente.
   const leaving = next === (fulfillmentOf(order.tipoEntrega) === "pickup" ? "Finalizado" : "Saiu para Entrega");
   if (leaving && !left && pixMomentOf(order) === "antecipado" && !pixPaid(order)) blocked.push(PIX_UNCONFIRMED);
+  // Vale a cada retorno: uma conferência antiga não cobre o retorno de agora.
+  if (next === "Finalizado" && openReturn(order)) { gaps.push(RETURN_OPEN); seen.delete(RETURN_OPEN); }
   return { gaps, blocked, pending: gaps.filter((gap) => !blocked.includes(gap) && !seen.has(gap)) };
 }

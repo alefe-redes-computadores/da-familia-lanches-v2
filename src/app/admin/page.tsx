@@ -347,6 +347,11 @@ function AdminPageContent() {
         message: "A etapa já aparece na fila. Aguardando gravação segura; não toque novamente.",
       });
     }, 1600);
+    // Nenhum aviso de espera fica para sempre: sem resposta, a tela diz que não confirmou.
+    const stuckTimer = window.setTimeout(() => {
+      showFeedback({ key: statusFeedbackKey, tone: "error", title: "Sem confirmação ainda", message: "Não dá para afirmar que a etapa foi gravada. Confira o cartão antes de tocar de novo." });
+      setOptimisticStatuses((current) => { const next = { ...current }; delete next[id]; return next; });
+    }, 20000);
     haptic("step");
 
     try {
@@ -456,6 +461,7 @@ function AdminPageContent() {
       return false;
     } finally {
       window.clearTimeout(slowConfirmationTimer);
+      window.clearTimeout(stuckTimer);
       locks.delete(id);
 
       setUpdatingOrderId(

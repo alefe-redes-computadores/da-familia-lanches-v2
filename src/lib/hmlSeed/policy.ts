@@ -21,6 +21,10 @@ export function hmlSeedGate(env: Record<string, string | undefined>, adminProjec
   return { allowed: true };
 }
 
+/** Pedido criado na homologação é de teste por definição. A marca nasce no servidor; o navegador não a envia. */
+export const isHmlOrderRuntime = (env: Record<string, string | undefined>) =>
+  Boolean(env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION) && env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === HML_FIREBASE_PROJECT_ID;
+
 export type SeedDoc = { path: string; data: Record<string, unknown> };
 const mark = (data: Record<string, unknown>) => ({ ...data, [HML_MARK]: true, hmlSeedVersion: HML_SEED_VERSION });
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
