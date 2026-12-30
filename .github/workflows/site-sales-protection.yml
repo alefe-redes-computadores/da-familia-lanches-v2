@@ -61,6 +61,8 @@ jobs:
         run: node scripts/test-site-r19-convergencia-muse.cjs
       - name: R25 - Pix sem vazamento de troco residual
         run: node scripts/test-site-r25-pix-no-change.cjs
+      - name: R26 - Bao exclusoes por familia de ingredientes
+        run: node scripts/test-site-r26-bao-exclusions.cjs
       - name: Bao - preferencia somente do que foi pedido
         run: node scripts/test-site-bao-preferencia-autentica.cjs
       - name: HML - origem dos registros sem marca

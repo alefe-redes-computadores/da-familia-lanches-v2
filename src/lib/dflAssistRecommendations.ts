@@ -105,6 +105,20 @@ export function prepareDFLRecommendationCatalog(products:readonly Product[]):Rec
  }
  return {products,facts};
 }
+const EXCLUSION_FAMILIES: Record<string, readonly string[]> = {
+  queijo: ["queijo", "mussarela", "mucarela", "cheddar", "catupiry", "provolone", "parmesao", "gorgonzola", "requeijao", "prato", "ricota", "coalho"],
+  laticinio: ["queijo", "mussarela", "mucarela", "cheddar", "catupiry", "provolone", "parmesao", "gorgonzola", "requeijao", "prato", "ricota", "coalho", "leite", "manteiga", "creme", "iogurte"],
+  lactose: ["queijo", "mussarela", "mucarela", "cheddar", "catupiry", "provolone", "parmesao", "gorgonzola", "requeijao", "prato", "ricota", "coalho", "leite", "manteiga", "creme", "iogurte"],
+  porco: ["porco", "suino", "bacon", "presunto", "calabresa", "salsicha", "linguica", "lombo"],
+  suino: ["porco", "suino", "bacon", "presunto", "calabresa", "salsicha", "linguica", "lombo"],
+};
+function violatesExclusion(tokens: Set<string>, excludedTerms: readonly string[]): boolean {
+  return excludedTerms.some((term) => {
+    const family = EXCLUSION_FAMILIES[term] ?? [term];
+    return family.some((word) => tokens.has(word) || tokens.has(word + "s"));
+  });
+}
+
 /** Motor deterministico: apenas recomenda produtos presentes no catalogo recebido.
  * Nunca cria pedido, altera carrinho, calcula frete nem promete porcoes exatas.
  */
@@ -134,9 +148,9 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
     // Quem pede lanche não quer receber só uma bebida (combo com lanche continua valendo).
     if (sandwichOnly && String(product.category).toLowerCase() === "bebidas") return [];
     const {name,full,tokens}=facts;
-    // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
+    // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado (ou derivado da mesma familia).
     // Ausencia do termo nao comprova ausencia do ingrediente, sobretudo em alergias.
-    if (intent.excludedTerms.some(word => tokens.has(word)||tokens.has(word+"s"))) return [];
+    if (violatesExclusion(tokens, intent.excludedTerms)) return [];
     const hits = words.filter(w => full.includes(w));
     if (words.length && hits.length!==words.length) return [];
     let score = hits.reduce((a,w) => a + (name.includes(w) ? 8 : 3), 0);
@@ -157,7 +171,7 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
           !product.id || !product.name ||
           (budget !== null && Math.round(product.price*100) > Math.round(budget*100)) ||
           (combos && !isCombo(product)) ||
-          intent.excludedTerms.some(word => facts.tokens.has(word)||facts.tokens.has(word+"s"))) continue;
+          violatesExclusion(facts.tokens, intent.excludedTerms)) continue;
       const suggestedQuantity=people===null?1:facts.portions===null?0:Math.ceil(people/facts.portions);
       const estimatedProductTotal=Math.round(product.price*100)*suggestedQuantity/100;
       if(suggestedQuantity<1||suggestedQuantity>30||budget!==null&&Math.round(estimatedProductTotal*100)>Math.round(budget*100))continue;
