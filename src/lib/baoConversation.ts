@@ -195,8 +195,11 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
   // "um lanche e uma coca": a marca é um segundo item (ver baoBrandDrinkNote), não um ingrediente do lanche.
   if (/\b(?:x|xis)[ -]?t[uo]do\b|\bcom t[uo]do\b/.test(said)) { next.loaded = true; next.sandwichOnly = true; next.comboOnly = false; }
   if (brandBesideFood(said)) {
-    terms = terms.filter((word) => !BRAND_DRINK.test(word));
-    next.terms = next.terms.filter((word) => !BRAND_DRINK.test(word));
+    const drinkQualifiers = /^(?:zero|diet|light|normal|tradicional|gelad[oa]|lata|garrafa|pet|vidro|long|neck|\d+ml|\d+l)$/;
+    const isDrinkQualifier = (word: string) =>
+      BRAND_DRINK.test(word) || (drinkQualifiers.test(word) && new RegExp(`\\b(?:cocas?|cola|kuat|fanta|guarana|sprite|pepsi|refrigerantes?|refris?|bebidas?|sucos?)\\s+${word}\\b|\\b${word}\\s+(?:cocas?|cola|kuat|fanta|guarana|sprite|pepsi|refrigerantes?|refris?|bebidas?|sucos?)\\b`).test(said));
+    terms = terms.filter((word) => !isDrinkQualifier(word));
+    next.terms = next.terms.filter((word) => !isDrinkQualifier(word));
   }
   // Bebida citada junto de quantas pessoas ou de retiradas do lanche acompanha a refeição, não a substitui.
   if (drinkWord && !drinkAlong && !dropDrink && !terms.length && (corrected !== null || readBaoPeople(raw) !== null || intent.hasExclusion)) { next.withDrink = true; delete next.drinksOnly; }

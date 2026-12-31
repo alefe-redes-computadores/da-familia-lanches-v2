@@ -63,11 +63,15 @@ const REMOVE = /\b(tira\w*|retira\w*|remove\w*)\b/;
 export function readBaoCustomize(text: string, plan: BaoPlan, shown: readonly Product[], addonsFor: BaoAddonsFor): BaoPlan | null {
   const said = plainSpeech(text);
   if (!ADD.test(said) && !REMOVE.test(said)) return null;
-  const inPlan = plan.lines.length === 1 ? shown.find((product) => product.id === plan.lines[0].productId) : undefined;
+  const planSandwiches = plan.lines
+    .map((line, index) => ({ line, index, product: shown.find((item) => item.id === line.productId) }))
+    .filter((entry): entry is { line: BaoPlan["lines"][number]; index: number; product: Product } => Boolean(entry.product && !isDrink(entry.product) && !entry.product.bundleItems?.length));
+  const inPlan = planSandwiches.length === 1 ? planSandwiches[0].product : undefined;
   const ordinal = /\b(segundo)\b/.test(said) ? shown[1] : /\b(primeiro|esse|este|nele|dele)\b/.test(said) ? shown[0] : undefined;
   const product = ordinal ?? inPlan ?? (plan.lines.length ? undefined : shown[0]);
   if (!product || isDrink(product) || product.bundleItems?.length) return null;
-  const current = plan.lines.length === 1 && plan.lines[0].productId === product.id ? plan.lines[0] : { productId: product.id, quantity: 1, without: [] as string[] };
+  const existingIndex = plan.lines.findIndex((line) => line.productId === product.id);
+  const current = existingIndex >= 0 ? plan.lines[existingIndex] : { productId: product.id, quantity: 1, without: [] as string[] };
   // Cada verbo vale para o que vem depois dele, até o próximo verbo.
   const parts = said.split(/(?=\b(?:coloca\w*|bota\w*|poe|acrescent\w+|adicion\w+|inclu\w+|tira\w*|retira\w*|remove\w*|sem)\b)/);
   const extra = new Set(current.extra ?? []), without = new Set(current.without);
@@ -84,7 +88,9 @@ export function readBaoCustomize(text: string, plan: BaoPlan, shown: readonly Pr
   }
   const same = extra.size === (current.extra?.length ?? 0) && without.size === current.without.length;
   if (same) return null;
-  return { ...plan, people: plan.lines.length ? plan.people : null, lines: [{ productId: product.id, quantity: current.quantity, without: [...without], ...(extra.size ? { extra: [...extra] } : {}) }] };
+  const updated = { ...current, productId: product.id, quantity: current.quantity, without: [...without], ...(extra.size ? { extra: [...extra] } : {}) };
+  const nextLines = existingIndex >= 0 ? plan.lines.map((line, i) => (i === existingIndex ? updated : line)) : [...plan.lines, updated];
+  return { ...plan, people: plan.lines.length ? plan.people : null, lines: nextLines };
 }
 
 /** "E se acrescentar uma bebida?": o que cabe no que sobrou — uma para cada um ou uma maior para dividir. */

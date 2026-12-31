@@ -32,8 +32,8 @@ export type BaoFollowUp =
   | { type: "dropBudget" }
   /** "qual desses é mais em conta?": escolhe entre o que está na tela, sem nova busca. */
   | { type: "cheapest" }
-  /** "sem cebola nele": ajuste do item mostrado. */
-  | { type: "without"; term: string }
+  /** "sem cebola nele" ou "sem presunto e queijo nele": ajuste do item mostrado. */
+  | { type: "without"; term: string; terms?: string[] }
   | { type: "expensive" }
   | { type: "yes" }
   | { type: "no" }
@@ -48,8 +48,14 @@ export function parseBaoFollowUp(text: string): BaoFollowUp {
   if (DROP_BUDGET.test(said) || /^sem (o |esse )?orcamento/.test(said)) return { type: "dropBudget" };
   if (/^(o |a )?mais car[oa]s?$/.test(said)) return { type: "expensive" };
   if (/\b(desses|dessas|deles|delas|dos dois|das duas|dos tres)\b/.test(said) && /\b(mais barat\w+|mais em conta)\b/.test(said)) return { type: "cheapest" };
-  const without = /^(?:e )?(?:pode )?(?:tirar?|sem) (?:o |a |os |as )?([a-z]{3,}) (?:nele|nela|dele|dela|desse|dessa|nesse|nessa)$/.exec(said);
-  if (without) return { type: "without", term: without[1] };
+  const without = /^(?:e )?(?:pode )?(?:tirar?|sem) (?:o |a |os |as )?(.+?) (?:nele|nela|dele|dela|desse|dessa|nesse|nessa)$/.exec(said);
+  if (without) {
+    const terms = without[1]
+      .split(/\s*(?:,| e | sem | tira\w* | remove\w* | retir\w* )\s*/)
+      .map((part) => part.replace(/^(?:o|a|os|as|nem)\s+/g, "").trim())
+      .filter((part) => /^[a-z]{3,}$/.test(part) && !/^(?:nele|nela|dele|dela|desse|dessa|nesse|nessa|isso|mais|menos|tudo)$/.test(part));
+    if (terms.length) return { type: "without", term: terms[0], terms: [...new Set(terms)] };
+  }
   if (/^(?:bota|coloca|poe|joga|manda)(?: isso| esse| essa| ele| ela)? na (?:sacola|sacolinha|cesta)$/.test(said)) return { type: "referent", ask: "take" };
   if (/\b(nao sei|fome|me ajuda|me indica|o que (voce )?(recomenda|indica|sugere)|o que (eu )?(peco|pego)|tanto faz)\b/.test(said) && said.split(" ").length <= 8) return { type: "lost" };
   if (/^(quanto (e|custa|fica|ta|sai)|qual (o )?(preco|valor))( (esse|essa|ele|ela|isso))?$/.test(said) || /^(e )?(esse|essa|ele|ela) (custa quanto|quanto custa|quanto e|quanto fica)$/.test(said)) return { type: "referent", ask: "price" };

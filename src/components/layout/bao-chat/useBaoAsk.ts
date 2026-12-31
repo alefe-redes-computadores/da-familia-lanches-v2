@@ -206,9 +206,18 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       } else if (follow.type === "without") {
         const selected = lastPlan.lines.length === 1 ? productLookup.get(lastPlan.lines[0].productId) : shown.length === 1 ? shown[0] : undefined;
         if (!selected) return guide("De qual item você quer tirar? Me diga o nome.", ["Ver lanches", "Combos"]);
-        const prior = lastPlan.lines.length === 1 && lastPlan.lines[0].productId === selected.id ? lastPlan.lines[0] : {productId:selected.id,quantity:1,without:lastCtx.excluded};
-        const plan = {...lastPlan,lines:[{...prior,without:[...new Set([...prior.without,...extractDFLIntent(value).excludedTerms.filter(term=>!/^(nele|nela|dele|dela|desse|dessa)$/.test(term)),follow.term])]}]};
-        return commit({id,text:typed,ctx:synced(plan),voice:"",kind:"plan",plan,planIntent:"correction"});
+        const existingIndex = lastPlan.lines.findIndex((line) => line.productId === selected.id);
+        const prior = existingIndex >= 0 ? lastPlan.lines[existingIndex] : { productId: selected.id, quantity: 1, without: lastCtx.excluded };
+        const incomingTerms = [
+          ...extractDFLIntent(value).excludedTerms.filter((term) => !/^(nele|nela|dele|dela|desse|dessa|nesse|nessa)$/.test(term)),
+          ...(follow.terms ?? [follow.term]),
+        ];
+        const updated = { ...prior, without: [...new Set([...prior.without, ...incomingTerms])] };
+        const lines = existingIndex >= 0
+          ? lastPlan.lines.map((line, i) => (i === existingIndex ? updated : line))
+          : [...lastPlan.lines, updated];
+        const plan = { ...lastPlan, lines };
+        return commit({ id, text: typed, ctx: synced(plan), voice: "", kind: "plan", plan, planIntent: "correction" });
       } else if (follow.type === "dropBudget") {
         const ctx = dropFromBaoContext(lastCtx, "budget");
         const note = lastCtx.budget !== null || lastPlan.budget !== null ? "Tirei o limite de valor." : undefined;

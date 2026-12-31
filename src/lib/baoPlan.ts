@@ -11,7 +11,9 @@ export { plainSpeech, readBaoPeople };
 
 export type BaoPlanLine = { productId: string; quantity: number; without: string[];
   /** Adicional pedido junto ("com bacon"): é escolhido na tela do produto, onde o preço aparece. */
-  extra?: string[] };
+  extra?: string[];
+  /** Chaves individuais explícitas (unidade:id) quando a retirada foi escolhida por lanche. */
+  unitKeys?: string[] };
 export type BaoPlanMode = "pickup" | "delivery" | null;
 /** Parte do pedido ainda sem resposta: fica guardada com a quantidade e o recado até o cliente escolher. */
 export type BaoAsk = { said: string; quantity: number; options: string[]; note?: string; /** O nome dito não está no cardápio. */ unknown?: boolean };
@@ -524,11 +526,39 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
     const units = comboUnits(product, products);
     const allowed = product.bundleItems?.length ? units.flatMap(unit => unit.removable) : (product.removableIngredients ?? []);
     const removable: string[] = [], unconfirmed: string[] = [];
-    const unitKeys = units.flatMap(unit => unit.removable.filter(item => line.without.some(term => matchesBaoExclusion(item.label, term))).map(item => `${unit.unit}:${item.id}`));
+    const explicitUnitKeys = line.unitKeys?.length ? new Set(line.unitKeys) : null;
+    const resolvedUnitKeys = new Set<string>();
+    let ambiguousUnitRemoval = false;
     for (const term of line.without) {
-      const hits = allowed.filter(item => matchesBaoExclusion(item.label, term));
-      if (hits.length) removable.push(...hits.map(hit => hit.label.toLocaleLowerCase("pt-BR")));
-      else unconfirmed.push(term);
+      if (product.bundleItems?.length) {
+        const unitHits = units.flatMap(unit =>
+          unit.removable
+            .filter(item => matchesBaoExclusion(item.label, term))
+            .map(item => ({ key: `${unit.unit}:${item.id}`, unit: unit.unit, label: item.label })),
+        );
+        const explicitHits = explicitUnitKeys ? unitHits.filter(hit => explicitUnitKeys.has(hit.key)) : [];
+        if (explicitHits.length) {
+          for (const hit of explicitHits) {
+            resolvedUnitKeys.add(hit.key);
+            removable.push(hit.label.toLocaleLowerCase("pt-BR"));
+          }
+        } else if (new Set(unitHits.map(hit => hit.unit)).size > 1) {
+          // Ambiguidade entre múltiplos lanches do combo: nunca aplicar automaticamente a todos.
+          ambiguousUnitRemoval = true;
+          unconfirmed.push(term);
+        } else if (unitHits.length) {
+          for (const hit of unitHits) {
+            resolvedUnitKeys.add(hit.key);
+            removable.push(hit.label.toLocaleLowerCase("pt-BR"));
+          }
+        } else {
+          unconfirmed.push(term);
+        }
+      } else {
+        const hits = allowed.filter(item => matchesBaoExclusion(item.label, term));
+        if (hits.length) removable.push(...hits.map(hit => hit.label.toLocaleLowerCase("pt-BR")));
+        else unconfirmed.push(term);
+      }
       // Um componente que menciona o ingrediente mas não permite tirá-lo continua não confirmado.
       if (product.bundleItems?.length && product.bundleItems.some(part => {
         const child = byId.get(part.productId);
@@ -538,6 +568,7 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
           !(child.removableIngredients ?? []).some(item => matchesBaoExclusion(item.label, term));
       })) unconfirmed.push(term);
     }
+    const unitKeys = [...resolvedUnitKeys];
     // Adicional pedido que existe no cadastro entra na conta; o que não casa continua para escolher na tela do item.
     const addons: BaoQuoteRow["addons"] = [], extra: string[] = [];
     for (const term of line.extra ?? []) {
@@ -545,7 +576,7 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
       if (hit) addons.push({ id: hit.id, name: hit.name, price: hit.price }); else extra.push(term);
     }
     const unitCents = Math.round(product.price * 100) + addons.reduce((sum, addon) => sum + Math.round(addon.price * 100), 0);
-    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product), removable: [...new Set(removable)], unconfirmed: [...new Set(unconfirmed)], ...(unitKeys.length ? {unitKeys} : {}) }];
+    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product) || ambiguousUnitRemoval, removable: [...new Set(removable)], unconfirmed: [...new Set(unconfirmed)], ...(unitKeys.length ? {unitKeys} : {}) }];
   });
   const cents = rows.reduce((sum, row) => sum + Math.round(row.total * 100), 0);
   const subtotal = cents / 100, budget = plan.budget;

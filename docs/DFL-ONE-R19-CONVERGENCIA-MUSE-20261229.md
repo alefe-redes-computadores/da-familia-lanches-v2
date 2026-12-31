@@ -208,3 +208,13 @@ Produção hoje: `43cc8ff80ca8`, `/api/health` com integração configurada e re
 - G03: consumir explicitamente campos opcionais da remuneração variável, adições e acerto líquido; distinguir desconhecido de zero e evitar recontagem da diária. Parear com a revisão R28 da PR #33.
 - Preservado o PASS R27 de jornada bilateral, Pix e ACK. Recibos históricos reais, visitante/BOT/D-E, campanhas, permissões hospedadas e Android físico continuam sem nova aferição; não há autorização de promoção produtiva.
 - Gate Chromium R28 52954451501: teste anterior aguardava adicionar tudo com retirada não confirmada. R28 exige escolha individual; contrato visual do grupo agora diferencia itens prontos dos itens a revisar. Teste Chromium exige a ação de escolha e ausência de adição em lote neste caso. Nova execução necessária.
+
+### R29 — Sucessão emergencial Gemini (base R28 `46364a8e`, sem checkpoint zip anexado)
+- **Transporte:** GitHub HTTPS/GH_TOKEN operacional. `ONE-DFL-R29-CHECKPOINT.zip` (commits locais `e8412d7f`/`255e4f89`) não estava presente neste ambiente; correções aplicadas diretamente sobre a baseline R28 verificada (`46364a8e`).
+- **R29-B01 (`src/lib/baoPlan.ts`):** `BaoPlanLine` aceita `unitKeys?: string[]` explícito; exclusão ambígua que casa múltiplos lanches do combo não é mais aplicada automaticamente a todas as unidades (marca `unconfirmed` e `needsChoice: true`).
+- **R29-B02 (`src/components/layout/bao-chat/useBaoAsk.ts`, `src/lib/baoSuggestions.ts`):** ajustes individuais preservam bebidas e demais linhas do plano (`lines.map` em vez de substituir por linha única).
+- **R29-B03 (`src/lib/baoFollowUp.ts`):** `parseBaoFollowUp` extrai exclusões compostas (`"sem presunto e queijo nele"`, `"tira a cebola e o tomate dele"`), consumidas integralmente por `useBaoAsk.ts`.
+- **R29-B04 (`src/lib/baoConversation.ts`):** qualificadores de bebida (`zero`, `diet`, `light`, `lata`, `garrafa`, `pet`, etc.) adjacentes a marca/bebida não contaminam `terms` dos lanches.
+- **R29-C02 (`src/components/layout/AdminOrderRevision.tsx`):** editor reutiliza `contentsLine` e `kitchenLines` de `src/lib/orderComposition.ts` para exibir componentes internos e personalizações sem transformá-los em linhas cobradas separadamente.
+- **Campanha 31/12:** rotas existentes `/p/[code]`, `/ir/[canal]` e `/pedir` preservadas (sem reconstrução da Central de Campanhas).
+- **Verificação:** `test-site-r29-terminal.cjs` (registrado em `site-sales-protection.yml`), `test-site-bao-preferencia-autentica`, `test-site-bao-correcoes-sucessivas`, `test-site-r26-bao-exclusions`, `test-site-composicao-contratada`, `test-site-governanca-qualidade` (`590` testes), `tsc --noEmit` e `git diff --check` **PASS**.

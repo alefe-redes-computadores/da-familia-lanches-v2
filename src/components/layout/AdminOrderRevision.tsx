@@ -7,6 +7,7 @@ import { useCatalog } from "@/hooks/useCatalog";
 import { availableAddonsForProduct } from "@/lib/catalog";
 import { auth } from "@/lib/firebase";
 import { revisionFingerprint, revisionLines, reviseExistingOrderLines, type RevisionLine } from "@/lib/adminOrderRevision";
+import { contentsLine, kitchenLines } from "@/lib/orderComposition";
 import styles from "./AdminOrderRevision.module.css";
 
 const errors:Record<string,string>={
@@ -119,10 +120,12 @@ export function AdminOrderRevision({order,disabled=false}:{order:Record<string,u
  return <section className={styles.box} aria-label="Revisão comercial do pedido">
   {!draft?<button type="button" className={styles.open} disabled={disabled||busy||unsupported||!initial} onClick={()=>void start()}><PencilLine size={16}/> Revisar itens</button>:<>
    <div className={styles.heading}><strong>Revisar itens</strong><small>Preserve os itens já conferidos. Altere somente o necessário.</small></div>
-   {draft.map((line,i)=><div className={styles.line} key={i}>
-    <div className={styles.row}><strong>{String(items[i]?.name??"Item")}</strong><DflQuantity value={<span aria-label="Quantidade">{line.quantity}</span>} less={{ label: "Remover uma unidade de "+String(items[i]?.name??"item"), disabled: busy||recoverable||line.quantity===0, onClick: () => edit(i,{quantity:line.quantity-1}) }} more={{ label: "Adicionar uma unidade de "+String(items[i]?.name??"item"), disabled: busy||recoverable||line.quantity>=99, onClick: () => edit(i,{quantity:line.quantity+1}) }} /></div>
+   {draft.map((line,i)=>{const item=items[i]??{};const contents=contentsLine(item);const details=kitchenLines(item);return <div className={styles.line} key={i}>
+    <div className={styles.row}><strong>{String(item.name??"Item")}</strong><DflQuantity value={<span aria-label="Quantidade">{line.quantity}</span>} less={{ label: "Remover uma unidade de "+String(item.name??"item"), disabled: busy||recoverable||line.quantity===0, onClick: () => edit(i,{quantity:line.quantity-1}) }} more={{ label: "Adicionar uma unidade de "+String(item.name??"item"), disabled: busy||recoverable||line.quantity>=99, onClick: () => edit(i,{quantity:line.quantity+1}) }} /></div>
+    {contents&&<small>{contents}</small>}
+    {details.map((entry)=><small key={entry}>{entry}</small>)}
     {line.quantity===0?<small>Item será removido.</small>:<label className={styles.note}>Observação<textarea disabled={busy||recoverable} maxLength={500} value={line.observation} onChange={e=>edit(i,{observation:e.target.value})} rows={2}/></label>}
-   </div>)}
+   </div>;})}
    <div className={styles.line}>
     <AdminChoiceSelect label="Acrescentar produto" searchable disabled={busy||recoverable} value={candidate} onChange={value=>{setCandidate(value);setCandidateAddons([]);}} options={[{value:"",label:"Selecione do catálogo"},...products.filter(p=>p.disponivel!==false).map(p=>({value:p.id,label:`${p.name} · ${money(p.price)}`}))]}/>
     {selectedProduct&&eligible.length>0&&<details><summary>Adicionais do produto</summary>{eligible.map(a=><label key={a.id} className={styles.note}><span><input type="checkbox" disabled={busy||recoverable} checked={candidateAddons.includes(a.id)} onChange={e=>setCandidateAddons(old=>e.target.checked?[...old,a.id]:old.filter(id=>id!==a.id))}/> {a.name} · {money(a.price)}</span></label>)}</details>}
