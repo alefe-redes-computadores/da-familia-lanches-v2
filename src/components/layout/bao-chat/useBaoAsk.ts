@@ -347,7 +347,28 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     // Grupo com orçamento e sem outro critério: a resposta é uma montagem que o cliente ajusta (um por pessoa).
     if (!forced && turn.kind === "ask" && catalogReady) {
       const ctx = turn.ctx;
-      if (ctx.people && ctx.budget !== null && !ctx.comboOnly && !ctx.drinksOnly && !ctx.withDrink && !ctx.perPerson && !ctx.terms.length && !ctx.excluded.length && ctx.sort === "relevance") {
+      const wantsDifferent = /\bdiferentes?\b/i.test(value) && (ctx.people ?? 0) >= 2;
+      if (wantsDifferent) {
+        const { singles } = groupPool();
+        const count = Math.min(ctx.people ?? 2, singles.length);
+        const sortedSingles = [...singles].sort((a, b) => a.price - b.price);
+        const chosenFood = sortedSingles.slice(0, count);
+        if (chosenFood.length >= 2) {
+          const drinkMentions = findBaoMentions(products, value).filter(
+            (mention) => mention.candidates.length === 1 && isCatalogDrink(mention.candidates[0]),
+          );
+          const lines = [
+            ...chosenFood.map((product) => ({ productId: product.id, quantity: 1, without: [] as string[] })),
+            ...drinkMentions.map((mention) => ({ productId: mention.candidates[0].id, quantity: mention.quantity ?? 1, without: [] as string[] })),
+          ];
+          turn = {
+            ...turn,
+            kind: "plan",
+            plan: { lines, mode: lastPlan.mode, budget: ctx.budget, people: ctx.people },
+            planIntent: "quote",
+          };
+        }
+      } else if (ctx.people && ctx.budget !== null && !ctx.comboOnly && !ctx.drinksOnly && !ctx.withDrink && !ctx.perPerson && !ctx.terms.length && !ctx.excluded.length && ctx.sort === "relevance") {
         const { singles, bundles } = groupPool();
         const fit = composeBaoGroupPlan(singles, ctx.people, ctx.budget, bundles);
         const plan = fit && recomposeBaoGroup(ctx.people, ctx.budget, singles, bundles);

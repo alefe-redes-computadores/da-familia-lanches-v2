@@ -71,6 +71,8 @@ jobs:
         run: node scripts/test-site-r29-2-behavioral.cjs
       - name: R29.3 - Bao E2E catalogo real (F01)
         run: node scripts/test-site-r29-3-bao-e2e.cjs
+      - name: R29.4 - Bao F01 fechamento terminal (G01-G04, J1-J5)
+        run: node scripts/test-site-r29-4-bao-closure.cjs
       - name: Bao - preferencia somente do que foi pedido
         run: node scripts/test-site-bao-preferencia-autentica.cjs
       - name: HML - origem dos registros sem marca
