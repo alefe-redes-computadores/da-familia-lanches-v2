@@ -17,6 +17,7 @@ import type { Product } from "@/data/products";
 import { classifyBaoService, baoUnknownAnswer } from "@/lib/baoService";
 import { sendBaoLearned, sendBaoTopic, sendBaoParty, sendBaoOutcome, sendBaoFeedback, sendBaoSignal } from "@/lib/baoSignalClient";
 import { baoTopicOf } from "@/lib/baoSignals";
+import { extractDFLIntent } from "@/lib/dflAssistRecommendations";
 import { normalizeBaoSpeech, parseBaoFollowUp, parseBaoPick } from "@/lib/baoFollowUp";
 import { applyAliases, plainTerm, findAnswer, unknownPaymentTerm } from "@/lib/baoKnowledge";
 import { rankCatalogProducts, conceptSearch } from "@/lib/catalogSearch";
@@ -203,11 +204,11 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         if (pool.length > 1) return view(pool, `O mais em conta desses é o ${pool[0].name}, por ${currency(pool[0].price)}.`);
         value = "mais barato";
       } else if (follow.type === "without") {
-        if (!shown.length) return guide("De qual item você quer tirar? Me diga o nome.", ["Ver lanches", "Combos"]);
-        const item = shown[0], wanted = plainTerm(follow.term);
-        const found = item.removableIngredients?.find((entry) => plainTerm(entry.label).includes(wanted));
-        return view([item], found ? `Dá para tirar ${found.label.toLocaleLowerCase("pt-BR")} do ${item.name}: toque nele e escolha em “Personalizar”.`
-          : `O cardápio não libera tirar ${follow.term} do ${item.name}. Anote no recado para a equipe conferir.`);
+        const selected = lastPlan.lines.length === 1 ? productLookup.get(lastPlan.lines[0].productId) : shown.length === 1 ? shown[0] : undefined;
+        if (!selected) return guide("De qual item você quer tirar? Me diga o nome.", ["Ver lanches", "Combos"]);
+        const prior = lastPlan.lines.length === 1 && lastPlan.lines[0].productId === selected.id ? lastPlan.lines[0] : {productId:selected.id,quantity:1,without:lastCtx.excluded};
+        const plan = {...lastPlan,lines:[{...prior,without:[...new Set([...prior.without,...extractDFLIntent(value).excludedTerms.filter(term=>!/^(nele|nela|dele|dela|desse|dessa)$/.test(term)),follow.term])]}]};
+        return commit({id,text:typed,ctx:synced(plan),voice:"",kind:"plan",plan,planIntent:"correction"});
       } else if (follow.type === "dropBudget") {
         const ctx = dropFromBaoContext(lastCtx, "budget");
         const note = lastCtx.budget !== null || lastPlan.budget !== null ? "Tirei o limite de valor." : undefined;

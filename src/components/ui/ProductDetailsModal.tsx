@@ -83,7 +83,7 @@ export function ProductDetailsModal() {
   });
   const draft = restored?.draft ?? null;
   const [quantity, setQuantity] = useState(() => { const asked = intent?.quantity; return Number.isInteger(asked) ? Math.min(30, Math.max(1, asked as number)) : draft?.quantity ?? 1; });
-  const [removed, setRemoved] = useState<string[]>(() => intent?.unitKeys ?? draft?.removed ?? (modalData as Product | null)?.removableIngredients?.filter((item) => intent?.removed?.includes(item.label)).map((item) => item.id) ?? []);
+  const [removed, setRemoved] = useState<string[]>(() => intent?.unitKeys ?? (intent?.removed ? (modalData as Product | null)?.removableIngredients?.filter((item) => intent.removed?.some(label => label.toLocaleLowerCase("pt-BR") === item.label.toLocaleLowerCase("pt-BR"))).map((item) => item.id) ?? [] : draft?.removed ?? []));
   const [resumed, setResumed] = useState(() => draft !== null);
   // O pedido feito na conversa com o Bão já vem no item (o cliente vê e pode ajustar): "sem cebola" no recado, "adicionar bacon" como 1 porção.
   const [selectedAddonDraft, setSelectedAddons] = useState<Addon[]>(() => {

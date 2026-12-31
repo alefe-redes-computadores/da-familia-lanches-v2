@@ -66,3 +66,37 @@ const noCheeseNoBacon = recommendDFLProducts(catalog, { query: 'lanche sem queij
 assert.deepEqual(noCheeseNoBacon, ['puro-simples']);
 
 console.log('R26 B04 BAO EXCLUSIONS PASS: sem queijo excludes mussarela/cheddar/catupiry/prato; sem presunto/porco respected.');
+
+// R28: cardápio distinto por unidade, continuidade e contrato real usado no modal/checkout.
+const { mergeBaoTurnWithKind, EMPTY_BAO_CONTEXT } = load('src/lib/baoConversation.ts');
+const { baoOffers } = load('src/lib/baoOffers.ts');
+const { readBaoPlanTurn, quoteBaoPlan, EMPTY_BAO_PLAN } = load('src/lib/baoPlan.ts');
+const { comboUnits, normalizeUnitRemovals, describeUnitChoices } = load('src/lib/comboRemovals.ts');
+const a = {id:'a',name:'Alfa',category:'tradicionais',price:15,disponivel:true,description:'Pão, mussarela',detailsItems:['Pão','Mussarela'],removableIngredients:[{id:'m',label:'Mussarela'}]};
+const b = {id:'b',name:'Beta',category:'tradicionais',price:15,disponivel:true,description:'Pão, presunto',detailsItems:['Pão','Presunto'],removableIngredients:[{id:'p',label:'Presunto'}]};
+const combo = {id:'c',name:'Combo Dupla',category:'combos',price:30,disponivel:true,description:'Alfa e Beta',bundleItems:[{productId:'a',quantity:1},{productId:'b',quantity:1}]};
+const menu=[a,b,combo], lookup=new Map(menu.map(p=>[p.id,p]));
+for(const said of ['combo sem queijo e presunto','combo sem queijo e sem presunto']){
+  const ctx=mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT,said).ctx;
+  assert.deepEqual(ctx.excluded.sort(),['presunto','queijo']);
+  const offer=baoOffers(ctx,menu,lookup).find(x=>x.product.id==='c');
+  assert.ok(offer,'combo personalizável deve aparecer');
+  assert.deepEqual(offer.unitKeys,['1:m','2:p']);
+}
+let ctx=mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT,'combo sem queijo').ctx;
+ctx=mergeBaoTurnWithKind(ctx,'e sem presunto').ctx;
+assert.deepEqual(ctx.excluded.sort(),['presunto','queijo']);
+let plan=readBaoPlanTurn(EMPTY_BAO_PLAN,'quero 1 Combo Dupla sem queijo',menu).plan;
+assert.equal(plan.lines[0].productId,'c');
+plan=readBaoPlanTurn(plan,'e sem presunto',menu,['c']).plan;
+const row=quoteBaoPlan(plan,menu).rows[0];
+assert.deepEqual(row.unitKeys,['1:m','2:p']);
+const units=comboUnits(combo,menu);
+const raw=units.map(u=>({unit:u.unit,removed:u.removable.filter(i=>row.unitKeys.includes(u.unit+':'+i.id)).map(i=>i.id)}));
+const normalized=normalizeUnitRemovals(units,raw);
+assert.deepEqual(normalized,[{unit:1,removed:['m']},{unit:2,removed:['p']}]);
+assert.match(describeUnitChoices(units,normalized),/Lanche 1 \(Alfa\): sem mussarela.*Lanche 2 \(Beta\): sem presunto/);
+const locked=[a,{...b,removableIngredients:[]},combo];
+assert.ok(!baoOffers(ctx,locked,new Map(locked.map(p=>[p.id,p]))).some(x=>x.product.id==='c'),'componente sem permissão não pode ser anunciado sem presunto');
+assert.ok(quoteBaoPlan(plan,locked).rows[0].unconfirmed.includes('presunto'));
+console.log('R28: combo distinto, exclusões encadeadas e seleções por unidade validadas.');

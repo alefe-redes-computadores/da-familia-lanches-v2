@@ -3,6 +3,8 @@
  * nada que o cardápio não informe. Serve a qualquer produto cadastrado: nenhum nome, preço ou frase é fixo aqui. */
 import type { Product } from "@/data/products";
 import { SEARCH_ALIASES, singularWord, typoDistance } from "@/lib/catalogLexicon";
+import { comboUnits } from "@/lib/comboRemovals";
+import { extractDFLIntent, matchesBaoExclusion } from "@/lib/dflAssistRecommendations";
 import { isBaoDiscovery, isBaoGenericAsk } from "@/lib/baoConversation";
 import { MAX_UNITS, numberOf, plainSpeech, readBaoBudgetDelta, readBaoPeople, readBaoPeopleCorrection, speakMoney } from "@/lib/baoPeople";
 export { plainSpeech, readBaoPeople };
@@ -87,7 +89,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
       .flatMap((match) => [match[1], match[2]]).filter((word): word is string => Boolean(word) && numberOf(word) === null && !LOOSE.has(word!) && !NOT_AN_ADDON.test(word!));
     const some = /\b(um|uma|1|dois|duas|2) sem ([a-z]{3,})/.exec(tail);
     if (some && (mention.quantity ?? 1) > numberOf(some[1])!) mention.partial = { count: numberOf(some[1])!, term: some[2] };
-    else mention.without.push(...terms("sem"));
+    else if (/\bsem\b/.test(tail)) mention.without.push(...extractDFLIntent(tail.slice(tail.indexOf("sem "))).excludedTerms.filter(word=>!LOOSE.has(word)&&!NOT_AN_ADDON.test(word)&&!/^(ate|nele|nela|dele|dela|desse|dessa)$/.test(word)));
     mention.extra.push(...terms("com"));
   });
   return mentions;
@@ -481,6 +483,13 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
       return { plan: next, intent: "correction", changed };
     }
   }
+  // Uma retirada adicional não substitui as anteriores, nem escolhe entre vários itens por suposição.
+  const continuedRemoval = /^(?:e )?(?:tambem )?sem\b/.test(said) ? extractDFLIntent(said).excludedTerms : [];
+  if (continuedRemoval.length && next.lines.length === 1) {
+    next.lines[0].without = [...new Set([...next.lines[0].without, ...continuedRemoval])];
+    changed.push("items");
+    return { plan: next, intent: "correction", changed };
+  }
   // Só modalidade ou orçamento mudaram: a conta continua a mesma, com o novo dado.
   // "Montar para duas pessoas" com um lanche só na conta: é um por pessoa, com a montagem já escolhida.
   if (changed.includes("people") && (next.people ?? 0) > 1 && !mentions.length && next.lines.length === 1 && next.lines[0].quantity === 1) {
@@ -496,7 +505,7 @@ export type BaoQuoteRow = { product: Product; quantity: number; without: string[
   /** O item exige escolha (grupo obrigatório): entra pela tela do produto, não direto. */
   needsChoice: boolean;
   /** Retiradas que o cardápio autoriza neste item e as que precisam ser conferidas. */
-  removable: string[]; unconfirmed: string[];
+  removable: string[]; unconfirmed: string[]; unitKeys?: string[];
   /** Adicionais do cadastro já somados ao preço unitário. */
   addons: { id: string; name: string; price: number }[] };
 export type BaoQuote = { unavailable: string[]; rows: BaoQuoteRow[]; missing: number; units: number; subtotal: number; perPerson: number | null; overBudget: number | null; underBudget: number | null };
@@ -512,11 +521,22 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
   const rows = plan.lines.flatMap((line) => {
     const product = byId.get(line.productId);
     if (!product || product.disponivel === false || !Number.isFinite(product.price)) { missing++; if (product) unavailable.push(product.name); return []; }
-    const allowed = (product.removableIngredients ?? []).map((item) => ({ label: item.label, words: plainSpeech(item.label).split(" ") }));
+    const units = comboUnits(product, products);
+    const allowed = product.bundleItems?.length ? units.flatMap(unit => unit.removable) : (product.removableIngredients ?? []);
     const removable: string[] = [], unconfirmed: string[] = [];
+    const unitKeys = units.flatMap(unit => unit.removable.filter(item => line.without.some(term => matchesBaoExclusion(item.label, term))).map(item => `${unit.unit}:${item.id}`));
     for (const term of line.without) {
-      const hit = allowed.find((item) => item.words.some((word) => word === term || word === `${term}s`));
-      if (hit) removable.push(hit.label.toLowerCase()); else unconfirmed.push(term);
+      const hits = allowed.filter(item => matchesBaoExclusion(item.label, term));
+      if (hits.length) removable.push(...hits.map(hit => hit.label.toLocaleLowerCase("pt-BR")));
+      else unconfirmed.push(term);
+      // Um componente que menciona o ingrediente mas não permite tirá-lo continua não confirmado.
+      if (product.bundleItems?.length && product.bundleItems.some(part => {
+        const child = byId.get(part.productId);
+        if (!child) return true;
+        const published = [child.name, child.description ?? "", ...(child.detailsItems ?? [])];
+        return published.some(label => matchesBaoExclusion(label, term)) &&
+          !(child.removableIngredients ?? []).some(item => matchesBaoExclusion(item.label, term));
+      })) unconfirmed.push(term);
     }
     // Adicional pedido que existe no cadastro entra na conta; o que não casa continua para escolher na tela do item.
     const addons: BaoQuoteRow["addons"] = [], extra: string[] = [];
@@ -525,7 +545,7 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
       if (hit) addons.push({ id: hit.id, name: hit.name, price: hit.price }); else extra.push(term);
     }
     const unitCents = Math.round(product.price * 100) + addons.reduce((sum, addon) => sum + Math.round(addon.price * 100), 0);
-    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product), removable, unconfirmed }];
+    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product), removable: [...new Set(removable)], unconfirmed: [...new Set(unconfirmed)], ...(unitKeys.length ? {unitKeys} : {}) }];
   });
   const cents = rows.reduce((sum, row) => sum + Math.round(row.total * 100), 0);
   const subtotal = cents / 100, budget = plan.budget;

@@ -112,11 +112,16 @@ const EXCLUSION_FAMILIES: Record<string, readonly string[]> = {
   porco: ["porco", "suino", "bacon", "presunto", "calabresa", "salsicha", "linguica", "lombo"],
   suino: ["porco", "suino", "bacon", "presunto", "calabresa", "salsicha", "linguica", "lombo"],
 };
-function violatesExclusion(tokens: Set<string>, excludedTerms: readonly string[]): boolean {
+export function violatesExclusion(tokens: Set<string>, excludedTerms: readonly string[]): boolean {
   return excludedTerms.some((term) => {
     const family = EXCLUSION_FAMILIES[term] ?? [term];
     return family.some((word) => tokens.has(word) || tokens.has(word + "s"));
   });
+}
+
+/** Mesma família de ingredientes na recomendação e na personalização. */
+export function matchesBaoExclusion(label: string, term: string): boolean {
+  return violatesExclusion(new Set(normalize(label).split(" ")), [normalize(term)]);
 }
 
 /** Motor deterministico: apenas recomenda produtos presentes no catalogo recebido.

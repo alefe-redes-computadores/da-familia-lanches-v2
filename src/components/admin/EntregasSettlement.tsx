@@ -28,12 +28,13 @@ export function EntregasSettlement({ from, to, all = false }: { from: string; to
       <DflButton onClick={() => void load()}>Consultar de novo</DflButton></> : null}
     {summary ? <>
       <div className={styles.stats}>
-        {([["Taxas de entrega", summary.totals.feesCents], ["Remuneração", summary.totals.driverPayCents], ["Diárias", summary.totals.dailyCents], ["Troco", summary.totals.changeCents],
-          ["Recebido em Pix", summary.totals.collectedCents.pix], ["Recebido em dinheiro", summary.totals.collectedCents.dinheiro], ["Recebido em cartão", summary.totals.collectedCents.cartao], ["Acerto pendente", summary.totals.pendingSettlementCents]] as const)
+        {([["Taxas cobradas dos clientes", summary.totals.feesCents], ["Remuneração bruta registrada", summary.totals.driverPayCents], ["Diárias (parte fixa)", summary.totals.dailyCents], ["Parte variável da remuneração", summary.totals.variableCents ?? null], ["Acréscimos do acerto", summary.totals.additionsCents ?? null], ["Líquido dos acertos registrados", summary.totals.netSettlementCents ?? null], ["Troco devolvido", summary.totals.changeCents],
+          ["Recebido em Pix", summary.totals.collectedCents.pix], ["Recebido em dinheiro", summary.totals.collectedCents.dinheiro], ["Recebido em cartão", summary.totals.collectedCents.cartao], ["Remuneração sem acerto registrado", summary.totals.pendingSettlementCents]] as const)
           .map(([name, value]) => <div key={name}><span>{name}</span><b>{centsLabel(value)}</b></div>)}
       </div>
+      <p>Diária e parte variável compõem a remuneração bruta; acréscimos e abatimentos compõem o acerto. Os valores não devem ser somados novamente.</p>
       <div className={styles.ranking}>{summary.drivers.length ? summary.drivers.map((driver, index) => <div key={`${driver.name}-${index}`}>
-        <span>{driver.name}{driver.deliveries === null ? "" : ` · ${driver.deliveries} ${driver.deliveries === 1 ? "entrega" : "entregas"}`}{driver.settled === false ? " · a acertar" : driver.settled ? " · acertado" : ""}</span>
+        <span>{driver.name}{driver.deliveries === null ? "" : ` · ${driver.deliveries} ${driver.deliveries === 1 ? "entrega" : "entregas"}`}{driver.settled === false ? " · a acertar" : driver.settled ? " · acerto registrado" : ""}</span>
         <b>{centsLabel(driver.totalCents)}</b>
       </div>) : <p>Nenhum acerto de motoboy no período.</p>}</div>
     </> : null}

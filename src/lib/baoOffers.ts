@@ -3,7 +3,8 @@ import { plainSpeech } from "@/lib/baoPlan";
  * preço, pessoas, ingredientes, restrições e disponibilidade valem juntos. Puro: sem rede e sem gravação. */
 import type { Product } from "@/data/products";
 import { baoRecommendationRequest, type BaoContext, type BaoLine } from "@/lib/baoConversation";
-import { recommendDFLProducts, type AssistRecommendation, type prepareDFLRecommendationCatalog } from "@/lib/dflAssistRecommendations";
+import { recommendDFLProducts, matchesBaoExclusion, type AssistRecommendation, type prepareDFLRecommendationCatalog } from "@/lib/dflAssistRecommendations";
+import { comboUnits } from "@/lib/comboRemovals";
 import { ingredientName } from "@/lib/catalogRemovableIngredients";
 import { catalogDrinkPresence, isCatalogDrink } from "@/lib/one/catalogDrinkPresence";
 
@@ -15,10 +16,10 @@ function ofLine(product: Product, line: BaoLine, lookup: ReadonlyMap<string, Pro
 }
 
 /** Sugestão do Bão. `remove`: retiradas que a loja liberou e que fazem o item atender o pedido. */
-export type BaoOffer = AssistRecommendation & { remove?: string[] };
+export type BaoOffer = AssistRecommendation & { remove?: string[]; unitKeys?: string[] };
 
 const flat = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const mentions = (text: string, term: string) => new RegExp(`(^|[^a-z])${flat(term)}s?([^a-z]|$)`).test(flat(text));
+
 
 /** Texto do item sem o que foi retirado. "Molho de tomate" não é o tomate retirado e continua valendo. */
 function stripped(product: Product, labels: readonly string[]): Product {
@@ -35,12 +36,13 @@ function withAllowedRemovals(products: readonly Product[], excluded: readonly st
   const clones = new Map<string, Product>();
   for (const product of products) {
     if (product.bundleItems?.length) continue;
-    const labels = (product.removableIngredients ?? []).filter((item) => excluded.some((term) => mentions(item.label, term))).map((item) => item.label);
+    const labels = (product.removableIngredients ?? []).filter((item) => excluded.some((term) => matchesBaoExclusion(item.label, term))).map((item) => item.label);
     if (labels.length) { clones.set(product.id, stripped(product, labels)); removed.set(product.id, labels); }
   }
   for (const product of products) {
     if (!product.bundleItems?.length) continue;
-    const labels = [...new Set(product.bundleItems.flatMap((part) => removed.get(part.productId) ?? []))];
+    const units = comboUnits(product, products);
+    const labels = [...new Set(units.flatMap((unit) => removed.get(unit.productId) ?? []))];
     if (labels.length) { clones.set(product.id, stripped(product, labels)); removed.set(product.id, labels); }
   }
   return { list: clones.size ? products.map((product) => clones.get(product.id) ?? product) : products, removed };
@@ -54,7 +56,8 @@ export function baoOffers(ctx: BaoContext, products: readonly Product[], lookup:
   const { list: menu, removed } = withAllowedRemovals(products, ctx.excluded);
   const original = new Map(products.map((product) => [product.id, product]));
   let list: BaoOffer[] = recommendDFLProducts(menu, baoRecommendationRequest(ctx), 60, menu === products ? prepared : undefined)
-    .map((offer) => removed.has(offer.product.id) ? { ...offer, product: original.get(offer.product.id)!, remove: removed.get(offer.product.id) } : offer);
+    .map((offer) => removed.has(offer.product.id) ? { ...offer, product: original.get(offer.product.id)!, remove: removed.get(offer.product.id), ...(offer.product.bundleItems?.length ? { unitKeys: comboUnits(original.get(offer.product.id)!, products).flatMap(unit => unit.removable.filter(item => ctx.excluded.some(term => matchesBaoExclusion(item.label, term))).map(item => `${unit.unit}:${item.id}`)) } : {}) } : offer);
+  list = list.filter(offer => !offer.product.bundleItems?.length || !offer.remove?.length || !!offer.unitKeys?.length);
   // Quem pede lanche recebe o que tem lanche contado na composição (lanche ou combo), nunca bebida ou porção.
   if (ctx.sandwichOnly) list = list.filter((offer) => offer.estimatedServings !== null && !isCatalogDrink(offer.product));
   if (ctx.line) list = list.filter((offer) => ofLine(offer.product, ctx.line!, lookup));

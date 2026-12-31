@@ -1,4 +1,5 @@
 "use client";
+import { matchesBaoExclusion } from "@/lib/dflAssistRecommendations";
 
 /** Respostas de conta, comparação, preço, taxa, cupom e busca. */
 import { pausedReason } from "@/lib/comboAvailability";
@@ -246,7 +247,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
     if (!isLast && (!catalogReady || !first)) return <p className={styles.why}>Não mostrei opções para esse pedido.</p>;
     // A retirada liberada vai junto para o item; em combo, como observação.
     const intentFor = (offer: (typeof offers)[number]): ProductIntent | undefined => !offer.remove?.length ? undefined
-      : offer.product.bundleItems?.length ? { observation: `Sem ${offer.remove.join(", ")}` } : { removed: offer.remove };
+      : offer.product.bundleItems?.length ? { unitKeys: offer.unitKeys ?? [] } : { removed: offer.remove };
     if (!hasBaoConstraint(ctx)) return <div className={styles.say}>{opener("clarify")}<strong>Me conta um pouco mais.</strong><p>Quantas pessoas vão comer, quanto quer gastar ou um ingrediente que você gosta.</p></div>;
     if (!catalogReady) return loading
       ? <div className={styles.say} role="status" aria-label="Carregando sugestões do cardápio"><div className={styles.skeletonLine} /><div className={styles.skeletonLine} style={{ width: "70%" }} /></div>
@@ -264,9 +265,9 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
       const removable = ctx.excluded.length && !ctx.comboOnly ? baoRemovableFor(open ? products : computeResults(dropFromBaoContext(ctx, "excluded")).map((offer) => offer.product)
         .filter((product) => !product.bundleItems?.length && (ctx.budget === null || Math.round(product.price * 100) * (ctx.people ?? 1) <= Math.round(ctx.budget * 100))), ctx.excluded) : [];
       if (removable.length) return <div className={styles.say} role="status"><strong>Dá pra tirar {ctx.excluded.join(" e ")} {removable.length === 1 ? "deste" : "destes"}.</strong>
-        <p className={styles.why}>Escolha o lanche e o pedido de retirada já vai como observação.</p>
+        <p className={styles.why}>Escolha o lanche e confira as retiradas na personalização.</p>
         {removable.map((product) => <BaoProduct key={product.id} variant="row" media={product.image ? <CatalogThumb product={product} alt={product.name} sizes="52px" /> : undefined} title={product.name} price={currency(product.price)}
-          action={{ label: <><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</>, onClick: () => openProduct(product, { observation: `Sem ${ctx.excluded.join(", ")}` }), aria: `Personalizar ${product.name}` }} />)}
+          action={{ label: <><SlidersHorizontal size={16} aria-hidden="true" />Personalizar</>, onClick: () => openProduct(product, { removed: (product.removableIngredients ?? []).filter(item => ctx.excluded.some(term => matchesBaoExclusion(item.label, term))).map(item => item.label) }), aria: `Personalizar ${product.name}` }} />)}
         <p className={styles.fineprint}>{BAO_ALLERGY_NOTE}</p></div>;
       // Diagnóstico com evidência: só aponta o que realmente impede, e oferece tirar exatamente isso.
       const diagnosis = diagnoseBaoEmpty(ctx, (candidate) => computeResults(candidate).length);

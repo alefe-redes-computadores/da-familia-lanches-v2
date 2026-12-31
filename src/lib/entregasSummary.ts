@@ -2,7 +2,7 @@
 export type EntregasDriver = { name: string; deliveries: number | null; feesCents: number | null; payCents: number | null; dailyCents: number | null; totalCents: number | null; settled: boolean | null };
 export type EntregasSummary = {
   from: string; to: string; generatedAt: string; complete: boolean;
-  totals: { deliveries: number | null; feesCents: number | null; driverPayCents: number | null; dailyCents: number | null; changeCents: number | null; pendingSettlementCents: number | null;
+  totals: { deliveries: number | null; feesCents: number | null; driverPayCents: number | null; dailyCents: number | null; variableCents?: number | null; additionsCents?: number | null; netSettlementCents?: number | null; changeCents: number | null; pendingSettlementCents: number | null;
     collectedCents: { pix: number | null; dinheiro: number | null; cartao: number | null } };
   drivers: EntregasDriver[];
 };
@@ -17,7 +17,7 @@ export function readEntregasSummary(input: unknown): EntregasSummary | null {
     from: data.from, to: data.to, generatedAt: typeof data.generatedAt === "string" ? data.generatedAt : "", complete: data.complete === true,
     totals: {
       deliveries: amount(totals.deliveries), feesCents: amount(totals.feesCents), driverPayCents: amount(totals.driverPayCents), dailyCents: amount(totals.dailyCents),
-      changeCents: amount(totals.changeCents), pendingSettlementCents: amount(totals.pendingSettlementCents),
+      variableCents: amount(totals.variableCents), additionsCents: amount(totals.additionsCents), netSettlementCents: amount(totals.netSettlementCents), changeCents: amount(totals.changeCents), pendingSettlementCents: amount(totals.pendingSettlementCents),
       collectedCents: { pix: amount(collected.pix), dinheiro: amount(collected.dinheiro), cartao: amount(collected.cartao) },
     },
     drivers: data.drivers.slice(0, 50).map((raw) => {
