@@ -54,7 +54,8 @@ export function parseBaoFollowUp(text: string): BaoFollowUp {
       .split(/\s*(?:,| e | sem | tira\w* | remove\w* | retir\w* )\s*/)
       .map((part) => part.replace(/^(?:o|a|os|as|nem)\s+/g, "").trim())
       .filter((part) => /^[a-z]{3,}$/.test(part) && !/^(?:nele|nela|dele|dela|desse|dessa|nesse|nessa|isso|mais|menos|tudo)$/.test(part));
-    if (terms.length) return { type: "without", term: terms[0], terms: [...new Set(terms)] };
+    const uniqueTerms = [...new Set(terms)];
+    if (uniqueTerms.length) return { type: "without", term: uniqueTerms[0], ...(uniqueTerms.length > 1 ? { terms: uniqueTerms } : {}) };
   }
   if (/^(?:bota|coloca|poe|joga|manda)(?: isso| esse| essa| ele| ela)? na (?:sacola|sacolinha|cesta)$/.test(said)) return { type: "referent", ask: "take" };
   if (/\b(nao sei|fome|me ajuda|me indica|o que (voce )?(recomenda|indica|sugere)|o que (eu )?(peco|pego)|tanto faz)\b/.test(said) && said.split(" ").length <= 8) return { type: "lost" };
