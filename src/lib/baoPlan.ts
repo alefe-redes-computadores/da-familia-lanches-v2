@@ -46,43 +46,71 @@ const similar = (said: string, name: string) => said === name || (said.length >=
 
 /** Acha, na fala, os itens citados. Um nome completo ganha de um nome parcial ("Uai" é o lanche, não os combos que o citam). */
 export function findBaoMentions(products: readonly Product[], text: string): BaoMention[] {
-  const words = plainSpeech(text).split(" ").filter(Boolean), said = words.map(tokenOf);
-  const catalog = products.filter((product) => product.disponivel !== false).map((product) => ({ product, tokens: nameTokens(product), flat: plainSpeech(product.name) }));
+  const normVol = (s: string) => plainSpeech(s).replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l").replace(/\b(\d+)\s+ml\b/g, "$1ml");
+  const words = normVol(text).split(" ").filter(Boolean), said = words.map(tokenOf);
+  const catalog = products.filter((product) => product.disponivel !== false).map((product) => ({ product, tokens: normVol(product.name).split(" ").map(tokenOf), flat: normVol(product.name) }));
   const mentions: BaoMention[] = [];
   // Palavra de categoria ("artesanal", "bebida") descreve um grupo; sozinha não é o nome de um item.
   const categories = new Set(catalog.flatMap((item) => plainSpeech(item.product.category).split(" ").flatMap((word) => [tokenOf(word), word.replace(/ais$/, "al")])));
   let index = 0;
   while (index < said.length) {
     if (LOOSE.has(said[index]) || numberOf(words[index]) !== null) { index++; continue; }
-    // Quantas palavras seguidas, a partir daqui, pertencem a algum nome (em ordem, pulando ligações do nome).
+    // Quantas palavras seguidas, a partir daqui, pertencem a algum nome (em ordem, pulando ligações da fala e do nome).
     let best = 0, found: { product: Product; tokens: string[]; flat: string; extra: number }[] = [];
     for (const item of catalog) {
       const first = item.tokens.findIndex((token) => similar(said[index], token));
       if (first < 0) continue;
-      let length = 1, cursor = first + 1;
+      let length = 1, cursor = first + 1, matched = 1;
       while (index + length < said.length) {
         const next = said[index + length];
+        if (LOOSE.has(next)) { length++; continue; }
         const at = item.tokens.findIndex((token, position) => position >= cursor && similar(next, token));
-        if (at >= 0 && (/^\d+(ml|l)$/.test(next) || item.tokens.slice(cursor, at).every((token) => LOOSE.has(token)))) { cursor = at + 1; length++; }
-        else if (SIZE_WORDS[next]?.test(item.flat)) length++;
+        const bridgeable = (slice: string[]) => slice.every((token) => LOOSE.has(token) || (token === "cola" && item.tokens[cursor - 1] === "coca"));
+        if (at >= 0 && (/^\d+(ml|l)$/.test(next) || bridgeable(item.tokens.slice(cursor, at)))) { cursor = at + 1; length++; matched++; }
+        else if (SIZE_WORDS[next]?.test(item.flat)) { length++; matched++; }
         else break;
       }
-      const meaningful = item.tokens.filter((token) => !LOOSE.has(token) && !/^\d/.test(token)).length;
-      const candidate = { ...item, extra: meaningful - length };
-      if (length > best) { best = length; found = [candidate]; } else if (length === best) found.push(candidate);
+      // Trim trailing LOOSE words from span.
+      while (length > 1 && LOOSE.has(said[index + length - 1])) length--;
+      const meaningful = item.tokens.filter((token) => !LOOSE.has(token)).length;
+      const candidate = { ...item, extra: meaningful - matched };
+      if (matched > best) { best = matched; found = [candidate]; } else if (matched === best) found.push(candidate);
     }
     if (!found.length) { index++; continue; }
-    // Entre os que casam o mesmo trecho, fica o nome mais enxuto; empate é dúvida de verdade e vira pergunta.
-    const spoken = words.slice(index, index + best);
-    const sized = found.filter((item) => spoken.every((word) => !SIZE_WORDS[word] || SIZE_WORDS[word].test(item.flat)));
-    const pool = sized.length ? sized : found;
-    if (said.slice(index, index + best).every((token) => categories.has(token))) { index += best; continue; }
+    // Span covers all words up to the last matched token.
+    const spokenEnd = (() => {
+      let end = index + 1;
+      const sample = found[0];
+      let cursor = sample.tokens.findIndex((token) => similar(said[index], token)) + 1;
+      const bridgeable = (slice: string[]) => slice.every((token) => LOOSE.has(token) || (token === "cola" && sample.tokens[cursor - 1] === "coca"));
+      while (end < said.length) {
+        const next = said[end];
+        if (LOOSE.has(next)) { end++; continue; }
+        const at = sample.tokens.findIndex((token, position) => position >= cursor && similar(next, token));
+        if (at >= 0 && (/^\d+(ml|l)$/.test(next) || bridgeable(sample.tokens.slice(cursor, at)))) { cursor = at + 1; end++; }
+        else if (SIZE_WORDS[next]?.test(sample.flat)) { end++; }
+        else break;
+      }
+      while (end > index + 1 && LOOSE.has(said[end - 1])) end--;
+      return end;
+    })();
+    const spoken = words.slice(index, spokenEnd);
+    const wantsZero = spoken.includes("zero");
+    const explicitVolumes = spoken.filter((word) => /^\d+(?:ml|l)$/.test(word));
+    const sized = found.filter((item) => {
+      if (wantsZero && !item.tokens.includes("zero")) return false;
+      if (explicitVolumes.length && !explicitVolumes.every((vol) => item.tokens.includes(vol))) return false;
+      return spoken.every((word) => !SIZE_WORDS[word] || SIZE_WORDS[word].test(item.flat));
+    });
+    const pool = sized.length ? sized : (wantsZero || explicitVolumes.length ? [] : found);
+    if (!pool.length) { index = spokenEnd; continue; }
+    if (said.slice(index, spokenEnd).every((token) => categories.has(token))) { index = spokenEnd; continue; }
     const fewest = Math.min(...pool.map((item) => item.extra));
     const candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
     let before = index - 1;
     while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "de", "do", "da", "o", "a"].includes(words[before])) before--;
-    mentions.push({ start: index, end: index + best, quantity: before >= 0 ? numberOf(words[before]) : null, candidates, without: [], extra: [] });
-    index += best;
+    mentions.push({ start: index, end: spokenEnd, quantity: before >= 0 ? numberOf(words[before]) : null, candidates, without: [], extra: [] });
+    index = spokenEnd;
   }
   // "sem X" pertence ao item citado antes dele.
   mentions.forEach((mention, position) => {

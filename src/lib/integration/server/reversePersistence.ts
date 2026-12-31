@@ -257,8 +257,11 @@ function physicalCompletionMatches(event: ReverseIntegrationEvent,order: Record<
   const p=event.payload;
   const failedAt = typeof order.deliveryFailedAt === "string" ? Date.parse(order.deliveryFailedAt) : NaN;
   const staleAfterReturn = Number.isFinite(failedAt) && incomingTime <= failedAt;
+  const failedAttemptId = nonEmpty(order.deliveryFailedAttemptId) ? String(order.deliveryFailedAttemptId).trim() : "";
+  const attemptMatches = !failedAttemptId || (nonEmpty(p.afterAttemptId) && String(p.afterAttemptId).trim() === failedAttemptId);
   return event.event_type === "delivery.completed" &&
     !staleAfterReturn &&
+    attemptMatches &&
     event.entity_id === p.deliveryId && (!nonEmpty(order.deliveryId) || order.deliveryId === p.deliveryId) &&
     p.operationalCompletionSource !== "dfl_site" && nonEmpty(p.completedAt) &&
     Date.parse(p.completedAt) === incomingTime && incomingTime <= Date.now()+30_000;

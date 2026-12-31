@@ -38,6 +38,7 @@ function loadTs(rel) {
 const { extractDFLIntent } = loadTs('src/lib/dflAssistRecommendations.ts');
 const { readBaoPlanTurn } = loadTs('src/lib/baoPlan.ts');
 const { readBaoCustomize } = loadTs('src/lib/baoSuggestions.ts');
+const { findBaoMentions } = loadTs('src/lib/baoPlan.ts');
 
 // F01: spurious "acompanhar" and "poe" MUST NOT become terms or exclusions
 const askIntent = extractDFLIntent('Quero um combo pra duas pessoas, com dois lanches diferentes um do outro e uma Coca Zero de 1 litro pra acompanhar, pode montar?');
@@ -51,6 +52,7 @@ assert.ok(!poeIntent.excludedTerms.includes('bacon'), 'bacon after poe MUST NOT 
 const catalog = [
   { id: 'lanche-1', name: 'X-Dog', category: 'artesanais', price: 18, description: 'Pão, salsicha, milho, bacon', removableIngredients: [{ id: 'salsicha', label: 'Salsicha' }, { id: 'milho', label: 'Milho' }, { id: 'bacon', label: 'Bacon' }], disponivel: true },
   { id: 'lanche-2', name: 'X-Uai', category: 'artesanais', price: 19, description: 'Pão, salsicha, milho, queijo', removableIngredients: [{ id: 'salsicha', label: 'Salsicha' }, { id: 'milho', label: 'Milho' }, { id: 'queijo', label: 'Queijo' }], disponivel: true },
+  { id: 'coca-200ml', name: 'Coca-Cola 200ml', category: 'bebidas', price: 4, description: 'Mini garrafa 200ml', disponivel: true },
   { id: 'coca-zero-1l', name: 'Coca-Cola Zero 1L', category: 'bebidas', price: 10, description: 'Garrafa 1 litro zero açúcar', disponivel: true },
   {
     id: 'combo-casal',
@@ -65,6 +67,17 @@ const catalog = [
     disponivel: true,
   },
 ];
+
+// F01: Competing Coca-Cola 200ml vs Coca-Cola Zero 1L — explicit variant, volume & collective quantity MUST win
+const m1 = findBaoMentions(catalog, 'uma Coca Zero de 1 litro pra acompanhar');
+assert.equal(m1.length, 1, 'should match single drink mention');
+assert.deepEqual(m1[0].candidates.map((p) => p.id), ['coca-zero-1l'], 'must select Coca-Cola Zero 1L, never 200ml');
+assert.equal(m1[0].quantity, 1, 'quantity 1 preserved');
+
+const m2 = findBaoMentions(catalog, 'duas Coca Zero 1L');
+assert.equal(m2.length, 1, 'should match collective drink mention');
+assert.deepEqual(m2[0].candidates.map((p) => p.id), ['coca-zero-1l'], 'collective request must select Coca-Cola Zero 1L');
+assert.equal(m2[0].quantity, 2, 'quantity 2 preserved');
 
 // F01: Exact Muse R29.1 paraphrase with preamble ":" + trailing "nele" + preservation clause
 const basePlan = { lines: [{ productId: 'combo-casal', quantity: 1, without: [] }], mode: 'delivery', budget: null, people: 2 };
