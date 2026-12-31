@@ -138,9 +138,11 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const checkoutChannel = String(pedido.checkoutChannel || "").toLowerCase();
   const handoffChannel = String(pedido.handoffChannel || "").toLowerCase();
   const fromSite = checkoutChannel === "site" || pedido.sourceSystem === "dfl_site";
+  const campaignOrigin = typeof pedido.campaignOrigin === "string" && pedido.campaignOrigin.trim() ? pedido.campaignOrigin.trim() : "";
   // Contexto em linha, sem etiquetas: origem desconhecida não ocupa a fila.
   const context = [
     fromSite ? "Site" : rawOrigin,
+    campaignOrigin ? `Campanha /p/${campaignOrigin}` : "",
     customerMode === "google" ? "conta Google" : customerMode === "guest" ? "convidado" : "",
     handoffChannel === "whatsapp" ? "canal WhatsApp" : "",
     pedido.recoveredCheckout === true ? "recuperado" : "",

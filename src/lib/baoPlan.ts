@@ -302,19 +302,95 @@ function editClause(previous: BaoPlan, said: string, products: readonly Product[
  * para fazer volta em `unhandled`, para ser dito ao cliente. `intent: null` = não é assunto deste módulo. */
 export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [], focused = true): BaoPlanTurn {
   const speech = plainSpeech(text);
-  const unitRef = /\b(primeir[oa]|segund[oa]|terceir[oa])\s+lanche\b/.exec(speech);
+  const POS_ORDINAL = /\b(1[ºo°]|2[ºo°]|3[ºo°]|primeir[oa]|segund[oa]|terceir[oa])(?:\s+lanche)?(?!\w)/i;
+  const POS_ORDINAL_G = /\b(1[ºo°]|2[ºo°]|3[ºo°]|primeir[oa]|segund[oa]|terceir[oa])(?:\s+lanche)?(?!\w)/gi;
+  const ordinalUnit = (tok: string): number => {
+    const low = tok.toLowerCase();
+    if (low.startsWith("1") || low.startsWith("primeir")) return 1;
+    if (low.startsWith("2") || low.startsWith("segund")) return 2;
+    if (low.startsWith("3") || low.startsWith("terceir")) return 3;
+    return ORDINAL[plainSpeech(low)] !== undefined ? ORDINAL[plainSpeech(low)] + 1 : 0;
+  };
+  const hasPositionalRef = POS_ORDINAL.test(text);
   const allUnits = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(speech);
-  if (previous.lines.length && !previous.pending?.length && /\bsem\b/.test(speech) && (unitRef || allUnits)) {
-    const combos = previous.lines.map((line,index) => ({line,index,product:products.find(p=>p.id===line.productId)})).filter(x=>x.product?.bundleItems?.length);
-    const references = [...speech.matchAll(/\b(primeir[oa]|segund[oa]|terceir[oa])\s+lanche\b/g)];
-    if (combos.length !== 1 || references.length > 1 || (unitRef && allUnits)) return {plan:previous,intent:"correction",changed:[],unhandled:[text]};
+  if (previous.lines.length && !previous.pending?.length && (hasPositionalRef || allUnits) && /\b(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\b/.test(speech)) {
+    const combos = previous.lines.map((line, index) => ({ line, index, product: products.find((p) => p.id === line.productId) })).filter((x) => x.product?.bundleItems?.length);
+    if (combos.length !== 1) return { plan: previous, intent: "correction", changed: [], unhandled: [text] };
     const target = combos[0];
-    const unit = allUnits ? "all" as const : ORDINAL[unitRef![1]]+1;
-    const cleaned = speech.replace(/\b(?:no |na |em )?(?:primeir[oa]|segund[oa]|terceir[oa])\s+lanche\b/g,"").replace(/\b(?:em )?(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/g,"");
-    const terms = extractDFLIntent(cleaned).excludedTerms.filter(term=>comboUnits(target.product!,products).some(u=> (unit==="all"||u.unit===unit)&&u.removable.some(item=>matchesBaoExclusion(item.label,term))));
-    if (!terms.length || (target.line.quantity>1 && unit!=="all")) return {plan:previous,intent:"correction",changed:[],unhandled:[text]};
-    const updated = {...target.line,without:[...new Set([...target.line.without,...terms])],unitScopes:[...(target.line.unitScopes??[]),...terms.map(term=>({term,unit}))]};
-    return {plan:{...previous,lines:previous.lines.map((line,index)=>index===target.index?updated:line)},intent:"correction",changed:["items"]};
+    const unitDefs = comboUnits(target.product!, products);
+    const clauses = text.split(/(?:[.;,]|\b(?:e\s+(?=(?:no|na|em)?\s*(?:1[ºo°]|2[ºo°]|3[ºo°]|primeir|segund|terceir)))\b)/i).map((c) => c.trim()).filter(Boolean);
+    const nextScopes: BaoUnitScope[] = [...(target.line.unitScopes ?? [])];
+    const nextWithout = new Set<string>(target.line.without);
+    const nextExtras = [...(target.line.extra ?? [])];
+    const unhandled: string[] = [];
+    let applied = 0;
+
+    for (const rawClause of clauses) {
+      const cPlain = plainSpeech(rawClause);
+      if (!cPlain) continue;
+      // Preservation clauses ("mantém Coca Zero", "deixa o guaraná", "fica a bebida") never drop or mutate items.
+      if (/^(?:e\s+)?(?:mantem|mantenha|manter|deixa|deixar|fica|ficar|conserva|preserva)\b/.test(cPlain)) continue;
+      const posMatches = [...rawClause.matchAll(POS_ORDINAL_G)];
+      const cAll = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(cPlain);
+      if ((!posMatches.length && !cAll) || (posMatches.length && cAll) || posMatches.length > 1) { unhandled.push(rawClause); continue; }
+      const unit: number | "all" = cAll ? "all" : ordinalUnit(posMatches[0][1]);
+      if (!unit || (target.line.quantity > 1 && unit !== "all")) { unhandled.push(rawClause); continue; }
+      // Strip the ordinal reference from rawClause before normalizing so "1º" doesn't leave a stray "1".
+      const withoutRef = rawClause
+        .replace(POS_ORDINAL_G, "")
+        .replace(/\b(?:no|na|em)\s+$/i, "")
+        .replace(/^\s*(?:no|na|em)\s+/i, "")
+        .replace(/\b(?:em )?(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/gi, "")
+        .trim();
+      // Split compound ops within the same unit: e.g. "sem milho e põe bacon".
+      const subParts = withoutRef.split(/\s+\be\b\s+(?=(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|p[oõ]e|com)\b)/i).map((s) => s.trim()).filter(Boolean);
+      for (const part of subParts) {
+        const cleaned = plainSpeech(part).replace(/^(?:e|mas|tambem|no|na|em)\s+/g, "").trim();
+        if (!cleaned) continue;
+        const addMatch = /^(?:coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\s+(?:um\s+|uma\s+|o\s+|a\s+|mais\s+)?([a-z]{3,}(?:\s+[a-z]{3,})?)$/.exec(cleaned);
+        const remMatch = /^(?:sem|tira\w*|remov\w*|retir\w*)\s+(?:o\s+|a\s+|os\s+|as\s+)?(.+)$/.exec(cleaned);
+        if (addMatch && !remMatch) {
+          const term = addMatch[1].trim();
+          if (nextScopes.some((s) => s.term === term && (s.unit === unit || s.unit === "all" || unit === "all"))) { unhandled.push(rawClause); continue; }
+          const label = unit === "all" ? `Todos: +${term}` : `Lanche ${unit}: +${term}`;
+          if (!nextExtras.includes(label)) nextExtras.push(label);
+          applied++;
+          continue;
+        }
+        if (remMatch || /\bsem\b/.test(cleaned)) {
+          const expr = remMatch ? `sem ${remMatch[1]}` : cleaned;
+          const terms = extractDFLIntent(expr).excludedTerms.filter((term) =>
+            unitDefs.some((u) => (unit === "all" || u.unit === unit) && u.removable.some((item) => matchesBaoExclusion(item.label, term))),
+          );
+          if (!terms.length) { unhandled.push(rawClause); continue; }
+          let conflict = false;
+          for (const term of terms) {
+            const addedSameUnit = nextExtras.some((e) => e.toLowerCase().includes(`+${term}`) && (unit === "all" || e.startsWith("Todos:") || e.startsWith(`Lanche ${unit}:`)));
+            if (addedSameUnit) { conflict = true; break; }
+            nextWithout.add(term);
+            if (!nextScopes.some((s) => s.term === term && s.unit === unit)) nextScopes.push({ term, unit });
+          }
+          if (conflict) { unhandled.push(rawClause); continue; }
+          applied++;
+          continue;
+        }
+        unhandled.push(rawClause);
+      }
+    }
+
+    if (!applied) return { plan: previous, intent: "correction", changed: [], unhandled: unhandled.length ? unhandled : [text] };
+    const updated: BaoPlanLine = {
+      ...target.line,
+      without: [...nextWithout],
+      unitScopes: nextScopes,
+      ...(nextExtras.length ? { extra: nextExtras } : {}),
+    };
+    return {
+      plan: { ...previous, lines: previous.lines.map((line, index) => (index === target.index ? updated : line)) },
+      intent: "correction",
+      changed: ["items"],
+      ...(unhandled.length ? { unhandled } : {}),
+    };
   }
   if (!previous.lines.length || previous.pending?.length || !EDIT_VERB.test(plainSpeech(text))) return readClause(previous, text, products, shownIds, focused);
   let plan = previous, done = 0, edits = 0;

@@ -58,6 +58,7 @@ export type DflSiteOrderEventPayloadV1 = {
   desconto: number;
   cupom: string | null;
   rewardId: string | null;
+  campaignOrigin?: string | null;
   total: number;
   originalTotal: number;
   metodoPagamento: string;
@@ -311,6 +312,7 @@ export function buildDflSiteOrderPayloadV1(
     cupom: nullableText(rawOrder.cupom),
     rewardId:
       nullableText(rawOrder.rewardId),
+    ...(nullableText(rawOrder.campaignOrigin) ? { campaignOrigin: nullableText(rawOrder.campaignOrigin) } : {}),
     total: deliveryProjectedTotal(rawOrder.total),
     originalTotal: money(rawOrder.total),
     metodoPagamento:

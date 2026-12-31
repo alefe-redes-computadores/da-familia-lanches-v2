@@ -141,7 +141,8 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         ? "Retirada no local"
         : `${rua.trim()}, ${numero.trim()} - ${bairro.trim()}${complemento.trim() ? ` (${complemento.trim()})` : ""}${referencia.trim() ? ` · Ref.: ${referencia.trim()}` : ""}`;
 
-      const cartDigest=await checkoutCartDigest(submittedCart);if(!scopeMatches())return;
+      const attemptCampaignOrigin = readCampaignOrigin();
+      const cartDigest=await checkoutCartDigest(JSON.stringify({ cart: submittedCart, deliveryFee: finalFee, campaignOrigin: attemptCampaignOrigin || null }));if(!scopeMatches())return;
       const journal=listCheckoutFences(orderAttemptStorageKey);
       const matching=journal.find(e=>e.cart===cartDigest);
       const legacyKey=journal.length===0?orderAttemptRef.current:"";

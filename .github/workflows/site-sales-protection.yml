@@ -65,6 +65,8 @@ jobs:
         run: node scripts/test-site-r26-bao-exclusions.cjs
       - name: R29 - Bao individual/continuidade/zero e composicao no editor
         run: node scripts/test-site-r29-terminal.cjs
+      - name: R29.1 - Bao posicional, digest taxa/origem e campaignOrigin
+        run: node scripts/test-site-r29-1-behavioral.cjs
       - name: Bao - preferencia somente do que foi pedido
         run: node scripts/test-site-bao-preferencia-autentica.cjs
       - name: HML - origem dos registros sem marca
