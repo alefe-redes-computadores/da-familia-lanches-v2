@@ -255,7 +255,10 @@ export function assertReverseIntegrationEvent(
 
 function physicalCompletionMatches(event: ReverseIntegrationEvent,order: Record<string,unknown>,incomingTime:number) {
   const p=event.payload;
+  const failedAt = typeof order.deliveryFailedAt === "string" ? Date.parse(order.deliveryFailedAt) : NaN;
+  const staleAfterReturn = Number.isFinite(failedAt) && incomingTime <= failedAt;
   return event.event_type === "delivery.completed" &&
+    !staleAfterReturn &&
     event.entity_id === p.deliveryId && (!nonEmpty(order.deliveryId) || order.deliveryId === p.deliveryId) &&
     p.operationalCompletionSource !== "dfl_site" && nonEmpty(p.completedAt) &&
     Date.parse(p.completedAt) === incomingTime && incomingTime <= Date.now()+30_000;

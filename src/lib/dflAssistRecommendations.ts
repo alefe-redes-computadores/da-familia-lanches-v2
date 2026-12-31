@@ -50,9 +50,9 @@ export function extractDFLIntent(query: string): {
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
   // "tira o bacon", "que não tenha tomate", "não venha com cebola": a mesma restrição dita de outro jeito.
-  const exclusionPattern = /\b(?:sem|n[aã]o quero|n[aã]o quer|n[aã]o gosta de|n[aã]o gosto de|n[aã]o tenha|n[aã]o venha com|n[aã]o venha|n[aã]o leve|n[aã]o pode ter|retirar|retira|retire|remover|remove|remova|tirar|tira|tire)\s+(?:(?:o|a|os|as|nenhum|nenhuma)\s+)?([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+|\s+nem\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos|tenho|somos|mas|qual|quais|que|por|até|abaixo|explica|um|uma|mais|coca|cocas|kuat|fanta|guaran[aá]|sprite|pepsi|suco|sucos|refri|refris|refrigerante|refrigerantes|bebida|bebidas|lanche|lanches)(?![a-zA-ZÀ-ÿ]))[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  const exclusionPattern = /\b(?:sem|n[aã]o quero|n[aã]o quer|n[aã]o gosta de|n[aã]o gosto de|n[aã]o tenha|n[aã]o venha com|n[aã]o venha|n[aã]o leve|n[aã]o pode ter|retirar|retira|retire|remover|remove|remova|tirar|tira|tire)\s+(?:(?:o|a|os|as|nenhum|nenhuma)\s+)?([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+|\s+nem\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos|tenho|somos|mas|qual|quais|que|por|até|abaixo|explica|um|uma|mais|p[oõ]e|coloca|bota|adiciona|acrescenta|mant[eé]m|mantenha|deixa|fica|nele|nela|dele|dela|acompanh\w*|coca|cocas|kuat|fanta|guaran[aá]|sprite|pepsi|suco|sucos|refri|refris|refrigerante|refrigerantes|bebida|bebidas|lanche|lanches)(?![a-zA-ZÀ-ÿ]))[a-zA-ZÀ-ÿ]{3,})*)/gi;
   const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
-    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+nem\s+|\s+/).filter(word=>word!=="e"&&word!=="nem"))
+    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+nem\s+|\s+/).filter(word=>word!=="e"&&word!=="nem"&&!/^(?:poe|coloca|bota|adiciona|acrescenta|mantem|mantenha|deixa|fica|nele|nela|dele|dela)$/.test(word)))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
   const hasExclusion = excludedTerms.length > 0;
   const words = raw.replace(/\b(?:nunca comprei aqui|primeira vez aqui|primeira compra)\b/gi," ")
@@ -60,8 +60,8 @@ export function extractDFLIntent(query: string): {
     .replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
     .replace(exclusionPattern, " ")
-    // Pedido de montagem não é ingrediente: "monta pra gente" não filtra o cardápio.
-    .replace(/(^|\s)(monta|monte|montar|montem|pra gente|para a gente|pra n[oó]s|a gente)(?=[\s,.!?]|$)/gi, " ");
+    // Pedido de montagem e acompanhamento não são ingrediente.
+    .replace(/(^|\s)(monta|monte|montar|montem|acompanhar|acompanha|pra acompanhar|para acompanhar|pra gente|para a gente|pra n[oó]s|a gente)(?=[\s,.!?]|$)/gi, " ");
   // Plural e apelidos; erro de digitação é corrigido contra o cardápio em correctQuery.
   const aliases: Record<string, string> = {
     ...SEARCH_ALIASES, frangos: "frango", frnago: "frango", hambuguer: "hamburguer", burgers: "burger", burger: "burger",

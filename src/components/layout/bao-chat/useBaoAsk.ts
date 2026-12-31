@@ -131,7 +131,8 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       // Ajuste do item em conversa ("coloca ovo e tira o tomate") e bebida dentro do que sobrou.
       const talking = ["ask", "plan", "price", "compare"].includes(turns[turns.length - 1]?.kind ?? "");
       const budget = lastPlan.budget ?? lastCtx.budget;
-      const custom = talking ? readBaoCustomize(value, { ...lastPlan, budget }, shownProducts(), addonsFor) : null;
+      const hasPositionalSpeech = /\b(1[ºo°]|2[ºo°]|3[ºo°]|primeir[oa]|segund[oa]|terceir[oa]|todos os lanches|ambos os lanches|nos dois lanches)(?!\w)/i.test(value);
+      const custom = talking && !hasPositionalSpeech ? readBaoCustomize(value, { ...lastPlan, budget }, shownProducts(), addonsFor) : null;
       if (custom) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: custom, planIntent: "correction", previousTotal: lastPlan.lines.length ? quoteBaoPlan(lastPlan, products, addonsFor).subtotal : undefined }); }
       if (talking && lastPlan.lines.length && lastPlan.budget !== null && isBaoDrinkAsk(value) && !findBaoMentions(products, value).length) {
         sendBaoOutcome("answered");

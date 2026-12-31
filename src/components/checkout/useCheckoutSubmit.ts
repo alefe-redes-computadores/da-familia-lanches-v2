@@ -5,7 +5,7 @@ import { rememberCoupon } from "@/lib/couponCart";
 import { addressKey } from "@/lib/savedAddresses";
 import { noteBaoOrder } from "@/lib/baoSignalClient";
 import { reloadPublicCatalog } from "@/lib/publicCatalogClient";
-import { readCampaignOrigin } from "@/lib/commercialLinks";
+import { readCampaignOrigin, clearCampaignOrigin } from "@/lib/commercialLinks";
 import { saveGuestIdentity, rememberGuestOrder } from "@/lib/guestContinuity";
 import { serverTimestamp } from "firebase/firestore";
 import { useCartStore } from "@/store/cart.store";
@@ -166,7 +166,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
           scheduledFor: isScheduledOrder ? selectedSchedule : null, scheduledLabel: isScheduledOrder ? scheduleHumanLabel(selectedSchedule) : null, scheduleWindowMinutes: isScheduledOrder ? 30 : null,
           whatsappNotificationsConsent: consentChoice,
           orderEmailRequested: false,
-          sourceSystem: "dfl_site", orderSchemaVersion: 3, customerMode: "guest", checkoutChannel: "site", handoffChannel: "whatsapp", recoveredCheckout: draftRecovered, campaignOrigin: readCampaignOrigin(),
+          sourceSystem: "dfl_site", orderSchemaVersion: 3, customerMode: "guest", checkoutChannel: "site", handoffChannel: "whatsapp", recoveredCheckout: draftRecovered, campaignOrigin: attemptCampaignOrigin,
           customerSnapshot: { id: "", name: customerName.trim() || "Cliente", email: "", phone: userPhone.trim(), phoneE164: `+55${phoneDigits}` },
           deliverySnapshot: isPickup ? null : { cep: cep.trim(), street: rua.trim(), number: numero.trim(), district: bairro.trim(), complement: complemento.trim(), reference: referencia.trim() },
         };
@@ -177,9 +177,9 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         saveGuestIdentity({name:customerName.trim()||"Cliente",phone:userPhone.trim(),lastDeliveryMode:chosenDeliveryMode,paymentPreference:method,...(isPickup?{}:{cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim()})});
         const guestSaved=rememberGuestOrder({id:created.id,trackingKey:orderAttemptRef.current,status:isScheduledOrder?"Agendado":"Pendente",paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),...(method==="dinheiro"&&troco.trim()?{changeFor:troco.trim()}:{}),total,deliveryMode,scheduledFor:isScheduledOrder?selectedSchedule:null,scheduledLabel:isScheduledOrder?scheduleHumanLabel(selectedSchedule):null,createdAt:Date.now(),customerName:customerName.trim()||"Cliente",items:items.map(item=>({name:item.name,quantity:item.quantity}))});
         if(!scopeMatches())return;
-        const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}
+        const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);clearCampaignOrigin();}
         noteBaoOrder();
-        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,...(isScheduledOrder?{scheduledLabel:scheduleHumanLabel(selectedSchedule)}:{}),deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage});
+        openModal("order-success",{orderId:created.id,isScheduled:isScheduledOrder,...(isScheduledOrder?{scheduledLabel:scheduleHumanLabel(selectedSchedule)}:{}),deliveryMode,total,whatsappUrl,paymentMethod:method,...(method==="pix"&&pixMoment?{pixMoment}:{}),changeFor:method==="dinheiro"?cashValue??undefined:undefined,pixKey:method==="pix"?created.pixKey:undefined,cartPreserved:!cartCleared,localReceiptUnavailable:!guestSaved,rescueMessage:guestMessage,campaignOrigin:attemptCampaignOrigin});
         submittingRef.current=false; setLoading(false); return;
       }
 
@@ -215,7 +215,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         checkoutChannel: "site",
         handoffChannel: null,
         recoveredCheckout: draftRecovered,
-        campaignOrigin: readCampaignOrigin(),
+        campaignOrigin: attemptCampaignOrigin,
         whatsappNotificationsConsent: consentChoice,
         orderEmailRequested: emailEligible&&receiveOrderEmail,
         customerSnapshot: {
@@ -302,6 +302,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
 
       const cartCleared = clearConfirmedCart();
       clearOrderAttempt();
+      clearCampaignOrigin();
       if (linked.reward && appliedRewardId === linked.reward.id && safeDiscount > 0) setRetentionIntent("");
       clearCheckoutDraft(currentUser.uid);
 
@@ -317,6 +318,7 @@ export function useCheckoutSubmit(m: ReturnType<typeof useCheckoutReview>) {
         pixKey: method === "pix" ? created.pixKey : undefined,
         cartPreserved: !cartCleared,
         rescueMessage: whatsappMessage,
+        campaignOrigin: attemptCampaignOrigin,
       });
       // Perfil atualizado depois de exibir o comprovante. Rejeicoes ja tratadas no helper.
       void persistProfileAfterSuccess();

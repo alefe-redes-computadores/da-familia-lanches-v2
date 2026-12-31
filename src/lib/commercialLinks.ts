@@ -112,6 +112,9 @@ export function readCampaignOrigin(now: number = Date.now()): string | null {
     return COMMERCIAL_LINK_CODE.test(raw.code) ? raw.code : null;
   } catch { return null; }
 }
+export function clearCampaignOrigin() {
+  try { localStorage.removeItem(ORIGIN_STORAGE_KEY); } catch { /* sem armazenamento */ }
+}
 // Servidor: aceita so um codigo bem formado (rotulo comercial); qualquer outra coisa vira "sem origem".
 // Nunca influencia preco, desconto ou taxa.
 export const sanitizeCampaignOrigin = (value: unknown): string | null =>

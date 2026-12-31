@@ -311,14 +311,26 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
     if (low.startsWith("3") || low.startsWith("terceir")) return 3;
     return ORDINAL[plainSpeech(low)] !== undefined ? ORDINAL[plainSpeech(low)] + 1 : 0;
   };
-  const hasPositionalRef = POS_ORDINAL.test(text);
-  const allUnits = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(speech);
-  if (previous.lines.length && !previous.pending?.length && (hasPositionalRef || allUnits) && /\b(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\b/.test(speech)) {
+  const bodyText = text.includes(":") ? text.slice(text.indexOf(":") + 1).trim() : text;
+  const bodySpeech = plainSpeech(bodyText);
+  const hasPositionalRef = POS_ORDINAL.test(bodyText);
+  const allUnits = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(bodySpeech);
+  // Ambiguidade explícita: "tira o milho dele" / "sem milho nele" com combo de 2+ lanches sem indicar 1º/2º/ambos.
+  if (previous.lines.length && !previous.pending?.length && !hasPositionalRef && !allUnits && /\b(?:dele|dela|nele|nela)\b/.test(bodySpeech) && /\b(?:sem|tira\w*|remov\w*|retir\w*)\b/.test(bodySpeech)) {
+    const comboLine = previous.lines.find((line) => (products.find((p) => p.id === line.productId)?.bundleItems?.length ?? 0) > 0);
+    if (comboLine) {
+      const comboProduct = products.find((p) => p.id === comboLine.productId)!;
+      if (comboUnits(comboProduct, products).length > 1) {
+        return { plan: previous, intent: "correction", changed: [], unhandled: [text] };
+      }
+    }
+  }
+  if (previous.lines.length && !previous.pending?.length && (hasPositionalRef || allUnits) && /\b(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\b/.test(bodySpeech)) {
     const combos = previous.lines.map((line, index) => ({ line, index, product: products.find((p) => p.id === line.productId) })).filter((x) => x.product?.bundleItems?.length);
     if (combos.length !== 1) return { plan: previous, intent: "correction", changed: [], unhandled: [text] };
     const target = combos[0];
     const unitDefs = comboUnits(target.product!, products);
-    const clauses = text.split(/(?:[.;,]|\b(?:e\s+(?=(?:no|na|em)?\s*(?:1[ºo°]|2[ºo°]|3[ºo°]|primeir|segund|terceir)))\b)/i).map((c) => c.trim()).filter(Boolean);
+    const clauses = bodyText.split(/(?:[.;,]|\b(?:e\s+(?=(?:o|a|no|na|em)?\s*(?:1[ºo°]|2[ºo°]|3[ºo°]|primeir|segund|terceir)))\b)/i).map((c) => c.trim()).filter(Boolean);
     const nextScopes: BaoUnitScope[] = [...(target.line.unitScopes ?? [])];
     const nextWithout = new Set<string>(target.line.without);
     const nextExtras = [...(target.line.extra ?? [])];
@@ -328,24 +340,25 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
     for (const rawClause of clauses) {
       const cPlain = plainSpeech(rawClause);
       if (!cPlain) continue;
-      // Preservation clauses ("mantém Coca Zero", "deixa o guaraná", "fica a bebida") never drop or mutate items.
+      // Preservation clauses ("mantém a Coca Zero de 1 litro", "deixa o guaraná") never drop or mutate items.
       if (/^(?:e\s+)?(?:mantem|mantenha|manter|deixa|deixar|fica|ficar|conserva|preserva)\b/.test(cPlain)) continue;
       const posMatches = [...rawClause.matchAll(POS_ORDINAL_G)];
       const cAll = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(cPlain);
       if ((!posMatches.length && !cAll) || (posMatches.length && cAll) || posMatches.length > 1) { unhandled.push(rawClause); continue; }
       const unit: number | "all" = cAll ? "all" : ordinalUnit(posMatches[0][1]);
       if (!unit || (target.line.quantity > 1 && unit !== "all")) { unhandled.push(rawClause); continue; }
-      // Strip the ordinal reference from rawClause before normalizing so "1º" doesn't leave a stray "1".
       const withoutRef = rawClause
         .replace(POS_ORDINAL_G, "")
-        .replace(/\b(?:no|na|em)\s+$/i, "")
-        .replace(/^\s*(?:no|na|em)\s+/i, "")
+        .replace(/\b(?:o|a|no|na|em)\s+$/i, "")
+        .replace(/^\s*(?:o|a|no|na|em)\s+/i, "")
         .replace(/\b(?:em )?(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/gi, "")
         .trim();
-      // Split compound ops within the same unit: e.g. "sem milho e põe bacon".
       const subParts = withoutRef.split(/\s+\be\b\s+(?=(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|p[oõ]e|com)\b)/i).map((s) => s.trim()).filter(Boolean);
       for (const part of subParts) {
-        const cleaned = plainSpeech(part).replace(/^(?:e|mas|tambem|no|na|em)\s+/g, "").trim();
+        const cleaned = plainSpeech(part)
+          .replace(/^(?:e|mas|tambem|no|na|em|o|a)\s+/g, "")
+          .replace(/\s+(?:nele|nela|dele|dela)$/g, "")
+          .trim();
         if (!cleaned) continue;
         const addMatch = /^(?:coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\s+(?:um\s+|uma\s+|o\s+|a\s+|mais\s+)?([a-z]{3,}(?:\s+[a-z]{3,})?)$/.exec(cleaned);
         const remMatch = /^(?:sem|tira\w*|remov\w*|retir\w*)\s+(?:o\s+|a\s+|os\s+|as\s+)?(.+)$/.exec(cleaned);

@@ -67,6 +67,8 @@ jobs:
         run: node scripts/test-site-r29-terminal.cjs
       - name: R29.1 - Bao posicional, digest taxa/origem e campaignOrigin
         run: node scripts/test-site-r29-1-behavioral.cjs
+      - name: R29.2 - Parafrases Muse, ambiguidade e limpeza de campaignOrigin
+        run: node scripts/test-site-r29-2-behavioral.cjs
       - name: Bao - preferencia somente do que foi pedido
         run: node scripts/test-site-bao-preferencia-autentica.cjs
       - name: HML - origem dos registros sem marca

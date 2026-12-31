@@ -67,8 +67,14 @@ export function readBaoCustomize(text: string, plan: BaoPlan, shown: readonly Pr
     .map((line, index) => ({ line, index, product: shown.find((item) => item.id === line.productId) }))
     .filter((entry): entry is { line: BaoPlan["lines"][number]; index: number; product: Product } => Boolean(entry.product && !isDrink(entry.product) && !entry.product.bundleItems?.length));
   const inPlan = planSandwiches.length === 1 ? planSandwiches[0].product : undefined;
-  const ordinal = /\b(segundo)\b/.test(said) ? shown[1] : /\b(primeiro|esse|este|nele|dele)\b/.test(said) ? shown[0] : undefined;
-  const product = ordinal ?? inPlan ?? (plan.lines.length ? undefined : shown[0]);
+  const ordinal = /\b(segundo)\b/.test(said)
+    ? shown[1]
+    : /\b(primeiro)\b/.test(said)
+      ? shown[0]
+      : /\b(esse|este|nele|dele)\b/.test(said) && shown.length === 1 && plan.lines.length <= 1
+        ? shown[0]
+        : undefined;
+  const product = ordinal ?? inPlan ?? (plan.lines.length || shown.length > 1 ? undefined : shown[0]);
   if (!product || isDrink(product) || product.bundleItems?.length) return null;
   const matching = plan.lines.map((line,index) => line.productId === product.id ? index : -1).filter(index => index >= 0);
   if (plan.lines.length && matching.length !== 1) return null;
