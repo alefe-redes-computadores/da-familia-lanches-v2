@@ -20,6 +20,8 @@ export function BaoTurn({ model, turn, index }: { model: ReturnType<typeof useBa
   const { products, listed, knowledge, openProduct, storeProfile, turns, lastRef, catalogReady, productLookup, results, economy, openOrder, liveHelp, rated, rate, addTurn, runSuggestion, productCard, opener, renderIngredient, renderMode, renderOrder, renderPlan, renderPrice, renderFee, renderCompare, renderCoupon, renderDelivery, renderAsk, onOpenCart, onOpenOrders, onTour, ask, cartItems, liveIngredient, shopStatus } = model;
   const firstNoteIndex = turns.findIndex((turn) => turn.kind === "ingredient" && turn.ingredient?.allergyNote);
   const lastOrderIndex = turns.reduce((found, turn, index) => (turn.kind === "order" ? index : found), -1);
+  const lastPlanIndex = turns.reduce((found, turn, index) => (turn.kind === "plan" ? index : found), -1);
+  const planIsActive = lastPlanIndex >= 0 && turns.slice(lastPlanIndex + 1).every((item) => item.kind === "bag");
   const knownOrderCode = openOrder ? String(openOrder.id ?? "").slice(-6).toUpperCase() || null : null;
   const callbacks = { onTour: () => onTour?.(), onOpenCart: () => onOpenCart?.(), onOpenOrders: () => onOpenOrders?.() };
   const isLast = index === turns.length - 1;
@@ -79,7 +81,7 @@ export function BaoTurn({ model, turn, index }: { model: ReturnType<typeof useBa
     {turn.kind === "coupon" && renderCoupon(turn.text)}
     {turn.kind === "mode" && turn.mode && renderMode(turn.mode)}
     {turn.kind === "mine" && turn.mine && <DFLAssistMine kind={turn.mine} text={turn.text} products={listed} catalogReady={catalogReady} onOpen={openProduct} />}
-    {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast)}
+    {turn.kind === "plan" && turn.plan && renderPlan(turn, isLast || (planIsActive && index === lastPlanIndex))}
     {turn.kind === "price" && turn.price && renderPrice(turn.price)}
     {turn.kind === "fee" && renderFee(turn.text, Boolean(isLast))}
     {turn.kind === "delivery" && turn.econ && (economy ? renderDelivery(isLast ? economy : turn.econ) : <p className={styles.why}>A situação da entrega grátis está na sua sacola.</p>)}

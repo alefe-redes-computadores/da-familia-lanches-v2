@@ -48,7 +48,7 @@ assert.equal(j1Drinks[0].quantity, 1, 'J1 drink quantity must be 1');
 
 // Check useBaoAsk handles "diferentes" without requiring a budget
 const askSrc = fs.readFileSync(path.join(root, 'src/components/layout/bao-chat/useBaoAsk.ts'), 'utf8');
-assert.match(askSrc, /wantsDifferent\s*=\s*\/\\bdiferentes\?\\b\/i\.test\(value\)/, 'useBaoAsk must compose distinct sandwiches for wantsDifferent requests');
+assert.match(askSrc, /wantsDifferent\s*=\s*(?:DIFFERENT_SANDWICHES_RE\.test\(value\)|\/\\bdiferentes\?\\b\/i\.test\(value\))/, 'useBaoAsk must compose distinct sandwiches for wantsDifferent requests');
 
 // J2 (G02): Positional edits on 2 INDEPENDENT sandwiches + 1x Coca-Cola 1L Zero
 const independentPlan = {
@@ -95,7 +95,9 @@ assert.ok(j2Split.plan.lines.some((l) => l.productId === 'coca-1l-zero' && l.qua
 // J3 (G03): Ambiguous pronominal removal on independent sandwiches MUST ask clarification
 const j3Amb = readBaoPlanTurn(independentPlan, 'tira o milho dele', products);
 assert.deepEqual(j3Amb.changed, [], 'J3 ambiguous must not mutate independent plan');
-assert.ok(j3Amb.unhandled && j3Amb.unhandled.length > 0, 'J3 ambiguous must emit unhandled for clarification');
+assert.ok(j3Amb.plan.pendingUnit && j3Amb.plan.pendingUnit.action === 'remove', 'J3 ambiguous must emit pendingUnit for structured clarification');
+const j3Resolved = readBaoPlanTurn(j3Amb.plan, 'do segundo lanche', products);
+assert.equal(j3Resolved.plan.pendingUnit, undefined, 'pendingUnit cleared after clarification');
 
 // J3 (G03): Resolving pending choice must NOT merge into an existing line with different extra/without
 const pendingWithExtra = {

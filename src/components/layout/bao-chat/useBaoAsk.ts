@@ -30,7 +30,7 @@ import { type BaoContext, isBaoRanked, dropFromBaoContext, baoSubjectProducts, i
 import { splitBaoIntents } from "@/lib/baoMultiIntent";
 import { isBaoBagTotalQuestion } from "@/lib/baoBag";
 import { parseBaoMine } from "@/lib/baoMine";
-import { EMPTY_BAO_PLAN, findBaoMentions, quoteBaoPlan, readBaoPlanTurn, isBaoPerPersonQuestion, readBaoModeStatement, readBaoPeople, readBaoBudget, readBaoMode } from "@/lib/baoPlan";
+import { EMPTY_BAO_PLAN, DIFFERENT_SANDWICHES_RE, findBaoMentions, quoteBaoPlan, readBaoPlanTurn, isBaoPerPersonQuestion, readBaoModeStatement, readBaoPeople, readBaoBudget, readBaoMode } from "@/lib/baoPlan";
 import { asksOfficialChannels } from "@/components/layout/DFLAssistHelpDesk";
 import { isBaoHistoryAsk, lastMentionedProduct, recallBaoReference } from "@/lib/baoRecall";
 import { Turn, PLAN_STEPS_ASIDE, currency } from "@/components/layout/bao-chat/baoChatShared";
@@ -131,8 +131,8 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       // Ajuste do item em conversa ("coloca ovo e tira o tomate") e bebida dentro do que sobrou.
       const talking = ["ask", "plan", "price", "compare"].includes(turns[turns.length - 1]?.kind ?? "");
       const budget = lastPlan.budget ?? lastCtx.budget;
-      const hasPositionalSpeech = /\b(1[ºo°]|2[ºo°]|3[ºo°]|primeir[oa]|segund[oa]|terceir[oa]|todos os lanches|ambos os lanches|nos dois lanches)(?!\w)/i.test(value);
-      const custom = talking && !hasPositionalSpeech ? readBaoCustomize(value, { ...lastPlan, budget }, shownProducts(), addonsFor) : null;
+      const hasPositionalSpeech = /\b(1[ºo°]|2[ºo°]|3[ºo°]|primeir[oa]|segund[oa]|terceir[oa]|todos(?:\s+os\s+lanches)?|ambos(?:\s+os\s+lanches)?|n?os\s+dois(?:\s+lanches)?|n?as\s+duas(?:\s+lanches)?|os\s+dois|as\s+duas)(?!\w)/i.test(value);
+      const custom = talking && !hasPositionalSpeech && !lastPlan.pendingUnit ? readBaoCustomize(value, { ...lastPlan, budget }, shownProducts(), addonsFor) : null;
       if (custom) { sendBaoOutcome("answered"); return commit({ id, text: typed, ctx: lastCtx, voice: "", kind: "plan", plan: custom, planIntent: "correction", previousTotal: lastPlan.lines.length ? quoteBaoPlan(lastPlan, products, addonsFor).subtotal : undefined }); }
       if (talking && lastPlan.lines.length && lastPlan.budget !== null && isBaoDrinkAsk(value) && !findBaoMentions(products, value).length) {
         sendBaoOutcome("answered");
@@ -347,15 +347,16 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
     // Grupo com orçamento e sem outro critério: a resposta é uma montagem que o cliente ajusta (um por pessoa).
     if (!forced && turn.kind === "ask" && catalogReady) {
       const ctx = turn.ctx;
-      const wantsDifferent = /\bdiferentes?\b/i.test(value) && (ctx.people ?? 0) >= 2;
+      const impliedPeople = ctx.people ?? (/\b(mim e|esposa|esposo|marido|namorad[oa]|casal|cada um|dois|duas|2)\b/i.test(value) ? 2 : 0);
+      const wantsDifferent = DIFFERENT_SANDWICHES_RE.test(value) && impliedPeople >= 2;
       if (wantsDifferent) {
         const { singles } = groupPool();
-        const count = Math.min(ctx.people ?? 2, singles.length);
+        const count = Math.min(impliedPeople, singles.length);
         const sortedSingles = [...singles].sort((a, b) => a.price - b.price);
         const chosenFood = sortedSingles.slice(0, count);
         if (chosenFood.length >= 2) {
           const drinkMentions = findBaoMentions(products, value).filter(
-            (mention) => mention.candidates.length === 1 && isCatalogDrink(mention.candidates[0]),
+            (mention) => !mention.unavailableSize && mention.candidates.length === 1 && isCatalogDrink(mention.candidates[0]),
           );
           const lines = [
             ...chosenFood.map((product) => ({ productId: product.id, quantity: 1, without: [] as string[] })),
@@ -364,7 +365,8 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
           turn = {
             ...turn,
             kind: "plan",
-            plan: { lines, mode: lastPlan.mode, budget: ctx.budget, people: ctx.people },
+            note: undefined,
+            plan: { lines, mode: lastPlan.mode, budget: ctx.budget, people: impliedPeople },
             planIntent: "quote",
           };
         }
@@ -372,7 +374,7 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         const { singles, bundles } = groupPool();
         const fit = composeBaoGroupPlan(singles, ctx.people, ctx.budget, bundles);
         const plan = fit && recomposeBaoGroup(ctx.people, ctx.budget, singles, bundles);
-        if (plan) turn = { ...turn, kind: "plan", plan, planIntent: "quote" };
+        if (plan) turn = { ...turn, kind: "plan", note: undefined, plan, planIntent: "quote" };
       }
     }
     commit(turn);

@@ -70,7 +70,10 @@ export function useBaoSources(props: Props) {
     if (!added.length) return;
     const names = added.map((entry) => `${entry.units > 1 ? `${entry.units}× ` : ""}${entry.name}`);
     const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names[0];
-    setTurns((current) => [...current, { id: (current[current.length - 1]?.id ?? 0) + 1, text: "", ctx: (current[current.length - 1]?.ctx ?? EMPTY_BAO_CONTEXT), kind: "bag", voice: "", note: `Adicionei à sua sacola: ${list}.` }]);
+    setTurns((current) => {
+      const priorPlan = [...current].reverse().find((item) => item.plan)?.plan;
+      return [...current, { id: (current[current.length - 1]?.id ?? 0) + 1, text: "", ctx: (current[current.length - 1]?.ctx ?? EMPTY_BAO_CONTEXT), kind: "bag", voice: "", ...(priorPlan ? { plan: priorPlan } : {}), note: `Adicionei à sua sacola: ${list}.` }];
+    });
   // Só na volta para a conversa.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -57,6 +57,8 @@ const CONVERSATION_WORDS = new Set([
   "nem", "pro", "aumentar", "diminui", "diminuir", "abaixa", "reduz", "conto", "contos", "pila", "reais", "real", "tenho",
   "correcao", "nada", "dois", "duas", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "pessoa", "uma", "teto",
   "tanto", "faz", "precisa", "esquece", "esquecer", "compensa", "vale", "pena", "abaixo", "acima", "menos",
+  "tipo", "tipos", "garrafa", "garrafas", "lata", "latas", "latinha", "latinhas", "acompanhar", "acompanhado", "acompanhada",
+  "casa", "gente", "nenhum", "nenhuma", "iguais", "igual", "diferente", "diferentes", "distinto", "distintos", "variado", "variados", "vezes", "aqui", "sejam", "seja", "monta", "montar",
 ]);
 const SANDWICH = /\b(lanches?|sanduiches?|artesana(?:l|is)|hamburgueres|burgers)\b|^(?:(?:quero|queria|tem|um|uma|o|qual|quais|me ve) )*(?:hamburguer|burger)\b/;
 const CHEAP = /\b(barat[oa]s?|baratinho|menor preco|mais em conta|economic[oa]s?)\b/;

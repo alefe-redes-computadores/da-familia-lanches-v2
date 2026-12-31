@@ -17,9 +17,12 @@ export type BaoPlanLine = { productId: string; quantity: number; without: string
   unitKeys?: string[] };
 export type BaoPlanMode = "pickup" | "delivery" | null;
 /** Parte do pedido ainda sem resposta: fica guardada com a quantidade e o recado até o cliente escolher. */
-export type BaoAsk = { said: string; quantity: number; options: string[]; note?: string; /** O nome dito não está no cardápio. */ unknown?: boolean };
+export type BaoAsk = { said: string; quantity: number; options: string[]; note?: string; /** O nome dito não está no cardápio. */ unknown?: boolean; /** Apresentação/tamanho pedido não existe; oferece alternativas reais sem substituir em silêncio. */ unavailableSize?: string };
+export type BaoPendingUnit = { action: "remove" | "add"; terms: string[]; said: string };
 export type BaoPlan = { lines: BaoPlanLine[]; mode: BaoPlanMode; budget: number | null; people: number | null;
   pending?: BaoAsk[];
+  /** Esclarecimento posicional pendente ("tira o milho dele" -> espera "do segundo", "no primeiro", "nos dois"). */
+  pendingUnit?: BaoPendingUnit;
   /** Assinatura dos itens quando foi o Bão que montou: enquanto bater, mudar pessoas ou limite refaz a montagem. */
   composed?: string;
   /** Comparação esperando o cliente dizer qual é o outro item. */
@@ -27,9 +30,13 @@ export type BaoPlan = { lines: BaoPlanLine[]; mode: BaoPlanMode; budget: number 
 export const EMPTY_BAO_PLAN: BaoPlan = { lines: [], mode: null, budget: null, people: null };
 const MAX_LINES = 12;
 
+export const DIFFERENT_SANDWICHES_RE = /\b(?:diferentes?|cada\s+um\s+de\s+um\s+tipo|um\s+de\s+cada|n[aã]o\s+sej(?:a|am)\s+iguais|distintos?|variados?|tipos?\s+diferentes?)\b/i;
+export const SAME_SANDWICHES_RE = /\b(?:(?:dois|duas|2)\s+lanches?\s+iguais|mesmo\s+lanche\s+(?:duas|2)\s+vezes|(?:dois|duas|2)\s+do\s+mesmo(?:\s+lanche)?)\b/i;
+const COLLECTIVE_UNITS_RE = /\b(?:todos(?:\s+os\s+lanches)?|ambos(?:\s+os\s+lanches)?|cada\s+(?:um|lanche)|n?os\s+dois(?:\s+lanches)?|n?as\s+duas(?:\s+lanches)?|os\s+dois|as\s+duas|nenhum\s+dos\s+dois)\b/;
+
 const tokenOf = (word: string) => { const single = singularWord(word); return SEARCH_ALIASES[single] ?? SEARCH_ALIASES[word] ?? single; };
 // Palavras de ligação: nunca identificam um produto sozinhas.
-const LOOSE = new Set(["de", "da", "do", "com", "sem", "e", "o", "a", "os", "as", "um", "uma", "lata", "garrafa", "lanche", "hamburguer", "refrigerante", "quero", "mais", "pra", "para", "ml", "litro", "l",
+const LOOSE = new Set(["de", "da", "do", "com", "sem", "e", "o", "a", "os", "as", "um", "uma", "lata", "garrafa", "garrafas", "latas", "latinha", "latinhas", "lanche", "hamburguer", "refrigerante", "quero", "mais", "pra", "para", "ml", "litro", "l",
   // "o cupom vale?": o verbo não é o suco "Del Valle".
   "vale", "valem", "valeu"]);
 // Termos que dizem a embalagem, para escolher entre nomes parecidos ("coca lata" → a de 350 ml, se houver).
@@ -39,7 +46,9 @@ const NOT_AN_ADDON = /^(entrega|retirada|bebida|troco|desconto|cupom|pressa|calm
 
 export type BaoMention = { start: number; end: number; quantity: number | null; candidates: Product[]; without: string[]; extra: string[];
   /** "um sem cebola" entre várias unidades do mesmo item. */
-  partial?: { count: number; term: string } };
+  partial?: { count: number; term: string };
+  /** Apresentação/tamanho explícito não disponível no cardápio (ex.: "lata" para guaraná). */
+  unavailableSize?: string };
 
 function nameTokens(product: Product) { return plainSpeech(product.name).split(" ").map(tokenOf); }
 const similar = (said: string, name: string) => said === name || (said.length >= 4 && name.length >= 4 && typoDistance(said, name, 1) <= 1);
@@ -49,6 +58,8 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
   const normVol = (s: string) =>
     plainSpeech(s)
       .replace(/\bsem\s+acucar\b/g, "zero")
+      .replace(/\bum\s+(?:litros?|l)\b/g, "1l")
+      .replace(/\bdois\s+(?:litros?|l)\b/g, "2l")
       .replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l")
       .replace(/\b(\d+)\s+ml\b/g, "$1ml");
   const isVolumeToken = (token: string) => /^\d+(?:ml|l)$/.test(token);
@@ -127,14 +138,23 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
         candidates = [];
       }
     } else {
-      const sized = found.filter((item) => spoken.every((word) => !SIZE_WORDS[word] || SIZE_WORDS[word].test(item.flat)));
+      const requestedSizeWords = spoken.filter((word) => Boolean(SIZE_WORDS[word]));
+      const sized = found.filter((item) => requestedSizeWords.every((word) => SIZE_WORDS[word].test(item.flat)));
+      if (requestedSizeWords.length && !sized.length) {
+        const available = [...new Map(found.map((item) => [item.product.id, item.product])).values()];
+        let before = index - 1;
+        while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "garrafa", "garrafas", "lata", "latas", "latinha", "latinhas", "de", "do", "da", "o", "a"].includes(words[before])) before--;
+        mentions.push({ start: index, end: spokenEnd, quantity: before >= 0 ? numberOf(words[before]) : null, candidates: available, without: [], extra: [], unavailableSize: requestedSizeWords[0] });
+        index = spokenEnd;
+        continue;
+      }
       const pool = sized.length ? sized : found;
       const fewest = Math.min(...pool.map((item) => item.extra));
       candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
     }
     if (!candidates.length) { index = spokenEnd; continue; }
     let before = index - 1;
-    while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "de", "do", "da", "o", "a"].includes(words[before])) before--;
+    while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "garrafa", "garrafas", "lata", "latas", "latinha", "latinhas", "de", "do", "da", "o", "a"].includes(words[before])) before--;
     mentions.push({ start: index, end: spokenEnd, quantity: before >= 0 ? numberOf(words[before]) : null, candidates, without: [], extra: [] });
     index = spokenEnd;
   }
@@ -227,7 +247,7 @@ const clampUnits = (value: number) => Math.min(MAX_UNITS, Math.max(1, Math.trunc
 const DRINK_WORD = /^(refrigerantes?|refris?|bebidas?|sucos?)$/;
 const FOOD_WORD = /^(lanches?|hamburguer(es)?|burgers?|combos?|porcao|porcoes)$/;
 // Palavras que podem vir depois de um número sem serem nome de item.
-const NOT_ITEM = new Set(["pessoa", "pessoas", "amigo", "amigos", "adulto", "adultos", "real", "reais", "rs", "hora", "horas", "min", "minuto", "minutos", "unidade", "unidades", "vez", "vezes", "fatia", "fatias", "deles", "delas", "dos", "das", "de", "da", "do", "sem", "com", "so", "e", "mais", "para", "pra", "por", "no", "na", "grandes", "pequenos", "iguais", "cada", "litro", "litros", "l", "ml", "bem", "desses", "dessas", "desse", "dessa", "daquele", "daquela", "outro", "outra", "outros", "outras", "pouco", "monte", "coisa", "algo"]);
+const NOT_ITEM = new Set(["pessoa", "pessoas", "amigo", "amigos", "adulto", "adultos", "real", "reais", "rs", "hora", "horas", "min", "minuto", "minutos", "unidade", "unidades", "vez", "vezes", "fatia", "fatias", "deles", "delas", "dos", "das", "de", "da", "do", "sem", "com", "so", "e", "mais", "para", "pra", "por", "no", "na", "grandes", "pequenos", "iguais", "igual", "cada", "litro", "litros", "l", "ml", "bem", "desses", "dessas", "desse", "dessa", "daquele", "daquela", "outro", "outra", "outros", "outras", "pouco", "monte", "coisa", "algo", "tipo", "tipos", "garrafa", "garrafas", "lata", "latas", "latinha", "latinhas", "acompanhar", "acompanhado", "acompanhada", "esposa", "esposo", "marido", "namorada", "namorado", "casa", "gente", "nenhum", "nenhuma", "mesmo", "mesma", "aqui", "mim", "junto"]);
 const notDrink = (product: Product) => !isDrink(product) && !/combo|promoc|porc/.test(plainSpeech(product.category));
 
 /** Partes da fala que são pedido, mas não apontam um item: bebida ou lanche sem nome, e nome que o cardápio não tem. */
@@ -378,7 +398,24 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   const bodyText = text.includes(":") ? text.slice(text.indexOf(":") + 1).trim() : text;
   const bodySpeech = plainSpeech(bodyText);
   const hasPositionalRef = POS_ORDINAL.test(bodyText);
-  const allUnits = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(bodySpeech);
+  const allUnits = COLLECTIVE_UNITS_RE.test(bodySpeech);
+
+  // Resposta curta a um esclarecimento posicional pendente ("tira o milho dele" -> "do segundo lanche" / "nos dois").
+  if (previous.pendingUnit && previous.lines.length) {
+    if (/^(?:deixa|esquece|cancela|nao quero(?: mais)?)$/.test(bodySpeech)) {
+      const next: BaoPlan = { ...previous };
+      delete next.pendingUnit;
+      return { plan: next, intent: "correction", changed: [] };
+    }
+    const targetRef = POS_ORDINAL.exec(bodyText)?.[1] ?? (COLLECTIVE_UNITS_RE.test(bodySpeech) ? "todos os lanches" : null);
+    if (targetRef) {
+      const actionVerb = previous.pendingUnit.action === "remove" ? "sem" : "com";
+      const cleared: BaoPlan = { ...previous };
+      delete cleared.pendingUnit;
+      return readBaoPlanTurn(cleared, `${targetRef} ${actionVerb} ${previous.pendingUnit.terms.join(" e ")}`, products, shownIds, focused);
+    }
+  }
+
   // Conta total de unidades de lanche (combo ou lanches independentes) para detectar ambiguidade real.
   const comboEntries = previous.lines
     .map((line, index) => ({ line, index, product: products.find((p) => p.id === line.productId) }))
@@ -397,7 +434,18 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
   const totalFoodUnits = totalComboUnits || independentFoodUnits.length;
 
   // Ambiguidade explícita: "tira o milho dele" / "sem milho nele" com 2+ unidades de lanche sem indicar 1º/2º/ambos.
-  if (previous.lines.length && !previous.pending?.length && !hasPositionalRef && !allUnits && /\b(?:dele|dela|nele|nela)\b/.test(bodySpeech) && /\b(?:sem|tira\w*|remov\w*|retir\w*)\b/.test(bodySpeech) && totalFoodUnits > 1) {
+  if (previous.lines.length && !previous.pending?.length && !hasPositionalRef && !allUnits && /\b(?:dele|dela|nele|nela|desse|dessa)\b/.test(bodySpeech) && /\b(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe)\b/.test(bodySpeech) && totalFoodUnits > 1) {
+    const isRemove = /\b(?:sem|tira\w*|remov\w*|retir\w*)\b/.test(bodySpeech);
+    const terms = isRemove
+      ? extractDFLIntent(bodySpeech).excludedTerms.filter((t) => !/^(?:dele|dela|nele|nela|desse|dessa|lanche)$/.test(t))
+      : [...bodySpeech.matchAll(/\b(?:coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe)\s+(?:um\s+|uma\s+|o\s+|a\s+)?([a-z]{3,})/g)].map((m) => m[1]).filter((t) => !/^(?:dele|dela|nele|nela|desse|dessa|lanche)$/.test(t));
+    if (terms.length) {
+      return {
+        plan: { ...previous, pendingUnit: { action: isRemove ? "remove" : "add", terms, said: text } },
+        intent: "correction",
+        changed: [],
+      };
+    }
     return { plan: previous, intent: "correction", changed: [], unhandled: [text] };
   }
 
@@ -419,7 +467,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
         if (!cPlain) continue;
         if (/^(?:e\s+)?(?:mantem|mantenha|manter|deixa|deixar|fica|ficar|conserva|preserva)\b/.test(cPlain)) continue;
         const posMatches = [...rawClause.matchAll(POS_ORDINAL_G)];
-        const cAll = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(cPlain);
+        const cAll = COLLECTIVE_UNITS_RE.test(cPlain);
         if ((!posMatches.length && !cAll) || (posMatches.length && cAll) || posMatches.length > 1) { unhandled.push(rawClause); continue; }
         const unit: number | "all" = cAll ? "all" : ordinalUnit(posMatches[0][1]);
         if (!unit || (target.line.quantity > 1 && unit !== "all")) { unhandled.push(rawClause); continue; }
@@ -427,7 +475,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
           .replace(POS_ORDINAL_G, "")
           .replace(/\b(?:o|a|no|na|em)\s+$/i, "")
           .replace(/^\s*(?:o|a|no|na|em)\s+/i, "")
-          .replace(/\b(?:em )?(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/gi, "")
+          .replace(/\b(?:em\s+)?(?:todos(?:\s+os\s+lanches)?|ambos(?:\s+os\s+lanches)?|cada\s+(?:um|lanche)|n?os\s+dois(?:\s+lanches)?|n?as\s+duas(?:\s+lanches)?|os\s+dois|as\s+duas|nenhum\s+dos\s+dois)\b/gi, "")
           .trim();
         const subParts = withoutRef.split(/\s+\be\b\s+(?=(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|p[oõ]e|com)\b)/i).map((s) => s.trim()).filter(Boolean);
         for (const part of subParts) {
@@ -509,7 +557,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
         if (!cPlain) continue;
         if (/^(?:e\s+)?(?:mantem|mantenha|manter|deixa|deixar|fica|ficar|conserva|preserva)\b/.test(cPlain)) continue;
         const posMatches = [...rawClause.matchAll(POS_ORDINAL_G)];
-        const cAll = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(cPlain);
+        const cAll = COLLECTIVE_UNITS_RE.test(cPlain);
         if ((!posMatches.length && !cAll) || (posMatches.length && cAll) || posMatches.length > 1) { unhandled.push(rawClause); continue; }
         const targetIndexes = cAll
           ? unitsState.map((_, idx) => idx)
@@ -522,7 +570,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
           .replace(POS_ORDINAL_G, "")
           .replace(/\b(?:o|a|no|na|em)\s+$/i, "")
           .replace(/^\s*(?:o|a|no|na|em)\s+/i, "")
-          .replace(/\b(?:em )?(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/gi, "")
+          .replace(/\b(?:em\s+)?(?:todos(?:\s+os\s+lanches)?|ambos(?:\s+os\s+lanches)?|cada\s+(?:um|lanche)|n?os\s+dois(?:\s+lanches)?|n?as\s+duas(?:\s+lanches)?|os\s+dois|as\s+duas|nenhum\s+dos\s+dois)\b/gi, "")
           .trim();
         const subParts = withoutRef.split(/\s+\be\b\s+(?=(?:sem|tira\w*|remov\w*|retir\w*|coloc\w*|bot\w*|adicion\w*|acrescent\w*|p[oõ]e|com)\b)/i).map((s) => s.trim()).filter(Boolean);
         for (const part of subParts) {
@@ -691,22 +739,36 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   }
 
   const referred = mentions.length ? null : readBaoReference(text, shownIds, previous);
-  const clear = mentions.filter((mention) => mention.candidates.length === 1);
+  const clear = mentions.filter((mention) => !mention.unavailableSize && mention.candidates.length === 1);
   // Preço perguntado de qualquer jeito ("o X tá quanto hein"): um item, sem quantidade nem verbo de pedido.
   if (PRICE.test(said) && mentions.length === 1 && clear.length === 1 && clear[0].quantity === null && !/\b(quero|queria|me ve|manda|coloca|separa|vem|leva|ingrediente\w*)\b/.test(said)
     && (!/\btem\b/.test(said) || clear[0].extra.length > 0))
     return { plan: next, intent: "price", changed, price: { productId: clear[0].candidates[0].id, extra: clear[0].extra } };
   if (PRICE.test(said) && mentions.length === 1 && mentions[0].candidates.length > 1 && mentions[0].quantity === null && !/\b(quero|queria|me ve|manda|vem|leva|tem)\b/.test(said))
     return { plan: next, intent: "price", changed, price: { productId: "", extra: [], options: mentions[0].candidates.slice(0, 6).map((product) => product.id) } };
+  // Se o cliente pediu "dois lanches diferentes / cada um de um tipo / que não sejam iguais" sem citar os nomes,
+  // delega ao montador de grupo (useBaoAsk) em vez de devolver um plano parcial só com a bebida.
+  const hasExplicitFoodMention = clear.some((mention) => !isDrink(mention.candidates[0]));
+  if (DIFFERENT_SANDWICHES_RE.test(text) && !hasExplicitFoodMention && !mentions.some((m) => m.unavailableSize)) return none;
   // Tudo que ficou sem item certo vira pergunta, na ordem em que foi dito. Nada some da conta.
-  const normWords = said.replace(/\bsem\s+acucar\b/g, "zero").replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l").replace(/\b(\d+)\s+ml\b/g, "$1ml").split(" ").filter(Boolean);
-  const foodExclusions = extractDFLIntent(said).excludedTerms.filter((term) => !/^(?:acucar|zero|coca|fanta|kuat|guarana)$/.test(term));
-  const counted = mentions.filter((mention) => mention.candidates.length > 1 && mention.quantity !== null).map((mention): BaoAsk => ({
-    said: normWords.slice(mention.start, mention.end).join(" "), quantity: clampUnits(mention.quantity!), options: mention.candidates.slice(0, 6).map((product) => product.id),
+  const normWords = said.replace(/\bsem\s+acucar\b/g, "zero").replace(/\bum\s+(?:litros?|l)\b/g, "1l").replace(/\bdois\s+(?:litros?|l)\b/g, "2l").replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l").replace(/\b(\d+)\s+ml\b/g, "$1ml").split(" ").filter(Boolean);
+  const noneOfThemExclusions = [...said.matchAll(/\bnenhum\s+dos\s+(?:dois|duas|lanches)\s+com\s+([a-z]{3,})/g)].map((m) => m[1]);
+  const foodExclusions = [...new Set([
+    ...extractDFLIntent(said).excludedTerms.filter((term) => !/^(?:acucar|zero|coca|fanta|kuat|guarana)$/.test(term)),
+    ...noneOfThemExclusions,
+  ])];
+  const counted = mentions.filter((mention) => (Boolean(mention.unavailableSize) || mention.candidates.length > 1) && (mention.quantity !== null || Boolean(mention.unavailableSize))).map((mention): BaoAsk => ({
+    said: normWords.slice(mention.start, mention.end).join(" "), quantity: clampUnits(mention.quantity ?? 1), options: mention.candidates.slice(0, 6).map((product) => product.id),
+    ...(mention.unavailableSize ? { unavailableSize: mention.unavailableSize } : {}),
     note: [mention.partial ? `${mention.partial.count} sem ${mention.partial.term}` : "", ...mention.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") }));
-  const ordered = QUOTE.test(said) || mentions.some((mention) => mention.quantity !== null);
+  const ordered = QUOTE.test(said) || mentions.some((mention) => mention.quantity !== null) || SAME_SANDWICHES_RE.test(text);
   const composite = mentions.length > 0 || words.filter((word) => numberOf(word) !== null).length > 1;
-  const loose = (ordered || active ? looseAsks(products, normWords, mentions, composite) : []).map((ask) =>
+  const looseRaw = ordered || active ? looseAsks(products, normWords, mentions, composite) : [];
+  if (SAME_SANDWICHES_RE.test(text) && !hasExplicitFoodMention && !looseRaw.some((a) => a.said.startsWith("lanch"))) {
+    const pool = products.filter((p) => p.disponivel !== false && notDrink(p)).slice(0, 6).map((p) => p.id);
+    if (pool.length) looseRaw.unshift({ said: "lanche", quantity: 2, options: pool });
+  }
+  const loose = looseRaw.map((ask) =>
     !ask.note && ask.said.startsWith("lanch") && foodExclusions.length ? { ...ask, note: foodExclusions.map((term) => `sem ${term}`).join(", ") } : ask,
   );
   const open = [...counted, ...loose];

@@ -74,12 +74,25 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
   const renderPlan = (turn: Turn, isLast: boolean) => {
     const plan = turn.plan!;
     const ask = turn.ambiguous && <div className={styles.say} role="status">
-      <p className={styles.lead}>{framed(turn.ambiguous.unknown ? null : "clarify", turn.ambiguous.unknown ? `Não achei “${turn.ambiguous.said}” no cardápio. Qual destes você quer?` : turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?", turn.id)}</p>
+      <p className={styles.lead}>{framed(turn.ambiguous.unknown || turn.ambiguous.unavailableSize ? null : "clarify",
+        turn.ambiguous.unavailableSize
+          ? `Não tenho “${turn.ambiguous.said}” nessa apresentação (${turn.ambiguous.unavailableSize}). Tenho estas opções:`
+          : turn.ambiguous.unknown
+          ? `Não achei “${turn.ambiguous.said}” no cardápio. Qual destes você quer?`
+          : turn.ambiguous.said ? `Qual “${turn.ambiguous.said}” você quer?` : "Qual deles?", turn.id)}</p>
       {isLast && <div className={styles.chips}>{turn.ambiguous.options.map((optionId) => productLookup.get(optionId)).filter((product): product is Product => Boolean(product))
         .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(plan.pending?.length ? product.name : `${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
     </div>;
+    const unitAsk = plan.pendingUnit && isLast && <div className={styles.say} role="status">
+      <p className={styles.lead}>{`Em qual lanche você quer ${plan.pendingUnit.action === "remove" ? "tirar" : "colocar"} ${plan.pendingUnit.terms.join(" e ")}: no primeiro, no segundo ou nos dois?`}</p>
+      <div className={styles.chips}>
+        <button type="button" className={styles.chip} onClick={() => addTurn("No primeiro")}>No primeiro</button>
+        <button type="button" className={styles.chip} onClick={() => addTurn("No segundo")}>No segundo</button>
+        <button type="button" className={styles.chip} onClick={() => addTurn("Nos dois")}>Nos dois</button>
+      </div>
+    </div>;
     if (ask && !plan.lines.length) return ask;
-    const missed = turn.unhandled?.length ? <p className={styles.why} role="status">Ainda não fiz: {turn.unhandled.map((part) => `“${part}”`).join(", ")}. Toque em Personalizar no item ou me diga de outro jeito.</p> : null;
+    const missed = !plan.pendingUnit && turn.unhandled?.length ? <p className={styles.why} role="status">Ainda não fiz: {turn.unhandled.map((part) => `“${part}”`).join(", ")}. Toque em Personalizar no item ou me diga de outro jeito.</p> : null;
     const quote = quoteBaoPlan(plan, products, addonsFor);
     if (turn.drinkAsk && isLast && catalogReady && plan.budget !== null) {
       const base = turn.drinkBase ?? plan;
@@ -127,6 +140,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
             onSide={(side) => runSuggestion({ key: "side", label: `Acrescentar ${side.name}`, plan: { ...plan, lines: [...plan.lines, { productId: side.id, quantity: 1, without: [] }] } })} /> : undefined}
           budget={plan.budget} previous={previous} people={plan.people} delivery={plan.mode === "delivery"}
           onBudget={(value) => setPlan(turn.id, { budget: value })} onQuantity={quote.missing ? undefined : (index, quantity) => setPlanQuantity(turn.id, index, quantity)} />
+        {unitAsk}
         {ask}
         {(!group || quote.rows.some((row) => isCatalogDrink(row.product))) && suggestionRow(plan)}
       </>;
@@ -135,7 +149,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
       <div className={styles.say} role="status">
         <p className={styles.lead}>{framed("price", turn.planIntent === "per_person"
           ? quote.perPerson !== null ? `Dá ${currency(quote.perPerson)} por pessoa, para ${plan.people}.` : "Para dividir, me diga quantas pessoas são."
-          : turn.planIntent === "correction" ? `Ajustei: ${currency(quote.subtotal)}.` : turn.planIntent === "selection" ? "Este é o que separamos:" : turn.ambiguous ? `Até agora, ${currency(quote.subtotal)}. Falta escolher ${turn.ambiguous.said ? `qual “${turn.ambiguous.said}”` : "um item"}.` : `Fica ${currency(quote.subtotal)}.`, turn.id)}</p>
+          : turn.planIntent === "correction" && !plan.pendingUnit ? `Ajustei: ${currency(quote.subtotal)}.` : turn.planIntent === "correction" && plan.pendingUnit ? "Antes de mexer, preciso confirmar:" : turn.planIntent === "selection" ? "Este é o que separamos:" : turn.ambiguous ? `Até agora, ${currency(quote.subtotal)}. Falta escolher ${turn.ambiguous.said ? `qual “${turn.ambiguous.said}”` : "um item"}.` : `Fica ${currency(quote.subtotal)}.`, turn.id)}</p>
         {quote.overBudget !== null && <p className={styles.why}>Passa {currency(quote.overBudget)} do limite de {currency(plan.budget!)}.</p>}
         {quote.underBudget !== null && <p className={styles.why}>Dentro do limite de {currency(plan.budget!)}{quote.underBudget > 0 ? `, sobram ${currency(quote.underBudget)}` : ""}.</p>}
         {turn.planIntent !== "per_person" && quote.perPerson !== null && <p className={styles.why}>{currency(quote.perPerson)} por pessoa, para {plan.people}.</p>}
@@ -144,6 +158,7 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
       {unavailableNotice(turn.id, plan, quote)}
       {quote.underBudget !== null && plan.budget !== null && <BaoLeftover label="Ainda disponível" value={currency(quote.underBudget)} used={plan.budget > 0 ? quote.subtotal / plan.budget : 0} />}
       <BaoPlanCard quote={quote} note={mode} partial={Boolean(turn.ambiguous)} onOpen={openProduct} onQuantity={quote.missing ? undefined : (index, quantity) => setPlanQuantity(turn.id, index, quantity)} />
+      {unitAsk}
       {ask}
     </>;
   };
