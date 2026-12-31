@@ -25,7 +25,7 @@ ok(r.avgTicket===78.99,'ticket medio = faturamento / concluidos');
 ok(L.summarizeLinkOrders('x1',[]).avgTicket===0,'sem pedidos: zeros');
 // ligacao no checkout e no servidor
 const co=src('src/components/ui/CheckoutModal.tsx');
-ok((co.match(/campaignOrigin: readCampaignOrigin\(\)/g)||[]).length===2,'pedido de visitante e de conta levam a origem');
+ok(/const attemptCampaignOrigin\s*=\s*readCampaignOrigin\(\);/.test(co)&&(co.match(/campaignOrigin: attemptCampaignOrigin\b/g)||[]).length>=2,'pedido de visitante e de conta levam a origem congelada');
 const api=src('src/app/api/orders/route.ts');
 ok(/campaignOrigin: sanitizeCampaignOrigin\(incoming\.campaignOrigin\)/.test(api),'servidor grava origem saneada');
 const fp=api.slice(api.indexOf('const requestFingerprint'),api.indexOf('const requestFingerprint')+900);

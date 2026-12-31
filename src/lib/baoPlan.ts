@@ -71,7 +71,6 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
       const usedTokens = new Set<number>([first]);
       while (index + length < said.length) {
         const next = said[index + length];
-        if (LOOSE.has(next)) { length++; continue; }
         // Primeiro tenta em ordem; para variante ('zero') e volume ('1l', '310ml', '200ml'), aceita qualquer posição do nome.
         let at = item.tokens.findIndex((token, position) => position >= cursor && !usedTokens.has(position) && similar(next, token));
         const unorderedAllowed = isVolumeToken(next) || isDrinkVariantToken(next);
@@ -87,9 +86,11 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
           length++; matched++;
         } else if (SIZE_WORDS[next]?.test(item.flat)) {
           length++; matched++;
+        } else if (LOOSE.has(next)) {
+          length++;
         } else break;
       }
-      while (length > 1 && LOOSE.has(said[index + length - 1])) length--;
+      while (length > 1 && LOOSE.has(said[index + length - 1]) && !SIZE_WORDS[said[index + length - 1]]) length--;
       const meaningful = item.tokens.filter((token) => !LOOSE.has(token)).length;
       const candidate = { ...item, extra: meaningful - matched, end: index + length };
       if (matched > best) { best = matched; bestSpan = candidate.end; found = [candidate]; }
@@ -102,7 +103,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     while (spokenEnd < said.length && (LOOSE.has(said[spokenEnd]) || isVolumeToken(said[spokenEnd]) || isDrinkVariantToken(said[spokenEnd]))) {
       spokenEnd++;
     }
-    while (spokenEnd > index + 1 && LOOSE.has(said[spokenEnd - 1])) spokenEnd--;
+    while (spokenEnd > index + 1 && LOOSE.has(said[spokenEnd - 1]) && !SIZE_WORDS[said[spokenEnd - 1]]) spokenEnd--;
     const spoken = words.slice(index, spokenEnd);
     const wantsZero = spoken.includes("zero");
     const explicitVolumes = spoken.filter(isVolumeToken);
