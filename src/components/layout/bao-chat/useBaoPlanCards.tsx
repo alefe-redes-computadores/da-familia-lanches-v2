@@ -6,7 +6,7 @@ import { pausedReason } from "@/lib/comboAvailability";
 import { composeBaoDrinks, composeBaoFee, baoHighlights } from "@/lib/baoResponse";
 import { BaoProduct } from "@/components/ui/bao/BaoProduct";
 import { BaoResponseView } from "@/components/ui/bao/BaoResponseView";
-import { BaoAnswer, BaoSection, BaoBox, BaoPrimary, BaoLeftover } from "@/components/ui/bao/BaoKit";
+import { BaoAnswer, BaoSection, BaoBox, BaoPrimary, BaoLeftover, BaoChoices } from "@/components/ui/bao/BaoKit";
 import { useEffect, useState } from "react";
 import { baoGroupNext } from "@/lib/baoGroupNext";
 import { Tag, Wallet, Lightbulb, SlidersHorizontal } from "lucide-react";
@@ -83,14 +83,14 @@ export function useBaoPlanCards(m: ReturnType<typeof useBaoCards>) {
       {isLast && <div className={styles.chips}>{turn.ambiguous.options.map((optionId) => productLookup.get(optionId)).filter((product): product is Product => Boolean(product))
         .map((product) => <button type="button" className={styles.chip} key={product.id} onClick={() => addTurn(plan.pending?.length ? product.name : `${plan.lines.length ? "mais " : ""}${turn.ambiguous!.quantity} ${product.name}${turn.ambiguous!.note ? ` ${turn.ambiguous!.note}` : ""}`)}>{product.name} · {currency(product.price)}</button>)}</div>}
     </div>;
-    const unitAsk = plan.pendingUnit && isLast && <div className={styles.say} role="status">
-      <p className={styles.lead}>{`Em qual lanche você quer ${plan.pendingUnit.action === "remove" ? "tirar" : "colocar"} ${plan.pendingUnit.terms.join(" e ")}: no primeiro, no segundo ou nos dois?`}</p>
-      <div className={styles.chips}>
-        <button type="button" className={styles.chip} onClick={() => addTurn("No primeiro")}>No primeiro</button>
-        <button type="button" className={styles.chip} onClick={() => addTurn("No segundo")}>No segundo</button>
-        <button type="button" className={styles.chip} onClick={() => addTurn("Nos dois")}>Nos dois</button>
-      </div>
-    </div>;
+    const unitAsk = plan.pendingUnit && isLast && <BaoChoices
+      question={`Em qual lanche você quer ${plan.pendingUnit.action === "remove" ? "tirar" : "colocar"} ${plan.pendingUnit.terms.join(" e ")}: no primeiro, no segundo ou nos dois?`}
+      choices={[
+        { key: "first", title: "No primeiro", icon: SlidersHorizontal, onClick: () => addTurn("No primeiro") },
+        { key: "second", title: "No segundo", icon: SlidersHorizontal, onClick: () => addTurn("No segundo") },
+        { key: "both", title: "Nos dois", icon: SlidersHorizontal, onClick: () => addTurn("Nos dois") },
+      ]}
+    />;
     if (ask && !plan.lines.length) return ask;
     const missed = !plan.pendingUnit && turn.unhandled?.length ? <p className={styles.why} role="status">Ainda não fiz: {turn.unhandled.map((part) => `“${part}”`).join(", ")}. Toque em Personalizar no item ou me diga de outro jeito.</p> : null;
     const quote = quoteBaoPlan(plan, products, addonsFor);
