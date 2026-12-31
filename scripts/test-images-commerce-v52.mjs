@@ -10,10 +10,21 @@ ok(!/image:\s*["'][^"']+\.(png|jpe?g)["']/i.test(products),"fallback aponta para
 ok(catalog.includes("optimizeLegacyCatalogImage"),"Firestore legado traduz caminhos locais para WebP");
 ok(modal.includes("priority quality={72}"),"detalhe usa orçamento menor");
 const checkout=r("src/components/ui/CheckoutModal.tsx");
-const guestSaved = checkout.indexOf('const created=await createCustomerOrder({ userId: null');
-// 26/12: só limpa depois de o pedido ser criado e lembrado no aparelho.
-const guestCleared = checkout.indexOf('const cartCleared = guestSaved?clearConfirmedCart():false; if(guestSaved){clearOrderAttempt();clearCheckoutDraft(null);}');
-ok(guestSaved >= 0 && guestCleared > guestSaved,"checkout convidado cria pedido antes de limpar carrinho confirmado e rascunho");
+const guestCreated = checkout.indexOf('const created=await createCustomerOrder({ userId: null');
+const guestRemembered = checkout.indexOf('const guestSaved=rememberGuestOrder(');
+// 26/12 + R29.2: só limpa carrinho, tentativa, rascunho e origem de campanha depois de o pedido ser criado e lembrado no aparelho.
+const guestCleared = checkout.indexOf('const cartCleared = guestSaved?clearConfirmedCart():false;');
+const guestCleanup = guestCleared >= 0 ? checkout.slice(guestCleared, checkout.indexOf('noteBaoOrder();', guestCleared)) : '';
+ok(
+  guestCreated >= 0 &&
+    guestRemembered > guestCreated &&
+    guestCleared > guestRemembered &&
+    guestCleanup.includes('if(guestSaved){') &&
+    guestCleanup.includes('clearOrderAttempt();') &&
+    guestCleanup.includes('clearCheckoutDraft(null);') &&
+    guestCleanup.includes('clearCampaignOrigin();'),
+  "checkout convidado cria pedido antes de limpar carrinho confirmado, rascunho e origem de campanha",
+);
 ok(checkout.includes('if (submittedCart !== currentCart) return false;'),"edicao concorrente nao apaga carrinho do cliente");
 ok(checkout.includes("createCustomerOrder"),"pedido autenticado V51 preservado");
 ok(r("src/lib/catalogSearch.ts").includes("catalogSearchScore"),"busca V51 preservada");
