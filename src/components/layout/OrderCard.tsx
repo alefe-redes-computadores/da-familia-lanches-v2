@@ -424,6 +424,9 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             </ol>
           )}
 
+          {Array.isArray(pedido.deliveryLogisticsHistory) && pedido.deliveryLogisticsHistory.length>0 && <section aria-label="Histórico logístico"><strong>Histórico da entrega</strong><ol>
+            {pedido.deliveryLogisticsHistory.map((entry: {eventId:string;type:string;at:string;afterAttemptId?:string}) => <li key={entry.eventId}><span>{entry.type==="delivery.failed"?"Retorno / tentativa não concluída":entry.type==="delivery.completed"?"Entrega concluída":entry.afterAttemptId?"Nova saída após retorno (reinserção confirmada)":"Saída para entrega"}</span> · <time dateTime={entry.at}>{new Date(entry.at).toLocaleString("pt-BR")}</time></li>)}
+          </ol></section>}
           {inspector && (
             <nav className={styles.inspectorTabs} aria-label="Detalhes do pedido" data-r83="true">
               {[

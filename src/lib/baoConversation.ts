@@ -114,7 +114,8 @@ const CONTINUES = /^\s*(e|tambem|alem disso|mas|agora|com)\b/;
  * O resto é jeito de falar e nunca vira filtro. */
 function wantedTerms(text: string, known?: (word: string) => boolean): string[] {
   const said = plain(text), intent = extractDFLIntent(text);
-  let terms = stripConversation(intent.terms);
+  // Qualificadores de bebida são dados do produto, não preferências de lanche.
+  let terms = stripConversation(intent.terms).filter(word => !/^(zero|diet|light|lata|latinha|garrafa|ml|litro)$/.test(word));
   if (AS_SUBJECT.test(said)) terms = terms.filter((word) => !/^(?:hamburguer|burger)$/.test(word));
   if (!known) return terms;
   return terms.filter((word) => known(word) || askedFor(said, word));
@@ -232,6 +233,8 @@ export function mergeBaoTurnWithKind(previous: BaoContext, text: string, known?:
     next.terms = next.terms.filter((word) => word !== "pro");
     if (back[1].startsWith("combo")) { next.comboOnly = true; delete next.sandwichOnly; } else { next.comboOnly = false; next.sandwichOnly = true; }
   }
+  next.terms = next.terms.filter(word => !/^(zero|diet|light|lata|latinha|garrafa|ml|litro)$/.test(word));
+  next.excluded = next.excluded.filter(word => !/^(zero|diet|light|lata|latinha|garrafa|ml|litro)$/.test(word));
   return { ctx: next, kind };
 }
 export const mergeBaoTurn = (previous: BaoContext, text: string): BaoContext => mergeBaoTurnWithKind(previous, text).ctx;

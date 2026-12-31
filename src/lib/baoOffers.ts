@@ -1,4 +1,4 @@
-import { plainSpeech } from "@/lib/baoPlan";
+import { plainSpeech, resolveBaoUnitRemovals } from "@/lib/baoPlan";
 /** Bão — do que o cliente pediu aos itens do cardápio. Uma autoridade só: assunto (lanche, bebida, combo, linha),
  * preço, pessoas, ingredientes, restrições e disponibilidade valem juntos. Puro: sem rede e sem gravação. */
 import type { Product } from "@/data/products";
@@ -56,8 +56,8 @@ export function baoOffers(ctx: BaoContext, products: readonly Product[], lookup:
   const { list: menu, removed } = withAllowedRemovals(products, ctx.excluded);
   const original = new Map(products.map((product) => [product.id, product]));
   let list: BaoOffer[] = recommendDFLProducts(menu, baoRecommendationRequest(ctx), 60, menu === products ? prepared : undefined)
-    .map((offer) => removed.has(offer.product.id) ? { ...offer, product: original.get(offer.product.id)!, remove: removed.get(offer.product.id), ...(offer.product.bundleItems?.length ? { unitKeys: comboUnits(original.get(offer.product.id)!, products).flatMap(unit => unit.removable.filter(item => ctx.excluded.some(term => matchesBaoExclusion(item.label, term))).map(item => `${unit.unit}:${item.id}`)) } : {}) } : offer);
-  list = list.filter(offer => !offer.product.bundleItems?.length || !offer.remove?.length || !!offer.unitKeys?.length);
+    .map((offer) => removed.has(offer.product.id) ? { ...offer, product: original.get(offer.product.id)!, remove: removed.get(offer.product.id), ...(offer.product.bundleItems?.length ? { unitKeys: resolveBaoUnitRemovals(comboUnits(original.get(offer.product.id)!, products), ctx.excluded).keys } : {}) } : offer);
+  list = list.filter(offer => !offer.product.bundleItems?.length || !offer.remove?.length || (!!offer.unitKeys?.length && !resolveBaoUnitRemovals(comboUnits(offer.product, products),ctx.excluded).review.length));
   // Quem pede lanche recebe o que tem lanche contado na composição (lanche ou combo), nunca bebida ou porção.
   if (ctx.sandwichOnly) list = list.filter((offer) => offer.estimatedServings !== null && !isCatalogDrink(offer.product));
   if (ctx.line) list = list.filter((offer) => ofLine(offer.product, ctx.line!, lookup));

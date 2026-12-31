@@ -35,13 +35,12 @@ const s2 = { id: 's2', name: 'X-Trem', category: 'lanches', price: 18, disponive
 const combo = { id: 'c1', name: 'Combo Duplo', category: 'combos', price: 30, disponivel: true, bundleItems: [{ productId: 's1', quantity: 1 }, { productId: 's2', quantity: 1 }] };
 
 const ambiguous = quoteBaoPlan({ lines: [{ productId: 'c1', quantity: 1, without: ['presunto'] }], mode: null, budget: null, people: null }, [s1, s2, combo]);
-assert.equal(ambiguous.rows[0].needsChoice, true, 'R29-B01: ambiguous multi-unit exclusion must require individual choice');
-assert.ok(ambiguous.rows[0].unconfirmed.includes('presunto'), 'R29-B01: ambiguous exclusion must stay unconfirmed');
-assert.equal(ambiguous.rows[0].unitKeys, undefined, 'R29-B01: must not auto-apply exclusion to all matching units');
+assert.deepEqual(ambiguous.rows[0].unitReview, ['presunto'], 'R29-B01: ambiguous multi-unit exclusion must require unit review');
+assert.deepEqual(ambiguous.rows[0].unitKeys, [], 'R29-B01: must not auto-apply exclusion to all matching units');
 
 const explicit = quoteBaoPlan({ lines: [{ productId: 'c1', quantity: 1, without: ['presunto'], unitKeys: ['1:presunto'] }], mode: null, budget: null, people: null }, [s1, s2, combo]);
 assert.deepEqual(explicit.rows[0].unitKeys, ['1:presunto'], 'R29-B01: explicit unitKeys must apply only to selected unit');
-assert.equal(explicit.rows[0].needsChoice, false, 'R29-B01: explicit unit selection must not force redundant choice');
+assert.deepEqual(explicit.rows[0].unitReview, [], 'R29-B01: explicit unit selection clears unitReview');
 
 // R29-B02: readBaoCustomize must preserve drink and other lines in multi-line plans.
 const { readBaoCustomize } = loadTs('src/lib/baoSuggestions.ts');

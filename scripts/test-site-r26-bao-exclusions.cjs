@@ -100,3 +100,26 @@ const locked=[a,{...b,removableIngredients:[]},combo];
 assert.ok(!baoOffers(ctx,locked,new Map(locked.map(p=>[p.id,p]))).some(x=>x.product.id==='c'),'componente sem permissão não pode ser anunciado sem presunto');
 assert.ok(quoteBaoPlan(plan,locked).rows[0].unconfirmed.includes('presunto'));
 console.log('R28: combo distinto, exclusões encadeadas e seleções por unidade validadas.');
+
+// R29: shared ingredient is not authorization for every unit; explicit unit and all scopes differ.
+const repeated={...b,description:'Pão, presunto, mussarela',detailsItems:['Pão','Presunto','Mussarela'],removableIngredients:[...b.removableIngredients,{id:'m2',label:'Mussarela'}]};
+const drink={id:'f',name:'Fanta',category:'bebidas',price:6,disponivel:true,description:'Refrigerante'};
+const menu29=[a,repeated,combo,drink];
+const initial29={...EMPTY_BAO_PLAN,lines:[{productId:'c',quantity:1,without:['queijo']},{productId:'f',quantity:1,without:[]}]};
+assert.deepEqual(quoteBaoPlan(initial29,menu29).rows[0].unitKeys,[]);
+assert.deepEqual(quoteBaoPlan(initial29,menu29).rows[0].unitReview,['queijo']);
+const first29=readBaoPlanTurn(initial29,'sem queijo no primeiro lanche',menu29,['c','f']).plan;
+assert.deepEqual(quoteBaoPlan(first29,menu29).rows[0].unitKeys,['1:m']);
+const second29=readBaoPlanTurn(first29,'sem presunto no segundo lanche',menu29,['c','f']).plan;
+assert.deepEqual(quoteBaoPlan(second29,menu29).rows[0].unitKeys,['1:m','2:p']);
+assert.deepEqual(second29.lines[1],initial29.lines[1]);
+const all29=readBaoPlanTurn(initial29,'sem queijo em todos os lanches',menu29,['c','f']).plan;
+assert.deepEqual(quoteBaoPlan(all29,menu29).rows[0].unitKeys,['1:m','2:m2']);
+const {readBaoCustomize}=load('src/lib/baoSuggestions.ts');
+const multi29={...EMPTY_BAO_PLAN,lines:[{productId:'a',quantity:1,without:[]},{productId:'b',quantity:1,without:[]},{productId:'f',quantity:1,without:[]}]};
+const changed29=readBaoCustomize('tira mussarela do primeiro',multi29,[a,repeated,drink],()=>[]);
+assert.equal(changed29.lines.length,3);
+assert.deepEqual(changed29.lines.slice(1),multi29.lines.slice(1));
+const zero29=mergeBaoTurnWithKind(EMPTY_BAO_CONTEXT,'quero lanche e Coca Zero',()=>true).ctx;
+assert.ok(!zero29.terms.includes('zero'));
+console.log('R29 escopo individual, bebida preservada, confirmação e preferência PASS');

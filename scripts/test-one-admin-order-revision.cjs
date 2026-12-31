@@ -46,3 +46,16 @@ assert.throws(()=>reviseExistingOrderLines({...contracted,taxaEntrega:5,total:32
 assert.throws(()=>reviseExistingOrderLines({...contracted,metodoPagamento:'pix'},revisionFingerprint({...contracted,metodoPagamento:'pix'}),revisionLines(contracted),{additions:[extra]}),/REVISION_PAYMENT_REVIEW/);
 assert.throws(()=>reviseExistingOrderLines({...contracted,trocoPara:'40'},revisionFingerprint({...contracted,trocoPara:'40'}),revisionLines(contracted),{additions:[extra]}),/REVISION_CHANGE_REVIEW/);
 console.log('V18: additional line, contractual coupon/free delivery, no benefit withdrawal, paid/Pix/change protection PASS');
+const {contentsLine,kitchenLines}=load('src/lib/orderComposition.ts');
+const r29combo={...item('Combo R29',1,30,[{id:'a',name:'Alfa',quantity:1,category:'tradicionais'},{id:'b',name:'Beta',quantity:1,category:'tradicionais'},{id:'f',name:'Fanta',quantity:1,category:'bebidas'}]),unitRemovals:[{unit:1,removed:['m'],removedLabels:['Mussarela']},{unit:2,removed:['p'],removedLabels:['Presunto']}]};
+const r29order={...order,itens:[r29combo],subtotal:30,total:30};
+const r29edited=adjust(r29order,[{quantity:1,observation:'Separar para conferência'}]);
+assert.deepEqual(r29edited.itens[0].components,r29combo.components);
+assert.deepEqual(r29edited.itens[0].unitRemovals,r29combo.unitRemovals);
+assert.equal(r29edited.total,30);
+for(const snapshot of [r29combo,r29edited.itens[0]]){
+ assert.match(contentsLine(snapshot),/Alfa.*Beta.*Fanta/);
+ assert.match(kitchenLines(snapshot).join(' '),/sem mussarela/i);
+ assert.match(kitchenLines(snapshot).join(' '),/sem presunto/i);
+}
+console.log('R29 revision: two sandwiches, beverage, unit removals and price preserved PASS');

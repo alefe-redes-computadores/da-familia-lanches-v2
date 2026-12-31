@@ -109,5 +109,18 @@ assert.deepEqual(producer.buildOrderCreatedEvent({orderId:e.entity_id,order:raw,
  await assertHttp({...ack,occurred_at:later,payload:{...ack.payload,acknowledgedAt:later}},409);
  assert.equal(rows.get(key).commercialRevisionAcknowledgement.acknowledgedAt,ackAt);
  console.log('V20 ACK signed handler, rollback, future revision rejected, stale ignored, replay/collision, tracking unchanged PASS (transaction doubles)');
+ // R29: accepted events durably preserve attempts even after terminal status and replay.
+ const time0=Date.now()-60000, timelineOrder='r29-synthetic-timeline', timelineDelivery='site-order-v1__'+timelineOrder;
+ const timelineKey='Pedidos/'+timelineOrder;
+ rows.set(timelineKey,{sourceSystem:'dfl_site',status:'Pronto',tipoEntrega:'delivery',deliveryId:timelineDelivery});
+ const eventFor=(type,n,payload={})=>({...reverse,event_id:integrationEventId({event_type:type,entity_id:timelineDelivery,occurrence_id:'r29-'+n}),event_type:type,entity_type:'delivery',entity_id:timelineDelivery,correlation_id:timelineOrder,occurred_at:new Date(time0+n*1000).toISOString(),payload:{externalOrderId:timelineOrder,externalOrderSource:'dfl_site',deliveryId:timelineDelivery,routeId:n<=2?'route-a':'route-b',...payload}});
+ const departure=eventFor('delivery.out_for_delivery',1), failed=eventFor('delivery.failed',2,{attemptId:'attempt-a',failedReason:'fixture'}), resumed=eventFor('delivery.out_for_delivery',3,{afterAttemptId:'attempt-a'}), completed=eventFor('delivery.completed',4,{completedAt:new Date(time0+4000).toISOString(),operationalCompletionSource:'dfl_entregas'});
+ for(const event of [departure,failed,resumed,completed]){const result=await receiver.consumeDflEntregasEvent(event);assert.equal(result.applied,true,JSON.stringify(result));}
+ assert.equal(rows.get(timelineKey).status,'Finalizado');
+ assert.deepEqual(rows.get(timelineKey).deliveryLogisticsHistory.map(x=>x.eventId),[departure,failed,resumed,completed].map(x=>x.event_id));
+ assert.equal(rows.get(timelineKey).deliveryLogisticsHistory[2].afterAttemptId,'attempt-a');
+ await receiver.consumeDflEntregasEvent(failed);await receiver.consumeDflEntregasEvent(completed);
+ assert.equal(rows.get(timelineKey).deliveryLogisticsHistory.length,4);
+ console.log('R29 timeline: two departures, return, conclusion and replay preserve evidence PASS');
  console.log('ONE Site producer + reverse persistence: create, replay, collision, out-of-order, failed commit and legacy PASS (transaction doubles)');
 })().catch(e=>{console.error(e);process.exitCode=1});

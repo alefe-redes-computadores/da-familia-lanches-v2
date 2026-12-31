@@ -9,7 +9,8 @@ import { isBaoDiscovery, isBaoGenericAsk } from "@/lib/baoConversation";
 import { MAX_UNITS, numberOf, plainSpeech, readBaoBudgetDelta, readBaoPeople, readBaoPeopleCorrection, speakMoney } from "@/lib/baoPeople";
 export { plainSpeech, readBaoPeople };
 
-export type BaoPlanLine = { productId: string; quantity: number; without: string[];
+export type BaoUnitScope = { term: string; unit: number | "all" };
+export type BaoPlanLine = { productId: string; quantity: number; without: string[]; unitScopes?: BaoUnitScope[];
   /** Adicional pedido junto ("com bacon"): é escolhido na tela do produto, onde o preço aparece. */
   extra?: string[];
   /** Chaves individuais explícitas (unidade:id) quando a retirada foi escolhida por lanche. */
@@ -252,7 +253,7 @@ function editClause(previous: BaoPlan, said: string, products: readonly Product[
   const split = (plan: BaoPlan, line: BaoPlanLine, count: number, change: (made: BaoPlanLine) => void) => {
     if (line.quantity === count) return change(line);
     line.quantity -= count;
-    const made: BaoPlanLine = { productId: line.productId, quantity: count, without: [] };
+    const made: BaoPlanLine = { ...line, quantity: count, without: [...line.without] };
     change(made); plan.lines.push(made);
   };
 
@@ -300,6 +301,21 @@ function editClause(previous: BaoPlan, said: string, products: readonly Product[
 /** Lê a fala sobre o que já estava combinado. Um pedido com várias mudanças é feito parte por parte; o que não der
  * para fazer volta em `unhandled`, para ser dito ao cliente. `intent: null` = não é assunto deste módulo. */
 export function readBaoPlanTurn(previous: BaoPlan, text: string, products: readonly Product[], shownIds: readonly string[] = [], focused = true): BaoPlanTurn {
+  const speech = plainSpeech(text);
+  const unitRef = /\b(primeir[oa]|segund[oa]|terceir[oa])\s+lanche\b/.exec(speech);
+  const allUnits = /\b(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/.test(speech);
+  if (previous.lines.length && !previous.pending?.length && /\bsem\b/.test(speech) && (unitRef || allUnits)) {
+    const combos = previous.lines.map((line,index) => ({line,index,product:products.find(p=>p.id===line.productId)})).filter(x=>x.product?.bundleItems?.length);
+    const references = [...speech.matchAll(/\b(primeir[oa]|segund[oa]|terceir[oa])\s+lanche\b/g)];
+    if (combos.length !== 1 || references.length > 1 || (unitRef && allUnits)) return {plan:previous,intent:"correction",changed:[],unhandled:[text]};
+    const target = combos[0];
+    const unit = allUnits ? "all" as const : ORDINAL[unitRef![1]]+1;
+    const cleaned = speech.replace(/\b(?:no |na |em )?(?:primeir[oa]|segund[oa]|terceir[oa])\s+lanche\b/g,"").replace(/\b(?:em )?(?:todos os lanches|ambos os lanches|cada lanche|nos dois lanches)\b/g,"");
+    const terms = extractDFLIntent(cleaned).excludedTerms.filter(term=>comboUnits(target.product!,products).some(u=> (unit==="all"||u.unit===unit)&&u.removable.some(item=>matchesBaoExclusion(item.label,term))));
+    if (!terms.length || (target.line.quantity>1 && unit!=="all")) return {plan:previous,intent:"correction",changed:[],unhandled:[text]};
+    const updated = {...target.line,without:[...new Set([...target.line.without,...terms])],unitScopes:[...(target.line.unitScopes??[]),...terms.map(term=>({term,unit}))]};
+    return {plan:{...previous,lines:previous.lines.map((line,index)=>index===target.index?updated:line)},intent:"correction",changed:["items"]};
+  }
   if (!previous.lines.length || previous.pending?.length || !EDIT_VERB.test(plainSpeech(text))) return readClause(previous, text, products, shownIds, focused);
   let plan = previous, done = 0, edits = 0;
   const unhandled: string[] = [];
@@ -375,7 +391,7 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
     if (out && to && from !== to) {
       const same = next.lines.find((line) => line.productId === to);
       if (same) { same.quantity = clampUnits(same.quantity + out.quantity); next.lines = next.lines.filter((line) => line !== out); }
-      else { out.productId = to; out.without = []; delete out.extra; }
+      else { out.productId = to; out.without = []; delete out.unitScopes; delete out.extra; }
       changed.push("items");
       return { plan: next, intent: "correction", changed };
     }
@@ -440,9 +456,9 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
       // Uma lista nova inteira ("quero 2 X e 1 Y") é um pedido novo, mesmo repetindo um item.
       || (incoming.length > 1 && !mentions.some((mention) => mention.partial) && /\bquero\b/.test(said)));
     if (replacing || !active) next.lines = [];
-    const sameNote = (a: BaoPlanLine, b: BaoPlanLine) => a.productId === b.productId && [...a.without].sort().join() === [...b.without].sort().join();
+    const sameNote = (a: BaoPlanLine, b: BaoPlanLine) => a.productId === b.productId && [...a.without].sort().join() === [...b.without].sort().join() && JSON.stringify(a.unitScopes ?? []) === JSON.stringify(b.unitScopes ?? []);
     for (const line of incoming) {
-      const existing = next.lines.find((entry) => sameNote(entry, line)) ?? (line.without.length || incoming.filter((entry) => entry.productId === line.productId).length > 1 ? undefined : next.lines.find((entry) => entry.productId === line.productId));
+      const existing = next.lines.find((entry) => sameNote(entry, line)) ?? (line.without.length || next.lines.some(entry=>entry.productId===line.productId && entry.unitScopes?.length) || incoming.filter((entry) => entry.productId === line.productId).length > 1 ? undefined : next.lines.find((entry) => entry.productId === line.productId));
       if (!existing) next.lines.push(line);
       else { existing.quantity = clampUnits(adding ? existing.quantity + line.quantity : line.quantity); existing.without = [...new Set([...existing.without, ...line.without])]; if (line.extra) existing.extra = [...new Set([...(existing.extra ?? []), ...line.extra])]; }
     }
@@ -477,7 +493,9 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   const partial = /^(?:e\s+)?(?:so\s+)?(um|uma|1|dois|duas|2)\s+(?:(?:deles|delas|dos lanches)\s+)?sem\s+([a-z]{3,})/.exec(said);
   if (partial) {
     const count = numberOf(partial[1])!, term = partial[2];
-    const target = next.lines.find((line) => line.productId === referred) ?? next.lines.find((line) => !line.without.length);
+    const candidates = next.lines.filter(line => !isDrink(products.find(p=>p.id===line.productId)) && line.quantity >= count && (!referred || line.productId===referred));
+    const grouped = candidates.filter(line => line.quantity > count);
+    const target = candidates.length === 1 ? candidates[0] : grouped.length === 1 ? grouped[0] : undefined;
     if (target && target.quantity >= count) {
       if (target.quantity === count) target.without = [...new Set([...target.without, term])];
       else { target.quantity -= count; next.lines.push({ productId: target.productId, quantity: count, without: [term] }); }
@@ -503,11 +521,27 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   return { plan: next, intent: null, changed };
 }
 
+/** A unidade é uma identidade comercial, não apenas o nome do ingrediente. */
+export function resolveBaoUnitRemovals(units: ReturnType<typeof comboUnits>, terms: readonly string[], scopes: readonly BaoUnitScope[] = [], quantity = 1) {
+  const keys: string[] = [], review: string[] = [], confirmed: string[] = [];
+  for (const term of terms) {
+    const scope = scopes.filter(s => s.term === term).map(s => s.unit);
+    const eligible = units.filter(unit => unit.removable.some(item => matchesBaoExclusion(item.label, term)));
+    if (!eligible.length) continue;
+    const chosen = scope.includes("all") ? eligible : scope.length ? eligible.filter(u => scope.includes(u.unit)) : eligible.length === 1 ? eligible : [];
+    if (!chosen.length || (quantity > 1 && !scope.includes("all"))) { review.push(term); continue; }
+    for (const unit of chosen) for (const item of unit.removable.filter(item => matchesBaoExclusion(item.label, term))) {
+      keys.push(`${unit.unit}:${item.id}`); confirmed.push(item.label.toLocaleLowerCase("pt-BR"));
+    }
+  }
+  return { keys: units.flatMap(unit => unit.removable.map(item => `${unit.unit}:${item.id}`).filter(key => keys.includes(key))), review: [...new Set(review)], confirmed: [...new Set(confirmed)] };
+}
+
 export type BaoQuoteRow = { product: Product; quantity: number; without: string[]; extra: string[]; unit: number; total: number;
   /** O item exige escolha (grupo obrigatório): entra pela tela do produto, não direto. */
   needsChoice: boolean;
   /** Retiradas que o cardápio autoriza neste item e as que precisam ser conferidas. */
-  removable: string[]; unconfirmed: string[]; unitKeys?: string[];
+  removable: string[]; unconfirmed: string[]; unitKeys?: string[]; unitReview?: string[];
   /** Adicionais do cadastro já somados ao preço unitário. */
   addons: { id: string; name: string; price: number }[] };
 export type BaoQuote = { unavailable: string[]; rows: BaoQuoteRow[]; missing: number; units: number; subtotal: number; perPerson: number | null; overBudget: number | null; underBudget: number | null };
@@ -526,39 +560,21 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
     const units = comboUnits(product, products);
     const allowed = product.bundleItems?.length ? units.flatMap(unit => unit.removable) : (product.removableIngredients ?? []);
     const removable: string[] = [], unconfirmed: string[] = [];
-    const explicitUnitKeys = line.unitKeys?.length ? new Set(line.unitKeys) : null;
-    const resolvedUnitKeys = new Set<string>();
-    let ambiguousUnitRemoval = false;
+    const resolution = resolveBaoUnitRemovals(units, line.without, line.unitScopes, line.quantity);
+    const explicitKeys = line.unitKeys?.length
+      ? units.flatMap(unit => unit.removable.map(item => `${unit.unit}:${item.id}`).filter(key => line.unitKeys!.includes(key)))
+      : [];
+    const unitKeys = explicitKeys.length ? [...new Set([...resolution.keys, ...explicitKeys])] : resolution.keys;
+    const resolvedReview = explicitKeys.length ? resolution.review.filter(term => !explicitKeys.some(key => {
+      const [u, id] = key.split(":");
+      const unit = units.find(entry => String(entry.unit) === u);
+      const item = unit?.removable.find(entry => entry.id === id);
+      return item && matchesBaoExclusion(item.label, term);
+    })) : resolution.review;
     for (const term of line.without) {
-      if (product.bundleItems?.length) {
-        const unitHits = units.flatMap(unit =>
-          unit.removable
-            .filter(item => matchesBaoExclusion(item.label, term))
-            .map(item => ({ key: `${unit.unit}:${item.id}`, unit: unit.unit, label: item.label })),
-        );
-        const explicitHits = explicitUnitKeys ? unitHits.filter(hit => explicitUnitKeys.has(hit.key)) : [];
-        if (explicitHits.length) {
-          for (const hit of explicitHits) {
-            resolvedUnitKeys.add(hit.key);
-            removable.push(hit.label.toLocaleLowerCase("pt-BR"));
-          }
-        } else if (new Set(unitHits.map(hit => hit.unit)).size > 1) {
-          // Ambiguidade entre múltiplos lanches do combo: nunca aplicar automaticamente a todos.
-          ambiguousUnitRemoval = true;
-          unconfirmed.push(term);
-        } else if (unitHits.length) {
-          for (const hit of unitHits) {
-            resolvedUnitKeys.add(hit.key);
-            removable.push(hit.label.toLocaleLowerCase("pt-BR"));
-          }
-        } else {
-          unconfirmed.push(term);
-        }
-      } else {
-        const hits = allowed.filter(item => matchesBaoExclusion(item.label, term));
-        if (hits.length) removable.push(...hits.map(hit => hit.label.toLocaleLowerCase("pt-BR")));
-        else unconfirmed.push(term);
-      }
+      const hits = allowed.filter(item => matchesBaoExclusion(item.label, term));
+      if (hits.length) { if (!product.bundleItems?.length) removable.push(...hits.map(hit => hit.label.toLocaleLowerCase("pt-BR"))); }
+      else unconfirmed.push(term);
       // Um componente que menciona o ingrediente mas não permite tirá-lo continua não confirmado.
       if (product.bundleItems?.length && product.bundleItems.some(part => {
         const child = byId.get(part.productId);
@@ -568,7 +584,6 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
           !(child.removableIngredients ?? []).some(item => matchesBaoExclusion(item.label, term));
       })) unconfirmed.push(term);
     }
-    const unitKeys = [...resolvedUnitKeys];
     // Adicional pedido que existe no cadastro entra na conta; o que não casa continua para escolher na tela do item.
     const addons: BaoQuoteRow["addons"] = [], extra: string[] = [];
     for (const term of line.extra ?? []) {
@@ -576,7 +591,7 @@ export function quoteBaoPlan(plan: BaoPlan, products: readonly Product[], addons
       if (hit) addons.push({ id: hit.id, name: hit.name, price: hit.price }); else extra.push(term);
     }
     const unitCents = Math.round(product.price * 100) + addons.reduce((sum, addon) => sum + Math.round(addon.price * 100), 0);
-    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product) || ambiguousUnitRemoval, removable: [...new Set(removable)], unconfirmed: [...new Set(unconfirmed)], ...(unitKeys.length ? {unitKeys} : {}) }];
+    return [{ product, quantity: line.quantity, without: line.without, extra, addons, unit: unitCents / 100, total: unitCents * line.quantity / 100, needsChoice: needsProductChoice(product), removable: [...new Set([...removable, ...resolution.confirmed])], unconfirmed: [...new Set(unconfirmed)], ...(product.bundleItems?.length ? {unitKeys,unitReview:resolvedReview} : {}) }];
   });
   const cents = rows.reduce((sum, row) => sum + Math.round(row.total * 100), 0);
   const subtotal = cents / 100, budget = plan.budget;

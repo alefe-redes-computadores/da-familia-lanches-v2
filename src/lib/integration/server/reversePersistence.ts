@@ -495,6 +495,12 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
         deliveryTrackingLastEventAt: incoming.iso,
         deliveryTrackingLastEventId: event.event_id,
         deliveryTrackingLastEventType: event.event_type,
+        ...(["delivery.out_for_delivery","delivery.failed","delivery.completed"].includes(event.event_type) ? {
+          deliveryLogisticsHistory: [
+            ...(Array.isArray(order.deliveryLogisticsHistory) ? order.deliveryLogisticsHistory.filter((entry: {eventId?: string})=>entry.eventId!==event.event_id) : []),
+            {eventId:event.event_id,type:event.event_type,at:incoming.iso,attemptId:p.attemptId??null,afterAttemptId:p.afterAttemptId??null,routeId:p.routeId??null}
+          ]
+        } : {}),
         deliveryTrackingLastEventRouteId: p.routeId ?? null,
         deliveryTrackingUpdatedAt: now,
         ...(!preservePosition?{

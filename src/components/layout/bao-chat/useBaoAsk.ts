@@ -206,17 +206,17 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
       } else if (follow.type === "without") {
         const selected = lastPlan.lines.length === 1 ? productLookup.get(lastPlan.lines[0].productId) : shown.length === 1 ? shown[0] : undefined;
         if (!selected) return guide("De qual item você quer tirar? Me diga o nome.", ["Ver lanches", "Combos"]);
-        const existingIndex = lastPlan.lines.findIndex((line) => line.productId === selected.id);
-        const prior = existingIndex >= 0 ? lastPlan.lines[existingIndex] : { productId: selected.id, quantity: 1, without: lastCtx.excluded };
+        const matches = lastPlan.lines.map((line, index) => (line.productId === selected.id ? index : -1)).filter((index) => index >= 0);
+        if (lastPlan.lines.length && matches.length !== 1) return guide("Qual unidade você quer personalizar? Confira os itens do pedido.", []);
+        const index = matches[0];
+        const prior = index === undefined ? { productId: selected.id, quantity: 1, without: [] as string[] } : lastPlan.lines[index];
+        if (prior.quantity > 1) return guide("Em qual unidade você quer retirar? Personalize cada unidade separadamente.", []);
         const incomingTerms = [
           ...extractDFLIntent(value).excludedTerms.filter((term) => !/^(nele|nela|dele|dela|desse|dessa|nesse|nessa)$/.test(term)),
           ...(follow.terms ?? [follow.term]),
         ];
         const updated = { ...prior, without: [...new Set([...prior.without, ...incomingTerms])] };
-        const lines = existingIndex >= 0
-          ? lastPlan.lines.map((line, i) => (i === existingIndex ? updated : line))
-          : [...lastPlan.lines, updated];
-        const plan = { ...lastPlan, lines };
+        const plan = { ...lastPlan, lines: index === undefined ? [updated] : lastPlan.lines.map((line, i) => (i === index ? updated : line)) };
         return commit({ id, text: typed, ctx: synced(plan), voice: "", kind: "plan", plan, planIntent: "correction" });
       } else if (follow.type === "dropBudget") {
         const ctx = dropFromBaoContext(lastCtx, "budget");

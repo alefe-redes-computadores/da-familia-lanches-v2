@@ -19,7 +19,7 @@ import styles from "./DFLAssistPlan.module.css";
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const NONE: Record<string, number> = {};
 const noteOf = (row: BaoQuoteRow) => removalNote([...row.removable, ...row.unconfirmed]);
-const keyOf = (row: BaoQuoteRow) => `${row.product.id}|${noteOf(row)}|${row.addons.map((addon) => addon.id).join()}`;
+const keyOf = (row: BaoQuoteRow) => `${row.product.id}|${row.unitKeys?.join(",") ?? ""}|${noteOf(row)}|${row.addons.map((addon) => addon.id).join()}`;
 /** Precisa passar pela tela do produto: escolha obrigatória ou adicional com preço. */
 // Adicional em combo também: na tela o cliente diz em qual lanche vai.
 const byHand = (row: BaoQuoteRow) => row.needsChoice || row.extra.length > 0 || row.without.length > 0 || Boolean(row.product.bundleItems?.length && row.addons.length);
@@ -85,7 +85,8 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
             onClick={() => setOff((current) => on ? [...current, key] : current.filter((item) => item !== key))}><BaoMark on={on} /></button> : undefined}
           notes={<>
             <small>{!open && coverage && quote.rows.length === 1 ? coverage : open ? `${money(row.unit)} cada` : row.quantity > 1 ? `${row.quantity} × ${money(row.unit)}` : baoSummary(row.product)}</small>
-            {row.removable.length > 0 && <small>Sem {row.removable.join(", ")}</small>}
+            {row.removable.length > 0 && <small>{row.product.bundleItems?.length ? "Retiradas selecionadas: " : "Sem "}{row.removable.join(", ")}</small>}
+            {!!row.unitReview?.length && <small className={styles.warn}>Escolha em quais lanches retirar {row.unitReview.join(", ")}.{row.quantity>1 ? " Personalize uma unidade do combo de cada vez." : ""}</small>}
             {row.unconfirmed.length > 0 && <small className={styles.warn}>Sem {row.unconfirmed.join(", ")}: vai como recado, a equipe confere</small>}
             {row.addons.length > 0 && <small>Com {row.addons.map((addon) => `${addon.name.toLocaleLowerCase("pt-BR")} (+ ${money(addon.price)})`).join(", ")}</small>}
             {row.extra.length > 0 && <small>Não incluí {row.extra.join(", ")}: confira os adicionais disponíveis no item</small>}
@@ -94,7 +95,7 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
           {open && <div className={styles.controls}>
           {onQuantity && <DflQuantity label={`Quantidade de ${row.product.name}`} value={<output>{row.quantity}</output>} less={{ label: "Diminuir", disabled: row.quantity <= 1, onClick: () => onQuantity(index, row.quantity - 1) }} more={{ label: "Aumentar", disabled: row.quantity >= 30, onClick: () => onQuantity(index, row.quantity + 1) }} />}
           {!onQuantity && <span className={styles.units}>{row.quantity} un.</span>}
-          <button type="button" className={styles.link} onClick={() => onOpen(row.product, { quantity: row.quantity, ...(row.unitKeys?.length ? { unitKeys: row.unitKeys } : row.removable.length ? { removed: row.removable } : {}), ...(row.unconfirmed.length ? { observation: removalNote(row.unconfirmed) } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) })}>
+          <button type="button" className={styles.link} onClick={() => onOpen(row.product, { quantity: row.unitReview?.length && row.quantity>1 ? 1 : row.quantity, ...(row.product.bundleItems?.length ? { unitKeys: row.unitKeys ?? [] } : row.removable.length ? { removed: row.removable } : {}), ...(row.unconfirmed.length ? { observation: removalNote(row.unconfirmed) } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) })}>
             <SlidersHorizontal size={15} aria-hidden="true" />{byHand(row) ? "Escolher" : "Personalizar"}</button>
           </div>}
         </BaoProduct>
