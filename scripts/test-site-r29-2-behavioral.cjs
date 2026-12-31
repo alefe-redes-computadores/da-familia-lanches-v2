@@ -95,7 +95,7 @@ assert.ok(!l1.without.includes('coca') && !l1.without.includes('zero'), 'Coca Ze
 // F01: Ambiguous "tira o milho dele" on 2-sandwich combo MUST request clarification instead of applying
 const rAmb = readBaoPlanTurn(basePlan, 'tira o milho dele', catalog);
 assert.deepEqual(rAmb.changed, [], 'ambiguous removal must not mutate plan');
-assert.ok(rAmb.unhandled && rAmb.unhandled.length > 0, 'ambiguous removal must be unhandled for clarification');
+assert.ok(rAmb.plan.pendingUnit && rAmb.plan.pendingUnit.action === 'remove', 'ambiguous removal must emit pendingUnit for structured clarification');
 
 // F01: readBaoCustomize must not resolve generic pronoun "dele"/"nele" silently when multiple products are shown
 const customAmb = readBaoCustomize('tira o milho dele', { lines: [], mode: null, budget: null, people: null }, [catalog[0], catalog[1]], () => []);
