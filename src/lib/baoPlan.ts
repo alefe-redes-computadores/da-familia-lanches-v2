@@ -117,10 +117,16 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     while (spokenEnd > index + 1 && LOOSE.has(said[spokenEnd - 1]) && !SIZE_WORDS[said[spokenEnd - 1]]) spokenEnd--;
     const spoken = words.slice(index, spokenEnd);
     const wantsZero = spoken.includes("zero");
-    const explicitVolumes = spoken.filter(isVolumeToken);
+    // Volume anteposto ("um litro de Coca sem açúcar", "2 garrafas de 1l de Coca Zero"):
+    // olha para trás através de conectores soltos/recipientes para nunca descartar o volume dito antes da marca.
+    let preVolIndex = index - 1;
+    while (preVolIndex >= 0 && ["de", "do", "da", "garrafa", "garrafas", "lata", "latas", "latinha", "latinhas", "o", "a"].includes(words[preVolIndex])) preVolIndex--;
+    const preVolume = preVolIndex >= 0 && isVolumeToken(words[preVolIndex]) ? words[preVolIndex] : null;
+    const explicitVolumes = [...spoken.filter(isVolumeToken), ...(preVolume && !spoken.includes(preVolume) ? [preVolume] : [])];
     if (said.slice(index, spokenEnd).every((token) => categories.has(token))) { index = spokenEnd; continue; }
     // Se a frase citou 'zero' ou volume explícito para uma marca, restringe o universo aos produtos que respeitam a variante/volume.
     let candidates: Product[];
+    let unavailableSize: string | undefined;
     if (wantsZero || explicitVolumes.length) {
       const sameBrand = catalog.filter((item) => similar(said[index], item.tokens[0]));
       const exact = sameBrand.filter((item) => {
@@ -134,6 +140,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
       } else if (wantsZero) {
         // Variante + volume inexistentes (ex.: "Coca sem açúcar 200ml"): oferece SOMENTE opções Zero da mesma marca, nunca comum!
         candidates = sameBrand.filter((item) => item.tokens.includes("zero")).map((item) => item.product);
+        if (explicitVolumes.length) unavailableSize = explicitVolumes[0];
       } else {
         candidates = [];
       }
@@ -153,9 +160,10 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
       candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
     }
     if (!candidates.length) { index = spokenEnd; continue; }
-    let before = index - 1;
+    let before = preVolume ? preVolIndex - 1 : index - 1;
     while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "garrafa", "garrafas", "lata", "latas", "latinha", "latinhas", "de", "do", "da", "o", "a"].includes(words[before])) before--;
-    mentions.push({ start: index, end: spokenEnd, quantity: before >= 0 ? numberOf(words[before]) : null, candidates, without: [], extra: [] });
+    const qty = before >= 0 ? numberOf(words[before]) : null;
+    mentions.push({ start: preVolume ? preVolIndex : index, end: spokenEnd, quantity: qty, candidates, without: [], extra: [], ...(unavailableSize ? { unavailableSize } : {}) });
     index = spokenEnd;
   }
   // "sem X" pertence ao item citado antes dele.

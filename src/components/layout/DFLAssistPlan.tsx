@@ -98,7 +98,7 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
           <button type="button" className={styles.link} onClick={() => {
             const exactCart = items.find((item) => item.id === row.product.id && item.observation === noteOf(row) && item.selectedAddons.map((addon) => addon.id).sort().join() === row.addons.map((addon) => addon.id).sort().join());
             const sameProductCart = exactCart ?? (items.filter((item) => item.id === row.product.id).length === 1 && quote.rows.filter((r) => r.product.id === row.product.id).length === 1 ? items.find((item) => item.id === row.product.id) : undefined);
-            onOpen(row.product, { quantity: row.unitReview?.length && row.quantity>1 ? 1 : row.quantity, ...(sameProductCart ? { editCartId: sameProductCart.cartId } : {}), ...(row.product.bundleItems?.length ? { unitKeys: row.unitKeys ?? [] } : row.removable.length ? { removed: row.removable } : {}), ...(row.unconfirmed.length ? { observation: removalNote(row.unconfirmed) } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) });
+            onOpen(row.product, { quantity: row.unitReview?.length && row.quantity>1 ? 1 : row.quantity, ...(sameProductCart ? { editCartId: sameProductCart.cartId } : {}), ...(row.product.bundleItems?.length ? { unitKeys: row.unitKeys ?? [] } : row.removable.length ? { removed: row.removable } : {}), ...(row.unconfirmed.length ? { observation: removalNote(row.unconfirmed) } : {}), ...(row.addons.length ? { addonIds: row.addons.map((addon) => addon.id) } : {}), ...(row.extra[0] ? { addonTerm: row.extra[0] } : {}) });
           }}>
             <SlidersHorizontal size={15} aria-hidden="true" />{byHand(row) ? "Escolher" : "Personalizar"}</button>
           </div>}

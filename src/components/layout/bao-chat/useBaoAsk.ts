@@ -355,9 +355,14 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
         const sortedSingles = [...singles].sort((a, b) => a.price - b.price);
         const chosenFood = sortedSingles.slice(0, count);
         if (chosenFood.length >= 2) {
-          const drinkMentions = findBaoMentions(products, value).filter(
-            (mention) => !mention.unavailableSize && mention.candidates.length === 1 && isCatalogDrink(mention.candidates[0]),
-          );
+          const allDrinkMentions = findBaoMentions(products, value).filter((mention) => mention.candidates.some((product) => isCatalogDrink(product)));
+          const drinkMentions = allDrinkMentions.filter((mention) => !mention.unavailableSize && mention.candidates.length === 1 && isCatalogDrink(mention.candidates[0]));
+          const unresolvedDrinks = allDrinkMentions.filter((mention) => Boolean(mention.unavailableSize) || mention.candidates.length > 1).map((mention) => ({
+            said: "bebida",
+            quantity: mention.quantity ?? 1,
+            options: mention.candidates.filter((product) => isCatalogDrink(product)).slice(0, 6).map((product) => product.id),
+            ...(mention.unavailableSize ? { unavailableSize: mention.unavailableSize } : {}),
+          }));
           const lines = [
             ...chosenFood.map((product) => ({ productId: product.id, quantity: 1, without: [] as string[] })),
             ...drinkMentions.map((mention) => ({ productId: mention.candidates[0].id, quantity: mention.quantity ?? 1, without: [] as string[] })),
@@ -366,7 +371,8 @@ export function useBaoAsk(m: ReturnType<typeof useBaoContinuity>) {
             ...turn,
             kind: "plan",
             note: undefined,
-            plan: { lines, mode: lastPlan.mode, budget: ctx.budget, people: impliedPeople },
+            plan: { lines, mode: lastPlan.mode, budget: ctx.budget, people: impliedPeople, ...(unresolvedDrinks.length ? { pending: unresolvedDrinks } : {}) },
+            ...(unresolvedDrinks.length ? { ambiguous: unresolvedDrinks[0] } : {}),
             planIntent: "quote",
           };
         }
