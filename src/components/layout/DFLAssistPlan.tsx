@@ -63,6 +63,7 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
   const missingOf = (row: BaoQuoteRow) => Math.max(0, row.quantity - Math.min(added[keyOf(row)] ?? 0, inCart(row)));
   const chosen = quote.rows.filter((row) => !off.includes(keyOf(row)));
   const direct = chosen.filter((row) => !byHand(row));
+  const requiresReview = chosen.some(byHand);
   const pending = direct.reduce((sum, row) => sum + missingOf(row), 0);
   const total = chosen.reduce((sum, row) => sum + Math.round(row.total * 100), 0) / 100;
   const addAll = () => {
@@ -119,9 +120,10 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
     {note && <p className={styles.caveat}>{note}</p>}
     {complete}
     {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending && !proceed} onClick={() => { if (pending) addAll(); proceed?.(); }}>
-      {proceed ? <><ShoppingBag size={18} aria-hidden="true" />{pending ? (off.length ? "Continuar com os selecionados" : "Continuar com essa combinação") : "Ver na sacola"}</>
-        : pending ? <><ShoppingBag size={18} aria-hidden="true" />{off.length ? "Adicionar selecionados à sacola" : !partial && (quote.rows.length > 1 || quote.units > 1) ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
+      {proceed ? <><ShoppingBag size={18} aria-hidden="true" />{pending ? (requiresReview ? "Continuar com os itens prontos" : off.length ? "Continuar com os selecionados" : "Continuar com essa combinação") : "Ver na sacola"}</>
+        : pending ? <><ShoppingBag size={18} aria-hidden="true" />{requiresReview ? "Adicionar itens prontos à sacola" : off.length ? "Adicionar selecionados à sacola" : !partial && (quote.rows.length > 1 || quote.units > 1) ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
     </button>}
+    {requiresReview && direct.length > 0 && <p className={styles.caveat}>Os itens que exigem escolha precisam ser confirmados individualmente.</p>}
     {proceed && pending > 0 && <p className={styles.caveat}>Vai para a sacola, onde você revisa antes de pedir.</p>}
   </div>;
 }
