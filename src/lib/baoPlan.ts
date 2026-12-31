@@ -46,7 +46,13 @@ const similar = (said: string, name: string) => said === name || (said.length >=
 
 /** Acha, na fala, os itens citados. Um nome completo ganha de um nome parcial ("Uai" é o lanche, não os combos que o citam). */
 export function findBaoMentions(products: readonly Product[], text: string): BaoMention[] {
-  const normVol = (s: string) => plainSpeech(s).replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l").replace(/\b(\d+)\s+ml\b/g, "$1ml");
+  const normVol = (s: string) =>
+    plainSpeech(s)
+      .replace(/\bsem\s+acucar\b/g, "zero")
+      .replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l")
+      .replace(/\b(\d+)\s+ml\b/g, "$1ml");
+  const isVolumeToken = (token: string) => /^\d+(?:ml|l)$/.test(token);
+  const isDrinkVariantToken = (token: string) => /^(?:zero|diet|light)$/.test(token);
   const words = normVol(text).split(" ").filter(Boolean), said = words.map(tokenOf);
   const catalog = products.filter((product) => product.disponivel !== false).map((product) => ({ product, tokens: normVol(product.name).split(" ").map(tokenOf), flat: normVol(product.name) }));
   const mentions: BaoMention[] = [];
@@ -54,59 +60,78 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
   const categories = new Set(catalog.flatMap((item) => plainSpeech(item.product.category).split(" ").flatMap((word) => [tokenOf(word), word.replace(/ais$/, "al")])));
   let index = 0;
   while (index < said.length) {
-    if (LOOSE.has(said[index]) || numberOf(words[index]) !== null) { index++; continue; }
-    // Quantas palavras seguidas, a partir daqui, pertencem a algum nome (em ordem, pulando ligações da fala e do nome).
-    let best = 0, found: { product: Product; tokens: string[]; flat: string; extra: number }[] = [];
+    // Nunca iniciar uma menção nova a partir de conector, número, volume solto ("1l" -> Fanta 1L) ou variante solta ("zero").
+    if (LOOSE.has(said[index]) || numberOf(words[index]) !== null || isVolumeToken(said[index]) || isDrinkVariantToken(said[index])) { index++; continue; }
+    // Quantas palavras seguidas, a partir daqui, pertencem a algum nome (permitindo 'zero' e volume fora de ordem).
+    let best = 0, bestSpan = 1, found: { product: Product; tokens: string[]; flat: string; extra: number; end: number }[] = [];
     for (const item of catalog) {
       const first = item.tokens.findIndex((token) => similar(said[index], token));
       if (first < 0) continue;
       let length = 1, cursor = first + 1, matched = 1;
+      const usedTokens = new Set<number>([first]);
       while (index + length < said.length) {
         const next = said[index + length];
         if (LOOSE.has(next)) { length++; continue; }
-        const at = item.tokens.findIndex((token, position) => position >= cursor && similar(next, token));
-        const bridgeable = (slice: string[]) => slice.every((token) => LOOSE.has(token) || (token === "cola" && item.tokens[cursor - 1] === "coca"));
-        if (at >= 0 && (/^\d+(ml|l)$/.test(next) || bridgeable(item.tokens.slice(cursor, at)))) { cursor = at + 1; length++; matched++; }
-        else if (SIZE_WORDS[next]?.test(item.flat)) { length++; matched++; }
-        else break;
+        // Primeiro tenta em ordem; para variante ('zero') e volume ('1l', '310ml', '200ml'), aceita qualquer posição do nome.
+        let at = item.tokens.findIndex((token, position) => position >= cursor && !usedTokens.has(position) && similar(next, token));
+        const unorderedAllowed = isVolumeToken(next) || isDrinkVariantToken(next);
+        if (at < 0 && unorderedAllowed) {
+          at = item.tokens.findIndex((token, position) => !usedTokens.has(position) && similar(next, token));
+        }
+        const between = at >= cursor ? item.tokens.slice(cursor, at) : [];
+        const bridgeable = (slice: string[]) =>
+          slice.every((token) => LOOSE.has(token) || (token === "cola" && item.tokens[first] === "coca") || isVolumeToken(token) || isDrinkVariantToken(token));
+        if (at >= 0 && (unorderedAllowed || bridgeable(between))) {
+          usedTokens.add(at);
+          if (at >= cursor) cursor = at + 1;
+          length++; matched++;
+        } else if (SIZE_WORDS[next]?.test(item.flat)) {
+          length++; matched++;
+        } else break;
       }
-      // Trim trailing LOOSE words from span.
       while (length > 1 && LOOSE.has(said[index + length - 1])) length--;
       const meaningful = item.tokens.filter((token) => !LOOSE.has(token)).length;
-      const candidate = { ...item, extra: meaningful - matched };
-      if (matched > best) { best = matched; found = [candidate]; } else if (matched === best) found.push(candidate);
+      const candidate = { ...item, extra: meaningful - matched, end: index + length };
+      if (matched > best) { best = matched; bestSpan = candidate.end; found = [candidate]; }
+      else if (matched === best) { bestSpan = Math.max(bestSpan, candidate.end); found.push(candidate); }
     }
     if (!found.length) { index++; continue; }
-    // Span covers all words up to the last matched token.
-    const spokenEnd = (() => {
-      let end = index + 1;
-      const sample = found[0];
-      let cursor = sample.tokens.findIndex((token) => similar(said[index], token)) + 1;
-      const bridgeable = (slice: string[]) => slice.every((token) => LOOSE.has(token) || (token === "cola" && sample.tokens[cursor - 1] === "coca"));
-      while (end < said.length) {
-        const next = said[end];
-        if (LOOSE.has(next)) { end++; continue; }
-        const at = sample.tokens.findIndex((token, position) => position >= cursor && similar(next, token));
-        if (at >= 0 && (/^\d+(ml|l)$/.test(next) || bridgeable(sample.tokens.slice(cursor, at)))) { cursor = at + 1; end++; }
-        else if (SIZE_WORDS[next]?.test(sample.flat)) { end++; }
-        else break;
-      }
-      while (end > index + 1 && LOOSE.has(said[end - 1])) end--;
-      return end;
-    })();
+    // Se a fala logo após a marca trouxe variante ("zero") ou volume explícito ("1l"/"200ml") que não casou no melhor item,
+    // inclui esse trecho no span para nunca deixar "zero" ou "1l" vazar como um segundo produto (ex.: "1l" -> Fanta 1L).
+    let spokenEnd = bestSpan;
+    while (spokenEnd < said.length && (LOOSE.has(said[spokenEnd]) || isVolumeToken(said[spokenEnd]) || isDrinkVariantToken(said[spokenEnd]))) {
+      spokenEnd++;
+    }
+    while (spokenEnd > index + 1 && LOOSE.has(said[spokenEnd - 1])) spokenEnd--;
     const spoken = words.slice(index, spokenEnd);
     const wantsZero = spoken.includes("zero");
-    const explicitVolumes = spoken.filter((word) => /^\d+(?:ml|l)$/.test(word));
-    const sized = found.filter((item) => {
-      if (wantsZero && !item.tokens.includes("zero")) return false;
-      if (explicitVolumes.length && !explicitVolumes.every((vol) => item.tokens.includes(vol))) return false;
-      return spoken.every((word) => !SIZE_WORDS[word] || SIZE_WORDS[word].test(item.flat));
-    });
-    const pool = sized.length ? sized : (wantsZero || explicitVolumes.length ? [] : found);
-    if (!pool.length) { index = spokenEnd; continue; }
+    const explicitVolumes = spoken.filter(isVolumeToken);
     if (said.slice(index, spokenEnd).every((token) => categories.has(token))) { index = spokenEnd; continue; }
-    const fewest = Math.min(...pool.map((item) => item.extra));
-    const candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
+    // Se a frase citou 'zero' ou volume explícito para uma marca, restringe o universo aos produtos que respeitam a variante/volume.
+    let candidates: Product[];
+    if (wantsZero || explicitVolumes.length) {
+      const sameBrand = catalog.filter((item) => similar(said[index], item.tokens[0]));
+      const exact = sameBrand.filter((item) => {
+        if (wantsZero && !item.tokens.includes("zero")) return false;
+        if (explicitVolumes.length && !explicitVolumes.every((vol) => item.tokens.includes(vol))) return false;
+        return true;
+      });
+      if (exact.length) {
+        const minExtra = Math.min(...exact.map((item) => item.tokens.filter((t) => !LOOSE.has(t)).length));
+        candidates = exact.filter((item) => item.tokens.filter((t) => !LOOSE.has(t)).length === minExtra || exact.length === 1).map((item) => item.product);
+      } else if (wantsZero) {
+        // Variante + volume inexistentes (ex.: "Coca sem açúcar 200ml"): oferece SOMENTE opções Zero da mesma marca, nunca comum!
+        candidates = sameBrand.filter((item) => item.tokens.includes("zero")).map((item) => item.product);
+      } else {
+        candidates = [];
+      }
+    } else {
+      const sized = found.filter((item) => spoken.every((word) => !SIZE_WORDS[word] || SIZE_WORDS[word].test(item.flat)));
+      const pool = sized.length ? sized : found;
+      const fewest = Math.min(...pool.map((item) => item.extra));
+      candidates = pool.filter((item) => item.extra === fewest).map((item) => item.product);
+    }
+    if (!candidates.length) { index = spokenEnd; continue; }
     let before = index - 1;
     while (before >= 0 && ["x", "lanche", "lanches", "hamburguer", "hamburgueres", "refrigerante", "refrigerantes", "de", "do", "da", "o", "a"].includes(words[before])) before--;
     mentions.push({ start: index, end: spokenEnd, quantity: before >= 0 ? numberOf(words[before]) : null, candidates, without: [], extra: [] });
@@ -538,12 +563,17 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   if (PRICE.test(said) && mentions.length === 1 && mentions[0].candidates.length > 1 && mentions[0].quantity === null && !/\b(quero|queria|me ve|manda|vem|leva|tem)\b/.test(said))
     return { plan: next, intent: "price", changed, price: { productId: "", extra: [], options: mentions[0].candidates.slice(0, 6).map((product) => product.id) } };
   // Tudo que ficou sem item certo vira pergunta, na ordem em que foi dito. Nada some da conta.
+  const normWords = said.replace(/\bsem\s+acucar\b/g, "zero").replace(/\b(\d+)\s+(?:litros?|l)\b/g, "$1l").replace(/\b(\d+)\s+ml\b/g, "$1ml").split(" ").filter(Boolean);
+  const foodExclusions = extractDFLIntent(said).excludedTerms.filter((term) => !/^(?:acucar|zero|coca|fanta|kuat|guarana)$/.test(term));
   const counted = mentions.filter((mention) => mention.candidates.length > 1 && mention.quantity !== null).map((mention): BaoAsk => ({
-    said: words.slice(mention.start, mention.end).join(" "), quantity: clampUnits(mention.quantity!), options: mention.candidates.slice(0, 6).map((product) => product.id),
+    said: normWords.slice(mention.start, mention.end).join(" "), quantity: clampUnits(mention.quantity!), options: mention.candidates.slice(0, 6).map((product) => product.id),
     note: [mention.partial ? `${mention.partial.count} sem ${mention.partial.term}` : "", ...mention.without.map((term) => `sem ${term}`)].filter(Boolean).join(", ") }));
   const ordered = QUOTE.test(said) || mentions.some((mention) => mention.quantity !== null);
   const composite = mentions.length > 0 || words.filter((word) => numberOf(word) !== null).length > 1;
-  const open = [...counted, ...(ordered || active ? looseAsks(products, words, mentions, composite) : [])];
+  const loose = (ordered || active ? looseAsks(products, normWords, mentions, composite) : []).map((ask) =>
+    !ask.note && ask.said.startsWith("lanch") && foodExclusions.length ? { ...ask, note: foodExclusions.map((term) => `sem ${term}`).join(", ") } : ask,
+  );
+  const open = [...counted, ...loose];
   const question = open[0];
   // Dúvida num item não apaga os outros que ficaram claros.
   if (question && !clear.some((mention) => mention.quantity !== null)) {
