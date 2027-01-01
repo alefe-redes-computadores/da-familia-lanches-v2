@@ -47,6 +47,8 @@ const NOT_AN_ADDON = /^(entrega|retirada|bebida|troco|desconto|cupom|pressa|calm
 export type BaoMention = { start: number; end: number; quantity: number | null; candidates: Product[]; without: string[]; extra: string[];
   /** "um sem cebola" entre várias unidades do mesmo item. */
   partial?: { count: number; term: string };
+  /** Preferências por unidade declaradas junto do grupo de lanches. */
+  positional?: string;
   /** Apresentação/tamanho explícito não disponível no cardápio (ex.: "lata" para guaraná). */
   unavailableSize?: string };
 
@@ -111,7 +113,7 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     // Se a fala logo após a marca trouxe variante ("zero") ou volume explícito ("1l"/"200ml") que não casou no melhor item,
     // inclui esse trecho no span para nunca deixar "zero" ou "1l" vazar como um segundo produto (ex.: "1l" -> Fanta 1L).
     let spokenEnd = bestSpan;
-    while (spokenEnd < said.length && (LOOSE.has(said[spokenEnd]) || isVolumeToken(said[spokenEnd]) || isDrinkVariantToken(said[spokenEnd]))) {
+    while (found.some((item) => isDrink(item.product)) && spokenEnd < said.length && (LOOSE.has(said[spokenEnd]) || isVolumeToken(said[spokenEnd]) || isDrinkVariantToken(said[spokenEnd]))) {
       spokenEnd++;
     }
     while (spokenEnd > index + 1 && LOOSE.has(said[spokenEnd - 1]) && !SIZE_WORDS[said[spokenEnd - 1]]) spokenEnd--;
@@ -166,10 +168,22 @@ export function findBaoMentions(products: readonly Product[], text: string): Bao
     mentions.push({ start: preVolume ? preVolIndex : index, end: spokenEnd, quantity: qty, candidates, without: [], extra: [], ...(unavailableSize ? { unavailableSize } : {}) });
     index = spokenEnd;
   }
+  // Volume + variante sem marca ("um litro sem açúcar"): resolve pelo catálogo,
+  // não pelo primeiro produto da lista. Não duplica bebidas nomeadas.
+  for (let at = 0; at + 1 < words.length; at++) {
+    if (!isVolumeToken(words[at]) || words[at + 1] !== "zero" || mentions.some(m => at >= m.start && at < m.end)) continue;
+    const zeroDrinks = catalog.filter(item => isDrink(item.product) && item.tokens.includes("zero"));
+    const exact = zeroDrinks.filter(item => item.tokens.includes(words[at]));
+    mentions.push({ start: at, end: at + 2, quantity: 1, candidates: (exact.length ? exact : zeroDrinks).map(item => item.product), without: [], extra: [], ...(!exact.length ? { unavailableSize: words[at] } : {}) });
+  }
+  mentions.sort((a, b) => a.start - b.start);
   // "sem X" pertence ao item citado antes dele.
   mentions.forEach((mention, position) => {
     const until = mentions[position + 1]?.start ?? words.length;
-    const tail = words.slice(mention.end, until).join(" ");
+    let tail = words.slice(mention.end, until).join(" ");
+    // Só um grupo explícito de várias unidades tem ordinais locais inequívocos.
+    const positional = (mention.quantity ?? 1) > 1 && mention.candidates.length === 1 && !isDrink(mention.candidates[0]) ? /\b(?:o |a |no |na )?(?:primeir[oa]|segund[oa]|terceir[oa]|1o|2o|3o)\b/.exec(tail) : null;
+    if (positional) { mention.positional = tail.slice(positional.index).replace(/\s+e\s*$/, ""); tail = tail.slice(0, positional.index); }
     const terms = (link: string) => [...tail.matchAll(new RegExp(`\\b${link} ([a-z]{3,})(?: e ([a-z]{3,}))?`, "g"))]
       .flatMap((match) => [match[1], match[2]]).filter((word): word is string => Boolean(word) && numberOf(word) === null && !LOOSE.has(word!) && !NOT_AN_ADDON.test(word!));
     const some = /\b(um|uma|1|dois|duas|2) sem ([a-z]{3,})/.exec(tail);
@@ -495,7 +509,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
           const addMatch = /^(?:coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\s+(?:um\s+|uma\s+|o\s+|a\s+|mais\s+)?([a-z]{3,}(?:\s+[a-z]{3,})?)$/.exec(cleaned);
           const remMatch = /^(?:sem|tira\w*|remov\w*|retir\w*)\s+(?:o\s+|a\s+|os\s+|as\s+)?(.+)$/.exec(cleaned);
           if (addMatch && !remMatch) {
-            const term = addMatch[1].trim();
+            const term = addMatch[1].trim().replace(/\s+extra$/, "");
             if (nextScopes.some((s) => s.term === term && (s.unit === unit || s.unit === "all" || unit === "all"))) { unhandled.push(rawClause); continue; }
             const label = unit === "all" ? `Todos: +${term}` : `Lanche ${unit}: +${term}`;
             if (!nextExtras.includes(label)) nextExtras.push(label);
@@ -590,7 +604,7 @@ export function readBaoPlanTurn(previous: BaoPlan, text: string, products: reado
           const addMatch = /^(?:coloc\w*|bot\w*|adicion\w*|acrescent\w*|poe|com)\s+(?:um\s+|uma\s+|o\s+|a\s+|mais\s+)?([a-z]{3,}(?:\s+[a-z]{3,})?)$/.exec(cleaned);
           const remMatch = /^(?:sem|tira\w*|remov\w*|retir\w*)\s+(?:o\s+|a\s+|os\s+|as\s+)?(.+)$/.exec(cleaned);
           if (addMatch && !remMatch) {
-            const term = addMatch[1].trim();
+            const term = addMatch[1].trim().replace(/\s+extra$/, "");
             let conflict = false;
             for (const idx of targetIndexes) {
               if (unitsState[idx].without.has(term)) { conflict = true; break; }
@@ -794,9 +808,15 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
   const ordering = clear.some((mention) => mention.quantity !== null) || (clear.length > 0 && QUOTE.test(said) && !/\b(vem|tem|leva|ingrediente\w*)\b/.test(said) && (clear.length > 1 || /\b(quero|queria|vou querer|me ve|me manda|manda|coloca|separa|poe|preciso de)\b/.test(said)));
 
   if (ordering || (active && referred && /\b(quero|queria|manda|coloca|mais|tambem|esse|essa)\b/.test(said))) {
+    const unhandled: string[] = [];
     const incoming: BaoPlanLine[] = referred ? [{ productId: referred, quantity: 1, without: [] }]
       : clear.flatMap((mention) => {
         const line = { productId: mention.candidates[0].id, quantity: clampUnits(mention.quantity ?? 1), without: mention.without, ...(mention.extra.length ? { extra: mention.extra } : {}) };
+        if (mention.positional) {
+          const scoped = readBaoPlanTurn({ ...EMPTY_BAO_PLAN, lines: [line] }, mention.positional, products);
+          if (scoped.unhandled?.length) unhandled.push(...scoped.unhandled);
+          return scoped.plan.lines;
+        }
         const split = mention.partial;
         return split ? [{ ...line, quantity: line.quantity - split.count }, { ...line, quantity: split.count, without: [split.term] }] : [line];
       });
@@ -821,7 +841,7 @@ function readClause(previous: BaoPlan, text: string, products: readonly Product[
     next.pending = [...(replacing || !active ? [] : previous.pending ?? []), ...open];
     delete next.compare;
     changed.push("items");
-    return { plan: next, intent: correcting && active ? "correction" : "quote", changed, ...(next.pending[0] ? { ambiguous: next.pending[0] } : {}) };
+    return { plan: next, intent: correcting && active ? "correction" : "quote", changed, ...(next.pending[0] ? { ambiguous: next.pending[0] } : {}), ...(unhandled.length ? { unhandled } : {}) };
   }
 
   if (!active) return SELECTION.test(said) ? none : none;

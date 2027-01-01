@@ -145,6 +145,26 @@ const ADDONS = () => [
   assert.ok(j5.ambiguous.options.every((id) => id.includes("zero")), "J5 oferece SOMENTE opções Zero");
 }
 
+// Frase composta observada na HML: grupo de Uai com ordinais locais e
+// bebida sem marca, preço e composição independentes.
+{
+  const phrase = "Quero um Bão com bacon extra, dois Uai, o primeiro sem milho e o segundo com ovo extra, e um litro sem açúcar";
+  const read = readBaoPlanTurn(EMPTY_BAO_PLAN, phrase, PRODUCTS);
+  assert.equal(read.unhandled, undefined);
+  assert.deepEqual(read.plan.lines.map(l => [l.productId, l.quantity, l.without, l.extra ?? []]), [
+    ["bao", 1, [], ["bacon"]], ["uai", 1, ["milho"], []], ["uai", 1, [], ["ovo"]], ["coca-1l-zero", 1, [], []],
+  ]);
+  assert.equal(quoteBaoPlan(read.plan, PRODUCTS, ADDONS).subtotal, 51.99);
+  const isolated = readBaoPlanTurn(EMPTY_BAO_PLAN, "um litro sem açúcar", PRODUCTS);
+  assert.equal(isolated.plan.lines[0]?.productId, "coca-1l-zero");
+  const missing = readBaoPlanTurn(EMPTY_BAO_PLAN, "um litro sem açúcar", PRODUCTS.filter(p => p.id !== "coca-1l-zero"));
+  assert.equal(missing.ambiguous?.unavailableSize, "1l");
+  const alternatives = [...PRODUCTS, { id: "fanta-zero-1l", name: "Fanta 1L Zero", category: "bebidas", price: 8, disponivel: true }];
+  const ambiguous = readBaoPlanTurn(EMPTY_BAO_PLAN, "um litro sem açúcar", alternatives);
+  assert.equal(ambiguous.plan.lines.length, 0);
+  assert.deepEqual(ambiguous.ambiguous?.options, ["coca-1l-zero", "fanta-zero-1l"]);
+}
+
 // Regressões de sacola real (store persistida), e leitura efetiva da comanda.
 {
   const memory = new Map();
