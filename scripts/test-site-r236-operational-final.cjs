@@ -77,12 +77,12 @@ const details=read('src/components/ui/ProductDetailsModal.tsx');
 const cart=read('src/store/cart.store.ts');
 const cartView=read('src/components/ui/CartModal.tsx');
 const event=read('src/lib/integration/orderEvents.ts');
-check('combos possuem uma selecao por linha, nao por componente',/useState<Addon\[\]>\((\[\]|\(\) =>)/.test(details)&&details.includes('addItem(product, quantity, selectedAddons, orderNote')&&details.includes('[unitNote || note, observation.trim()'));
+check('combos possuem uma selecao por linha, nao por componente',/useState<Addon\[\]>\((\[\]|\(\) =>)/.test(details)&&/addItem(?:Exact)?\(product, quantity, selectedAddons, orderNote/.test(details)&&details.includes('[unitNote || note, observation.trim()'));
 // O escopo passou a ser visível no próprio controle: porção com destino por lanche e retirada dizendo que o preço não muda.
 check('scope de personalizacao legivel antes de confirmar',read('src/components/ui/ComboAddons.tsx').includes('de ${units.length} lanches levam')&&read('src/components/ui/ComboRemovals.tsx').includes('Sem mudar o preço')&&details.includes('Falta dizer em qual lanche vai'));
-check('adicionais sao cobrados por combo selecionado, nao por lanche',details.includes('const total = (product.price + addonsTotal) * quantity;')&&cart.includes('const finalPrice = commercialPrice + addonsTotal'));
+check('adicionais sao cobrados por combo selecionado, nao por lanche',details.includes('const total = (product.price + addonsTotal) * quantity;')&&/price:\s*commercialPrice\s*\+\s*addonsTotal/.test(cart));
 check('observacao nao muda regra comercial',details.includes('observation.trim()')&&cart.includes('observation: obs'));
-check('carrinho diferencia as configuracoes no cartId',cart.includes('const uniqueId = `${product.id}|${addonsId}|${obs.trim()}|${commercialKey}`'));
+check('carrinho diferencia as configuracoes no cartId',/const (?:uniqueId|cartId) = `\$\{product\.id\}\|\$\{addonsId\}\|\$\{obs\.trim\(\)\}\|\$\{commercialKey\}`/.test(cart));
 check('carrinho multiplica valor unitario pela quantidade',cartView.includes('item.price * item.quantity'));
 check('API recalcula subtotal autoritativo',api.includes('canonicalItems.reduce((sum, item) => sum + item.price * item.quantity, 0)')&&api.includes('PRICE_CHANGED'));
 check('API revalida adicional recebido',api.includes('addonPolicy(product)')&&api.includes('ADDON_UNAVAILABLE'));
