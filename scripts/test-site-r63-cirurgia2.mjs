@@ -36,7 +36,7 @@ ok(checkout.includes('resolveCheckoutAttempt(') && checkout.includes('clearConfi
 ok(checkout.includes('void finishOrder(receiveWhatsappUpdates)') && checkout.includes('whatsappNotificationsConsent: consentChoice'),'consentimento por pedido preservado');
 ok(checkoutCss.includes('DFL R63 — checkout direto'),'tipografia checkout alinhada');
 ok(product.includes('showAllAddons') && product.includes('index < 4') && product.includes('limits.min > 0'),'adicionais: revelacao sem ocultar obrigatorios');
-ok(product.includes('validAddonSelection') && product.includes('inspectProductSelections') && product.includes('addItem(product, quantity, selectedAddons'),'precos e limites de adicionais preservados');
+ok(product.includes('validAddonSelection') && product.includes('inspectProductSelections') && product.includes('addItemExact(product, quantity, selectedAddons') && fs.readFileSync('src/store/cart.store.ts','utf8').includes('existing.quantity + quantity > 30') && fs.readFileSync('src/store/cart.store.ts','utf8').includes('commercialPrice + addonsTotal'),'precos e limites de adicionais preservados');
 ok(productCss.includes('r63MoreAddons:focus-visible'),'adicionais acessiveis');
 ok(admin.includes('className={styles.desktopRail}') && admin.includes('className={styles.primaryNav}') && admin.includes('setSelectedOrderId(String(priorityOrder.id))'),'acoes reais Admin preservadas');
 ok(adminCss.includes('@media(min-width:821px)') && adminCss.includes('.primaryNav{display:none}'),'desktop Admin usa somente uma navegacao visivel');
