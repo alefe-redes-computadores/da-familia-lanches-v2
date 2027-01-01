@@ -163,3 +163,21 @@ console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem
   assert.equal(sent("https://exemplo.com.br/api"), 0);
   assert.equal(sent("https://entregas-hml.vercel.app/api", { DFL_ENTREGAS_HML_BYPASS_SECRET: "" }), 0);
 }
+
+{ // Retorno e confirmação não são uma nova saída; o status comercial ainda é o da primeira tentativa.
+  const t=loadTs("src/lib/deliveryTracking.ts");
+  const requested=r.requestRedelivery(failed,{note:"HML R29"},"2027-01-01T19:31:30Z");
+  const confirmed=r.applyRedeliveryDecision({...failed,redelivery:requested},{attemptId:"att-1",version:1,decision:"confirmed"},"2027-01-01T19:32:00Z");
+  for(const redelivery of [requested,confirmed]){
+    const o={...failed,tipoEntrega:"delivery",redelivery,pixConfirmed:true};
+    assert.equal(t.deliveryTrackingBlocksProgress(o,t.deliveryTrackingPresentation(o)),true,"sem anunciar nova saída antes do evento efetivo");
+  }
+  const departed={...failed,tipoEntrega:"delivery",redelivery:confirmed,deliveryTrackingEvent:"delivery.out_for_delivery",deliveryResumedAttemptId:"att-1"};
+  assert.equal(t.deliveryTrackingBlocksProgress(departed,t.deliveryTrackingPresentation(departed)),false,"nova saída real libera timeline");
+  const completed={...departed,status:"Finalizado",deliveryTrackingEvent:"delivery.completed"};
+  assert.equal(t.deliveryTrackingBlocksProgress(completed,t.deliveryTrackingPresentation(completed)),false,"conclusão continua visível");
+  assert.equal(t.deliveryTrackingBlocksProgress({...departed,status:"Cancelado"},t.deliveryTrackingPresentation({...departed,status:"Cancelado"})),false,"cancelamento não fica oculto");
+  const ui=fs.readFileSync("src/components/ui/OrdersModal.tsx","utf8");
+  assert.match(ui,/blocksProgress=deliveryTrackingBlocksProgress\(order,tracking\)/);
+  assert.equal((ui.match(/!blocksProgress/g)||[]).length,3,"status, timeline e aviso da rota usam o mesmo gate");
+}

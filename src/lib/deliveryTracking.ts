@@ -43,6 +43,10 @@ const AFTER_REQUEST:Partial<Record<RedeliveryState,[tone:"issue"|"done",title:st
   declined:["issue","Fale com a loja","A nova tentativa não foi confirmada."],
   refused:["issue","Fale com a loja","A nova tentativa não foi registrada pelo Site."],
 };
+/** A etapa comercial permanece em saída durante o retorno; a ocorrência é a autoridade até novo despacho. */
+export function deliveryTrackingBlocksProgress(order:OrderLike, tracking:DeliveryTrackingPresentation):boolean{
+  return tracking.visible&&!tracking.terminal&&(tracking.tone==="issue"||order.deliveryTrackingEvent==="delivery.failed");
+}
 export function deliveryTrackingPresentation(order:OrderLike):DeliveryTrackingPresentation{
   const status=normalizarStatus(typeof order.status === 'string' ? order.status : undefined);
   const pickup=order.tipoEntrega==="pickup";
