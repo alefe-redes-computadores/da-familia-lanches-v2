@@ -317,50 +317,68 @@ const ANONYMOUS = JSON.parse(fs.readFileSync(`${ROOT}/scripts/data/anonymous-rou
   });
 
   await scenario("checkout e Bão no navegador: frete honesto, sacola com cupom e perguntas duplas", async () => {
-    const view = await weigh("/"), page = view.page;
-    await page.getByRole("button", { name: "Ver e personalizar Combo Família Uai" }).first().click(); await page.waitForTimeout(1200);
-    await page.getByRole("button", { name: /Adicionar/ }).last().click(); await page.waitForTimeout(1200);
-    await page.getByText(/^(Carrinho|Sacola)$/).last().click(); await page.waitForTimeout(1500);
-    await page.getByRole("button", { name: /Finalizar|Continuar|Fechar pedido|Ir para/ }).last().click(); await page.waitForTimeout(2000);
-    const dialog = () => page.locator("[role=dialog]").last();
-    const schedule = page.getByRole("button", { name: "Ver horários disponíveis" });
-    await schedule.scrollIntoViewIfNeeded(); contextual.client = await anatomy(schedule);
-    await page.screenshot({ path: path.join(EVIDENCE, "acao-contextual-cliente.png") });
-    const district = async (name) => { await page.getByLabel(/^Bairro/).first().fill(name); await page.getByLabel(/^Bairro/).first().blur(); await page.waitForTimeout(2000); return dialog().innerText(); };
-    assert.match(await district("Jardim Fic"), /Total estimado/i, "bairro fora da tabela não fecha o total");
-    const listed = await district("Jardim Fictício");
-    assert.match(listed, /Total · entrega R\$\s*5,00/); assert.doesNotMatch(listed, /Total estimado/);
-    await page.screenshot({ path: path.join(EVIDENCE, "checkout.png") });
-    for (let i = 0; i < 3 && await page.locator("[role=dialog]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(600); }
-    await page.evaluate(() => window.dispatchEvent(new Event("dfl:assist-open"))); await page.waitForTimeout(2500);
-    const ask = async (question) => {
-      const box = page.locator("#dfl-assist-ingredients"); await box.fill(question); await box.press("Enter"); await page.waitForTimeout(4500);
-      const text = await dialog().innerText(); return text.slice(text.lastIndexOf(question.slice(0, 20)));
-    };
-    const bag = await ask("quanto fica minha sacola?");
-    assert.match(bag, /Sua sacola: R\$\s*59,99/); assert.doesNotMatch(bag, /não achei/i);
-    await ask("quanto é o frete pro Centro Teste e vocês aceitam cartão?"); await page.waitForTimeout(3000);
-    const both = await dialog().innerText();
-    assert.match(both, /sem taxa para Centro Teste/i, "o bairro citado é respondido"); assert.match(both, /cartão/i);
-    await page.screenshot({ path: path.join(EVIDENCE, "bao.png") });
-    // S19-R03: correções sucessivas na conversa real valem sobre o que foi dito antes.
-    await ask("somos 3, até 60 conto");
-    const raised = await ask("pode aumentar 10 reais");
-    console.log("     bão corrigido", JSON.stringify(raised.slice(0, 260)));
-    assert.match(raised, /R\$\s*70/, "o limite somado vale"); assert.doesNotMatch(raised, /R\$\s*10,00/, "variação virou limite");
-    await page.screenshot({ path: path.join(EVIDENCE, "bao-correcoes.png") });
-    // Parecer do Muse: correção composta numa frase só, sobre um grupo de quatro.
-    await ask("somos 4 pessoas até 80 reais");
-    await ask("correção 2 teto38 bebida sem queijo presunto");
-    const summary = await dialog().innerText();
-    const reply = summary.slice(summary.lastIndexOf("correção 2 teto38")).replace(/\s+/g, " ");
-    assert.match(reply, /Casal|2 pessoas/, "resposta para duas pessoas: " + reply);
-    assert.match(reply, /R\$\s*38,00/, "teto corrigido: " + reply);
-    assert.doesNotMatch(reply, /4 pessoas|4 ×|R\$\s*80/, "contexto anterior substituído: " + reply);
-    assert.doesNotMatch(await dialog().locator("details summary").filter({ hasText: "Sua compra" }).innerText(), /4 pessoas|80,00/, "a barra Sua compra acompanha a correção");
-    await page.screenshot({ path: path.join(EVIDENCE, "bao-composta.png") });
-    assert.deepEqual(view.errors, [], "erro de tela");
-    await view.context.close();
+    // R293: com a loja aberta, a ação "Agendar" abre diretamente o seletor.
+    // Medir "Ver horários disponíveis" exige o estado fechado, não o relógio do CI.
+    // A fixture é isolada no emulador e restaurada antes das jornadas seguintes.
+    const storeRef = db.doc("settings/loja"), originalStore = await storeRef.get();
+    let view;
+    try {
+      await storeRef.set({ mode: "force_closed" }, { merge: true });
+      view = await weigh("/");
+      const page = view.page;
+      await page.getByRole("button", { name: "Ver e personalizar Combo Família Uai" }).first().click(); await page.waitForTimeout(1200);
+      await page.getByRole("button", { name: /Adicionar/ }).last().click(); await page.waitForTimeout(1200);
+      await page.getByText(/^(Carrinho|Sacola)$/).last().click(); await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: /Finalizar|Continuar|Fechar pedido|Ir para/ }).last().click(); await page.waitForTimeout(2000);
+      const dialog = () => page.locator("[role=dialog]").last();
+      await dialog().getByText("Loja fechada agora", { exact: true }).waitFor({ state: "visible" });
+      const schedule = dialog().getByRole("button", { name: "Ver horários disponíveis", exact: true });
+      await schedule.scrollIntoViewIfNeeded(); contextual.client = await anatomy(schedule);
+      await page.screenshot({ path: path.join(EVIDENCE, "acao-contextual-cliente.png") });
+      const district = async (name) => { await page.getByLabel(/^Bairro/).first().fill(name); await page.getByLabel(/^Bairro/).first().blur(); await page.waitForTimeout(2000); return dialog().innerText(); };
+      assert.match(await district("Jardim Fic"), /Total estimado/i, "bairro fora da tabela não fecha o total");
+      const listed = await district("Jardim Fictício");
+      assert.match(listed, /Total · entrega R\$\s*5,00/); assert.doesNotMatch(listed, /Total estimado/);
+      await page.screenshot({ path: path.join(EVIDENCE, "checkout.png") });
+      for (let i = 0; i < 3 && await page.locator("[role=dialog]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(600); }
+      await page.evaluate(() => window.dispatchEvent(new Event("dfl:assist-open"))); await page.waitForTimeout(2500);
+      const ask = async (question) => {
+        const box = page.locator("#dfl-assist-ingredients"); await box.fill(question); await box.press("Enter"); await page.waitForTimeout(4500);
+        const text = await dialog().innerText(); return text.slice(text.lastIndexOf(question.slice(0, 20)));
+      };
+      const bag = await ask("quanto fica minha sacola?");
+      assert.match(bag, /Sua sacola: R\$\s*59,99/); assert.doesNotMatch(bag, /não achei/i);
+      await ask("quanto é o frete pro Centro Teste e vocês aceitam cartão?"); await page.waitForTimeout(3000);
+      const both = await dialog().innerText();
+      assert.match(both, /sem taxa para Centro Teste/i, "o bairro citado é respondido"); assert.match(both, /cartão/i);
+      await page.screenshot({ path: path.join(EVIDENCE, "bao.png") });
+      // S19-R03: correções sucessivas na conversa real valem sobre o que foi dito antes.
+      await ask("somos 3, até 60 conto");
+      const raised = await ask("pode aumentar 10 reais");
+      console.log("     bão corrigido", JSON.stringify(raised.slice(0, 260)));
+      assert.match(raised, /R\$\s*70/, "o limite somado vale"); assert.doesNotMatch(raised, /R\$\s*10,00/, "variação virou limite");
+      await page.screenshot({ path: path.join(EVIDENCE, "bao-correcoes.png") });
+      // Parecer do Muse: correção composta numa frase só, sobre um grupo de quatro.
+      await ask("somos 4 pessoas até 80 reais");
+      await ask("correção 2 teto38 bebida sem queijo presunto");
+      const summary = await dialog().innerText();
+      const reply = summary.slice(summary.lastIndexOf("correção 2 teto38")).replace(/\s+/g, " ");
+      assert.match(reply, /Casal|2 pessoas/, "resposta para duas pessoas: " + reply);
+      assert.match(reply, /R\$\s*38,00/, "teto corrigido: " + reply);
+      assert.doesNotMatch(reply, /4 pessoas|4 ×|R\$\s*80/, "contexto anterior substituído: " + reply);
+      assert.doesNotMatch(await dialog().locator("details summary").filter({ hasText: "Sua compra" }).innerText(), /4 pessoas|80,00/, "a barra Sua compra acompanha a correção");
+      await page.screenshot({ path: path.join(EVIDENCE, "bao-composta.png") });
+      assert.deepEqual(view.errors, [], "erro de tela");
+    } catch (error) {
+      if (view) await view.page.screenshot({ path: path.join(EVIDENCE, "checkout-bao-falha.png") }).catch(() => {});
+      throw error;
+    } finally {
+      try { if (view) await view.context.close(); }
+      finally {
+        if (originalStore.exists) await storeRef.set(originalStore.data());
+        else await storeRef.delete();
+      }
+    }
   });
 
   await scenario("Pix no checkout e na confirmação: na retirada já vem marcado e antecipar é opcional", async () => {
