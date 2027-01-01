@@ -21,13 +21,13 @@ new Function("module", "exports", "require", source)(mod, mod.exports, (name) =>
 }, { get: (target, key) => target[key] ?? (() => null) }));
 
 async function attempt(typed) {
-  const state = { applied: "HML10", discount: 6, message: "" };
+  const state = { applied: "HML10", discount: 6, base: 60, message: "" };
   const hook = mod.exports.useCheckoutCoupon({
     items: [1], currentUser: null, scopeMatches: () => true, subtotal: 60, linked: {}, manualReviewNeeded: false,
     submittingRef: { current: false }, couponRequestRef: { current: 0 }, couponCodeRef: { current: "HML10" }, manualRewardOwnerRef: { current: "" }, reapplyCouponRef: { current: "" },
     couponCode: "HML10", manualAppliedCouponCode: "HML10", couponChecking: false,
     setCouponCode: () => {}, setRetentionIntent: () => {}, setCouponChecking: () => {}, setAppliedRewardId: () => {}, setManualEvidence: () => {},
-    setAppliedCouponCode: (v) => { state.applied = v; }, setDiscount: (v) => { state.discount = v; }, setCouponMessage: (v) => { state.message = v; },
+    setAppliedCouponCode: (v) => { state.applied = v; }, setDiscount: (v) => { state.discount = v; }, setCouponBase: (v) => { state.base = v; }, setCouponMessage: (v) => { state.message = v; },
   });
   hook.changeCouponCode(typed);
   assert.equal(state.applied, "HML10", "digitar não derruba o cupom");
@@ -40,12 +40,13 @@ async function attempt(typed) {
   globalThis.window = { setTimeout, clearTimeout };
   for (const bad of ["VENCIDO", "NAOEXISTE", "com espaço"]) {
     const state = await attempt(bad);
-    assert.deepEqual([state.applied, state.discount], ["HML10", 6], bad);
+    assert.deepEqual([state.applied, state.discount, state.base], ["HML10", 6, 60], bad);
     assert.match(state.message, /HML10 continua aplicado/);
   }
   assert.match((await attempt("VENCIDO")).message, /expirou/);
   assert.match((await attempt("NAOEXISTE")).message, /não encontrado/);
   const state = await attempt("NOVO5");
-  assert.deepEqual([state.applied, state.discount], ["NOVO5", 5]);
+  assert.deepEqual([state.applied, state.discount, state.base], ["NOVO5", 5, null]);
+  assert.match(state.message, /R\$ 5 de desconto aplicado/, "substituição deve concluir sem cair no catch");
   console.log("OK tentativa de cupom recusada preserva o que já vale; aceita substitui");
 })().catch((error) => { console.error(error); process.exit(1); });
