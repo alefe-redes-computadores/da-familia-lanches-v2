@@ -37,7 +37,7 @@ ok(modal.includes('Adicionais do combo'),'escopo comercial explicito no seletor'
 ok(modal.includes('por combo" : "por unidade"'),'adicionais discriminados por combo/unidade');
 ok(modal.includes('(product.price + addonsTotal) * quantity')&&modal.includes('cada'),'total e resumo acompanham a quantidade');
 ok(modal.includes('const total = (product.price + addonsTotal) * quantity;'),'formula original do preco preservada');
-ok(modal.includes('addItem(product, quantity, selectedAddons, orderNote')&&modal.includes('[unitNote || note, observation.trim()'),'payload original do carrinho preservado');
+ok(modal.includes('addItemExact(product, quantity, selectedAddons, orderNote')&&modal.includes('[unitNote || note, observation.trim()'),'payload original do carrinho preservado');
 ok(modal.includes('inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode})'),'validacao de adicionais preservada');
 ok(modal.includes('aria-pressed={selected}'),'selecao de extra acessivel ao leitor de tela');
 ok(modal.includes('aria-live="polite"')&&modal.includes('r235PriceContext'),'total e quantidade visiveis no rodape do modal');
@@ -64,7 +64,7 @@ ok(home.includes('!isOnline && <div className={styles.connectionNotice}'),'offli
 ok(/disabled=\{loading \|\| !isOnline( \|\||\})/.test(checkout),'checkout continua impedindo envio offline');
 ok(checkout.includes('orderOutcomeUncertain'),'recuperacao de pedido incerto nao tocada');
 ok(read('src/app/api/orders/route.ts').includes('tx.create(orderRef, canonicalOrder)'),'gravacao transacional da API preservada');
-ok(read('src/store/cart.store.ts').includes('const finalPrice = commercialPrice + addonsTotal'),'formula original da store preservada');
+ok(read('src/store/cart.store.ts').includes('price: commercialPrice + addonsTotal'),'formula original da store preservada');
 // Execute the existing store-status logic offline to verify Nov 2 (Monday) behavior.
 const js=ts.transpileModule(code,{fileName:'storeSchedule.ts',compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const m={exports:{}};
