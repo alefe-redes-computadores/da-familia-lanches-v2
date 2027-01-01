@@ -63,9 +63,8 @@ export function ProductDetailsModal() {
   const showCartToast = useUIStore((s) => s.showCartToast);
   const modalData = useUIStore((s) => s.modalData);
   const addItem = useCartStore((s) => s.addItem);
-  const removeItem = useCartStore((s) => s.removeItem);
-  const restoreItem = useCartStore((s) => s.restoreItem);
-  const replaceItems = useCartStore((s) => s.replaceItems);
+  const addItemExact = useCartStore((s) => s.addItemExact);
+  const editItem = useCartStore((s) => s.editItem);
   const cartItems = useCartStore((s) => s.items);
   const { addons, products, loading, error, source } = useCatalog({ sellable: true });
   const { activeCategories } = useCatalogCategories();
@@ -90,8 +89,8 @@ export function ProductDetailsModal() {
     const term = intent?.addonTerm?.trim().toLowerCase();
     const start = modalData as Product | null;
     const chosen = intent?.addonIds ?? draft?.addonIds;
-    // Enquanto o cardápio não chega, o adicional fica reservado (sem preço e sem poder comprar) em vez de sumir.
-    if (chosen) return chosen.flatMap((id) => { const found = addons.find((addon) => addon.id === id); return found ? [found] : catalogPending ? [{ id, name: "", price: 0 } as Addon] : []; });
+    // Um ID explícito nunca some: se não existe mais, a seleção fica bloqueada até o cliente removê-la.
+    if (chosen) return chosen.map((id) => addons.find((addon) => addon.id === id) ?? ({ id, name: "", price: 0 } as Addon));
     if (!term || !start) return [];
     const plainText = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     // Só escolhe quando há uma única correspondência; com mais de uma (ex.: "Bacon" e "Bacon duplo") a escolha fica com o cliente.
@@ -216,26 +215,26 @@ export function ProductDetailsModal() {
     if (awaitingPlace) { setAddonNotice("Diga em qual lanche vai cada adicional."); haptic("error"); return; }
     if(!verified||staleSelection){setAddonNotice("Confira a versão atual do cardápio e os adicionais antes de adicionar.");return;}
     if(!addOk){setAddonNotice(inspectProductSelections(product,selectedAddons.map(item=>item.id),{allowRepeat:quantityMode}).reason||addonPolicyHint(product));haptic("error");return;}
-    const before = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
-    const editing = intent?.editCartId ? useCartStore.getState().items.findIndex((item) => item.cartId === intent.editCartId) : -1;
-    const original = editing >= 0 ? useCartStore.getState().items[editing] : null;
-    if (original) removeItem(original.cartId);
-    const without = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0);
     if (unitNote.length > COMBO_NOTE_MAX) { setAddonNotice("São escolhas demais para um combo só. Separe em dois itens."); haptic("error"); return; }
-    addItem(product, quantity, selectedAddons, orderNote, { ...(unitChoices.length ? { unitRemovals: unitChoices } : {}), ...(unitAdditions.length ? { unitAdditions } : {}) });
-    const added = useCartStore.getState().items.reduce((sum,item)=>sum+item.quantity,0)-(original ? without : before);
-    if (original) {
-      if (added <= 0) { restoreItem(original); showCartToast({ title: "Não deu para alterar", message: "Seu item continua como estava.", kind: "warning" }); return; }
-      // A linha volta para o mesmo lugar da sacola.
-      const lines = [...useCartStore.getState().items];
-      if (lines.length > editing && !lines.slice(0, -1).some((item) => item.cartId === original.cartId)) { const [last] = lines.splice(-1, 1); lines.splice(editing, 0, last); replaceItems(lines); }
+    const commercial = { ...(unitChoices.length ? { unitRemovals: unitChoices } : {}), ...(unitAdditions.length ? { unitAdditions } : {}) };
+    if (intent?.editCartId) {
+      if (!editItem(intent.editCartId, product, quantity, selectedAddons, orderNote, commercial)) {
+        setAddonNotice("Não deu para salvar toda a alteração. Sua sacola continua como estava.");
+        haptic("error");
+        return;
+      }
       confirmed.current = true;
       haptic("add");
       showCartToast({ title: `${product.name} atualizado`, message: "Sua sacola já está com a mudança.", kind: "add" });
       openModal("cart");
       return;
     }
-    if(added<=0){showCartToast({ title: "Limite da sacola atingido", message:"Confira a quantidade deste item.",kind:"warning"});return;}
+    if (!addItemExact(product, quantity, selectedAddons, orderNote, commercial)) {
+      setAddonNotice("Não foi possível adicionar toda a quantidade. Confira a sacola antes de continuar.");
+      haptic("error");
+      return;
+    }
+    const added = quantity;
     haptic("add");
     confirmed.current = true;
     clearProductDraft(owner, product.id);

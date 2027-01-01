@@ -145,4 +145,51 @@ const ADDONS = () => [
   assert.ok(j5.ambiguous.options.every((id) => id.includes("zero")), "J5 oferece SOMENTE opções Zero");
 }
 
+// Regressões de sacola real (store persistida), e leitura efetiva da comanda.
+{
+  const memory = new Map();
+  global.localStorage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key),
+  };
+  const { useCartStore } = require("@/store/cart.store");
+  const store = useCartStore.getState;
+  const uai = PRODUCTS.find((p) => p.id === "uai"), [bacon, ovo] = ADDONS();
+  store().clearCart();
+  store().addItem(uai, 2, [bacon], "sem milho");
+  store().addItem(uai, 29, [ovo], "");
+  const before = JSON.stringify(store().items);
+  const original = store().items[0].cartId;
+  assert.equal(store().editItem(original, uai, 2, [ovo], ""), false, "não fundir parcialmente 31 unidades");
+  assert.equal(JSON.stringify(store().items), before, "falha mantém as duas linhas integralmente");
+  assert.equal(store().addItemExact(uai, 2, [ovo], ""), false, "transferência do Bão não adiciona apenas parte");
+  assert.equal(JSON.stringify(store().items), before);
+  assert.equal(store().editItem("ausente", uai, 1, [ovo], ""), false, "edição de linha ausente nunca adiciona outra");
+  assert.equal(JSON.stringify(store().items), before);
+  let updates = 0;
+  const stop = useCartStore.subscribe(() => updates++);
+  assert.equal(store().editItem(original, uai, 2, [ovo], "sem salsicha"), true);
+  stop();
+  assert.equal(updates, 1, "edição persiste em uma única mutação");
+  assert.equal(store().items.length, 2);
+  assert.deepEqual(store().items[0].selectedAddons.map((x) => x.id), ["ovo"]);
+  assert.equal(store().items[0].quantity, 2);
+  assert.equal(store().items[0].price, 15);
+  assert.equal(store().items[1].quantity, 29, "linha distinta intacta");
+  const saved = JSON.parse(memory.get("dfl-cart-storage")).state.items;
+  assert.deepEqual(saved, store().items, "persistiu exatamente a sacola materializada");
+  const { getOrderItems } = require("@/lib/orderCompat");
+  const { composeItem, kitchenLines } = require("@/lib/orderComposition");
+  const legacy = { nome: "Combo Uai", quantidade: 2, preco: 15, selectedAddons: [ovo], registroOperacional: { texto: "Ovo no segundo lanche", por: "teste" } };
+  const normalized = getOrderItems({ itens: [legacy] })[0];
+  assert.equal(normalized.quantity, 2, "quantidade legada não vira um");
+  assert.equal(composeItem(legacy).quantity, 2);
+  assert.equal(composeItem(normalized).operationalRecord, "Ovo no segundo lanche");
+  assert.ok(kitchenLines(normalized).includes("Registrado pela loja: Ovo no segundo lanche"));
+  assert.ok(kitchenLines(normalized).includes("+ Ovo"));
+  assert.ok(!kitchenLines(normalized).some((line) => line.includes("Composição não registrada")), "a comanda respeita a conferência da loja");
+  store().clearCart();
+  delete global.localStorage;
+}
 console.log("PASS: test-site-r29-6-bao-integrity (BAO-T01, BAO-T05, J5)");

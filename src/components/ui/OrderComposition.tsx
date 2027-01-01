@@ -9,7 +9,7 @@ const summaryOf = (item: CompositionItem) => [
 ].filter(Boolean).join(" · ");
 
 /** Composição contratada: o que o pedido gravou, com adicionais cobrados à vista e total preservado. */
-export function OrderComposition({ order, tone = "light", totals = true }: { order: unknown; tone?: "light" | "dark"; totals?: boolean }) {
+export function OrderComposition({ order, tone = "light", totals = true, operational = false }: { order: unknown; tone?: "light" | "dark"; totals?: boolean; operational?: boolean }) {
   const view = composeOrder(order);
   if (!view.items.length) return <p className={styles.empty}>Itens não disponíveis neste registro antigo.{totals && view.totalCents !== null ? ` Total do pedido: ${moneyFromCents(view.totalCents)}.` : ""}</p>;
   return <div className={styles.composition} data-tone={tone}>
@@ -40,6 +40,7 @@ export function OrderComposition({ order, tone = "light", totals = true }: { ord
           <b>{money(addon.lineCents)}</b>
         </div>)}
       </div>}
+      {operational && item.operationalRecord && <p className={styles.note}><MessageSquareText size={15} aria-hidden="true" /><span>Registrado pela loja: {item.operationalRecord}</span></p>}
       {item.note && <p className={styles.note}><MessageSquareText size={15} aria-label="Observação" /><span>{item.note}</span></p>}
     </li>;
     })}</ul>

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, X } from "lucide-react";
 import styles from "./AdminChoiceSelect.module.css";
+import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
 
 export type AdminChoiceOption<T extends string = string> = Readonly<{
   value: T;
@@ -39,21 +40,21 @@ export function AdminChoiceSelect<T extends string>({ label, value, options, onC
 
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const lock = acquireCommerceScrollLock(document);
     const frame = window.requestAnimationFrame(() => {
       (chosen.current ?? sheet.current?.querySelector<HTMLButtonElement>('[data-choice-option="true"]') ?? sheet.current)?.focus({ preventScroll: true });
     });
     return () => {
       window.cancelAnimationFrame(frame);
-      document.body.style.overflow = previousOverflow;
+      const wasTop = lock.isTop();
+      lock.release();
       setQuery("");
-      trigger.current?.focus({ preventScroll: true });
+      if (wasTop) trigger.current?.focus({ preventScroll: true });
     };
   }, [open]);
 
   const keys = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape") { event.preventDefault(); setOpen(false); return; }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setOpen(false); return; }
     const buttons = Array.from(sheet.current?.querySelectorAll<HTMLButtonElement>('[data-choice-option="true"]:not(:disabled)') ?? []);
     if ((event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") && buttons.length) {
       event.preventDefault();
@@ -63,6 +64,7 @@ export function AdminChoiceSelect<T extends string>({ label, value, options, onC
       buttons[target]?.scrollIntoView({ block: "nearest" });
     }
     if (event.key === "Tab" && sheet.current) {
+      event.stopPropagation();
       const focusable = Array.from(sheet.current.querySelectorAll<HTMLElement>('button:not([disabled]),input'));
       if (!focusable.length) return;
       const first = focusable[0], last = focusable[focusable.length - 1];

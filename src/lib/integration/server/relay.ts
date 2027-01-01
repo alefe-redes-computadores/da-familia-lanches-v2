@@ -194,7 +194,7 @@ async function processClaimed(
       }
       // O ACK durável precede a projeção local. Retry da projeção não reenvia HTTP.
       if (event.event_type === "order.updated") {
-        await recordEntregasSync(String(item.record.entity_id), String((event.payload as { status?: unknown }).status ?? ""), eventId, transportOutcome.value.outcome, transportOutcome.value.reason);
+        await recordEntregasSync(String(item.record.entity_id), String((event.payload as { status?: unknown }).status ?? ""), eventId, transportOutcome.value.outcome, transportOutcome.value.reason, event.occurred_at);
       }
       // Quando a mensagem nao pode sequer ser persistida, retemos o evento
       // para retry SEM repetir o HTTP ja reconhecido pelo Entregas.
@@ -250,7 +250,7 @@ async function processClaimed(
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha desconhecida no relay.";
-      if (!transportConfirmed && item.record.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String(((item.record.payload || {}) as { status?: unknown }).status ?? ""), eventId, "not_sent").catch(() => null);
+      if (!transportConfirmed && item.record.event_type === "order.updated") await recordEntregasSync(String(item.record.entity_id), String(((item.record.payload || {}) as { status?: unknown }).status ?? ""), eventId, "not_sent", "", String(item.record.occurred_at ?? "")).catch(() => null);
       await markOutboxFailed(item, config.workerId, message, config.maxAttempts);
       if (String(item.record.event_type).startsWith("order.redelivery_") && isRedeliveryRefusal(message)) {
         await recordRedeliveryRefusal(String(item.record.entity_id), (item.record.payload || {}) as Record<string, unknown>).catch(() => null);

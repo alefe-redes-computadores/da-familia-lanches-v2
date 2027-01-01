@@ -53,7 +53,8 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
   proceed?: () => void;
 }) {
   const items = useCartStore((state) => state.items);
-  const addItem = useCartStore((state) => state.addItem);
+  const addItem = useCartStore((state) => state.addItemExact);
+  const [transferError, setTransferError] = useState("");
   const [added, setAdded] = useBaoMemory<Record<string, number>>("planAdded", NONE);
   const [off, setOff] = useState<string[]>([]);
   // Na simulação, o cartão é leitura; marcar, mudar quantidade e personalizar aparecem em "Ajustar itens".
@@ -68,13 +69,19 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
   const total = chosen.reduce((sum, row) => sum + Math.round(row.total * 100), 0) / 100;
   const addAll = () => {
     const next = { ...added };
+    const failures: string[] = [];
     for (const row of direct) {
       const missing = missingOf(row);
       if (!missing) continue;
+      if (!addItem(row.product, missing, row.addons, noteOf(row))) {
+        failures.push(row.product.name);
+        continue;
+      }
       next[keyOf(row)] = Math.min(added[keyOf(row)] ?? 0, inCart(row)) + missing;
-      addItem(row.product, missing, row.addons, noteOf(row));
     }
     setAdded(next);
+    setTransferError(failures.length ? `Não consegui adicionar a quantidade inteira de ${failures.join(", ")}. Confira a sacola.` : "");
+    return failures.length === 0;
   };
   return <div className={styles.card}>
     <ul className={styles.rows}>{quote.rows.map((row, index) => {
@@ -124,10 +131,11 @@ export function BaoPlanCard({ quote, note, partial = false, onQuantity, onOpen, 
     })()}
     {note && <p className={styles.caveat}>{note}</p>}
     {complete}
-    {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending && !proceed} onClick={() => { if (pending) addAll(); proceed?.(); }}>
+    {direct.length > 0 && <button type="button" className={styles.add} disabled={!pending && !proceed} onClick={() => { if (!pending || addAll()) proceed?.(); }}>
       {proceed ? <><ShoppingBag size={18} aria-hidden="true" />{pending ? (requiresReview ? "Continuar com os itens prontos" : off.length ? "Continuar com os selecionados" : "Continuar com essa combinação") : "Ver na sacola"}</>
         : pending ? <><ShoppingBag size={18} aria-hidden="true" />{requiresReview ? "Adicionar itens prontos à sacola" : off.length ? "Adicionar selecionados à sacola" : !partial && (quote.rows.length > 1 || quote.units > 1) ? "Adicionar tudo à sacola" : "Adicionar à sacola"}</> : <><Check size={18} aria-hidden="true" />Já está na sacola</>}
     </button>}
+    {transferError && <p className={styles.warn} role="alert">{transferError}</p>}
     {requiresReview && direct.length > 0 && <p className={styles.caveat}>Os itens que exigem escolha precisam ser confirmados individualmente.</p>}
     {proceed && pending > 0 && <p className={styles.caveat}>Vai para a sacola, onde você revisa antes de pedir.</p>}
   </div>;

@@ -106,7 +106,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
   const fulfillmentLabel = pickup ? "Retirada" : "Entrega";
   const itemCount = itens.reduce((sum, item) => sum + item.quantity, 0);
   // A fila é a comanda da cozinha: mostra os itens com adicionais e observação.
-  const queuePreviewItems = itens.slice(0, density === "rush" ? 4 : 8);
+  const queuePreviewItems = statusAtual === "Em Produção" || statusAtual === "Pronto" ? itens : itens.slice(0, density === "rush" ? 4 : 8);
   const generalNote = typeof pedido.observacao === "string" ? pedido.observacao.trim() : "";
   const agreed = describeAgreement(pedido.agreement).join(" · ");
   const notedItems = itens.filter(item => composeItem(item).note);
@@ -381,7 +381,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                 <div>
                   <span>{distinctName(itens.map((entry) => entry.name), index)}</span>
                   {contentsLine(item) && <small>{contentsLine(item)}</small>}
-                  {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
+                  {item.quantity > 1 && !item.registroOperacional && (item.selectedAddons.length > 0 || item.unitRemovals?.length) ? <small>Alterações em cada unidade desta linha:</small> : null}
+                  {kitchenLines(item).map((line) => <small key={line} className={styles.kitchenInstruction}>{line}</small>)}
                   {composeItem(item).note && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{composeItem(item).note}</span></button>}
                 </div>
               </li>
@@ -548,7 +549,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {(!inspector || inspectorTab === "itens") && (
             <div className={styles.items}>
               <div className={styles.detailSectionTitle}><ReceiptText size={15} /><span>Itens do pedido</span><b>{itemCount}</b></div>
-              <OrderComposition order={pedido} tone="dark" />
+              <OrderComposition order={pedido} tone="dark" operational />
               {inspector&&<AdminOrderRevision key={String(pedido.id)} order={pedido} disabled={updating}/>}
             </div>
           )}

@@ -32,6 +32,7 @@ export type CompositionItem = {
   preparation: PreparationLine[];
   /** O lanche de cada mudança foi lido do recado gravado (pedido antigo). */
   recovered: boolean;
+  operationalRecord?: string;
 };
 export type PreparationLine = {
   key: string; title: string; units: number[]; add: string[]; remove: string[];
@@ -213,7 +214,7 @@ export function clientLines(raw: unknown, units: readonly { unit: number; remova
 }
 export function composeItem(raw: unknown, sandwichesPerItem?: number): CompositionItem {
   const { item, recovered } = withRecovered(raw);
-  const quantity = quantityOf(item.quantity ?? item.qtd);
+  const quantity = quantityOf(item.quantity ?? item.qtd ?? item.quantidade);
   const unitCents = centsOf(item.price ?? item.preco ?? item.unitPrice);
   const missingComponents = Math.max(0, Math.floor(Number(item.compositionMissingCount)) || 0);
   const components = list(item.components).map(record).flatMap((part) => {
@@ -254,6 +255,7 @@ export function composeItem(raw: unknown, sandwichesPerItem?: number): Compositi
     addons, components, sandwiches, drinks: perItem(true), missingComponents,
     note: preparation.length ? typedNote(text(item.observation ?? item.observacao), preparation) : text(item.observation ?? item.observacao),
     preparation, recovered,
+    ...(text(record(item.registroOperacional).texto) ? { operationalRecord: text(record(item.registroOperacional).texto) } : {}),
   };
 }
 

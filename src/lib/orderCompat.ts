@@ -12,6 +12,7 @@ export type CompatOrderItem = {
   unitRemovals?: Array<{ unit: number; removed: string[]; productId?: string; removedLabels?: string[] }>;
   compositionMissingCount?: number;
   components?: unknown[];
+  registroOperacional?: { texto: string };
 };
 
 export function orderDateToDate(value: unknown): Date | null {
@@ -101,7 +102,7 @@ export function getOrderItems(order: unknown): CompatOrderItem[] {
 
     const normalized: CompatOrderItem = {
       name,
-      quantity: positiveQuantity(raw.quantity ?? raw.qtd),
+      quantity: positiveQuantity(raw.quantity ?? raw.qtd ?? raw.quantidade),
       price: finiteMoney(raw.price ?? raw.preco),
       selectedAddons: normalizeAddons(raw.selectedAddons ?? raw.adicionais),
       observation: String(raw.observation ?? raw.observacao ?? "").trim(),
@@ -110,6 +111,8 @@ export function getOrderItems(order: unknown): CompatOrderItem[] {
     if (Array.isArray(raw.unitAdditions) && raw.unitAdditions.length) normalized.unitAdditions = raw.unitAdditions as CompatOrderItem["unitAdditions"];
     if (Array.isArray(raw.unitRemovals) && raw.unitRemovals.length) normalized.unitRemovals = raw.unitRemovals as CompatOrderItem["unitRemovals"];
     if (Array.isArray(raw.components) && raw.components.length) normalized.components = raw.components;
+    const operational = raw.registroOperacional as { texto?: unknown } | undefined;
+    if (typeof operational?.texto === "string" && operational.texto.trim()) normalized.registroOperacional = { texto: operational.texto.trim() };
     // Sem isto o aviso de "parte da composição não registrada" sumia nas telas que leem o item normalizado.
     if (Number(raw.compositionMissingCount) > 0) normalized.compositionMissingCount = Number(raw.compositionMissingCount);
 
