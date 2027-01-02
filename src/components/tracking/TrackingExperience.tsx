@@ -83,9 +83,17 @@ export function TrackingExperience(){
   const closingRequest = useRef(false);
   // O link fica só na memória desta página, para renovar a sessão sem pedir outro quando o Entregas permitir.
   const linkToken = useRef('');
+  const sessionKey = useRef('');
   const exchange=useCallback(async(token:string)=>{
     const result=await fetch('/acompanhar/api/session',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),body:JSON.stringify({token})});
-    if(result.status!==410)return result.ok?'ok':result.status===503?'offline':'denied';
+    if(result.ok){
+      const body=await result.json().catch(()=>null);
+      if(!/^[A-Za-z0-9_-]{22}$/.test(body?.sessionKey||''))return 'denied';
+      sessionKey.current=body.sessionKey;
+      window.history.replaceState({...window.history.state,dflTrackingSession:sessionKey.current},'',window.location.pathname+window.location.search);
+      return 'ok';
+    }
+    if(result.status!==410)return result.status===503?'offline':'denied';
     const body=await result.json().catch(()=>null) as {reason?:string}|null;
     return body?.reason==='revoked'?'revoked':'expired';
   },[]);
@@ -96,12 +104,12 @@ export function TrackingExperience(){
     if(document.visibilityState!=='visible'||!navigator.onLine){setState(null);setPhase('offline');return;}
     const controller=new AbortController();statusRequest.current=controller;const timeout=window.setTimeout(()=>controller.abort(),8000);
     try{
-      let response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+      let response=await fetch('/acompanhar/api/status',{headers:{'x-dfl-tracking-session':sessionKey.current},cache:'no-store',credentials:'same-origin',signal:controller.signal});
       if(currentEpoch !== epoch.current) return;
       if((response.status===401||response.status===404)&&linkToken.current&&!closing.current){
         const renewed=await exchange(linkToken.current);
         if(currentEpoch !== epoch.current) return;
-        if(renewed==='ok'){response=await fetch('/acompanhar/api/status',{cache:'no-store',credentials:'same-origin',signal:controller.signal});if(currentEpoch !== epoch.current) return;}
+        if(renewed==='ok'){response=await fetch('/acompanhar/api/status',{headers:{'x-dfl-tracking-session':sessionKey.current},cache:'no-store',credentials:'same-origin',signal:controller.signal});if(currentEpoch !== epoch.current) return;}
         else{if(renewed!=='offline')linkToken.current='';setState(null);setPhase(renewed);return;}
       }
       if(!response.ok){setState(null);setPhase(response.status===401||response.status===404?(noTokenAtEntry.current&&!hasOpenedSession.current?'no-link':'denied'):'offline');return;}
@@ -119,6 +127,7 @@ export function TrackingExperience(){
     const launch=async()=>{
       const token=window.location.hash.startsWith('#t=')?window.location.hash.slice(3):'';
       if(window.location.hash) window.history.replaceState(null,'',window.location.pathname+window.location.search);
+      else sessionKey.current=window.history.state?.dflTrackingSession||'';
       if(token){
         // R71: server checks whether this one-time token already belongs to
         // the active, same-browser session; NEVER proactively revoke it.
@@ -158,10 +167,12 @@ export function TrackingExperience(){
     setState(null);setPhase('loading');
     try{
       const response=await fetch('/acompanhar/api/session/revoke',{
-        method:'POST',headers:{'content-type':'application/json'},body:'{}',
+        method:'POST',headers:{'content-type':'application/json','x-dfl-tracking-session':sessionKey.current},body:'{}',
         credentials:'same-origin',cache:'no-store',
       });
       if(!response.ok)throw new Error('TRACKING_REVOKE_UNCONFIRMED');
+      sessionKey.current='';
+      window.history.replaceState({...window.history.state,dflTrackingSession:null},'',window.location.pathname+window.location.search);
       setPhase('denied');
     }catch{
       // Never assert a successful logout on network/HTTP failure.
@@ -199,7 +210,7 @@ export function TrackingExperience(){
         {!outdated&&!state.terminal&&r48Active>=0&&<span className={styles.bar} aria-hidden="true">{barSteps.map(i=><i key={i} data-on={i<=r48Active}/>)}</span>}
         {pickup&&state.status==='ready'&&!outdated&&<a className={styles.directions} href={storeMapsUrl(storeProfile)} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true"/> Como chegar</a>}
       </section>
-      {state.status==='delivery_issue'&&<PublicRedelivery onVisible={setAsking}/>}
+      {state.status==='delivery_issue'&&<PublicRedelivery key={sessionKey.current} sessionKey={sessionKey.current} onVisible={setAsking}/>}
       {stale&&!outdated&&<div className={styles.warning}><Clock3 size={18}/>{r48RouteStatus(state.status)?'Informações da rota em atualização. A posição pode mudar.':'Última informação da loja ainda sem atualização recente.'}</div>}
       <section className={styles.journey} aria-label="Etapas do pedido">
         <div className={styles.journeyHeading}><h2>Etapas do pedido</h2></div>

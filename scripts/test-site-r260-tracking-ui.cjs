@@ -29,10 +29,10 @@ function scene(){
  const calls=[];
  const fetch=(url,options)=>{const d=makeDeferred();calls.push({url,options,...d});return d.promise};
  const statusRequest={current:null};
- const env={epoch,initializing,closing,closingRequest,statusRequest,AbortController,window:{setTimeout:()=>0,clearTimeout:()=>{}},fetch,setPhase:x=>phases.push(x),setState:x=>states.push(x),
+ const env={epoch,initializing,closing,closingRequest,statusRequest,AbortController,window:{setTimeout:()=>0,clearTimeout:()=>{},history:{replaceState(){},state:{}},location:{pathname:'/acompanhar',search:''}},fetch,setPhase:x=>phases.push(x),setState:x=>states.push(x),
    document:{get visibilityState(){return visible?'visible':'hidden'}},navigator:{get onLine(){return online}},Error};
  env.noTokenAtEntry={current:false};env.hasOpenedSession={current:true};
- env.linkToken={current:''};const renewals=[];env.exchange=async token=>{renewals.push(token);return env.renewResult};
+ env.linkToken={current:''};env.sessionKey={current:'A'.repeat(22)};const renewals=[];env.exchange=async token=>{renewals.push(token);return env.renewResult};
  const check=vm.runInNewContext('('+checkCode+')',env);
  const close=vm.runInNewContext('('+closeCode+')',env);
  return {env,renewals,check,close,calls,phases,states,epoch,closing,closingRequest,offline:()=>online=false,online:()=>online=true,hide:()=>visible=false};

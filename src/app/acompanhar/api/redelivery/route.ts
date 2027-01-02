@@ -3,7 +3,7 @@ import { adminDb } from "@/lib/integration/server/admin";
 import { customerRedelivery, type RedeliveryAction } from "@/lib/integration/server/redelivery";
 import { redeliveryView } from "@/lib/redelivery";
 import { orderPhoneLast4, publicRedeliveryView, redeliveryScopeOrderId, PUBLIC_PHONE_TRIES } from "@/lib/tracking/publicRedelivery";
-import { callEntregas, isSafeTrackingRequest, trackingCookieName, trackingEnabled, trackingFailure, trackingNoStoreHeaders, unsealScope } from "@/lib/tracking/server";
+import { callEntregas, isSafeTrackingRequest, trackingRequestScope, trackingEnabled, trackingFailure, trackingNoStoreHeaders } from "@/lib/tracking/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ const deny = (status = 404) => reply(trackingFailure, status);
 const enabled = () => trackingEnabled() && process.env.DFL_SITE_TRACKING_REDELIVERY_ENABLED === "1";
 
 async function linkedOrder(request: NextRequest) {
-  const scope = unsealScope(request.cookies.get(trackingCookieName)?.value);
+  const scope = trackingRequestScope(request);
   if (!scope) return null;
   const result = await callEntregas("/api/integration/tracking/v1/redelivery-scope", { contract: "dfl.tracking.access", version: 1, action: "redelivery-scope", scope_handle: scope });
   const orderId = result.ok ? redeliveryScopeOrderId(result.data) : null;

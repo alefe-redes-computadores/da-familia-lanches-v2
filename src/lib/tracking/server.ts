@@ -13,6 +13,19 @@ const TTL_SECONDS = 30 * 60;
 export const trackingCookieName = COOKIE_NAME;
 export const trackingBindingCookieName = '__Secure-dfl-tracking-binding';
 export const trackingCookiePath = '/acompanhar/api';
+// A key names a cookie pair; it cannot authorize anything without the sealed HttpOnly cookie.
+export function trackingSessionKey(token:string):string|null {
+  const conf=configuration();
+  if(!conf||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
+  return createHmac('sha256',conf.key).update('dfl.tracking.cookie-slot.v1\0'+token).digest('base64url').slice(0,22);
+}
+export function trackingCookieNames(key:string|null) {
+  return key&&/^[A-Za-z0-9_-]{22}$/.test(key)?{session:trackingCookieName+'-'+key,binding:trackingBindingCookieName+'-'+key}:null;
+}
+export function trackingRequestScope(request:NextRequest) {
+  const names=trackingCookieNames(request.headers.get('x-dfl-tracking-session'));
+  return names?unsealScope(request.cookies.get(names.session)?.value):null;
+}
 
 export function trackingEnabled() {
   return process.env.DFL_SITE_TRACKING_ENABLED === '1';

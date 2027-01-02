@@ -14,7 +14,7 @@ import { DflContextAction } from "@/components/ui/DflButton";
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Nova tentativa dentro do acompanhamento: pedir, esperar a loja e, se houver taxa, aceitar antes de sair. */
-export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, publicLink = false, underIssue = false, help = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; publicLink?: boolean; /** O cartão acima já diz que a entrega não saiu: não repetir o título. */ underIssue?: boolean; help?: boolean; onChange?: (next: RedeliveryView) => void }) {
+export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid = false, publicLink = false, publicSessionKey, underIssue = false, help = false, onChange }: { orderId: string; trackingKey?: string; view: RedeliveryView; address?: string; total?: number; paid?: boolean; publicLink?: boolean; publicSessionKey?: string; /** O cartão acima já diz que a entrega não saiu: não repetir o título. */ underIssue?: boolean; help?: boolean; onChange?: (next: RedeliveryView) => void }) {
   const user = useAuthStore((state) => state.currentUser);
   const { profile } = useUserProfile(user);
   // Guardar a referência no endereço salvo é opcional e só acontece com a marcação do cliente.
@@ -42,7 +42,8 @@ export function RedeliveryBox({ orderId, trackingKey, view, address, total, paid
     setBusy(true); setError("");
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+      if(publicLink) headers["x-dfl-tracking-session"]=publicSessionKey||"";
+       if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
       const response = await fetch(publicLink ? "/acompanhar/api/redelivery" : "/api/customer/redelivery", { method: "POST", headers, cache: "no-store", signal: AbortSignal.timeout(15000), body: JSON.stringify(publicLink ? { phoneLast4: digits, ...body } : { orderId, ...(user ? {} : { trackingKey }), ...body }) });
       const data = await response.json().catch(() => null) as { ok?: boolean; redelivery?: RedeliveryView | null } | null;
       if (publicLink && response.status === 404) { setEnded(true); return; }
