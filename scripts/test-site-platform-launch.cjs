@@ -23,6 +23,7 @@ const originalNow=Date.now,originalEnv=process.env.VERCEL_ENV;
  document.mode='auto';
  await load('src/lib/integration/server/platformPickupLaunch.ts',imports).applyOwnerAuthorizedPlatformLaunch('dafamilialanches.vercel.app');assert.equal(writes.length,1);assert.equal(document.mode,'auto');
  const worker=fs.readFileSync('src/app/api/integration/worker/route.ts','utf8');
- assert.ok(worker.indexOf('if(!authorized(req))')<worker.indexOf('await applyOwnerAuthorizedPlatformLaunch(req.nextUrl.hostname)'));
+ assert.ok(!worker.includes('applyOwnerAuthorizedPlatformLaunch('),'FIN01/FIN04: janela expirada em 06/12/2026 removida do worker');
+ assert.ok(worker.indexOf('if(!authorized(req))')<worker.indexOf('drainIntegrationOutbox()'),'worker continua exigindo autenticacao antes do relay');
  console.log('Platform launch: date, host, authenticated worker, single transaction, owner override and preview isolation OK');
 }finally{Date.now=originalNow;if(originalEnv===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=originalEnv;}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 
 /** Rotas do fluxo de pedidos que sofrem partida a frio (primeira chamada ~1,5 s mais lenta). */
 export const ADMIN_WARMUP_ROUTES = ["/api/admin/orders/accept", "/api/admin/orders/relay", "/api/admin/orders/confirm-pix"] as const;
-export const ADMIN_WARMUP_MIN_GAP_MS = 90_000;
-export const ADMIN_WARMUP_INTERVAL_MS = 180_000;
+export const ADMIN_WARMUP_MIN_GAP_MS = 300_000;
+export const ADMIN_WARMUP_INTERVAL_MS = 600_000;
 
 /**
  * Mantém as rotas de aceite/relay "quentes" enquanto o painel está aberto e visível.

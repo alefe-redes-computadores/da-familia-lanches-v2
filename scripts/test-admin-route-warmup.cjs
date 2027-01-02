@@ -8,7 +8,7 @@ ok(!/method:\s*"POST"|method:\s*"PUT"|method:\s*"PATCH"|method:\s*"DELETE"/.test
 ok(/method: "GET"/.test(hook) && /credentials: "omit"/.test(hook), 'GET sem credenciais');
 for (const r of ['accept', 'relay', 'confirm-pix']) ok(hook.includes(`/api/admin/orders/${r}`), 'aquece ' + r);
 ok(/visibilityState !== "visible"/.test(hook), 'so aquece com a aba visivel');
-ok(/ADMIN_WARMUP_MIN_GAP_MS = 90_000/.test(hook) && /ADMIN_WARMUP_INTERVAL_MS = 180_000/.test(hook), 'frequencia limitada');
+ok(/ADMIN_WARMUP_MIN_GAP_MS = 300_000/.test(hook) && /ADMIN_WARMUP_INTERVAL_MS = 600_000/.test(hook), 'frequencia limitada (FIN03: 5m gap / 10m intervalo)');
 ok(/newOrders > previousNew\.current/.test(hook), 'aquece quando chega pedido novo');
 const page = fs.readFileSync('src/app/admin/page.tsx', 'utf8');
 ok(/useAdminRouteWarmup\(counts\.pendentes\)/.test(page), 'painel liga o aquecimento');
