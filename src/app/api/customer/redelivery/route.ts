@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/integration/server/admin";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { customerRedelivery, type RedeliveryAction } from "@/lib/integration/server/redelivery";
+import { redeliveryRequestsEnabled } from "@/lib/redelivery";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,12 +40,15 @@ export async function POST(request: NextRequest) {
       ? { action: "request", input: { note: body.note, reference: body.reference, location: body.location } }
       : body.action === "accept_fee" ? { action: "accept_fee", version: body.version, feeCents: body.feeCents } : null;
     if (!action) return reply({ ok: false, error: "INVALID" }, 422);
+    if (action.action === "request" && !redeliveryRequestsEnabled()) {
+      return reply({ ok: false, error: "REDELIVERY_REQUEST_DISABLED" }, 409);
+    }
     if (!(await owns(request, orderId, text(body.trackingKey, 90)))) return reply({ ok: false, error: "NOT_FOUND" }, 404);
     return reply({ ok: true, redelivery: await customerRedelivery(orderId, action) }, 200);
   } catch (error) {
     if (error instanceof SyntaxError) return reply({ ok: false, error: "INVALID" }, 422);
     const code = error instanceof Error ? error.message : "";
-    if (code === "REDELIVERY_UNAVAILABLE" || code === "REDELIVERY_CONFLICT") return reply({ ok: false, error: code }, 409);
+    if (code === "REDELIVERY_UNAVAILABLE" || code === "REDELIVERY_CONFLICT" || code === "REDELIVERY_REQUEST_DISABLED") return reply({ ok: false, error: code }, 409);
     console.error("[redelivery] indisponível", error instanceof Error ? error.name : "UNKNOWN");
     return reply({ ok: false, error: "UNAVAILABLE" }, 503);
   }

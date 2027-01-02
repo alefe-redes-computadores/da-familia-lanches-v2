@@ -181,3 +181,20 @@ console.log("Nova tentativa: pedido, decisão e aceite seguem a falha atual, sem
   assert.match(ui,/blocksProgress=deliveryTrackingBlocksProgress\(order,tracking\)/);
   assert.equal((ui.match(/!blocksProgress/g)||[]).length,3,"status, timeline e aviso da rota usam o mesmo gate");
 }
+
+{ // G01: bloqueio efetivo de novas solicitações quando OFF mesmo com contrato prévio gravado.
+  assert.equal(r.redeliveryRequestsEnabled({}), false, "OFF por padrão");
+  assert.equal(r.redeliveryRequestsEnabled({ DFL_SITE_TRACKING_REDELIVERY_ENABLED: "0" }), false, "OFF com 0");
+  assert.equal(r.redeliveryRequestsEnabled({ DFL_SITE_TRACKING_REDELIVERY_ENABLED: "1" }), true, "ON apenas com 1");
+  const server = read("src/lib/integration/server/redelivery.ts");
+  assert.match(server, /if \(request\.action === "request" && !redeliveryRequestsEnabled\(\)\)\s*\{\s*throw Error\("REDELIVERY_REQUEST_DISABLED"\);/, "autoridade server bloqueia request quando OFF");
+  assert.match(server, /export async function consumeRedeliveryDecision/, "decisões e histórico preservados");
+  const customerRoute = read("src/app/api/customer/redelivery/route.ts");
+  assert.match(customerRoute, /if \(action\.action === "request" && !redeliveryRequestsEnabled\(\)\)\s*\{\s*return reply\(\{ ok: false, error: "REDELIVERY_REQUEST_DISABLED" \}, 409\);/, "rota cliente/convidado bloqueia request cedo com 409 quando OFF");
+  assert.match(customerRoute, /code === "REDELIVERY_REQUEST_DISABLED"\).*409/, "erro mapeado para 409");
+  const guestRoute = read("src/app/api/customer/guest-order-status/route.ts");
+  assert.match(guestRoute, /rv\.state!=="offer"\|\|redeliveryRequestsEnabled\(\)/, "guest-order-status omite oferta nova quando OFF e preserva contratos existentes");
+  const ordersUi = read("src/components/ui/OrdersModal.tsx");
+  assert.match(ordersUi, /view\.state!=="offer"\|\|process\.env\.NEXT_PUBLIC_DFL_SITE_TRACKING_REDELIVERY_ENABLED==="1"/, "OrdersModal omite oferta nova quando OFF e preserva contratos existentes");
+  console.log("G01 OK: novas solicitações bloqueadas quando OFF em todas as superfícies; contratos existentes preservados.");
+}

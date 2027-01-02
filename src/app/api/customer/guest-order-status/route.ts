@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { resumedRedeliveryCharge, resumedRedeliveryPaid } from "@/lib/redelivery";
 import { NextRequest, NextResponse } from "next/server";
 import { recoverDueOutboxLater } from "@/lib/integration/server/relay";
-import { redeliveryView } from "@/lib/redelivery";
+import { redeliveryRequestsEnabled, redeliveryView } from "@/lib/redelivery";
 import {isPixOrder,pixPaid} from "@/lib/integration/pixCustomerPolicy";
 import { adminDb } from "@/lib/integration/server/admin";
 
@@ -44,7 +44,7 @@ export async function POST(request:NextRequest){
    ...(status==="Cancelado"?{cancelPublicMessage:clean(order.cancelPublicMessage,300)}:{}),
    ...(typeof order.deliveryTrackingEvent==="string"?{deliveryTrackingEvent:clean(order.deliveryTrackingEvent,80)}:{}),
    ...(typeof order.deliveryResumedAttemptId==="string"&&order.deliveryResumedAttemptId?{deliveryResumed:true,resumedFeeCents:resumedRedeliveryCharge(order),...(resumedRedeliveryPaid(order)?{resumedFeePaid:true}:{})}:{}),
-   ...(redeliveryView(order)?{redelivery:redeliveryView(order)}:{}),
+   ...(()=>{const rv=redeliveryView(order);return rv&&(rv.state!=="offer"||redeliveryRequestsEnabled())?{redelivery:rv}:{};})(),
   },{status:200,headers});
  }catch(error){
   // Falhas de banco são transitórias; nunca expor detalhes internos ou identidade.

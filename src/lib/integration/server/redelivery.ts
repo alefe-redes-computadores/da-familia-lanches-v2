@@ -5,7 +5,7 @@ import { buildIntegrationEvent, buildOutboxRecord, type IntegrationEventEnvelope
 import { queueRedeliveryNotice, sendRedeliveryNotice } from "./redeliveryNotices";
 import { drainIntegrationOutboxEvent } from "./relay";
 import { integrationEventFingerprint, assertIntegrationReceipt } from "./receiptIntegrity";
-import { acceptRedeliveryFee, applyRedeliveryDecision, applyRedeliveryFeeSettlement, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
+import { acceptRedeliveryFee, applyRedeliveryDecision, applyRedeliveryFeeSettlement, redeliveryRequestsEnabled, redeliveryView, redeliveryRequestPayload, requestRedelivery, type RedeliveryInput } from "@/lib/redelivery";
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
@@ -13,6 +13,9 @@ export type RedeliveryAction = { action: "request"; input: RedeliveryInput } | {
 
 /** A autorização (dono do pedido) já foi conferida pela rota. Gravação e saída para o Entregas na mesma transação. */
 export async function customerRedelivery(orderId: string, request: RedeliveryAction) {
+  if (request.action === "request" && !redeliveryRequestsEnabled()) {
+    throw Error("REDELIVERY_REQUEST_DISABLED");
+  }
   const orderRef = adminDb.collection("Pedidos").doc(orderId);
   let notice: string | null = null;
   const eventId = await adminDb.runTransaction(async (tx) => {

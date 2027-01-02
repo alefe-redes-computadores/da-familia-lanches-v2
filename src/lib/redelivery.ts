@@ -1,6 +1,9 @@
 /** Nova tentativa de entrega (D01/D02): o cliente pede, a loja decide, cobrança só com aceite. Regras puras.
  * Só existe quando o Entregas declara `redelivery_request_v1` na falha; nada muda no endereço, no total nem no pagamento. */
 export const REDELIVERY_CONTRACT = "redelivery_request_v1";
+/** Novas solicitações de retentativa ficam bloqueadas até habilitação explícita no servidor. */
+export const redeliveryRequestsEnabled = (env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {}) =>
+  env.DFL_SITE_TRACKING_REDELIVERY_ENABLED === "1";
 
 export type Redelivery = {
   attemptId: string; version: number; status: "requested" | "confirmed" | "declined" | "refused";

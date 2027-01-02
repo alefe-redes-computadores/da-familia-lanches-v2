@@ -71,14 +71,9 @@ const FreeDeliveryAdmin = dynamic(() => import("@/components/admin/FreeDeliveryA
 const DeliveryRatesAdmin = dynamic(() => import("@/components/admin/DeliveryRatesAdmin").then((mod) => mod.DeliveryRatesAdmin), { loading: AdminPanelLoading });
 const MessagingCenterAdmin = dynamic(() => import("@/components/admin/MessagingCenterAdmin").then((mod) => mod.MessagingCenterAdmin), { loading: AdminPanelLoading });
 
-const ADMINS = [
-  "alefejohsefe@gmail.com",
-  "kalebhstanley650@gmail.com",
-  "contato@dafamilialanches.com.br",
-  "carols2maite@gmail.com",
-  "degustbolosnopote@gmail.com",
-  "viniciusrdefreitas@gmail.com",
-];
+import { ADMIN_EMAILS, isAdminEmail } from "@/lib/adminAuthorization";
+
+const ADMINS: string[] = [...ADMIN_EMAILS];
 
 type Tab = "diretorio" | "preferencias" | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados" | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons" | "fidelidade" | "campanhas" | "midia" | "canais" | "mensageria" | "gestao" | "relatorios";
 const MODULE_ICONS: Partial<Record<Tab, typeof Store>> = { operacao: Store, agendamentos: CalendarClock, frete: Truck, cupons: Ticket, campanhas: Megaphone, midia: Images, fidelidade: Gift, mensageria: MessageCircle, relatorios: TrendingUp, gestao: Activity, catalogo: BookOpen, preferencias: SlidersHorizontal };
@@ -123,7 +118,7 @@ function AdminPageContent() {
     if (typeof performance === "undefined") return;
     if (!performance.getEntriesByName("dfl-admin-mounted", "mark").length) performance.mark("dfl-admin-mounted");
   }, []);
-  const testAdmin = useHmlTestAdmin(currentUser, Boolean(currentUser?.email && ADMINS.includes(currentUser.email)));
+  const testAdmin = useHmlTestAdmin(currentUser, Boolean(currentUser?.email && isAdminEmail(currentUser.email)));
   const admins = useMemo(() => testAdmin ? [...ADMINS, testAdmin] : ADMINS, [testAdmin]);
   const {
     pedidos,
