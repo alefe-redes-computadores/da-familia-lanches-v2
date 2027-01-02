@@ -41,7 +41,7 @@ ok(parse(origin+'/acompanhar?t='+token,'https://www.dafamilialanches.com.br')===
 const cmp=fs.readFileSync('src/components/tracking/TrackingLinkEntry.tsx','utf8');
 const orders=fs.readFileSync('src/components/ui/OrdersModal.tsx','utf8');
 const route=fs.readFileSync('src/app/api/customer/tracking-capability/route.ts','utf8');
-ok(orders.includes('<TrackingLinkEntry />'),'Meus pedidos handoff');
+ok(orders.includes('<TrackingLinkEntry compact />'),'Meus pedidos handoff');
 ok(cmp.includes('if (!available) return null'),'fail-closed gate');
 ok(cmp.includes("cache: 'no-store'"),'no cache');
 ok(!/localStorage|sessionStorage|navigator\.clipboard/.test(cmp.replace(/\/\/[^\n]*/g,'')),'no token persistence');
@@ -50,5 +50,5 @@ ok(route.includes('trackingEnabled()'),'server-side feature flag');
 ok(route.includes('trackingNoStoreHeaders'),'no-store server');
 ok(!route.includes('NEXT_PUBLIC_'),'no client flag');
 const success=fs.readFileSync('src/components/ui/OrderSuccessModal.tsx','utf8');
-ok(success.includes('openModal("orders")'),'checkout success unchanged');
+ok(success.includes('openModal("orders"'),'checkout success unchanged');
 console.log('R264_GATE_PASS: '+n+' safety and integration assertions');

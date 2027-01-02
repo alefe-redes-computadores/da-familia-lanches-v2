@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bell, BookOpen, CalendarClock, ChevronRight, Gift, Images, Megaphone, MessageCircle, Settings, Store, Ticket, TrendingUp, Truck, XCircle } from "lucide-react";
+import { Activity, Bell, BookOpen, CalendarClock, ChevronRight, Gift, Images, Megaphone, MessageCircle, Settings, Store, Ticket, TrendingUp, Truck, XCircle, Sparkles, Share2, FlaskConical } from "lucide-react";
 import type { ComponentType } from "react";
 import { haptic } from "@/lib/haptics";
 import styles from "./ManagementDirectory.module.css";
@@ -9,7 +9,7 @@ type Item = [key: string, label: string, Icon: ComponentType<{ size?: number; "a
 
 export function ManagementDirectory({ storeState, canceledCount, attentionCount, onStore, onSelect }: {
   storeState: { tone: string; label: string; detail: string };
-  canceledCount: number;
+  canceledCount: number | null;
   attentionCount: number;
   onStore: () => void;
   onSelect: (key: string) => void;
@@ -25,15 +25,19 @@ export function ManagementDirectory({ storeState, canceledCount, attentionCount,
       ["operacao", "Loja e horários", Store, null, "Agenda e abertura"],
       ["frete", "Entregas", Truck, null, "Taxas e frete"],
       ["mensageria", "Mensageria", MessageCircle, null, "Clientes"],
+      ["canais", "Canais oficiais", Share2, null, "Links da loja"],
       ["relatorios", "Relatórios", TrendingUp, null, "Vendas e produtos"],
       ["agendamentos", "Agendamentos", CalendarClock, null, "Pedidos futuros"],
       ["cancelados", "Cancelados", XCircle, canceledCount, "Histórico"],
     ]],
     ["Recursos e suporte", [
+      ["bao", "Bão Gestor", Sparkles, null, "O que falta saber"],
       ["midia", "Central de mídia", Images, null, "Imagens"],
       ["gestao", "Saúde da operação", Activity, null, "Diagnóstico"],
       ["notificacoes", "Notificações", Bell, attentionCount, "Avisos"],
       ["preferencias", "Preferências", Settings, null, "Aparência do painel"],
+      // Só no build de homologação e só dentro do painel autenticado: nenhum atalho aparece para o cliente.
+      ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [["homologacao", "Centro de homologação", FlaskConical, null, "Equipe de teste e cenários"] as Item] : []),
     ]],
   ];
   return (

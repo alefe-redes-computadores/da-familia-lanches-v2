@@ -7,7 +7,7 @@ import { preloadableCatalogImage } from "@/lib/catalogImageSource";
 import { productSchema } from "@/lib/publicProductSchema";
 import { jsonLd } from "@/lib/publicRestaurantSchema";
 
-export const dynamic="force-dynamic";
+export const revalidate=60;
 type Props = { params: Promise<{ section: string; slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

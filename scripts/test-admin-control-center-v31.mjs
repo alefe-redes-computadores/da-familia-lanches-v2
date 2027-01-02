@@ -11,7 +11,7 @@ const workflow=read(".github/workflows/build-admin-android.yml");
 ok(page.includes("AdminNotificationCenter")&&page.includes("setNotificationCenterOpen(true)"),"central/sino ausente");
 ok(page.includes("{mobileDate} · {desktopTime}")&&page.includes("{desktopDate}"),"data/hora mobile ausentes");
 ok(css.includes("V31 — ADMIN CONTROL CENTER RESPONSIVO"),"responsividade V31 ausente");
-ok(center.includes("Enviar notificação de teste")&&center.includes("Service Worker")&&center.includes("PERMISSÃO DO APARELHO"),"diagnóstico incompleto");
+ok(center.includes("Enviar notificação de teste")&&center.includes("Service Worker")&&center.includes("Permissão do aparelho"),"diagnóstico incompleto");
 ok(center.includes("dfl:admin-push-resync")&&center.includes("dfl:admin-push-disable"),"controle push incompleto");
 ok(pwa.includes("disablePushToken")&&pwa.includes("dfl:admin-push-resync"),"AdminPwa não atende Central");
 ok(prefs.includes("newOrders")&&prefs.includes("readyOrders")&&prefs.includes("soundAndVibration"),"preferências incompletas");

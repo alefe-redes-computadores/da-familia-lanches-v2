@@ -2,7 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const s=fs.readFileSync('src/lib/scheduledOrderFocus.ts','utf8');
 const js=ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-const m={exports:{}};new Function('module','exports',js)(m,m.exports);
+const agenda={exports:{}};new Function('module','exports',ts.transpileModule(fs.readFileSync('src/lib/storeSchedule.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(agenda,agenda.exports);
+const m={exports:{}};new Function('module','exports','require',js)(m,m.exports,()=>agenda.exports);
 const check=m.exports.isOverdueScheduledOrder,now=Date.parse('2026-10-25T19:00:00-03:00');
 assert.equal(check('Agendado','2026-10-25T19:00:00-03:00',now),true);
 assert.equal(check('Agendado','2026-10-25T18:45:00-03:00',now),true);

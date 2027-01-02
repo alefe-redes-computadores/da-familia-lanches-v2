@@ -55,14 +55,14 @@ export function Dfl360OperationsCard(){
       </button>
     </div>
     {error&&<DflNotice tone="error" surface="dark">{error}</DflNotice>}
-    {!snapshot&&<p className={styles.hint}>Sem consultas automáticas. Toque em “Conferir filas” quando quiser verificar o estado operacional.</p>}
+    {!snapshot&&<p className={styles.hint}>Ainda não verificado. Toque em “Conferir filas” para ver como está.</p>}
     {snapshot&&<>
       <div className={styles.grid}>
         {lanes.map(({key,label,subtitle,icon:Icon})=>{
           const lane=snapshot.lanes[key];const c=lane.counts;
           return <div className={styles.lane} key={key}>
             <div className={styles.laneTitle}><Icon size={17} aria-hidden="true"/><div><strong>{label}</strong><span>{subtitle}</span></div></div>
-            {!lane.available?<p className={styles.bad}>Leitura indisponível</p>:<>
+            {!lane.available?<p className={styles.bad}>Não foi possível verificar</p>:<>
               <div className={styles.stats}>
                 <span><b>{fmt(c.pending+c.processing)}</b> Aguardando</span>
                 <span><b>{fmt(c.review)}</b> Revisar</span>
@@ -77,10 +77,10 @@ export function Dfl360OperationsCard(){
       </div>
       <div className={styles.footer}>
         <div className={styles.signal}><CheckCircle2 size={16} aria-hidden="true"/>
-          <span>Consulta somente leitura · {new Date(snapshot.checkedAt).toLocaleString('pt-BR')}</span></div>
-        <p><strong>WhatsApp automático:</strong> {snapshot.flags.publicTracking&&snapshot.flags.siteAcceptance&&snapshot.flags.initialIssue&&snapshot.flags.providerCertified?'Flags do Site configuradas — homologação real ainda necessária':'Etapas automáticas desabilitadas ou incompletas no Site'}.
-          {' '}Recibo do provedor não prova entrega ao cliente.</p>
-        <p><strong>Transporte P9:</strong> {snapshot.transportReady?'Configurado no Site; ainda requer certificação comprovada do receptor e do canal':'OFF / incompleto. Nenhum envio novo autorizado por esta tela'}. {' '}Falhas incertas exigem revisão; nunca repetir automaticamente.</p>
+          <span>Verificado em {new Date(snapshot.checkedAt).toLocaleString('pt-BR')}</span></div>
+        <p><strong>WhatsApp automático:</strong> {snapshot.flags.publicTracking&&snapshot.flags.siteAcceptance&&snapshot.flags.initialIssue&&snapshot.flags.providerCertified?'Ligado no Site; ainda falta testar de verdade':'Desligado ou incompleto no Site'}.
+          {' '}Envio aceito não prova que o cliente recebeu.</p>
+        <p><strong>Envio ao WhatsApp:</strong> {snapshot.transportReady?'Configurado no Site; ainda falta comprovar o recebimento':'Desligado. Esta tela não envia nada'}. {' '}Falhas em dúvida pedem revisão; nada é repetido sozinho.</p>
         {snapshot.degraded&&<p className={styles.bad}>Uma ou mais filas não puderam ser consultadas. Os números disponíveis são parciais.</p>}
       </div>
     </>}

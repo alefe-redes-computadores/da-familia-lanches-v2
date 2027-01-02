@@ -1,6 +1,6 @@
 "use client";
 export type GuestIdentity={name:string;phone:string;cep?:string;street?:string;number?:string;district?:string;complement?:string;reference?:string;lastDeliveryMode?:"delivery"|"pickup";paymentPreference?:"pix"|"cartao"|"dinheiro";updatedAt:number};
-export type GuestOrderMemory={id:string;status:string;total:number;deliveryMode:"delivery"|"pickup";scheduledFor?:string|null;scheduledLabel?:string|null;createdAt:number;customerName:string;items:Array<{name:string;quantity:number}>;trackingKey?:string;lastCheckedAt?:number;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;};
+export type GuestOrderMemory={id:string;status:string;total:number;deliveryMode:"delivery"|"pickup";scheduledFor?:string|null;scheduledLabel?:string|null;createdAt:number;customerName:string;items:Array<{name:string;quantity:number}>;trackingKey?:string;pixKey?:string;lastCheckedAt?:number;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;resumedFeePaid?:boolean;redelivery?:{state:string;version:number;feeCents:number|null};paymentMethod?:string;pixMoment?:string;accepted?:boolean;changeFor?:string};
 const PROFILE="dfl:guest-profile:v1", ORDERS="dfl:guest-orders:v1", PROMPT="dfl:guest-google-prompt:v1", MAX=20;
 export type GuestPromptState={lastShownAt?:number;dismissals:number;stage:number;lastContext?:string};
 const RECOVERY=ORDERS+":recovery";
@@ -18,7 +18,7 @@ function validOrder(v:unknown):v is GuestOrderMemory{
  if(!object(v)||!string(v.id)||!v.id||!string(v.status)||!number(v.total)||v.total<0||!number(v.createdAt)||!string(v.customerName)||!(v.deliveryMode==="delivery"||v.deliveryMode==="pickup")||!Array.isArray(v.items))return false;
  if(!v.items.every(i=>object(i)&&string(i.name)&&number(i.quantity)&&i.quantity>0))return false;
  if(v.trackingKey!==undefined&&(!string(v.trackingKey)||!/^[A-Za-z0-9_-]{16,80}$/.test(v.trackingKey)))return false;
- for(const field of ["scheduledFor","scheduledLabel","cancelPublicMessage","deliveryTrackingEvent"])if(v[field]!==undefined&&v[field]!==null&&!string(v[field]))return false;
+ for(const field of ["scheduledFor","scheduledLabel","cancelPublicMessage","deliveryTrackingEvent","paymentMethod","pixMoment","pixKey","changeFor"])if(v[field]!==undefined&&v[field]!==null&&!string(v[field]))return false;
  return (v.lastCheckedAt===undefined||number(v.lastCheckedAt))&&(v.pixConfirmed===undefined||typeof v.pixConfirmed==="boolean");
 }
 function collection(key:string){const s=read(key),a=Array.isArray(s.value)?s.value:s.ok&&s.raw===null?[]:null;const valid=(a??[]).filter(validOrder);return{...s,valid,complete:s.ok&&a!==null&&a.length===valid.length}}
@@ -58,12 +58,12 @@ export function rememberGuestOrder(order:GuestOrderMemory){
  const merged=mergedOrders([...prior,order])[0];
  return write(key,[merged,...s.valid.filter(x=>x.id!==order.id)].slice(0,MAX),s.raw)
 }
-export function updateGuestOrderStatus(id:string,status:string,details:{cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean}={}){
+export function updateGuestOrderStatus(id:string,status:string,details:{accepted?:boolean;paymentMethod?:string;pixMoment?:string;pixKey?:string;cancelPublicMessage?:string;deliveryTrackingEvent?:string;pixConfirmed?:boolean;deliveryResumed?:boolean;resumedFeeCents?:number|null;resumedFeePaid?:boolean;redelivery?:{state:string;version:number;feeCents:number|null}}={}){
  const a=collection(ORDERS),b=collection(RECOVERY),matches=[...a.valid,...b.valid].filter(x=>x.id===id);
  if(conflictingKeys(matches))return false;
  const item=mergedOrders(matches)[0];
  if(!item?.trackingKey||!string(status))return false;
- const next={...item,status:status.slice(0,70),lastCheckedAt:Date.now(),cancelPublicMessage:string(details.cancelPublicMessage)?details.cancelPublicMessage.slice(0,300):undefined,deliveryTrackingEvent:string(details.deliveryTrackingEvent)?details.deliveryTrackingEvent.slice(0,80):undefined,...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==="boolean"?{pixConfirmed:false}:{})};
+ const next={...item,status:status.slice(0,70),accepted:details.accepted===true?true:undefined,lastCheckedAt:Date.now(),cancelPublicMessage:string(details.cancelPublicMessage)?details.cancelPublicMessage.slice(0,300):undefined,deliveryTrackingEvent:string(details.deliveryTrackingEvent)?details.deliveryTrackingEvent.slice(0,80):undefined,deliveryResumed:details.deliveryResumed===true?true:undefined,resumedFeeCents:details.deliveryResumed===true&&typeof details.resumedFeeCents==="number"?details.resumedFeeCents:undefined,resumedFeePaid:details.deliveryResumed===true&&details.resumedFeePaid===true?true:undefined,redelivery:details.redelivery,...(string(details.paymentMethod)?{paymentMethod:details.paymentMethod.slice(0,20)}:{}),...(string(details.pixMoment)?{pixMoment:details.pixMoment.slice(0,20)}:{}),...(string(details.pixKey)?{pixKey:details.pixKey.slice(0,120)}:{}),...(item.pixConfirmed===true||details.pixConfirmed===true?{pixConfirmed:true}:typeof details.pixConfirmed==="boolean"?{pixConfirmed:false}:{})};
  const key=a.complete&&b.raw===null?ORDERS:RECOVERY,s=key===ORDERS?a:b;if(!s.complete)return false;
  return write(key,s.valid.some(x=>x.id===id)?s.valid.map(x=>x.id===id?next:x):[next,...s.valid].slice(0,MAX),s.raw)
 }

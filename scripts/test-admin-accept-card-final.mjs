@@ -10,7 +10,7 @@ ok(repo.includes("ensureIntegrationEventInTransaction"),"status mantem evento na
 ok(card.includes("className={styles.summary}")&&card.includes("aria-expanded={isExpanded}"),"card compacto com detalhe controlado");
 ok(card.includes("toggleDetails")&&card.includes("detailsAction"),"detalhes explicitos preservados");
 ok(card.includes("className={styles.details}"),"conteudo detalhado sob demanda");
-ok(css.includes("DFL ORDER CARD — REFERENCE REFACTOR"),"acabamento do card refatorado");
+ok(css.includes(".stageTrack li")&&css.includes(".inspectorTabs button")&&!css.includes("!important"),"acabamento do card: etapas e abas próprias, sem remendos");
 console.log("============================================================");
 console.log(" ADMIN ACEITAR + CARD — CONTRATO OK");
 console.log("============================================================");

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { createHash } from "node:crypto";
 import { CAMPAIGN_HISTORY_DOC,campaignRevisionPlan } from "@/lib/campaignRevision";
+import { unavailableCampaignMedia } from "@/lib/campaignMediaCheck";
 import { revalidateTag } from "next/cache";
+import { EDGE_TAGS, purgeEdge } from "@/lib/server/edgeCache";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
 import { adminDb } from "@/lib/integration/server/admin";
@@ -15,16 +18,16 @@ export const dynamic = "force-dynamic";
 
 const revision=(items:unknown,generation:unknown)=>createHash("sha256").update(JSON.stringify([typeof generation==="string"?generation:"",items])).digest("hex");
 const noStore={"Cache-Control":"no-store, private"};
-async function authenticate(request:NextRequest) {
+async function authenticate(request:NextRequest, readOnly = false) {
   const bearer=request.headers.get("authorization")?.replace(/^Bearer\s+/i,"").trim() || "";
   if(!bearer)return null;
   const claims=await adminAuth.verifyIdToken(bearer,true);
-  return isAdminEmail(claims.email) ? claims : null;
+  return isAdminEmail(claims.email) || (readOnly && await isAdminReader(claims)) ? claims : null;
 }
 
 export async function GET(request:NextRequest) {
   try {
-    if(!await authenticate(request))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
+    if(!await authenticate(request, true))return NextResponse.json({ok:false,error:"AUTH_REQUIRED"},{status:401,headers:noStore});
     const [snap,history]=await adminDb.runTransaction(async tx=>Promise.all([tx.get(adminDb.doc("settings/visualCampaigns")),tx.get(adminDb.doc(CAMPAIGN_HISTORY_DOC))]));
     const items=normalizeCampaignList(snap.exists?snap.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
     const previous=history.exists?normalizeCampaignList(history.data()?.items):null;
@@ -42,6 +45,10 @@ export async function POST(request:NextRequest) {
     const data=JSON.parse(body) as {items?:unknown;expectedRevision?:unknown};
     const items=normalizeCampaignList(data?.items);
     const ref=adminDb.doc("settings/visualCampaigns"),historyRef=adminDb.doc(CAMPAIGN_HISTORY_DOC);
+    // Só o que vai (ou passa a ir) ao ar é conferido: campanha histórica não trava o salvamento.
+    const saved=(await ref.get()).data()?.items;
+    const broken=await unavailableCampaignMedia(items,normalizeCampaignList(saved??DEFAULT_VISUAL_CAMPAIGNS),request.nextUrl?.origin ?? "");
+    if(broken)throw Error(broken);
     const result=await adminDb.runTransaction(async tx=>{
       const previous=await tx.get(ref);
       const prior=normalizeCampaignList(previous.exists?previous.data()?.items:DEFAULT_VISUAL_CAMPAIGNS);
@@ -64,6 +71,7 @@ export async function POST(request:NextRequest) {
     // A cache invalidation failure after commit is not a failed save.
     let cacheInvalidated=true;
     try{revalidateTag("dfl-visual-campaigns",{expire:0})}catch{cacheInvalidated=false;}
+    if(!await purgeEdge(EDGE_TAGS.campaigns))cacheInvalidated=false;
     return NextResponse.json({ok:true,count:items.length,revision:result.revision,items,previous:result.previous,cacheInvalidated},{headers:noStore});
   }catch(error){
     const message=error instanceof Error?error.message:"";

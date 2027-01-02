@@ -38,7 +38,7 @@ export function normalizeCommercialLinks(raw: unknown): CommercialLink[] {
     const item = entry as Record<string, unknown>;
     const code = typeof item.code === "string" ? item.code.trim().toLowerCase() : "";
     const productId = typeof item.productId === "string" ? item.productId.trim().slice(0, 160) : "";
-    if (!COMMERCIAL_LINK_CODE.test(code) || !productId || seen.has(code)) continue;
+    if (!COMMERCIAL_LINK_CODE.test(code) || code.startsWith("canal-") || !productId || seen.has(code)) continue;
     seen.add(code);
     out.push({
       code,
@@ -60,10 +60,23 @@ export function commercialLinkState(link: CommercialLink, now: number = Date.now
   return "active";
 }
 
+/** "No ar" só vale quando o cliente encontra o que comprar: sem produto, ou com ele pausado, a situação diz isso.
+ * `product` indefinido = o link aponta para algo que não está no cardápio. */
+export function commercialLinkHealth(link: CommercialLink, product: { disponivel?: boolean } | undefined, now: number = Date.now()): { state: CommercialLinkState; label: string } {
+  const state = commercialLinkState(link, now);
+  if (state === "active" && !product) return { state: "expired", label: "Sem produto" };
+  if (state === "active" && product?.disponivel === false) return { state: "paused", label: "Produto pausado" };
+  return { state, label: COMMERCIAL_LINK_STATE_LABEL[state] };
+}
+
 export const findCommercialLink = (links: CommercialLink[], code: string) =>
   links.find((link) => link.code === code.trim().toLowerCase());
 
 // Caminho curto oficial de um link (mesmo dominio do site).
+/** Public labels never use the saved campaign copy as current catalog facts. */
+export function publicCampaignProductLabel(product: { name:string }|undefined, verified:boolean):string {
+  return verified&&product?.name.trim()?product.name:"Oferta do cardápio";
+}
 export const commercialLinkPath = (code: string) => `/p/${code}`;
 
 // Origem guardada no aparelho (so rotulo comercial, nada pessoal). Nunca e autoridade de preco ou desconto.
@@ -99,6 +112,9 @@ export function readCampaignOrigin(now: number = Date.now()): string | null {
     return COMMERCIAL_LINK_CODE.test(raw.code) ? raw.code : null;
   } catch { return null; }
 }
+export function clearCampaignOrigin() {
+  try { localStorage.removeItem(ORIGIN_STORAGE_KEY); } catch { /* sem armazenamento */ }
+}
 // Servidor: aceita so um codigo bem formado (rotulo comercial); qualquer outra coisa vira "sem origem".
 // Nunca influencia preco, desconto ou taxa.
 export const sanitizeCampaignOrigin = (value: unknown): string | null =>
@@ -111,7 +127,7 @@ export function summarizeLinkOrders(code: string, orders: { total?: unknown; sta
     const s = String(o.status || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     if (s.includes("cancel")) { cancelled++; continue; }
     made++;
-    if (s.includes("final") || s.includes("conclu")) { completed++; revenue += Number(o.total) || 0; }
+    if (s.includes("final") || s.includes("conclu") || s.includes("entregue")) { completed++; revenue += Number(o.total) || 0; }
   }
   revenue = Math.round(revenue * 100) / 100;
   return { code, orders: made, completed, cancelled, revenue, avgTicket: completed ? Math.round((revenue / completed) * 100) / 100 : 0 };
@@ -143,4 +159,16 @@ export function sendCampaignEvent(code: string, type: CampaignEventType) {
 export const campaignWhatsAppMessage = (label: string, code: string) =>
   `Olá! Vim pelo link da oferta "${label}" e quero ajuda para pedir. (ref: ${code})`;
 
-export type CommercialLinkResultFull = CommercialLinkResult & { views: number; whatsapp: number };
+export type CommercialLinkResultFull = CommercialLinkResult & { views: number; whatsapp: number; views7?: { total: number; since: string | null } | null };
+export const sevenDaysLabel = (week: { since: string | null }) => week.since ? `Desde ${week.since.slice(8)}/${week.since.slice(5, 7)}` : "Últimos 7 dias";
+
+const dayKey = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+export { dayKey as linkStatDay };
+/** Soma os últimos 7 dias. `since` = primeiro dia com contagem diária dentro da janela (nunca apresenta parcial como semana cheia). */
+export function lastSevenDays(daily: unknown, type: "view" | "whatsapp", now = new Date()) {
+  const map = (daily && typeof daily === "object" ? daily : {}) as Record<string, Partial<Record<string, unknown>>>;
+  const window = Array.from({ length: 7 }, (_, index) => dayKey(new Date(now.getTime() - index * 86400000)));
+  const first = Object.keys(map).sort()[0];
+  if (!first) return null;
+  return { total: window.reduce((sum, day) => sum + (Number(map[day]?.[type]) || 0), 0), since: first > window[6] ? first : null };
+}

@@ -1,0 +1,6 @@
+.quantity{display:inline-flex;flex:none;align-items:center;gap:4px}
+.quantity>:not(button){min-width:28px;text-align:center;font-size:15px;font-weight:var(--fw-strong)}
+.quantity.quantity button{justify-content:center;gap:0;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:50%;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
+.quantity.quantity button:disabled{opacity:.35;cursor:default}
+.quantity.quantity button:not(:disabled):active{transform:scale(.94)}
+@media(max-width:350px){.quantity{gap:2px}.quantity>:not(button){min-width:20px}}

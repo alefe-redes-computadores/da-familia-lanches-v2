@@ -15,7 +15,7 @@ function ok(value, message) {
 }
 
 ok(
-  hook.includes("adminOrdersRecoveryTick"),
+  hook.includes("shouldReconnectOrders(") && hook.includes("retryActive()"),
   "watchdog administrativo instalado"
 );
 
@@ -30,14 +30,12 @@ ok(
 );
 
 ok(
-  hook.includes("30000"),
-  "watchdog limitado a 30 segundos"
+  hook.includes("sinceLastMs") && !hook.includes("setInterval(recover"),
+  "religação com intervalo mínimo, sem polling"
 );
 
 ok(
-  orders.includes(
-    "void drainIntegrationOutboxEvent(result.eventId)"
-  ),
+  orders.includes("after(async () =>") && orders.includes("await drainIntegrationOutboxEvent(result.eventId"),
   "checkout não espera relay externo"
 );
 

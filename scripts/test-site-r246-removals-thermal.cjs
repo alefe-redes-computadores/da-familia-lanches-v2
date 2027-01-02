@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R246: catalog removal permissions + inert 58/80 thermal readout + legacy boundaries. */
 const assert=require('node:assert/strict'),fs=require('node:fs');

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // AD04: Cardápio em lista compacta, sem perder nenhuma ferramenta nem ação do catálogo.
 const fs = require("node:fs");
 const assert = require("node:assert/strict");

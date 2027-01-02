@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 /** R38: busca de bairros apenas consultiva; nunca substitui a regra de frete. */
 const assert = require("node:assert/strict");

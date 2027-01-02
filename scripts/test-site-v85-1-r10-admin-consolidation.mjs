@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {attentionOrderIds}=require('./lib/ts-module-loader.cjs').loadTs('src/lib/adminNoticeList.ts');
+const now=Date.parse('2026-12-30T18:00:00Z'), iso=delta=>new Date(now+delta*60000).toISOString();
+const scheduled=[{id:'late',status:'Agendado',scheduledFor:iso(-10),createdAt:iso(-60)},{id:'future',status:'Agendado',scheduledFor:iso(60),createdAt:iso(-60)},{id:'done',status:'Finalizado',createdAt:iso(-60)},{id:'cancelled',status:'Cancelado',createdAt:iso(-60)}];
+assert.deepEqual([...attentionOrderIds(scheduled,now)],['late']);
 const read=p=>fs.readFileSync(p,'utf8');
 const admin=read('src/app/admin/page.tsx'),css=read('src/app/admin/admin.module.css'),feedback=read('src/components/home/CustomerExperiencePrompt.tsx');
 // DFL R5 R4: validar o comportamento e as dependencias, nao a quantidade literal de filtros.
@@ -18,9 +24,9 @@ const tests=[
  ['relogio operacional pausa no segundo plano',admin.includes('if (document.visibilityState === "visible") setNow(Date.now())')],
  ['relogio atualiza na volta ao PWA e limpa listener',admin.includes('visibilitychange", updateClock')&&admin.includes('removeEventListener("visibilitychange", updateClock)')],
  ['prioridade operacional encontra mais antigo em alerta',admin.includes('sort((a, b) => (orderAgeMinutes(b, now) ?? 0) - (orderAgeMinutes(a, now) ?? 0))')],
- ['atencao nao inclui agendados nem concluidos',admin.includes('"Pendente", "Em Produção", "Pronto", "Saiu para Entrega"')],
+ ['atencao inclui agendado vencido e exclui futuro/concluidos/cancelados',admin.includes('attentionOrderIds(operationalPedidos, now).size')&&filteredMemo.includes('attentionOrderIds([pedido], now).size')&&admin.includes('"Pendente", "Agendado", "Em Produção", "Pronto", "Saiu para Entrega"')],
  ['notificacao mobile acessivel e informa contagem',admin.includes('counts.attention} pedidos precisam de atenção')],
- ['acoes mobile mantem toque confortavel',css.includes('DFL V85.1 R10 - ADMIN FINISH')&&css.includes('.operationHeroStats button{min-height:54px')],
+ ['acoes mobile mantem toque confortavel',/\.primaryNav button \{[^}]*height: 4[4-9]px/.test(css)],
  ['feedback bloqueia disparo em duplicidade',feedback.includes('submitting.current = true')&&feedback.includes('if (!id || submitting.current) return')],
  ['feedback possui limite de espera e abort controlado',feedback.includes('new AbortController()')&&feedback.includes('9000')],
  ['feedback nao marca sucesso em falha HTTP',feedback.indexOf('if (!response.ok) throw')<feedback.indexOf('markExperienceAnswered(id)')],
@@ -28,7 +34,7 @@ const tests=[
  ['API e contrato de satisfacao anteriores preservados',feedback.includes('/api/experience-feedback')&&feedback.includes('experienceVersion: "v56.2"')&&feedback.includes('customerMode: "guest"')],
  ['R1 protegendo painel de Gestao',admin.includes('AdminSectionBoundary section="Saúde e relatórios"')],
  ['R3 mantem filtros e inspecao',admin.includes('className={styles.filterSummary}')&&admin.includes('data-admin-inspector-close="true"')],
- ['R9 preserva exibicao apenas de categorias ativas',read('src/app/page.tsx').includes('categories.some((category) => category.id === product.category)')],
+ ['R9 preserva exibicao apenas de categorias ativas',read('src/app/HomeView.tsx').includes('activeCategories: categories') && read('src/app/HomeView.tsx').includes('new Set(categories.map((category) => category.id))')],
  ['impressao automatica permanece desligada',read('src/lib/printOrder.ts').includes('buildThermalReceipt')||read('src/lib/thermalReceipt.ts').includes('window.print();')],
 ];
 for(const [name,pass] of tests){assert.ok(pass,'R10: '+name);console.log('✓',name)}

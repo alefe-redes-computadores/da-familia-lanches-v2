@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs');
 const checks=[['src/app/admin/page.tsx',['preparo ainda não iniciado','Aguardando gravação segura; não toque']],
 ['src/components/admin/ScheduledReminderSettings.tsx',['não são uma promessa de notificação']],

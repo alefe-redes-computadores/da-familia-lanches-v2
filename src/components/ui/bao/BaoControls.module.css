@@ -1,0 +1,14 @@
+/* Autoridade única de controles do Bão (AX81/AX82, GOLD 98–99). Outras folhas compõem estas classes;
+   geometria: toque 44–48, raio 12, peso 600, escala 4/8/12/16/24. Cor por significado, nunca só a cor. */
+/* Cores do Bão: uma definição só; painel, convite e botão flutuante herdam daqui. */
+.scope{--bao-bg:var(--ui-surface);--bao-surface:var(--ui-surface);--bao-surface-2:var(--ui-fill);--bao-line:var(--ui-line);--bao-text:var(--ui-text);--bao-muted:var(--ui-text-2);--bao-gold:var(--ui-action);--bao-gold-ink:var(--ui-text);--bao-accent:var(--ui-accent)}
+.primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:8px 16px;border:0;border-radius:12px;background:var(--bao-gold);color:var(--bao-gold-ink);font:inherit;font-size:15px;font-weight:var(--fw-title);text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.primary:disabled{background:var(--bao-surface-2);color:var(--bao-muted);cursor:default}
+.secondary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 16px;border:1px solid var(--bao-line);border-radius:12px;background:var(--bao-surface);color:var(--bao-text);font:inherit;font-size:14px;font-weight:var(--fw-title);text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.contextual{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 8px;border:0;border-radius:12px;background:transparent;color:var(--bao-accent);font:inherit;font-size:14px;font-weight:var(--fw-title);text-decoration:none;cursor:pointer;touch-action:manipulation}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 16px;border:1px solid var(--bao-line);border-radius:999px;background:var(--bao-surface);color:var(--bao-text);font:inherit;font-size:14px;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.chipRow{display:flex;flex-wrap:wrap;gap:8px}
+/* Etiqueta: compacta e semântica (neutra por padrão). */
+.tag{justify-self:start;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--bao-surface-2);color:var(--bao-text);font-size:12px;font-style:normal;font-weight:var(--fw-title);line-height:1.5}
+.tagIdentity{composes:tag;background:color-mix(in srgb,var(--bao-gold) 20%,var(--bao-surface))}
+.tagEconomy{composes:tag;background:color-mix(in srgb,var(--ui-success) 12%,var(--bao-surface));color:var(--ui-success)}

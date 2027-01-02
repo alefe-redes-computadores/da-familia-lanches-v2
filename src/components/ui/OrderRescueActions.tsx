@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BUSINESS_CONTACT } from "@/lib/businessContact";
+import { useOfficialChannels } from "@/hooks/useOfficialChannels";
 import { haptic } from "@/lib/haptics";
 import styles from "./OrderRescueActions.module.css";
 
@@ -34,6 +35,9 @@ export function OrderRescueActions({
   compact = false,
   title = "Seu pedido continua com você",
 }: Props) {
+  // Instagram da Central de canais; o publicado só vale até ela ser lida.
+  const instagramUrl = useOfficialChannels().find((channel) => channel.id === "instagram" && channel.enabled)?.url || BUSINESS_CONTACT.instagramUrl;
+  const instagramHandle = `@${instagramUrl.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()?.replace(/^@/, "")}`;
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
 
@@ -67,17 +71,6 @@ export function OrderRescueActions({
     }
   };
 
-  const openWhatsApp = () => {
-    if (!whatsappUrl) return;
-    haptic("success");
-    const opened = window.open(
-      whatsappUrl,
-      "_blank",
-      "noopener,noreferrer",
-    );
-    if (!opened) window.location.href = whatsappUrl;
-  };
-
   return (
     <section
       className={`${styles.rescue} ${compact ? styles.compact : ""}`}
@@ -94,15 +87,17 @@ export function OrderRescueActions({
 
       <div className={styles.actions}>
         {whatsappUrl && (
-          <button
-            type="button"
+          <a
             className={styles.whatsapp}
             data-brand="whatsapp" data-brand-chip="light"
-            onClick={openWhatsApp}
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => haptic("success")}
           >
             <b>WhatsApp</b>
             <small>Enviar pedido</small>
-          </button>
+          </a>
         )}
 
         <button type="button" onClick={copy}>
@@ -118,13 +113,13 @@ export function OrderRescueActions({
 
       <a
         className={styles.instagram}
-        href={BUSINESS_CONTACT.instagramUrl}
+        href={instagramUrl}
         target="_blank"
         rel="noopener noreferrer"
       >
         <span>
           Não conseguiu falar pelo WhatsApp?
-          <b>{BUSINESS_CONTACT.instagramHandle}</b>
+          <b>{instagramHandle}</b>
         </span>
         <strong>Instagram →</strong>
       </a>

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R243 staged visual interface + isolated state transitions: NO checkout / no network. */
 const assert=require('node:assert/strict');

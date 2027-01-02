@@ -18,7 +18,8 @@ assert.match(prepare,/apply_client_splash\(main, standard512, theme_color\)/);
 assert.match(verify,/from client_android_splash_premium import verify_client_splash/);
 assert.match(verify,/verify_client_splash\(DEST, PUBLIC\/'icon-512x512.png', theme\)/);
 assert.match(patch,/alpha_logo\(source/);
-assert.match(patch,/original_alpha \* max\(neutral_alpha, red_alpha\)/);
+// 26/12: identidade R06 (dono, 23/12): a marca vem do master oficial, sem recorte por cor.
+assert.match(patch,/brand\/r06\/da-familia\/master-dark-transparente\.png/);
 assert.match(patch,/SPLASH_IMAGE_DRAWABLE/);
 assert.match(patch,/SPLASH_SCREEN_BACKGROUND_COLOR/);
 assert.match(patch,/FILE_PROVIDER_AUTHORITY/);

@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw Error("V55 STRUCTURAL: "+m);console.log("OK:",m)};
 const comp=r("src/lib/catalogComposition.ts"),admin=r("src/components/admin/CatalogAdmin.tsx");

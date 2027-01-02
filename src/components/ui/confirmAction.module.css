@@ -1,0 +1,6 @@
+.body{display:grid;gap:10px;padding:0 16px calc(18px + env(safe-area-inset-bottom))}
+.body p{margin:0 0 8px;font-size:15px;line-height:1.5;color:#c9d1da}
+.body button{min-height:52px;border-radius:16px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.confirm{border:0;background:var(--ui-action);color:var(--ui-text)}
+.cancel{border:0;background:transparent;color:#aab4bf}
+.body button:focus-visible{outline:2px solid #ffcc24;outline-offset:2px}

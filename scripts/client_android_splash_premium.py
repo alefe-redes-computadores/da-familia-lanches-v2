@@ -24,51 +24,18 @@ def ensure(condition: bool, description: str):
 
 
 def alpha_logo(source: Image.Image) -> Image.Image:
-    """Extract only official white/silver/red lettering; exclude rounded black icon plate.
-
-    Source is the exact, existing 512px public icon. No AI reconstruction or invented
-    brand artwork, and no upsizing the 48px favicon. Clip is deliberately restricted
-    to the logo lettering region to avoid extracting the reflective rounded border.
-    """
+    """Marca oficial para fundo escuro, direto do master R06 (nada é extraído nem redesenhado)."""
     ensure(source.size == (512, 512), 'icone fonte oficial deve ser 512x512')
-    art = source.convert('RGBA')
-    # Geometry measured against the official PWA icon from 04/11/2026.
-    region = (42, 140, 475, 400)
-    part = art.crop(region)
-    target = Image.new('RGBA', part.size, (0, 0, 0, 0))
-    src_px = part.load()
-    dst_px = target.load()
-    n_color = 0
-    for y in range(part.height):
-        for x in range(part.width):
-            r, g, b, original_alpha = src_px[x, y]
-            # Neutral white/silver strokes. Dark glossy icon contour is excluded.
-            neutral_alpha = max(0., min(1., (min(r, g, b) - 58.) / 72.))
-            # Red DFL accent and red LANCHES lettering.
-            red_excess = r - max(g, b)
-            red_alpha = max(0., min(1., (red_excess - 38.) / 78.)) * max(0., min(1., (r - 88.) / 72.))
-            alpha = int(round(original_alpha * max(neutral_alpha, red_alpha)))
-            if alpha <= 7:
-                continue
-            n_color += 1
-            # Preserve original metallic/red art; avoid dark halos on semi-transparent edges.
-            if red_alpha > neutral_alpha:
-                cr = min(255, int(r + (255 - r) * (1 - alpha / 255.) * 0.45))
-                cg, cb = g, b
-            else:
-                boost = max(0, 255 - max(r, g, b)) * (1 - alpha / 255.) * 0.55
-                cr, cg, cb = [min(255, int(c + boost)) for c in (r, g, b)]
-            dst_px[x, y] = (cr, cg, cb, alpha)
-    ensure(n_color > 14000, 'fonte nao corresponde a marca DFL validada')
-    bounds = target.getbbox()
-    ensure(bounds is not None, 'marca extraida vazia')
-    x0, y0, x1, y1 = bounds
-    ensure(x1 - x0 > 250 and y1 - y0 > 145, 'marca extraida incompleta')
-    # Tiny transparent padding keeps antialiasing from touching the crop.
+    master = Path(__file__).resolve().parents[1] / 'brand/r06/da-familia/master-dark-transparente.png'
+    with Image.open(master) as image:
+        art = image.convert('RGBA')
+    bounds = art.getchannel('A').getbbox()
+    ensure(bounds is not None, 'master da marca vazio')
+    logo = art.crop(bounds)
     pad = 6
-    logo = Image.new('RGBA', (x1 - x0 + pad * 2, y1 - y0 + pad * 2), (0, 0, 0, 0))
-    logo.alpha_composite(target.crop(bounds), (pad, pad))
-    return logo
+    canvas = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
+    canvas.alpha_composite(logo, (pad, pad))
+    return canvas
 
 
 def font(size: int):

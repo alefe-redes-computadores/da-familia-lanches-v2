@@ -15,6 +15,7 @@ import { haptic } from "@/lib/haptics";
 import { CatalogImage } from "@/components/ui/CatalogImage";
 import styles from "./LastOrderCard.module.css";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 export function LastOrderCard(){const user=useAuthStore(s=>s.currentUser);return <LastOrderScoped key={user?.uid??"guest"}/>}
 function LastOrderScoped() {
@@ -35,7 +36,7 @@ function LastOrderScoped() {
     !activeLoading && activeOrders.length === 0 && !activeStale,
   );
 
-  const { products, addons, source, loading:catalogLoading, error:catalogError, reload:reloadCatalog } = useCatalog();
+  const { products, addons, source, loading:catalogLoading, error:catalogError, reload:reloadCatalog } = useCatalog({ sellable: true });
   const catalogReady=!catalogLoading&&!catalogError&&source==="hybrid";
   const catalogRef=useRef({products,addons,catalogReady});catalogRef.current={products,addons,catalogReady};
   const orderRef=useRef(order?.id);orderRef.current=order?.id;
@@ -138,9 +139,9 @@ function LastOrderScoped() {
     // V84 R1: explicit preview when content changed or replacing an existing cart.
     const proceed=()=>{
       if(useAuthStore.getState().currentUser?.uid!==user.uid||orderRef.current!==order.id||!repeatAllowedRef.current)return;
-      if(!catalogRef.current.catalogReady){setRepeatError("O cardápio precisa de atualização. Seu carrinho foi preservado.");setRepeatConfirmation(null);return;}
+      if(!catalogRef.current.catalogReady){setRepeatError("O cardápio precisa de atualização. Sua sacola foi preservada.");setRepeatConfirmation(null);return;}
       const latest=planOrderRepeat(order,catalogRef.current.products,catalogRef.current.addons);
-      if(latest.signature!==plan.signature||cartSignature(useCartStore.getState().items)!==initialCart){setRepeatError("O cardápio ou o carrinho mudou. Toque em Pedir novamente para revisar.");setRepeatConfirmation(null);return;}
+      if(latest.signature!==plan.signature||cartSignature(useCartStore.getState().items)!==initialCart){setRepeatError("O cardápio ou a sacola mudou. Toque em Pedir novamente para revisar.");setRepeatConfirmation(null);return;}
       replaceItems(latest.items);setRepeatConfirmation(null);haptic("restore");openModal("cart");
     };
     if(plan.omitted.length||plan.changed.length||cartItems.length > 0){setRepeatConfirmation({message:repeatPlanDescription(plan,cartItems.length),proceed});return;}
@@ -167,13 +168,13 @@ function LastOrderScoped() {
         ))}
 
         {!images.length && (
-          <span>DFL</span>
+          <span><BrandMark className={styles.fallbackMark} /></span>
         )}
       </div>
 
       <div className={styles.body}>
         <span className={styles.eyebrow}>
-          BATEU VONTADE DE NOVO?
+          Bateu vontade de novo?
         </span>
 
         <strong className={styles.title}>
@@ -207,7 +208,7 @@ function LastOrderScoped() {
           <div className={styles.repeatContent}>
             <p>{repeatConfirmation.message}</p>
             <div className={styles.repeatActions}>
-              <DflButton variant="secondary" surface="light" data-repeat-cancel="true" onClick={()=>{setRepeatConfirmation(null);setRepeatError("Seu carrinho foi preservado.");}}>Manter meu carrinho</DflButton>
+              <DflButton variant="secondary" surface="light" data-repeat-cancel="true" onClick={()=>{setRepeatConfirmation(null);setRepeatError("Sua sacola foi preservada.");}}>Manter minha sacola</DflButton>
               <DflButton variant="primary" surface="light" onClick={repeatConfirmation.proceed}>Sim, revisar pedido</DflButton>
             </div>
           </div>

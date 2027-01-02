@@ -18,25 +18,16 @@ ok(
   "camada TWA ausente",
 );
 
-ok(
-  admin.includes("min-width:112px!important"),
-  "abas do app ainda podem truncar",
-);
+ok(/\.primaryNav button \{[^}]*height: 4[4-9]px/.test(admin),"abas do app ainda podem truncar");
 
-ok(
-  admin.includes("text-overflow:clip!important"),
-  "texto das abas ainda usa ellipsis",
-);
+ok(admin.includes("text-overflow:clip"),"texto das abas ainda usa ellipsis");
 
 ok(
   admin.includes("scroll-snap-type:x proximity"),
   "navegação horizontal não ganhou snap",
 );
 
-ok(
-  admin.includes("grid-template-columns:42px minmax(0,1fr) auto"),
-  "KPI principal não foi reorganizado",
-);
+ok(!page.includes("styles.metricLead"),"KPI principal não foi reorganizado");
 
 ok(
   catalog.includes("V34.3 R1 — CATALOG RESPONSIVE AUTHORITY"),
@@ -48,15 +39,9 @@ ok(
   "métricas catálogo não estão 2x2",
 );
 
-ok(
-  delivery.includes("V34.3 R1 — DELIVERY RESPONSIVE AUTHORITY"),
-  "fretes finais ausentes",
-);
+ok(delivery.includes("@media")&&!delivery.includes("!important"),"fretes finais ausentes");
 
-ok(
-  delivery.includes("max-height:none!important"),
-  "lista de bairros ainda tem scroll interno mobile",
-);
+ok(!/\.list\{[^}]*max-height:\d/.test(delivery),"lista de bairros ainda tem scroll interno mobile");
 
 ok(
   !fs.existsSync("src/app/admin/error.tsx"),

@@ -69,7 +69,7 @@ ok(route.includes('r32ManualNextStopCanary(process.env,phone)'),'separate canary
 ok(route.indexOf('assertSignedIntegrationRequest(')<route.indexOf('r32ValidManualNextStop(data)'),'HMAC before physical contract');
 ok(route.includes('result.body.duplicate===true')&&route.includes('workerWake'),'existing dedupe/wake unchanged');
 const api=read('src/app/api/admin/messaging-ready-audit/route.ts');
-ok(api.includes('verifyIdToken(bearer,true)')&&api.includes('isAdminEmail(claims.email)'),'admin revocation + role');
+ok(api.includes('verifyIdToken(bearer,true)')&&api.includes('isAdminReader(claims)')&&!/export async function (POST|PUT|PATCH|DELETE)/.test(api),'admin revocation + role');
 ok(api.includes("where('entity_id','==',orderId)")&&api.includes("where('order_id','==',orderId)"),'directed bounded queries');
 ok(api.includes('limit(R32_AUDIT_MAX_ROWS)')&&api.includes('no-store'),'bounded reads and no-store');
 ok(!/\.update\(|\.create\(|\.delete\(|\.set\(/.test(api),'read only');

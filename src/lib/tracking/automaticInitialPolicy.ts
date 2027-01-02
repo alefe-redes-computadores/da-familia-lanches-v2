@@ -41,15 +41,19 @@ export function r25IssueBody(orderId:string,phone:string,stableKey:string):R25Is
 export function r25ValidIssueReply(v:unknown,now=Date.now()):v is {
   contract:'dfl.tracking.automatic';version:1;action:'issue_initial';
   status:'issued_pending_provider';grant_id:string;opaque_token:string;expires_at:string;
-  one_time_only:true;delivery_confirmed:false;
+  one_time_only:boolean;access_policy?:'reusable_v1';delivery_confirmed:false;
 } {
   if(!dict(v))return false;
   if(v.contract!=='dfl.tracking.automatic'||v.version!==1||v.action!=='issue_initial'||
-     v.status!=='issued_pending_provider'||v.one_time_only!==true||v.delivery_confirmed!==false)return false;
+     v.status!=='issued_pending_provider'||v.delivery_confirmed!==false)return false;
+  // D05 (23/12): o link pode ser reaberto durante o pedido, mas só quando o Entregas declara a política; o padrão segue de uso único.
+  const reusable=v.access_policy==='reusable_v1';
+  if(v.one_time_only!==!reusable||(v.access_policy!==undefined&&!reusable))return false;
   if(typeof v.grant_id!=='string'||!/^[a-f0-9]{64}$/.test(v.grant_id))return false;
   if(typeof v.opaque_token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(v.opaque_token))return false;
   const expiration=Date.parse(txt(v.expires_at));
-  return Number.isFinite(expiration)&&expiration>now&&expiration<=now+91*60_000;
+  // Reutilizável vale no máximo 30 dias (decisão D05); o minuto extra cobre diferença de relógio.
+  return Number.isFinite(expiration)&&expiration>now&&expiration<=now+(reusable?30*24*3600_000+60_000:91*60_000);
 }
 
 export function r25ValidReceipt(v:unknown):v is R25ProviderReceipt {

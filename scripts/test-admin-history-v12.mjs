@@ -1,14 +1,12 @@
 import fs from "node:fs";
 const r=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error("V12: "+m);console.log("OK:",m)};
-const api=r("src/app/api/admin/orders/route.ts"),hook=r("src/hooks/useAdminOrders.ts"),card=r("src/components/layout/OrderCard.module.css"),css=r("src/app/admin/admin.module.css");
-ok(api.includes("HISTORY_SNAPSHOT_LIMIT = 500"),"snapshot bounded");
-ok(api.includes("historyCatalog"),"catalogo terminal");
-ok(api.includes("terminalMillis"),"ordem V11 preservada");
-ok(hook.includes("historyCatalogRef"),"cache em memoria");
-ok(hook.includes("Math.min(from+20,catalog.length)"),"20 em 20");
-ok(hook.includes("setHistoryHasMore(to<catalog.length)"),"fim real");
-const lm=hook.slice(hook.indexOf("const loadMoreHistory"),hook.indexOf("const searchHistoryIdentifier"));
-ok(!lm.includes("fetch("),"carregar mais sem nova leitura Firestore");
-ok(card.includes("DFL ADMIN HISTORY V12 — PREMIUM TERMINAL"),"cards premium");
-ok(css.includes("DFL ADMIN HISTORY V12 — PREMIUM FOOTER"),"footer premium");
+// 26/12: o catálogo terminal de 500 em memória foi substituído pelo cursor (test-admin-history-cursor, no CI).
+const hist=r("src/lib/server/adminHistory.ts"),hook=r("src/hooks/useAdminOrders.ts"),page=r("src/app/admin/page.tsx");
+ok(hist.includes("HISTORY_MAX_READS = 400"),"leitura limitada por página");
+ok(hist.includes("isTerminal(data.status)"),"somente pedidos terminais");
+ok(hist.includes('.orderBy("data", "desc")'),"ordem estável");
+ok(hook.includes("historyCursorRef"),"cursor mantido em memória");
+ok(hist.includes("HISTORY_PAGE_SIZE = 20"),"20 em 20");
+ok(hook.includes("setHistoryHasMore(page.hasMore)"),"fim real");
+ok(page.includes("Fim do histórico carregado."),"rodapé informa o fim");
 console.log("DFL ADMIN HISTORY V12 — CONTRATO OK");

@@ -22,37 +22,24 @@ ok(
 );
 
 ok(
-  hook.includes("onSnapshot(ordersQuery"),
+  hook.includes("onSnapshot(") && hook.includes("activeQuery"),
   "realtime preservado"
 );
 
+// 26/12: a fusão passou a partir da autoridade do servidor e sobrepor a fila em tempo real, por ID.
 ok(
-  hook.includes(
-    "const mergedById = new Map(authoritativeOrdersRef.current)"
-  ),
+  hook.includes("const merged = new Map(authoritativeOrdersRef.current)"),
   "snapshot parte da autoridade existente"
 );
 
 ok(
-  hook.includes(
-    "mergedById.set(String(order.id), order)"
-  ),
+  hook.includes("merged.set(id, order)") && hook.includes("realtimeOrdersRef.current"),
   "realtime faz upsert por ID"
 );
 
 ok(
-  hook.includes("serverCount: docs.length"),
-  "serverCount instrumentado"
-);
-
-ok(
-  hook.includes("realtimeCount: realtimeDocs.length"),
-  "realtimeCount instrumentado"
-);
-
-ok(
-  hook.includes("mergedCount: docs.length"),
-  "mergedCount instrumentado"
+  hook.includes("recordFirestoreReadEstimate("),
+  "leitura em tempo real instrumentada"
 );
 
 ok(

@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 
 const read = (path) => fs.readFileSync(path, "utf8");
@@ -33,14 +34,14 @@ ok(
 
 ok(
   checkout.includes("setScheduledFor((current) =>") && checkout.includes("!slot.disabled") &&
-  checkout.includes("scheduleGroups") &&
-  checkout.includes("styles.scheduleSlots"),
+  checkout.includes("<SchedulePicker") &&
+  read("src/components/ui/checkout/SchedulePicker.tsx").includes("styles.slots"),
   "horários não possuem seleção segura/visual",
 );
 
 ok(
   checkoutCss.includes("V21.2 — SCHEDULING EXPERIENCE") &&
-  checkoutCss.includes('.scheduleSlots button[data-active="true"]'),
+  read("src/components/ui/checkout/SchedulePicker.module.css").includes('.slots button[aria-pressed="true"]'),
   "agenda visual não foi estilizada",
 );
 
@@ -97,8 +98,12 @@ ok(
   !recoveryGuard.includes('canOfferManualOrderFallback(') &&
   checkout.slice(successCalls[2], successCalls[3]).includes('resolved.outcome === "found"') &&
   checkout.slice(successCalls[2], successCalls[3]).includes('setFallbackWhatsAppUrl("")') &&
-  !checkout.slice(successCalls[2], successCalls[3]).includes('clearConfirmedCart()') &&
-  checkout.slice(successCalls[3], checkout.indexOf('return;', successCalls[3])+7).includes('cartPreserved: true'),
+  // Convergência GPT (22/12/2026): a recuperação pode consumir o carrinho SOMENTE pelo mesmo caminho seguro
+  // (clearConfirmedCart compara o instantâneo enviado com o carrinho atual e recusa combos experimentais);
+  // a tela de sucesso informa a verdade sobre o carrinho em vez de sempre dizer "preservado".
+  checkout.slice(successCalls[2], successCalls[3]).includes('const recoveredCartCleared=clearConfirmedCart()') &&
+  checkout.includes('if (submittedCart !== currentCart) return false;') &&
+  checkout.slice(successCalls[3], checkout.indexOf('return;', successCalls[3])+7).includes('cartPreserved: !recoveredCartCleared'),
   "convidado e cliente Google devem limpar somente após pedido criado",
 );
 
@@ -120,8 +125,9 @@ ok(
   "último pedido não valida Finalizado",
 );
 
+// R16-S01: a conclusão passou para a rota do servidor, que grava a mesma projeção na mesma transação.
 ok(
-  repository.includes("lastCompletedOrderId:input.orderId") &&
+  read("src/app/api/admin/orders/stage/route.ts").includes("lastCompletedOrderId:orderId") &&
   reverse.includes("lastCompletedOrderId:event.payload.externalOrderId"),
   "projeção futura do último concluído incompleta",
 );

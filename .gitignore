@@ -86,3 +86,5 @@ dfl-*-audit.sh
 dfl-*-audit.tar.gz
 dfl-site-*.tar.gz
 dfl-site-*.sh
+next-journeys.log
+platform-browser-evidence/

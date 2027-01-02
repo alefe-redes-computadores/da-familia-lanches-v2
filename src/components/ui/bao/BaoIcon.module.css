@@ -1,0 +1,8 @@
+/* Autoridade cromática semântica (AX72/AX73, GOLD 69): tons moderados sobre a superfície; a cor nunca é o único sinal. */
+.tile{--tone:var(--bao-muted,#6b6861);display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--tone) 11%,var(--bao-surface,#fff));color:var(--tone)}
+.tile[data-tone="identity"]{--tone:var(--bao-tone-identity,#8a6a14)}
+.tile[data-tone="economy"]{--tone:var(--ui-success)}
+.tile[data-tone="logistics"]{--tone:var(--ui-info)}
+.tile[data-tone="payment"]{--tone:var(--bao-tone-payment,#62589a)}
+.tile[data-tone="attention"]{--tone:var(--bao-tone-attention,#9a6116)}
+.tile[data-tone="danger"]{--tone:var(--ui-danger,#a65b50)}

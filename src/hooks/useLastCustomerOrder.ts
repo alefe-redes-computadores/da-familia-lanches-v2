@@ -1,5 +1,6 @@
 "use client";
 
+import { withFulfillment } from "@/lib/fulfillment";
 import {
   collection,
   doc,
@@ -77,10 +78,10 @@ async function readProjectedOrder(uid: string) {
       continue;
     }
 
-    const order = {
+    const order = withFulfillment({
       ...snapshot.data(),
       id: snapshot.id,
-    } as CustomerOrder;
+    } as CustomerOrder);
 
     if (
       order.userId===uid && normalizarStatus(order.status) ===
@@ -112,7 +113,7 @@ async function readFallback(uid: string) {
   );
 
   return document
-    ? ({
+    ? withFulfillment({
         ...document.data(),
         id: document.id,
       } as CustomerOrder)

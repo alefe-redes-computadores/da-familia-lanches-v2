@@ -19,6 +19,12 @@ export function siteRecoveryStages(order:Raw,env:Record<string,string|undefined>
  if(!phone||!Number.isFinite(created)||!valid(created))return [];
  const status=normalizedR24Status(order.status),pickup=order.tipoEntrega==='pickup';
  const at=millis(order.statusUpdatedAt),logAt=millis(order.deliveryTrackingLastEventAt),completed=millis(order.deliveryOperationalCompletedAt);
+ // The observed geometry is separate from notification proof. Never infer a
+ // notification from a position snapshot, or reuse proof from a different route.
+ const revised=typeof order.deliveryTrackingPositionRevision==='string';
+ const activeProof=!revised||(order.deliveryTrackingPositionState==='active'&&
+   typeof order.deliveryRouteId==='string'&&order.deliveryTrackingLastEventRouteId===order.deliveryRouteId);
+ const logType=revised?order.deliveryTrackingLastEventType:order.deliveryTrackingEvent;
  const options:SiteRecoveryStage[]=[];
  const add=(eventType:string,sourceEventType:string,stamp:number,label:string)=>{
   if(!valid(stamp))return;
@@ -28,8 +34,8 @@ export function siteRecoveryStages(order:Raw,env:Record<string,string|undefined>
  if(/cancel|reembols|devolv/.test(status))return [];
  if(pickup&&status==='finalizado')add('order.pickup_completed','order.updated',at,'Retirada concluída');
  else if(!pickup&&order.deliveryOperationalCompleted===true&&order.deliveryTrackingEvent==='delivery.completed')add('delivery.completed','delivery.completed',completed,'Entrega concluída');
- else if(!pickup&&order.deliveryTrackingEvent==='delivery.next_stop'&&order.deliveryIsNextStop===true&&order.deliveryStopsAhead===0)add('delivery.next_stop','delivery.next_stop',logAt,'Próxima parada');
- else if(!pickup&&order.deliveryTrackingEvent==='delivery.out_for_delivery')add('delivery.started','delivery.out_for_delivery',logAt,'Saída para entrega');
+ else if(!pickup&&activeProof&&logType==='delivery.next_stop'&&order.deliveryIsNextStop===true&&order.deliveryStopsAhead===0)add('delivery.next_stop','delivery.next_stop',logAt,'Próxima parada');
+ else if(!pickup&&activeProof&&logType==='delivery.out_for_delivery')add('delivery.started','delivery.out_for_delivery',logAt,'Saída para entrega');
  else if(status==='pronto')add('order.ready','order.updated',at,pickup?'Pronto para retirada':'Pedido pronto');
  else if(status==='em producao')add('order.production','order.updated',at,'Início do preparo');
  else if(['pendente','agendado'].includes(status))add('order.created','order.created',created,'Recebimento do pedido');

@@ -28,7 +28,7 @@ export function CatalogConversionPulse({products,categories,source}:{products:Pr
   ];
   return <section className={styles.root} aria-label="Panorama de apresentação comercial">
     <header className={styles.header}>
-      <div><span>INDICADORES</span><strong>Resumo do cardápio</strong><small>Indicadores calculados dos dados já carregados. Não são métricas de conversão ou vendas.</small></div>
+      <div><span>Indicadores</span><strong>Resumo do cardápio</strong><small>Indicadores calculados dos dados já carregados. Não são métricas de conversão ou vendas.</small></div>
       <b>{source==="hybrid"?"Catálogo conectado":"Cardápio local"}</b>
     </header>
     <div className={styles.r36CopyRow}><small>Resumo editorial agregado, sem dados de clientes ou histórico de pedidos.</small><button type="button" onClick={()=>void copySnapshot()}>Copiar relatório</button></div>

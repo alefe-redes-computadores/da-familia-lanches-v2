@@ -48,6 +48,19 @@ Conclusão: nenhuma coleção contém dado de cliente real ou financeiro; todas 
 ### 3.4 Evidência do seed (proprietário, 21/12 às 17h37)
 Versão `ba41cdc7085d`; Pedidos sintéticos **14**, Cupons sintéticos **5**; Pedidos e Cupons **não** fictícios **0**; cinco cenários verdes; conta fictícia cadastrada; Firebase do servidor e do navegador `dfl-finance`. Todos os contadores coincidem com o esperado do seed. Seed executado uma única vez; nenhum reset. Isolamento ao vivo e carga fictícia **certificados**; sem mensagens, cobranças ou Supabase produtivo envolvidos.
 
+## 3.5 Conta de teste no Admin (22/12/2026, ordem do proprietário)
+O Muse autentica na HML mas recebia "ACESSO NEGADO". Solução, **só na homologação**:
+- Autoridade: documento `hml_admins/{e-mail}` (`active: true/false`) no Firebase `dfl-finance`; só o proprietário grava. Nenhum e-mail de teste fica fixo no código; produção (`firestore.rules`, `storage.rules`, lista de administradores) não mudou.
+- Exigências: login Google, e-mail verificado e liberação ativa. Revogar vale na hora.
+- A conta lê o Admin e edita os dados **fictícios** (mesmas regras de banco do administrador, dentro da HML). Rotas de servidor que gravam, enviam, cobram ou sobem imagem (aceitar/avisar pedido, Pix, mensagens, push, mídia, catálogo remoto) continuam só para administradores permanentes: para a conta de teste elas respondem "sem permissão".
+- O servidor só reconhece a conta se o ambiente for `dfl-finance` e **nenhuma integração produtiva** estiver configurada (senão nega).
+- Provas: `scripts/test-hml-admin-teste.cjs` (CI) e `tools/hml-rules-lab` no emulador (50 verificações na HML, 38 na produção). Não testado com a conta real do Muse.
+
+**O que o proprietário precisa fazer, uma vez, depois que a próxima candidata HML for publicada:**
+1. Firebase Console → projeto **dfl-finance** → Firestore → Regras: colar o novo `firestore.hml.rules` e publicar. Conferir o nome do projeto antes (nunca no `da-familia-lanches`).
+2. Abrir `/hml` com a sua conta → "Contas de teste no Admin" → **Liberar no Admin** (o e-mail do Muse já vem preenchido).
+3. Para tirar o acesso: mesma tela → **Retirar acesso**.
+
 ## 4. Sequência única das intervenções do dono (nada disto antes do OK expresso)
 | # | Projeto / caminho | Finalidade e impacto | Evidência esperada | Reversão |
 |---|---|---|---|---|

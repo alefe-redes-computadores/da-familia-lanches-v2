@@ -2,7 +2,7 @@ import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { validThumbImage } from "@/lib/catalogThumb";
 import { products as fallbackProducts, type Product, type ProductCategory } from "@/data/products";
 import { ADDONS as fallbackAddons, type Addon } from "@/data/addons";
-import { parseAddonGroups } from "@/lib/catalogModifierGroups";
+import { parseAddonGroups, productGroupConfiguration } from "@/lib/catalogModifierGroups";
 import { safeRemoteRemovableIngredients } from "@/lib/catalogRemovableIngredients";
 
 export const CATALOG_PRODUCTS_COLLECTION = "CatalogoProdutos";
@@ -48,9 +48,10 @@ function bundleItems(value: unknown): Product["bundleItems"] {
   const items = value.flatMap((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return [];
     const raw = item as Record<string, unknown>;
-    const productId = text(raw.productId ?? raw.product_id);
+    const productId = text(raw.productId ?? raw.product_id ?? raw.id);
     if (!productId) return [];
-    const quantity = Math.max(1, Math.trunc(Number(raw.quantity ?? raw.quantidade) || 1));
+    const quantity = Number(raw.quantity ?? raw.quantidade ?? raw.qtd);
+    if(!Number.isSafeInteger(quantity)||quantity<1||quantity>99)return [];
     const note = text(raw.note ?? raw.observacao);
     return [{ productId, quantity, ...(note ? { note } : {}) }];
   });
@@ -66,7 +67,7 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
   const category = text(raw.category ?? raw.categoria) as ProductCategory;
   const price = finiteMoney(raw.price ?? raw.preco);
 
-  if (!id || !name || !description || !image || !category || price === null) {
+  if (!id || id !== snapshotId || !name || !category || price === null) {
     console.warn("[catalog] Produto remoto ignorado por dados invalidos:", snapshotId);
     return null;
   }
@@ -78,11 +79,22 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
   const minAddonSelections = finiteOrder(raw.minAddonSelections);
   const maxAddonSelections = finiteOrder(raw.maxAddonSelections);
   const addonGroups = parseAddonGroups(raw.addonGroups);
+  const rawLimitsValid=(raw.minAddonSelections==null||finiteOrder(raw.minAddonSelections)!==undefined)&&(raw.maxAddonSelections==null||finiteOrder(raw.maxAddonSelections)!==undefined);
+  const policyValid=rawLimitsValid&&addonGroups.valid&&productGroupConfiguration({addonGroups:addonGroups.groups,minAddonSelections,maxAddonSelections}).valid&&
+   (raw.addonIds==null&&raw.adicionaisIds==null||Array.isArray(raw.addonIds??raw.adicionaisIds))&&
+   addonGroups.groups.every(group=>group.addonIds.every(id=>addonIds===undefined||addonIds.includes(id)));
   const detailsTitle = text(raw.detailsTitle ?? raw.tituloDetalhes) || undefined;
   const detailsItems = stringArray(raw.detailsItems ?? raw.itensDetalhes);
   const includedExtras = text(raw.includedExtras ?? raw.acompanha) || undefined;
-  const normalizedBundleItems = bundleItems(raw.bundleItems ?? raw.itensCombo);
+  const rawBundle=raw.bundleItems??raw.itensCombo;
+  const normalizedBundleItems = bundleItems(rawBundle);
+  const bundleValid=rawBundle==null||Array.isArray(rawBundle)&&(normalizedBundleItems?.length??0)===rawBundle.length;
   const removableIngredients = safeRemoteRemovableIngredients(raw.removableIngredients,detailsItems,category,normalizedBundleItems);
+  // Declarações do dono só valem com lista de ingredientes e fora de bebida/combo; qualquer inconsistência vira "não declarado".
+  const listed = Boolean(detailsItems?.length) && category !== "bebidas" && !normalizedBundleItems?.length;
+  const ingredientsComplete = raw.ingredientsComplete === true && listed;
+  const noRemovalsAllowed = raw.noRemovalsAllowed === true && listed && !removableIngredients.length;
+  const promoPlacement = text(raw.promoPlacement);
   const publicSlug = text(raw.publicSlug ?? raw.slugPublico) || undefined;
   const publicSection = text(raw.publicSection ?? raw.secaoPublica) || undefined;
   const upsellProductId = text(raw.upsellProductId ?? raw.upsellProdutoId) || undefined;
@@ -97,7 +109,7 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
     image,
     ...(thumbImage ? { thumbImage } : {}),
     category,
-    disponivel: booleanOrUndefined(raw.disponivel ?? raw.available) ?? true,
+    disponivel: policyValid&&bundleValid&&(booleanOrUndefined(raw.disponivel ?? raw.available) === true),
     ...(suggestion !== undefined ? { isSuggestion: suggestion } : {}),
     ...(sortOrder !== undefined ? { sortOrder } : {}),
     ...(addonIds !== undefined ? { addonIds } : {}),
@@ -107,8 +119,11 @@ export function normalizeRemoteProductRecord(snapshotId: string, raw: DocumentDa
     ...(detailsTitle ? { detailsTitle } : {}),
     ...(detailsItems !== undefined ? { detailsItems } : {}),
     ...(removableIngredients.length ? { removableIngredients } : {}),
+    ...(ingredientsComplete ? { ingredientsComplete } : {}),
+    ...(noRemovalsAllowed ? { noRemovalsAllowed } : {}),
     ...(includedExtras ? { includedExtras } : {}),
     ...(normalizedBundleItems ? { bundleItems: normalizedBundleItems } : {}),
+    ...(["none","home_showcase"].includes(promoPlacement)?{promoPlacement:promoPlacement as Product["promoPlacement"]}:{}),
     ...(publicSlug ? { publicSlug } : {}),
     ...(publicSection ? { publicSection } : {}),
     ...(upsellProductId ? { upsellProductId } : {}),
@@ -125,7 +140,7 @@ export function normalizeRemoteAddonRecord(snapshotId: string, raw: DocumentData
   const name = text(raw.name ?? raw.nome);
   const price = finiteMoney(raw.price ?? raw.preco);
 
-  if (!id || !name || price === null) {
+  if (!id || id !== snapshotId || !name || price === null) {
     console.warn("[catalog] Adicional remoto ignorado por dados invalidos:", snapshotId);
     return null;
   }
@@ -136,13 +151,32 @@ export function normalizeRemoteAddonRecord(snapshotId: string, raw: DocumentData
     id,
     name,
     price,
-    disponivel: booleanOrUndefined(raw.disponivel ?? raw.available) ?? true,
+    disponivel: booleanOrUndefined(raw.disponivel ?? raw.available) ?? false,
     ...(sortOrder !== undefined ? { sortOrder } : {}),
   };
 }
 
 export function normalizeRemoteAddon(snapshot: QueryDocumentSnapshot<DocumentData>): Addon | null {
   return normalizeRemoteAddonRecord(snapshot.id, snapshot.data());
+}
+
+/** Public/transactional authority: a missing or invalid document is not a
+ * commercial offer. Static seed records are only for explicit catalog setup. */
+export function publishedProducts(rows:readonly {id?:unknown;data?:unknown}[]):Product[]{
+ const counts=new Map<string,number>();
+ for(const row of rows){const raw=row.data as Record<string,unknown>|undefined;const id=text(raw?.id)||String(row.id??"");counts.set(id,(counts.get(id)??0)+1);}
+ return rows.flatMap(row=>{
+  const id=String(row.id??"");if(!id||counts.get(id)!==1||!row.data||typeof row.data!=="object"||Array.isArray(row.data))return [];
+  const product=normalizeRemoteProductRecord(id,row.data as DocumentData);return product?[product]:[];
+ });
+}
+export function publishedAddons(rows:readonly {id?:unknown;data?:unknown}[]):Addon[]{
+ const counts=new Map<string,number>();
+ for(const row of rows){const raw=row.data as Record<string,unknown>|undefined;const id=text(raw?.id)||String(row.id??"");counts.set(id,(counts.get(id)??0)+1);}
+ return rows.flatMap(row=>{
+  const id=String(row.id??"");if(!id||counts.get(id)!==1||!row.data||typeof row.data!=="object"||Array.isArray(row.data))return [];
+  const addon=normalizeRemoteAddonRecord(id,row.data as DocumentData);return addon?[addon]:[];
+ }).sort((a,b)=>(a.sortOrder??Number.MAX_SAFE_INTEGER)-(b.sortOrder??Number.MAX_SAFE_INTEGER));
 }
 
 export function mergeProducts(remote: Product[]): Product[] {

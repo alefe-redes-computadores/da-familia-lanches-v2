@@ -1,0 +1,5 @@
+.ask { display: grid; gap: 8px; margin: 12px 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.row input { min-width: 0; }
+.row button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--ui-accent-fill); color: var(--ui-text); }
+.row button:disabled { opacity: .4; }

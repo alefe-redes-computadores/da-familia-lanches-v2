@@ -3,7 +3,10 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
-import { isAdminEmail } from '@/lib/adminAuthorization';
+import { isOrderOperator } from '@/lib/integration/server/adminReader';
+import { applyRecords, needsAddress, preparationGaps } from '@/lib/preparationGaps';
+import { rememberStoreCalendar } from '@/lib/scheduledOrderFocus';
+import { normalizeStoreSettings } from '@/lib/storeSchedule';
 import { acceptanceStatus, acceptedOrderCanNotify, AUTO_ACCEPT_COLLECTION } from '@/lib/tracking/automaticAcceptancePolicy';
 import { drainAutoAcceptances, autoAcceptanceEnabled } from '@/lib/tracking/automaticAcceptance';
 import { drainR27AutomaticDelivery } from '@/lib/tracking/r27AutomaticDelivery';
@@ -22,17 +25,22 @@ export async function POST(req:NextRequest) {
   if (!bearer) return json({ok:false,error:'UNAUTHORIZED'},401);
   let uid='';
   try {
-    const claims=await adminAuth.verifyIdToken(bearer);
-    if (!claims.email || !isAdminEmail(claims.email)) return json({ok:false,error:'UNAUTHORIZED'},401);
+    const claims=await adminAuth.verifyIdToken(bearer,true);
+    if (!claims.email || !(await isOrderOperator(claims))) return json({ok:false,error:'UNAUTHORIZED'},401);
     uid=claims.uid;
   } catch {return json({ok:false,error:'UNAUTHORIZED'},401);}
   const body:unknown=await req.json().catch(()=>null);
-  if (!body||typeof body!=='object'||Array.isArray(body) || Object.keys(body).length!==1) return json({ok:false,error:'INVALID_REQUEST'},400);
+  if (!body||typeof body!=='object'||Array.isArray(body) || Object.keys(body).some(key=>!['orderId','confirmed','address','registros','scheduledFor'].includes(key))) return json({ok:false,error:'INVALID_REQUEST'},400);
+  // Resolução humana: só a informação registrada libera; marcar como conferido não substitui o que falta.
+  const rawAddress=(body as Record<string,unknown>).address;
+  const address=typeof rawAddress==='string'?rawAddress.replace(/\s+/g,' ').trim().slice(0,200):'';
   const orderId=(body as Record<string,unknown>).orderId;
   if (typeof orderId!=='string'|| !/^[A-Za-z0-9_-]{8,80}$/.test(orderId)) return json({ok:false,error:'INVALID_ORDER_ID'},400);
   try {
     const ref=adminDb.collection('Pedidos').doc(orderId);
     const intentRef=adminDb.collection(AUTO_ACCEPT_COLLECTION).doc(orderId);
+    // O vencimento do agendamento segue a agenda publicada pela loja; sem leitura, vale a agenda padrão.
+    try{const store=await adminDb.doc('settings/loja').get();rememberStoreCalendar(store.exists?normalizeStoreSettings(store.data()):null);}catch{rememberStoreCalendar(null);}
     const result=await adminDb.runTransaction(async tx=>{
       const snap=await tx.get(ref);
       if(!snap.exists)return{state:'not_found' as const};
@@ -43,15 +51,30 @@ export async function POST(req:NextRequest) {
         return{state:'existing' as const,status:current};
       const now=Timestamp.now();
       const acceptedAt=now.toDate().toISOString();
+      // O endereço só preenche o que está vazio; o que o cliente informou nunca é trocado aqui.
+      const filled=address.length>=8&&needsAddress(preparationGaps(order))?{endereco:address,enderecoRegistradoPor:uid,enderecoRegistradoEm:acceptedAt}:null;
+      const records=applyRecords({...order,...filled},body as Record<string,unknown>,uid,acceptedAt);
+      const complete={...order,...filled,...records};
+      const gaps=preparationGaps(complete);
+      if(gaps.length)return{state:'incomplete' as const,gaps};
       // Firestore exige TODAS as leituras antes de qualquer escrita.
       const eligible=acceptedOrderCanNotify(order,acceptedAt);
       const existingIntent=eligible ? await tx.get(intentRef) : null;
       // Rollout gate: receiver must be released first. No dependency on WhatsApp.
-      const syncEvent=process.env.DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'&&order.sourceSystem==='dfl_site'
-        ? buildOrderAcceptedSyncEvent({orderId,order,status:current,acceptedAt}) : null;
+      // Na homologação o aceite sempre vai ao Entregas de teste: chave DFL_BOT_ ali bloqueia a carga de cenários.
+      const syncEvent=(process.env.DFL_BOT_ACCEPTANCE_SYNC_ENABLED==='1'||process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION==='1')&&order.sourceSystem==='dfl_site'
+        ? buildOrderAcceptedSyncEvent({orderId,order:complete,status:current,acceptedAt}) : null;
       const syncRef=syncEvent?adminDb.collection('integration_outbox').doc(encodeURIComponent(syncEvent.event_id)):null;
       const syncSnap=syncRef?await tx.get(syncRef):null;
-      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now});
+      // Horário novo num agendado: a vaga sai do horário antigo e passa a contar no novo.
+      const moved=Boolean(records?.scheduledFor);
+      const slotOf=(value:unknown)=>{const id=String(value??'').replace(/\D/g,'').slice(0,12);return /^\d{12}$/.test(id)?adminDb.collection('schedule_slots').doc(id):null;};
+      const oldSlot=moved&&!order.scheduleSlotReleasedAt?slotOf(order.scheduledFor):null, newSlot=moved?slotOf(records?.scheduledFor):null;
+      const oldSlotSnap=oldSlot?await tx.get(oldSlot):null, newSlotSnap=newSlot?await tx.get(newSlot):null;
+      tx.update(ref,{acceptedAt,acceptedBy:uid,acceptedStageAt:now,...filled,...records});
+      const reserved=(snap:{data:()=>FirebaseFirestore.DocumentData|undefined}|null)=>Math.max(0,Number(snap?.data()?.reserved)||0);
+      if(oldSlot)tx.set(oldSlot,{reserved:Math.max(0,reserved(oldSlotSnap)-1)},{merge:true});
+      if(newSlot)tx.set(newSlot,{scheduledFor:records?.scheduledFor,reserved:reserved(newSlotSnap)+1},{merge:true});
       if(syncEvent&&syncRef&&syncSnap&&!syncSnap.exists)tx.create(syncRef,buildOutboxRecord(syncEvent,acceptedAt));
       if (eligible && existingIntent && !existingIntent.exists) {
         tx.create(intentRef,{
@@ -64,6 +87,7 @@ export async function POST(req:NextRequest) {
       return{state:'changed' as const,status:current,syncEventId:syncEvent?.event_id};
     });
     if (result.state==='not_found')return json({ok:false,error:'ORDER_NOT_FOUND'},404);
+    if (result.state==='incomplete')return json({ok:false,error:'ORDER_INCOMPLETE',gaps:result.gaps},409);
     if (result.state==='conflict')return json({ok:false,error:'ORDER_STATUS_CONFLICT'},409);
     if(result.state==='changed' && result.syncEventId) {
       const id=result.syncEventId;

@@ -3,6 +3,7 @@ import { createHash,createHmac,randomBytes,timingSafeEqual } from "node:crypto";
 import { Timestamp,FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/integration/server/admin";
 import { adminAuth } from "@/lib/integration/server/adminAuth";
+import { normalizeStoreProfile, storeAddressLine, STORE_PROFILE_DOC } from "@/lib/storeProfile";
 import { DAY,EMAIL_SENDER,EMAIL_REPLY_TO,emailBudgetAllows,emailAddress,orderMailEnabled,retentionConfig,retentionEligible,orderEmail,retentionEmail } from "./policy";
 const jobs=adminDb.collection("customer_email_jobs_v1");
 const prefs=adminDb.collection("customer_email_preferences_v1");
@@ -77,7 +78,9 @@ async function send(id:string){
   if(data.kind==="order"){
    const order=(await adminDb.doc("Pedidos/"+data.orderId).get()).data();
    if(!order||order.userId!==data.uid||emailAddress(order.userEmail)!==data.email||order.orderEmailRequested===false){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}
-   payload=orderEmail(data.orderId,order);
+   // Endereço de retirada vem do cadastro da loja; falha na leitura mantém o publicado.
+   const profile=await adminDb.doc("settings/"+STORE_PROFILE_DOC).get().then(snap=>storeAddressLine(normalizeStoreProfile(snap.data()))).catch(()=>undefined);
+   payload=orderEmail(data.orderId,order,profile);
   }else if(data.kind==="retention"){
    const cfg=retentionConfig(process.env),current=(await prefs.doc(data.uid).get()).data();
    if(!cfg||!current?.optIn||current.consentNonce!==data.nonce||Number(current.lastOrderAt)>data.lastOrderAt||current.email!==data.email||data.expiresAt<=nowMs()){await ref.update({state:"suppressed",email:FieldValue.delete()});return;}

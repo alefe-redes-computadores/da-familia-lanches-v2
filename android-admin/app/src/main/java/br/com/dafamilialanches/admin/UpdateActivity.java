@@ -132,7 +132,7 @@ public final class UpdateActivity extends Activity {
         scroller.setFillViewport(true);
         scroller.addView(body);
         setContentView(scroller);
-        title = text(admin ? "Atualizações · DFL Admin" : "Atualizações · Da Família Lanches", 23, accent);
+        title = text(admin ? "Atualizações · DFL COMMAND" : "Atualizações · Da Família Lanches", 23, accent);
         title.setGravity(Gravity.START);
         body.addView(title);
         body.addView(text("APK Android · verificação segura", 14, ink));

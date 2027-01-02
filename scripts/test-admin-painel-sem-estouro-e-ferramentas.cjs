@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 // Trava as correções visuais do painel (celular): Ordem sem estouro, Ferramentas do catálogo enxutas,
 // oferta vinculada empilhada, campanha encerrada explicada e cartão da loja em largura total.
 const fs=require('fs'),assert=require('assert');
@@ -15,7 +16,7 @@ assert(!pulse.includes('Copiar diagnostico')&&pulse.includes('Copiar relatório'
 assert(!pulse.includes('Base de contingência'),'sem jargão "contingência"');
 assert(/div\[data-editor-step="opcoes"\]\.commercialBlock \.priceFields\{grid-template-columns:minmax\(0,1fr\)/.test(catCss),'oferta vinculada empilhada');
 const camp=r('src/components/admin/VisualCampaignsAdmin.tsx');
-assert(camp.includes('styles.endedHint')&&camp.includes('terminou em'),'campanha encerrada explica o que fazer');
+assert(camp.includes('<BaoNote')&&camp.includes('terminou em')&&camp.includes('Escolher novas datas'),'campanha encerrada explica o que fazer');
 const store=r('src/components/admin/StoreOperationAdmin.module.css');
-assert(store.includes('.root .current[data-open]{display:block!important'),'cartão do estado da loja em largura total');
+assert(/\.current\{display:grid/.test(store),'cartão do estado da loja em largura total');
 console.log('ok painel: sem estouro, ferramentas enxutas, encerrada explicada');

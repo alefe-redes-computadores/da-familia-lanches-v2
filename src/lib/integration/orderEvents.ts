@@ -1,5 +1,6 @@
 // src/lib/integration/orderEvents.ts
 
+import { readOrderAgreement, type OrderAgreement } from "../orderAgreement";
 import {
   buildIntegrationEvent,
   type IntegrationEventEnvelope,
@@ -9,19 +10,29 @@ import {
 } from "./idempotency";
 import { products as fallbackProducts } from "@/data/products";
 import { resolveBundleItems } from "@/lib/catalogComposition";
+import { comboDrinkGaps, drinksMentioned } from "@/lib/comboDrinkCheck";
+import { unitComposition, type UnitComposition } from "../orderComposition";
 
 export type DflSiteOrderItemSnapshotV1 = {
   id: string; name: string; quantity: number; unitPrice: number; lineTotal: number;
   category: string | null;
   detailsTitle: string | null; detailsItems: string[]; includedExtras: string | null;
+  compositionSnapshotVersion?: 2;
+  compositionMissingCount?: number;
   components: { id: string; name: string; category: string | null; quantity: number; origin: "included_in_bundle"; note: string | null }[];
   selectedAddons: { id: string; name: string; price: number }[]; observation: string | null;
+  /** Aditivo: escolhas por lanche, para cada um dos `quantity` combos. Ausente = não afirmar distribuição. */
+  composition?: UnitComposition;
 };
 
 export type DflSiteOrderEventPayloadV1 = {
+  commercialRevisionRef?: {revision:number;eventId:string};
+  agreement?: OrderAgreement;
   orderId: string;
   sourceSystem: "dfl_site";
   orderSchemaVersion: number;
+  hmlSynthetic?: true;
+  returnResolution?: { kind: "delivered_new_attempt"; attemptId: string | null; at: string };
   userId: string;
   customerMode: "google" | "guest";
   checkoutChannel: "site" | "whatsapp";
@@ -47,6 +58,7 @@ export type DflSiteOrderEventPayloadV1 = {
   desconto: number;
   cupom: string | null;
   rewardId: string | null;
+  campaignOrigin?: string | null;
   total: number;
   originalTotal: number;
   metodoPagamento: string;
@@ -65,6 +77,7 @@ export type DflSiteOrderEventPayloadV1 = {
   /** Separate commercial acceptance proof; never implies consent. */
   commercialAcceptedAt?: string;
   acceptanceOnly?: true;
+  paymentMomentOnly?: true;
   paymentConfirmed?: true;
 };
 
@@ -162,7 +175,25 @@ function legacyBeverageComponents(
   return [...explicit, ...inferred];
 }
 
-const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
+/** Persist the composition from the same authoritative catalog read used for checkout.
+ * Quantities are total per order line. Only resolved catalog links are operational.
+ * Text is a warning, never a component. Earlier records keep their historical semantics. */
+export function snapshotOrderBundleComponents(product:typeof fallbackProducts[number],catalog:typeof fallbackProducts,quantity:number) {
+  const resolved=resolveBundleItems(product,catalog);
+  const explicit=resolved.flatMap(component=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
+  const textHints=product.bundleItems?.length?comboDrinkGaps(product,catalog).length:
+    /combo|promo/i.test(product.category+" "+product.name)?drinksMentioned(product).length:0;
+  return {compositionSnapshotVersion:2 as const,components:explicit,compositionMissingCount:Math.max(resolved.filter(component=>!component.product).length,textHints)};
+}
+function storedOrderComponents(value:unknown):OrderComponent[] {
+  if(!Array.isArray(value))return [];
+  return value.flatMap(raw=>{
+    const c=objectValue(raw);const id=text(c.id),name=text(c.name),quantity=Number(c.quantity);
+    if(!id||!name||!Number.isSafeInteger(quantity)||quantity<=0)return [];
+    return [{id,name,quantity,category:nullableText(c.category),origin:"included_in_bundle" as const,note:nullableText(c.note)}];
+  });
+}
+export const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
   if (!Array.isArray(value)) return [];
   return value.flatMap((raw) => {
     const item = objectValue(raw); const id = text(item.id); const name = text(item.name);
@@ -177,8 +208,9 @@ const orderItemsSnapshot = (value: unknown): DflSiteOrderItemSnapshotV1[] => {
     const fallback=fallbackProducts.find((product)=>product.id===id);
     const productForComposition={...(fallback??{}),...item,id,name,quantity,price:unitPrice,category:text(item.category)||fallback?.category||""} as typeof fallbackProducts[number];
     const explicitComponents=resolveBundleItems(productForComposition,fallbackProducts).flatMap((component)=>component.product?[{id:component.product.id,name:component.product.name,category:component.product.category||null,quantity:component.quantity*quantity,origin:"included_in_bundle" as const,note:component.note??null}]:[]);
-    const components=legacyBeverageComponents(item,quantity,explicitComponents);
-    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, selectedAddons, observation: nullableText(item.observation) }];
+    const stored=item.compositionSnapshotVersion===1||item.compositionSnapshotVersion===2;
+    const components=stored?storedOrderComponents(item.components):legacyBeverageComponents(item,quantity,explicitComponents);
+    return [{ id, name, quantity, unitPrice, lineTotal: money(unitPrice * quantity), category:text(item.category)||fallback?.category||null, detailsTitle: nullableText(item.detailsTitle), detailsItems, includedExtras: nullableText(item.includedExtras), components, ...(item.compositionSnapshotVersion===2?{compositionSnapshotVersion:2 as const}:{}), ...(stored&&Number.isSafeInteger(item.compositionMissingCount)&&Number(item.compositionMissingCount)>0?{compositionMissingCount:Number(item.compositionMissingCount)}:{}), selectedAddons, ...(composed => composed ? { composition: composed } : {})(stored ? unitComposition({ ...item, components, quantity }) : null), observation: nullableText(item.observation) }];
   });
 };
 
@@ -233,6 +265,11 @@ const deliverySnapshotFromOrder = (
   };
 };
 
+const returnResolutionOf=(value:unknown)=>{
+  const saved=value as {kind?:unknown;attemptId?:unknown;at?:unknown}|null|undefined;
+  return saved?.kind==='delivered_new_attempt'?{returnResolution:{kind:'delivered_new_attempt' as const,attemptId:typeof saved.attemptId==='string'?saved.attemptId:null,at:String(saved.at??'')}}:{};
+};
+
 export function buildDflSiteOrderPayloadV1(
   orderId: string,
   rawOrder: Record<string, unknown>,
@@ -249,9 +286,13 @@ export function buildDflSiteOrderPayloadV1(
   return {
     orderId,
     sourceSystem: "dfl_site",
+    ...(Number.isSafeInteger(rawOrder.commercialRevision)&&Number(rawOrder.commercialRevision)>0&&typeof rawOrder.commercialRevisionEventId==="string"?{commercialRevisionRef:{revision:Number(rawOrder.commercialRevision),eventId:rawOrder.commercialRevisionEventId}}:{}),
     orderSchemaVersion:
       Number(rawOrder.orderSchemaVersion) ||
       2,
+    // Só a homologação marca; a afirmação de nova tentativa leva a tentativa anterior e a hora, sem o operador.
+    ...(rawOrder.hmlSynthetic===true?{hmlSynthetic:true as const}:{}),
+    ...returnResolutionOf(rawOrder.returnResolution),
     userId: text(rawOrder.userId),
     customerMode: rawOrder.customerMode === "guest" ? "guest" : "google",
     checkoutChannel: rawOrder.checkoutChannel === "whatsapp" ? "whatsapp" : "site",
@@ -271,11 +312,14 @@ export function buildDflSiteOrderPayloadV1(
     cupom: nullableText(rawOrder.cupom),
     rewardId:
       nullableText(rawOrder.rewardId),
+    ...(nullableText(rawOrder.campaignOrigin) ? { campaignOrigin: nullableText(rawOrder.campaignOrigin) } : {}),
     total: deliveryProjectedTotal(rawOrder.total),
     originalTotal: money(rawOrder.total),
     metodoPagamento:
       text(rawOrder.metodoPagamento),
     ...((rawOrder.isPaid===true||rawOrder.pago===true||['paid','pago','approved','aprovado','confirmed','confirmado'].includes(text(rawOrder.paymentStatus||rawOrder.statusPagamento).toLowerCase()))&&/pix/i.test(text(rawOrder.metodoPagamento))?{paymentConfirmed:true as const}:{}),
+    // Pix: o cliente escolheu pagar antes ou ao receber. Ausente em pedido sem a escolha.
+    ...(/pix/i.test(text(rawOrder.metodoPagamento))?{pixMoment:rawOrder.pixMoment==='antecipado'?'antecipado' as const:'entrega' as const}:{}),
     trocoPara:
       nullableText(rawOrder.trocoPara),
     observacao:
@@ -318,12 +362,20 @@ export function buildOrderCreatedEvent(
     source_system: "dfl_site",
     entity_type: "order",
     entity_id: input.orderId,
-    payload:
-      buildDflSiteOrderPayloadV1(
+    payload: {
+      ...buildDflSiteOrderPayloadV1(
         input.orderId,
         input.order,
       ),
+      // Contrato "Combinado com o cliente" v1: só na criação e só quando existe.
+      ...agreementField(input.order),
+    },
   });
+}
+
+function agreementField(order: Record<string, unknown>) {
+  const agreement = readOrderAgreement(order.agreement);
+  return agreement ? { agreement } : {};
 }
 
 export function buildOrderUpdatedEvent(

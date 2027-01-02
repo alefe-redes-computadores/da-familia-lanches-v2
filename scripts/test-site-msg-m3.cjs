@@ -21,7 +21,7 @@ for (const [path, kind] of [
   ok(tree.parseDiagnostics.length===0,'TS/TSX parse: '+path);
 }
 ok(/verifyIdToken\(token, true\)/.test(route),'Auth verifica token revogado');
-ok(route.includes('isAdminEmail(decoded.email)'),'Admin autorizado no servidor');
+ok(route.includes('await isAdminReader(decoded)'),'Admin autorizado no servidor');
 ok(route.includes('if (!token)') && route.includes('401'),'Endpoint exige Bearer');
 ok(route.includes("403") && route.includes("FORBIDDEN"),'Nao-admin negado');
 ok(route.includes('orderBy(\'created_at\', \'desc\').limit(MAX_ROWS)'),'Consulta recente limitada');
@@ -42,8 +42,9 @@ ok(component.includes('AbortController') && component.includes('11000'),'Timeout
 ok(component.includes("setData(result)") && !component.includes('setData(null)'),'Falha preserva amostra anterior');
 ok(component.includes('Fila não é confirmação de entrega.'),'Nao confunde fila e entrega real');
 ok(component.includes("data.truncated") && component.includes('data.limit'),'UI esclarece amostra limitada');
-ok(component.includes('role="alert"') && component.includes('role="status"'),'Avisos acessiveis');
-ok(component.includes('type="search"') && component.includes('select value={status}') && component.includes('select value={source}'),'Filtros locais de pesquisa, status e origem');
+// 26/12: o erro usa DflNotice (tone="error" anuncia como alerta) e os filtros o seletor compartilhado.
+ok(component.includes('<DflNotice tone="error"') && read('src/components/ui/DflNotice.tsx').includes('"alert"') && component.includes('role="status"'),'Avisos acessiveis');
+ok(component.includes('type="search"') && component.includes('<AdminChoiceSelect') && component.includes('setSource') && component.includes('setStatus'),'Filtros locais de pesquisa, status e origem');
 ok(css.includes('@media(max-width:700px)') && css.includes('prefers-reduced-motion'),'Mobile e movimento reduzido');
 ok(page.includes('const MessagingCenterAdmin = dynamic('),'Tela dinamica integrada');
 ok(page.includes('tab === "mensageria"') && page.includes('Mensageria'),'Navegacao mobile e desktop');

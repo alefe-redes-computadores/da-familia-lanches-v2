@@ -1,0 +1,11 @@
+.wrap{min-height:calc(100dvh - 160px);display:grid;place-items:center;padding:32px 20px calc(32px + env(safe-area-inset-bottom,0px));background:var(--ui-page);color:var(--ui-text)}
+.card{width:min(100%,420px);display:grid;gap:12px;justify-items:center;text-align:center}
+.icon{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--ui-accent-fill);color:var(--ui-accent)}
+.card h1{margin:4px 0 0;font-size:22px;line-height:1.25;font-weight:var(--fw-title)}
+.card p{margin:0;font-size:15px;line-height:1.5;color:var(--ui-text-2)}
+.card .hint{font-size:13px;color:var(--ui-text-3)}
+.actions{display:grid;gap:8px;width:100%;margin-top:12px}
+.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;font:inherit;font-weight:var(--fw-title);text-decoration:none;cursor:pointer;touch-action:manipulation}
+.primary{border:0;background:var(--ui-action);color:var(--ui-text)}
+.secondary{border:1px solid var(--ui-line-strong);background:var(--ui-surface);color:var(--ui-text)}
+.primary:focus-visible,.secondary:focus-visible{outline:3px solid var(--ui-accent);outline-offset:3px}

@@ -1,7 +1,8 @@
 "use client";
 
+import { IS_HML } from "@/lib/buildInfo";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BellRing, Download, WifiOff, X } from "lucide-react";
+import { BellRing, Download, WifiOff, BellOff, ChevronDown } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { AndroidUpdateNotice } from "@/components/updates/AndroidUpdateNotice";
 import { getMessaging, getToken, isSupported as isMessagingSupported, onMessage } from "firebase/messaging";
@@ -49,6 +50,13 @@ async function syncRemotePush(registration:ServiceWorkerRegistration){
   return true;
 }
 
+/** Só na homologação: o serviço de avisos recebe a configuração do Firebase de teste (valores públicos do app). */
+function hmlWorkerQuery(){
+  if(!IS_HML)return "";
+  const {apiKey="",authDomain="",projectId="",messagingSenderId="",appId=""}=app.options;
+  return "&"+new URLSearchParams({apiKey,authDomain,projectId,messagingSenderId,appId}).toString();
+}
+
 export function AdminPwa(){
   const [online,setOnline]=useState(true);
   const [permission,setPermission]=useState<NotificationPermission|"unsupported">("unsupported");
@@ -70,7 +78,7 @@ export function AdminPwa(){
     const adminHost=window.location.hostname==="admin.dafamilialanches.com.br";
     const scope=adminHost?"/":"/admin/";
     if("serviceWorker" in navigator){
-      navigator.serviceWorker.register("/admin-sw.js?v=31",{scope}).then(async(registration)=>{
+      navigator.serviceWorker.register("/admin-sw.js?v=34"+hmlWorkerQuery(),{scope}).then(async(registration)=>{
         registrationRef.current=registration; await registration.update();
         if("Notification" in window&&Notification.permission==="granted"){
           // V29: a abertura da TWA sempre revalida o token web remoto.
@@ -154,15 +162,17 @@ export function AdminPwa(){
     haptic("step"); const result=await Notification.requestPermission(); setPermission(result); if(result!=="granted"){haptic("error");return;}
     setDismissed(true);localStorage.removeItem(DISMISSED_KEY);
     try{await syncPush();}catch(error){console.warn("[admin-pwa] alerta local ativo; push remoto pendente",error);}
-    haptic("success"); registrationRef.current?.active?.postMessage({type:"DFL_ADMIN_NOTIFY",payload:{title:"Alertas ativados",body:"O DFL Admin avisará quando um pedido novo entrar.",tag:"admin-alerts-ready",url:"/admin"}});
+    haptic("success"); registrationRef.current?.active?.postMessage({type:"DFL_ADMIN_NOTIFY",payload:{title:"Alertas ativados",body:"O DFL COMMAND avisará quando um pedido novo entrar.",tag:"admin-alerts-ready",url:"/admin"}});
   };
   const install=async()=>{if(!installPrompt)return;haptic("step");await installPrompt.prompt();await installPrompt.userChoice;setInstallPrompt(null);};
   const close=()=>{haptic("step");localStorage.setItem(DISMISSED_KEY,"1");setDismissed(true);};
   const[signedIn,setSignedIn]=useState(false);
   useEffect(()=>auth.onAuthStateChanged((user)=>setSignedIn(Boolean(user))),[]);
+  const[detail,setDetail]=useState(false);
   const needsPermission=permission==="default";
   const permissionBlocked=permission==="denied";
   const showSetup=signedIn&&!dismissed&&(needsPermission||permissionBlocked||Boolean(installPrompt));
+  const setupTitle=permissionBlocked?"Notificações bloqueadas":needsPermission?"Alertas desligados neste aparelho":"Instale o app neste aparelho";
   const setupMessage=installPrompt
     ? needsPermission
       ? "Ative os alertas e instale o aplicativo neste aparelho."
@@ -174,6 +184,12 @@ export function AdminPwa(){
   return <>
     <AndroidUpdateNotice app="admin" />
     {!online&&<div className={styles.offline} role="status"><WifiOff size={15}/>Sem internet · ações ficam bloqueadas até reconectar</div>}
-    {showSetup&&<aside className={styles.setup} aria-label="Configuração do DFL Admin"><div className={styles.setupCopy}><span className={styles.setupIcon}><BellRing size={17}/></span><div><b>Deixe o Admin pronto para a operação</b><span>{setupMessage}</span></div></div><div className={styles.actions}>{needsPermission&&<button type="button" onClick={()=>void enableNotifications()}><BellRing size={14}/>Ativar alertas</button>}{installPrompt&&<button type="button" onClick={()=>void install()}><Download size={14}/>Instalar app</button>}<button type="button" className={styles.close} aria-label="Agora não" onClick={close}><X size={17}/></button></div></aside>}
+    {showSetup&&<aside className={styles.setup} aria-label="Configuração do DFL COMMAND">
+      <div className={styles.bar}>
+        <button type="button" className={styles.toggle} aria-expanded={detail} onClick={()=>setDetail((open)=>!open)}>{permissionBlocked?<BellOff size={18} aria-hidden="true"/>:<BellRing size={18} aria-hidden="true"/>}<span>{setupTitle}</span><ChevronDown size={18} aria-hidden="true"/></button>
+        {needsPermission&&<button type="button" className={styles.primary} onClick={()=>void enableNotifications()}>Ativar</button>}
+      </div>
+      {detail&&<div className={styles.detail}><p>{setupMessage}</p><div className={styles.actions}>{installPrompt&&<button type="button" className={styles.primary} onClick={()=>void install()}><Download size={16} aria-hidden="true"/>Instalar app</button>}<button type="button" className={styles.dismiss} onClick={close}>Dispensar aviso</button></div></div>}
+    </aside>}
   </>;
 }

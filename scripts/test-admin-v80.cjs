@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 const fs=require('fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const ok=(v,m)=>{if(!v)throw new Error(`V80: ${m}`);console.log('OK:',m)};
@@ -14,7 +15,7 @@ ok(modal.includes('Boolean(product.bundleItems?.length'),'modal exige composiç�
 ok(catalog.includes('product.bundleItems ?? []'),'padronizador não inventa componentes');
 ok(catalog.includes('moneyDraft(String(product.price))'),'editor inicia moeda pt-BR');
 ok(card.includes('adminOrderAddress')&&address.includes('deliverySnapshot'),'endereço estruturado no admin');
-ok(events.includes('deliveryProjectedTotal')&&events.includes('Math.ceil'),'teto comercial no Entregas');
+ok(events.includes('total: deliveryProjectedTotal(rawOrder.total)')&&events.includes('const deliveryProjectedTotal = (value: unknown) => money(value);'),'valor ao Entregas é o total exato do pedido');
 ok(events.includes('originalTotal'),'total original preservado');
-ok(cardCss.includes('DFL ADMIN V80 — CANONICAL ORDER EXPERIENCE'),'ordens mobile normalizadas');
+ok(cardCss.includes('.stageTrack li')&&cardCss.includes('@media')&&!cardCss.includes('!important'),'ordens mobile normalizadas');
 ok(catalogCss.includes('DFL ADMIN V80 — CANONICAL CATALOG EDITOR'),'editor mobile normalizado');

@@ -12,10 +12,13 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { haptic } from "@/lib/haptics";
+import { BrandMark } from "@/components/ui/BrandMark";
 import styles from "./AdminAuthGate.module.css";
 
 type Props = {
   deniedEmail?: string | null;
+  /** Por que uma sessão que estava aberta acabou. */
+  notice?: string | null;
 };
 
 function getAuthCode(error: unknown) {
@@ -61,6 +64,7 @@ function createGoogleProvider() {
 
 export function AdminAuthGate({
   deniedEmail,
+  notice,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [errorCode, setErrorCode] = useState("");
@@ -152,20 +156,21 @@ export function AdminAuthGate({
       <section className={styles.card}>
         <header className={styles.brand}>
           <div className={styles.logo}>
-            DFL
+            <BrandMark variant="command" />
           </div>
 
           <div>
             <small>
-              DA FAMÍLIA LANCHES
+              DFL COMMAND
             </small>
 
             <strong>
-              Central administrativa
+              Da Família Lanches
             </strong>
           </div>
         </header>
 
+        {notice ? <p role="status">{notice}</p> : null}
         {deniedEmail ? (
           <>
             <span className={styles.denied}>
@@ -194,10 +199,6 @@ export function AdminAuthGate({
           </>
         ) : (
           <>
-            <span className={styles.kicker}>
-              ACESSO RESTRITO
-            </span>
-
             <h1>
               Entre para abrir a operação
               da loja.
@@ -254,18 +255,6 @@ export function AdminAuthGate({
               )}
           </div>
         )}
-
-        <footer className={styles.host}>
-          <span>
-            Domínio
-          </span>
-
-          <strong>
-            {adminHost
-              ? "admin.dafamilialanches.com.br"
-              : "rota administrativa"}
-          </strong>
-        </footer>
       </section>
     </main>
   );

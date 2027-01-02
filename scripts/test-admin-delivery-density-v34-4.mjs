@@ -25,23 +25,18 @@ ok(
 );
 
 ok(
-  css.includes("V34.4 — DELIVERY DENSITY POLISH"),
-  "camada V34.4 ausente",
+  !css.includes("!important") && /\.rateView\{[^}]*min-height:56px/.test(css),
+  "linha do bairro compacta, em folha única",
 );
 
 ok(
-  css.includes("min-height:52px!important"),
-  "densidade das linhas não foi reduzida",
+  /\.rateView b\{[^}]*font-size:15px/.test(css),
+  "preço precisa de destaque na linha",
 );
 
 ok(
-  css.includes("font-weight:900!important"),
-  "preço não ganhou hierarquia forte",
-);
-
-ok(
-  css.includes("max-height:none!important"),
-  "lista ainda possui scroll interno mobile",
+  !/\.list\{[^}]*max-height/.test(css),
+  "lista não pode ter rolagem interna",
 );
 
 ok(

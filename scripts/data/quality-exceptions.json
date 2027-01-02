@@ -1,0 +1,5 @@
+{
+ "nota": "Exceções explícitas do gate de qualidade. Só diminuem: item novo precisa de teste registrado, não de entrada aqui.",
+ "testesForaDaEsteira": [],
+ "rotasSemTeste": []
+}

@@ -1,3 +1,4 @@
+import type { PixMoment } from "@/lib/pixMoment"; // só o tipo: o rascunho não carrega outros módulos
 export type CheckoutDraft = {
   version: 2;
   updatedAt: number;
@@ -12,12 +13,18 @@ export type CheckoutDraft = {
   complemento: string;
   referencia: string;
   method: "pix" | "cartao" | "dinheiro";
+  /** Quando o cliente escolheu pagar o Pix. Rascunho sem a escolha não presume nenhuma. */
+  pixMoment?: PixMoment | "";
   troco: string;
   orderObservation: string;
   receiveOrderEmail?: boolean;
   /** true somente quando o cliente alterou o e-mail; rascunhos antigos (default true) não reativam o e-mail. */
   receiveOrderEmailExplicit?: boolean;
   couponCode: string;
+  /** O cupom estava aplicado: ao recuperar o rascunho ele é conferido e reaplicado. */
+  couponApplied?: boolean;
+  /** Onde deixar (combinado). A faixa de horário não volta: ela envelhece. */
+  dropoff?: string;
   scheduledFor: string;
 };
 
@@ -39,6 +46,9 @@ function isValidDraft(value: unknown): value is CheckoutDraft {
   if (draft.method !== "pix" && draft.method !== "cartao" && draft.method !== "dinheiro") return false;
   if(draft.receiveOrderEmail!==undefined&&typeof draft.receiveOrderEmail!=="boolean")return false;
   if(draft.receiveOrderEmailExplicit!==undefined&&typeof draft.receiveOrderEmailExplicit!=="boolean")return false;
+  if(draft.couponApplied!==undefined&&typeof draft.couponApplied!=="boolean")return false;
+  if(draft.dropoff!==undefined&&typeof draft.dropoff!=="string")return false;
+  if(draft.pixMoment!==undefined&&draft.pixMoment!==""&&draft.pixMoment!=="antecipado"&&draft.pixMoment!=="entrega")return false;
   return DRAFT_FIELDS.every((key) => typeof draft[key] === "string" && (draft[key] as string).length <= 1024);
 }
 
@@ -129,4 +139,17 @@ export function checkoutDraftAgeMinutes(draft: { updatedAt?: number } | null | u
   const updatedAt = Number(draft?.updatedAt);
   if (!Number.isFinite(updatedAt) || updatedAt <= 0) return null;
   return Math.max(0, Math.floor((Date.now() - updatedAt) / 60000));
+}
+
+const PREFERRED_MODE_KEY = "dfl:modo-preferido";
+/** Escolha feita na conversa com o Bão: o checkout aplica uma vez, ao abrir. */
+export function setPreferredDeliveryMode(mode: "pickup" | "delivery") {
+  try { window.sessionStorage.setItem(PREFERRED_MODE_KEY, mode); } catch { /* sem armazenamento */ }
+}
+export function takePreferredDeliveryMode(): "pickup" | "delivery" | null {
+  try {
+    const value = window.sessionStorage.getItem(PREFERRED_MODE_KEY);
+    window.sessionStorage.removeItem(PREFERRED_MODE_KEY);
+    return value === "pickup" || value === "delivery" ? value : null;
+  } catch { return null; }
 }

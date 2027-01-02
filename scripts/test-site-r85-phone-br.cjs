@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 /* R85 — regressão hermética de telefone brasileiro (sem Firebase/rede). */
 'use strict';
 const assert = require('node:assert/strict');

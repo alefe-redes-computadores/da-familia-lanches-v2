@@ -17,6 +17,6 @@ assert.ok(!src.slice(launchStart,launchEnd).includes('noTokenAtEntry'),'legacy R
 assert.ok(src.includes("setPhase('denied')"),'token expirado/revogado segue separado');
 assert.ok(!src.includes('localStorage')&&!src.includes('sessionStorage'),'token nao persistido');
 const next=fs.readFileSync('src/lib/messaging/r32ManualNextStopPolicy.ts','utf8');
-assert.ok(next.includes("DFL_MANUAL_NEXT_STOP_ENABLED === 'true'")&&next.includes("DFL_MANUAL_NEXT_STOP_KILL_SWITCH === 'false'"),'Site canario fail closed');
-assert.ok(next.includes("DFL_MANUAL_MESSAGING_ENABLED === 'true'"),'manual canario independent');
+assert.ok(next.includes("DFL_MANUAL_NEXT_STOP_ENABLED !== 'true'")&&next.includes("DFL_MANUAL_NEXT_STOP_KILL_SWITCH !== 'false'"),'Site canario fail closed (guarda negativa: qualquer outro valor bloqueia)');
+assert.ok(next.includes("DFL_MANUAL_MESSAGING_ENABLED !== 'true'"),'manual canario independent');
 console.log('R51V2_SITE_OK | sem token separado de acesso revogado | segurança de sessão preservada | proxima parada OFF');

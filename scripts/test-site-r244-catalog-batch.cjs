@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R244 offline feature rehearsal. No network, Firestore, checkout or real orders. */
 const assert=require('node:assert/strict');

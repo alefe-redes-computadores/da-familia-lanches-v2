@@ -16,7 +16,7 @@ for (const file of siteTargets) {
 }
 
 const route = fs.readFileSync("src/lib/integration/server/publicCatalogSnapshot.ts", "utf8");
-const collectionScans = (route.match(/\.collection\([^)]+\)\.get\(\)/g) || []).length;
+const collectionScans = (route.match(/tx\.get\(adminDb\.collection\([^)]+\)\)/g) || []).length;
 console.log(`INFO: scans de coleção no catálogo = ${collectionScans} (permitidos apenas dentro do rebuild materializado)`);
 
 if (!route.includes("return rebuildCatalogSnapshot();") || collectionScans !== 3) {

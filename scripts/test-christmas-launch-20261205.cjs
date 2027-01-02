@@ -14,7 +14,7 @@ for(const st of ['active','scheduled','paused'])assert.notEqual(policy.decideChr
 assert.equal(policy.decideChristmasLaunch({items:base,[policy.CHRISTMAS_LAUNCH_MARKER]:true},now-2000,today).code,'already_applied');
 let current=structuredClone(data),writes=0,tags=0,revision=now-2000;
 const db={doc(p){assert.equal(p,'settings/visualCampaigns');return p},runTransaction:fn=>fn({get:async()=>({exists:true,data:()=>current,updateTime:{toMillis:()=>revision}}),update:(p,patch)=>{writes++;current={...current,...patch};revision=now;}})};
-const imports={'server-only':{},'firebase-admin/firestore':{FieldValue:{serverTimestamp:()=>({sentinel:true})}},'next/cache':{revalidateTag:()=>{tags++;}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/christmasLaunchPolicy':policy,'@/lib/visualCampaigns':{...vc,brazilDate:()=>today}};
+const imports={'server-only':{},'@/lib/server/edgeCache':{EDGE_TAGS:{catalog:'dfl-catalog',campaigns:'dfl-visual-campaigns'},purgeEdge:async()=>true},'firebase-admin/firestore':{FieldValue:{serverTimestamp:()=>({sentinel:true})}},'next/cache':{revalidateTag:()=>{tags++;}},'@/lib/integration/server/admin':{adminDb:db},'@/lib/christmasLaunchPolicy':policy,'@/lib/visualCampaigns':{...vc,brazilDate:()=>today}};
 (async()=>{const oldNow=Date.now,oldEnv=process.env.VERCEL_ENV;try{
  Date.now=()=>now;process.env.VERCEL_ENV='preview';const path='src/lib/integration/server/christmasLaunch.ts';
  await load(path,imports).applyOwnerAuthorizedChristmasLaunch('dafamilialanches.vercel.app');assert.equal(writes,0);

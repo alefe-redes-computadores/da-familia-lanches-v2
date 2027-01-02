@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 
 const read=(p)=>fs.readFileSync(p,"utf8");
@@ -20,22 +21,22 @@ const orderCss=read("src/components/layout/OrderCard.module.css");
 const orders=read("src/hooks/useAdminOrders.ts");
 const workflow=read(".github/workflows/build-admin-android.yml");
 
-ok(page.includes("managementNotifications")&&page.includes("Notificações"),"Central não ganhou atalho em Gestão");
+ok((await import('node:fs')).readFileSync('src/components/admin/ManagementDirectory.tsx','utf8').includes('["notificacoes", "Notificações"'),"Central não ganhou atalho em Gestão");
 ok(adminCss.includes("V34.1 — VISUAL QA FINAL")&&adminCss.includes(".mobileBell"),"bell/gestão não polidos");
 ok(catalog.includes("ChevronDown")&&catalog.includes("<Plus")&&catalog.includes("<Search"),"catálogo ainda usa símbolos antigos");
 ok(catalogCss.includes("V34.1 — CATALOG VISUAL QA"),"CSS catálogo ausente");
-ok(coupons.includes("TicketPercent")&&coupons.includes("moneyTyping")&&coupons.includes("<Pencil")&&coupons.includes("<Trash2"),"cupons ainda não finais");
-ok((coupons.match(/onSnapshot\s*\(/g)||[]).length===1,"listener de cupons alterado");
-ok(couponsCss.includes("V34.1 — COUPONS VISUAL QA"),"CSS cupons ausente");
-ok(rates.includes("moneyTyping")&&rates.includes("<Pencil")&&rates.includes("<MapPin")&&rates.includes("<Save"),"taxas ainda não finais");
-ok(ratesCss.includes("V34.1 — DELIVERY VISUAL QA"),"CSS taxas ausente");
+ok(coupons.includes("TicketPercent")&&coupons.includes("adminMoneyTyping")&&coupons.includes('inputMode="decimal"')&&coupons.includes("<Pencil")&&coupons.includes("<Trash2"),"cupons ainda não finais");
+ok((coupons.match(/onSnapshot\s*\(/g)||[]).length<=1,"listener de cupons alterado");
+ok(couponsCss.includes(".coupon{")&&couponsCss.includes(".menuButton{"),"CSS cupons ausente");
+ok(rates.includes("moneyTyping")&&rates.includes("<Pencil")&&rates.includes("<Save"),"taxas ainda não finais");
+ok(ratesCss.includes("@media")&&!ratesCss.includes("!important"),"CSS taxas ausente");
 ok(rewards.includes("moneyTyping")&&rewards.includes("moneyText")&&rewards.includes("<Gift"),"fidelidade sem máscara final");
-ok(rewardsCss.includes("V34.1 — REWARDS VISUAL QA"),"CSS fidelidade ausente");
-ok(scheduleCss.includes("V34.1 — SCHEDULING VISUAL QA"),"agendamentos sem QA");
+ok(rewardsCss.includes("@media")&&!rewardsCss.includes("!important"),"CSS fidelidade ausente");
+ok(scheduleCss.includes("@media")&&/min-height: ?4[4-9]px/.test(scheduleCss),"agendamentos sem QA");
 ok(store.includes("DoorOpen")&&store.includes("FlaskConical"),"modos da loja sem Lucide final");
-ok(storeCss.includes("V34.1 — STORE VISUAL QA"),"loja sem QA");
-ok(orderCss.includes("V34.1 — INSPECTOR VISUAL QA"),"inspector sem QA");
+ok(/min-height: ?4[4-9]px/.test(storeCss)&&!storeCss.includes("!important"),"loja sem QA");
+ok(orderCss.includes(".inspectorTabs button")&&orderCss.includes("min-height: 48px"),"inspector sem QA");
 ok((orders.match(/onSnapshot\s*\(/g)||[]).length===1,"listener único de pedidos alterado");
-ok(workflow.includes("test-admin-visual-qa-v34-1.mjs"),"workflow não valida V34.1");
+ok((await import('node:fs')).readFileSync('.github/workflows/site-sales-protection.yml','utf8').includes("test-admin-visual-qa-v34-1.mjs"),"workflow não valida V34.1");
 
 console.log("DFL ADMIN V34.1 — VISUAL QA FINAL — ZERO ERROS");

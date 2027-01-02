@@ -71,7 +71,7 @@ export function TrackingLinkEntry({compact=false}:{compact?:boolean}={}) {
               aria-describedby="dfl-tracking-link-guidance" />
           </div>
           <p className={styles.guidance} id="dfl-tracking-link-guidance">Por segurança, não é possível acessar a rota somente com o número do pedido.</p>
-          {error && <DflNotice surface="dark" tone="error">{error}</DflNotice>}
+          {error && <DflNotice surface="light" tone="error">{error}</DflNotice>}
           <button type="submit" className={styles.open} disabled={!input.trim()}>
             Abrir acompanhamento <ArrowUpRight size={18} aria-hidden="true" />
           </button>

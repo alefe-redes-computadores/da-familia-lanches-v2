@@ -1,28 +1,14 @@
-/* DFL ADMIN V38 — PROMOTIONS DENSITY POLISH · UX03ab redesenho */
+/* Vitrine de cupons — folha única; a ação amarela da tela é "Criar", aqui é secundária. */
 .card{display:grid;gap:14px;padding:18px;border-radius:22px;border:1px solid rgba(148,163,184,.14);background:#0f161d;color:#f4f5f7;min-width:0}
 .heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
 .heading>div{display:grid;gap:6px;min-width:0}
-.heading span{font-size:12px;letter-spacing:.08em;color:#9aa4b0;font-weight:700}
 .heading strong{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.25;color:#f4f5f7}
-.heading strong svg{color:#f5c542;flex:none}
-.heading b{flex:none;padding:6px 12px;border-radius:999px;font-size:13px;border:1px solid rgba(148,163,184,.2);color:#9aa4b0;background:#0b1117;white-space:nowrap}
-.heading b[data-on="true"]{color:#36d887;border-color:rgba(54,216,135,.4);background:rgba(54,216,135,.08)}
-.card>p{margin:0;font-size:14px;line-height:1.5;color:#9aa4b0}
-.field{display:grid;gap:8px}
-.field>span{font-size:13px;font-weight:700;color:#f4f5f7}
-.field textarea{width:100%;box-sizing:border-box;min-height:96px;padding:12px 14px;border-radius:16px;border:1px solid rgba(148,163,184,.2);background:#0b1117;color:#f4f5f7;font:600 15px/1.5 inherit;letter-spacing:.04em;resize:vertical}
-.field textarea:focus{outline:2px solid #f5c542;outline-offset:1px}
-.field small{font-size:12px;line-height:1.45;color:#9aa4b0}
-.live{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:#0b1117;border:1px solid rgba(148,163,184,.14)}
-.live em{font-style:normal;font-size:12px;font-weight:700;color:#9aa4b0}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;color:#f5c542;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.3)}
-.feedback{padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45;color:#f4f5f7;background:rgba(54,216,135,.08);border:1px solid rgba(54,216,135,.3)}
-.save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:16px;border:0;background:#f5c542;color:#17120a;font-size:15px;font-weight:800;cursor:pointer}
+.heading strong svg{color:#ffcc24;flex:none}
+.feedback{padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.45;color:#f4f5f7;background:rgba(54,216,135,.08);border:1px solid rgba(54,216,135,.3)}
+.save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(255,204,36,.55);background:transparent;color:#ffcc24;font-size:15px;font-weight:var(--fw-strong);cursor:pointer}
 .save:disabled{opacity:.6;cursor:progress}
 .save:focus-visible{outline:2px solid #f4f5f7;outline-offset:2px}
-@media(max-width:360px){.heading{flex-wrap:wrap}}
-/* DFL ADMIN V36 — MODULE EXPERIENCE AUTHORITY (compat de piso tipográfico) */
-.save{font-size:15px;min-height:48px}
-.heading span,.field small{font-size: 12px !important}
-.save{min-height: 48px !important}
+
+.heading p{margin:0;font-size:13px;line-height:1.45;color:#9aa4b0}
+.choices{display:grid;min-width:0}
+.count{margin:0;font-size:12px;line-height:1.45;color:#9aa4b0}

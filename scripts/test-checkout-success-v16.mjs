@@ -58,10 +58,13 @@ ok(
   "atalho discreto de suporte ausente",
 );
 
+// R19 S19 (mandato de 29/12): "Já fiz o Pix" avisa a loja sem tirar o cliente do pedido; o comprovante
+// continua disponível como link opcional em outra aba. A expectativa antiga exigia o defeito reprovado.
+const pixAdvance = read("src/components/ui/PixAdvance.tsx");
 ok(
-  success.includes(
-    "Enviar comprovante pelo WhatsApp",
-  ),
+  success.includes("proofUrl={data.whatsappUrl}") && pixAdvance.includes("Já fiz o Pix") &&
+    /<a[^>]*href=\{proofUrl\}[^>]*target="_blank"/.test(pixAdvance) && pixAdvance.includes("Enviar comprovante no WhatsApp") &&
+    !/location\.(assign|href)/.test(pixAdvance),
   "fluxo PIX perdeu envio de comprovante",
 );
 
@@ -102,7 +105,7 @@ ok(
 );
 
 ok(
-  cartCss.includes("#5f4800!important"),
+  read("src/components/ui/CartModal.tsx").includes('<DflNotice tone="warning"'),
   "aviso do carrinho continua sem contraste confiável",
 );
 

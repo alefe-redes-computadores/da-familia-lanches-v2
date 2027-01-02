@@ -1,2 +1,14 @@
-import fs from"node:fs";const r=fs.readFileSync("src/app/api/admin/orders/route.ts","utf8"),h=fs.readFileSync("src/hooks/useAdminOrders.ts","utf8"),p=fs.readFileSync("src/app/admin/page.tsx","utf8");
-const t=[["pagination",r.includes('where("status", "in"')&&r.includes("startAfter(cursor)")],["20+1",r.includes("HISTORY_PAGE_SIZE + 1")],["sample removed",!r.includes("statusSample")&&!r.includes(".limit(80)")],["search",r.includes('mode==="search"')],["hook",h.includes("searchHistoryIdentifier")],["debounce",p.includes("550")],["label",p.includes('" carregados"')],["load20",p.includes("Carregar mais 20 pedidos")]];let bad=false;for(const[n,o]of t){console.log(`${o?"OK":"ERRO"}: ${n}`);if(!o)bad=true}if(bad)process.exit(1);console.log("\nDFL ADMIN HISTORY FINAL V6 — CONTRATO OK");
+import fs from "node:fs";
+const read=p=>fs.readFileSync(p,"utf8");
+// 26/12: o histórico passou a cursor em src/lib/server/adminHistory.ts (comportamento real: test-admin-history-cursor, no CI).
+const hist=read("src/lib/server/adminHistory.ts"),api=read("src/app/api/admin/orders/route.ts"),hook=read("src/hooks/useAdminOrders.ts"),page=read("src/app/admin/page.tsx"),css=read("src/app/admin/admin.module.css");
+const t=[
+ ["paginação por cursor",api.includes("readHistoryPage(") && hist.includes("startAfter")],
+ ["páginas de 20",hist.includes("HISTORY_PAGE_SIZE = 20")],
+ ["sem amostra cega",!api.includes("statusSample") && !api.includes(".limit(80)")],
+ ["busca por identificador",api.includes("searchHistoryIdentifier")],
+ ["carregar mais sob pedido",page.includes("Carregar mais 20 pedidos") && page.includes("loadMoreHistory()")],
+];
+let bad=false;for(const[n,o]of t){console.log(`${o?"OK":"ERRO"}: ${n}`);if(!o)bad=true}
+if(bad)process.exit(1);
+console.log("DFL ADMIN HISTORY FINAL V6 — CONTRATO OK");

@@ -1,8 +1,8 @@
 /** R32 — on-demand admin-only order.ready event lineage; bounded and read-only. */
 import {NextRequest,NextResponse} from 'next/server';
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import {adminAuth} from '@/lib/integration/server/adminAuth';
 import {adminDb} from '@/lib/integration/server/admin';
-import {isAdminEmail} from '@/lib/adminAuthorization';
 import {r11SiteMessageGate} from '@/lib/integration/server/messagingR11Policy';
 import {R32_AUDIT_MAX_ROWS,r32RedactedIntent,r32RedactedOutbox,r32ReadyReason,r32ValidOrderId} from '@/lib/messaging/r32ReadyAuditPolicy';
 export const runtime='nodejs';
@@ -16,7 +16,7 @@ export async function GET(req:NextRequest){
   if(!bearer)return reply({ok:false,code:'AUTH_REQUIRED'},401);
   try{
     const claims=await adminAuth.verifyIdToken(bearer,true);
-    if(!claims.email||!isAdminEmail(claims.email))return reply({ok:false,code:'FORBIDDEN'},403);
+    if(!claims.email||!(await isAdminReader(claims)))return reply({ok:false,code:'FORBIDDEN'},403);
   }catch{return reply({ok:false,code:'AUTH_REQUIRED'},401);}
   const orderId=req.nextUrl.searchParams.get('orderId')||'';
   if(!r32ValidOrderId(orderId))return reply({ok:false,code:'INVALID_ORDER_ID'},422);

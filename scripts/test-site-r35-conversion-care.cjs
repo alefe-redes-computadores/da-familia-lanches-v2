@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
 const read=p=>fs.readFileSync(p,'utf8');
@@ -29,9 +30,9 @@ assert(admin.includes('<CatalogConversionPulse products={products} categories={c
 assert(pulse.includes('useMemo')&&pulse.includes('summarizeCatalogConversion')&&!pulse.includes('fetch('));
 assert(store.includes('styles.r35DirtyNotice')&&store.includes('setS(liveSettings)')&&store.includes('editingSchedule.current=false'));
 assert(health.includes('styles.r35SnapshotAge')&&health.includes('data-stale={Boolean(remoteError)}'));
-assert(checkout.includes('const focusNextCheckoutField = () => {')&&checkout.includes('className={styles.r35ReadinessAction}'));
+assert(checkout.includes('const focusNextCheckoutField = () => {')&&checkout.includes('>Ir ao campo</DflLinkButton>'));
 for(const value of ['"cart"','"schedule"','"district"','"street"','"number"','"cep"','"name"','"phone"']) assert(checkout.includes(value),value);
-assert(checkout.includes('const finishOrder = async () => {'));
+assert(checkout.includes('const finishOrder = async (consentChoice: boolean) => {'));
 assert(checkout.includes('canOfferManualOrderFallback(code)')&&checkout.includes('orderOutcomeUncertain'));
 assert(checkout.includes('createCustomerOrder')&&checkout.includes('orderAttemptRef'));
 for(const p of [path,'src/components/admin/CatalogConversionPulse.tsx','src/components/admin/CatalogAdmin.tsx','src/components/admin/StoreOperationAdmin.tsx','src/components/admin/OperationHealthAdmin.tsx','src/components/ui/CheckoutModal.tsx']){

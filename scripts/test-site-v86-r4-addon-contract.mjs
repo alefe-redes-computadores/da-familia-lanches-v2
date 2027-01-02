@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
@@ -27,15 +28,15 @@ ok(client.includes("ADDON_POLICY_INVALID:"),"mensagem amigável de configuraçã
 const admin=read("src/components/admin/CatalogAdmin.tsx"),detail=read("src/components/ui/ProductDetailsModal.tsx"),cart=read("src/components/ui/CartModal.tsx"),checkout=read("src/components/ui/CheckoutModal.tsx");
 ok(admin.includes("addonLimitsV86")&&admin.includes("minAddonSelections: policy.min"),"editor com validação e controles");
 ok(admin.includes("minAddonSelections: product.minAddonSelections ?? 0")&&admin.includes("minAddonSelections:product.minAddonSelections??0"),"reativação e padronização preservam regra");
-ok(detail.includes("if(!addOk)")&&detail.includes("disabled={!addOk}"),"personalização orienta e bloqueia item inválido");
-ok(cart.includes("invalidSelections")&&cart.includes("validAddonSelection")&&cart.includes("Revise os adicionais de"),"carrinho impede envio incompatível e informa motivo");
+ok(detail.includes("if(!addOk)")&&detail.includes("disabled={!addOk || awaitingPlace}"),"personalização orienta e bloqueia item inválido");
+ok(cart.includes("invalidSelections")&&cart.includes("inspectProductSelections")&&cart.includes("Revise os adicionais de"),"carrinho impede envio incompatível e informa motivo");
 ok(checkout.includes('"ADDON_SELECTION_INVALID"')&&checkout.includes('code === "ADDON_SELECTION_INVALID"'),"checkout explica alteração sem desviar pela contingência");
 for(const path of ["src/data/products.ts","src/lib/catalog.ts","src/app/api/admin/catalog/route.ts","src/app/api/orders/route.ts","src/components/admin/CatalogAdmin.tsx","src/components/admin/CatalogQualityPanel.tsx","src/components/ui/ProductDetailsModal.tsx","src/components/ui/CartModal.tsx","src/components/ui/CheckoutModal.tsx"]){const result=ts.transpileModule(read(path),{fileName:path,reportDiagnostics:true,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});ok(!(result.diagnostics??[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,`${path}: sintaxe`)}
 // V85 R5 foi um RELEASE GATE do HEAD da V84. O contrato funcional continua
 // fiscalizado aqui, sem exigir commits historicos ou diffs de 17 arquivos publicados.
 const legacyCompatFiles=[
   "scripts/test-images-commerce-v52.mjs",
-  "src/app/admin/page.tsx","src/app/page.module.css","src/app/page.tsx",
+  "src/app/admin/page.tsx","src/app/page.module.css","src/app/HomeView.tsx",
   "src/components/admin/CatalogAdmin.module.css","src/components/admin/CatalogAdmin.tsx",
   "src/components/admin/StoreOperationAdmin.module.css","src/components/admin/StoreOperationAdmin.tsx",
   "src/components/admin/ui/AdminExperienceProvider.tsx",
@@ -46,9 +47,9 @@ const legacyCompatFiles=[
 ];
 ok(legacyCompatFiles.every(path=>fs.existsSync(path)),"V85 R5: 17 arquivos de release ainda existem");
 const hook=read("src/hooks/useAdminOrders.ts");
-ok((hook.match(/onSnapshot\s*\(/g)||[]).length===1 && hook.includes("limit(100)"),"V85 R5: listener operacional único com limite 100");
+ok((hook.match(/onSnapshot\s*\(/g)||[]).length===1 && hook.includes('where("status", "in", [...ACTIVE_QUERY_STATUSES])'),"V85 R5: listener operacional único, limitado aos status ativos");
 ok(checkout.includes("clientRequestId")&&checkout.includes("clearConfirmedCart")&&checkout.includes("createCustomerOrder")&&checkout.includes("clearCheckoutDraft(null)"),"V85 R5: pedido idempotente e carrinho limpo após confirmação");
-ok(cart.includes('catalogError || catalogSource !== "hybrid"') && cart.includes('applyCatalogReview'),"V85 R5: fallback não sobrescreve carrinho e revisão explícita");
+ok(read("src/hooks/useCartCatalogReview.ts").includes('error || source !== "hybrid"') && cart.includes('applyCatalogReview'),"V85 R5: fallback não sobrescreve carrinho e revisão explícita");
 const imageCode=read("src/lib/catalogImageClient.ts"),imageApi=read("src/app/api/admin/catalog-image/route.ts");
 ok(imageCode.includes("IMAGE_TOO_LARGE_AFTER_COMPRESSION")&&imageApi.includes("const MAX_BYTES = 640 * 1024"),"V85 R5: teto de WebP mantido no servidor");
 const publicCatalog=read("src/lib/publicCatalogClient.ts");

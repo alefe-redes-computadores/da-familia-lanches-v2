@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Patch guardado: linhas de contexto vazias começam com espaço por formato, não por descuido.
+docs/hotfix/*.patch -whitespace

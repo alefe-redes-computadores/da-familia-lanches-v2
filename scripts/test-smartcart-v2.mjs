@@ -22,7 +22,7 @@ const checks = [
     "comparação econômica preservada",
   ],
   [
-    s.includes("hasDrink"),
+    (s.includes("hasDrink") || s.includes("cartContainsCatalogDrink")), // detecção de bebida agora vive em one/catalogDrinkPresence (mesma regra, módulo único)
     "bebida de combo é detectada",
   ],
   [

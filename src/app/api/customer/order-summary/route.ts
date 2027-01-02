@@ -25,7 +25,7 @@ async function ensureSummary(uid: string) {
     const current = await ref.get();
     const data = current.data() ?? {};
 
-    if (data.initialized === true && Number(data.version) >= 2) {
+    if (data.initialized === true && Number(data.version) >= 2 && data.spellingsCounted === true) {
       initializedInProcess.add(uid);
       return;
     }
@@ -34,7 +34,7 @@ async function ensureSummary(uid: string) {
 
     const [total, completed, cancelled] = await Promise.all([
       orders.count().get(),
-      orders.where("status", "==", "Finalizado").count().get(),
+      orders.where("status", "in", ["Finalizado", "Entregue"]).count().get(),
       orders.where("status", "==", "Cancelado").count().get(),
     ]);
 
@@ -46,9 +46,11 @@ async function ensureSummary(uid: string) {
       {
         version: 2,
         initialized: true,
-        totalOrders: total.data().count,
-        completedOrders: completed.data().count,
-        cancelledOrders: cancelled.data().count,
+        // Recontagem única por causa da grafia antiga "Entregue": só aumenta, nunca tira o que o cliente já tinha.
+        spellingsCounted: true,
+        totalOrders: Math.max(total.data().count, Number(data.totalOrders) || 0),
+        completedOrders: Math.max(completed.data().count, Number(data.completedOrders) || 0),
+        cancelledOrders: Math.max(cancelled.data().count, Number(data.cancelledOrders) || 0),
         backfilledAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       },

@@ -54,21 +54,23 @@ async function claimOutboxRef(
     const record = snapshot.data() as IntegrationOutboxRecord;
     const attempts = Number(record.attempts || 0);
 
-    if (attempts >= options.maxAttempts && record.status !== "sent") {
-      tx.update(ref, {
-        status: "dead_letter",
-        updated_at: isoNow(),
-        last_error: record.last_error || "Máximo de tentativas excedido antes do claim.",
-      });
-      return null;
-    }
-
     const claimable =
       (record.status === "pending" && due(record.next_attempt_at, nowMs)) ||
       (record.status === "failed" && due(record.next_attempt_at, nowMs)) ||
       (record.status === "processing" && stale(record.locked_at, staleCutoff));
 
+    // A concorrência não pode encerrar uma tentativa final ainda ativa.
     if (!claimable) return null;
+    if (attempts >= options.maxAttempts) {
+      tx.update(ref, {
+        status: "dead_letter",
+        updated_at: isoNow(),
+        last_error: record.last_error || "Máximo de tentativas excedido antes do claim.",
+        locked_by: null,
+        locked_at: null,
+      });
+      return null;
+    }
 
     const now = isoNow();
     const next: IntegrationOutboxRecord = {
@@ -152,9 +154,10 @@ export async function claimOutboxBatch(options: {
 export async function markOutboxTransportAcknowledged(
   claimed: ClaimedOutboxEvent,
   workerId: string,
-  status: number,
+  ack: { status: number; outcome: Exclude<import("../../entregasOutcome").EntregasOutcome, "not_sent">; reason: string },
   firstAttemptAt: string,
 ): Promise<boolean> {
+  const { status, outcome, reason } = ack;
   if (!Number.isInteger(status) || status < 200 || status >= 300) {
     throw new Error("Somente HTTP 2xx permite reconhecimento da logística.");
   }
@@ -162,13 +165,15 @@ export async function markOutboxTransportAcknowledged(
     const snap = await tx.get(claimed.ref);
     if (!snap.exists) return false;
     const record = snap.data() as IntegrationOutboxRecord;
-    if (record.status !== "processing" || record.locked_by !== workerId) return false;
+    if (record.status !== "processing" || record.locked_by !== workerId || Number(record.attempts) !== claimed.record.attempts) return false;
     if (record.transport_acknowledged_at) return true;
     const now = isoNow();
     tx.update(claimed.ref, {
       transport_acknowledged_at: now,
       transport_first_attempt_at: firstAttemptAt,
       transport_http_status: status,
+      transport_outcome: outcome,
+      transport_outcome_reason: reason,
       updated_at: now,
     });
     return true;
@@ -180,7 +185,7 @@ export async function markOutboxSent(claimed: ClaimedOutboxEvent, workerId: stri
     const snapshot = await tx.get(claimed.ref);
     if (!snapshot.exists) return false;
     const current = snapshot.data() as IntegrationOutboxRecord;
-    if (current.status !== "processing" || current.locked_by !== workerId) return false;
+    if (current.status !== "processing" || current.locked_by !== workerId || Number(current.attempts) !== claimed.record.attempts) return false;
     const now = isoNow();
     tx.update(claimed.ref, {
       status: "sent",
@@ -205,7 +210,7 @@ export async function markOutboxFailed(
     const snapshot = await tx.get(claimed.ref);
     if (!snapshot.exists) return;
     const current = snapshot.data() as IntegrationOutboxRecord;
-    if (current.status !== "processing" || current.locked_by !== workerId) return;
+    if (current.status !== "processing" || current.locked_by !== workerId || Number(current.attempts) !== claimed.record.attempts) return;
     const attempts = Number(current.attempts || claimed.record.attempts || 1);
     const dead = attempts >= maxAttempts;
     const nowMs = Date.now();

@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 // Sales Gate R2: exercises REAL store-mode policy without network or production writes.
 const assert=require('node:assert/strict');

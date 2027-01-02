@@ -1,40 +1,28 @@
 import type { Product } from "@/data/products";
 import type { CartItem } from "@/store/cart.store";
-import { impliedNameItems, resolveBundleItems } from "@/lib/catalogComposition";
-import { drinksMentioned } from "@/lib/comboDrinkCheck";
+import { bundleEvidence } from "@/lib/one/bundleEvidence";
+import { isCatalogDrink, catalogDrinkPresence } from "@/lib/one/catalogDrinkPresence";
 
 const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const drinkRx=/\b(bebida|refrigerante|refri|kuat|coca|guarana|suco|agua|fanta|2l|2 l|1l|1 l|600ml|600 ml|lata)\b/;
-/** Evita classificar combos como bebida por descrever "sem refrigerante". */
-const drinkMention=(text:string)=>drinkRx.test(norm(text).replace(/\b(?:sem|nao acompanha|nao inclui)\s+(?:(?:um|uma|o|a)\s+)?(?:bebida|refrigerante|refri|kuat|coca|guarana|suco|agua|fanta)\b/g,""));
-export const isDrinkProduct=(p:Product)=>/\b(bebidas?|refrigerantes?|sucos?|aguas?|drinks?)\b/.test(norm(p.category)) || (!/\b(combo|lanche|sanduiche|hamburguer)\b/.test(norm(p.name)) && !/\b(lanches|hamburgueres?|sanduiches?)\b/.test(norm(p.category)) && drinkMention(p.name));
+export const isDrinkProduct=isCatalogDrink;
 const words=(p:Product)=>norm(p.name).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!new Set(["combo","burger","burgers","lanche","lanches","familia","tradicional","artesanal","promocao","oferta"]).has(w));
 const textualComposition=(p:Product)=>norm([...(p.detailsItems??[]),p.includedExtras??"",p.description??""].join(" "));
 
-function includedIds(source:Product,products:Product[]){return new Set(resolveBundleItems(source,products).map(x=>x.product?.id).filter(Boolean) as string[])}
-function alreadyIncluded(source:Product,candidate:Product,products:Product[]){
-  if(includedIds(source,products).has(candidate.id)) return true;
+function alreadyIncluded(source:Product,candidate:Product,ids:Set<string>){
+  if(ids.has(candidate.id)) return true;
   const text=textualComposition(source), name=norm(candidate.name);
-  if(name.length>=4&&text.includes(name)) return true;
-  if(isDrinkProduct(candidate)&&drinkMention(text)){
-    const cwords=words(candidate); if(cwords.some(w=>text.includes(w))) return true;
-  }
-  return false;
-}
-function hasDrink(source:Product,products:Product[],cart:CartItem[]){
-  if(isDrinkProduct(source)||drinkMention(textualComposition(source))) return true;
-  if(resolveBundleItems(source,products).some(x=>x.product&&isDrinkProduct(x.product))) return true;
-  if(source.bundleItems?.length&&(drinksMentioned(source).length>0||impliedNameItems(source,products).some(x=>x.product&&isDrinkProduct(x.product)))) return true;
-  return cart.some(x=>isDrinkProduct(x)||Boolean(x.bundleItems?.length&&(drinksMentioned(x).length>0||impliedNameItems(x,products).some(p=>p.product&&isDrinkProduct(p.product)))));
-}
-function containsProduct(candidate:Product,source:Product,products:Product[]){
-  return resolveBundleItems(candidate,products).some(x=>x.product?.id===source.id) || words(source).some(w=>words(candidate).includes(w));
+  return name.length>=4&&text.includes(name);
 }
 export type CommercialRecommendation={product:Product;eyebrow:string;reason:string;score:number;kind:"drink"|"upgrade"|"more"|"complement"};
 const stableHash=(value:string)=>[...value].reduce((hash,char)=>((hash*31)+char.charCodeAt(0))>>>0,7);
 export function getCommercialRecommendations(source:Product,products:Product[],cart:CartItem[]=[]):CommercialRecommendation[]{
-  const cartIds=new Set(cart.map(x=>x.id)); const sourceDrink=hasDrink(source,products,cart); const sourceWords=words(source);
-  const cartIncluded=new Set(cart.flatMap((item)=>{const owner=products.find((p)=>p.id===item.id);return owner?[...includedIds(owner,products)]:[]}));
+  const cartIds=new Set(cart.map(x=>x.id)); const sourceWords=words(source);
+  const byId=new Map(products.map(p=>[p.id,p]));
+  const sourceDrink=catalogDrinkPresence([source,...cart],byId);
+  const sourceIncluded=bundleEvidence(source,byId).ids;
+  const cartIncluded=new Set(cart.flatMap(item=>{const owner=byId.get(item.id);return owner?[...bundleEvidence(owner,byId).ids]:[]}));
+  const cache=new Map<Product,ReturnType<typeof bundleEvidence>>();
+  const evidence=(p:Product)=>{let v=cache.get(p);if(!v){v=bundleEvidence(p,byId);cache.set(p,v)}return v;};
   const cartSignature=cart
     .map((item)=>`${item.id}:${item.quantity}`)
     .sort()
@@ -45,11 +33,14 @@ export function getCommercialRecommendations(source:Product,products:Product[],c
     source.category,
     cartSignature,
   ].join("|");
-  const scored=products.filter(p=>p.id!==source.id&&p.disponivel!==false&&!cartIds.has(p.id)&&!cartIncluded.has(p.id)&&!alreadyIncluded(source,p,products)).map((p):CommercialRecommendation|null=>{
-    const drink=isDrinkProduct(p); const same=sourceWords.some(w=>words(p).includes(w)); const upgrade=containsProduct(p,source,products)&&Boolean(p.bundleItems?.length||p.detailsItems?.length);
+  // Product-detail recommendations are complements, not replacement offers.
+  // Equivalent combo swaps already belong to the cart's authoritative engine;
+  // without explicit group/replacement intent a family combo is disproportionate.
+  const scored=products.filter(p=>!p.bundleItems?.length&&!/\bcombos?\b/.test(norm(p.name+" "+p.category))&&p.id!==source.id&&p.disponivel!==false&&Number.isFinite(p.price)&&p.price>=0&&evidence(p).complete&&!cartIds.has(p.id)&&!cartIncluded.has(p.id)&&!alreadyIncluded(source,p,sourceIncluded)).map((p):CommercialRecommendation|null=>{
+    const drink=isDrinkProduct(p); const same=sourceWords.some(w=>words(p).includes(w));
     let score=0,eyebrow="VAI BEM COM SEU PEDIDO",reason="Uma opção para completar o pedido.",kind:CommercialRecommendation["kind"]="complement";
     if(drink){
-      if(sourceDrink||cartIds.has(p.id)) return null;
+      if(sourceDrink!=="absent"||cartIds.has(p.id)) return null;
 
       score=118;
       eyebrow="COMPLETE SEU PEDIDO";
@@ -66,12 +57,6 @@ export function getCommercialRecommendations(source:Product,products:Product[],c
       score+=stableHash(
         `${source.id}|drink|${p.id}`
       )%23;
-    }
-    else if(upgrade){
-      score=132;
-      eyebrow="LEVE MAIS";
-      reason="Uma versão maior para compartilhar.";
-      kind="upgrade";
     }
     else if(same){
       score=66;

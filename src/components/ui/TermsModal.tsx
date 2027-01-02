@@ -10,7 +10,7 @@ export function TermsModal() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <ModalBase title="Política de Privacidade 🔒" onClose={closeModal}>
+    <ModalBase title="Política de Privacidade" onClose={closeModal}>
       <div className={styles.body}>
         <p className={styles.updated}>
           Última atualização: {new Date().toLocaleDateString()}
@@ -52,7 +52,7 @@ export function TermsModal() {
 
         <section className={styles.section}>
           <h3 className={styles.heading}>5. Cookies</h3>
-          <p>Usamos cookies para lembrar seu carrinho e manter seu login ativo. Você pode desativar no navegador, mas o site pode não funcionar corretamente.</p>
+          <p>Usamos cookies para lembrar sua sacola e manter seu login ativo. Você pode desativar no navegador, mas o site pode não funcionar corretamente.</p>
         </section>
 
         <section className={styles.section}>

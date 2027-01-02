@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { APP_IDENTITY } from "@/lib/appIdentity";
 
 export const dynamic = "force-dynamic";
 
@@ -7,8 +8,8 @@ export function GET(request: NextRequest) {
   const root = adminHost ? "/" : "/admin";
   return NextResponse.json({
     id: root,
-    name: "DFL Admin",
-    short_name: "DFL Admin",
+    name: APP_IDENTITY.adminName,
+    short_name: APP_IDENTITY.adminTitle,
     description: "Central operacional da Da Família Lanches",
     lang: "pt-BR",
     start_url: root,
@@ -16,16 +17,11 @@ export function GET(request: NextRequest) {
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "portrait-primary",
-    background_color: "#0b0b0c",
+    background_color: "#f5f3ed",
     theme_color: "#0b0b0c",
     categories: ["business", "productivity"],
     prefer_related_applications: false,
-    icons: [
-      { src: "/admin-icon-192x192.png?v=54", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/admin-icon-512x512.png?v=54", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/admin-icon-maskable-192x192.png?v=54", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/admin-icon-maskable-512x512.png?v=54", sizes: "512x512", type: "image/png", purpose: "maskable" },
-    ],
+    icons: APP_IDENTITY.adminIcons,
     shortcuts: [{ name: "Pedidos", short_name: "Pedidos", url: root }],
   }, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=300" } });
 }

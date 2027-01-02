@@ -16,7 +16,7 @@ const checks = [
 ['No redirect, no unsafe upstream',server.includes("redirect: 'error'") && server.includes("u.protocol !== 'https:'")],
 ['Cookie AES-GCM server only',server.includes('aes-256-gcm') && server.includes('randomBytes(12)') && server.includes('getAuthTag')],
 ['Session restricted and HttpOnly',session.includes('httpOnly: true') && session.includes("sameSite: 'lax'") && session.includes('path: trackingCookiePath')],
-['Token exchange remains scope-bound',session.includes('opaque_token:') && session.includes('scope_handle:previous') && !session.includes('input.scope_handle')],
+['Token exchange remains scope-bound',session.includes('opaque_token:') && session.includes('scope_handle:boundScope') && !session.includes('input.scope_handle')],
 ['Status never accepts arbitrary order ID',status.includes('scope_handle:scope') && !status.includes('searchParams') && !status.includes('request.json')],
 ['Backend session authority checked every query',status.includes("/api/integration/tracking/v1/status")],
 ['Strict public projection no extras',server.includes('Object.keys(x).length === keys.length') && server.includes('validPublicProjection')],
@@ -33,3 +33,6 @@ const checks = [
 ];
 for(const [label,ok] of checks){assert.ok(ok,label);console.log('OK:',label)}
 console.log(`R253: ${checks.length} local tracking contracts passed (not live penetration tests)`);
+
+// Falha do servidor do Entregas (5xx/429) é passageira: não pode virar "link inválido".
+require("node:assert/strict").match(require("node:fs").readFileSync("src/lib/tracking/server.ts", "utf8"), /status: response\.status >= 500 \|\| response\.status === 429 \? 503 : response\.status/);

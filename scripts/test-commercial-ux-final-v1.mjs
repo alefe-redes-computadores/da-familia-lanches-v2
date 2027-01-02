@@ -19,14 +19,14 @@ ok(compat.includes("raw.productId") && compat.includes("raw.produtoId"),
   "IDs históricos reconciliados");
 
 ok(
-  last.indexOf("product?.image") < last.indexOf("item?.image"),
+  last.includes('image: String(product?.image ?? "")') && !last.includes("item?.image"),
   "imagem atual do catálogo tem prioridade"
 );
 ok(last.includes('haptic("restore")'),
   "repetir pedido possui feedback tátil");
 ok(last.includes("deliverySnapshot"),
   "endereço usa snapshot estruturado");
-ok(last.includes("O cardápio mudou desde esse pedido"),
+ok(last.includes("planOrderRepeat(order,catalogRef.current.products,catalogRef.current.addons)") && last.includes("repeatPlanDescription"),
   "repetição parcial exige revisão");
 
 ok(smart.includes("getRotationSeed"),
@@ -37,8 +37,7 @@ ok(smart.includes("upsellUnitPrice"),
   "upsell continua explícito");
 
 ok(
-  health.includes("A fila usa dados já carregados") &&
-  !health.includes("setInterval("),
+  health.includes("somente o snapshot já carregado, sem polling ou escrita") && !/getDocs|setDoc|updateDoc/.test(health) && health.includes("onClick={()=>void checkIntegration()}"),
   "saúde operacional reaproveita estado local sem polling"
 );
 ok(admin.includes("<OperationHealthAdmin"),

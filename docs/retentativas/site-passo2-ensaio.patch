@@ -1,0 +1,158 @@
+diff --git a/.github/workflows/site-sales-protection.yml b/.github/workflows/site-sales-protection.yml
+index 31baa7c..470debc 100644
+--- a/.github/workflows/site-sales-protection.yml
++++ b/.github/workflows/site-sales-protection.yml
+@@ -293,6 +293,8 @@ jobs:
+         run: node scripts/test-site-estrutura-compartilhada.cjs
+       - name: Bao momentos contextuais deterministicos - Pix pendente e convite em espera (protecao permanente)
+         run: node scripts/test-site-bao-momentos.cjs
++      - name: Retentativa - o Site só sai do aviso de falha por nova saída válida (protecao permanente)
++        run: node scripts/test-site-retentativa-retomada.cjs
+       - name: Bão — contas nas telas (busca por frase, por lanche, por litro, comparação e fidelidade)
+         run: node scripts/test-site-bao-contas.cjs
+       - name: Bão — erro de digitação, rascunho por produto e conta, religação da fila do Admin (proteção permanente)
+diff --git a/scripts/test-site-retentativa-retomada.cjs b/scripts/test-site-retentativa-retomada.cjs
+new file mode 100644
+index 0000000..894a80a
+--- /dev/null
++++ b/scripts/test-site-retentativa-retomada.cjs
+@@ -0,0 +1,40 @@
++// Retentativa: o Site sai do aviso de falha só por uma nova saída válida (receptor real, banco simulado).
++const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),ts=require('typescript');
++const root=path.resolve(__dirname,'..');
++const load=(file,req)=>{const m={exports:{}};new Function('require','module','exports',ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{compilerOptions:{module:1,target:9,esModuleInterop:true}}).outputText)(req,m,m.exports);return m.exports};
++let order,docs={};
++const ref=p=>({path:p,get:async()=>snap(p)}),snap=p=>{const d=p.startsWith('Pedidos/')?order:docs[p];return{exists:!!d,data:()=>d}};
++const adminDb={collection:c=>({doc:i=>ref(c+'/'+i)}),doc:p=>ref(p),runTransaction:async f=>f({get:async r=>snap(r.path),set:(r,d)=>{docs[r.path]=d},create:(r,d)=>{docs[r.path]=d},update:(r,d)=>Object.assign(order,d)})};
++const stub={adminDb,projectOrderById:async()=>{},TRACKING_POSITION_REVISION:/^.+$/,integrationEventFingerprint:e=>JSON.stringify(e),assertIntegrationReceipt:()=>{},buildOrderUpdatedEvent:()=>({event_id:'m'}),buildOutboxRecord:x=>x,drainIntegrationOutboxEvent:async()=>{},drainMessagingIntentFastLane:async()=>({}),Timestamp:{fromMillis:x=>x}};
++const site=load('src/lib/integration/server/reversePersistence.ts',n=>n==='node:crypto'?require('crypto'):stub);
++const t=m=>new Date(Date.UTC(2026,0,10,12,m)).toISOString();
++const ev=(id,type,min,route,x={})=>({event_id:id,event_type:type,occurred_at:t(min),source_system:'dfl_entregas',entity_type:'delivery',entity_id:'d1',schema_version:1,payload:{externalOrderId:'o1',externalOrderSource:'dfl_site',deliveryId:'d1',routeId:route,stopsAhead:0,totalStops:2,nextStop:true,...x}});
++const fail=(n,min,route='r1')=>ev('f'+n,'delivery.failed',min,route,{attemptId:'t'+n});
++const go=(id,min,route,after)=>ev(id,'delivery.out_for_delivery',min,route,after?{afterAttemptId:after}:{});
++const run=async(list,position)=>{docs={};order={sourceSystem:'dfl_site',status:'Saiu para Entrega',tipoEntrega:'delivery',deliveryId:'d1',deliveryRouteId:'r1',deliveryTrackingEvent:'delivery.out_for_delivery',deliveryTrackingLastEventAt:t(0),...(position?{deliveryTrackingPositionRevision:'x'}:{})};for(const e of list)await site.consumeDflEntregasEvent(e);return order.deliveryTrackingEvent};
++const F='delivery.failed',OUT='delivery.out_for_delivery';
++(async()=>{
++ for(const position of [false,true]){
++  const is=async(label,list,expected)=>assert.equal(await run(list,position),expected,`${label} (posição ${position})`);
++  await is('posição atrasada não apaga a falha',[fail(1,10),ev('n','delivery.next_stop',11,'r1')],F);
++  await is('fim de rota não apaga a falha',[fail(1,10),ev('rc','route.completed',12,'r1')],F);
++  await is('nova saída em rota já iniciada antes da falha',[fail(1,10),go('o',10,'r2','t1')],OUT);
++  await is('nova saída em rota nova',[fail(1,10),go('o',20,'r2','t1')],OUT);
++  await is('falha chega depois da retomada',[go('o',20,'r2','t1'),fail(1,10)],OUT);
++  await is('falha repetida após retomada com outro id de evento',[fail(1,10),go('o',20,'r2','t1'),ev('f1b',F,25,'r2',{attemptId:'t1'})],OUT);
++  await is('segunda tentativa frustrada',[fail(1,10),go('o',20,'r2','t1'),fail(2,30,'r2')],F);
++  await is('retomada antiga não vence a segunda falha',[fail(1,10),go('o',20,'r2','t1'),fail(2,30,'r2'),go('late',40,'r2','t1')],F);
++  await is('saída sem identidade antiga não vence a falha',[fail(1,10),go('o',5,'r1')],F);
++  await is('rota atribuída sem sair não promete nova saída',[fail(1,10),ev('as','delivery.assigned',20,'r2')],F);
++  if(!position)await is('Entregas revertido: rota nova mais recente libera',[fail(1,10),go('o',20,'r2')],OUT);
++  await is('retomada de outra entrega é ignorada',[fail(1,10),{...go('o',20,'r2','t1'),entity_id:'d2'}],F);
++ }
++ await run([fail(1,10),go('o',20,'r2','t1')],true);assert.equal(order.deliveryRouteId,'r2','retomada troca a rota mesmo com autoridade de posição');
++ await run([ev('c','delivery.completed',15,'r1',{completedAt:t(15)}),go('o',20,'r2','t1')],false);assert.equal(order.status,'Finalizado','entregue é definitivo');
++ const gate=load('src/lib/integration/server/messagingR11Policy.ts',()=>({}));
++ const env={DFL_MESSAGING_R11_SITE_ENABLED:'true',DFL_MESSAGING_R11_KILL_SWITCH:'false',DFL_MESSAGING_R11_SCOPE:'canary',DFL_MESSAGING_R11_APPROVED_PHONES_E164:'5534999999999',DFL_MESSAGING_R11_APPROVED_EVENTS:'delivery.failed'};
++ const input={eventType:'delivery.failed',sourceEventType:'delivery.failed',phone:'5534999999999',order:{status:'Saiu para Entrega',tipoEntrega:'delivery',whatsappNotificationsConsent:true,whatsappNotificationsConsentAt:t(0)},env};
++ assert.equal(gate.r11SiteMessageGate(input),'delivery_failed_off','aviso automático nasce desligado mesmo listado');
++ assert.equal(gate.r11SiteMessageGate({...input,env:{...env,DFL_BOT_DELIVERY_FAILED_ENABLED:'true'}}),null);
++ console.log('retentativa-retomada ok');
++})().catch(e=>{console.error(e.message);process.exit(1)});
+diff --git a/src/lib/baoOrderStatus.ts b/src/lib/baoOrderStatus.ts
+index ee9bbf4..4e0dc37 100644
+--- a/src/lib/baoOrderStatus.ts
++++ b/src/lib/baoOrderStatus.ts
+@@ -56,6 +56,11 @@ export function describeBaoOrders(question: BaoOrderQuestion, source: BaoOrderSo
+     const code = String(order.id ?? "").slice(-6).toUpperCase();
+     const when = normalizarStatus(order.status) === "Agendado" ? scheduledLabel(order) : "";
+     const head = `${shown.length > 1 && code ? `Pedido ${code}: ` : ""}${statusTitle(order.status, pickup)}${when ? ` para ${when}` : ""}${pickup ? " · retirada" : ""}.`;
++    // A ocorrência aberta vale mais que a etapa comercial: o Bão não contradiz o acompanhamento.
++    if (!pickup && order.deliveryTrackingEvent === "delivery.failed" && normalizarStatus(order.status) === "Saiu para Entrega") {
++      lines.push(`${shown.length > 1 && code ? `Pedido ${code}: ` : ""}A entrega precisa de atenção. A equipe registrou uma ocorrência na entrega.`);
++      continue;
++    }
+     const next = nextCustomerMessage(order.status, pickup);
+     lines.push(question.kind === "payment" ? `${head} ${baoOrderPaymentLine(order)}` : `${head} ${statusDescription(order.status, pickup)}${next ? " " + next : ""}`);
+   }
+diff --git a/src/lib/integration/server/messagingR11Policy.ts b/src/lib/integration/server/messagingR11Policy.ts
+index eecf8bb..ad2db28 100644
+--- a/src/lib/integration/server/messagingR11Policy.ts
++++ b/src/lib/integration/server/messagingR11Policy.ts
+@@ -78,5 +78,7 @@ export function r11SiteMessageGate({eventType,sourceEventType,phone,order,env}:R
+   // nao depende da lista sensivel APPROVED_EVENTS; consentimento, kill switch e piloto continuam valendo.
+   const pixCopiedApproved = eventType === 'order.pix_copied' && sourceEventType === 'order.pix_key_copied' && env.DFL_BOT_PIX_COPIED_ENABLED === 'true';
+   if (!events.includes(eventType) && !cancellationExtraApproved && !pixApproved && !pixCopiedApproved) return 'template_event_not_enabled';
++  // Aviso automático de entrega não concluída: desligado até a homologação (chave própria).
++  if (eventType === 'delivery.failed' && env.DFL_BOT_DELIVERY_FAILED_ENABLED !== 'true') return 'delivery_failed_off';
+   return null;
+ }
+diff --git a/src/lib/integration/server/reversePersistence.ts b/src/lib/integration/server/reversePersistence.ts
+index 57955e1..5509ed7 100644
+--- a/src/lib/integration/server/reversePersistence.ts
++++ b/src/lib/integration/server/reversePersistence.ts
+@@ -45,6 +45,10 @@ type ReversePayload = {
+   preparationStartedAt?: string | null;
+   preparationReadyAt?: string | null;
+   failedReason?: string | null;
++  /** Retentativa (opcional): id da tentativa frustrada, em delivery.failed. */
++  attemptId?: string | null;
++  /** Retentativa (opcional): tentativa superada, na saída que retoma a entrega. */
++  afterAttemptId?: string | null;
+   recoveryReplay?: boolean;
+   commercialRevisionRef?: {revision:number;eventId:string};
+   acknowledgedAt?:string;
+@@ -403,23 +407,41 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
+     const terminalCatchUp = completionProof && beforeStatus !== "Cancelado" &&
+       beforeStatus !== "Finalizado" && (terminalFirst || terminalMetadataMissing || terminalSame);
+     const dispatchEvent = event.event_type === "delivery.out_for_delivery";
++    // Retentativa: a saída que declara a tentativa superada vale pela identidade,
++    // não só pelo relógio nem pela rota antiga (autoridade de posição).
++    const failedNow = order.deliveryTrackingEvent === "delivery.failed";
++    const resumes = dispatchEvent && nonEmpty(p.afterAttemptId) && p.afterAttemptId !== order.deliveryResumedAttemptId &&
++      sameDelivery && !pickup && !trackingResurrection && beforeStatus !== "Cancelado" && beforeStatus !== "Finalizado" &&
++      incoming.time <= Date.now()+30_000 &&
++      (failedNow ? p.afterAttemptId === order.deliveryFailedAttemptId : winsByClock);
+     const hasPositionAuthority=typeof order.deliveryTrackingPositionRevision==="string"&&TRACKING_POSITION_REVISION.test(order.deliveryTrackingPositionRevision);
+     const positionRouteMatches=!hasPositionAuthority||order.deliveryRouteId===p.routeId;
+-    const preservePosition=hasPositionAuthority&&!terminalEvent&&event.event_type!=="delivery.failed";
+-    const dispatchCatchUp = dispatchEvent && sameDelivery && positionRouteMatches &&
++    const preservePositionBase=hasPositionAuthority&&!terminalEvent&&event.event_type!=="delivery.failed";
++    const dispatchCatchUp = dispatchEvent && sameDelivery && (positionRouteMatches || resumes) &&
+       !pickup && !operationalAlreadyCompleted && beforeStatus !== "Cancelado" &&
+       beforeStatus !== "Finalizado" && beforeStatus !== "Saiu para Entrega" &&
+       (!nonEmpty(order.deliveryRouteId) || order.deliveryRouteId === p.routeId) &&
+-      order.deliveryTrackingEvent !== "delivery.failed" && incoming.time <= Date.now()+30_000;
++      (!failedNow || resumes) && incoming.time <= Date.now()+30_000;
+     // A position is evidence for this physical delivery, never a substitute for assignment.
+     const positionEvent=event.event_type==="delivery.position_changed"||event.event_type==="delivery.next_stop";
+     const positionAuthority=!positionEvent||(sameDelivery&&!pickup&&Boolean(p.routeId)&&incoming.time<=Date.now()+30_000&&
+       (!hasPositionAuthority||(event.event_type==="delivery.next_stop"&&positionRouteMatches&&order.deliveryIsNextStop===true)));
+-    const trackingWins = !isKitchenStage && beforeStatus !== "Cancelado" && positionAuthority &&
++    // Falha de tentativa já superada não volta a valer.
++    const supersededFailure = event.event_type === "delivery.failed" && nonEmpty(p.attemptId) &&
++      p.attemptId === order.deliveryResumedAttemptId;
++    // Posição, próxima parada e fim de rota não apagam uma ocorrência aberta.
++    // Com tentativa identificada, só a retomada (ou a conclusão) sai da falha. Sem identidade na
++    // saída (Entregas revertido), uma rota diferente e mais nova ainda libera.
++    const legacyNewRoute = dispatchEvent && !nonEmpty(p.afterAttemptId) && p.routeId !== order.deliveryTrackingLastEventRouteId;
++    const keepsFailure = failedNow && (positionEvent || event.event_type === "route.completed" ||
++      (nonEmpty(order.deliveryFailedAttemptId) && !terminalEvent && event.event_type !== "delivery.failed" && !legacyNewRoute));
++    const trackingWins = resumes || (!supersededFailure && !keepsFailure &&
++      !isKitchenStage && beforeStatus !== "Cancelado" && positionAuthority &&
+       (!hasPositionAuthority||sameDelivery) &&
+       (event.event_type!=="delivery.failed"||positionRouteMatches) &&
+       (terminalEvent ? (terminalFirst || terminalMetadataMissing) : (winsByClock && !trackingResurrection &&
+-        (!dispatchEvent || (sameDelivery && !pickup && positionRouteMatches && incoming.time <= Date.now()+30_000))));
++        (!dispatchEvent || (sameDelivery && !pickup && positionRouteMatches && incoming.time <= Date.now()+30_000)))));
++    const preservePosition = preservePositionBase && !resumes;
+     const wins = beforeStatus !== "Cancelado" && (isKitchenStage
+       ? !operationalAlreadyCompleted
+       : trackingWins || terminalCatchUp || dispatchCatchUp);
+@@ -486,6 +508,8 @@ export async function consumeDflEntregasEvent(event: ReverseIntegrationEvent) {
+         }:{}),
+         deliveryCompletedAt: p.completedAt ?? null,
+         deliveryFailedReason: p.failedReason ?? null,
++        ...(event.event_type === "delivery.failed" ? {deliveryFailedAttemptId: p.attemptId ?? null} : {}),
++        ...(resumes ? {deliveryResumedAttemptId: p.afterAttemptId, deliveryFailedAttemptId: null} : {}),
+         deliveryOperationalCompleted: event.event_type === "delivery.completed" ? true : (order.deliveryOperationalCompleted === true),
+         deliveryOperationalCompletedAt: event.event_type === "delivery.completed" ? (p.completedAt ?? incoming.iso) : (order.deliveryOperationalCompletedAt ?? null),
+         deliveryCommercialProjectionPending: projectionDeferred,

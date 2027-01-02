@@ -1,7 +1,9 @@
 "use client";
 
+import { useDialogKeys } from "@/hooks/useDialogKeys";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Keyboard, Search, X } from "lucide-react";
+import { ArrowRight, Keyboard, Search, X, Bookmark } from "lucide-react";
+import { SAVED_SEARCHES_KEY, addSavedSearch, canSaveSearch, isSavedSearch, readSavedSearches, removeSavedSearch } from "@/lib/adminSavedSearches";
 import styles from "./AdminQuickSwitcher.module.css";
 import { quickSearchScore } from "@/lib/adminQuickSearch";
 import { searchCoupons, searchOrders, searchProducts, type OrderHit, type OrderTab, type SearchableCoupon, type SearchableProduct } from "@/lib/adminGlobalSearch";
@@ -10,9 +12,9 @@ import type { AdminOrder } from "@/lib/adminOrders";
 export type AdminQuickTarget =
   | "cozinha" | "agendados" | "expedicao" | "concluidos" | "cancelados"
   | "catalogo" | "operacao" | "agendamentos" | "frete" | "cupons"
-  | "fidelidade" | "mensageria" | "gestao" | "relatorios";
+  | "fidelidade" | "mensageria" | "canais" | "gestao" | "relatorios" | "preferencias";
 
-type QuickAction = "attention" | "notifications" | "store";
+type QuickAction = "attention" | "notifications" | "store" | "hml";
 type Entry = {
   id: AdminQuickTarget | QuickAction;
   name: string;
@@ -20,6 +22,8 @@ type Entry = {
   group: "Pedidos encontrados" | "Produtos e cupons encontrados" | "Pedidos" | "Loja e catálogo" | "Ferramentas";
   terms: string;
   target?: AdminQuickTarget;
+  /** Parte da tela que o atalho promete: sem rolar até ela, "Equipe e acesso" parecia não existir. */
+  anchor?: string;
   action?: QuickAction;
   order?: OrderHit;
 };
@@ -38,14 +42,25 @@ const ENTRIES: ReadonlyArray<Entry> = [
   { id:"frete", name:"Entrega e frete", hint:"Bairros, taxas e frete grátis", group:"Loja e catálogo", terms:"preço taxa bairros delivery", target:"frete" },
   { id:"cupons", name:"Cupons e promoções", hint:"Campanhas e descontos", group:"Ferramentas", terms:"cupom promoção oferta campanhas", target:"cupons" },
   { id:"fidelidade", name:"Fidelidade", hint:"Recompensas dos clientes", group:"Ferramentas", terms:"pontos vantagens recompensas", target:"fidelidade" },
+  { id:"canais", name:"Canais oficiais", hint:"WhatsApp, redes e plataformas de pedido", group:"Loja e catálogo", terms:"central de canais whatsapp instagram facebook ifood keeta 99food link loja plataforma", target:"canais" },
   { id:"mensageria", name:"Central de mensageria", hint:"Fila, histórico e falhas (somente leitura)", group:"Ferramentas", terms:"whatsapp mensagens envio cliente status notificações erro", target:"mensageria" },
-  { id:"gestao", name:"Saúde da operação", hint:"Diagnóstico, leituras e integrações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
+  { id:"gestao", name:"Saúde da operação", hint:"Serviços, turno e ligações", group:"Ferramentas", terms:"saúde diagnóstico firestore monitoramento", target:"gestao" },
   { id:"relatorios", name:"Relatórios", hint:"Vendas, pagamentos e produtos", group:"Ferramentas", terms:"relatórios vendas faturamento desempenho pagamentos produtos", target:"relatorios" },
   { id:"notifications", name:"Notificações", hint:"Permissões e status do push", group:"Ferramentas", terms:"avisos alerta celular som vibração", action:"notifications" },
+  { id:"preferencias", name:"Equipe e acesso", hint:"Quem pode entrar no painel", group:"Ferramentas", terms:"equipe permissões permissoes acesso administradores contas usuários usuarios", target:"preferencias", anchor:"pref-team" },
+  // Só no build de homologação: é onde ficam as contas de teste e as permissões delas.
+  ...(process.env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === "1" ? [{ id:"hml" as const, name:"Centro de homologação", hint:"Equipe de teste, contas e cenários", group:"Ferramentas" as const, terms:"equipe permissões acesso contas teste cenários", action:"hml" as const }] : []),
 ];
 
+// A tela pode carregar depois do clique: espera a parte aparecer, por pouco tempo, e desiste em silêncio.
+function scrollWhenReady(id: string, tries = 40) {
+  const target = document.getElementById(id);
+  if (target) target.scrollIntoView({ behavior: "auto", block: "start" });
+  else if (tries > 0) window.setTimeout(() => scrollWhenReady(id, tries - 1), 75);
+}
+
 export function AdminQuickSwitcher({
-  open, onClose, currentTab, onNavigate, onAttention, onNotifications, onStore,
+  open, onClose, currentTab, onNavigate, onAttention, onNotifications, onStore, onHml,
   counts, orders = [], onOpenOrder, products = [], coupons = [],
 }: {
   open: boolean;
@@ -55,6 +70,8 @@ export function AdminQuickSwitcher({
   onAttention: () => void;
   onNotifications: () => void;
   onStore: () => void;
+  /** Quem abre o Centro é o painel; a busca só pede. */
+  onHml?: () => void;
   counts: { cozinha: number; agendados: number; expedicao: number; attention: number };
   /** Pedidos já carregados na tela; a busca não faz nenhuma leitura nova. */
   orders?: ReadonlyArray<AdminOrder>;
@@ -67,6 +84,8 @@ export function AdminQuickSwitcher({
   const [selected, setSelected] = useState(0);
   // DFL-R80-ADMIN-FOCUS: resultado selecionado nao muda apenas por toque incidental.
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  useDialogKeys(panelRef, onClose, open);
   const previousFocus = useRef<HTMLElement | null>(null);
   // DFL-R85-ADMIN-UX: seleção sempre limitada aos resultados reais.
   const [showOnlyCurrent, setShowOnlyCurrent] = useState(false);
@@ -89,6 +108,9 @@ export function AdminQuickSwitcher({
     return [...found, ...catalogFound, ...tools];
   }, [query, showOnlyCurrent, currentTab, orders, products, coupons]);
 
+  const [saved, setSaved] = useState<string[]>([]);
+  const storeSaved = (list: string[]) => { setSaved(list); try { window.localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify(list)); } catch { /* sem armazenamento: vale só nesta abertura */ } };
+
   useEffect(() => {
     if (!open) return;
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -99,6 +121,7 @@ export function AdminQuickSwitcher({
       setQuery("");
       setSelected(0);
       setShowOnlyCurrent(false);
+      try { setSaved(readSavedSearches(window.localStorage.getItem(SAVED_SEARCHES_KEY))); } catch { setSaved([]); }
       inputRef.current?.focus();
     });
     return () => {
@@ -112,13 +135,14 @@ export function AdminQuickSwitcher({
     onClose();
     if (entry.order) { onOpenOrder?.(entry.order.id, entry.order.tab); return; }
     if (entry.target) onNavigate(entry.target);
+    if (entry.anchor) scrollWhenReady(entry.anchor);
     if (entry.action === "attention") onAttention();
     if (entry.action === "notifications") onNotifications();
     if (entry.action === "store") onStore();
+    if (entry.action === "hml") onHml?.();
   };
 
   const handleKeyboard = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
     if (event.key === "ArrowDown") { event.preventDefault(); setSelected((value) => (value + 1) % Math.max(1, matches.length)); }
     if (event.key === "ArrowUp") { event.preventDefault(); setSelected((value) => (value + matches.length - 1) % Math.max(1, matches.length)); }
     if (event.key === "Enter" && matches.length) { event.preventDefault(); choose(matches[Math.min(selected, matches.length - 1)]); }
@@ -135,9 +159,9 @@ export function AdminQuickSwitcher({
 
   return (
     <div className={styles.backdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
+      <section ref={panelRef} className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="dfl-quick-title">
         <div className={styles.head}>
-          <div><small>CENTRAL DE ACESSO RÁPIDO</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
+          <div><small>Central de acesso rápido</small><h2 id="dfl-quick-title">Para onde vamos?</h2><p>Encontre qualquer ferramenta sem navegar por várias telas.</p></div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar acesso rápido"><X size={20} /></button>
         </div>
         <label className={styles.search}>
@@ -148,15 +172,14 @@ export function AdminQuickSwitcher({
             aria-activedescendant={matches.length ? `dfl-quick-${matches[Math.min(selected, matches.length - 1)].id}` : undefined}/>
           <kbd className={styles.desktopShortcut}>Esc</kbd>
         </label>
-        <div className={styles.resultsHeading}><strong>{query.trim() ? 'Resultados da busca' : 'Todos os atalhos'}</strong><span>{matches.length} {matches.length === 1 ? 'opção' : 'opções'}</span></div>
+        <div className={styles.resultsHeading} role="status" aria-live="polite"><strong>{query.trim() ? 'Resultados da busca' : 'Todos os atalhos'}</strong><span>{matches.length} {matches.length === 1 ? 'opção' : 'opções'}</span></div>
         {/* DFL-R81-ADMIN-SEARCH: grupos claros, teclas e seleção preservadas. */}
-        <div className={styles.resultCount} role="status" aria-live="polite">
-          {query.trim() ? `${matches.length} ${matches.length === 1 ? "resultado" : "resultados"} para sua busca` : "Ferramentas por área"}
-        </div>
+        {query.trim()
+          ? canSaveSearch(query) && <div className={styles.saved}><button type="button" aria-pressed={isSavedSearch(saved, query)} onClick={() => storeSaved(isSavedSearch(saved, query) ? removeSavedSearch(saved, query) : addSavedSearch(saved, query))}><Bookmark size={14} aria-hidden="true" />{isSavedSearch(saved, query) ? "Busca salva · remover" : "Salvar busca"}</button></div>
+          : saved.length > 0 && <div className={styles.saved} role="group" aria-label="Buscas salvas">{saved.map((term) => <button type="button" key={term} onClick={() => { setQuery(term); setSelected(0); inputRef.current?.focus(); }}><Bookmark size={14} aria-hidden="true" />{term}</button>)}</div>}
         <div className={styles.r85Tools} role="group" aria-label="Filtros de ferramentas">
           <button type="button" aria-pressed={!showOnlyCurrent} data-active={!showOnlyCurrent} onClick={() => { setShowOnlyCurrent(false); setSelected(0); }}>Todas as ferramentas</button>
           <button type="button" aria-pressed={showOnlyCurrent} data-active={showOnlyCurrent} onClick={() => { setShowOnlyCurrent(true); setSelected(0); }}>Tela atual</button>
-          <span role="status">{matches.length} {matches.length === 1 ? "resultado" : "resultados"}</span>
         </div>
         <div id="dfl-quick-results" role="listbox" aria-label="Ferramentas disponíveis" className={styles.results}>
           {matches.length ? matches.map((entry, index) => {
@@ -174,7 +197,7 @@ export function AdminQuickSwitcher({
             </div>;
           }) : <div className={styles.empty}><strong>Nada encontrado</strong><span>Tente o nome do cliente, o telefone, “cardápio”, “horário” ou “cozinha”. Procuramos nos pedidos já carregados, no cardápio e nos cupons; aceitamos pequenas trocas de letras nas ferramentas.</span></div>}
         </div>
-        <footer className={styles.footer}><Keyboard size={16} /><span>↑ ↓ para navegar · Enter para abrir · Esc para fechar</span><b>DFL Admin</b></footer>
+        <footer className={styles.footer}><Keyboard size={16} /><span>↑ ↓ para navegar · Enter para abrir · Esc para fechar</span><b>DFL COMMAND</b></footer>
       </section>
     </div>
   );

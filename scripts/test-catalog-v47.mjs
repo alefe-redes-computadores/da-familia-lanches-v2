@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const read=p=>fs.readFileSync(p,"utf8"),ok=(v,m)=>{if(!v)throw new Error(`V47: ${m}`);console.log("OK:",m)};
 const css=read("src/components/admin/CatalogAdmin.module.css");

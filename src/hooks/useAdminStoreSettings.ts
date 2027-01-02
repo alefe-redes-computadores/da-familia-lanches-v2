@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { doc, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { DEFAULT_STORE_SETTINGS, normalizeStoreSettings, type StoreSettings } from "@/lib/storeSchedule";
+import { rememberStoreCalendar } from "@/lib/scheduledOrderFocus";
+import { DEFAULT_STORE_SETTINGS, hasPublishedStoreAuthority, normalizeStoreSettings, type StoreSettings } from "@/lib/storeSchedule";
 import { recordFirestoreReadEstimate } from "@/lib/firestoreReadBudget";
 
-type State = { settings: StoreSettings; ready: boolean; error: string };
+/** published=false: o documento existe, mas ainda não vale como funcionamento publicado. */
+type State = { settings: StoreSettings; ready: boolean; error: string; published?: boolean };
 let state: State = { settings: DEFAULT_STORE_SETTINGS, ready: false, error: "" };
 let stop: Unsubscribe | undefined;
 let refs = 0;
@@ -25,9 +27,10 @@ function start() {
       }
       recordFirestoreReadEstimate("admin.settings.loja", snapshot.exists() ? 1 : 0);
       state = {
-        settings: snapshot.exists() ? normalizeStoreSettings(snapshot.data()) : DEFAULT_STORE_SETTINGS,
+        settings: rememberedCalendar(snapshot.exists() ? normalizeStoreSettings(snapshot.data()) : DEFAULT_STORE_SETTINGS),
         ready: true,
         error: "",
+        published: hasPublishedStoreAuthority(snapshot.data()),
       };
       emit();
     },
@@ -58,6 +61,8 @@ function subscribe(listener: (value: State) => void) {
     }, 90_000);
   };
 }
+
+const rememberedCalendar = (settings: StoreSettings) => { rememberStoreCalendar(settings); return settings; };
 
 export function useAdminStoreSettings(
   enabled = true,

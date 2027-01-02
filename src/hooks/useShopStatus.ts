@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { getEffectiveShopStatus, getScheduleShopStatus, type ShopStatus } from "@/lib/shopStatus";
 
-const REFRESH_MS = 5 * 60 * 1000;
+// Ligar ou desligar o Modo Plataforma aparece em até 2 min na tela aberta, ou na hora de voltar a ela.
+const REFRESH_MS = 2 * 60 * 1000;
 
 let status: ShopStatus = getScheduleShopStatus();
 let loadedAt = 0;
@@ -63,7 +64,7 @@ function startTimer() {
 function recoverVisibleStatus() {
   if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
   // O TTL e a promessa inflight globais impedem consultas duplicadas.
-  void load();
+  void load(Date.now() - loadedAt > 30_000);
 }
 
 function stopTimer() {

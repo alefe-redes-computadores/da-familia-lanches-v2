@@ -7,6 +7,12 @@ export type CompatOrderItem = {
   price: number;
   selectedAddons: Addon[];
   observation: string;
+  /** Snapshot do combo, só leitura: qual lanche recebeu o quê e o que veio dentro. */
+  unitAdditions?: Array<{ unit: number; added: string[]; productId?: string }>;
+  unitRemovals?: Array<{ unit: number; removed: string[]; productId?: string; removedLabels?: string[] }>;
+  compositionMissingCount?: number;
+  components?: unknown[];
+  registroOperacional?: { texto: string };
 };
 
 export function orderDateToDate(value: unknown): Date | null {
@@ -54,16 +60,16 @@ function normalizeAddons(value: unknown): Addon[] {
   if (!Array.isArray(value)) return [];
 
   return value
-    .map((addon, index) => {
+    .map((addon) => {
       if (typeof addon === "string") {
-        return { id: `legacy-${index}`, name: addon, price: 0 } satisfies Addon;
+        return { id: `legacy-${addon.trim()}`, name: addon, price: 0 } satisfies Addon;
       }
       if (!addon || typeof addon !== "object") return null;
       const raw = addon as Record<string, unknown>;
       const name = String(raw.name ?? raw.nome ?? "").trim();
       if (!name) return null;
       return {
-        id: String(raw.id ?? `legacy-${index}`),
+        id: String(raw.id ?? `legacy-${name}`),
         name,
         price: finiteMoney(raw.price ?? raw.preco),
       } satisfies Addon;
@@ -96,11 +102,19 @@ export function getOrderItems(order: unknown): CompatOrderItem[] {
 
     const normalized: CompatOrderItem = {
       name,
-      quantity: positiveQuantity(raw.quantity ?? raw.qtd),
+      quantity: positiveQuantity(raw.quantity ?? raw.qtd ?? raw.quantidade),
       price: finiteMoney(raw.price ?? raw.preco),
       selectedAddons: normalizeAddons(raw.selectedAddons ?? raw.adicionais),
       observation: String(raw.observation ?? raw.observacao ?? "").trim(),
     };
+
+    if (Array.isArray(raw.unitAdditions) && raw.unitAdditions.length) normalized.unitAdditions = raw.unitAdditions as CompatOrderItem["unitAdditions"];
+    if (Array.isArray(raw.unitRemovals) && raw.unitRemovals.length) normalized.unitRemovals = raw.unitRemovals as CompatOrderItem["unitRemovals"];
+    if (Array.isArray(raw.components) && raw.components.length) normalized.components = raw.components;
+    const operational = raw.registroOperacional as { texto?: unknown } | undefined;
+    if (typeof operational?.texto === "string" && operational.texto.trim()) normalized.registroOperacional = { texto: operational.texto.trim() };
+    // Sem isto o aviso de "parte da composição não registrada" sumia nas telas que leem o item normalizado.
+    if (Number(raw.compositionMissingCount) > 0) normalized.compositionMissingCount = Number(raw.compositionMissingCount);
 
     const historicalId =
       raw.id ??

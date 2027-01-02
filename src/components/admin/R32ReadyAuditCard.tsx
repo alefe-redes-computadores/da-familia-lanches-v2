@@ -45,7 +45,7 @@ export function R32ReadyAuditCard(){
     <span>Regra atual: {state.gateReason||'sem bloqueio detectado'}</span>
    </div>
    <div className={styles.groups}>
-    <div><b>Outbox — Pronto ({state.readyOutbox.length})</b>{state.readyOutbox.length?state.readyOutbox.map((v,i)=><p key={i}>{v.eventRef||'Evento'} · {v.state||'A verificar'} · {v.stage||'Pronto'}</p>):<small>Nenhum evento encontrado na amostra.</small>}</div>
+    <div><b>Avisos de pedido pronto ({state.readyOutbox.length})</b>{state.readyOutbox.length?state.readyOutbox.map((v,i)=><p key={i}>{v.eventRef||'Evento'} · {v.state||'A verificar'} · {v.stage||'Pronto'}</p>):<small>Nenhum evento encontrado na amostra.</small>}</div>
     <div><b>Mensageria ({state.readyIntents.length})</b>{state.readyIntents.length?state.readyIntents.map((v,i)=><p key={i}>{v.sourceEventRef||'Evento'} · {v.state||'A verificar'} {v.reason?`· ${v.reason}`:''}</p>):<small>Nenhuma intenção na amostra.</small>}</div>
    </div>
    <p className={styles.footnote}>{state.sampleLimited?'Amostra limitada: existem outros registros. ':''}Queued não significa entregue. Este painel não envia mensagens nem revela números de telefone.</p>

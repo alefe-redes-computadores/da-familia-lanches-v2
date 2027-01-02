@@ -1,7 +1,8 @@
 "use client";
 
+import { DflQuantity } from "@/components/ui/form/DflQuantity";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { AdminChoiceSelect } from "./ui/AdminChoiceSelect";
 import { isBaseProduct, missingSuggestions, suggestComboComponents } from "@/lib/comboSuggest";
 import styles from "./ComboComponentsEditor.module.css";
@@ -25,11 +26,8 @@ function QuantityStepper({ value, label, onChange }: { value: number; label: str
     if (digits && parsed >= 1) onChange(clamp(parsed));
   };
   const finish = () => { editing.current = false; setText(String(value)); };
-  return <div className={styles.stepper} role="group" aria-label={label}>
-    <button type="button" aria-label="Diminuir quantidade" disabled={value <= 1} onClick={() => onChange(clamp(value - 1))}><Minus size={18} aria-hidden="true" /></button>
-    <input inputMode="numeric" pattern="[0-9]*" aria-label={label} value={text} onFocus={(event) => { editing.current = true; event.currentTarget.select(); }} onChange={(event) => type(event.target.value)} onBlur={finish} />
-    <button type="button" aria-label="Aumentar quantidade" disabled={value >= MAX_QTY} onClick={() => onChange(clamp(value + 1))}><Plus size={18} aria-hidden="true" /></button>
-  </div>;
+  return <DflQuantity label={label} value={<input className={styles.quantityInput} inputMode="numeric" pattern="[0-9]*" aria-label={label} value={text} onFocus={(event) => { editing.current = true; event.currentTarget.select(); }} onChange={(event) => type(event.target.value)} onBlur={finish} />}
+    less={{ label: "Diminuir quantidade", disabled: value <= 1, onClick: () => onChange(clamp(value - 1)) }} more={{ label: "Aumentar quantidade", disabled: value >= MAX_QTY, onClick: () => onChange(clamp(value + 1)) }} />;
 }
 
 export function ComboComponentsEditor({ selfId, name, description, ingredients, items, products, categories, onChange }: {

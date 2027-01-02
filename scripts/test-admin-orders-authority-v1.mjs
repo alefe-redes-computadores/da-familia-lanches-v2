@@ -30,13 +30,13 @@ ok(
 );
 
 ok(
-  route.includes("isAdminEmail(decoded.email)"),
+  route.includes("await isAdminReader(decoded)") && !/export async function (PUT|DELETE)/.test(route),
   "endpoint exige administrador"
 );
 
 ok(
-  route.includes('.orderBy("data", "desc")') &&
-  route.includes(".limit(40)"),
+  route.includes("readActiveOrders") &&
+  route.includes("readHistoryPage("),
   "endpoint lê janela operacional"
 );
 
@@ -46,7 +46,7 @@ ok(
 );
 
 ok(
-  hook.includes("onSnapshot(ordersQuery"),
+  hook.includes("onSnapshot(") && hook.includes("activeQuery"),
   "realtime client foi preservado"
 );
 

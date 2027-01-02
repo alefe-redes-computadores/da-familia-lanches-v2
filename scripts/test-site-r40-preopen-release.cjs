@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 /** DFL SITE R40: gate de pre-abertura sem I/O remoto ou pedido ficticio. */
 const fs=require('node:fs');
@@ -55,7 +56,7 @@ for(const [ok,label] of [
   [checkout.includes('!orderOutcomeUncertain && fallbackWhatsAppUrl')&&checkout.includes('canOfferManualOrderFallback(code)'),'WhatsApp nao duplica pedido incerto'],
   [fallback.includes('SERVICE_CONFIG')&&outcome.includes('EXPLICIT_REJECTIONS'),'fallback manual somente sob recusa explicita'],
   [checkout.includes('const canAdvance = nameReady && phoneReady && addressReady && items.length > 0'),'validacoes originais mantidas'],
-  [checkoutCss.includes('.addressFirstGuide')&&checkoutCss.includes('.addressFirstField'),'layout de endereco anterior preservado'],
+  [checkout.includes('DistrictQuickPicker'),'layout de endereco anterior preservado'],
   [!/(?:createCustomerOrder|addDoc|setDoc|runTransaction)\s*\(/.test(previewCore+adminCore+districtCore),'motores de apoio sem escrita remota'],
   [!preview.includes('GEOAPIFY_API_KEY')&&!district.includes('GEOAPIFY_API_KEY'),'segredo nao aparece no frontend'],
 ])check(ok,label);

@@ -7,6 +7,9 @@ const PRODUCTIVE_ENV = /^(DFL_BOT_|DFL_MESSAGING_|DFL_MANUAL_MESSAGING_|DFL_SITE
 const OFF = new Set(['', '0', 'false', 'off']);
 
 export type Gate = { allowed: true } | { allowed: false; reason: string };
+/** Há alguma integração com efeito externo (mensageria, pagamento, banco de outro ambiente) configurada? */
+export const hasProductiveIntegration = (env: Record<string, string | undefined>) =>
+  Object.entries(env).some(([key, value]) => PRODUCTIVE_ENV.test(key) && !OFF.has(String(value ?? '').trim().toLowerCase()));
 export function hmlSeedGate(env: Record<string, string | undefined>, adminProjectId: string | undefined): Gate {
   if (env.DFL_HML_SEED_ENABLED !== '1') return { allowed: false, reason: 'FLAG_OFF' };
   if (env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION == null || env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION === '') return { allowed: false, reason: 'NOT_HML_BUILD' };
@@ -14,15 +17,27 @@ export function hmlSeedGate(env: Record<string, string | undefined>, adminProjec
   if (client !== HML_FIREBASE_PROJECT_ID) return { allowed: false, reason: 'CLIENT_PROJECT_NOT_HML' };
   if (adminProjectId !== HML_FIREBASE_PROJECT_ID) return { allowed: false, reason: 'ADMIN_PROJECT_NOT_HML' };
   if ((PRODUCTION_FIREBASE_PROJECT_IDS as readonly string[]).includes(String(client)) || (PRODUCTION_FIREBASE_PROJECT_IDS as readonly string[]).includes(String(adminProjectId))) return { allowed: false, reason: 'PRODUCTION_PROJECT' };
-  for (const [key, value] of Object.entries(env)) {
-    if (PRODUCTIVE_ENV.test(key) && !OFF.has(String(value ?? '').trim().toLowerCase())) return { allowed: false, reason: 'PRODUCTIVE_INTEGRATION_CONFIGURED' };
-  }
+  if (hasProductiveIntegration(env)) return { allowed: false, reason: 'PRODUCTIVE_INTEGRATION_CONFIGURED' };
   return { allowed: true };
 }
+
+/** Pedido criado na homologação é de teste por definição. A marca nasce no servidor; o navegador não a envia. */
+export const isHmlOrderRuntime = (env: Record<string, string | undefined>) =>
+  Boolean(env.NEXT_PUBLIC_DFL_TRACKING_HOMOLOGATION) && env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === HML_FIREBASE_PROJECT_ID;
 
 export type SeedDoc = { path: string; data: Record<string, unknown> };
 const mark = (data: Record<string, unknown>) => ({ ...data, [HML_MARK]: true, hmlSeedVersion: HML_SEED_VERSION });
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Um cenário "futuro" não pode vencer no meio da homologação: a carga de 21/12 marcou 7 dias e o cupom passou a valer. */
+export const FUTURE_COUPON_DAYS = 365;
+
+/** Cupom de teste "futuro" que já começou (ou está para começar) volta a ser futuro. Só o fictício e intocado:
+ * data escolhida no Admin grava `startsAt`, e essa escolha fica. Devolve o novo início em milissegundos, ou null. */
+export function agedFutureCoupon(data: Record<string, unknown> | undefined, inicioMs: number | null, nowMs: number): number | null {
+  if (data?.[HML_MARK] !== true || data.startsAt != null || inicioMs === null) return null;
+  return inicioMs > nowMs + 30 * 86400000 ? null : nowMs + FUTURE_COUPON_DAYS * 86400000;
+}
 
 /** Documentos de configuração e promoções sintéticos. Cardápio, combos, adicionais e campanhas vêm do código do Site (fallback). */
 export function buildConfigDocs(nowMs: number): SeedDoc[] {
@@ -41,27 +56,52 @@ export function buildConfigDocs(nowMs: number): SeedDoc[] {
   coupon('HML5OFF', { tipo: 'fixed', valor: 5, minOrder: 30, descricao: 'R$ 5 a partir de R$ 30 (HML)' });
   coupon('HMLINATIVO', { ativo: false, descricao: 'Cupom inativo (teste de erro)' });
   coupon('HMLEXPIRADO', { validade: { __ms: nowMs - day }, descricao: 'Cupom expirado (teste de erro)' });
-  coupon('HMLFUTURO', { inicio: { __ms: nowMs + 7 * day }, descricao: 'Cupom que ainda não começou (teste de erro)' });
+  coupon('HMLFUTURO', { inicio: { __ms: nowMs + FUTURE_COUPON_DAYS * day }, descricao: 'Cupom que ainda não começou (teste de erro)' });
   return docs;
 }
 
-const STATUSES = ['Pendente', 'Em Produção', 'Pronto', 'Saiu para Entrega', 'Entregue', 'Agendado', 'Cancelado'] as const;
-/** Pedidos fictícios: modalidades, pagamentos e estados variados. userId = conta de teste informada (ou marcador). */
+const STATUSES = ['Pendente', 'Em Produção', 'Pronto', 'Saiu para Entrega', 'Finalizado', 'Agendado', 'Cancelado'] as const;
+/** Pedidos fictícios: modalidades, pagamentos e estados variados. Cada dono tem um nome só: a conta de teste
+ * (ou o marcador) fica com os pedidos do "Cliente Fictício A"; os demais pertencem a outros marcadores e servem
+ * para conferir que um cliente não vê pedido de outro. */
 export function buildOrders(nowMs: number, customerUid: string): SeedDoc[] {
-  const items = [[{ nome: 'Uai', quantidade: 1, preco: 24.99 }, { nome: 'Coca-Cola 1L', quantidade: 1, preco: 9 }], [{ nome: 'Combo Família', quantidade: 1, preco: 79.9 }], [{ nome: 'Uai', quantidade: 2, preco: 24.99 }]];
-  const modes = [['Entrega', 'Pix'], ['Retirada', 'Cartão'], ['Entrega', 'Dinheiro'], ['Retirada', 'Pix']] as const;
+  // Mesmos campos e valores do pedido real do Site; outra grafia faria telas diferentes contarem de forma diferente.
+  const items = [[{ name: 'Uai', quantity: 1, price: 24.99 }, { name: 'Coca-Cola 1L', quantity: 1, price: 9 }], [{ name: 'Combo Família', quantity: 1, price: 79.9 }], [{ name: 'Uai', quantity: 2, price: 24.99 }]];
+  const modes = [['delivery', 'Pix'], ['pickup', 'Cartão'], ['delivery', 'Dinheiro'], ['pickup', 'Pix']] as const;
+  // Agendado sempre nasce com data e horário (amanhã às 20:00, horário da loja), como o pedido real do Site.
+  const tomorrow = new Date(nowMs - 3 * 3600000 + 86400000).toISOString().slice(0, 10);
+  const schedule = { scheduledFor: `${tomorrow}T20:00:00-03:00`, scheduledLabel: `${tomorrow.slice(8)}/${tomorrow.slice(5, 7)} às 20:00`, isAgendamento: true };
   return Array.from({ length: 14 }, (_, i) => {
     const [tipoEntrega, metodoPagamento] = modes[i % modes.length];
     const itens = items[i % items.length];
-    const subtotal = itens.reduce((s, x) => s + x.quantidade * x.preco, 0);
-    const taxa = tipoEntrega === 'Entrega' ? 5 : 0;
+    const subtotal = itens.reduce((s, x) => s + x.quantity * x.price, 0);
+    const taxa = tipoEntrega === 'delivery' ? 5 : 0;
     const at = nowMs - i * 11 * 60000;
-    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ userId: customerUid, userName: `Cliente Fictício ${String.fromCharCode(65 + (i % 6))}`, userPhone: `(00) 00000-00${String(10 + i)}`, userEmail: `cliente${i}@exemplo.invalid`, endereco: tipoEntrega === 'Entrega' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: STATUSES[i % STATUSES.length], at }) };
+    // Posições pares (todos os estados aparecem nelas) são da conta de teste.
+    const person = i % 2 === 0 ? 0 : 1 + ((i - 1) / 2) % 3;
+    const letter = String.fromCharCode(65 + person);
+    const userId = person === 0 ? customerUid : `hml-demo-customer-${letter.toLowerCase()}`;
+    return { path: `Pedidos/HML-${1001 + i}`, data: mark({ sourceSystem: 'dfl_site', userId, userName: `Cliente Fictício ${letter}`, userPhone: `(00) 00000-00${String(10 + person)}`, userEmail: `cliente-${letter.toLowerCase()}@exemplo.invalid`, endereco: tipoEntrega === 'delivery' ? `Rua Fictícia, ${10 + i} - Jardim Fictício` : '', tipoEntrega, metodoPagamento, itens, subtotal, taxaEntrega: taxa, total: Math.round((subtotal + taxa) * 100) / 100, status: tipoEntrega === 'pickup' && STATUSES[i % STATUSES.length] === 'Saiu para Entrega' ? 'Pronto' : STATUSES[i % STATUSES.length], ...(STATUSES[i % STATUSES.length] === 'Agendado' ? schedule : {}), at }) };
   });
 }
 export const RESET_COLLECTIONS = ['Pedidos', 'Cupons'] as const;
 export const RESET_DOC_PATHS = ['settings/loja', 'settings/commercial', 'settings/delivery', 'settings/orderScheduling', 'TaxasDeEntrega/bairros/lista/tabela', 'RecompensasConfig/loyalty'] as const;
 export const FORBIDDEN_WRITE_PREFIXES = ['integration_', 'AdminPushDispatches', 'analytics_'] as const;
+/** Desde quando a homologação grava a marca no pedido criado pela compra (publicação de 8b5067e). */
+export const HML_ORDER_MARK_SINCE = Date.parse('2026-12-30T11:22:05Z');
+/** De onde veio um registro sem a marca sintética. Só metadado: nunca nome, telefone, e-mail ou endereço. */
+export function foreignOrigin(collection: string, id: string, data: Record<string, unknown>, testUids: ReadonlySet<string>) {
+  const owner = String(data.userId ?? data.customerUid ?? data.uid ?? '');
+  const origin = owner && testUids.has(owner) ? 'conta de teste registrada'
+    : data.sourceSystem === 'dfl_site' ? (owner ? 'compra pelo Site com conta não registrada no ensaio' : 'compra pelo Site sem conta')
+    : data.sourceSystem ? `sistema ${String(data.sourceSystem).slice(0, 20)}` : 'sem origem gravada';
+  const at = (data.createdAt ?? data.data) as { toMillis?: () => number } | string | number | undefined;
+  const millis = typeof at === 'object' && at?.toMillis ? at.toMillis() : Date.parse(String(at ?? '')) || Number(at) || 0;
+  // Só explica, não remarca: compra de conta de teste anterior à marca. Depois dela, falta de marca é defeito.
+  const beforeMark = collection === 'Pedidos' && data.sourceSystem === 'dfl_site' && testUids.has(owner) && millis > 0 && millis < HML_ORDER_MARK_SINCE;
+  return { collection, beforeMark, ref: id.slice(-6).toUpperCase(), createdAt: millis ? new Date(millis).toISOString() : null, origin,
+    whatsappConsent: data.whatsappNotificationsConsent === true };
+}
 export const validUid = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(v);
 
 export const HML_ACCOUNTS_COLLECTION = 'hml_test_accounts';

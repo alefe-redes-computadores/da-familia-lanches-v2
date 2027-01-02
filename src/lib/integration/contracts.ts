@@ -1,4 +1,5 @@
 // src/lib/integration/contracts.ts
+import type { EntregasOutcome } from "../entregasOutcome";
 
 export type IntegrationSourceSystem =
   | "dfl_site"
@@ -12,6 +13,11 @@ export const INTEGRATION_EVENT_TYPES = [
   "order.contact_corrected",
   "order.payment_confirmed",
   "order.pix_key_copied",
+  "order.pix_payment_informed",
+  "order.redelivery_requested",
+  "order.redelivery_fee_accepted",
+  "delivery.redelivery_decided",
+  "delivery.redelivery_fee_settled",
   "delivery.payment_confirmed",
   "delivery.contact_correction_requested",
   "delivery.created",
@@ -22,6 +28,7 @@ export const INTEGRATION_EVENT_TYPES = [
   "delivery.pickup_ready",
   "delivery.kitchen_preparing",
   "delivery.kitchen_ready",
+  "delivery.preparation_review_acknowledged",
   "delivery.completed",
   "delivery.failed",
   "route.created",
@@ -81,11 +88,14 @@ export interface IntegrationOutboxRecord<
   transport_acknowledged_at?: string;
   transport_first_attempt_at?: string;
   transport_http_status?: number;
+  transport_outcome?: Exclude<EntregasOutcome, "not_sent">;
+  transport_outcome_reason?: string;
   created_at: string;
   updated_at: string;
 }
 
 export interface IntegrationInboxReceipt {
+  event_fingerprint_v1?: string;
   event_id: string;
   event_type: IntegrationEventType;
   source_system: IntegrationSourceSystem;

@@ -1,46 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/manrope";
+import { APP_IDENTITY, COMMAND_STARTUP_IMAGES } from "@/lib/appIdentity";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./admin-ui.css";
 import { AdminPwa } from "@/components/admin/AdminPwa";
 import { AdminExperienceProvider } from "@/components/admin/ui/AdminExperienceProvider";
 import "@/components/admin/ui/admin-foundation.css";
 
 export const metadata: Metadata = {
-  title: "DFL Admin",
+  title: "DFL COMMAND",
   description: "Painel administrativo da Da Família Lanches",
   // O painel é operacional, não uma landing page pública de busca.
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   alternates: { canonical: null },
   openGraph: null,
   twitter: null,
-  applicationName: "DFL Admin",
-  manifest: "/admin-manifest.webmanifest?v=20",
+  applicationName: APP_IDENTITY.adminName,
+  manifest: "/admin-manifest.webmanifest?v=r17",
   appleWebApp: {
     capable: true,
-    title: "DFL Admin",
+    title: APP_IDENTITY.adminTitle,
     statusBarStyle: "black-translucent",
+    startupImage: COMMAND_STARTUP_IMAGES,
   },
   icons: {
-    icon: [
-      {
-        url: "/admin-icon-192x192.png?v=54",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        url: "/admin-icon-512x512.png?v=54",
-        sizes: "512x512",
-        type: "image/png",
-      },
-    ],
-    shortcut: "/admin-icon-192x192.png?v=54",
-    apple: [
-      {
-        url: "/admin-apple-touch-icon.png?v=54",
-        sizes: "180x180",
-        type: "image/png",
-      },
-    ],
+    icon: APP_IDENTITY.adminIcons.filter((item) => item.purpose === "any").map((item) => ({ url: item.src, sizes: item.sizes, type: item.type })),
+    shortcut: APP_IDENTITY.adminIcons[0].src,
+    apple: [{ url: APP_IDENTITY.adminApple, sizes: "180x180", type: "image/png" }],
   },
 };
 

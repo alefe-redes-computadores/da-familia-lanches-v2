@@ -19,7 +19,8 @@ export const normalizarStatus = (status?: string) => {
   if (s.includes("producao")) return "Em Produção";
   if (s.includes("pronto")) return "Pronto";
   if (s.includes("saiu") || s.includes("entrega")) return "Saiu para Entrega";
-  if (s.includes("final") || s.includes("conclu")) return "Finalizado";
+  // "Entregue" é a grafia antiga de um pedido concluído; "entrega" (a caminho) é tratada acima.
+  if (s.includes("final") || s.includes("conclu") || s.includes("entregue")) return "Finalizado";
   if (s.includes("cancel")) return "Cancelado";
   return "Pendente";
 };
@@ -28,7 +29,7 @@ export const getColorByStatus = (status?: string) => {
   const s = normalizarStatus(status);
   if (s === "Agendado") return "#7e57c2";
   if (s === "Pendente") return "#ff9800";
-  if (s === "Em Produção") return "#ffca28";
+  if (s === "Em Produção") return "#ffcc24";
   if (s === "Pronto") return "#4caf50";
   if (s === "Saiu para Entrega") return "#2196f3";
   if (s === "Cancelado") return "#ef5350";

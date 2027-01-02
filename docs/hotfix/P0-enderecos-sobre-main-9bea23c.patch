@@ -1,0 +1,98 @@
+diff --git a/src/components/ui/AccountModal.tsx b/src/components/ui/AccountModal.tsx
+index d04882c..5c5604c 100644
+--- a/src/components/ui/AccountModal.tsx
++++ b/src/components/ui/AccountModal.tsx
+@@ -25,7 +25,7 @@ export function AccountModal() {
+   const closeModal = useUIStore((state) => state.closeModal);
+   const openModal = useUIStore((state) => state.openModal);
+   const currentUser = useAuthStore((state) => state.currentUser);
+-  const { profile, loading: profileLoading } = useUserProfile(currentUser);
++  const { profile, loading: profileLoading, confirmed: profileConfirmed } = useUserProfile(currentUser);
+   const hydratedRef = useRef("");
+ 
+   const [name, setName] = useState("");
+@@ -149,6 +149,7 @@ export function AccountModal() {
+   const openAddress = (a: SavedAddress) => { setEditingAddressId(a.id); setAddressLabel(a.label); setCep(a.cep); setStreet(a.street); setNumber(a.number); setDistrict(a.district); setComplement(a.complement); setReference(a.reference); setManualAddress(true); setAddressOpen(true); };
+   const startNewAddress = () => { if ((profile?.addresses?.length || 0) >= MAX_SAVED_ADDRESSES) return; setEditingAddressId(""); setAddressLabel((profile?.addresses?.length || 0) ? "Outro" : "Casa"); setCep(""); setStreet(""); setNumber(""); setDistrict(""); setComplement(""); setReference(""); setManualAddress(false); setAddressOpen(true); };
+   const persistAddress = async () => {
++    if (!profileConfirmed) return setError("Ainda não li seus endereços. Feche e abra a Conta para tentar de novo.");
+     if (!currentUser || !street.trim() || !number.trim() || !district.trim()) return setError("Preencha rua, número e bairro.");
+     const list=profile?.addresses || []; const old=list.find(a=>a.id===editingAddressId);
+     if (!old && list.length>=MAX_SAVED_ADDRESSES) return setError("Limite de 3 endereços atingido.");
+@@ -244,8 +245,9 @@ export function AccountModal() {
+         </section>
+ 
+         <section className={styles.section}>
+-          <div className={styles.sectionHead}><div><span>ENTREGA</span><strong>Meus endereços</strong></div><small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small></div>
+-          <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon}>⌂</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Padrão</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar padrão</button>}</article>)}{(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><span><b>+</b><strong>Adicionar endereço</strong></span><small>Até 3</small></button>}</div>
++          <div className={styles.sectionHead}><div><span>ENTREGA</span><strong>Meus endereços</strong></div>{profileConfirmed && <small>{profile?.addresses?.length || 0}/{MAX_SAVED_ADDRESSES}</small>}</div>
++          {!profileConfirmed && <p className={styles.privacy} role="status">{profileLoading ? "Lendo seus endereços…" : "Não consegui ler seus endereços agora. Nada foi alterado; feche e abra a Conta para tentar de novo."}</p>}
++          <div className={styles.wallet}>{(profile?.addresses || []).map(a=><article className={styles.walletCard} key={a.id}><button className={styles.walletMain} type="button" onClick={()=>openAddress(a)}><span className={styles.addressIcon}>⌂</span><span className={styles.addressCopy}><span className={styles.addressTags}><b>{a.label}</b>{a.isDefault&&<em>Padrão</em>}</span><strong>{a.street}, {a.number}</strong><small>{a.district}{a.cep?` · CEP ${a.cep}`:""}</small></span><b className={styles.chevron}>›</b></button>{!a.isDefault&&<button className={styles.defaultAction} type="button" onClick={()=>void makeDefault(a.id)}>Tornar padrão</button>}</article>)}{profileConfirmed&&(profile?.addresses?.length||0)<MAX_SAVED_ADDRESSES&&<button className={styles.newAddress} type="button" onClick={startNewAddress}><span><b>+</b><strong>Adicionar endereço</strong></span><small>Até 3</small></button>}</div>
+           {addressOpen&&<div className={styles.addressEditor}><div className={styles.editorTitle}><div><span>ENDEREÇO</span><strong>{editingAddressId?"Editar endereço":"Novo endereço"}</strong></div></div><label className={styles.label}>Nome<input value={addressLabel} onChange={e=>setAddressLabel(e.target.value)} placeholder="Casa, Trabalho, Mãe…"/></label><div className={styles.cepRow}><input value={cep} onChange={e=>setCep(formatCEPBR(e.target.value))} placeholder="CEP"/><button type="button" onClick={()=>void searchCep()} disabled={searchingCep}>{searchingCep?"Buscando…":"Buscar CEP"}</button></div><label className={styles.label}>Rua<input value={street} onChange={e=>setStreet(e.target.value)} readOnly={!manualAddress&&Boolean(street)} className={!manualAddress&&street?styles.readonly:""}/></label><div className={styles.twoColumns}><label className={styles.label}>Número<input value={number} onChange={e=>setNumber(e.target.value)}/></label><label className={styles.label}>Bairro<input value={district} onChange={e=>setDistrict(e.target.value)} readOnly={!manualAddress&&Boolean(district)} className={!manualAddress&&district?styles.readonly:""}/></label></div><label className={styles.label}>Complemento <span>(opcional)</span><input value={complement} onChange={e=>setComplement(e.target.value)}/></label><label className={styles.label}>Referência <span>(opcional)</span><input value={reference} onChange={e=>setReference(e.target.value)}/></label><div className={styles.addressEditorActions}><button className={styles.manualButton} type="button" onClick={()=>setManualAddress(v=>!v)}>{manualAddress?"Usar CEP":"Editar manualmente"}</button><DflButton variant="primary" surface="light" className={styles.save} type="button" onClick={()=>void persistAddress()} disabled={saving}>{saving?"Salvando…":"Salvar endereço"}</DflButton></div>{editingAddressId&&<DflButton variant="danger" surface="light" className={styles.deleteAddress} type="button" onClick={()=>void removeAddress(editingAddressId)}>Excluir este endereço</DflButton>}</div>}
+         </section>
+ 
+diff --git a/src/components/ui/CheckoutModal.tsx b/src/components/ui/CheckoutModal.tsx
+index 5f3e1c9..157f4a5 100644
+--- a/src/components/ui/CheckoutModal.tsx
++++ b/src/components/ui/CheckoutModal.tsx
+@@ -97,7 +97,7 @@ function CheckoutScoped() {
+   const { items, getCartTotal, clearCart } = useCartStore();
+   const currentUser = useAuthStore((s) => s.currentUser);
+   const scopeMatches=()=>!useAuthStore.getState().loading&&(useAuthStore.getState().currentUser?.uid??null)===(currentUser?.uid??null);
+-  const { profile, loading: profileLoading } = useUserProfile(currentUser);
++  const { profile, loading: profileLoading, confirmed: profileConfirmed } = useUserProfile(currentUser);
+   const hydratedProfileRef = useRef<string>("");
+   const customerEditingRef = useRef(false);
+   const submittingRef = useRef(false);
+@@ -1108,7 +1108,8 @@ function CheckoutScoped() {
+       const persistProfileAfterSuccess = async () => {
+       try {
+         await saveUserProfile(currentUser, { name: customerName, phone: userPhone, cep, street: rua, number: numero, district: bairro, complement: complemento, reference: referencia });
+-        if (!isPickup) {
++        // Sem a lista lida no servidor, gravar substituiria os endereços salvos por um só.
++        if (!isPickup && profileConfirmed) {
+           const list=profile?.addresses||[]; const i=list.findIndex(a=>a.id===selectedAddressId); const old=i>=0?list[i]:null;
+           const next:SavedAddress={id:selectedAddressId||`address-${Date.now()}`,label:old?.label||(list.length?"Outro":"Casa"),cep:cep.trim(),street:rua.trim(),number:numero.trim(),district:bairro.trim(),complement:complemento.trim(),reference:referencia.trim(),isDefault:old?.isDefault??list.length===0};
+           const existing = list.find(a => a.id !== selectedAddressId
+diff --git a/src/hooks/useUserProfile.ts b/src/hooks/useUserProfile.ts
+index bada141..13acb7e 100644
+--- a/src/hooks/useUserProfile.ts
++++ b/src/hooks/useUserProfile.ts
+@@ -3,27 +3,28 @@ import { useEffect,useState } from "react";
+ import type { User } from "firebase/auth";
+ import { loadFirestore } from "@/lib/firestoreClient";
+ import { normalizeProfile,type UserProfile } from "@/lib/userProfile";
+-type Owned={uid:string;profile:UserProfile|null;loading:boolean};
++/** confirmed = o servidor respondeu. Sem isso, "nenhum endereço" é desconhecimento, e gravar a lista apagaria os salvos. */
++type Owned={uid:string;profile:UserProfile|null;loading:boolean;confirmed:boolean};
+ export function useUserProfile(user:User|null){
+  const uid=user?.uid??"";
+- const [owned,setOwned]=useState<Owned>(()=>({uid,profile:null,loading:Boolean(uid)}));
++ const [owned,setOwned]=useState<Owned>(()=>({uid,profile:null,loading:Boolean(uid),confirmed:false}));
+  useEffect(()=>{
+-  if(!uid){setOwned({uid:"",profile:null,loading:false});return;}
++  if(!uid){setOwned({uid:"",profile:null,loading:false,confirmed:false});return;}
+   let alive=true;
+-  setOwned({uid,profile:null,loading:true});
++  setOwned({uid,profile:null,loading:true,confirmed:false});
+   let stop=()=>{};
+   const failed=(error:unknown)=>{
+    console.warn("[profile] Não foi possível carregar o perfil.",error);
+-   if(alive)setOwned({uid,profile:null,loading:false});
++   if(alive)setOwned({uid,profile:null,loading:false,confirmed:false});
+   };
+   loadFirestore().then(({fs,db})=>{
+    if(!alive)return;
+-   stop=fs.onSnapshot(fs.doc(db,"Usuarios",uid),snapshot=>{
+-    if(alive)setOwned({uid,profile:snapshot.exists()?normalizeProfile(snapshot.data()):null,loading:false});
++   stop=fs.onSnapshot(fs.doc(db,"Usuarios",uid),{includeMetadataChanges:true},snapshot=>{
++    if(alive)setOwned({uid,profile:snapshot.exists()?normalizeProfile(snapshot.data()):null,loading:false,confirmed:!snapshot.metadata.fromCache});
+    },failed);
+   },failed);
+   return()=>{alive=false;stop()};
+  },[uid]);
+- if(owned.uid!==uid)return{profile:null,loading:Boolean(uid)};
+- return{profile:owned.profile,loading:owned.loading};
++ if(owned.uid!==uid)return{profile:null,loading:Boolean(uid),confirmed:false};
++ return{profile:owned.profile,loading:owned.loading,confirmed:owned.confirmed};
+ }

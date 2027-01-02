@@ -1,11 +1,13 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DFL SITE R105 — gate final de estabilidade, somente leitura, sem pedidos reais. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
 const read=p=>fs.readFileSync(p,'utf8');
-const home=read('src/app/page.tsx');
+const home=read('src/app/HomeView.tsx');
 const banner=read('src/components/layout/VisualCampaignBanner.tsx');
 const provider=read('src/components/layout/VisualCampaignProvider.tsx');
-const api=read('src/app/api/public/visual-campaigns/route.ts');
+// A leitura em cache passou a um módulo usado pela rota e pela vitrine do servidor; as garantias valem sobre os dois.
+const api=read('src/lib/integration/server/visualCampaignsRead.ts')+read('src/app/api/public/visual-campaigns/route.ts');
 const adminApi=read('src/app/api/admin/visual-campaigns/route.ts');
 const globals=read('src/app/globals.css');
 const checkout=read('src/components/ui/CheckoutModal.tsx');
@@ -27,7 +29,7 @@ ok(!globals.includes('[data-dfl-campaign-home]{background:') && !globals.include
 ok(adminApi.includes('isAdminEmail')&&adminApi.includes('normalizeCampaignList')&&adminApi.includes('revalidateTag'), 'Campanhas editáveis somente pelo Admin e cache invalidado');
 ok(checkout.includes('orderAttemptRef.current')&&checkout.includes('confirmedOrderId = created.id;')&&orders.includes('requestFingerprint')&&orders.includes('tx.create(orderRef, canonicalOrder)'), 'Idempotência e confirmação de pedido intactas');
 ok(site.includes('node scripts/test-site-r105-closing.cjs') && android.includes('node scripts/test-site-r105-closing.cjs'), 'Novo gate integra as duas Actions');
-for(const p of ['src/app/page.tsx','src/components/layout/VisualCampaignProvider.tsx','src/app/api/public/visual-campaigns/route.ts']){
+for(const p of ['src/app/HomeView.tsx','src/components/layout/VisualCampaignProvider.tsx','src/app/api/public/visual-campaigns/route.ts']){
  const parsed=ts.createSourceFile(p,read(p),ts.ScriptTarget.Latest,true,p.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
  assert.equal(parsed.parseDiagnostics.length,0,p+' AST');
 }

@@ -1,5 +1,7 @@
 "use client";
 /** R244: staged catalog-backed component. NOT mounted in public checkout. */
+import { Check } from "lucide-react";
+import { plural } from "@/lib/plural";
 import {useMemo,useState,type ChangeEvent} from "react";
 import type {Product} from "@/data/products";
 import type {Addon} from "@/data/addons";
@@ -63,7 +65,7 @@ function ComboBatchLabEditor({catalog,initialQuantity}:{catalog:ComboCatalogLab;
     act(()=>changeComboBatchUnits(blueprint,batch,current,scope,{field,id,enabled},catalog.capabilities));
   };
   return <section className={styles.root} data-release="preview-only" aria-label="Laboratório de combos individuais">
-    <header className={styles.head}><span>✦ DFL LAB · PRÉVIA PREMIUM</span><h2>Cada combo, do seu jeito</h2><p>Personalize cada lanche separadamente. Veja o resultado na cozinha sem alterar qualquer pedido real.</p></header>
+    <header className={styles.head}><span>Prévia</span><h2>Cada combo, do seu jeito</h2><p>Personalize cada lanche separadamente. Veja o resultado na cozinha sem alterar qualquer pedido real.</p></header>
     <div className={styles.quantity} role="group" aria-label="Quantidade de combos">
       <strong>Combos na simulação</strong>
       <button type="button" disabled={quantity<=1} aria-label="Retirar um combo" onClick={()=>{act(()=>resizeComboBatchDraft(blueprint,batch,quantity-1));setCurrent(Math.min(current,quantity-1));}}>−</button>
@@ -82,7 +84,7 @@ function ComboBatchLabEditor({catalog,initialQuantity}:{catalog:ComboCatalogLab;
       const addons=catalog.capabilities.addonIdsByProduct[group.productId]??[];
       const removals=catalog.capabilities.removableIdsByProduct[group.productId]??[];
       return <div key={group.index} className={styles.group}>
-        <div className={styles.groupTitle}><strong>{catalog.labels.products[group.productId]??group.productId}</strong><small>{keys.length} unidade(s)</small></div>
+        <div className={styles.groupTitle}><strong>{catalog.labels.products[group.productId]??group.productId}</strong><small>{plural(keys.length, "unidade", "unidades")}</small></div>
         <div className={styles.mode} role="group" aria-label="Escolher unidades">
           {(["one","selected","all"] as const).map(m=><button type="button" key={m} aria-pressed={selected.mode===m} onClick={()=>setSelection(prev=>({...prev,[group.index]:{mode:m,keys:m==="all"?[]:selected.keys.length?selected.keys:[keys[0]]}}))}>{m==="one"?"Um":m==="selected"?"Vários":"Todos"}</button>)}
         </div>
@@ -95,11 +97,11 @@ function ComboBatchLabEditor({catalog,initialQuantity}:{catalog:ComboCatalogLab;
         </div>}
         {!!addons.length&&<div className={styles.optionSet}><strong>Adicionais</strong><div className={styles.chips}>
           {addons.map(id=>{const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(k=>keys.includes(k));const targets=rows.filter(row=>selectedKeys.includes(row.unitKey));const count=targets.filter(row=>row.addonIds.includes(id)).length;const active=targets.length>0&&count===targets.length;return <button type="button" key={id} aria-pressed={active} data-active={active} data-partial={count>0&&!active} onClick={()=>change(group.index,keys,"addon",id)}>
-            {active?"✓ ":"+ "}{catalog.labels.addons[id]??id} · {formatBRL(catalog.additionPricesCents[id])}{count>0&&!active?" · parcial":""}
+            {active?<Check size={14} aria-hidden="true"/>:"+ "}{catalog.labels.addons[id]??id} · {formatBRL(catalog.additionPricesCents[id])}{count>0&&!active?" · parcial":""}
           </button>;})}
         </div></div>}
         {!!removals.length&&<div className={styles.optionSet}><strong>Retirar</strong><div className={styles.chips}>
-          {removals.map(id=>{const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(k=>keys.includes(k));const targets=rows.filter(row=>selectedKeys.includes(row.unitKey));const count=targets.filter(row=>row.removedIngredientIds.includes(id)).length;const active=targets.length>0&&count===targets.length;return <button type="button" key={id} aria-pressed={active} data-active={active} data-partial={count>0&&!active} onClick={()=>change(group.index,keys,"removal",id)}>{active?"✓ ":""}Sem {catalog.labels.ingredients[id]??id}{count>0&&!active?" · parcial":""}</button>;})}
+          {removals.map(id=>{const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(k=>keys.includes(k));const targets=rows.filter(row=>selectedKeys.includes(row.unitKey));const count=targets.filter(row=>row.removedIngredientIds.includes(id)).length;const active=targets.length>0&&count===targets.length;return <button type="button" key={id} aria-pressed={active} data-active={active} data-partial={count>0&&!active} onClick={()=>change(group.index,keys,"removal",id)}>{active&&<Check size={14} aria-hidden="true"/>}Sem {catalog.labels.ingredients[id]??id}{count>0&&!active?" · parcial":""}</button>;})}
         </div></div>}
         {!addons.length&&!removals.length&&<small className={styles.muted}>Sem alterações liberadas para este componente.</small>}
         <div className={styles.units}>{group.units.map(u=>{

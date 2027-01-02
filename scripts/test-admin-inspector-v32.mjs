@@ -15,7 +15,7 @@ ok(centerCss.includes("V32 HAPTIC ICON POLISH"),"polimento visual da Central aus
 ok(card.includes("inspectorTab")&&card.includes('"resumo"')&&card.includes('"itens"')&&card.includes('"cliente"')&&card.includes('"entrega"')&&card.includes('"pagamento"'),"tabs do inspector incompletas");
 ok(card.includes("MessageCircle")&&card.includes("Printer")&&card.includes("CreditCard")&&card.includes("MapPin"),"inspector sem iconografia real");
 ok(card.includes('haptic("step")'),"inspector sem feedback tátil");
-ok(cardCss.includes("V32 — INSPECTOR TABS"),"CSS inspector V32 ausente");
+ok(/\.inspectorTabs button \{[^}]*min-height: 48px/.test(cardCss),"abas da ficha sem alvo de toque");
 ok((hook.match(/onSnapshot\s*\(/g)||[]).length===1,"listener único do Admin alterado");
 ok(!center.includes("onSnapshot(")&&!card.includes("onSnapshot("),"V32 criou listener indevido");
 ok(workflow.includes("test-admin-inspector-v32.mjs"),"workflow não valida V32");

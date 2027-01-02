@@ -1,18 +1,42 @@
-.body{display:flex;flex-direction:column;gap:14px;padding:4px 0 18px}.hero{display:flex;flex-direction:column;align-items:center;padding:24px 18px;border-radius:20px;background:#111;color:#fff;text-align:center}.hero>span,.pending>span,.campaign>div:first-child>span{font-size:12px;font-weight:900;letter-spacing:.18em;color:#ffca28}.hero>strong{margin-top:5px;font-size:48px;line-height:1;letter-spacing:-.06em}.hero>p{margin:5px 0 0;font-size:12px;color:#bbb}.campaign,.info,.pending{padding:15px;border-radius:16px}.campaign{border:1px solid #e8dfb6;background:#fffaf0}.campaign strong,.info strong,.pending strong{display:block;margin-top:4px;font-size:13px}.campaign p,.info p,.pending p{margin:6px 0 0;color:#777;font-size:12px;line-height:1.55}.progress{height:7px;margin-top:13px;border-radius:999px;background:#e9e3d2;overflow:hidden}.progress i{display:block;height:100%;border-radius:inherit;background:#f2b705}.campaign small{display:block;margin-top:7px;color:#6f6654;font-size:12px}.rewardSection{display:flex;flex-direction:column;gap:8px}.sectionTitle{display:flex;align-items:center;justify-content:space-between}.sectionTitle strong{font-size:12px}.sectionTitle span{display:grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#111;color:#fff;font-size:12px;font-weight:900}.rewardList{display:flex;flex-direction:column;gap:8px}.rewardCard{padding:14px;border:1px solid #d8e7d9;border-radius:16px;background:#f6fff7}.rewardCard>div:first-child>span{font-size:12px;font-weight:950;color:#24743a}.rewardCard strong{display:block;margin-top:3px;font-size:13px}.rewardCard p{margin:4px 0 0;color:#697169;font-size:12px;line-height:1.45}.code{margin-top:11px;padding:10px;border-radius:11px;background:#fff;border:1px dashed #a7c9ab}.code small,.code b{display:block}.code small{font-size:12px;color:#777}.code b{margin-top:2px;font-size:15px;letter-spacing:.08em}.rewardCard footer{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:8px;color:#7a7a72;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stats>div{display:flex;flex-direction:column;gap:3px;padding:12px 8px;border:1px solid #ece8df;border-radius:14px;background:#fff;text-align:center}.stats strong{font-size:18px}.stats span{font-size:12px;color:#777}.info{background:#f5f3ef}.pending{border:1px dashed #d8c98d;background:#fff9e8}.pending>strong{color:#3b3215}.empty{display:flex;min-height:230px;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}.empty strong{font-size:16px}.empty p{max-width:320px;margin:7px 0;color:#777;font-size:12px;line-height:1.55}
-
-.useBenefit{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 12px;min-height:42px;border:1px solid #806331;border-radius:10px;color:#ffda8a;background:#2a2216;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.useBenefit:focus-visible{outline:2px solid #ffda8a;outline-offset:2px}
-
-/* CX: readable benefits, one clear action, details on demand. */
-.hero{padding:16px}.hero>span{font-size:12px;letter-spacing:.05em}.hero>strong{font-size:36px}.hero>p{font-size:12px}.campaign p,.info p,.pending p{font-size:13px;color:#514b41}.campaign small,.rewardCard footer{font-size:12px}.campaign strong,.info strong,.pending strong{font-size:15px}.rewardCard>div:first-child>span{font-size:16px;color:#24663c}.rewardCard p{font-size:12px}.useBenefit{min-height:44px;margin-top:8px;background:#ffca28;color:#221a0e;border-color:#d4a51b}.useBenefit:disabled{opacity:.55;cursor:not-allowed}.info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:750}.stats span{font-size:12px}.code small{font-size:12px}
-
-.pending button{margin-top:10px}.rewardCard,.pending,.info{min-width:0;overflow-wrap:anywhere}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats span{overflow-wrap:anywhere}.code b{overflow-wrap:anywhere}
-
-/* Independent surfaces: loading wallet must not obscure confirmed history or campaign. */
-.body{padding:12px 14px 18px;gap:12px}.selectionNotice{margin:0;padding:10px 12px;border-radius:10px;background:#fff1cc;color:#61440d;font-size:13px;line-height:1.5}.rewardCard footer{color:#4a5c4b}.empty p{font-size:13px}.stats>div{min-width:0}@media(max-width:340px){.body{padding:10px}.stats{gap:5px}.stats>div{padding:10px 5px}}
-
-/* Contrast verified in both independent loading and confirmed wallet states. */
-.hero>strong{color:#fff;font-variant-numeric:tabular-nums}.hero>span{color:#ffda64}.hero>p{color:#d4d4d4}
-.campaign>div:first-child>span,.pending>span{color:#75540f;font-size:12px;letter-spacing:.06em}
-.rewardCard p,.code small,.stats span{color:#51584f}
-
-.body .hero{background-color:#111;color:#fff}.body .hero>strong{color:#fff;background-color:#111}.body .campaign>div:first-child>span{color:#75540f;background-color:#fffaf0}
+/* Fidelidade — superfícies claras e planas; uma ação amarela por benefício; sem destaque preto/dourado. */
+.body{display:flex;flex-direction:column;gap:12px;padding:12px 14px 18px;color:var(--ui-text)}
+.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:6px 0 14px;border-bottom:1px solid var(--ui-line)}.hero>span{font-size:14px;font-weight:var(--fw-strong);color:var(--ui-text)}.hero>strong{grid-row:1/span 2;grid-column:2;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:var(--ui-text)}.hero>p{margin:0;font-size:13px;line-height:1.45;color:var(--ui-text-2)}
+.empty,.pending,.info{padding:12px 0;border-bottom:1px solid var(--ui-line);min-width:0;overflow-wrap:anywhere}
+/* Prancha CX47: a campanha ativa é o único cartão de destaque (clube escuro). */
+.campaign{padding:18px 16px;border-radius:16px;background:#1f1e1a;color:#f7f4ec;min-width:0;overflow-wrap:anywhere}
+.empty strong,.pending strong,.info strong{display:block;font-size:15px;line-height:1.35;color:var(--ui-text)}
+.campaign strong{display:block;font-size:18px;line-height:1.35}
+.empty p,.pending p,.info p{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ui-text-2)}
+.campaign p{margin:6px 0 0;font-size:13px;line-height:1.55;color:#d8d3c6}
+.campaign>div:first-child>span,.pending>span{display:block;margin-bottom:2px;font-size:13px;font-weight:var(--fw-strong);color:var(--ui-accent)}
+.campaign>div:first-child>span{color:#f6c638}
+.campaign small{display:block;margin-top:8px;font-size:13px;color:#d8d3c6}
+.pending button{margin-top:10px}
+.selectionNotice{margin:0;padding:10px 12px;border-radius:12px;background:var(--ui-accent-fill);color:var(--ui-accent);font-size:13px;line-height:1.5}
+.rewardSection{display:flex;flex-direction:column;gap:8px}
+.sectionTitle{display:flex;align-items:center;justify-content:space-between}
+.sectionTitle strong{font-size:14px}
+.sectionTitle span{display:grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:var(--ui-fill);color:var(--ui-text);font-size:13px;font-weight:var(--fw-strong)}
+.rewardList{display:flex;flex-direction:column;gap:8px}
+.rewardCard{min-width:0;overflow-wrap:anywhere;padding:14px 16px;border:1px solid #cfe6d3;border-radius:16px;background:var(--ui-page)}
+.rewardCard>div:first-child>span{font-size:18px;font-weight:var(--fw-strong);color:var(--ui-success)}
+.rewardCard strong{display:block;margin-top:3px;font-size:14px}
+.rewardCard p{margin:4px 0 0;color:var(--ui-text-2);font-size:13px;line-height:1.45}
+.rewardCard footer{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;color:#4a5c4b}
+.code{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ui-surface);border:1px dashed #a7c9ab}
+.code small{display:block;font-size:13px;color:var(--ui-text-2)}
+.code b{display:block;margin-top:2px;font-size:15px;overflow-wrap:anywhere}
+.useBenefit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:10px 12px;border:0;border-radius:12px;background:var(--ui-action);color:var(--ui-text);font:inherit;font-size:14px;font-weight:var(--fw-strong);cursor:pointer}
+.useBenefit:disabled{opacity:.55;cursor:not-allowed}
+.useBenefit:focus-visible{outline:2px solid #1f1b14;outline-offset:2px}
+.info summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:var(--fw-strong)}
+@media(max-width:340px){.body{padding:10px}.stats{gap:5px}}
+/* Prancha CX47: progresso em segmentos e histórico em linhas. */
+.progress{display:flex;gap:6px;height:6px;margin-top:14px}
+.progress i,.progress b{display:block;flex:1;height:100%;border-radius:999px;background:#46443b}
+.progress b{flex:none;background:var(--ui-action)}
+.progress i[data-done=true]{background:var(--ui-action)}
+.count{display:block;margin-top:10px;font-style:normal;font-size:22px;font-weight:var(--fw-title);color:#f6c638}
+.stats{margin:4px 0 0}
+.stats>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;color:var(--ui-text-2)}
+.stats dd{margin:0;font-weight:var(--fw-strong);color:var(--ui-text);font-variant-numeric:tabular-nums}

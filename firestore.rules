@@ -18,7 +18,12 @@ service cloud.firestore {
       allow create: if false; // V60: criação exclusiva pelo endpoint autenticado (Admin SDK)
       allow read, list: if isAdmin()
         || (request.auth != null && request.auth.uid == resource.data.userId);
-      allow update, delete: if isAdmin();
+      // R16-S01: avançar o pedido (aceite, preparo, pronto, despacho, conclusão) é só do servidor, que confere o registro.
+      allow update: if isAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['acceptedAt', 'acceptedWithGaps', 'stageConfirmedGaps'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+          || request.resource.data.status in ['Pendente', 'Agendado', 'Cancelado']);
+      allow delete: if isAdmin();
     }
 
     match /integration_outbox/{eventId} {

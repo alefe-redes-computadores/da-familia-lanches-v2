@@ -18,6 +18,20 @@ if(!m.validPublicProjection(valid))throw Error('valid projection rejected');
 for(const test of [ {...valid,secret:'private'}, {...valid,progress:{...valid.progress,stops_ahead:-1}}, {...valid,status:'delivered',terminal:false}, {...valid,timeline:[{...valid.timeline[0],title:'Private data'}]}, {...valid,freshness:'stale'}]){
  if(m.validPublicProjection(test))throw Error('insecure projection accepted');
 }
+const agendado={...valid,order:{...valid.order,scheduled_for:'2030-01-01T19:00:00-03:00'}};
+if(!m.validPublicProjection(agendado))throw Error('scheduled projection rejected');
+if(m.validPublicProjection({...valid,order:{...valid.order,scheduled_for:'amanha'}}))throw Error('invalid schedule accepted');
+if(m.validPublicProjection({...valid,order:{...valid.order,customer:'x'}}))throw Error('extra order field accepted');
+const tokenA='A'.repeat(43),tokenB='B'.repeat(43);
+const keyA=m.trackingSessionKey(tokenA),keyB=m.trackingSessionKey(tokenB);
+if(!keyA||keyA===keyB)throw Error('cookie slots must differ');
+const namesA=m.trackingCookieNames(keyA),namesB=m.trackingCookieNames(keyB),handleB=crypto.randomBytes(32).toString('base64url');
+const slots=new Map([[namesA.session,cookie],[namesB.session,m.sealScope(handleB,new Date(Date.now()+15*60000).toISOString())]]);
+const req=key=>({headers:{get:()=>key},cookies:{get:name=>slots.has(name)?{value:slots.get(name)}:undefined}});
+if(m.trackingRequestScope(req(keyA))!==handle||m.trackingRequestScope(req(keyB))!==handleB)throw Error('orders switched');
+if(m.trackingRequestScope(req(null))||m.trackingRequestScope(req('invalid')))throw Error('unbound scope allowed');
+slots.delete(namesA.session);
+if(m.trackingRequestScope(req(keyA))||m.trackingRequestScope(req(keyB))!==handleB)throw Error('revoke isolation failed');
 process.env.DFL_SITE_TRACKING_ENABLED='0';
 if(m.sealScope(handle,new Date(Date.now()+15*60000).toISOString())!==null)throw Error('OFF feature permitted seal');
 console.log('R253 CRYPTO SMOKE PASS: AES-GCM, tamper rejection, restricted scope, 5 projection negatives and fail closed');

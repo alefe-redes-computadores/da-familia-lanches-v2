@@ -7,7 +7,7 @@ import styles from "./CustomerPushPreference.module.css";
 type State={available:boolean;enabled:boolean;deviceLinked:boolean;publicKey?:string};
 const keyBytes=(s:string)=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 async function fingerprint(endpoint:string){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(endpoint));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
-export function CustomerPushPreference({user,orderId,tone="dark",deliveryMode="pickup"}:{user:User;orderId:string;tone?:"light"|"dark";deliveryMode?:"pickup"|"delivery"}){
+export function CustomerPushPreference({user,orderId,tone="dark",deliveryMode="pickup",redelivery=false}:{user:User;orderId:string;tone?:"light"|"dark";deliveryMode?:"pickup"|"delivery";redelivery?:boolean}){
  const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[failed,setFailed]=useState(false),[permission,setPermission]=useState<NotificationPermission>("default");
  const lock=useRef(false),alive=useRef(true),readLock=useRef(false),readGeneration=useRef(0);
  const delivery=deliveryMode==="delivery";
@@ -52,7 +52,7 @@ export function CustomerPushPreference({user,orderId,tone="dark",deliveryMode="p
  }
  if(!supported||(!failed&&!state?.available&&!state?.enabled))return null;
  const linked=state?.deviceLinked===true,active=linked&&permission==="granted"&&!failed;
- const detail=failed?"Não foi possível conferir o aviso.":active?"Aviso deste pedido vinculado neste aparelho.":linked?"Vínculo existente, mas a permissão está bloqueada.":state?.enabled?"Há um aviso vinculado a outro aparelho ou a uma inscrição anterior.":delivery?"Receba um aviso quando seu pedido sair para entrega.":"Receba um aviso quando seu pedido estiver pronto.";
+ const detail=failed?"Não foi possível conferir o aviso.":active?"Aviso deste pedido vinculado neste aparelho.":linked?"Vínculo existente, mas a permissão está bloqueada.":state?.enabled?"Há um aviso vinculado a outro aparelho ou a uma inscrição anterior.":redelivery?"Receba um aviso quando a loja responder.":delivery?"Receba um aviso quando seu pedido sair para entrega.":"Receba um aviso quando seu pedido estiver pronto.";
  return <section className={styles.root} data-tone={tone} aria-label={delivery?"Aviso de entrega":"Aviso de retirada"}><div className={styles.icon}>{active?<Bell size={20}/>:<BellOff size={20}/>}</div><div className={styles.content}><strong>{delivery?"Aviso de entrega":"Aviso de retirada"}</strong><small>{detail}</small>{message&&<small role="status">{message}</small>}
- {failed?<button type="button" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={15}/> Conferir aviso</button>:state&&(linked||state.available)&&<button type="button" disabled={busy} aria-pressed={active} onClick={()=>void change()}>{busy?"Conferindo…":linked?"Cancelar aviso deste pedido":state.enabled?"Vincular neste aparelho":delivery?"Avise-me quando sair para entrega":"Avise-me quando ficar pronto"}</button>}</div></section>;
+ {failed?<button type="button" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={15}/> Conferir aviso</button>:state&&(linked||state.available)&&<button type="button" disabled={busy} aria-pressed={active} onClick={()=>void change()}>{busy?"Conferindo…":linked?"Cancelar aviso deste pedido":state.enabled?"Vincular neste aparelho":redelivery?"Avise-me quando a loja responder":delivery?"Avise-me quando sair para entrega":"Avise-me quando ficar pronto"}</button>}</div></section>;
 }

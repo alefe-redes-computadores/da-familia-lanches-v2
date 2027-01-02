@@ -1,16 +1,25 @@
 "use client";
-import { groupAddonUnits } from "@/lib/addonQuantity";
+import { cancellationEffects } from "@/lib/cancellationEffects";
+import { changeLine } from "@/lib/money";
+import { describeAgreement } from "@/lib/orderAgreement";
+import { AdminDateField } from "@/components/admin/ui/AdminDateField";
+import { composeItem, contentsLine, distinctName, kitchenLines } from "@/lib/orderComposition";
+import { entregasSyncLine } from "@/lib/entregasOutcome";
+import { isGatedStage, missingRecords, needsAddress, PIX_UNCONFIRMED, stageGate } from "@/lib/preparationGaps";
+import { pixMomentName, pixMomentOf, pixOnDeliveryLabel } from "@/lib/pixMoment";
+import { OrderComposition } from "@/components/ui/OrderComposition";
 import { DflButton } from "@/components/ui/DflButton";
 
 import { useEffect, useRef, useState } from "react";
-import { UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck } from "lucide-react";
+import { Handshake, UserRound, MapPin, CreditCard, ReceiptText, MessageCircle, Printer, Info, Copy, Check, Clock3, Route, MessageSquareText, ExternalLink, X, TriangleAlert, Store, PackageX, Bike, Gauge, Wrench, PhoneOff, UserRoundX, PauseCircle, AlertTriangle, ChevronDown, CircleCheck } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { getOrderItems, paymentLabel } from "@/lib/orderCompat";
 import { normalizarStatus, getColorByStatus, formatarData } from "@/lib/orderUtils";
 import { canTransitionOrderStatus, statusTitle } from "@/lib/orderStatus";
 import { ageLabel, operationalAttention, scheduledOrderUrgency } from "@/lib/adminOrders";
+import { CustomerRecordPanel } from "@/components/admin/CustomerRecordPanel";
 import { openDflEntregas } from "@/lib/adminDeliveryBridge";
-import { ORDER_CANCELLATION_REASONS, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
+import { ORDER_CANCELLATION_REASONS, cancellationDisplay, cancellationPublicMessage, type OrderCancellationReasonCode } from "@/lib/orderCancellation";
 import styles from "./OrderCard.module.css";
 import { SiteMessagingRecovery } from "./SiteMessagingRecovery";
 import { phoneCanonicalE164BR } from "@/lib/phoneBR";
@@ -19,18 +28,30 @@ import { adminOrderAddress } from "@/lib/adminOrderAddress";
 import { inspectDistrict } from "@/lib/addressIntelligence";
 import { isPixOrder, pixPaid } from "@/lib/integration/pixCustomerPolicy";
 import { AdminPixConfirmation } from "./AdminPixConfirmation";
+import { AdminOrderRevision } from "./AdminOrderRevision";
 import { DflNotice } from "@/components/ui/DflNotice";
+import { DflContextAction } from "@/components/ui/DflButton";
+
+const MESSAGE_STATUS: Record<string, string> = {
+  sent: "Enviada", delivered: "Entregue", read: "Lida", pending: "Aguardando envio", queued: "Aguardando envio",
+  processing: "Enviando", failed: "Não enviada", error: "Não enviada", skipped: "Sem envio", suppressed: "Sem envio", disabled: "Sem envio",
+};
 
 export type OrderInspectorTab="resumo"|"itens"|"cliente"|"entrega"|"pagamento";
+const stageShort: Record<string,string> = { "Pendente":"Novo", "Em Produção":"Preparo", "Saiu para Entrega":"Em rota", "Finalizado":"Fim" };
 const adminBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = false, onSelect, forceExpanded = false, inspector = false, updating = false, density = "comfortable", initialTab="resumo" }: any) {
+export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = false, onSelect, forceExpanded = false, inspector = false, updating = false, density = "comfortable", initialTab="resumo", history }: any) {
   const [expanded, setExpanded] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<OrderInspectorTab>(initialTab);
   useEffect(()=>{setInspectorTab(initialTab)},[pedido.id,initialTab]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [copyFailed,setCopyFailed]=useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [gapsChecked, setGapsChecked] = useState(false);
+  const [fixedAddress, setFixedAddress] = useState("");
+  const [records, setRecords] = useState<Record<string, string>>({});
+  const [newSchedule, setNewSchedule] = useState("");
   const cancelCloseRef = useRef<HTMLButtonElement>(null);
   const cancelDialogRef=useRef<HTMLElement>(null);
   const cancelLock=useRef(false);
@@ -82,13 +103,15 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       }).format(new Date(scheduledAt)).replace(".", "")
     : String(pedido.scheduledLabel || "").trim();
   const hasLogisticsLink = Boolean(pedido.deliveryId);
-  const fulfillmentLabel = pickup ? "RETIRADA" : "ENTREGA";
+  const fulfillmentLabel = pickup ? "Retirada" : "Entrega";
   const itemCount = itens.reduce((sum, item) => sum + item.quantity, 0);
-  const queuePreviewItems = itens.slice(0, density === "rush" ? 1 : itens.length <= 3 ? 3 : 2);
+  // A fila é a comanda da cozinha: mostra os itens com adicionais e observação.
+  const queuePreviewItems = statusAtual === "Em Produção" || statusAtual === "Pronto" ? itens : itens.slice(0, density === "rush" ? 4 : 8);
   const generalNote = typeof pedido.observacao === "string" ? pedido.observacao.trim() : "";
-  const notedItems = itens.filter(item => String(item.observation || "").trim());
+  const agreed = describeAgreement(pedido.agreement).join(" · ");
+  const notedItems = itens.filter(item => composeItem(item).note);
   const itemNoteLabel = notedItems.length === 1 ? "1 item com observação" : `${notedItems.length} itens com observação`;
-  const paymentState = statusAtual === "Cancelado" ? "Pedido cancelado" : pixPaid(pedido) ? "Pagamento confirmado" : "Recebimento não confirmado";
+  const paymentState = statusAtual === "Cancelado" ? "Pedido cancelado" : pixPaid(pedido) ? "Pagamento confirmado" : statusAtual !== "Finalizado" && pixMomentOf(pedido) === "antecipado" ? "Aguardando o Pix" : statusAtual !== "Finalizado" && pixMomentOf(pedido) === "entrega" ? `Cobrar na ${pickup ? "retirada" : "entrega"}` : "Recebimento não confirmado";
   // R36: deliveryStopsAhead e deliveryIsNextStop são dados brutos; não
   // exibir posição ou próxima parada sem início e contagem confiável.
   const logisticsPosition = adminDeliveryPosition(pedido);
@@ -111,16 +134,19 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     pedido.channel ||
     ""
   ).trim();
-  const originLabel = rawOrigin || "Origem não informada";
   const customerMode = String(pedido.customerMode || "").toLowerCase();
   const checkoutChannel = String(pedido.checkoutChannel || "").toLowerCase();
   const handoffChannel = String(pedido.handoffChannel || "").toLowerCase();
-  const orderBadges = [
-    { key: "origin", label: checkoutChannel === "site" || pedido.sourceSystem === "dfl_site" ? "SITE" : originLabel.toUpperCase(), tone: "site" },
-    { key: "customer", label: customerMode === "google" ? "GOOGLE" : customerMode === "guest" ? "CONVIDADO" : "", tone: customerMode === "google" ? "google" : "guest" },
-    { key: "handoff", label: handoffChannel === "whatsapp" ? "CANAL WHATSAPP" : "", tone: "whatsapp" },
-    { key: "recovered", label: pedido.recoveredCheckout === true ? "RECUPERADO" : "", tone: "recovered" },
-  ].filter((badge) => badge.label);
+  const fromSite = checkoutChannel === "site" || pedido.sourceSystem === "dfl_site";
+  const campaignOrigin = typeof pedido.campaignOrigin === "string" && pedido.campaignOrigin.trim() ? pedido.campaignOrigin.trim() : "";
+  // Contexto em linha, sem etiquetas: origem desconhecida não ocupa a fila.
+  const context = [
+    fromSite ? "Site" : rawOrigin,
+    campaignOrigin ? `Campanha /p/${campaignOrigin}` : "",
+    customerMode === "google" ? "conta Google" : customerMode === "guest" ? "convidado" : "",
+    handoffChannel === "whatsapp" ? "canal WhatsApp" : "",
+    pedido.recoveredCheckout === true ? "recuperado" : "",
+  ].filter(Boolean);
 
   const rawMessageStatus = String(
     pedido.messagingStatus ||
@@ -129,7 +155,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     pedido.messageStatus ||
     ""
   ).trim();
-  const messageStatusLabel = rawMessageStatus || "Sem status de mensagem no pedido";
+  // Nunca mostra código interno na tela: status conhecido vira frase; desconhecido fica de fora.
+  const messageStatusLabel = MESSAGE_STATUS[rawMessageStatus.toLowerCase()] ?? "";
 
   const shortOrderId = String(pedido.id || "").slice(-8).toUpperCase();
   const normalizedAddress = adminOrderAddress(pedido);
@@ -188,6 +215,18 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
     statusAtual === "Pronto" && !pickup ? ["Saiu para Entrega", "Despachar", "blue"] :
     (statusAtual === "Saiu para Entrega" || (statusAtual === "Pronto" && pickup)) ? ["Finalizado", pickup?"Concluir retirada":"Concluir entrega", "green"] :
     null;
+
+  // Toda etapa que avança um registro incompleto usa a mesma regra do servidor.
+  const gate = next && isGatedStage(next[0]) ? stageGate(pedido, next[0]) : null;
+  const gaps = gate ? [...gate.blocked, ...gate.pending] : [];
+  // Sem itens ou sem endereço, conferir não basta: o endereço precisa ser registrado aqui.
+  const addressMissing = needsAddress(gate?.blocked ?? []), addressReady = fixedAddress.trim().length >= 8;
+  const toRecord = gate?.blocked.length ? missingRecords(pedido) : { items: [], schedule: false };
+  const scheduleReady = Date.parse(`${newSchedule}:00-03:00`) > Date.now();
+  const recordsReady = toRecord.items.every((item) => (records[item.index] ?? "").trim().length >= 3) && (!toRecord.schedule || scheduleReady)
+    && (!addressMissing || addressReady) && (toRecord.items.length > 0 || toRecord.schedule || addressMissing);
+  // Sem itens registrados não há o que preencher: o pedido só pode ser conferido ou cancelado.
+  const held = gate?.blocked.length ? !recordsReady : gaps.length > 0 && !gapsChecked;
 
   const canCancel = !["Finalizado", "Cancelado"].includes(statusAtual)
     && canTransitionOrderStatus(statusAtual, "Cancelado", pickup);
@@ -251,11 +290,20 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
       onClick={terminal && onSelect ? ()=>onSelect("resumo") : undefined}
       style={{ "--status-color": getColorByStatus(pedido.status) } as React.CSSProperties}
     >
-      <div className={styles.top}>
-        <div>
-          <div className={styles.status}><span className={styles.statusDot} aria-hidden="true" />{statusAtual === "Finalizado" ? (pickup?"Pedido retirado":"Pedido entregue") : statusAtual === "Cancelado" ? "Pedido cancelado" : accepted ? (statusAtual === "Agendado" ? "Agendado e aceito" : "Aceito · aguardando preparo") : statusTitle(pedido.status, pickup)}</div>
-          <div className={styles.orderIdRow}>
-            <div className={styles.orderId}>#{shortOrderId}</div>
+      <header className={styles.top}>
+        <span className={styles.status}><span className={styles.statusDot} aria-hidden="true" />{statusAtual === "Finalizado" ? (pickup?"Pedido retirado":"Pedido entregue") : statusAtual === "Cancelado" ? "Pedido cancelado" : accepted ? (statusAtual === "Agendado" ? "Agendado e aceito" : "Aceito · aguardando preparo") : statusTitle(pedido.status, pickup)}</span>
+        <span className={styles.time}>
+          <b>{ageLabel(pedido)}</b>
+          {formatarData(pedido.data)!=="--/-- --:--"&&<span>{formatarData(pedido.data)}</span>}
+        </span>
+      </header>
+
+      <div className={styles.summary}>
+        <div className={styles.summaryMain}>
+          <h3>{customerName}</h3>
+          <p>
+            <span>{statusAtual==="Agendado"?`${fulfillmentLabel} agendada`:fulfillmentLabel}</span>
+            {!inspector && <span className={styles.orderId}>#{shortOrderId}</span>}
             {inspector && <button
               type="button"
               className={styles.copyMini}
@@ -263,41 +311,53 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               aria-label="Copiar ID do pedido"
               title="Copiar ID do pedido"
             >
+              <span className={styles.orderId}>#{shortOrderId}</span>
               {copiedKey === "order" ? <Check size={13}/> : <Copy size={13}/>}
             </button>}
-          </div>
+            {context.map((entry) => <span key={entry}>{entry}</span>)}
+          </p>
         </div>
-        <div className={styles.time}>
-          <span>{formatarData(pedido.data)}</span>
-          <b>{ageLabel(pedido)}</b>
+        <div className={styles.summaryTotal}>
+          <strong>{formatBRL(total)}</strong>
+          {!terminal && <span>{paymentLabel(pedido.metodoPagamento)}</span>}
+          {!terminal&&<small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small>}
         </div>
       </div>
 
-      {orderBadges.length > 0 && (
-        <div className={styles.orderBadges} aria-label="Origem e contexto do pedido">
-          {orderBadges.map((badge) => <span key={badge.key} data-tone={badge.tone}>{badge.label}</span>)}
-        </div>
-      )}
-
       {statusAtual === "Agendado" && scheduledLabel && (
-        <div className={styles.scheduledNotice}>
-          <span>AGENDADO</span>
+        <p className={styles.scheduledNotice}>
+          <Clock3 size={15} aria-hidden="true" />
           <strong>{scheduledLabel}</strong>
-          <small>{pickup ? "Retirada programada" : "Entrega programada"}</small>
-        </div>
+          <span>{pickup ? "Retirada programada" : "Entrega programada"}</span>
+        </p>
       )}
 
       {scheduledUrgency && (
-        <div className={styles.scheduledUrgency} data-level={scheduledUrgency.level} role="status">
+        <p className={styles.scheduledUrgency} data-level={scheduledUrgency.level} role="status">
           <strong>{scheduledUrgency.label}</strong>
           <span>{scheduledUrgency.detail}</span>
-        </div>
+        </p>
       )}
+
+      {entregasSyncLine(pedido) && <p className={styles.earlyNote} role="status">{entregasSyncLine(pedido)}</p>}
+      {statusAtual === "Agendado" && accepted && scheduledAt > Date.now() + 30 * 60_000 && <p className={styles.earlyNote} role="note">Ainda não é o horário combinado. Pode começar o preparo se quiser.</p>}
+
+      {gaps.some((gap) => gap !== PIX_UNCONFIRMED) && <div className={styles.gaps} role="alert">
+        <strong><TriangleAlert size={16} aria-hidden="true" />Falta informação neste pedido</strong>
+        <ul>{gaps.filter((gap) => gap !== PIX_UNCONFIRMED).map((gap) => <li key={gap}>{gap}</li>)}</ul>
+        {telefone && <DflContextAction icon={MessageCircle} onClick={(event) => { event.stopPropagation(); openWhatsApp(); }}>Perguntar ao cliente</DflContextAction>}
+        {addressMissing && <label className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Endereço combinado com o cliente</span><input value={fixedAddress} maxLength={200} onChange={(event) => setFixedAddress(event.target.value)} placeholder="Rua, número, bairro" /></label>}
+        {toRecord.items.map((item) => <label key={item.index} className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>O que vai em: {item.name}</span><input value={records[item.index] ?? ""} maxLength={300} onChange={(event) => setRecords((current) => ({ ...current, [item.index]: event.target.value }))} placeholder="Lanches, bebida e trocas" /></label>)}
+        {toRecord.schedule && <div className={styles.gapAddress} onClick={(event) => event.stopPropagation()}><span>Novo dia e horário combinados</span><AdminDateField type="datetime-local" label="Novo dia e horário combinados" value={newSchedule} onChange={setNewSchedule} /></div>}
+        {!gate?.blocked.length && <label onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={gapsChecked} onChange={(event) => setGapsChecked(event.target.checked)} />Já conferi com o cliente o que falta</label>}
+      </div>}
+
+      {attention && <p className={styles.attention} data-level={attention.level}><TriangleAlert size={14} aria-hidden="true" />{attention.label}</p>}
 
       {hasLogisticsLink && !terminal && (
         <div className={styles.logisticsMini} data-next={logisticsPosition.kind === "next"}>
+          <Route size={15} aria-hidden="true" />
           <div className={styles.logisticsMiniCopy}>
-            <span>DFL ENTREGAS</span>
             <strong>{logisticsSummary}</strong>
             {pedido.deliveryMotoboyName && <small>{String(pedido.deliveryMotoboyName)}</small>}
           </div>
@@ -312,73 +372,64 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
         </div>
       )}
 
-      {attention && <div className={styles.attention} data-level={attention.level}>{attention.label}</div>}
+      {!inspector && !terminal && (
+        <div className={styles.queuePreview}>
+          {queuePreviewItems.length > 0 && <ul>
+            {queuePreviewItems.map((item, index) => (
+              <li key={`${item.name}-${index}`}>
+                <b>{item.quantity}×</b>
+                <div>
+                  <span>{distinctName(itens.map((entry) => entry.name), index)}</span>
+                  {contentsLine(item) && <small>{contentsLine(item)}</small>}
+                  {item.quantity > 1 && !item.registroOperacional && (item.selectedAddons.length > 0 || item.unitRemovals?.length) ? <small>Alterações em cada unidade desta linha:</small> : null}
+                  {kitchenLines(item).map((line) => <small key={line} className={styles.kitchenInstruction}>{line}</small>)}
+                  {composeItem(item).note && <button type="button" className={styles.notePreview} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}><TriangleAlert size={13} aria-hidden="true" /><span>{composeItem(item).note}</span></button>}
+                </div>
+              </li>
+            ))}
+          </ul>}
+          {itens.length > queuePreviewItems.length && <button type="button" className={styles.moreItems} onClick={(event)=>{event.stopPropagation();toggleDetails("itens")}}>+{itens.length - queuePreviewItems.length} {itens.length-queuePreviewItems.length===1?"item":"itens"}{notedItems.length>0?` · ${itemNoteLabel}`:""}</button>}
+          {agreed && <p className={`${styles.generalNote} ${styles.agreedNote}`}><Handshake size={14} aria-hidden="true"/><span>Combinado: {agreed}</span></p>}
+          {generalNote && <button type="button" className={styles.generalNote} onClick={(event)=>{event.stopPropagation();toggleDetails("resumo")}}><MessageSquareText size={14} aria-hidden="true"/><span>{generalNote}</span><small>Ver observação geral</small></button>}
+        </div>
+      )}
 
-      <button
-        className={styles.summary}
-        type="button"
-        aria-expanded={isExpanded}
-        onClick={(event) => { event.stopPropagation(); toggleDetails(); }}
-      >
-        <div className={styles.summaryMain}>
-          <div className={styles.summaryMeta}>
-            <span>{statusAtual==="Agendado"?`${fulfillmentLabel} AGENDADA`:fulfillmentLabel}</span>
-            <i aria-hidden="true" />
-            <b>{itemCount} {itemCount === 1 ? "item" : "itens"}</b>
-          </div>
-          <h3>{customerName}</h3>
-          {!inspector && !terminal && queuePreviewItems.length > 0 && (
-            <div className={styles.queuePreview}>
-              {queuePreviewItems.map((item, index) => (
-                <b key={`${item.name}-${index}`}>
-                  {item.quantity}× {item.name}
-                </b>
-              ))}
-              {itens.length > queuePreviewItems.length && (
-                <small>+{itens.length - queuePreviewItems.length} {itens.length-queuePreviewItems.length===1?"item":"itens"}</small>
-              )}
-            </div>
-          )}
-          {!inspector && !terminal && (generalNote || notedItems.length > 0) && (
-            <div className={styles.queueObservation}>
-              <TriangleAlert size={13} aria-hidden="true" />
-              <span>{generalNote&&<small className={styles.notePreview}><b>Geral:</b> {generalNote}</small>}{notedItems.length>0&&<small className={styles.notePreview}><b>{notedItems[0].name}:</b> {notedItems[0].observation}</small>}</span>
-            </div>
-          )}
-          {terminal && !inspector ? (
-            <div className={styles.historyFoot}>
-              <span className={styles.historyPay} data-tone={statusAtual === "Cancelado" ? "muted" : isPixOrder(pedido) ? (pixPaid(pedido) ? "ok" : "warn") : "plain"}>
-                {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? <CircleCheck size={16} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />) : <CreditCard size={16} aria-hidden="true" />}
-                {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : "Pix pendente") : paymentLabel(pedido.metodoPagamento)}
-              </span>
-              <span className={styles.historyToggle} aria-hidden="true">{isExpanded ? "Fechar" : "Detalhes"}<ChevronDown size={16} data-open={isExpanded} /></span>
-            </div>
-          ) : (
-          <span className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
-            {inspector ? (addressLabel || "Endereço não informado") : (addressSummary || "Endereço não informado")}
+      {!inspector && !terminal && !pickup && (
+        <p className={styles.queueAddress} title={addressLabel || "Endereço não informado"}>
+          <MapPin size={14} aria-hidden="true" />
+          <span>{addressSummary || "Endereço não informado"}</span>
+        </p>
+      )}
+
+      {statusAtual === "Cancelado" && !inspector && (
+        <p className={styles.cancelLine}><strong>{cancellationDisplay(pedido,"store").label}</strong><span>{cancellationDisplay(pedido,"store").text}</span></p>
+      )}
+      {terminal && !inspector && (
+        <button type="button" className={styles.historyFoot} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>
+          <span className={styles.historyPay} data-tone={statusAtual === "Cancelado" ? "muted" : isPixOrder(pedido) ? (pixPaid(pedido) ? "ok" : "warn") : "plain"}>
+            {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? <CircleCheck size={16} aria-hidden="true" /> : <Clock3 size={16} aria-hidden="true" />) : <CreditCard size={16} aria-hidden="true" />}
+            {statusAtual !== "Cancelado" && isPixOrder(pedido) ? (pixPaid(pedido) ? "Pix confirmado" : pixMomentOf(pedido) === "entrega" ? `${pixOnDeliveryLabel(pickup)} · a receber` : "Pix pendente") : paymentLabel(pedido.metodoPagamento)}
           </span>
-          )}
-        </div>
-        <div className={styles.summaryTotal}>
-          <strong>{formatBRL(total)}</strong>
-          {!terminal && <><span>{paymentLabel(pedido.metodoPagamento)}</span>{!(isPixOrder(pedido)&&!pixPaid(pedido))&&<small className={styles.paymentState} data-confirmed={pixPaid(pedido)}>{paymentState}</small>}</>}
-          <span>{isExpanded ? (inspector ? "Em foco" : "Fechar") : "Detalhes"}</span>
-        </div>
-      </button>
+          <span className={styles.historyToggle}>{isExpanded ? "Fechar" : "Detalhes"}<ChevronDown size={16} aria-hidden="true" data-open={isExpanded} /></span>
+        </button>
+      )}
 
-      {!inspector&&(generalNote||notedItems.length>0)&&<div className={styles.noteShortcuts}>{generalNote&&<button type="button" onClick={()=>toggleDetails("resumo")}><MessageSquareText size={15}/> Ver observação geral</button>}{notedItems.length>0&&<button type="button" onClick={()=>toggleDetails("itens")}><ReceiptText size={15}/> {itemNoteLabel}</button>}</div>}
       {copyFailed&&<DflNotice tone="warning">Não foi possível copiar. Selecione o texto ou tente novamente.</DflNotice>}
-      {isPixOrder(pedido)&&!terminal&&<AdminPixConfirmation key={pedido.id} order={pedido}/>}
+      {isPixOrder(pedido)&&(!terminal||(statusAtual==="Finalizado"&&!pixPaid(pedido)&&pixMomentOf(pedido)==="entrega"&&isExpanded))&&<AdminPixConfirmation key={pedido.id} order={pedido} detailed={isExpanded} blocking={gaps.includes(PIX_UNCONFIRMED)}/>}
+      {isExpanded && !terminal && !pedido.sourceSystem && !pixPaid(pedido) && /^pix$/i.test(String(pedido.metodoPagamento ?? "").trim()) && <p className={styles.pixConfirmation} role="status">Pedido antigo, sem a origem registrada: o sistema não confere o Pix dele. Confira no extrato da conta.</p>}
       {isExpanded && (
         <div className={styles.details}>
           {inspector && !terminal && (
-            <div className={styles.stageTrack} aria-label={`Etapa atual: ${statusTitle(pedido.status, pickup)}`}>
-              {stages.map((stage, index) => (
-                <span key={stage} data-done={index <= currentStageIndex} data-current={index === currentStageIndex} title={stage} />
+            <ol className={styles.stageTrack} aria-label={`Etapa atual: ${statusTitle(pedido.status, pickup)}`}>
+              {timeline.map(({ stage, state }) => (
+                <li key={stage} data-state={state} aria-current={state === "current" ? "step" : undefined}><i aria-hidden="true">{state === "done" && <Check size={10}/>}</i><span>{stageShort[stage] ?? stage}</span></li>
               ))}
-            </div>
+            </ol>
           )}
 
+          {Array.isArray(pedido.deliveryLogisticsHistory) && pedido.deliveryLogisticsHistory.length>0 && <section aria-label="Histórico logístico"><strong>Histórico da entrega</strong><ol>
+            {pedido.deliveryLogisticsHistory.map((entry: {eventId:string;type:string;at:string;afterAttemptId?:string}) => <li key={entry.eventId}><span>{entry.type==="delivery.failed"?"Retorno / tentativa não concluída":entry.type==="delivery.completed"?"Entrega concluída":entry.afterAttemptId?"Nova saída após retorno (reinserção confirmada)":"Saída para entrega"}</span> · <time dateTime={entry.at}>{new Date(entry.at).toLocaleString("pt-BR")}</time></li>)}
+          </ol></section>}
           {inspector && (
             <nav className={styles.inspectorTabs} aria-label="Detalhes do pedido" data-r83="true">
               {[
@@ -407,6 +458,13 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             </nav>
           )}
 
+          {inspector && inspectorTab === "resumo" && statusAtual === "Cancelado" && (
+            <section className={styles.priorityNote} aria-label="Cancelamento">
+              <strong><AlertTriangle size={16} aria-hidden="true" /> {cancellationDisplay(pedido,"store").label}</strong>
+              <p>{cancellationDisplay(pedido,"store").text}{pixPaid(pedido) ? " Havia Pix confirmado e não há estorno registrado aqui: confira." : ""}</p>
+            </section>
+          )}
+          {(!inspector || inspectorTab === "resumo") && agreed && <p className={`${styles.generalNote} ${styles.agreedNote}`}><Handshake size={14} aria-hidden="true"/><span>Pedido do cliente para a entrega: {agreed}</span></p>}
           {(!inspector || inspectorTab === "resumo") && generalNote && (
             <section className={styles.priorityNote} aria-label="Observação geral do pedido">
               <strong><MessageSquareText size={16} aria-hidden="true" /> Observação geral</strong>
@@ -424,46 +482,27 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div className={styles.r70QuickOrderList}>
                 {itens.map((item: any, index: number) => (
                   <div key={`${String(item.id || item.name || index)}-${index}`}>
-                    <b>{Number(item.quantity || item.qtd || 1)}×</b>
-                    <span>{String(item.name || item.nome || "Produto")}{item.observation && <span className={styles.inlineItemNote}>Obs.: {item.observation}</span>}</span>
+                    <b>{item.quantity}×</b>
+                    <span>{distinctName(itens.map((entry) => entry.name), index)}
+                      {contentsLine(item) && <small>{contentsLine(item)}</small>}
+                      {kitchenLines(item).map((line) => <small key={line}>{line}</small>)}
+                      {composeItem(item).note && <span className={styles.inlineItemNote}>Obs.: {composeItem(item).note}</span>}
+                    </span>
                   </div>
                 ))}
               </div>
             </section>
           )}
+          {(!inspector || inspectorTab === "resumo") && Array.isArray(pedido.pixMomentHistory) && pedido.pixMomentHistory.length > 0 && <ul className={styles.pixHistory} aria-label="Trocas do momento do Pix">
+            {pedido.pixMomentHistory.map((entry: any) => <li key={entry.at}>{new Date(entry.at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {entry.byName || "Equipe"}: {pixMomentName(entry.from, pickup)} → {pixMomentName(entry.to, pickup)}</li>)}
+          </ul>}
           {inspector && inspectorTab === "resumo" && (
-            <section className={styles.operationalCockpit}>
-              <div className={styles.cockpitHead}>
-                <div>
-                  <span>VISÃO OPERACIONAL</span>
-                  <strong>Pedido #{shortOrderId}</strong>
-                </div>
-                <span className={styles.originBadge}>{checkoutChannel === "site" || pedido.sourceSystem === "dfl_site" ? "PEDIDO DO SITE" : originLabel}</span>
-              </div>
-
-              <div className={styles.timeline}>
-                {timeline.map(({ stage, state }) => (
-                  <div key={stage} data-state={state}>
-                    <span className={styles.timelineDot}>{state === "done" ? <Check size={11}/> : state === "current" ? <Clock3 size={11}/> : null}</span>
-                    <div>
-                      <strong>{stage}</strong>
-                      <small>{state === "done" ? "Concluído" : state === "current" ? "Etapa atual" : "Pendente"}</small>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className={styles.cockpitGrid}>
-                <div>
-                  <span className={styles.cockpitIcon}><MessageSquareText size={15}/></span>
-                  <div><small>Mensagens</small><strong>{messageStatusLabel}</strong></div>
-                </div>
-                <div>
-                  <span className={styles.cockpitIcon}><Route size={15}/></span>
-                  <div><small>Logística</small><strong>{pickup ? "Retirada no balcão" : logisticsSummary}</strong></div>
-                </div>
-              </div>
-            </section>
+            <dl className={styles.operationalCockpit}>
+              <div><dt><MapPin size={15} aria-hidden="true"/>{pickup ? "Retirada" : "Entrega"}</dt><dd>{addressSummary || "Endereço não informado"}</dd></div>
+              <div><dt><CreditCard size={15} aria-hidden="true"/>Pagamento</dt><dd>{paymentLabel(pedido.metodoPagamento)} · {paymentState}</dd></div>
+              {hasLogisticsLink && <div><dt><Route size={15} aria-hidden="true"/>Logística</dt><dd>{logisticsSummary}</dd></div>}
+              {messageStatusLabel && <div><dt><MessageSquareText size={15} aria-hidden="true"/>Mensagens</dt><dd>{messageStatusLabel}</dd></div>}
+            </dl>
           )}
 
           {(!inspector || inspectorTab === "cliente") && (
@@ -474,18 +513,20 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               </div>
               <div className={styles.metaActions}>
                 {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); void copyValue("phone", telefone); }} title="Copiar telefone">{copiedKey === "phone" ? <Check size={14}/> : <Copy size={14}/>}Copiar</button>}
-                {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); openWhatsApp(); }} title="Abrir WhatsApp"><MessageCircle size={14} />WhatsApp</button>}
+                {telefone && <button className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); openWhatsApp(); }} title={pedido.whatsappNotificationsConsent === true ? "Abrir WhatsApp" : "Contato sobre este pedido. O cliente não autorizou avisos automáticos."}><MessageCircle size={14} />{pedido.whatsappNotificationsConsent === true ? "WhatsApp" : "WhatsApp · só sobre o pedido"}</button>}
                 {pedido.sourceSystem==="dfl_site"&&phoneCanonicalE164BR(telefone)&&<SiteMessagingRecovery key={pedido.id+"|"+telefone} orderId={pedido.id}/>}
                 <DflButton variant="secondary" className={styles.iconBtn} onClick={(event) => { event.stopPropagation(); haptic("step"); imprimirPedido(pedido); }} title="Imprimir pedido"><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>
               </div>
             </div>
           )}
 
+          {inspector && inspectorTab === "cliente" && Array.isArray(history) && <CustomerRecordPanel order={pedido} orders={history} />}
+
           {(!inspector || inspectorTab === "entrega") && (
             <div className={styles.delivery}>
               <span className={styles.detailIcon}><MapPin size={16} /></span>
               <div className={styles.deliveryCopy}>
-                <b>{pickup ? "RETIRADA NO BALCÃO" : "ENTREGA"}</b>
+                <b>{pickup ? "Retirada no balcão" : "Entrega"}</b>
                 <span>{addressLabel || "Endereço não informado"}</span>
                 {!pickup&&<dl className={styles.addressFields}>{[["Rua",normalizedAddress.street],["Número",normalizedAddress.number],["Bairro",normalizedAddress.district],["Complemento",normalizedAddress.complement],["Referência",normalizedAddress.reference],["Cidade",normalizedAddress.city],["CEP",normalizedAddress.cep]].filter(([,value])=>Boolean(value)).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
                 {!pickup && !inspectDistrict(normalizedAddress.district).valid && (
@@ -508,13 +549,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           {(!inspector || inspectorTab === "itens") && (
             <div className={styles.items}>
               <div className={styles.detailSectionTitle}><ReceiptText size={15} /><span>Itens do pedido</span><b>{itemCount}</b></div>
-              {itens.length ? itens.map((item, i) => (
-                <div className={styles.item} key={`${item.name}-${i}`}>
-                  <b>{item.quantity}x {item.name}</b>
-                  {groupAddonUnits(item.selectedAddons).map((a) => <div className={styles.addon} key={`${a.id}-${a.name}`}>+ {a.quantity > 1 ? `${a.quantity}× ` : ""}{a.name}</div>)}
-                  {item.observation && <div className={styles.obs}><strong>Observação deste item</strong><span>{item.observation}</span></div>}
-                </div>
-              )) : <span>Pedido antigo sem itens reconhecíveis.</span>}
+              <OrderComposition order={pedido} tone="dark" operational />
+              {inspector&&<AdminOrderRevision key={String(pedido.id)} order={pedido} disabled={updating}/>}
             </div>
           )}
 
@@ -541,7 +577,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
                   </div>
                 )}
                 {paymentLabel(pedido.metodoPagamento) === "DINHEIRO" && Number.isFinite(troco) && troco > 0 &&
-                  <span className={styles.cash}>Troco para {formatBRL(troco)}</span>}
+                  <span className={styles.cash}>{changeLine(pedido.trocoPara ?? pedido.troco, pedido.total) || `Troco para ${formatBRL(troco)}`}</span>}
               </div>
             </div>
           )}
@@ -550,8 +586,8 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
 
       {(next || canCancel || !inspector) && (
         <div className={styles.actions}>
-          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido); }}>{updating ? "Atualizando…" : next[1]}</DflButton>}
-          {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
+          {next && <DflButton variant={next[2]==="blue"?"route":next[2]==="green"?"success":"primary"} disabled={updating || held} className={styles.primary} data-tone={next[2]} onClick={(event) => { event.stopPropagation(); updateStatus(pedido.id, next[0], pedido, undefined, gaps.length ? { confirmed: gapsChecked, ...(addressMissing ? { address: fixedAddress.trim() } : {}), ...(toRecord.items.length ? { registros: records } : {}), ...(toRecord.schedule ? { scheduledFor: newSchedule } : {}) } : undefined); }}>{updating ? "Atualizando…" : held ? (gaps.every((gap) => gap === PIX_UNCONFIRMED) ? "Aguardando o Pix" : "Preencha o que falta") : next[1]}</DflButton>}
+          {!inspector && !terminal && <DflButton variant="secondary" className={styles.detailsAction} disabled={updating} aria-expanded={isExpanded} onClick={(event) => { event.stopPropagation(); toggleDetails(); }}>Detalhes</DflButton>}
           {!inspector&&!terminal&&<DflButton variant="secondary" className={styles.queuePrint} onClick={event=>{event.stopPropagation();haptic("step");imprimirPedido(pedido);}}><Printer size={16} aria-hidden="true"/>Imprimir</DflButton>}
           {canCancel && !cancelConfirm && <DflButton variant="danger" disabled={updating} className={styles.cancel} data-danger="true" onClick={(event) => {
             event.stopPropagation();
@@ -566,7 +602,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
           <div><strong>Pedido cancelado. Revisar disponibilidade?</strong><small>Selecione somente os produtos realmente indisponíveis. Nenhum produto será pausado automaticamente.</small></div>
           <div>
             {pauseSuggestions.map(product => (
-              <label key={product.id} style={{display:"flex",alignItems:"center",gap:8,marginTop:8}}>
+              <label key={product.id}>
                 <input type="checkbox" checked={pauseSelected.includes(product.id)} onChange={event => setPauseSelected(previous => event.target.checked ? [...previous,product.id] : previous.filter(id => id !== product.id))}/>
                 <span>{product.name}</span>
               </label>
@@ -592,6 +628,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
               <div><TriangleAlert size={20}/><div><strong>Cancelar pedido</strong><small>Informe o motivo para manter o histórico da operação.</small></div></div>
               <button type="button" ref={cancelCloseRef} disabled={cancelBusy} onClick={() => setCancelConfirm(false)} aria-label="Fechar cancelamento"><X size={18}/></button>
             </header>
+            {cancellationEffects(pedido as unknown as Record<string, unknown>).map((effect) => <div key={effect} className={styles.cancelNotice}><AlertTriangle size={16}/><span>{effect}</span></div>)}
             <div className={styles.cancelReasons}>
               {ORDER_CANCELLATION_REASONS.map((reason) => {
                 const Icon = reason.code === "store_closed" ? Store
@@ -612,6 +649,7 @@ export function OrderCard({ pedido, updateStatus, imprimirPedido, selected = fal
             )}
             {cancelReasonCode && (
               <div>
+                <p data-testid="cancel-preview">O cliente vai ler: “{cancellationPublicMessage(cancelReasonCode)}”</p>
                 <label htmlFor={`cancel-public-${pedido.id}`}>Explicação adicional ao cliente (opcional)</label>
                 <textarea id={`cancel-public-${pedido.id}`} value={cancelPublicNote} onChange={(event) => setCancelPublicNote(event.target.value)} placeholder="Ex.: infelizmente o ingrediente principal acabou hoje." maxLength={240}/>
                 <small>Esta informação aparece em Meus Pedidos e no evento enviado à integração. Não inclua dados internos.</small>

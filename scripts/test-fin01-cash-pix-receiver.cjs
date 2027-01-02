@@ -24,7 +24,8 @@ const db={collection:c=>({doc:id=>c+'/'+id}),runTransaction:async fn=>{
  for(const [k,v] of staged)rows.set(k,v);
  return result;
 }};
-const receiver=load('src/lib/integration/server/pixConfirmation.ts',{'server-only':{},'node:crypto':{createHash},'./admin':{adminDb:db},'../contracts':{buildIntegrationEvent:v=>v,buildOutboxRecord:v=>v},'./relay':{drainIntegrationOutboxEvent:async()=>{relayCalls++;return {sent:1}}},'../pixCustomerPolicy':policy},env);
+const receiptIntegrity=load('src/lib/integration/server/receiptIntegrity.ts',{'node:crypto':{createHash}},env);
+const receiver=load('src/lib/integration/server/pixConfirmation.ts',{'server-only':{},'node:crypto':{createHash},'./admin':{adminDb:db},'./receiptIntegrity':receiptIntegrity,'../contracts':{buildIntegrationEvent:v=>v,buildOutboxRecord:v=>v},'./relay':{drainIntegrationOutboxEvent:async()=>{relayCalls++;return {sent:1}}},'../pixCustomerPolicy':policy},env);
 async function rejected(e){const before=JSON.stringify([...rows]),calls=relayCalls;await assert.rejects(receiver.consumePixConfirmation(e));assert.equal(JSON.stringify([...rows]),before);assert.equal(relayCalls,calls);}
 (async()=>{
  reset();await rejected(event());

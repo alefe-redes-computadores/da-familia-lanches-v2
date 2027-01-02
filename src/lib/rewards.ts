@@ -13,6 +13,7 @@ import {
 import { db } from "@/lib/firebase";
 import { rewardIsExpired } from "@/lib/rewardExpiry";
 
+import { discountOnBase } from "./money";
 export const REWARDS_CONFIG_COLLECTION = "RecompensasConfig";
 export const REWARDS_CONFIG_ID = "loyalty";
 
@@ -108,11 +109,7 @@ export function rewardDiscount(reward: CustomerReward, subtotal: number) {
   if (reward.used || rewardIsExpired(reward)) return 0;
   if (subtotal < reward.minOrder) return 0;
 
-  const raw = reward.discountType === "percent"
-    ? (subtotal * reward.discountValue) / 100
-    : reward.discountValue;
-
-  return Math.min(subtotal, Math.max(0, raw));
+  return discountOnBase(reward.discountType, reward.discountValue, subtotal);
 }
 
 export async function findCustomerRewardByCode(userId: string, code: string, requireServer = false) {
@@ -168,7 +165,7 @@ export async function prepareOrderSummaryTransition(order: Record<string, unknow
     const orders=query(collection(db,"Pedidos"),where("userId","==",userId));
     const[total,completed,cancelled]=await Promise.all([
       getCountFromServer(orders),
-      getCountFromServer(query(orders,where("status","==","Finalizado"))),
+      getCountFromServer(query(orders,where("status","in",["Finalizado","Entregue"]))),
       getCountFromServer(query(orders,where("status","==","Cancelado"))),
     ]);
     seed={total:total.data().count,completed:completed.data().count,cancelled:cancelled.data().count};

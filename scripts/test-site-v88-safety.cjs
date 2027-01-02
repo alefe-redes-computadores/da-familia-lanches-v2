@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 const fs=require('node:fs'), assert=require('node:assert/strict'), vm=require('node:vm'),ts=require('typescript');
 const source=fs.readFileSync('src/lib/checkoutFallbackSafety.ts','utf8');

@@ -9,7 +9,7 @@ const MAX_AGE = 16 * 60 * 1000;
 const TIMEOUT = 8000;
 const SECTIONS = /^(?:\/(?:ofertas-da-familia|promocoes|combos-tradicionais|combos-artesanais|lanches|lanches-artesanais|bebidas|hot-dogs)(?:\/[a-z0-9-]{1,120})?\/?|\/)$/;
 const CAMPAIGN = /^(?:utm_(?:source|medium|campaign|term|content|id)|gclid|fbclid)$/;
-const badStatus = status => status >= 500 && status <= 599;
+const badStatus = status => status === 402 || (status >= 500 && status <= 599);
 const headers = {'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
 export function isPublicNavigation(request) {
   const url = new URL(request.url), h = request.headers;
@@ -109,7 +109,9 @@ async function check(url,transport,kind) {
 }
 export async function monitor(env,transport=fetch,now=Date.now()) {
   if(!env.DFL_HEALTH)return {status:'unconfigured'};
-  const [home,catalog]=await Promise.all([check(ORIGIN+'/',transport,'home'),check(ORIGIN+'/api/public/catalog',transport,'catalog')]);
+  // O cardápio é consultado em endereço único: a borda guarda as respostas públicas, e uma cópia guardada
+  // esconderia a queda da origem. A página inicial mede o que o cliente recebe (e pode vir da borda).
+  const [home,catalog]=await Promise.all([check(ORIGIN+'/',transport,'home'),check(ORIGIN+'/api/public/catalog?monitor='+now,transport,'catalog')]);
   const signal=home==='down'?'origin':home!=='up'?'unknown':catalog==='down'?'catalog':catalog==='up'?'up':'unknown';
   const old=await readHealth(env,now);
   // Reject out-of-order or repeated scheduler ticks; no more than one update per 4min.

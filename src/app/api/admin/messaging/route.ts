@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAdminReader } from "@/lib/integration/server/adminReader";
 import { adminAuth } from '@/lib/integration/server/adminAuth';
 import { adminDb } from '@/lib/integration/server/admin';
-import { isAdminEmail } from '@/lib/adminAuthorization';
 import { evaluateManualRetry } from '@/lib/messaging/retryPolicy';
 
 export const runtime = 'nodejs';
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   let requesterUid = '';
   try {
     const decoded = await adminAuth.verifyIdToken(token, true);
-    if (!isAdminEmail(decoded.email)) return json({ ok: false, error: 'FORBIDDEN' }, 403);
+    if (!(await isAdminReader(decoded))) return json({ ok: false, error: 'FORBIDDEN' }, 403);
     requesterUid = decoded.uid;
   } catch { return json({ ok: false, error: 'AUTH_REQUIRED' }, 401); }
 

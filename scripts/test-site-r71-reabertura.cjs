@@ -23,8 +23,11 @@ ok(api.matchingTrackingScope('not-a-token',cookie,bind)===null,'malformed token 
 ok(api.sealTrackingBinding(token,handle,new Date(Date.now()-1000).toISOString())===null,'expired grant not renewed');
 const session=read('src/app/acompanhar/api/session/route.ts'),revoke=read('src/app/acompanhar/api/session/revoke/route.ts'),ui=read('src/components/tracking/TrackingExperience.tsx');
 ok(session.includes('matchingTrackingScope(')&&session.includes('validPublicProjection(confirmed.data)'),'reuse requires remote status proof');
-ok(session.includes('sealTrackingBinding(')&&session.includes('trackingBindingCookieName, bound'),'fresh session bound');
-ok(session.includes('denyAndClear()')&&revoke.includes('trackingBindingCookieName'),'invalid links and logout clear binding');
+ok(session.includes('sealTrackingBinding(')&&session.includes('response.cookies.set(names.binding, bound')&&session.includes('response.cookies.set(names.session, sealed'),'fresh session bound');
+ok(session.includes('denyAndClear(names)')&&revoke.includes('response.cookies.set(names.binding,')&&revoke.includes('response.cookies.set(names.session,'),'invalid links and logout clear binding');
+const slot=api.trackingCookieNames(api.trackingSessionKey(token)),other=api.trackingCookieNames(api.trackingSessionKey('U'.repeat(43)));
+ok(slot.session!==other.session&&slot.binding!==other.binding,'different links have separate cookie namespaces');
+ok(api.trackingCookieNames(null)===null,'no default browser-wide slot');
 ok(!ui.slice(ui.indexOf('const launch=async()=>{'),ui.indexOf('void launch();')).includes("fetch('/acompanhar/api/session/revoke'"),'no preemptive revoke');
 ok(!/localStorage|sessionStorage/.test(session+read(source)),'no browser token storage');
 console.log(`R71 SITE: ${tests} verificações de vínculo criptográfico + sintaxe + fronteira pública; ZERO rede.`);

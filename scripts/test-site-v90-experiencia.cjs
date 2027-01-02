@@ -13,7 +13,7 @@ add('   ');assert.equal(read().length,5);add('A'.repeat(121));assert.equal(read(
 values.set('dfl:recent-products:v1','{broken');assert.equal(read().length,0,'Storage corrompido tolerado');
 context.window.sessionStorage={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
 assert.equal(read().length,0,'Storage inacessivel tolerado');assert.doesNotThrow(()=>add('safe'));
-const home=fs.readFileSync('src/app/page.tsx','utf8'),product=fs.readFileSync('src/components/product/ProductPublicPage.tsx','utf8'),css=fs.readFileSync('src/app/page.module.css','utf8');
+const home=fs.readFileSync('src/app/HomeView.tsx','utf8'),product=fs.readFileSync('src/components/product/ProductPublicPage.tsx','utf8'),css=fs.readFileSync('src/app/page.module.css','utf8');
 assert.ok(home.includes('recentlyViewed.map((product)'));assert.ok(home.includes('!search.trim() && recentlyViewed.length > 0'));
 // R30 R3: pertencimento da categoria continua obrigatorio, inclusive usando Set memoizado.
 const legacyCategoryFilter = home.includes('category.id === product.category');

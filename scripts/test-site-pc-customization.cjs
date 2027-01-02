@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /**
  * PC01–PC12 — motor único de personalização: unidades de adicional = porções, atalho "em todos",
@@ -54,16 +55,19 @@ ok(q.groupAddonUnits(units).reduce((s, r) => s + r.price * r.quantity, 0).toFixe
 
 // Contrato do modal (estrutura, não estética).
 const modal = fs.readFileSync('src/components/ui/ProductDetailsModal.tsx', 'utf8');
-ok(modal.includes('eligiblePortions(addon, bundleItems, addons)') && modal.includes('applyAddonToAll'), 'modal usa o motor de porções e o atalho');
-ok(modal.includes('Cada adicional é uma porção') && modal.includes('Nada é multiplicado sem você ver o contador'), 'copy: sem multiplicação silenciosa');
+const comboUi = fs.readFileSync('src/components/ui/ComboAddons.tsx', 'utf8');
+ok(modal.includes('<ComboAddons') && modal.includes('units={units}') && comboUi.includes('eligibleUnits(units, addon.id)') && comboUi.includes('setEveryUnit'), 'combo: lanches do cadastro, escolha por lanche e atalho para todos');
+ok(comboUi.includes('por porção') && comboUi.includes('de ${units.length} lanches levam') && comboUi.includes('portions(count)') && comboUi.includes('money(addon.price * count)'), 'sem multiplicação silenciosa: porções, lanches e valor à vista');
 ok(modal.includes('Cada um dos {quantity}') && modal.includes('Para escolhas diferentes, adicione separadamente'), 'copy: replicação por combo explicada');
 ok(modal.includes('<details className={styles.pcObs}'), 'observação recolhível');
 ok(modal.includes('groupAddonUnits(selectedAddons)'), 'resumo dinâmico por porção');
 ok(!modal.includes('clientAddonQuantityEnabled()&&!product.addonGroups?.length') || modal.includes('quantityMode'), 'modo quantidade preservado');
 // Carrinho, pedido e cozinha preservam a distribuição (leem a lista expandida).
-for (const [f, needle] of [['src/lib/thermalReceipt.ts', 'groupAddonUnits'], ['src/components/layout/OrderCard.tsx', 'groupAddonUnits'], ['src/components/ui/OrdersModal.tsx', 'groupAddonUnits'], ['src/components/ui/CartModal.tsx', 'describeAddonUnits'], ['src/components/ui/CheckoutModal.tsx', 'describeAddonUnits'], ['src/lib/orderWhatsApp.ts', 'groupedAddonNames']]) {
+for (const [f, needle] of [['src/lib/thermalReceipt.ts', 'kitchenLines(raw)'], ['src/components/layout/OrderCard.tsx', '<OrderComposition'], ['src/components/ui/OrdersModal.tsx', '<OrderComposition'], ['src/lib/orderComposition.ts', 'found.quantity += 1'], ['src/components/ui/CartModal.tsx', 'describeAddonUnits'], ['src/components/ui/CheckoutModal.tsx', 'describeAddonUnits'], ['src/lib/orderWhatsApp.ts', 'groupedAddonNames']]) {
   ok(fs.readFileSync(f, 'utf8').includes(needle), f + ' agrupa unidades de adicional');
 }
+// Comportamento (mandato de autoridade comercial): porção cobrada nunca some e "nos lanches" grava a distribuição.
+ok(comboUi.includes('data-loose={loose}') && modal.includes('disabled={!addOk || awaitingPlace}') && modal.includes('setRemoved(next.keys)'), 'porção avulsa visível e distribuição gravada');
 const server = fs.readFileSync('src/app/api/orders/route.ts', 'utf8');
 ok(server.includes('selectedAddons.reduce') && server.includes('addonSelections: groupAddonUnits(selectedAddons)'), 'servidor recalcula preço por unidade e grava snapshot agrupado');
 const page = fs.readFileSync('src/components/product/ProductPublicPage.tsx', 'utf8');
@@ -91,7 +95,12 @@ a.ok(/\.page\.page\{padding-bottom:calc\(28px/.test(c),"produto: sem vão morto 
 const g=fs.readFileSync("src/app/globals.css","utf8");
 for(const [k,v] of [["whatsapp","#25d366"],["instagram","#e1306c"],["ifood","#ea1d2c"],["food99","#ffc400"],["keeta","#ffd100"],["maps","#5b9cff"]]){a.ok(g.includes("--dfl-brand-"+k+":"+v),"marca "+k+" definida em um só lugar");}
 const f=fs.readFileSync("src/components/layout/Footer.tsx","utf8");
-for(const k of ["whatsapp","instagram","maps","ifood","food99","keeta"])a.ok(f.includes('data-brand="'+k+'" data-brand-chip="true"'),"rodapé usa a marca "+k);
+// Os canais passaram a sair de um único ajudante (Central de canais): a marca continua obrigatória em cada chip.
+a.ok(f.includes('data-brand={brand} data-brand-chip="true"'),"rodapé: chip de canal carrega a marca");
+for(const k of ["whatsapp","instagram"])a.ok(f.includes('"'+k+'")}'),"rodapé usa a marca "+k);
+// Os aplicativos passaram ao seletor compartilhado: a marca continua vindo da mesma variável única.
+a.ok(f.includes("<PlatformChannels"),"rodapé usa o seletor de plataformas");const pm=fs.readFileSync("src/components/ui/PlatformChannels.module.css","utf8");for(const k of ["ifood","food99","keeta"])a.ok(pm.includes("var(--dfl-brand-"+k),"seletor usa a marca "+k);
+a.ok(f.includes('data-brand="maps" data-brand-chip="true"'),"rodapé usa a marca maps");
 a.ok(fs.readFileSync("src/components/product/CampaignLinkContext.tsx","utf8").includes('data-brand="whatsapp" data-brand-chip="true"'),"campanha: botão do WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/OrderSuccessModal.tsx","utf8").includes('data-brand="whatsapp"'),"sucesso do pedido: WhatsApp verde");
 a.ok(fs.readFileSync("src/components/ui/OrderRescueActions.tsx","utf8").includes('data-brand="whatsapp"'),"resgate do pedido: WhatsApp verde");
@@ -132,7 +141,8 @@ for(const [f,re] of bad)a.ok(!re.test(fs.readFileSync(f,"utf8")),f+": sem cor/es
 console.log("ok sem estilo solto (9 pontos)");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
-for(const f of ["admin/CatalogLaunchCenter","admin/MediaCenterAdmin","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
+a.ok(fs.readFileSync("src/components/admin/MediaCenterAdmin.tsx","utf8").includes("<BaoNote"),"mídia: falha de consulta avisada pelo Bão");
+for(const f of ["admin/CatalogLaunchCenter","admin/InfrastructureEvidenceCard","admin/ComboUnitServerQuotePanel","admin/AdminNotificationCenter","admin/CatalogOrganizerAdmin","admin/CatalogBulkOperations","admin/VisualCampaignsAdmin","admin/CommercialLinksAdmin","admin/MessagingCenterAdmin","layout/AdminPixConfirmation","tracking/TrackingLinkEntry"])a.ok(fs.readFileSync("src/components/"+f+".tsx","utf8").includes("<DflNotice"),f+" usa o aviso padrão");
 console.log("ok 12 mensagens no aviso padrão");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
@@ -141,7 +151,8 @@ a.ok(r("AccountModal").includes('<DflButton variant="primary" surface="light" on
 a.ok(r("CartModal").includes('<DflButton variant="secondary" surface="light" className={styles.guestContinue}'),"carrinho: Agora não pelo botão padrão");
 a.ok(r("OrdersModal").includes('<DflButton variant="danger" surface="light"'),"pedidos: cancelar pelo botão padrão");
 a.ok(r("ProductDetailsModal").includes('<DflButton variant="primary" surface="light" onClick={handleUpsell}'),"produto: oferta pelo botão padrão");
-a.ok(r("OrderSuccessModal").includes('<DflButton variant="secondary" surface="light" className={styles.link}'),"sucesso: voltar ao cardápio pelo botão padrão");
+// Atualizado (22/12): "Voltar ao cardápio" é ação secundária em texto (uma só ação principal na confirmação).
+a.ok(r("OrderSuccessModal").includes('className={styles.link} onClick={closeModal}>Voltar ao cardápio</button>'),"sucesso: voltar ao cardápio como ação secundária discreta");
 console.log("ok botões de ação das telas de compra");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");
@@ -161,7 +172,7 @@ a.ok(s.includes('[data-dfl-site-shell=true]::after{content:"";display:block;flex
 console.log("ok sem sobra preta no rodapé");})();
 
 ;(function(){const s=require("fs").readFileSync("src/components/layout/AppShell.module.css","utf8");
-require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:#0e0e0e}"),"fim da página no preto do rodapé em todas as rotas");
+const bg=/\.footer\{[^}]*background:(#[0-9a-f]{6})/.exec(require("fs").readFileSync("src/components/layout/Footer.module.css","utf8"))[1];require("assert").ok(s.includes(".shell[data-dfl-site-shell=true]{background:"+bg+"}"),"fim da página na mesma cor do rodapé em todas as rotas");
 console.log("ok fim da página no preto do rodapé");})();
 
 ;(function(){const fs=require("fs"),a=require("assert");

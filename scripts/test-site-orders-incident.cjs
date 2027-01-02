@@ -3,13 +3,16 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ts=require(path.resolve('node_modules/typescript'));
-const source=fs.readFileSync('src/app/api/orders/route.ts','utf8');
+// 26/12: a limpeza de campos vazios passou a src/lib/orderCatalogAuthority.ts, usada pela rota e pela revisão.
+const route=fs.readFileSync('src/app/api/orders/route.ts','utf8');
+assert.ok(route.includes('canonicalItems.map(stripUndefinedOrderFields)'),'a rota limpa os itens antes de gravar');
+const source=fs.readFileSync('src/lib/orderCatalogAuthority.ts','utf8')+'\n'+route.slice(route.indexOf('function safeOrderFailureKind'));
 const ast=ts.createSourceFile('route.ts',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
 const names=['stripUndefinedOrderFields','safeOrderFailureKind'];
 const declarations=ast.statements.filter(s=>ts.isFunctionDeclaration(s)&&names.includes(s.name?.text));
 assert.equal(declarations.length,2,'Ambas as funcoes reais precisam existir');
 const js=ts.transpileModule(declarations.map(n=>n.getText(ast)).join('\n'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const f=new Function(js+'\nreturn {stripUndefinedOrderFields,safeOrderFailureKind}');
+const f=new Function('const exports={};'+js+'\nreturn {stripUndefinedOrderFields,safeOrderFailureKind}');
 const {stripUndefinedOrderFields:clean,safeOrderFailureKind:kind}=f();
 const stamp=new Date('2026-10-25T20:00:00Z');
 const sample={id:'produto',price:17,option:undefined,child:{a:null,optional:undefined,q:2},addons:[{id:'a',price:1,comment:undefined}],stamp};

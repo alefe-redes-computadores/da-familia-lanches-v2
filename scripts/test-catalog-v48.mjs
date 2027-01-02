@@ -1,3 +1,4 @@
+import "./lib/feature-source.cjs";
 import fs from 'node:fs'; const read=p=>fs.readFileSync(p,'utf8'); const ok=(v,m)=>{if(!v)throw new Error(`V48: ${m}`);console.log('OK:',m)};
 const modal=read('src/components/ui/ProductDetailsModal.tsx'),css=read('src/components/ui/ProductDetailsModal.module.css'),admin=read('src/components/admin/CatalogAdmin.tsx'),composition=read('src/lib/catalogComposition.ts'),cart=read('src/store/cart.store.ts');
 ok(modal.includes('resolveBundleItems(product, products)'),'combo resolve produtos-base vinculados');

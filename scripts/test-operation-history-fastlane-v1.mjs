@@ -15,9 +15,11 @@ const messaging = read("src/lib/integration/server/messagingProjection.ts");
 const reverse = read("src/lib/integration/server/reversePersistence.ts");
 
 ok(api.includes('mode === "history"'), "API possui modo histórico");
-ok(api.includes('const HISTORY_SNAPSHOT_LIMIT = 500') && api.includes('adminDb.collection(\"Pedidos\").limit(HISTORY_SNAPSHOT_LIMIT).get()') && api.includes('terminal.sort((a,b)=>') && api.includes('terminalMillis(a.data() as Raw)'), "histórico independe da data legado");
+// 26/12: o instantâneo de 500 foi substituído pelo histórico por cursor (comportamento em test-admin-history-cursor, no CI).
+const history = read("src/lib/server/adminHistory.ts");
+ok(api.includes("readHistoryPage(") && history.includes('orderBy("data", "desc")') && history.includes('"none"'), "histórico independe da data legado");
 ok(api.includes("historyCursor"), "histórico possui cursor");
-ok(api.includes('truncated:snap.size>=HISTORY_SNAPSHOT_LIMIT') && api.includes('encodeHistoryCursor(nextOffset)') && api.includes('decodeHistoryCursor(cursorValue)'), "scan histórico é limitado");
+ok(history.includes("HISTORY_MAX_READS") && history.includes("scanned < HISTORY_MAX_READS") && history.includes("encodeHistoryCursor") && history.includes("decodeHistoryCursor"), "scan histórico é limitado");
 
 ok(
   hook.includes('where("status", "in", [...ACTIVE_QUERY_STATUSES])'),

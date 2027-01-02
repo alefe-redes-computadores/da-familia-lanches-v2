@@ -12,7 +12,14 @@ async function bounded(response,limit){
  finally{reader.releaseLock();}
  return Buffer.concat(chunks,size);
 }
+// Indisponibilidade momentânea (502/503/504) ganha uma segunda leitura; o conteúdo continua sendo conferido byte a byte.
 async function fetchAsset(url,entry){
+ const first=await readAsset(url,entry);
+ if(![502,503,504].includes(first.status))return first;
+ await new Promise(done=>setTimeout(done,2000));
+ return {...await readAsset(url,entry),retriedAfter:first.status};
+}
+async function readAsset(url,entry){
  const started=performance.now();
  try{
   const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)});

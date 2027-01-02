@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** R247: Admin-only visible combo lab + premium accessibility, 58/80 previews, legacy boundaries. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');

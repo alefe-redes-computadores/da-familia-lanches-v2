@@ -1,15 +1,15 @@
 /* ONE DFL — aviso inline padrão (erro, sucesso, atenção, informação). Mesma geometria em todo o produto. */
-.notice{--n-bg:#eef4ff;--n-bd:#c4d6f7;--n-tx:#1c3f87;--n-ic:#2a5fc4;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px 10px;align-items:start;box-sizing:border-box;width:100%;min-width:0;margin:8px 0;padding:12px 14px;border:1px solid var(--n-bd);border-radius:14px;background:var(--n-bg);color:var(--n-tx);font-size:13px;line-height:1.45;text-align:left}
+.notice{--n-bg:#eef4ff;--n-bd:#c4d6f7;--n-tx:#1c3f87;--n-ic:#2a5fc4;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px 10px;align-items:start;box-sizing:border-box;width:100%;min-width:0;margin:8px 0;padding:12px 14px;border:1px solid var(--n-bd);border-radius:16px;background:var(--n-bg);color:var(--n-tx);font-size:13px;line-height:1.45;text-align:left}
 .notice[data-dfl-notice=error]{--n-bg:#fff1f1;--n-bd:#f3b6b6;--n-tx:#7a1f1f;--n-ic:#c62828}
 .notice[data-dfl-notice=success]{--n-bg:#ecfaf1;--n-bd:#a9e0bd;--n-tx:#155b32;--n-ic:#1f9d57}
 .notice[data-dfl-notice=warning]{--n-bg:#fff7e0;--n-bd:#f0d58a;--n-tx:#6b4a00;--n-ic:#b87800}
 .notice[data-surface=dark]{--n-bg:#14202f;--n-bd:#2f4a6d;--n-tx:#cfe3ff;--n-ic:#7fb0ff}
 .notice[data-surface=dark][data-dfl-notice=error]{--n-bg:#2b1618;--n-bd:#70454a;--n-tx:#ffd0d3;--n-ic:#ff8a8a}
 .notice[data-surface=dark][data-dfl-notice=success]{--n-bg:#12281c;--n-bd:#2f6b47;--n-tx:#bff3d3;--n-ic:#36d887}
-.notice[data-surface=dark][data-dfl-notice=warning]{--n-bg:#2b2412;--n-bd:#6b5a22;--n-tx:#ffe29a;--n-ic:#ffca28}
+.notice[data-surface=dark][data-dfl-notice=warning]{--n-bg:#2b2412;--n-bd:#6b5a22;--n-tx:#ffe29a;--n-ic:#ffcc24}
 .icon{display:grid;place-items:center;height:24px;color:var(--n-ic)}
 .copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
-.copy strong{font-size:13px;font-weight:800;color:inherit}
+.copy strong{font-size:13px;font-weight:var(--fw-strong);color:inherit}
 .copy span{color:inherit}
 .action{grid-column:2;justify-self:start;min-height:44px}
 .notice[data-closable=true]{grid-template-columns:24px minmax(0,1fr) 44px}

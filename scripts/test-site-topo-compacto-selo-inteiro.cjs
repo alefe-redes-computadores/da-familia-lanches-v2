@@ -1,4 +1,6 @@
 const s=require('fs').readFileSync('src/components/layout/header.module.css','utf8');
-const tail=s.slice(s.lastIndexOf('Selo do topo compacto'));
-if(!/@media\(max-width:760px\)\{\.header\[data-compact=true\] \.brandBlock\{flex:0 0 auto;max-width:none;min-width:42px\}\.header\[data-compact=true\] \.status\{max-width:none\}\}/.test(tail)) throw new Error('selo do topo compacto voltou a ser espremido em 42px (bolinha cortada na borda em telas de 360px)');
-console.log('Topo compacto: selo inteiro sob o DFL OK');
+// ER08: o selo nunca encolhe; na rolagem do celular o topo vira menu, busca ampla, Bão e sacola, com a mesma altura.
+if(!s.includes('.mark{flex:0 0 auto')) throw new Error('o selo pode voltar a ser espremido');
+for(const r of ['.header[data-compact-search="true"] .menuTrail{order:-1}','.header[data-compact-search="true"] .desktopCart{display:grid}','.header[data-compact-search="true"] .compactSearch{display:flex']) if(!s.includes(r)) throw new Error('composição compacta perdeu: '+r);
+if(/\.header\[data-compact[^\]]*\]\{[^}]*height:/.test(s)) throw new Error('o topo voltou a mudar de altura na rolagem');
+console.log('Topo compacto: composição própria, altura estável OK');

@@ -1,0 +1,56 @@
+name: DFL SITE - Jornadas reais
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dfl-site-jornadas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jornadas:
+    name: Jornadas reais (emulador + navegador)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_DFL_EMULATOR: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - name: Navegador e emuladores
+        run: |
+          npm install --prefix "$RUNNER_TEMP/jornadas" --no-save --package-lock=false playwright@1.51.1 firebase-tools@13.35.1
+          "$RUNNER_TEMP/jornadas/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Regras candidatas R16-S01 (emulador isolado)
+        run: |
+          export PATH="$RUNNER_TEMP/jornadas/node_modules/.bin:$PATH"
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"auth":{"host":"127.0.0.1","port":9099},"firestore":{"host":"127.0.0.1","port":8080},"ui":{"enabled":false}}}' > .firebase-r16-ci.json
+          trap 'rm -f .firebase-r16-ci.json' EXIT
+          firebase --config .firebase-r16-ci.json emulators:exec --only auth,firestore --project demo-dfl-r16 "node scripts/test-site-r16-rules-behavior.cjs"
+      - name: Compilar contra os emuladores
+        run: npm run build
+      - name: Jornadas, rotas, telas e peso
+        run: |
+          export DFL_PLAYWRIGHT="$RUNNER_TEMP/jornadas/node_modules/playwright" PATH="$RUNNER_TEMP/jornadas/node_modules/.bin:$PATH"
+          cd tools/admin-local
+          firebase emulators:exec --only auth,firestore --project da-familia-lanches "bash ../run-journeys.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jornadas-evidencia
+          path: platform-browser-evidence/jornadas/

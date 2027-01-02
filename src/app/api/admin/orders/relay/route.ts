@@ -14,7 +14,7 @@ async function authorize(req: NextRequest) {
   if (!token) return false;
 
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = await adminAuth.verifyIdToken(token,true);
     return Boolean(
       decoded.email &&
       isAdminEmail(decoded.email)

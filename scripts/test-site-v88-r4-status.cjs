@@ -4,10 +4,10 @@ const ts=require(path.join(process.cwd(),'node_modules/typescript'));
 const source=fs.readFileSync('src/lib/shopStatus.ts','utf8');
 const transpiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
 let online=true,remoteOpen=true,calls=0,fromCache=false;
-const firestore={doc:()=>({}),getDoc:async()=>{calls++;if(!online)throw Error('OFFLINE');return {exists:()=>true,data:()=>({isOpen:remoteOpen}),metadata:{fromCache}};}};
+const firestore={doc:()=>({}),getDoc:async()=>{calls++;if(!online)throw Error('OFFLINE');return {exists:()=>true,data:()=>({isOpen:remoteOpen,exceptions:[]}),metadata:{fromCache}};}};
 const schedule={DEFAULT_STORE_SETTINGS:{isOpen:false},evaluateStoreStatus:x=>({isOpen:x.isOpen===true,message:x.isOpen?'Aberta':'Fechada'}),normalizeStoreSettings:x=>x,canPlaceImmediateTestOrder:()=>false};
-const mods={'firebase/firestore':firestore,'@/lib/firebase':{db:{}},'@/lib/storeSchedule':schedule};
-const exp={};vm.runInNewContext(transpiled,{require:id=>{if(!(id in mods))throw Error('Module desconhecido '+id);return mods[id]},module:{exports:exp},exports:exp,console:{warn(){}},Date,Promise},{filename:'shopStatus.mock.cjs'});
+const mods={'@/lib/firestoreClient':{loadFirestore:async()=>({fs:firestore,db:{}})},'firebase/firestore':firestore,'@/lib/firebase':{db:{}},'@/lib/storeSchedule':{...schedule,hasPublishedStoreAuthority:require('./lib/ts-module-loader.cjs').loadTs('src/lib/storeSchedule.ts').hasPublishedStoreAuthority}};
+const exp={};vm.runInNewContext(transpiled,{require:id=>{if(!(id in mods))return require('./lib/ts-module-loader.cjs').loadTs(id.replace('@/','src/')+'.ts');return mods[id]},module:{exports:exp},exports:exp,console:{warn(){}},Date,Promise},{filename:'shopStatus.mock.cjs'});
 (async()=>{
  assert.equal(exp.getScheduleShopStatus().confirmed,false);
  const initial=await exp.getCheckoutStoreAccess('cliente@example.com',true);

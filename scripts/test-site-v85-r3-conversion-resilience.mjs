@@ -1,10 +1,11 @@
+import "./lib/feature-source.cjs";
 import fs from "node:fs";
 const read = (path) => fs.readFileSync(path, "utf8");
 const check = (condition, label) => {if (!condition) throw new Error("V85 R3: " + label); console.log("✓", label);};
 const image = read("src/lib/catalogImageClient.ts");
 const api = read("src/app/api/admin/catalog-image/route.ts");
 const client = read("src/lib/publicCatalogClient.ts");
-const home = read("src/app/page.tsx");
+const home = read("src/app/HomeView.tsx");
 const checkout = read("src/components/ui/CheckoutModal.tsx");
 const adminOrders = read("src/hooks/useAdminOrders.ts");
 const r1 = read("src/components/product/ProductPublicPage.tsx");
@@ -103,7 +104,7 @@ vm.runInNewContext(compileCjs("src/lib/publicCatalogClient.ts"), {
   fetch: () => {
     requests++;
     return failRequest ? Promise.reject(new Error("offline")) : Promise.resolve({
-      ok: true, json: async () => ({products: [{id: "recuperado", data: {id: "recuperado"}}], addons: [], categories: []}),
+      ok: true, json: async () => ({generatedAt: new Date().toISOString(), products: [{id: "recuperado", data: {id: "recuperado"}}], addons: [], categories: []}),
     });
   },
 });

@@ -10,7 +10,8 @@ const cacheVersion = Number(sw.match(/dfl-admin-v(\d+)/)?.[1] || 0);
 ok(cacheVersion >= 22,"cache SW");
 const badgeVersion = Number(sw.match(/admin-notification-badge\.png\?v=(\d+)/)?.[1] || 0);
 ok(badgeVersion >= 22,"badge web");
-ok(sw.includes('icon:"/admin-icon-192x192.png?v=54"'),"icone visual");
+// R06: a notificação administrativa usa a marca DFL COMMAND; o ícone instalado do Admin não muda.
+ok(sw.includes('icon:"/command-notification-192.png?v=r06"'),"icone visual");
 ok(sw.includes("hasVisibleAdminClient"),"supressao foreground");
 ok(sw.includes("notificationclick")&&sw.includes("client.navigate(target)"),"deep-link");
 ok(sw.includes("renotify:true")&&sw.includes("vibrate:[180,90,180]"),"alerta operacional");

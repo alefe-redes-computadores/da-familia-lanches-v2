@@ -1,0 +1,6 @@
+.coupon{display:grid;gap:4px;margin-top:4px}
+.coupon>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.coupon span{font-size:14px;color:var(--ui-text-2)}
+.coupon strong{font-size:16px;font-weight:var(--fw-title);font-variant-numeric:tabular-nums;color:var(--ui-success)}
+.coupon>div+div strong{font-size:20px;color:inherit}
+.coupon p,.note{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ui-text-2)}

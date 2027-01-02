@@ -4,6 +4,8 @@
  * Ao conectar no futuro, exigir homologacao de regras comerciais, Site, Entregas e cozinha.
  * NUNCA usar este componente como etapa de checkout ou fonte de preco.
  */
+import { Check } from "lucide-react";
+import { plural } from "@/lib/plural";
 import {useMemo,useState,type ChangeEvent} from "react";
 import type {ComboBlueprint,ComboUnitCapabilities,ComboUnitPlanV2,ComboScope} from "@/lib/comboUnitPlan";
 import type {ComboUnitCommercialDraft} from "@/lib/comboUnitCommercial";
@@ -76,7 +78,7 @@ export function ComboUnitConfiguratorDraft({
   const labOnly=COMBO_UNIT_EDITOR_ENABLED===false;
   return <section className={styles.root} aria-label="Prévia de personalização individual dos combos" data-release="preview-only">
     <header className={styles.hero}>
-      <span className={styles.kicker}>DFL LAB · R243</span>
+      <span className={styles.kicker}>Prévia</span>
       <h2>Monte cada lanche do seu jeito</h2>
       <p>Simulação de personalização. Não altera pedidos, não envia para a cozinha e não permite cobrança.</p>
     </header>
@@ -87,7 +89,7 @@ export function ComboUnitConfiguratorDraft({
       const ingredientIds=capabilities.removableIdsByProduct[group.productId]??[];
       const selectedKeys=selected.mode==="all"?keys:selected.keys.filter(key=>keys.includes(key));
       return <section className={styles.group} key={group.index} aria-label={`Grupo ${group.index+1}`}>
-        <div className={styles.groupTitle}><div><strong>{label(labels.products,group.productId)}</strong><small>{group.units.length} unidade(s) neste combo</small></div><span>{group.index+1}</span></div>
+        <div className={styles.groupTitle}><div><strong>{label(labels.products,group.productId)}</strong><small>{plural(group.units.length, "unidade", "unidades")} neste combo</small></div><span>{group.index+1}</span></div>
         <div className={styles.selectModes} role="group" aria-label={`Aplicar em quais unidades de ${label(labels.products,group.productId)}?`}>
           {(["one","selected","all"] as const).map(mode=><button key={mode} type="button" aria-pressed={selected.mode===mode}
             onClick={()=>choose(group.index,{mode,keys:mode==="one"?[selected.keys[0]??keys[0]]:mode==="selected"?selected.keys.length?selected.keys:[keys[0]]:[]})}>
@@ -109,7 +111,7 @@ export function ComboUnitConfiguratorDraft({
             const active=target.length>0&&target.every(unit=>unit.addonIds.includes(id));
             const partial=target.some(unit=>unit.addonIds.includes(id))&&!active;
             return <button type="button" key={id} aria-pressed={active} data-partial={partial} disabled={!selectedKeys.length}
-              onClick={()=>toggle(group.index,keys,"addon",id)}>{label(labels.addons,id)}{active?" ✓":partial?" · parcial":""}</button>;
+              onClick={()=>toggle(group.index,keys,"addon",id)}>{label(labels.addons,id)}{active?<> <Check size={14} aria-hidden="true"/></>:partial?" · parcial":""}</button>;
           })}
         </div></div>}
         {ingredientIds.length>0&&<div className={styles.options}><h3>Retirar ingrediente</h3><div className={styles.chips}>
@@ -118,7 +120,7 @@ export function ComboUnitConfiguratorDraft({
             const active=target.length>0&&target.every(unit=>unit.removedIngredientIds.includes(id));
             const partial=target.some(unit=>unit.removedIngredientIds.includes(id))&&!active;
             return <button type="button" key={id} aria-pressed={active} data-partial={partial} disabled={!selectedKeys.length}
-              onClick={()=>toggle(group.index,keys,"removal",id)}>Sem {label(labels.ingredients,id)}{active?" ✓":partial?" · parcial":""}</button>;
+              onClick={()=>toggle(group.index,keys,"removal",id)}>Sem {label(labels.ingredients,id)}{active?<> <Check size={14} aria-hidden="true"/></>:partial?" · parcial":""}</button>;
           })}
         </div></div>}
         {!addonIds.length&&!ingredientIds.length&&<p className={styles.muted}>Sem modificações individuais permitidas neste componente.</p>}
@@ -141,7 +143,7 @@ export function ComboUnitConfiguratorDraft({
     {error&&<p className={styles.error} role="alert">{error}</p>}
     <div className={styles.summary} aria-live="polite">
       <strong>Resumo da simulação</strong>
-      <p>{summary?`${summary.customizedUnitsPerCombo} unidade(s) personalizada(s) por combo${comboQuantity>1?` · mesmo padrão nos ${comboQuantity} combos`:""}.`:"Confira a composição: o rascunho está inválido."}</p>
+      <p>{summary?`${plural(summary.customizedUnitsPerCombo, "unidade personalizada", "unidades personalizadas")} por combo${comboQuantity>1?` · mesmo padrão nos ${comboQuantity} combos`:""}.`:"Confira a composição: o rascunho está inválido."}</p>
       <span>{summary?.amountStatus==="preview_only"&&summary.amountCents!==null?`Total ilustrativo: ${formatCents(summary.amountCents)}`:"Preço indisponível até aprovação da política comercial."}</span>
       <small>Valores, quando calculados, são demonstrativos e não autorizam cobrança.</small>
       <div className={styles.footer}><button type="button" onClick={reset}>Limpar simulação</button><button type="button" disabled aria-disabled="true">Adicionar ao carrinho (indisponível)</button></div>

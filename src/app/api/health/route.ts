@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isRelayEnabled } from "@/lib/integration/server/config";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -10,7 +11,7 @@ export async function GET(){
     version:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||"local",
     integration:{
       outboundConfigured:Boolean(process.env.DFL_ENTREGAS_INTEGRATION_URL&&process.env.DFL_INTEGRATION_SIGNING_SECRET),
-      relayEnabled:process.env.DFL_INTEGRATION_RELAY_ENABLED==="true",
+      relayEnabled:isRelayEnabled(),
     },
     checkedAt:new Date().toISOString(),
   },{headers:{"Cache-Control":"no-store"}});

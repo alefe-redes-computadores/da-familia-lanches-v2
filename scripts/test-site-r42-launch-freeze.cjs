@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 "use strict";
 /** R42: certificacao offline do fechamento de abertura; sem chamadas remotas. */
 const fs = require("node:fs");
@@ -46,11 +47,11 @@ ok(signal({...base,historyHasMore:true},"history").level==="unknown","pagina par
 ok(signal({...base,activeOrders:1},"orders").level==="review","pedido ativo exige atencao");
 ok(signal({...base,attentionOrders:1},"orders").level==="review","pedido com alerta exige atencao");
 ok(inspect({...base,activeOrders:1,humanInboxChecked:false}).level==="review","revisao supera estado desconhecido");
-ok(signal(base,"transport").detail.includes("não comprova entrada"),"transporte OK nao certifica Entregas");
+ok(signal(base,"transport").detail.includes("não confirma que o pedido entrou"),"transporte OK nao certifica Entregas");
 ok(signal(base,"destination").detail.toLocaleLowerCase("pt-BR").includes("conferência manual"),"destino explicita comprovacao humana");
 const txt=report(base,clean);
-ok(txt.includes("CONFERENCIA OPERACIONAL R41"),"cabecalho auditavel");
-ok(txt.includes("Snapshot remoto"),"inclui carimbo de snapshot");
+ok(txt.includes("Conferência de abertura"),"cabecalho auditavel");
+ok(txt.includes("Última verificação:"),"inclui carimbo de snapshot");
 ok(txt.includes("[OK]"),"relatorio preserva estado");
 ok(txt.includes("não contém pedidos nem dados pessoais"),"report explicita privacidade");
 ok(!/(?:\(34\)|\b\d{11}\b|@gmail\.|cliente:\s|token:\s)/i.test(txt),"sem dados de cliente ou token no relatorio");
@@ -68,8 +69,8 @@ for(const [token,label] of [
  ["Authorization:`Bearer ${token}`","endpoint protegido por login"],
  ["navigator.clipboard.writeText","reporte copiavel"],
  ["Não foi possível copiar","falha de copia informada"],
- ["Fila sem pendências não significa entrega confirmada.","aviso de entrega independente"],
- ["ABERTURA DA LOJA","marcador da central R41"],
+ ["Fila sem pendências não prova que o pedido chegou ao Entregas.","aviso de entrega independente"],
+ ["Abertura da loja e transporte","marcador da central de abertura"],
 ])ok(admin.includes(token),label);
 for(const tok of [".r41Shift{",".r41ShiftChecks",".r41ManualTasks","@media(max-width:450px)","min-height:44px"])
  ok(css.includes(tok),`mobile e acessibilidade: ${tok}`);
@@ -98,7 +99,7 @@ for(const [condition,label] of [
  [previewApi.includes("GEOAPIFY_ROUTE_PREVIEW_ENABLED")&&previewApi.includes("DFL_STORE_LAT"),"rota opcional e configuravel"],
  [previewApi.includes("RATE_LIMITED")&&previewApi.includes("ORIGIN_DENIED"),"restricoes da API geoapify"],
  [previewUi.includes("NEXT_PUBLIC_DFL_ADDRESS_PREVIEW_ENABLED"),"flag publica separada"],
- [diagnosticApi.includes("verifyIdToken(")&&diagnosticApi.includes("isAdminEmail("),"diagnostico autenticado e admin-only"],
+ [diagnosticApi.includes("verifyIdToken(")&&diagnosticApi.includes("isAdminReader(")&&!/export async function (POST|PUT|PATCH|DELETE)/.test(diagnosticApi),"diagnostico autenticado e admin-only"],
  [diagnosticApi.includes('"no-store"')||diagnosticApi.includes('export const dynamic = "force-dynamic"'),"diagnostico nao depende de cache estatico"],
 ])ok(condition,label);
 for(const path of [enginePath,"src/components/admin/OperationHealthAdmin.tsx","src/lib/operationPreopenChecklist.ts","src/components/ui/CheckoutModal.tsx","src/app/api/address/preview/route.ts"]){

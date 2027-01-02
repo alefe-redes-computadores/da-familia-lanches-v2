@@ -1,3 +1,4 @@
+require("./lib/feature-source.cjs");
 'use strict';
 /** DC13: Meta Pixel desligado por padrao, so com ID configurado + aceite, sem dado pessoal. Sem rede. */
 const fs=require('node:fs');const assert=require('node:assert/strict');const ts=require('typescript');

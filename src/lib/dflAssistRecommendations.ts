@@ -1,5 +1,8 @@
+import { unglueNumbers, speakBao } from "@/lib/baoPeople";
+import { servings } from "@/lib/sandwichServings";
 import type { Product } from "@/data/products";
 import { suggestCatalogQueries } from "@/lib/catalogSearchRecovery";
+import { correctQuery, SEARCH_ALIASES } from "@/lib/catalogLexicon";
 
 export type AssistRequest = {
   query?: string;
@@ -13,6 +16,8 @@ export type AssistRecommendation = {
   reason: string;
   score: number;
   estimatedServings: number | null;
+  suggestedQuantity:number;
+  estimatedProductTotal:number;
 };
 
 const normalize = (value: unknown) => String(value ?? "")
@@ -23,7 +28,7 @@ const ignored = new Set([
   "eu", "gostaria", "preciso", "me", "mostre", "mostrar", "algum", "alguma", "sugestao", "sugestoes",
   "comer", "lanche", "lanches", "sanduiche", "sanduiches", "opcao", "opcoes", "reais", "pedido",
   "combo", "combos", "promocao", "promocoes", "pessoas", "pessoa", "r", "ate", "menos", "abaixo",
-  "somos", "pra", "tenho", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
+  "somos", "pra", "teto", "limite", "max", "maximo", "orcamento", "tenho", "tiver", "tivesse", "tivermos", "temos", "for", "fosse", "apenas", "somente", "algo", "coisa", "alguma coisa", "queria", "quer", "quero", "vou", "gastar", "reais", "real", "orcamento", "amigos", "adultos",
 ]);
 const tokenize = (value: string) => normalize(value).split(" ").filter(word => word.length >= 3 && !ignored.has(word));
 /** R27: interpretação local, sem IA remota, sem consulta de preços e sem gravar dados. */
@@ -32,11 +37,11 @@ export function extractDFLIntent(query: string): {
   comboOnly: boolean; hasExclusion: boolean; excludedTerms: string[];
 } {
   const numberWords:Record<string,string>={um:"1",uma:"1",dois:"2",duas:"2","três":"3",tres:"3",quatro:"4",cinco:"5",seis:"6",sete:"7",oito:"8"};
-  const raw = String(query ?? "").slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
+  const raw = unglueNumbers(speakBao(query)).slice(0, 180).replace(/\b(somos|para|pra)\s+(um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito)\b/gi,(_,prefix:string,count:string)=>prefix+" "+numberWords[count.toLowerCase()]);
   // DFL-R59-ASSIST-INTENTS: interpreta frases coloquiais sem alterar preços.
   const peopleMatch = raw.match(/\b(?:somos|para|pra)\s+([1-8])(?:\s+(?:pessoas?|amigos?))?\b/i)
     ?? raw.match(/\b([1-8])\s*(?:pessoas?|amigos?|adultos?)\b/i);
-  const budgetMatch = raw.match(/(?:até|ate|no máximo|no maximo|menos de|abaixo de|tenho|gastar|orçamento de|orcamento de)\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
+  const budgetMatch = raw.match(/(?:(?:teto|limite|or[cç]amento|m[aá]x(?:imo)?)(?:\s+(?:de|é|e|eh|em|agora|fica))*|até|ate|no máximo|no maximo|menos de|abaixo de|(?:tiver|tivesse|tivermos|tenho|temos)(?:\s+(?:s[oó]|apenas|somente))?|s[oó] tenho|gastar|orçamento de|orcamento de|(?:subir|sobe|aumentar|aumenta|baixar|baixa|diminui|diminuir)(?:\s+o (?:limite|valor|orçamento|orcamento))?\s+(?:pra|para))\s*(?:R\$\s*)?(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\bR\$\s*(\d{1,4}(?:[.,]\d{1,2})?)/i)
     ?? raw.match(/\b(\d{1,4}(?:[.,]\d{1,2})?)\s*reais\b/i);
   const people = peopleMatch ? Number(peopleMatch[1]) : null;
@@ -44,30 +49,29 @@ export function extractDFLIntent(query: string): {
   const budget = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : null;
   const comboOnly = /\b(combos?|promocoes?|promocao)\b/.test(normalize(raw));
   // DFL-R72-ASSIST-INTELIGENTE: exclusoes simples, sempre com conferencia humana da composicao.
-  const exclusionPattern = /\bsem\s+([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos)\b)[a-zA-ZÀ-ÿ]{3,})*)/gi;
+  // "tira o bacon", "que não tenha tomate", "não venha com cebola": a mesma restrição dita de outro jeito.
+  const exclusionPattern = /\b(?:sem|n[aã]o quero|n[aã]o quer|n[aã]o gosta de|n[aã]o gosto de|n[aã]o tenha|n[aã]o venha com|n[aã]o venha|n[aã]o leve|n[aã]o pode ter|retirar|retira|retire|remover|remove|remova|tirar|tira|tire)\s+(?:(?:o|a|os|as|nenhum|nenhuma)\s+)?([a-zA-ZÀ-ÿ]{3,}(?:(?:\s*,\s*|\s+e\s+|\s+nem\s+)(?!(?:com|sem|para|pra|ate|até|quero|combo|combos|tenho|somos|mas|qual|quais|que|por|até|abaixo|explica|um|uma|mais|p[oõ]e|coloca|bota|adiciona|acrescenta|mant[eé]m|mantenha|deixa|fica|nele|nela|dele|dela|acompanh\w*|coca|cocas|kuat|fanta|guaran[aá]|sprite|pepsi|suco|sucos|refri|refris|refrigerante|refrigerantes|bebida|bebidas|lanche|lanches)(?![a-zA-ZÀ-ÿ]))[a-zA-ZÀ-ÿ]{3,})*)/gi;
   const excludedTerms = [...new Set([...raw.matchAll(exclusionPattern)]
-    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+/).filter(word=>word!=="e"))
+    .flatMap(match => normalize(match[1]).split(/\s+e\s+|\s+nem\s+|\s+/).filter(word=>word!=="e"&&word!=="nem"&&!/^(?:acucar|poe|coloca|bota|adiciona|acrescenta|mantem|mantenha|deixa|fica|nele|nela|dele|dela)$/.test(word)))
     .map(word => ({ franguinho: "frango", bacons: "bacon", queijos: "queijo" } as Record<string,string>)[word] ?? word))];
   const hasExclusion = excludedTerms.length > 0;
-  const words = raw.replace(peopleMatch?.[0] ?? "\u0000", " ")
+  const words = raw.replace(/\b(?:nunca comprei aqui|primeira vez aqui|primeira compra)\b/gi," ")
+    .replace(/\b(?:o que voc[eê] recomenda|o que recomenda|pode recomendar|qual combo mais compensa)\b/gi," ")
+    .replace(peopleMatch?.[0] ?? "\u0000", " ")
     .replace(budgetMatch?.[0] ?? "\u0000", " ")
-    .replace(exclusionPattern, " ");
+    .replace(exclusionPattern, " ")
+    // Pedido de montagem e acompanhamento não são ingrediente.
+    .replace(/(^|\s)(monta|monte|montar|montem|acompanhar|acompanha|pra acompanhar|para acompanhar|pra gente|para a gente|pra n[oó]s|a gente)(?=[\s,.!?]|$)/gi, " ");
+  // Plural e apelidos; erro de digitação é corrigido contra o cardápio em correctQuery.
   const aliases: Record<string, string> = {
-    franguinho: "frango", frangos: "frango", frnago: "frango", hamburgueres: "hamburguer",
-    hambuguer: "hamburguer", burgers: "burger", bacons: "bacon", queijos: "queijo",
-    refrigente: "refrigerante", refri: "refrigerante",
+    ...SEARCH_ALIASES, frangos: "frango", frnago: "frango", hambuguer: "hamburguer", burgers: "burger", burger: "burger",
+    bacons: "bacon", queijos: "queijo", refrigente: "refrigerante",
   };
-  const terms = [...new Set(tokenize(words).map(token => aliases[token] ?? token))];
+  const terms = [...new Set(tokenize(words).map(token => aliases[token] ?? token))].filter(term => term !== "tudo" && term !== "todo");
   return { terms, people, budget, comboOnly, hasExclusion, excludedTerms };
 }
 
-function servings(product: Product): number | null {
-  if (!product.bundleItems?.length) return null;
-  const food = product.bundleItems.filter(x => !/refri|kuat|fanta|coca|agua|suco/i.test(x.productId));
-  if (!food.length) return null;
-  const n = food.reduce((sum, item) => sum + (Number.isFinite(item.quantity) ? Math.max(0, item.quantity) : 0), 0);
-  return n > 0 ? n : null;
-}
+export { servings };
 function isCombo(p: Product) { return Boolean(p.bundleItems?.length) || /combo|promoc/i.test(p.name + " " + p.category); }
 
 type CatalogFacts={name:string;full:string;tokens:Set<string>;unavailable:boolean;portions:number|null};
@@ -94,45 +98,72 @@ export function prepareDFLRecommendationCatalog(products:readonly Product[]):Rec
    stack.push({product:item,exit:true});
    const children=item.bundleItems??[];
    if(children.length>4096-stack.length){unavailable=true;break;}
-   for(const part of children){const child=byId.get(part.productId);if(child)stack.push({product:child,exit:false});}
+   for(const part of children){const child=byId.get(part.productId);if(child)stack.push({product:child,exit:false});else{unavailable=true;break;}}
   }
   const full=normalize(parts.join(" "));
-  facts.set(root,{name:normalize(root.name),full,tokens:new Set(full.split(" ")),unavailable,portions:servings(root)});
+  facts.set(root,{name:normalize(root.name),full,tokens:new Set(full.split(" ")),unavailable,portions:servings(root,byId)});
  }
  return {products,facts};
 }
+const EXCLUSION_FAMILIES: Record<string, readonly string[]> = {
+  queijo: ["queijo", "mussarela", "mucarela", "cheddar", "catupiry", "provolone", "parmesao", "gorgonzola", "requeijao", "prato", "ricota", "coalho"],
+  laticinio: ["queijo", "mussarela", "mucarela", "cheddar", "catupiry", "provolone", "parmesao", "gorgonzola", "requeijao", "prato", "ricota", "coalho", "leite", "manteiga", "creme", "iogurte"],
+  lactose: ["queijo", "mussarela", "mucarela", "cheddar", "catupiry", "provolone", "parmesao", "gorgonzola", "requeijao", "prato", "ricota", "coalho", "leite", "manteiga", "creme", "iogurte"],
+  porco: ["porco", "suino", "bacon", "presunto", "calabresa", "salsicha", "linguica", "lombo"],
+  suino: ["porco", "suino", "bacon", "presunto", "calabresa", "salsicha", "linguica", "lombo"],
+};
+export function violatesExclusion(tokens: Set<string>, excludedTerms: readonly string[]): boolean {
+  return excludedTerms.some((term) => {
+    const family = EXCLUSION_FAMILIES[term] ?? [term];
+    return family.some((word) => tokens.has(word) || tokens.has(word + "s"));
+  });
+}
+
+/** Mesma família de ingredientes na recomendação e na personalização. */
+export function matchesBaoExclusion(label: string, term: string): boolean {
+  return violatesExclusion(new Set(normalize(label).split(" ")), [normalize(term)]);
+}
+
 /** Motor deterministico: apenas recomenda produtos presentes no catalogo recebido.
  * Nunca cria pedido, altera carrinho, calcula frete nem promete porcoes exatas.
  */
 export function recommendDFLProducts(products: readonly Product[], request: AssistRequest, limit = 5, prepared?:RecommendationCatalog): AssistRecommendation[] {
-  const query = String(request.query ?? "").slice(0, 180);
+  const query = correctQuery(String(request.query ?? "").slice(0, 180), products).query;
   const intent = extractDFLIntent(query);
   const words = intent.terms;
   // A frase tem prioridade real; filtros manuais sao usados somente se a frase nao limitar o valor.
   const budget = intent.budget ?? (Number.isFinite(request.budget) && (request.budget ?? -1) >= 0 ? Number(request.budget) : null);
   const people = intent.people ?? (Number.isInteger(request.people) && Number(request.people) >= 1 && Number(request.people) <= 30 ? Number(request.people) : null);
   const combos = request.onlyCombos === true || intent.comboOnly;
+  const spoken = query.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const sandwichOnly = /\b(lanches?|hamburguer(es)?|sanduiches?)\b/.test(spoken) && !/\b(bebidas?|refri\w*|sucos?|coca|guarana)\b/.test(spoken);
   const index=prepared?.products===products?prepared:prepareDFLRecommendationCatalog(products);
   const factsFor=(product:Product)=>index.facts.get(product);
   const results = products.flatMap(product => {
     if (product.disponivel === false || !Number.isFinite(product.price) || product.price < 0 || !product.id || !product.name) return [];
     const facts=factsFor(product);
     if (!facts||facts.unavailable) return [];
-    if (budget !== null && product.price > budget) return [];
+    const portions=facts.portions;
+    // No unstated group size. For an explicit group, count actual declared
+    // food units and price the quantity needed, not only one item.
+    const suggestedQuantity=people===null?1:portions===null?0:Math.ceil(people/portions);
+    const estimatedProductTotal=Math.round(product.price*100)*suggestedQuantity/100;
+    if(suggestedQuantity<1||suggestedQuantity>30||budget!==null&&Math.round(estimatedProductTotal*100)>Math.round(budget*100))return [];
     if (combos && !isCombo(product)) return [];
+    // Quem pede lanche não quer receber só uma bebida (combo com lanche continua valendo).
+    if (sandwichOnly && String(product.category).toLowerCase() === "bebidas") return [];
     const {name,full,tokens}=facts;
-    // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado.
+    // Nao sugerir um item cuja descricao explicita inclua o ingrediente evitado (ou derivado da mesma familia).
     // Ausencia do termo nao comprova ausencia do ingrediente, sobretudo em alergias.
-    if (intent.excludedTerms.some(word => tokens.has(word)||tokens.has(word+"s"))) return [];
+    if (violatesExclusion(tokens, intent.excludedTerms)) return [];
     const hits = words.filter(w => full.includes(w));
     if (words.length && hits.length!==words.length) return [];
     let score = hits.reduce((a,w) => a + (name.includes(w) ? 8 : 3), 0);
-    const portions = facts.portions;
-    if (people !== null && portions !== null) score += portions >= people ? 9 - Math.min(5, portions - people) : -10;
+    if (people !== null && portions !== null) score += 12-Math.min(8,portions*suggestedQuantity-people)-Math.min(6,suggestedQuantity-1);
     if (combos && isCombo(product)) score += 4;
-    if (budget !== null) score += Math.min(3, (budget - product.price) / Math.max(1, budget) * 3);
-    const reason = hits.length ? `Encontrado por: ${hits.join(", ")}` : "Opção do cardápio";
-    return [{product, reason, score, estimatedServings: portions}];
+    if (budget !== null) score += Math.min(3, (budget - estimatedProductTotal) / Math.max(1, budget) * 3);
+    const reason = suggestedQuantity>1 ? `Para comparar: ${suggestedQuantity} unidades de ${product.name}` : hits.length ? `Encontrado por: ${hits.join(", ")}` : "Opção do cardápio";
+    return [{product, reason, score, estimatedServings: portions,suggestedQuantity,estimatedProductTotal}];
   });
   // DFL-R46-SEARCH-RECOVERY: alternativas somente sem resultados diretos.
   // A disponibilidade, o orcamento e o filtro de combos permanecem obrigatorios.
@@ -143,12 +174,15 @@ export function recommendDFLProducts(products: readonly Product[], request: Assi
       if (!facts || facts.unavailable || !names.has(facts.name) || product.disponivel === false ||
           !Number.isFinite(product.price) || product.price < 0 ||
           !product.id || !product.name ||
-          (budget !== null && product.price > budget) ||
+          (budget !== null && Math.round(product.price*100) > Math.round(budget*100)) ||
           (combos && !isCombo(product)) ||
-          intent.excludedTerms.some(word => facts.tokens.has(word)||facts.tokens.has(word+"s"))) continue;
-      results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: facts.portions});
+          violatesExclusion(facts.tokens, intent.excludedTerms)) continue;
+      const suggestedQuantity=people===null?1:facts.portions===null?0:Math.ceil(people/facts.portions);
+      const estimatedProductTotal=Math.round(product.price*100)*suggestedQuantity/100;
+      if(suggestedQuantity<1||suggestedQuantity>30||budget!==null&&Math.round(estimatedProductTotal*100)>Math.round(budget*100))continue;
+      results.push({product, reason: "Nome parecido com sua busca — confira a composicao", score: -20, estimatedServings: facts.portions,suggestedQuantity,estimatedProductTotal});
     }
   }
-  return results.sort((a,b) => (request.sort==="cheapest"?a.product.price-b.product.price:request.sort==="expensive"?b.product.price-a.product.price:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(8, Math.floor(limit))));
+  return results.sort((a,b) => (request.sort==="cheapest"?a.estimatedProductTotal-b.estimatedProductTotal:request.sort==="expensive"?b.estimatedProductTotal-a.estimatedProductTotal:0) || b.score - a.score || a.product.price - b.product.price || a.product.id.localeCompare(b.product.id)).slice(0, Math.max(0, Math.min(60, Math.floor(limit))));
 }
 // DFL-R33-INTENT-PRIORITY

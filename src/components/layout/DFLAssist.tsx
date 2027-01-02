@@ -1,20 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Bot, BookOpen, Search, ShoppingCart, MessageCircle, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { CATALOG_SEARCH_EVENT } from "@/lib/catalogSearch";
 import { useUIStore } from "@/store/ui";
 import { acquireCommerceScrollLock } from "@/lib/commerceScrollLock";
-import { businessWhatsAppUrl } from "@/lib/businessContact";
 import styles from "./DFLAssist.module.css";
 import { DFLAssistOffers } from "./DFLAssistOffers";
 import { DFLAssistWalkthrough } from "./DFLAssistWalkthrough";
-import { DFLAssistHelpDesk } from "./DFLAssistHelpDesk";
 import { shouldOpenAssistGuide } from "@/lib/dflAssistGuidance";
 import type { Product } from "@/data/products";
 
 const tourKey = "dfl:assist-tour-v1";
-/** Assistente comercial de leitura: nao e IA generativa e nao registra pedidos. */
+/** Bão — assistente comercial de leitura. Não é atendimento por IA generativa: responde por regras e pelo cardápio publicado, e nunca registra pedidos. */
 export function DFLAssist() {
   const visible=useUIStore(s=>s.assistOpen);
   const openAssist=useUIStore(s=>s.openAssist);
@@ -25,12 +23,16 @@ export function DFLAssist() {
   const panelRef = useRef<HTMLElement>(null);
   const router = useRouter();
   const pathname = usePathname();
+  const [ask, setAsk] = useState("");
   const openModal = useUIStore((s) => s.openModal);
+  const openProductFromAssist = useUIStore((s) => s.openProductFromAssist);
   useEffect(() => {
     const show = (event: Event) => {
       if(!openAssist())return;
       // First contact starts with the useful task, not a compulsory presentation.
       setTour(shouldOpenAssistGuide(event instanceof CustomEvent ? event.detail?.mode : null));
+      // Quem veio da busca não precisa repetir o que já digitou.
+      setAsk(event instanceof CustomEvent && typeof event.detail?.query === "string" ? event.detail.query : "");
     };
     window.addEventListener("dfl:assist-open", show);
     return () => window.removeEventListener("dfl:assist-open", show);
@@ -45,7 +47,7 @@ export function DFLAssist() {
       if(!lock.isTop())return;
       if (event.key === "Escape") { event.preventDefault(); closeAssist(); return; }
       if (event.key !== "Tab") return;
-      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),summary,[tabindex]:not([tabindex="-1"])')??[]).filter(node=>node.getClientRects().length>0);
+      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])')??[]).filter(node=>node.getClientRects().length>0);
       if (!nodes?.length) return;
       const first = nodes[0], last = nodes[nodes.length - 1];
       if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
@@ -62,6 +64,24 @@ export function DFLAssist() {
       if (released&&prior?.isConnected && (document.activeElement === document.body || panelRef.current?.contains(document.activeElement))) prior.focus({ preventScroll: true });
     };
   }, [visible]);
+  // Teclado do Android: a janela do Bão acompanha a área que sobrou, sem esconder o campo.
+  const backdropRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!visible || !view) return;
+    const fit = () => {
+      const node = backdropRef.current;
+      if (!node) return;
+      const keyboard = window.innerHeight - view.height > 120;
+      node.style.top = keyboard ? `${view.offsetTop}px` : "";
+      node.style.height = keyboard ? `${view.height}px` : "";
+      node.style.bottom = keyboard ? "auto" : "";
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => { view.removeEventListener("resize", fit); view.removeEventListener("scroll", fit); };
+  }, [visible]);
   const finishTour = () => {
     try { window.localStorage.setItem(tourKey, "1"); } catch { /* storage opcional */ }
     setTour(false);
@@ -75,7 +95,7 @@ export function DFLAssist() {
     hideAssist();
   };
   const search = (value: string) => {
-    const term = value.trim().slice(0,100);
+    const term = value.trim().slice(0,240);
     if (!term) return;
     // R102: somente paginas internas precisam transferir a busca pelo sessionStorage.
     // Na Home a busca chega diretamente ao input; nao deixar termo fantasma para outra visita.
@@ -89,32 +109,16 @@ export function DFLAssist() {
     hideAssist();
   };
   if (!visible) return null;
-  return <div className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
-    <section ref={panelRef} tabIndex={-1} className={styles.panel} data-tour={tour} role="dialog" aria-modal="true" aria-label="DFL Assist">
-      <header className={styles.header} data-dfl-theme-modal-header="true"><span className={styles.avatar}><Bot size={23} aria-hidden="true"/></span><div><strong>DFL Assist</strong><small>{tour ? "Conheça nosso guia de compra" : "Seu ajudante de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar DFL Assist"><X size={20}/></button></header>
-      {tour ? <DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /> : <>
-
-        <DFLAssistOffers onFindProduct={search} onHelpAction={action=>{if(action==="orders"){hideAssist();openModal("orders");}else if(action==="cart"){hideAssist();openModal("cart");}else if(action==="tour"){setTour(true);}}} onOpenProduct={(product: Product) => {
-          // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado.
-          hideAssist();
-          openModal("product-details", product);
-        }} />
-        <details className={styles.assistMore}>
-          <summary>Ajuda e passo a passo</summary>
-          <div className={styles.assistMoreBody}>
-            <p className={styles.assistHint}>Encontre lanches, tire dúvidas ou acompanhe seu pedido. {/* DFL-R43-ASSIST */}</p>
-            <button type="button" className={styles.openTour} onClick={()=>setTour(true)}><BookOpen size={17} aria-hidden="true"/> Como fazer meu pedido? Ver passo a passo</button>
-            <DFLAssistHelpDesk onTour={() => setTour(true)} onOpenCart={() => { hideAssist(); openModal("cart"); }} onOpenOrders={() => { hideAssist(); openModal("orders"); }} />
-          </div>
-        </details>
-        <details className={styles.assistMore}>
-          <summary>Outras ações</summary>
-          <div className={styles.assistMoreBody}>
-            <div className={styles.actions}><button type="button" onClick={()=>{hideAssist();openModal("cart")}}><ShoppingCart size={19}/> Ver carrinho</button><button type="button" onClick={()=>search("combo")}><Search size={19}/> Ver combos</button><a href={businessWhatsAppUrl("Olá! Preciso de ajuda para escolher ou finalizar meu pedido no site da Da Família Lanches.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={19}/> Falar com a equipe</a></div>
-            <p className={styles.note}>O WhatsApp é atendimento, não confirma nem cria um pedido. Seus dados e carrinho não são enviados automaticamente.</p>
-          </div>
-        </details>
-      </>}
+  const goCart = () => { hideAssist(); openModal("cart"); };
+  const goOrders = () => { hideAssist(); openModal("orders"); };
+  return <div ref={backdropRef} className={styles.backdrop} role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeAssist()}}>
+    <section ref={panelRef} tabIndex={-1} className={styles.panel} data-bao="true" data-tour={tour} role="dialog" aria-modal="true" aria-label="Bão, assistente da Da Família Lanches">
+      <header className={styles.header}><span className={styles.avatar}><Sparkles size={22} aria-hidden="true"/></span><div className={styles.titleBlock}><strong>Bão</strong><small>{tour ? "Guia rápido de compra" : "Seu assistente de compras"}</small></div><button type="button" className={styles.close} onClick={closeAssist} aria-label="Fechar o Bão"><X size={22} aria-hidden="true"/></button></header>
+      {tour ? <div className={styles.body}><DFLAssistWalkthrough onDone={finishTour} onSkip={finishTour} /></div>
+        : <DFLAssistOffers onFindProduct={search} ask={ask} onAsked={()=>setAsk("")} onOpenCart={goCart} onOpenOrders={goOrders} onTour={()=>setTour(true)} onClose={closeAssist} onOpenProduct={(product: Product, intent)=>{
+          // DFL-R64-DIRECT-PRODUCT: o produto vem do catalogo real confirmado. Ao fechar o item, o cliente volta para a mesma conversa.
+          openProductFromAssist(product, intent);
+        }} />}
     </section>
   </div>;
 }

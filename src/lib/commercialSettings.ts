@@ -1,5 +1,6 @@
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { deliveryBenefitThreshold, normalizeBenefitDistrict } from "@/lib/one/deliveryBenefit";
 
 export type CommercialSettings = {
   freeDeliveryEnabled: boolean;
@@ -13,8 +14,7 @@ export const DEFAULT_COMMERCIAL_SETTINGS: CommercialSettings = {
   neighborhoodMinimum: 0,
   freeNeighborhoods: [],
 };
-export const normalizeCommercialText = (value: unknown) =>
-  String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+export const normalizeCommercialText = normalizeBenefitDistrict;
 const safeMoney = (value: unknown, fallback: number) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
@@ -31,7 +31,7 @@ export function normalizeCommercialSettings(data?: Record<string, unknown>): Com
   };
 }
 const COMMERCIAL_CACHE_TTL = 60_000;
-let commercialCache: { at: number; value: CommercialSettings } | null = null;
+let commercialCache: { at: number; value: CommercialSettings; published:boolean } | null = null;
 let commercialInflight: Promise<CommercialSettings> | null = null;
 
 export async function getCommercialSettings(forceFresh = false) {
@@ -43,10 +43,12 @@ export async function getCommercialSettings(forceFresh = false) {
   const request = getDoc(doc(db, "settings", "commercial"))
     .then((snap) => {
       if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error("COMMERCIAL_SETTINGS_NOT_CONFIRMED");
-      const value = snap.exists()
-        ? normalizeCommercialSettings(snap.data())
-        : DEFAULT_COMMERCIAL_SETTINGS;
-      commercialCache = { at: Date.now(), value };
+      const raw=snap.exists()?snap.data():undefined;
+      const value=normalizeCommercialSettings(raw);
+      const explicitMoney=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
+      const published=Boolean(raw&&typeof raw.freeDeliveryEnabled==="boolean"&&(!raw.freeDeliveryEnabled||
+        explicitMoney(raw.globalMinimum)&&Array.isArray(raw.freeNeighborhoods)&&raw.freeNeighborhoods.every((v:unknown)=>typeof v==="string"&&v.trim())&&(!raw.freeNeighborhoods.length||explicitMoney(raw.neighborhoodMinimum))));
+      commercialCache = { at: Date.now(), value,published };
       return value;
     })
     .finally(() => {
@@ -57,12 +59,15 @@ export async function getCommercialSettings(forceFresh = false) {
   return request;
 }
 
+/** Advice requires explicitly published terms. The existing checkout policy is
+ * not changed; a fallback/default is not a published commercial claim. */
+export async function getConfirmedCommercialSettings():Promise<CommercialSettings|null>{
+ const value=await getCommercialSettings();
+ return commercialCache?.value===value&&commercialCache.published?value:null;
+}
 export function invalidateCommercialSettingsCache() {
   commercialCache = null;
 }
 export function freeDeliveryThreshold(settings: CommercialSettings, district: string) {
-  if (!settings.freeDeliveryEnabled) return null;
-  const key = normalizeCommercialText(district);
-  const special = Boolean(key) && settings.freeNeighborhoods.some((name) => normalizeCommercialText(name) === key);
-  return special ? settings.neighborhoodMinimum : settings.globalMinimum;
+  return deliveryBenefitThreshold(settings,district);
 }

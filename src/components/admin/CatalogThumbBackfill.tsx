@@ -1,5 +1,7 @@
 "use client";
 
+import { adminErrorMessage } from "@/lib/adminErrorMessage";
+import { plural } from "@/lib/plural";
 import { DflButton } from "@/components/ui/DflButton";
 import { DflNotice } from "@/components/ui/DflNotice";
 import styles from "./CatalogThumbBackfill.module.css";
@@ -45,7 +47,7 @@ export function CatalogThumbBackfill({ products, source }: Props) {
       setFeedback(`${out.length} miniaturas prontas (${kb(out.reduce((sum, item) => sum + item.file.size, 0))} no total). Nada foi gravado ainda.`);
     } catch (error) {
       release(out);
-      setFeedback(error instanceof Error ? error.message : "Não foi possível preparar as miniaturas.");
+      setFeedback(adminErrorMessage(error, "Não foi possível preparar as miniaturas."));
     } finally { setBusy(""); setProgress(""); }
   };
 
@@ -86,12 +88,12 @@ export function CatalogThumbBackfill({ products, source }: Props) {
       const remaining = previews.filter(item => !savedIds.current.has(item.id));
       release(previews.filter(item => savedIds.current.has(item.id)));
       setPreviews(remaining);
-      setFeedback(`${done} gravadas antes da falha. ${error instanceof Error ? error.message : "Não foi possível gravar."} Restam ${remaining.length}: toque em Gravar de novo para continuar.`);
+      setFeedback(`${done} gravadas antes da falha. ${adminErrorMessage(error, "Não foi possível gravar.")} Restam ${remaining.length}: toque em Gravar de novo para continuar.`);
     } finally { setBusy(""); setProgress(""); }
   };
 
   return <section aria-label="Miniaturas dos produtos" className={styles.card}>
-    <div className={styles.head}><strong>Miniaturas dos produtos</strong><small>{candidates.length} produto(s) sem miniatura. A página fica mais leve para quem usa dados móveis; a foto grande não muda.</small></div>
+    <div className={styles.head}><strong>Miniaturas dos produtos</strong><small>{plural(candidates.length, "produto", "produtos")} sem miniatura. A página fica mais leve para quem usa dados móveis; a foto grande não muda.</small></div>
     {previews.length > 0 && <div className={styles.previews} aria-label="Prévia das miniaturas">{previews.map(item => <figure key={item.id} className={styles.thumb}><img src={item.url} alt={item.name} width={72} height={54} className={styles.thumbImg} /><figcaption>{kb(item.file.size)}</figcaption></figure>)}</div>}
     <div className={styles.actions}>
       <DflButton variant="secondary" disabled={Boolean(busy) || !candidates.length} onClick={() => void prepare()}>{previews.length ? "Preparar de novo" : "Preparar prévia"}</DflButton>
