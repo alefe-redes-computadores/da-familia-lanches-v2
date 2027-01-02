@@ -9,7 +9,7 @@ const MAX_AGE = 16 * 60 * 1000;
 const TIMEOUT = 8000;
 const SECTIONS = /^(?:\/(?:ofertas-da-familia|promocoes|combos-tradicionais|combos-artesanais|lanches|lanches-artesanais|bebidas|hot-dogs)(?:\/[a-z0-9-]{1,120})?\/?|\/)$/;
 const CAMPAIGN = /^(?:utm_(?:source|medium|campaign|term|content|id)|gclid|fbclid)$/;
-const badStatus = status => status >= 500 && status <= 599;
+const badStatus = status => status === 402 || (status >= 500 && status <= 599);
 const headers = {'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
 export function isPublicNavigation(request) {
   const url = new URL(request.url), h = request.headers;
