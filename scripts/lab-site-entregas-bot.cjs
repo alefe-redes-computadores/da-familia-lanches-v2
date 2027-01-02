@@ -126,7 +126,7 @@ const supabase = {
   const botEnv = { SUPABASE_URL: "http://lab.invalid", SUPABASE_SERVICE_ROLE_KEY: "lab", DFL_MESSAGING_INGEST_TOKEN: "ingest-lab", DFL_MESSAGING_WORKER_TOKEN: "worker-lab",
     DFL_BOT_ROLLOUT_MODE: "general", DFL_BOT_GENERAL_RELEASE: "true", DFL_MESSAGING_ACTIVE: "true", DFL_BOT_REDELIVERY_ENABLED: "true",
     DFL_EVOLUTION_API_URL: "http://provider.invalid", DFL_EVOLUTION_INSTANCE: "lab", DFL_EVOLUTION_API_KEY: "lab" };
-  const siteEnv = { DFL_REDELIVERY_NOTICES: "1", DFL_MESSAGING_INGEST_URL: "http://lab.invalid/ingest", DFL_MESSAGING_INGEST_TOKEN: "ingest-lab",
+  const siteEnv = { DFL_SITE_TRACKING_REDELIVERY_ENABLED: "1", DFL_REDELIVERY_NOTICES: "1", DFL_MESSAGING_INGEST_URL: "http://lab.invalid/ingest", DFL_MESSAGING_INGEST_TOKEN: "ingest-lab",
     DFL_MESSAGING_R11_SITE_ENABLED: "true", DFL_MESSAGING_R11_KILL_SWITCH: "false", DFL_MESSAGING_R11_SCOPE: "consented_customers",
     DFL_MESSAGING_R11_ROLLOUT_APPROVED: "true", DFL_MESSAGING_R11_ACTIVATED_AT: "2026-12-01T00:00:00.000Z",
     DFL_MESSAGING_R11_APPROVED_EVENTS: ["order.redelivery_requested", "order.redelivery_fee_accepted", "delivery.redelivery_decided", "delivery.redelivery_fee_settled", "delivery.started", "delivery.next_stop", "delivery.completed"].join(",") };
